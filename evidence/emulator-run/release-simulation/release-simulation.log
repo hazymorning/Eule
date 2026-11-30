@@ -1,39 +1,160 @@
-=== Run 1: no release, no keystore draft
---- step: Read the version
-    exit 0; outputs: name=0.1.0 apk=Zuhause-0.1.0.apk published=false 
---- step: Fetch the release keystore, or make it on the first run
-Generating 4,096 bit RSA key pair and self-signed certificate (SHA384withRSA) with a validity of 10,000 days
-	for: CN=hazymorning
-    exit 0; outputs: 
-    draft assets: release.p12 release.password 
---- step: Sign the release APK
-Signing certificate SHA-256: 09af595a2f5646aa781cc4915713c75b29ad1808f983b6f618e4ecd5046c78a5
-    exit 0; outputs: certificate=09af595a2f5646aa781cc4915713c75b29ad1808f983b6f618e4ecd5046c78a5 
-    keystore left on runner: none
---- step: Publish the release
-    exit 0; outputs: 
+# release.yml as committed in 49a6942, run with: scenarios.sh release.yml 0.1.0-gate0 0.1.0-gate0 0.1.0 0.1.0 1.0.0-rc.1
+# Image default JDK emulated by Temurin 25.0.5.1+2 first on PATH; JAVA_HOME_21_X64 = the sandbox's OpenJDK 21.0.13. Real keytool, apksigner 37.0.0, zipalign; stub gh. Password mask lines removed.
+=== Run 1: versionName 0.1.0-gate0 (draft: none; published: )
+--- job build: permissions {'contents': 'read'}
+    actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1: skipped (needs the runner)
+    actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880: skipped (needs the runner)
+    Read the version: GH_TOKEN unset; java /tmp/zuhause/release-fix/sim/../jdk25/jdk-25.0.5.1+2/bin/java
+      exit 0; outputs {'name': '0.1.0-gate0', 'apk': 'Zuhause-0.1.0-gate0.apk'}
+    Check and build the release APK: skipped (Gradle)
+    Upload the unsigned release APK: artifact app-release-unsigned (simulated)
+--- job sign-and-publish: permissions {'contents': 'write'}
+    Download the unsigned release APK: app-release-unsigned -> /tmp/zuhause/release-fix/temp/unsigned
+    Use the image's JDK 21: GH_TOKEN unset; java /tmp/zuhause/release-fix/sim/../jdk25/jdk-25.0.5.1+2/bin/java
+      exit 0; outputs {}
+    Fetch the release keystore, or make it on the first run: GH_TOKEN set; java /usr/lib/jvm/java-21-openjdk-amd64/bin/java
+      | Generating 4,096 bit RSA key pair and self-signed certificate (SHA384withRSA) with a validity of 10,000 days
+      | 	for: CN=hazymorning
+      exit 0; outputs {}
+    Sign the release APK: GH_TOKEN unset; java /usr/lib/jvm/java-21-openjdk-amd64/bin/java
+      | Signing certificate SHA-256: f100ef4dcb885aacfdf6cd375b631070842f253dda19f212934811f1028eecbb
+      exit 0; outputs {'certificate': 'f100ef4dcb885aacfdf6cd375b631070842f253dda19f212934811f1028eecbb'}
+    Upload the signed APK: artifact Zuhause-0.1.0-gate0.apk <- Zuhause-0.1.0-gate0.apk
+    Publish the release: GH_TOKEN set; java /usr/lib/jvm/java-21-openjdk-amd64/bin/java
+      | 0.1.0-gate0 is not a plain MAJOR.MINOR.PATCH, so it is not published.
+      exit 0; outputs {}
+--- result: ok; keystore left on runner: no
     gh calls:
-      gh api repos/hazymorning/Eule/releases/tags/v0.1.0 --jq .html_url
-      gh release view release-keystore --json isDraft --jq .isDraft
-      gh release create release-keystore --draft --title Release keystore --notes The key that signs every release APK. Keep this a draft: publishing it makes the key public. Keep a private copy of both files; without them no update can be signed. /tmp/zuhause/emulator-run/release-sim/temp/keystore/release.p12 /tmp/zuhause/emulator-run/release-sim/temp/keystore/release.password
-      gh release create v0.1.0 --target 7783295 --title 0.1.0 --notes Signing certificate SHA-256: 09af595a2f5646aa781cc4915713c75b29ad1808f983b6f618e4ecd5046c78a5 /tmp/zuhause/emulator-run/release-sim/temp/Zuhause-0.1.0.apk
-=== Run 2: v0.1.0 published, draft exists
---- step: Read the version
-v0.1.0 is published already: https://github.com/x/y/releases/tag/v0.1.0
-    exit 0; outputs: name=0.1.0 apk=Zuhause-0.1.0.apk published=true 
---- step: Fetch the release keystore, or make it on the first run
-    exit 0; outputs: 
---- step: Sign the release APK
-Signing certificate SHA-256: 09af595a2f5646aa781cc4915713c75b29ad1808f983b6f618e4ecd5046c78a5
-    exit 0; outputs: certificate=09af595a2f5646aa781cc4915713c75b29ad1808f983b6f618e4ecd5046c78a5 
-    same certificate as run 1: yes
+      gh release view release-keystore --json isDraft --jq .isDraft [GH_TOKEN set] [GH_REPO hazymorning/Eule]
+      gh release create release-keystore --draft --title Release keystore --notes The key that signs every release APK. Keep this a draft: publishing it makes the key public. Keep a private copy of both files; without them no update can be signed. /tmp/zuhause/release-fix/temp/keystore/release.p12 /tmp/zuhause/release-fix/temp/keystore/release.password [GH_TOKEN set] [GH_REPO hazymorning/Eule]
+=== Run 2: versionName 0.1.0-gate0 (draft: exists; published: )
+--- job build: permissions {'contents': 'read'}
+    actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1: skipped (needs the runner)
+    actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880: skipped (needs the runner)
+    Read the version: GH_TOKEN unset; java /tmp/zuhause/release-fix/sim/../jdk25/jdk-25.0.5.1+2/bin/java
+      exit 0; outputs {'name': '0.1.0-gate0', 'apk': 'Zuhause-0.1.0-gate0.apk'}
+    Check and build the release APK: skipped (Gradle)
+    Upload the unsigned release APK: artifact app-release-unsigned (simulated)
+--- job sign-and-publish: permissions {'contents': 'write'}
+    Download the unsigned release APK: app-release-unsigned -> /tmp/zuhause/release-fix/temp/unsigned
+    Use the image's JDK 21: GH_TOKEN unset; java /tmp/zuhause/release-fix/sim/../jdk25/jdk-25.0.5.1+2/bin/java
+      exit 0; outputs {}
+    Fetch the release keystore, or make it on the first run: GH_TOKEN set; java /usr/lib/jvm/java-21-openjdk-amd64/bin/java
+      exit 0; outputs {}
+    Sign the release APK: GH_TOKEN unset; java /usr/lib/jvm/java-21-openjdk-amd64/bin/java
+      | Signing certificate SHA-256: f100ef4dcb885aacfdf6cd375b631070842f253dda19f212934811f1028eecbb
+      exit 0; outputs {'certificate': 'f100ef4dcb885aacfdf6cd375b631070842f253dda19f212934811f1028eecbb'}
+    Upload the signed APK: artifact Zuhause-0.1.0-gate0.apk <- Zuhause-0.1.0-gate0.apk
+    Publish the release: GH_TOKEN set; java /usr/lib/jvm/java-21-openjdk-amd64/bin/java
+      | 0.1.0-gate0 is not a plain MAJOR.MINOR.PATCH, so it is not published.
+      exit 0; outputs {}
+--- result: ok; keystore left on runner: no
     gh calls:
-      gh api repos/hazymorning/Eule/releases/tags/v0.1.0 --jq .html_url
-      gh release view release-keystore --json isDraft --jq .isDraft
-      gh release download release-keystore --dir /tmp/zuhause/emulator-run/release-sim/temp/keystore --pattern release.p12 --pattern release.password
-=== Pre-release name 0.2.0-rc.1
-      gh release create v0.2.0-rc.1 --prerelease --target 7783295 --title 0.2.0-rc.1 --notes Signing certificate SHA-256: 09af595a2f5646aa781cc4915713c75b29ad1808f983b6f618e4ecd5046c78a5 /tmp/zuhause/emulator-run/release-sim/temp/Zuhause-0.2.0-rc.1.apk
+      gh release view release-keystore --json isDraft --jq .isDraft [GH_TOKEN set] [GH_REPO hazymorning/Eule]
+      gh release download release-keystore --dir /tmp/zuhause/release-fix/temp/keystore --pattern release.p12 --pattern release.password [GH_TOKEN set] [GH_REPO hazymorning/Eule]
+=== Run 3: versionName 0.1.0 (draft: exists; published: )
+--- job build: permissions {'contents': 'read'}
+    actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1: skipped (needs the runner)
+    actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880: skipped (needs the runner)
+    Read the version: GH_TOKEN unset; java /tmp/zuhause/release-fix/sim/../jdk25/jdk-25.0.5.1+2/bin/java
+      exit 0; outputs {'name': '0.1.0', 'apk': 'Zuhause-0.1.0.apk'}
+    Check and build the release APK: skipped (Gradle)
+    Upload the unsigned release APK: artifact app-release-unsigned (simulated)
+--- job sign-and-publish: permissions {'contents': 'write'}
+    Download the unsigned release APK: app-release-unsigned -> /tmp/zuhause/release-fix/temp/unsigned
+    Use the image's JDK 21: GH_TOKEN unset; java /tmp/zuhause/release-fix/sim/../jdk25/jdk-25.0.5.1+2/bin/java
+      exit 0; outputs {}
+    Fetch the release keystore, or make it on the first run: GH_TOKEN set; java /usr/lib/jvm/java-21-openjdk-amd64/bin/java
+      exit 0; outputs {}
+    Sign the release APK: GH_TOKEN unset; java /usr/lib/jvm/java-21-openjdk-amd64/bin/java
+      | Signing certificate SHA-256: f100ef4dcb885aacfdf6cd375b631070842f253dda19f212934811f1028eecbb
+      exit 0; outputs {'certificate': 'f100ef4dcb885aacfdf6cd375b631070842f253dda19f212934811f1028eecbb'}
+    Upload the signed APK: artifact Zuhause-0.1.0.apk <- Zuhause-0.1.0.apk
+    Publish the release: GH_TOKEN set; java /usr/lib/jvm/java-21-openjdk-amd64/bin/java
+      exit 0; outputs {}
+--- result: ok; keystore left on runner: no
+    gh calls:
+      gh release view release-keystore --json isDraft --jq .isDraft [GH_TOKEN set] [GH_REPO hazymorning/Eule]
+      gh release download release-keystore --dir /tmp/zuhause/release-fix/temp/keystore --pattern release.p12 --pattern release.password [GH_TOKEN set] [GH_REPO hazymorning/Eule]
+      gh api repos/hazymorning/Eule/releases/tags/v0.1.0 --jq .html_url [GH_TOKEN set] [GH_REPO hazymorning/Eule]
+      gh release create v0.1.0 --target 0123456789abcdef0123456789abcdef01234567 --title 0.1.0 --notes Signing certificate SHA-256: f100ef4dcb885aacfdf6cd375b631070842f253dda19f212934811f1028eecbb /tmp/zuhause/release-fix/temp/Zuhause-0.1.0.apk [GH_TOKEN set] [GH_REPO hazymorning/Eule]
+=== Run 4: versionName 0.1.0 (draft: exists; published: v0.1.0 )
+--- job build: permissions {'contents': 'read'}
+    actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1: skipped (needs the runner)
+    actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880: skipped (needs the runner)
+    Read the version: GH_TOKEN unset; java /tmp/zuhause/release-fix/sim/../jdk25/jdk-25.0.5.1+2/bin/java
+      exit 0; outputs {'name': '0.1.0', 'apk': 'Zuhause-0.1.0.apk'}
+    Check and build the release APK: skipped (Gradle)
+    Upload the unsigned release APK: artifact app-release-unsigned (simulated)
+--- job sign-and-publish: permissions {'contents': 'write'}
+    Download the unsigned release APK: app-release-unsigned -> /tmp/zuhause/release-fix/temp/unsigned
+    Use the image's JDK 21: GH_TOKEN unset; java /tmp/zuhause/release-fix/sim/../jdk25/jdk-25.0.5.1+2/bin/java
+      exit 0; outputs {}
+    Fetch the release keystore, or make it on the first run: GH_TOKEN set; java /usr/lib/jvm/java-21-openjdk-amd64/bin/java
+      exit 0; outputs {}
+    Sign the release APK: GH_TOKEN unset; java /usr/lib/jvm/java-21-openjdk-amd64/bin/java
+      | Signing certificate SHA-256: f100ef4dcb885aacfdf6cd375b631070842f253dda19f212934811f1028eecbb
+      exit 0; outputs {'certificate': 'f100ef4dcb885aacfdf6cd375b631070842f253dda19f212934811f1028eecbb'}
+    Upload the signed APK: artifact Zuhause-0.1.0.apk <- Zuhause-0.1.0.apk
+    Publish the release: GH_TOKEN set; java /usr/lib/jvm/java-21-openjdk-amd64/bin/java
+      | v0.1.0 is published already: https://github.com/x/y/releases/tag/v0.1.0
+      exit 0; outputs {}
+--- result: ok; keystore left on runner: no
+    gh calls:
+      gh release view release-keystore --json isDraft --jq .isDraft [GH_TOKEN set] [GH_REPO hazymorning/Eule]
+      gh release download release-keystore --dir /tmp/zuhause/release-fix/temp/keystore --pattern release.p12 --pattern release.password [GH_TOKEN set] [GH_REPO hazymorning/Eule]
+      gh api repos/hazymorning/Eule/releases/tags/v0.1.0 --jq .html_url [GH_TOKEN set] [GH_REPO hazymorning/Eule]
+=== Run 5: versionName 1.0.0-rc.1 (draft: exists; published: v0.1.0 )
+--- job build: permissions {'contents': 'read'}
+    actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1: skipped (needs the runner)
+    actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880: skipped (needs the runner)
+    Read the version: GH_TOKEN unset; java /tmp/zuhause/release-fix/sim/../jdk25/jdk-25.0.5.1+2/bin/java
+      exit 0; outputs {'name': '1.0.0-rc.1', 'apk': 'Zuhause-1.0.0-rc.1.apk'}
+    Check and build the release APK: skipped (Gradle)
+    Upload the unsigned release APK: artifact app-release-unsigned (simulated)
+--- job sign-and-publish: permissions {'contents': 'write'}
+    Download the unsigned release APK: app-release-unsigned -> /tmp/zuhause/release-fix/temp/unsigned
+    Use the image's JDK 21: GH_TOKEN unset; java /tmp/zuhause/release-fix/sim/../jdk25/jdk-25.0.5.1+2/bin/java
+      exit 0; outputs {}
+    Fetch the release keystore, or make it on the first run: GH_TOKEN set; java /usr/lib/jvm/java-21-openjdk-amd64/bin/java
+      exit 0; outputs {}
+    Sign the release APK: GH_TOKEN unset; java /usr/lib/jvm/java-21-openjdk-amd64/bin/java
+      | Signing certificate SHA-256: f100ef4dcb885aacfdf6cd375b631070842f253dda19f212934811f1028eecbb
+      exit 0; outputs {'certificate': 'f100ef4dcb885aacfdf6cd375b631070842f253dda19f212934811f1028eecbb'}
+    Upload the signed APK: artifact Zuhause-1.0.0-rc.1.apk <- Zuhause-1.0.0-rc.1.apk
+    Publish the release: GH_TOKEN set; java /usr/lib/jvm/java-21-openjdk-amd64/bin/java
+      | 1.0.0-rc.1 is not a plain MAJOR.MINOR.PATCH, so it is not published.
+      exit 0; outputs {}
+--- result: ok; keystore left on runner: no
+    gh calls:
+      gh release view release-keystore --json isDraft --jq .isDraft [GH_TOKEN set] [GH_REPO hazymorning/Eule]
+      gh release download release-keystore --dir /tmp/zuhause/release-fix/temp/keystore --pattern release.p12 --pattern release.password [GH_TOKEN set] [GH_REPO hazymorning/Eule]
+=== Signed APK of the last run
+    Verifies
+    Verified using v1 scheme (JAR signing): false
+    Verified using v2 scheme (APK Signature Scheme v2): false
+    Verified using v3 scheme (APK Signature Scheme v3): true
+    Verified using v3.1 scheme (APK Signature Scheme v3.1): false
+    Verified using v3.2 scheme (APK Signature Scheme v3.2): false
+    Verified using v4 scheme (APK Signature Scheme v4): false
+    Verified for SourceStamp: false
+    Number of signers: 1
+    zipalign -c -P 16 4: aligned
+    /tmp/zuhause/release-fix/state/signed-1.apk
+    /tmp/zuhause/release-fix/state/signed-2.apk
+    /tmp/zuhause/release-fix/state/signed-3.apk
+    /tmp/zuhause/release-fix/state/signed-4.apk
+    /tmp/zuhause/release-fix/state/signed-5.apk
+    no .idsig file
+=== Certificates per run
+    run-1.log: f100ef4dcb885aacfdf6cd375b631070842f253dda19f212934811f1028eecbb
+    run-2.log: f100ef4dcb885aacfdf6cd375b631070842f253dda19f212934811f1028eecbb
+    run-3.log: f100ef4dcb885aacfdf6cd375b631070842f253dda19f212934811f1028eecbb
+    run-4.log: f100ef4dcb885aacfdf6cd375b631070842f253dda19f212934811f1028eecbb
+    run-5.log: f100ef4dcb885aacfdf6cd375b631070842f253dda19f212934811f1028eecbb
 === Keystore draft published by accident
---- step: Fetch the release keystore, or make it on the first run
-::error::The release release-keystore is published, so the keystore is public. Make a new key.
-    exit 1; outputs: 
+      | ::error::The release release-keystore is published, so the keystore is public. Make a new key.
+      exit 1; outputs {}
+--- result: failed; keystore left on runner: yes
+    gh calls:
+      gh release view release-keystore --json isDraft --jq .isDraft [GH_TOKEN set] [GH_REPO hazymorning/Eule]

@@ -44,6 +44,19 @@ downloaded into `/tmp/zuhause/emulator-run/` and read there; nothing was taken f
   - `actions/setup-java` v6.3.0 = `d1374f8ac74474200d16ef8ecee22c7ae7a51880` (2026-11-13), node24
   - `actions/upload-artifact` v7.0.2 = `cf430e030ddbb5b0abf93d22962f4752f3646cd9` (2026-10-07), node24
   - newest tags at reading time; no newer v7/v6/v7 tag exists.
+  - `actions/download-artifact` v8.0.2 = `9000827ccba6bdab643e8b6fd33ac0654aef8333` (2026-10-07), node24, newest
+    tag on 2026-11-30 (read for the release job split). `action.yml`: `github-token` has no default and is needed
+    only for another run or repository; `digest-mismatch` defaults to `error`.
+  - `actions/setup-java` `action.yml` at the pinned commit: input `token` defaults to `github.token` on github.com.
+    That is why the release signing job takes the image's JDK instead.
+- `actions/runner-images` `images/ubuntu/Ubuntu2604-Readme.md` (image 20261122.9.1), Java table: 11, 17, 21
+  (`JAVA_HOME_21_X64`, 21.0.13+2) and 25.0.5+2 marked default.
+- https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency
+  (2026-11-30): at most one run pending per group by default ("canceled and replaced"); `queue: max` allows up to
+  100. actionlint 1.7.12 rejects `queue` (`actionlint.log`).
+- apksigner 37.0.0 on Temurin 25.0.5.1+2 (from api.adoptium.net, for the simulation only): signs, and prints
+  "A restricted method in java.lang.System has been called ... by org.conscrypt.NativeLibraryUtil ... will be
+  blocked in a future release".
 - `actions/setup-java` at that commit: `action.yml` (`cache`, `cache-read-only` default false) and `src/cache.ts`
   (Gradle key from `**/*.gradle*`, `**/gradle.properties`, `**/gradle-wrapper.properties`, `gradle/*.versions.toml`,
   `**/versions.properties`; wrapper cached separately). The version file is named `version.properties` so a

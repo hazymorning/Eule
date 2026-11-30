@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
 # Stub of gh for the release workflow's scripts. State lives in $SIM_STATE.
-echo "gh $*" >> "$SIM_STATE/calls.log"
+echo "gh $* [GH_TOKEN $([[ -n ${GH_TOKEN:-} ]] && echo set || echo unset)] [GH_REPO ${GH_REPO:-unset}]" >> "$SIM_STATE/calls.log"
+[[ -n "$GH_TOKEN" ]] || { echo "gh: no token" >&2; exit 4; }
 case "$1 $2" in
   "api repos/"*)
     if [[ -f "$SIM_STATE/published-$(basename "$2")" ]]; then echo "https://github.com/x/y/releases/tag/$(basename "$2")"; exit 0; fi
     echo '{"message":"Not Found"}'; echo "gh: Not Found (HTTP 404)" >&2; exit 1 ;;
   "release view")
-    if [[ -d "$SIM_STATE/vault" ]]; then cat "$SIM_STATE/vault-draft"; echo; exit 0; fi
+    if [[ -d "$SIM_STATE/vault" ]]; then cat "$SIM_STATE/vault-draft"; exit 0; fi
     echo "release not found" >&2; exit 1 ;;
   "release download")
     dir=""; while [[ $# -gt 0 ]]; do [[ "$1" == --dir ]] && dir="$2"; shift; done
