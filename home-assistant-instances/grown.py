@@ -1,4 +1,8 @@
-"""The grown home: few areas, many entities, inconsistent names, groups, duplicates, unavailable devices."""
+"""The grown home: few areas, many entities, inconsistent names, groups, duplicates, unavailable devices.
+
+Its owner runs Home Assistant in German, so its names are German as typed: self-setup has to read such names, and they
+are Home Assistant data, not the app's copy.
+"""
 
 from collections.abc import Callable
 from typing import Any
@@ -50,7 +54,7 @@ LOCATION = {
 OWNER = "Jonas"
 LANGUAGE = "de"
 
-# The three areas German onboarding creates; Küche ends up with one child device only.
+# The three areas German onboarding creates; the kitchen ends up with one child device only.
 AREAS = [
     {"name": "Wohnzimmer", "icon": "mdi:sofa"},
     {"name": "Küche"},
