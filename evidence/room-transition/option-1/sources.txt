@@ -1,0 +1,163 @@
+Sources read for room transition option 1 (2026-11-30). Sources jars downloaded from https://dl.google.com/dl/android/maven2/<group path>/<artifact>/<version>/<artifact>-<version>-sources.jar
+
+== androidx.navigation3:navigation3-ui-android:1.2.2 ui/NavDisplay.kt
+251:public fun <T : Any> NavDisplay(
+335:public fun <T : Any> NavDisplay(
+348:    sharedTransitionScope: SharedTransitionScope? = null,
+438:public fun <T : Any> NavDisplay(
+519:public fun <T : Any> NavDisplay(
+525:    sharedTransitionScope: SharedTransitionScope? = null,
+590:public fun <T : Any> NavDisplay(
+612:        SeekableTransitionState(scene)
+623:    val inPredictiveBack = gestureTransition is InProgress && previousScene != null
+661:            isPop || inPredictiveBack ->
+750:            transitionState.seekTo(progress, previousScene)
+756:                transitionState.animateTo(scene)
+779:                    animationSpec = tween(remainingDuration),
+799:                transitionScene.predictivePopSpec()?.invoke(this, swipeEdge)
+838:                    if (isSettled && currentOverlayScenes.isEmpty()) Lifecycle.State.RESUMED
+
+== navigation3-ui 1.2.2 scene/SharedEntryInSceneNavEntryDecorator.kt (what NavDisplay's sharedTransitionScope does)
+37: * A [NavEntryDecorator] that wraps each entry in a
+52:                        Modifier.sharedElement(
+53:                            rememberSharedContentState(entry.contentKey),
+
+== navigation3-ui 1.2.2 scene/RememberNavigationEventState.kt, scene/NavigationEventHandler.kt, ui/LocalNavAnimatedContentScope.kt
+navigation3-ui-android-1.2.2/commonMain/androidx/navigation3/scene/NavigationEventHandler.kt:38:public fun <T : Any> NavigationBackHandler(
+navigation3-ui-android-1.2.2/commonMain/androidx/navigation3/scene/NavigationEventHandler.kt:46:        isBackEnabled = sceneState.currentScene.previousEntries.isNotEmpty(),
+navigation3-ui-android-1.2.2/commonMain/androidx/navigation3/scene/RememberNavigationEventState.kt:41:public fun <T : Any> rememberNavigationEventState(
+32:public val LocalNavAnimatedContentScope: ProvidableCompositionLocal<AnimatedContentScope> =
+
+== androidx.navigationevent:navigationevent-android:1.1.1
+64:        if (Build.VERSION.SDK_INT == 33) {
+65:            OnBackInvokedCallback { dispatchOnBackCompleted() }
+67:            createOnBackAnimationCallback()
+93:    @RequiresApi(34)
+94:    private fun createOnBackAnimationCallback(): OnBackInvokedCallback {
+53:    public var transitionState: NavigationEventTransitionState by mutableStateOf(Idle)
+25:public class DirectNavigationEventInput() : NavigationEventInput() {
+32:    public fun backStarted(event: NavigationEvent) {
+42:    public fun backProgressed(event: NavigationEvent) {
+48:    public fun backCancelled() {
+54:    public fun backCompleted() {
+
+== androidx.compose.animation:animation-android:1.13.0 SharedTransitionScope.kt
+119:public fun SharedTransitionLayout(
+358:             * **Performance caveat**: [RemeasureToBounds] incurs frame-by-frame remeasurement,
+368:            public val RemeasureToBounds: ResizeMode = RemeasureImpl
+383:             * remeasurement, making [scaleToBounds] the default and recommended [ResizeMode] for
+392:            public fun scaleToBounds(
+403:    public val isTransitionActive: Boolean
+453:    public fun Modifier.skipToLookaheadPosition(
+492:     * **IMPORTANT:** When elevating layouts into the overlay, the layout is no longer subjected
+504:    public fun Modifier.renderInSharedTransitionScopeOverlay(
+513:    public interface OverlayClip {
+548:     * [MovableContent][androidx.compose.runtime.MovableContent] etc. Only the shared element that
+612:    public fun Modifier.sharedElement(
+713:    public fun Modifier.sharedBounds(
+745:     * [MovableContent][androidx.compose.runtime.MovableContent] etc. Only the shared element that
+905:        public fun prepareTransitionWithInitialVelocity(initialVelocity: Velocity) {
+953:    public interface SharedContentConfig {
+958:        public val SharedContentState.isEnabled: Boolean
+1003:        public fun SharedContentState.alternativeTargetBoundsInTransitionScopeAfterRemoval(
+1569:            if (it.zIndex == 0f && it is SharedElementEntry && it.parentState == null) {
+
+== animation 1.13.0 BoundsAnimation.kt
+35:    animation: Transition<Boolean>.DeferredAnimation<Rect, AnimationVector4D>,
+44:        animation: Transition<Boolean>.DeferredAnimation<Rect, AnimationVector4D>,
+113:                // Only invoke bounds transform when animation is initialized. This means
+114:                // boundsTransform will not participate in interruption-handling animations.
+135:private val DefaultBoundsAnimation =
+136:    spring(stiffness = Spring.StiffnessMediumLow, visibilityThreshold = Rect.VisibilityThreshold)
+
+== animation 1.13.0 SharedContentNode.kt (a matched element is placed at its animated bounds)
+286:    internal fun Placeable.PlacementScope.approachPlaceMatchInTransition(
+396:        placeable.place(localOffset.x.fastRoundToInt(), localOffset.y.fastRoundToInt())
+
+== androidx.compose.animation:animation-core-android:1.13.0 Transition.kt
+105: * manually-controlled state (e.g., during a predictive back gesture) before proceeding to its final
+116:public class DeferredTransitionState<S>(initialState: S) : TransitionState<S>() {
+325:public class SeekableTransitionState<S>(initialState: S) : TransitionState<S>() {
+475:        val durationScale = coroutineContext.durationScale
+477:            endAllAnimations()
+506:        val durationScale = coroutineContext.durationScale
+508:            endAllAnimations()
+572:            endAllAnimations()
+611:    public suspend fun seekTo(
+715:     * animation is continued. If a previous transition was interrupted, [currentState] is changed
+726:    public suspend fun animateTo(
+840:                    endAllAnimations()
+1046:    @get:RestrictTo(RestrictTo.Scope.LIBRARY) public val parentTransition: Transition<*>?,
+1124:    @get:RestrictTo(RestrictTo.Scope.LIBRARY)
+1155:    @get:RestrictTo(RestrictTo.Scope.LIBRARY)
+1391:                        val durationScale = coroutineContext.durationScale
+
+== androidx.compose.ui:ui-android:1.13.0
+35:public interface MotionDurationScale : CoroutineContext.Element {
+39:     * A [scaleFactor] of 1.0f would play the motion in real time. 0f would cause motion to finish
+97:    Settings.Global.getFloat(contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f)
+106:                Settings.Global.getUriFor(Settings.Global.ANIMATOR_DURATION_SCALE)
+423:private class MotionDurationScaleImpl(private val applicationContext: Context) :
+1420:        return layer == null || !isClipping || layer.isInLayer(pointerPosition)
+237:        if (graphicsLayer.clip) {
+238:            return isInOutline(graphicsLayer.outline, x, y)
+
+== androidx.compose.foundation:foundation-android:1.13.0 text/BasicText.kt
+99:    color: ColorProducer? = null,
+
+== androidx.compose.material3:material3-android:1.5.0 tokens (reference values for springs)
+material3-android-1.5.0/commonMain/androidx/compose/material3/tokens/StandardMotionTokens.kt:20:    const val SpringDefaultSpatialDamping = 0.9f
+material3-android-1.5.0/commonMain/androidx/compose/material3/tokens/StandardMotionTokens.kt:21:    const val SpringDefaultSpatialStiffness = 700.0f
+material3-android-1.5.0/commonMain/androidx/compose/material3/tokens/StandardMotionTokens.kt:22:    const val SpringDefaultEffectsDamping = 1.0f
+material3-android-1.5.0/commonMain/androidx/compose/material3/tokens/StandardMotionTokens.kt:23:    const val SpringDefaultEffectsStiffness = 1600.0f
+material3-android-1.5.0/commonMain/androidx/compose/material3/tokens/ExpressiveMotionTokens.kt:22:    const val SpringDefaultSpatialDamping = 0.8f
+material3-android-1.5.0/commonMain/androidx/compose/material3/tokens/ExpressiveMotionTokens.kt:23:    const val SpringDefaultSpatialStiffness = 380.0f
+material3-android-1.5.0/commonMain/androidx/compose/material3/tokens/ExpressiveMotionTokens.kt:24:    const val SpringDefaultEffectsDamping = 1.0f
+material3-android-1.5.0/commonMain/androidx/compose/material3/tokens/ExpressiveMotionTokens.kt:25:    const val SpringDefaultEffectsStiffness = 1600.0f
+
+== androidx sources at androidx-main 565f6fee65ed074d11e41bc9b3a2db2dacfe7a8e (2026-11-29), https://github.com/androidx/androidx
+navigation3/navigation3-ui/samples/.../BasicSamples.kt:122:    SharedTransitionLayout {
+navigation3/navigation3-ui/samples/.../BasicSamples.kt:148:fun SceneNavSharedElementSample() {
+navigation3/navigation3-ui/samples/.../BasicSamples.kt:150:    SharedTransitionLayout {
+navigation3/navigation3-ui/samples/.../BasicSamples.kt:196:                                animatedVisibilityScope = LocalNavAnimatedContentScope.current,
+navigation3/navigation3-ui/samples/.../BasicSamples.kt:216:                            animatedVisibilityScope = LocalNavAnimatedContentScope.current,
+compose/animation/animation/samples/.../SharedTransitionSamples.kt:137:                            // By using Modifier.skipToLookaheadSize(), we are telling the layout
+compose/animation/animation/samples/.../SharedTransitionSamples.kt:142:                            .skipToLookaheadSize()
+compose/animation/animation/samples/.../SharedTransitionSamples.kt:208:                            resizeMode = SharedTransitionScope.ResizeMode.RemeasureToBounds,
+compose/animation/animation/samples/.../SharedTransitionSamples.kt:498:fun SharedElementClipRevealSample() {
+compose/animation/animation/samples/.../SharedTransitionSamples.kt:532:                            resizeMode = SharedTransitionScope.ResizeMode.RemeasureToBounds,
+compose/animation/animation/samples/.../SharedTransitionSamples.kt:540:                        .skipToLookaheadSize()
+compose/animation/animation/samples/.../SharedTransitionSamples.kt:541:                        .skipToLookaheadPosition()
+compose/animation/animation/samples/.../SharedTransitionSamples.kt:564:fun DynamicallyEnabledSharedElementInPagerSample() {
+compose/animation/animation/samples/.../SharedTransitionSamples.kt:613:                                        override val SharedContentState.isEnabled: Boolean
+compose/animation/animation/samples/.../SharedTransitionSamples.kt:902:                        override val SharedContentState.isEnabled: Boolean
+
+== AOSP Settings, refs/heads/main: src/com/android/settings/accessibility/DisableAnimationsPreferenceController.java (the Remove animations toggle)
+48:    static final float ANIMATION_OFF_VALUE = 0.0f;
+52:    static final List<String> TOGGLE_ANIMATION_TARGETS = Arrays.asList(
+53:            Settings.Global.WINDOW_ANIMATION_SCALE, Settings.Global.TRANSITION_ANIMATION_SCALE,
+54:            Settings.Global.ANIMATOR_DURATION_SCALE
+
+== Web pages read 2026-11-30
+https://developer.android.com/jetpack/androidx/releases/navigation3
+  1.2.0 (2026-09-23) "Improved predictive back transitions, including support for predictive back gestures triggered mid-flight during forward animations."
+  1.2.0-beta01 "Fixed an issue where predictive back gestures that are triggered during a forward transition does not animate in response to swipe progress."
+  1.2.2 (2026-11-18) "Fix shared NavEntry not rendering on the incoming scene when a navigation interrupts a pop."
+  1.3.0-alpha01 (2026-09-23) "Fixed predictive back animation handoff in NavDisplay by migrating to DeferredAnimatedContent and resolving transition handoff issues." Known issues: "Shared elements are rendered in the outgoing scene during transitions instead of the incoming scene." "Shared elements don't seek during the deferred (gesture) phase."
+  1.3.0-alpha05 (2026-11-18) "Added SharedTransitionScope.DeferredTransitionBehavior (FollowContainer, Static, SeekToTarget) ... to support seeking shared elements toward their target bounds during the deferred phase of a DeferredTransition."
+https://developer.android.com/develop/ui/compose/animation/shared-elements
+  "sharedBounds() is for content that is visually different but should share the same area between states, whereas sharedElement() expects the content to be the same."
+  "The most common use case for sharedBounds() is the container transform pattern"
+  "When using Text composables, sharedBounds() is preferred to support font changes such as transitioning between italic and bold or color changes."
+  CompositionLocal pattern: LocalSharedTransitionScope / LocalNavAnimatedVisibilityScope.
+  Limitations: "ContentScale is not animated by default"; "There is no built-in support for automatic animation between shapes".
+https://developer.android.com/guide/navigation/navigation-3/animate-destinations
+  transitionSpec / popTransitionSpec / predictivePopTransitionSpec; NavDisplay.TransitionKey, PopTransitionKey, PredictivePopTransitionKey;
+  sharedTransitionScope on NavDisplay is for entries that move between scenes ("To smoothly animate entries between scenes ...").
+https://developer.android.com/guide/navigation/custom-back/predictive-back-gesture
+  "Predictive back is enabled by default." "Starting with Android 15, system animations such as back-to-home, cross-task, and cross-activity are enabled by default for apps that support predictive back navigation."
+https://developer.android.com/reference/android/window/BackEvent
+  Added in API level 34. getProgress(): "This value is driven by the horizontal location of the touch point, and should be used as the fraction to seek the predictive back animation with." "In-between locations are linearly interpolated based on horizontal distance from the starting edge and smooth clamped to 1 when the distance exceeds a system-wide threshold."
+https://developer.android.com/topic/performance/benchmarking/macrobenchmark-metrics
+  frameOverrunMs: "Positive numbers indicate a dropped frame accompanied by visible jank or stutter." "available only on Android 12 (API level 31) and later." frameDurationCpuMs: "the amount of time the frame spent actively being produced on the CPU".
+https://github.com/android/nav3-recipes (commit c6e82bacaab748cefb1f50af0adacff9d8a73a4c, 2026-11-25): no recipe for element-level shared elements; scene recipes pass sharedTransitionScope to NavDisplay.

@@ -1,0 +1,24 @@
+home           t=   0 | room.container     -     -     -     - | room.backdrop     -     -     -     - | room.name     -     -     -     - | card.name   108  1400   379    85 | room2.backdrop     -     -     -     - | 
+# open +48 ms: tap where Home's favourite is (beside the growing room)
+# taps [card-1, card-0-1-1]
+# open +128 ms: tap room light
+# taps [card-1, card-0-1-1, room-light]
+pop            t=1120 | room.container     0     0  1233  2673 | room.backdrop     0     0  1233  2673 | room.name    72   360   631   140 | card.name   108  1400   379    85 | room2.backdrop     -     -     -     - | 
+# pop +16 ms: tap where Home's favourite is, Rect.fromLTRB(48.0, 1666.0, 1185.0, 1954.0)
+# taps [card-1, card-0-1-1, room-light]
+pop            t=1136 | room.container     0     0  1233  2673 | room.backdrop     0     0  1233  2673 | room.name    72   360   631   140 | card.name    72   394   810   146 | room2.backdrop     -     -     -     - | Home+1 RoomCard-1+1 RoomCard-2+1 RoomScreen+1
+pop            t=1152 | room.container     0     0  1233  2673 | room.backdrop     0     0  1233  2673 | room.name    72   360   631   140 | card.name    72   394   810   146 | room2.backdrop     -     -     -     - | RoomCard-1+1 RoomCard-2+1 RoomScreen+1
+# pop +48 ms: tap where Home's favourite is, Rect.fromLTRB(48.0, 1666.0, 1185.0, 1954.0)
+# taps [card-1, card-0-1-1, room-light]
+pop            t=1168 | room.container     6    51  1198  2597 | room.backdrop     6    51  1198  2482 | room.name    77   495   581   129 | card.name    77   495   746   167 | room2.backdrop     -     -     -     - | 
+pop            t=1184 | room.container    11    92  1169  2534 | room.backdrop    11    92  1169  2329 | room.name    80   603   542   120 | card.name    80   602   697   156 | room2.backdrop     -     -     -     - | 
+pop            t=1200 | room.container    17   140  1136  2463 | room.backdrop    17   140  1136  2151 | room.name    85   730   499   111 | card.name    84   728   641   144 | room2.backdrop     -     -     -     - | 
+# pop +96 ms: tap where Home's favourite is, Rect.fromLTRB(48.0, 1666.0, 1185.0, 1954.0)
+# taps [card-1, card-0-1-1, room-light, card-0-1-1]
+pop            t=1216 | room.container    27   220  1081  2343 | room.backdrop    27   220  1081  1851 | room.name    92   941   430    95 | card.name    92   941   552   124 | room2.backdrop     -     -     -     - | 
+pop            t=1232 | room.container    31   251  1059  2296 | room.backdrop    31   251  1059  1735 | room.name    95  1022   405    90 | card.name    95  1022   520   117 | room2.backdrop     -     -     -     - | 
+pop            t=1248 | room.container    34   280  1039  2252 | room.backdrop    34   280  1039  1625 | room.name    98  1101   381    85 | card.name    98  1100   489   110 | room2.backdrop     -     -     -     - | 
+pop            t=1264 | room.container    37   303  1023  2218 | room.backdrop    37   303  1023  1539 | room.name   100  1162   363    80 | card.name   100  1161   466   104 | room2.backdrop     -     -     -     - | 
+# pop +160 ms: tap where Home's favourite is, Rect.fromLTRB(48.0, 1666.0, 1185.0, 1954.0)
+# taps [card-1, card-0-1-1, room-light, card-0-1-1, card-0-1-1]
+# taps [card-1, card-0-1-1, room-light, card-0-1-1, card-0-1-1]; backStack [HomeKey]

@@ -1,0 +1,127 @@
+settled        t= 960 | room.container     0     0  1233  2673 | room.backdrop     0     0  1233  2673 | room.name    72   360   631   140 | card.name   108  1400   379    85 | room2.backdrop     -     -     -     - | 
+started        t= 976 | room.container     0     0  1233  2673 | room.backdrop     0     0  1233  2673 | room.name    72   360   631   140 | card.name   108  1400   379    85 | room2.backdrop     -     -     -     - | 
+started        t= 992 | room.container     0     0  1233  2673 | room.backdrop     0     0  1233  2673 | room.name    72   360   631   140 | card.name   108  1400   379    85 | room2.backdrop     -     -     -     - | 
+p=0.05         t=1008 | room.container     4    30  1213  2630 | room.backdrop     4    30  1213  2563 | room.name    75   438   602   134 | card.name    75   438   773   173 | room2.backdrop     -     -     -     - | Home+1 RoomCard-1+1 RoomCard-2+1 RoomScreen+1
+# progress 0.05 grown 0.925
+p=0.10         t=1024 | room.container     8    63  1189  2578 | room.backdrop     8    63  1189  2437 | room.name    77   527   570   126 | card.name    77   525   732   164 | room2.backdrop     -     -     -     - | RoomCard-1+1 RoomCard-2+1 RoomScreen+1
+# progress 0.10 grown 0.840
+p=0.15         t=1040 | room.container    15   122  1148  2489 | room.backdrop    15   122  1148  2215 | room.name    83   683   515   114 | card.name    83   683   661   148 | room2.backdrop     -     -     -     - | RoomCard-1+1 RoomScreen+1
+# progress 0.15 grown 0.689
+p=0.20         t=1056 | room.container    23   186  1104  2393 | room.backdrop    23   186  1104  1978 | room.name    89   851   458   102 | card.name    89   851   589   132 | room2.backdrop     -     -     -     - | 
+# progress 0.20 grown 0.528
+p=0.25         t=1072 | room.container    29   241  1066  2311 | room.backdrop    29   241  1066  1772 | room.name    94   996   412    91 | card.name    95   996   530   119 | room2.backdrop     -     -     -     - | 
+# progress 0.25 grown 0.388
+p=0.30         t=1088 | room.container    35   284  1036  2246 | room.backdrop    35   284  1036  1610 | room.name    98  1111   377    84 | card.name    98  1111   485   109 | room2.backdrop     -     -     -     - | 
+# progress 0.30 grown 0.278
+p=0.35         t=1104 | room.container    39   317  1013  2196 | room.backdrop    39   317  1013  1487 | room.name   101  1198   352    78 | card.name   101  1197   452   101 | room2.backdrop     -     -     -     - | 
+# progress 0.35 grown 0.195
+p=0.40         t=1120 | room.container    42   341   997  2161 | room.backdrop    42   341   997  1398 | room.name   103  1260   334    74 | card.name   103  1260   429    96 | room2.backdrop     -     -     -     - | 
+# progress 0.40 grown 0.134
+p=0.45         t=1136 | room.container    44   357   985  2135 | room.backdrop    44   357   985  1337 | room.name   105  1304   322    71 | card.name   105  1303   413    93 | room2.backdrop     -     -     -     - | 
+# progress 0.45 grown 0.093
+p=0.50         t=1152 | room.container    45   369   977  2118 | room.backdrop    45   369   977  1293 | room.name   106  1334   313    69 | card.name   106  1335   402    90 | room2.backdrop     -     -     -     - | 
+# progress 0.50 grown 0.063
+p=0.55         t=1168 | room.container    46   377   972  2107 | room.backdrop    46   377   972  1262 | room.name   107  1356   307    68 | card.name   107  1356   395    89 | room2.backdrop     -     -     -     - | 
+# progress 0.55 grown 0.042
+p=0.60         t=1184 | room.container    47   383   968  2099 | room.backdrop    47   383   968  1241 | room.name   107  1371   303    67 | card.name   106  1371   389    87 | room2.backdrop     -     -     -     - | 
+# progress 0.60 grown 0.028
+p=0.65         t=1200 | room.container    47   387   965  2092 | room.backdrop    47   387   965  1227 | room.name   107  1382   301    67 | card.name   107  1381   386    87 | room2.backdrop     -     -     -     - | 
+# progress 0.65 grown 0.018
+p=0.70         t=1216 | room.container    47   389   963  2088 | room.backdrop    47   389   963  1218 | room.name   108  1388   298    66 | card.name   107  1387   383    86 | room2.backdrop     -     -     -     - | 
+# progress 0.70 grown 0.012
+p=0.75         t=1232 | room.container    48   391   962  2086 | room.backdrop    48   391   962  1212 | room.name   108  1391   297    66 | card.name   108  1391   382    86 | room2.backdrop     -     -     -     - | 
+# progress 0.75 grown 0.008
+p=0.80         t=1248 | room.container    48   392   961  2083 | room.backdrop    48   392   961  1208 | room.name   108  1395   296    66 | card.name   108  1394   380    85 | room2.backdrop     -     -     -     - | 
+# progress 0.80 grown 0.005
+p=0.85         t=1264 | room.container    48   393   961  2083 | room.backdrop    48   393   961  1205 | room.name   108  1397   296    66 | card.name   108  1396   380    85 | room2.backdrop     -     -     -     - | 
+# progress 0.85 grown 0.003
+p=0.90         t=1280 | room.container    48   393   961  2083 | room.backdrop    48   393   961  1203 | room.name   108  1398   296    66 | card.name   108  1398   380    85 | room2.backdrop     -     -     -     - | 
+# progress 0.90 grown 0.002
+p=0.95         t=1296 | room.container    48   393   960  2081 | room.backdrop    48   393   960  1202 | room.name   108  1399   295    65 | card.name   108  1398   379    85 | room2.backdrop     -     -     -     - | 
+# progress 0.95 grown 0.001
+cancelled      t=1312 | room.container    48   393   960  2081 | room.backdrop    48   393   960  1202 | room.name   108  1399   295    65 | card.name   108  1398   379    85 | room2.backdrop     -     -     -     - | 
+cancelled      t=1328 | room.container    48   393   960  2081 | room.backdrop    48   393   960  1202 | room.name   108  1399   295    65 | card.name   108  1398   379    85 | room2.backdrop     -     -     -     - | 
+cancelled      t=1344 | room.container    48   393   960  2081 | room.backdrop    48   393   960  1202 | room.name   108  1399   295    65 | card.name   108  1398   379    85 | room2.backdrop     -     -     -     - | 
+cancelled      t=1360 | room.container    48   393   960  2081 | room.backdrop    48   393   960  1202 | room.name   108  1399   295    65 | card.name   108  1398   379    85 | room2.backdrop     -     -     -     - | 
+cancelled      t=1376 | room.container    48   393   960  2081 | room.backdrop    48   393   960  1203 | room.name   108  1399   295    65 | card.name   108  1398   379    85 | room2.backdrop     -     -     -     - | 
+cancelled      t=1392 | room.container    48   393   961  2083 | room.backdrop    48   393   961  1203 | room.name   108  1398   296    66 | card.name   108  1398   380    85 | room2.backdrop     -     -     -     - | 
+cancelled      t=1408 | room.container    48   393   961  2083 | room.backdrop    48   393   961  1204 | room.name   108  1398   296    66 | card.name   108  1397   380    85 | room2.backdrop     -     -     -     - | 
+cancelled      t=1424 | room.container    48   392   961  2083 | room.backdrop    48   392   961  1207 | room.name   108  1396   296    66 | card.name   108  1395   380    85 | room2.backdrop     -     -     -     - | 
+cancelled      t=1440 | room.container    48   391   962  2086 | room.backdrop    48   391   962  1212 | room.name   108  1392   297    66 | card.name   108  1392   382    86 | room2.backdrop     -     -     -     - | 
+cancelled      t=1456 | room.container    47   388   964  2090 | room.backdrop    47   388   964  1223 | room.name   107  1385   299    66 | card.name   107  1384   385    86 | room2.backdrop     -     -     -     - | 
+cancelled      t=1472 | room.container    46   382   969  2101 | room.backdrop    46   382   969  1246 | room.name   107  1368   304    67 | card.name   107  1367   391    88 | room2.backdrop     -     -     -     - | 
+cancelled      t=1488 | room.container    45   369   977  2118 | room.backdrop    45   369   977  1293 | room.name   106  1334   313    69 | card.name   106  1335   402    90 | room2.backdrop     -     -     -     - | 
+cancelled      t=1504 | room.container    42   348   992  2151 | room.backdrop    42   348   992  1370 | room.name   104  1280   328    73 | card.name   104  1280   422    95 | room2.backdrop     -     -     -     - | 
+cancelled      t=1520 | room.container    39   318  1012  2194 | room.backdrop    39   318  1012  1483 | room.name   101  1201   350    78 | card.name   101  1200   450   101 | room2.backdrop     -     -     -     - | 
+cancelled      t=1536 | room.container    34   280  1039  2252 | room.backdrop    34   280  1039  1627 | room.name    97  1100   381    85 | card.name    98  1098   489   110 | room2.backdrop     -     -     -     - | 
+cancelled      t=1552 | room.container    29   235  1070  2320 | room.backdrop    29   235  1070  1795 | room.name    93   980   417    93 | card.name    94   981   536   120 | room2.backdrop     -     -     -     - | 
+cancelled      t=1568 | room.container    23   188  1102  2389 | room.backdrop    23   188  1102  1969 | room.name    89   858   456   101 | card.name    90   857   585   131 | room2.backdrop     -     -     -     - | 
+cancelled      t=1584 | room.container    17   143  1134  2458 | room.backdrop    17   143  1134  2137 | room.name    85   738   496   110 | card.name    86   738   637   143 | room2.backdrop     -     -     -     - | 
+cancelled      t=1600 | room.container    13   104  1161  2517 | room.backdrop    13   104  1161  2283 | room.name    82   635   531   118 | card.name    82   635   682   153 | room2.backdrop     -     -     -     - | 
+cancelled      t=1616 | room.container     9    72  1183  2565 | room.backdrop     9    72  1183  2403 | room.name    79   551   561   125 | card.name    78   550   721   162 | room2.backdrop     -     -     -     - | 
+cancelled      t=1632 | room.container     6    49  1199  2599 | room.backdrop     6    49  1199  2489 | room.name    76   490   583   129 | card.name    76   489   749   168 | room2.backdrop     -     -     -     - | 
+cancelled      t=1648 | room.container     4    36  1208  2619 | room.backdrop     4    36  1208  2540 | room.name    76   454   596   132 | card.name    76   454   765   172 | room2.backdrop     -     -     -     - | 
+cancelled      t=1664 | room.container     4    30  1212  2627 | room.backdrop     4    30  1212  2562 | room.name    75   439   602   133 | card.name    75   439   773   173 | room2.backdrop     -     -     -     - | 
+cancelled      t=1680 | room.container     4    30  1213  2630 | room.backdrop     4    30  1213  2563 | room.name    75   438   602   134 | card.name    75   438   773   173 | room2.backdrop     -     -     -     - | 
+cancelled      t=1696 | room.container     4    30  1213  2630 | room.backdrop     4    30  1213  2563 | room.name    75   438   602   134 | card.name    75   438   773   173 | room2.backdrop     -     -     -     - | 
+cancelled      t=1712 | room.container     4    30  1213  2630 | room.backdrop     4    30  1213  2563 | room.name    75   438   602   134 | card.name    75   438   773   173 | room2.backdrop     -     -     -     - | 
+cancelled      t=1728 | room.container     4    30  1213  2630 | room.backdrop     4    30  1213  2563 | room.name    75   438   602   134 | card.name    75   438   773   173 | room2.backdrop     -     -     -     - | 
+cancelled      t=1744 | room.container     4    30  1213  2630 | room.backdrop     4    30  1213  2563 | room.name    75   438   602   134 | card.name    75   438   773   173 | room2.backdrop     -     -     -     - | 
+cancelled      t=1760 | room.container     4    30  1213  2630 | room.backdrop     4    30  1213  2563 | room.name    75   438   602   134 | card.name    75   438   773   173 | room2.backdrop     -     -     -     - | 
+cancelled      t=1776 | room.container     4    30  1213  2630 | room.backdrop     4    30  1213  2563 | room.name    75   438   602   134 | card.name    75   438   773   173 | room2.backdrop     -     -     -     - | 
+cancelled      t=1792 | room.container     4    30  1213  2630 | room.backdrop     4    30  1213  2563 | room.name    75   438   602   134 | card.name    75   438   773   173 | room2.backdrop     -     -     -     - | 
+cancelled      t=1808 | room.container     0     0  1233  2673 | room.backdrop     0     0  1233  2673 | room.name    72   360   631   140 | card.name   108  1400   379    85 | room2.backdrop     -     -     -     - | 
+cancelled      t=1824 | room.container     0     0  1233  2673 | room.backdrop     0     0  1233  2673 | room.name    72   360   631   140 | card.name   108  1400   379    85 | room2.backdrop     -     -     -     - | RoomCard-1+1 RoomCard-2+1 RoomScreen+1
+cancelled      t=1840 | room.container     0     0  1233  2673 | room.backdrop     0     0  1233  2673 | room.name    72   360   631   140 | card.name   108  1400   379    85 | room2.backdrop     -     -     -     - | RoomScreen+1
+cancelled      t=1856 | room.container     0     0  1233  2673 | room.backdrop     0     0  1233  2673 | room.name    72   360   631   140 | card.name   108  1400   379    85 | room2.backdrop     -     -     -     - | 
+cancelled      t=1872 | room.container     0     0  1233  2673 | room.backdrop     0     0  1233  2673 | room.name    72   360   631   140 | card.name   108  1400   379    85 | room2.backdrop     -     -     -     - | 
+cancelled      t=1888 | room.container     0     0  1233  2673 | room.backdrop     0     0  1233  2673 | room.name    72   360   631   140 | card.name   108  1400   379    85 | room2.backdrop     -     -     -     - | 
+cancelled      t=1904 | room.container     0     0  1233  2673 | room.backdrop     0     0  1233  2673 | room.name    72   360   631   140 | card.name   108  1400   379    85 | room2.backdrop     -     -     -     - | 
+cancelled      t=1920 | room.container     0     0  1233  2673 | room.backdrop     0     0  1233  2673 | room.name    72   360   631   140 | card.name   108  1400   379    85 | room2.backdrop     -     -     -     - | 
+cancelled      t=1936 | room.container     0     0  1233  2673 | room.backdrop     0     0  1233  2673 | room.name    72   360   631   140 | card.name   108  1400   379    85 | room2.backdrop     -     -     -     - | 
+# backStack after cancel: [HomeKey, RoomKey(roomId=1)]
+started2       t=1952 | room.container     0     0  1233  2673 | room.backdrop     0     0  1233  2673 | room.name    72   360   631   140 | card.name   108  1400   379    85 | room2.backdrop     -     -     -     - | 
+p2=0.2         t=1968 | room.container     0     0  1233  2673 | room.backdrop     0     0  1233  2673 | room.name    72   360   631   140 | card.name   108  1400   379    85 | room2.backdrop     -     -     -     - | 
+p2=0.4         t=1984 | room.container    35   290  1032  2237 | room.backdrop    35   290  1032  1590 | room.name    99  1125   373    83 | card.name    98  1124   479   108 | room2.backdrop     -     -     -     - | Home+1 RoomCard-1+1 RoomCard-2+1 RoomScreen+1
+p2=0.6         t=2000 | room.container    46   376   972  2107 | room.backdrop    46   376   972  1267 | room.name   107  1354   307    68 | card.name   107  1354   395    89 | room2.backdrop     -     -     -     - | RoomCard-1+1 RoomCard-2+1 RoomScreen+1
+completed      t=2016 | room.container    46   376   972  2107 | room.backdrop    46   376   972  1267 | room.name   107  1354   307    68 | card.name   107  1354   395    89 | room2.backdrop     -     -     -     - | RoomCard-1+1 RoomScreen+1
+completed      t=2032 | room.container    46   376   972  2107 | room.backdrop    46   376   972  1267 | room.name   107  1354   307    68 | card.name   107  1354   395    89 | room2.backdrop     -     -     -     - | Home+1 RoomCard-1+1 RoomCard-2+1 RoomScreen+1 Group+2
+completed      t=2048 | room.container    46   376   972  2107 | room.backdrop    46   376   972  1267 | room.name   107  1354   307    68 | card.name   107  1354   395    89 | room2.backdrop     -     -     -     - | 
+completed      t=2064 | room.container    46   380   970  2103 | room.backdrop    46   380   970  1253 | room.name   107  1363   305    68 | card.name   107  1363   392    88 | room2.backdrop     -     -     -     - | 
+completed      t=2080 | room.container    47   383   968  2099 | room.backdrop    47   383   968  1241 | room.name   107  1371   303    67 | card.name   106  1371   389    87 | room2.backdrop     -     -     -     - | 
+completed      t=2096 | room.container    47   385   966  2094 | room.backdrop    47   385   966  1232 | room.name   107  1378   301    67 | card.name   107  1377   386    87 | room2.backdrop     -     -     -     - | 
+completed      t=2112 | room.container    47   387   965  2092 | room.backdrop    47   387   965  1225 | room.name   107  1383   300    67 | card.name   107  1382   385    86 | room2.backdrop     -     -     -     - | 
+completed      t=2128 | room.container    47   389   964  2090 | room.backdrop    47   389   964  1219 | room.name   107  1387   299    66 | card.name   107  1386   384    86 | room2.backdrop     -     -     -     - | 
+completed      t=2144 | room.container    48   390   963  2088 | room.backdrop    48   390   963  1215 | room.name   107  1390   298    66 | card.name   107  1389   383    86 | room2.backdrop     -     -     -     - | 
+completed      t=2160 | room.container    48   391   962  2086 | room.backdrop    48   391   962  1211 | room.name   108  1392   297    66 | card.name   108  1392   382    86 | room2.backdrop     -     -     -     - | 
+completed      t=2176 | room.container    48   392   962  2086 | room.backdrop    48   392   962  1209 | room.name   108  1394   297    66 | card.name   108  1394   382    86 | room2.backdrop     -     -     -     - | 
+completed      t=2192 | room.container    48   392   961  2083 | room.backdrop    48   392   961  1207 | room.name   108  1396   296    66 | card.name   108  1395   380    85 | room2.backdrop     -     -     -     - | 
+completed      t=2208 | room.container    48   393   961  2083 | room.backdrop    48   393   961  1205 | room.name   108  1397   296    66 | card.name   108  1396   380    85 | room2.backdrop     -     -     -     - | 
+completed      t=2224 | room.container    48   393   961  2083 | room.backdrop    48   393   961  1204 | room.name   108  1398   296    66 | card.name   108  1397   380    85 | room2.backdrop     -     -     -     - | 
+completed      t=2240 | room.container    48   393   961  2083 | room.backdrop    48   393   961  1203 | room.name   108  1398   296    66 | card.name   108  1398   380    85 | room2.backdrop     -     -     -     - | 
+completed      t=2256 | room.container    48   393   960  2081 | room.backdrop    48   393   960  1202 | room.name   108  1399   295    65 | card.name   108  1398   379    85 | room2.backdrop     -     -     -     - | 
+completed      t=2272 | room.container    48   394   960  2081 | room.backdrop    48   394   960  1202 | room.name   108  1400   295    65 | card.name   108  1399   379    85 | room2.backdrop     -     -     -     - | 
+completed      t=2288 | room.container     0     0  1233  2673 | room.backdrop     0     0  1233  2673 | room.name    72   360   631   140 | card.name   108  1400   379    85 | room2.backdrop     -     -     -     - | 
+completed      t=2304 | room.container     0     0  1233  2673 | room.backdrop     0     0  1233  2673 | room.name    72   360   631   140 | card.name   108  1400   379    85 | room2.backdrop     -     -     -     - | RoomCard-1+1 RoomCard-2+1
+completed      t=2320 | room.container     0     0  1233  2673 | room.backdrop     0     0  1233  2673 | room.name    72   360   631   140 | card.name   108  1400   379    85 | room2.backdrop     -     -     -     - | RoomCard-1+1 RoomCard-2+1
+completed      t=2336 | room.container     0     0  1233  2673 | room.backdrop     0     0  1233  2673 | room.name    72   360   631   140 | card.name   108  1400   379    85 | room2.backdrop     -     -     -     - | 
+completed      t=2352 | room.container     0     0  1233  2673 | room.backdrop     0     0  1233  2673 | room.name    72   360   631   140 | card.name   108  1400   379    85 | room2.backdrop     -     -     -     - | 
+completed      t=2368 | room.container     0     0  1233  2673 | room.backdrop     0     0  1233  2673 | room.name    72   360   631   140 | card.name   108  1400   379    85 | room2.backdrop     -     -     -     - | 
+completed      t=2384 | room.container     0     0  1233  2673 | room.backdrop     0     0  1233  2673 | room.name    72   360   631   140 | card.name   108  1400   379    85 | room2.backdrop     -     -     -     - | 
+completed      t=2400 | room.container     0     0  1233  2673 | room.backdrop     0     0  1233  2673 | room.name    72   360   631   140 | card.name   108  1400   379    85 | room2.backdrop     -     -     -     - | 
+completed      t=2416 | room.container     0     0  1233  2673 | room.backdrop     0     0  1233  2673 | room.name    72   360   631   140 | card.name   108  1400   379    85 | room2.backdrop     -     -     -     - | 
+completed      t=2432 | room.container     0     0  1233  2673 | room.backdrop     0     0  1233  2673 | room.name    72   360   631   140 | card.name   108  1400   379    85 | room2.backdrop     -     -     -     - | 
+completed      t=2448 | room.container     0     0  1233  2673 | room.backdrop     0     0  1233  2673 | room.name    72   360   631   140 | card.name   108  1400   379    85 | room2.backdrop     -     -     -     - | 
+completed      t=2464 | room.container     0     0  1233  2673 | room.backdrop     0     0  1233  2673 | room.name    72   360   631   140 | card.name   108  1400   379    85 | room2.backdrop     -     -     -     - | 
+completed      t=2480 | room.container     0     0  1233  2673 | room.backdrop     0     0  1233  2673 | room.name    72   360   631   140 | card.name   108  1400   379    85 | room2.backdrop     -     -     -     - | 
+completed      t=2496 | room.container     0     0  1233  2673 | room.backdrop     0     0  1233  2673 | room.name    72   360   631   140 | card.name   108  1400   379    85 | room2.backdrop     -     -     -     - | 
+completed      t=2512 | room.container     0     0  1233  2673 | room.backdrop     0     0  1233  2673 | room.name    72   360   631   140 | card.name   108  1400   379    85 | room2.backdrop     -     -     -     - | 
+completed      t=2528 | room.container     0     0  1233  2673 | room.backdrop     0     0  1233  2673 | room.name    72   360   631   140 | card.name   108  1400   379    85 | room2.backdrop     -     -     -     - | 
+completed      t=2544 | room.container     0     0  1233  2673 | room.backdrop     0     0  1233  2673 | room.name    72   360   631   140 | card.name   108  1400   379    85 | room2.backdrop     -     -     -     - | 
+completed      t=2560 | room.container     0     0  1233  2673 | room.backdrop     0     0  1233  2673 | room.name    72   360   631   140 | card.name   108  1400   379    85 | room2.backdrop     -     -     -     - | 
+completed      t=2576 | room.container     0     0  1233  2673 | room.backdrop     0     0  1233  2673 | room.name    72   360   631   140 | card.name   108  1400   379    85 | room2.backdrop     -     -     -     - | 
+completed      t=2592 | room.container     0     0  1233  2673 | room.backdrop     0     0  1233  2673 | room.name    72   360   631   140 | card.name   108  1400   379    85 | room2.backdrop     -     -     -     - | 
+completed      t=2608 | room.container     0     0  1233  2673 | room.backdrop     0     0  1233  2673 | room.name    72   360   631   140 | card.name   108  1400   379    85 | room2.backdrop     -     -     -     - | 
+completed      t=2624 | room.container     0     0  1233  2673 | room.backdrop     0     0  1233  2673 | room.name    72   360   631   140 | card.name   108  1400   379    85 | room2.backdrop     -     -     -     - | 
+completed      t=2640 | room.container     0     0  1233  2673 | room.backdrop     0     0  1233  2673 | room.name    72   360   631   140 | card.name   108  1400   379    85 | room2.backdrop     -     -     -     - | 
+# backStack after complete: [HomeKey]; compositions {Home=5, RoomCard-1=16, RoomCard-2=14, RoomScreen=14, Group=4}
