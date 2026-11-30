@@ -1,0 +1,86 @@
+Option 3 (architecture and state) - sources read on 2026-11-30 and the lines relied on.
+
+HOME ASSISTANT (core at tag 2026.11.3, raw.githubusercontent.com/home-assistant/core/2026.11.3/...)
+- homeassistant/components/websocket_api/commands.py
+  handle_call_service: hass.services.async_call(..., blocking=True, context=context, target=msg.get("target"), ...);
+  result = {"context": context}; errors: not_found, home_assistant_error, invalid_format,
+  service_validation_error, unknown_error, each with translation_domain/translation_key/translation_placeholders.
+  handle_subscribe_entities: "We must never await between sending the states and listening for state changed
+  events"; first event carries every state under "a".
+  handle_subscribe_events: event types outside SUBSCRIBE_ALLOWLIST need an admin user.
+- homeassistant/components/websocket_api/messages.py  _state_diff_event: {"a": add, "c": {id: {"+": {s, lc|lu, c, a}, "-": {a: [...]}}}, "r": [...]};
+  "c" (context) is the new context id as a string, or an object when parent_id/user_id changed.
+- homeassistant/components/websocket_api/connection.py  context(msg) -> Context(user_id=self.user.id) (a new id per command);
+  can_coalesce from supported_features "coalesce_messages".
+- homeassistant/components/websocket_api/http.py and const.py  MAX_PENDING_MSG = 4096: "Client unable to keep up with pending
+  messages" -> connection cancelled. Heartbeat 55 s.
+- homeassistant/auth/permissions/events.py  SUBSCRIBE_ALLOWLIST includes area_registry_updated, device_registry_updated,
+  entity_registry_updated, floor_registry_updated, state_changed.
+- homeassistant/components/config/{area,floor,device,entity}_registry.py  list, list_for_display: no require_admin.
+- homeassistant/helpers/entity_registry.py  _as_display_dict keys: ei, pl, di, ai, ec (index), hb, en, dp.
+- homeassistant/helpers/entity.py  CONTEXT_RECENT_TIME_SECONDS = 5: a state written within 5 s of async_set_context keeps
+  that context; after that the context is dropped.
+- homeassistant/helpers/service.py  "if not entity.available: continue" (unavailable entities are skipped silently);
+  referenced.log_missing(...) (missing entities are only logged).
+- homeassistant/components/weather/websocket_api.py  weather/subscribe_forecast with forecast_type daily|hourly|twice_daily.
+- Frontend's state subscription: https://github.com/home-assistant/home-assistant-js-websocket/blob/master/lib/states.ts
+  (subscribe_entities for HA >= 2022.4; on reconnect "ready" the next event replaces the whole store).
+- Frontend registry refresh: https://github.com/home-assistant/frontend/blob/dev/src/data/ws-entity_registry_display.ts
+  (config/entity_registry/list_for_display re-fetched, debounced 500 ms, on entity_registry_updated).
+
+COMPOSE RUNTIME (androidx.compose.runtime 1.13.0, Google Maven)
+- https://dl.google.com/dl/android/maven2/androidx/compose/runtime/runtime/1.13.0/runtime-1.13.0.module
+  variants include desktopRuntimeElements-published (jvm) -> runtime-desktop 1.13.0 (jar 2 054 329 bytes;
+  deps androidx.collection 1.6.0, runtime-annotation, kotlin-stdlib, kotlinx-coroutines-core). A pure Kotlin/JVM module
+  can depend on androidx.compose.runtime:runtime (proved by the prototype build).
+- runtime-desktop-1.13.0-sources.jar, snapshots/Snapshot.kt, withMutableSnapshot: "Prior to returning, any changes made to
+  snapshot state ... are not visible to other threads. When withMutableSnapshot returns successfully those changes will be
+  made visible to other threads and any snapshot observers ... will be notified"; throws SnapshotApplyConflictException.
+  registerApplyObserver, registerGlobalWriteObserver, sendApplyNotifications docs.
+- SnapshotStateMap.kt: one StateObject for the whole map.
+- ComputedState.kt: computedStateOf (no experimental marker): recomputed on every read; invalidates readers only when the
+  result changes.
+- SnapshotFlow.kt: snapshotFlow runs its block in a read-only snapshot; state changes are conflated.
+- ui-android-1.13.0-sources.jar, GlobalSnapshotManager.android.kt: global writes are observed and
+  Snapshot.sendApplyNotifications() is sent on AndroidUiDispatcher.Main.
+- https://developer.android.com/jetpack/androidx/releases/compose-runtime (computedStateOf introduced)
+- https://dl.google.com/dl/android/maven2/androidx/compose/runtime/runtime-retain/maven-metadata.xml (1.13.0 exists; not used)
+
+ANDROID DOCS (developer.android.com)
+- /develop/ui/compose/performance/bestpractices: "Use computedStateOf or derivedStateOf to limit recompositions";
+  computedStateOf "Compose Runtime 1.13 and higher"; "Defer reads as long as possible".
+- /develop/ui/compose/performance/stability/strongskipping: enabled by default since Kotlin 2.0.20; unstable parameters
+  compared with ===.
+- /develop/ui/compose/performance/stability/fix: "Enable the Compose compiler on your data layer modules, or tag your
+  classes with @Stable or @Immutable ... it is just the dependency for the Compose runtime and not for Compose-UI";
+  stability configuration file (stabilityConfigurationFile).
+- /develop/ui/compose/state-lifespans: remember, retain (runtime-retain since Compose 1.10), rememberSaveable; retain is
+  "a building block for ... ViewModel-look-alikes".
+- /develop/ui/compose/state-saving: rememberSaveable keeps state across activity and system-initiated process death.
+- /guide/navigation/navigation-3/save-state: rememberNavBackStack "persists across configuration changes and process
+  death"; keys implement NavKey and are @Serializable.
+- /guide/navigation/navigation-3/basics, /custom-layouts (OverlayScene), /animate-destinations (transitionSpec,
+  popTransitionSpec, predictivePopTransitionSpec, SharedTransitionLayout passed to NavDisplay).
+- /jetpack/androidx/releases/navigation3: 1.2.0 stable (2026-09-23); NavigationBackHandler; 1.3.0-alpha known issue
+  "Shared elements don't seek during the deferred (gesture) phase".
+- /jetpack/androidx/releases/navigationevent: NavigationBackHandler(state, isBackEnabled, onBackCancelled, onBackCompleted).
+- /training/dependency-injection/manual: AppContainer held by a custom Application class.
+- /develop/ui/views/launch/splash-screen: "The splash screen is dismissed as soon as your app draws its first frame";
+  setKeepOnScreenCondition (core-splashscreen).
+- /reference/android/view/ViewTreeObserver.OnPreDrawListener: "Return true to proceed with the current drawing pass, or
+  false to cancel."
+- /reference/android/util/AtomicFile: writes to a new file and renames it into place after the write completed and synced.
+- /training/basics/network-ops/reading-network-state: ConnectivityManager.registerDefaultNetworkCallback, onAvailable, onLost.
+
+- /topic/architecture/ui-layer/stateholders: business logic state holder "typically implemented with a ViewModel"; "retain their state and state processing pipelines across Activity recreation".
+
+VERSIONS (from evidence/toolchain/versions.md, read from official sources by the toolchain agent)
+- Kotlin 2.4.21, Compose BOM 2026.11.01 (runtime 1.13.0), Navigation 3 1.2.2, kotlinx.serialization 1.13.0,
+  kotlinx.coroutines 1.11.0.
+
+RE-RUNNING THE EVIDENCE
+- probe/: copy the lab client (ha-lab/connection.py, now home-assistant-instances/connection.py in the product repository)
+  next to the scripts and edit the sys.path line; tokens are read from /tmp/zuhause/ha/<instance>.token.
+  reconcile_probe.py touches light.desk_lamp on tidy and restores it.
+- prototype/: record.py and synthetic_churn.py write prototype/data/ (not committed: it is recorded lab data); copy the
+  Gradle wrapper from evidence/toolchain/probe, then: flock /tmp/zuhause-gradle.lock ./gradlew --no-daemon -q run

@@ -1,0 +1,41 @@
+== tidy (8123)
+auth round trip s: 0.003
+initial subscribe_entities keys: ['a'] entities: 175
+compressed state of light.desk_lamp {"s": "off", "a": {"min_color_temp_kelvin": 2200, "max_color_temp_kelvin": 6500, "supported_color_modes": ["color_temp"], "color_mode": null, "brightness": null, "color_temp_kelvin": null, "hs_color": null, "rgb_color": null, "xy_color": null, "friendly_name": "Desk Lamp", "supported_features": 0}, 
+
+-- turn_off (state change expected)
+   ('result', 0.7, True, {'context': {'id': '01M8N4A68RJ51S90FGHF19CAS0', 'parent_id': None, 'user_id': '813337ac792a4c4d94c185988f4ad18a'}})
+
+-- turn_on brightness_pct 40 (state change expected)
+   ('state c', 1.5, {'+': {'s': 'on', 'lc': 1796005502.7115288, 'c': '01M8N4A7QQ8DZF1AB93JEN562N', 'a': {'color_mode': 'color_temp', 'brightness': 102, 'color_temp_kelvin': 4300, 'hs_color': [26.726, 29.693], 'rgb_color': [255, 213, 179], 'xy_color': [0.403, 0.36]}}})
+   ('result', 1.5, True, {'context': {'id': '01M8N4A7QQ8DZF1AB93JEN562N', 'parent_id': None, 'user_id': '813337ac792a4c4d94c185988f4ad18a'}})
+
+-- turn_on brightness_pct 40 again (no-op)
+   ('result', 1.4, True, {'context': {'id': '01M8N4A96NPXPVKAVCZ57SB2QN', 'parent_id': None, 'user_id': '813337ac792a4c4d94c185988f4ad18a'}})
+
+-- turn_on brightness_pct 150 (invalid data)
+   ('result', 0.8, False, {'code': 'invalid_format', 'message': "expected a percentage between 0 and 100 at 'brightness_pct'"})
+
+-- turn_on on a missing entity
+   ('result', 1.4, True, {'context': {'id': '01M8N4AC4HQPXHC03NDP1EC37S', 'parent_id': None, 'user_id': '813337ac792a4c4d94c185988f4ad18a'}})
+
+-- turn_on on an existing plus a missing entity
+   ('result', 2.5, True, {'context': {'id': '01M8N4ADKFEB7T4K1PGYH9QH2J', 'parent_id': None, 'user_id': '813337ac792a4c4d94c185988f4ad18a'}})
+
+-- restore
+   ('result', 1.4, False, {'code': 'invalid_format', 'message': "expected int at 'brightness'"})
+
+== grown (8124)
+full sync (connect, auth, 4 registries, initial states) s: 0.015
+   config/area_registry/list: 776 bytes
+   config/floor_registry/list: 2 bytes
+   config/device_registry/list: 71654 bytes
+   config/entity_registry/list_for_display: 48732 bytes
+   subscribe_entities initial: 92024 bytes
+unavailable lights and switches: ['light.hue_color_lamp_3', 'switch.tasmota_5f3a21']
+
+-- turn_on on unavailable light.hue_color_lamp_3
+   ('result', 1.0, True, {'context': {'id': '01M8N4AGHTBZMABRBE3J4HFAX9', 'parent_id': None, 'user_id': 'a8ff5d29c9a54f64ab43c605e1aae9fc'}})
+idle churn tidy: 0 state messages for 0 entities in 15 s
+idle churn grown: 193 state messages for 79 entities in 15 s
+restore: light.desk_lamp turned off again (it was off when the probe started)

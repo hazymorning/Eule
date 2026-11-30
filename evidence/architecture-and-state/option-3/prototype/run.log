@@ -1,0 +1,30 @@
+grown: 3 rooms, 89 devices, 324 controls (165 not auxiliary), 329 states, 600 recorded state messages
+
+S1 fine: first composition: presenter 1, screen 1, status 1, cards 165
+S2 fine round 1: 600 messages changed 600 control states; recomposed presenter 0, screen 0, status 9, cards 265; writer apply total 104.16 ms (max 4.05 ms), frames total 63.10 ms
+S2 fine round 2: 600 messages changed 600 control states; recomposed presenter 0, screen 0, status 9, cards 265; writer apply total 30.83 ms (max 2.47 ms), frames total 22.49 ms
+S2 fine round 3: 600 messages changed 600 control states; recomposed presenter 0, screen 0, status 9, cards 265; writer apply total 11.80 ms (max 0.14 ms), frames total 8.77 ms
+synthetic churn: 265 of 600 messages change a control that has a card
+
+S1 coarse: first composition: screen 1, cards 165
+S2 coarse round 1: recomposed screen 600, status 12, cards 265; writer apply total 36.20 ms, frames total 87.94 ms
+S2 coarse round 2: recomposed screen 600, status 12, cards 265; writer apply total 44.48 ms, frames total 52.39 ms
+S2 coarse round 3: recomposed screen 600, status 12, cards 265; writer apply total 36.81 ms, frames total 30.14 ms
+
+S3 atomicity: withMutableSnapshot batches: 0 of 16701 reads saw a mixed home; plain global writes: 26028 of 26522 reads saw a mixed home
+S3b two writers, 40000 increments: 7469 apply conflicts thrown, 9104 increments lost without an error, final value 23427
+
+S4 reconciliation (shown state after each step)
+  state before result (observed order): off -> on(102) -> on(102) -> on(102) | pending false, error null
+  result before state (slow device): off -> on(102) -> on(102) -> on(102) | pending false, error null
+  rejected: off -> on(255) -> off | pending false, error Rejected
+  accepted, never reported: off -> on(null) -> on(null) -> on(null) -> off | pending false, error NoResponse
+  drag 40% then 60%, stale report in between: off -> on(102) -> on(153) -> on(153) -> on(153) -> on(153) -> on(153) | pending false, error null
+  clamped by Home Assistant: off -> on(1) -> on(3) -> on(3) | pending false, error null
+  no-op (already on): on(102) -> on(102) -> on(102) | pending false, error null
+  becomes unavailable while pending: off -> on(null) -> Unavailable | pending false, error NotReachable
+
+S4b tap on ControlId(value=light.hue_color_lamp_2): writer hop and apply 0.69 ms, frame work 2.30 ms; cards recomposed 1, status 1, screen 0; state before On(brightness=180, colourTemperatureKelvin=null), card saw [Off]
+
+S5 last known state: 68223 bytes for 329 states; encode cold 34.71 ms, decode cold 17.17 ms, decode warm median 2.60 ms; round trip equal: true
+S5 full resync applied in one batch: 1.80 ms
