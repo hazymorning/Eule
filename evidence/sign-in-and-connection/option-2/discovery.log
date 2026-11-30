@@ -1,0 +1,12 @@
+answer from 172.17.0.4:5353, 1 answers, 4 additional
+  PTR   _home-assistant._tcp.local  ttl 4500: Probe Home._home-assistant._tcp.local
+  SRV   Probe Home._home-assistant._tcp.local  ttl 120: 7f3052e55d9c4b28a8583b3c81ddb49f.local port 8123
+  NSEC  7f3052e55d9c4b28a8583b3c81ddb49f.local  ttl 120: c057000140
+  TXT   Probe Home._home-assistant._tcp.local  ttl 4500: 
+      location_name=Probe Home
+      uuid=7f3052e55d9c4b28a8583b3c81ddb49f
+      version=2026.11.3
+      external_url=https://ha.example.com
+      internal_url=http://192.168.1.10:8123
+      base_url=https://ha.example.com
+  A     7f3052e55d9c4b28a8583b3c81ddb49f.local  ttl 120: 172.17.0.4

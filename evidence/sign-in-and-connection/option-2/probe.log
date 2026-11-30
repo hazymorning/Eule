@@ -1,0 +1,42 @@
+== 1. Which client id / redirect pairs complete a sign-in (no hosted page anywhere) ==
+internal IP, client id = origin + package path                                 -> 200 code issued
+internal IP, client id = bare origin (what HA's own frontend uses)             -> 200 code issued
+mDNS name                                                                      -> 200 code issued
+external name over https                                                       -> 200 code issued
+Tailscale 100.64/10 IP, client id = origin (request netloc rule)               -> 200 code issued
+public IP, client id = origin (request netloc rule)                            -> 200 code issued
+public IP literal that is NOT the request netloc                               -> 400 {'message': 'Invalid client id'}
+loopback client id, requested through a Tailscale IP                           -> 200 code issued
+custom-scheme redirect with an own-origin client id                            -> 403 {'message': 'Invalid redirect URI'}
+
+== 2. PKCE (S256) on the authorization code ==
+exchange without code_verifier                                                 -> 400 {'error': 'invalid_request', 'error_description': 'Code verifier required'}
+  the same code again, now with the right verifier (a failed try burns it)     -> 400 {'error': 'invalid_request', 'error_description': 'Invalid code'}
+exchange with a wrong code_verifier                                            -> 400 {'error': 'invalid_grant', 'error_description': 'Invalid code verifier'}
+exchange under another client id                                               -> 400 {'error': 'invalid_request', 'error_description': 'Invalid code'}
+exchange with the right code_verifier                                          -> 200 {'access_token': 'eyJhbGciOiJI…', 'token_type': 'Bearer', 'refresh_token': '81546fb55b4d…', 'expires_in': 1800, 'ha_auth_provider': 'homeassistant'}
+same code a second time                                                        -> 400 {'error': 'invalid_request', 'error_description': 'Invalid code'}
+
+== 3. Refresh through another address, same client id ==
+refresh via external name ha.example.com                                       -> 200 {'access_token': 'eyJhbGciOiJI…', 'token_type': 'Bearer', 'expires_in': 1800}
+refresh via 127.0.0.1                                                          -> 200 {'access_token': 'eyJhbGciOiJI…', 'token_type': 'Bearer', 'expires_in': 1800}
+refresh with a different client id                                             -> 400 {'error': 'invalid_request'}
+refresh without client id                                                      -> 400 {'error': 'invalid_request'}
+
+== 4. Why a non-local IP literal must not become the client id ==
+sign-in via Tailscale IP, client id = that origin                              -> 200 {'access_token': 'eyJhbGciOiJI…', 'token_type': 'Bearer', 'refresh_token': '64da8047e97c…', 'expires_in': 1800, 'ha_auth_provider': 'homeassistant'}
+  later refresh via internal 192.168.1.10                                      -> 400 {'error': 'invalid_request', 'error_description': 'Invalid client id'}
+  later refresh via the same Tailscale IP                                      -> 200 {'access_token': 'eyJhbGciOiJI…', 'token_type': 'Bearer', 'expires_in': 1800}
+sign-in via Tailscale IP, loopback client id                                   -> 200 {'access_token': 'eyJhbGciOiJI…', 'token_type': 'Bearer', 'refresh_token': 'd577ca0f53d7…', 'expires_in': 1800, 'ha_auth_provider': 'homeassistant'}
+  later refresh via internal 192.168.1.10                                      -> 200 {'access_token': 'eyJhbGciOiJI…', 'token_type': 'Bearer', 'expires_in': 1800}
+
+== 5. WebSocket with the access token, then revoke ==
+server: {'type': 'auth_required', 'ha_version': '2026.11.3'}
+server: {'type': 'auth_ok', 'ha_version': '2026.11.3'}
+get_config: {'location_name': 'Probe Home', 'internal_url': 'http://192.168.1.10:8123', 'external_url': 'https://ha.example.com', 'version': '2026.11.3'}
+our refresh token as Home Assistant lists it: {'client_id': 'http://192.168.1.10:8123/io.github.hazymorning.zuhause', 'client_name': None, 'type': 'normal', 'expire_at': '2027-02-28T04:19:56.519934+00:00', 'last_used_ip': '172.17.0.1'}
+POST /auth/revoke -> 200
+open WebSocket after revoke: close:1000 within 1 ms
+refresh after revoke                                                           -> 400 {'error': 'invalid_grant'}
+old access token on a new WebSocket: {'type': 'auth_invalid', 'message': 'Invalid access token or password'}
+POST /auth/revoke with an unknown token -> 200

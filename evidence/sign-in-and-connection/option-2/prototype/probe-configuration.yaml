@@ -1,0 +1,11 @@
+homeassistant:
+  name: Probe Home
+  internal_url: http://192.168.1.10:8123
+  external_url: https://ha.example.com
+http:
+frontend:
+onboarding:
+config:
+zeroconf:
+logger:
+  default: warning

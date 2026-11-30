@@ -1,0 +1,36 @@
+[app-en-GB] client_id=http://127.0.0.1:8133/io.github.hazymorning.zuhause
+  form ready after 1.4s, inputs: ['text:username', 'password:current-password']
+  page shows: ["h1: Welcome home!", "a: Forgot password?", "ha-button: Log in", "ha-button: Help", "ha-button: ", "ha-button: English (GB)"]
+  cancelled navigation to redirect URI (method GET, query keys ['code', 'state'])
+  redirect seen: initiator=script, type=Document, state matches=True
+  requests by origin: {'http://127.0.0.1:8133': 39}
+  code exchange with PKCE verifier: 200, keys ['access_token', 'expires_in', 'ha_auth_provider', 'refresh_token', 'token_type']
+  WebSocket: {'type': 'auth_ok', 'ha_version': '2026.11.3'}
+  sign-out, POST /auth/revoke: 200
+[bare-en-GB] client_id=http://127.0.0.1:8133/
+  form ready after 1.2s, inputs: ['text:username', 'password:current-password']
+  page shows: ["h1: Welcome home!", "ha-checkbox: Keep me logged in", "a: Forgot password?", "ha-button: Log in", "ha-button: Help", "ha-button: ", "ha-button: English (GB)"]
+  cancelled navigation to redirect URI (method GET, query keys ['code', 'state', 'storeToken'])
+  redirect seen: initiator=script, type=Document, state matches=True
+  requests by origin: {'http://127.0.0.1:8133': 39}
+  code exchange with PKCE verifier: 200, keys ['access_token', 'expires_in', 'ha_auth_provider', 'refresh_token', 'token_type']
+  WebSocket: {'type': 'auth_ok', 'ha_version': '2026.11.3'}
+  sign-out, POST /auth/revoke: 200
+[loopback-en-GB] client_id=http://127.0.0.1/io.github.hazymorning.zuhause
+  form ready after 1.2s, inputs: ['text:username', 'password:current-password']
+  page shows: ["ha-alert: You're about to give http://127.0.0.1/io.github.hazymorning.zuhause access to your Home Assistant instance.", "h1: Welcome home!", "a: Forgot password?", "ha-button: Log in", "ha-button: Help", "ha-button: ", "ha-button: English (GB)"]
+  cancelled navigation to redirect URI (method GET, query keys ['code', 'state'])
+  redirect seen: initiator=script, type=Document, state matches=True
+  requests by origin: {'http://127.0.0.1:8133': 41}
+  code exchange with PKCE verifier: 200, keys ['access_token', 'expires_in', 'ha_auth_provider', 'refresh_token', 'token_type']
+  WebSocket: {'type': 'auth_ok', 'ha_version': '2026.11.3'}
+  sign-out, POST /auth/revoke: 200
+[app-de-DE-dark] client_id=http://127.0.0.1:8133/io.github.hazymorning.zuhause
+  form ready after 1.2s, inputs: ['text:username', 'password:current-password']
+  page shows: ["h1: Willkommen zuhause!", "a: Passwort vergessen?", "ha-button: Anmelden", "ha-button: Hilfe", "ha-button: ", "ha-button: Deutsch"]
+  cancelled navigation to redirect URI (method GET, query keys ['code', 'state'])
+  redirect seen: initiator=script, type=Document, state matches=True
+  requests by origin: {'http://127.0.0.1:8133': 39}
+  code exchange with PKCE verifier: 200, keys ['access_token', 'expires_in', 'ha_auth_provider', 'refresh_token', 'token_type']
+  WebSocket: {'type': 'auth_ok', 'ha_version': '2026.11.3'}
+  sign-out, POST /auth/revoke: 200

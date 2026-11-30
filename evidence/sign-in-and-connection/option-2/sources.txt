@@ -1,0 +1,126 @@
+Sources read for sign-in option 2 (own-origin web view), 2026-11-30.
+Home Assistant code was read from the running 2026.11.3 image (docker exec ... cat), which matches tag 2026.11.3
+(commit 92da9f154079459b9e547126f9bd9fce726de16a). Line numbers below are from that copy.
+Frontend 20261028.8 (the version pinned in the 2026.11.3 image, commit 1ea5f1ab4f487eee3e4042099d3bc8806e0c68fa).
+
+== Home Assistant core ==
+https://github.com/home-assistant/core/blob/2026.11.3/homeassistant/components/auth/indieauth.py
+  L49-56   "Verify redirect url and client url have same scheme and domain." is_valid = scheme == scheme and netloc == netloc -> True
+  L58-71   only https://home-assistant.io/iOS and /android get their custom-scheme callbacks allowlisted
+  L73-77   otherwise redirect_uris are fetched from the client_id page (IndieAuth link tags / client ID metadata document)
+  L392-473 _parse_client_id: http/https, no fragment/userinfo, "We are not goint to follow the spec here. We are going to allow
+           any internal network IP to be used inside a client id." address is None or is_local(address) -> ok;
+           else allowed only when equal to the request netloc ("which is how the frontend builds its client_id")
+https://github.com/home-assistant/core/blob/2026.11.3/homeassistant/util/network.py
+  is_local = loopback (127/8, ::1) or private (10/8, 172.16/12, 192.168/16, fc00::/7) or link-local (169.254/16, fe80::/10).
+  100.64.0.0/10 (CGNAT, Tailscale) is NOT local.
+https://github.com/home-assistant/core/blob/2026.11.3/homeassistant/components/auth/login_flow.py
+  L355-372 login_flow accepts optional code_challenge (^[A-Za-z0-9_-]{43}$) and code_challenge_method; only S256
+  L298-307 the redirect URI is verified when the flow creates its entry: "Invalid redirect URI", 403
+  docstring: "Pass in optional parameters 'code_challenge' and 'code_challenge_method' for PKCE (RFC 7636)."
+https://github.com/home-assistant/core/blob/2026.11.3/homeassistant/components/auth/__init__.py
+  L200     AUTH_CODE_EXPIRATION = timedelta(minutes=10)
+  L235-262 RevokeTokenView /auth/revoke, requires_auth = False, form field "token", always 200 (RFC 7009)
+  L310-314 action=revoke on /auth/token "is deprecated. Use /auth/revoke instead."
+  L356-381 code_challenge stored -> code_verifier required and checked (S256); verifier without challenge -> invalid_request
+  L431-500 refresh grant: client_id must pass verify_client_id for the request netloc, and refresh_token.client_id != client_id
+           -> invalid_request; unknown token -> invalid_grant; response has no new refresh_token (no rotation)
+  L585     retrieve_result pops the code: any exchange attempt, even a failed one, consumes it
+https://github.com/home-assistant/core/blob/2026.11.3/homeassistant/auth/const.py
+  ACCESS_TOKEN_EXPIRATION = timedelta(minutes=30); REFRESH_TOKEN_EXPIRATION = 90 days
+https://github.com/home-assistant/core/blob/2026.11.3/homeassistant/auth/auth_store.py
+  L277-287 async_log_refresh_token_usage: expire_at = last_used_at + 90 days; called from async_create_access_token,
+           i.e. only a refresh extends the 90 days
+https://github.com/home-assistant/core/blob/2026.11.3/homeassistant/components/websocket_api/auth.py
+  L117-118 async_register_revoke_token_callback(refresh_token.id, conn.async_auth_revoked): revoking closes open WebSockets
+  L97-98   the access token is validated only here, in the auth phase; grep over websocket_api/*.py finds no expiry timer
+https://github.com/home-assistant/core/blob/2026.11.3/homeassistant/components/websocket_api/http.py
+  L103     web.WebSocketResponse(heartbeat=55): the server pings every 55 s
+https://github.com/home-assistant/core/blob/2026.11.3/homeassistant/components/http/auth_util.py
+  async_user_not_allowed_do_auth: a "local only" user is refused from non-local addresses and cloud connections
+https://github.com/home-assistant/core/blob/2026.11.3/homeassistant/components/zeroconf/__init__.py
+  L252-288 service "<location_name>._home-assistant._tcp.local.", server "<uuid>.local.", port = http port, TXT:
+           location_name, uuid, version, external_url (configured or Nabu Casa via get_url), internal_url (configured or
+           IP-based fallback), base_url
+https://github.com/home-assistant/core/blob/2026.11.3/homeassistant/helpers/network.py  _get_external_url: configured, then cloud
+https://github.com/home-assistant/core/blob/2026.11.3/homeassistant/core_config.py  as_dict: internal_url, external_url, location_name (get_config)
+PRs (GitHub search): core #181957 "Support PKCE S256 in OAuth server" merged 2026-09-26; core #186543 "Allow IndieAuth
+client_ids matching the request netloc" merged 2026-10-17; frontend #54389 "Forward PKCE code_challenge parameters in
+login flow" merged 2026-09-27.
+
+== Home Assistant frontend 20261028.8 ==
+https://github.com/home-assistant/frontend/blob/20261028.8/src/auth/ha-authorize.ts
+  L292-297 "If we are logging into the instance that is hosting this auth form": url.host === location.host ->
+           _ownInstance = true (and registerServiceWorker)
+  L160-182 !_ownInstance -> warning alert "authorizing_client" ("You're about to give {clientId} access ...")
+  L54-66   reads client_id, redirect_uri, state, code_challenge, code_challenge_method, response_type from the URL
+https://github.com/home-assistant/frontend/blob/20261028.8/src/auth/ha-auth-flow.ts
+  L258-273 "Keep me logged in" checkbox only when clientId === genClientId() (the bare origin + "/")
+https://github.com/home-assistant/frontend/blob/20261028.8/src/data/auth.ts
+  L89-112  redirectWithAuthCode: appends code, state, storeToken; document.location.assign(url)
+https://github.com/home-assistant/frontend/blob/20261028.8/src/panels/profile/ha-refresh-tokens-card.ts
+  L70      the profile lists a refresh token as client_name || client_id
+
+== Official Home Assistant Android app (precedent, not reused) ==
+https://github.com/home-assistant/android/blob/1c209fd329427c9b8b84feff06cad9f732cb83ed/app/src/main/kotlin/io/homeassistant/companion/android/onboarding/connection/ConnectionViewModel.kt
+  builds <server>/auth/authorize?response_type=code&client_id=...&redirect_uri=homeassistant://auth-callback, loads it in a
+  WebView, interceptRedirectIfRequired() takes the code, links to other hosts open in an external browser,
+  onWebViewCreationFailed() shows an error when the system WebView cannot start.
+
+== Android ==
+https://developer.android.com/reference/android/webkit/WebViewClient
+  shouldOverrideUrlLoading(WebView, WebResourceRequest), API 24: "returning true causes the current WebView to abort loading
+  the URL"; "lets the app know about navigations initiated by the web page (such as navigations initiated by JavaScript
+  code), by the user ..., or by an HTTP redirect"; "not called for navigations which the app initiated with loadUrl()";
+  "not called for POST requests".
+  shouldInterceptRequest(WebView, WebResourceRequest), API 21: null -> WebView loads itself, otherwise the returned
+  response is used; called on a non-UI thread.
+  onReceivedSslError: "the host application should always call SslErrorHandler#cancel() and never proceed past errors";
+  default cancels.
+https://developer.android.com/develop/ui/views/layout/webapps/managing-webview
+  Safe Browsing opt-out: <meta-data android:name="android.webkit.WebView.EnableSafeBrowsing" android:value="false" />,
+  setSafeBrowsingEnabled() from API 26; metrics opt-out: <meta-data android:name="android.webkit.WebView.MetricsOptOut"
+  android:value="true" />; Termination Handling API (onRenderProcessGone).
+https://developer.android.com/reference/android/security/NetworkSecurityPolicy
+  isCleartextTrafficPermitted(): "WebView honors this flag for applications targeting API level 26 and up."
+https://developer.android.com/privacy-and-security/security-config
+  from API 28 cleartext is off by default; "If your app needs to opt in to cleartext traffic to any domain, set
+  cleartextTrafficPermitted="true" in the base-config"; domain rules are names with includeSubdomains (no address ranges);
+  from API 37 certificate transparency is on by default; user or inline trust anchors disable CT for that config.
+https://googlesamples.github.io/android-custom-lint-rules/checks/InsecureBaseConfiguration.md.html  (lint warning)
+https://developer.android.com/privacy-and-security/local-network-permission
+  API 37 targets: local network blocked by default, runtime permission ACCESS_LOCAL_NETWORK (NEARBY_DEVICES group);
+  applies to all networking APIs incl. OkHttp; "Traffic originating from Android Webviews ... will inherit permission
+  state from the host app"; resolving .local needs it; "Path B ... required for complex use cases like home automation";
+  denied TCP typically times out; apps targeting < 37 get an implicit grant.
+https://developer.android.com/reference/android/net/nsd/NsdManager
+  resolveService deprecated in API 34 (stale info), registerServiceInfoCallback needs T extensions 22 (Android 14+);
+  before T extensions 7 apps must hold a WifiManager.MulticastLock to receive mDNS; FLAG_SHOW_PICKER grants access to one
+  picked service without ACCESS_LOCAL_NETWORK; FAILURE_PERMISSION_DENIED (API 37).
+https://developer.android.com/reference/android/net/nsd/NsdServiceInfo  getHost() deprecated in API 34; getAttributes().
+https://source.android.com/docs/core/ota/modular-system/dns-resolver
+  "Starting from November 2021, Android resolver supports mDNS .local resolution" via getaddrinfo(); "VPN and mobile data
+  connections are excluded from .local resolution."
+https://developer.android.com/develop/connectivity/network-ops/reading-network-state
+  registerDefaultNetworkCallback; "When a new network becomes the default, any new connection the app opens uses this
+  network. At some point later, all remaining connections on the previous default network are forcefully terminated.";
+  hasTransport(TRANSPORT_WIFI/ETHERNET/VPN); a VPN network carries the VPN transport plus its underlying one.
+https://developer.android.com/privacy-and-security/keystore  key material never enters the app process; avoid the main thread.
+https://developer.android.com/reference/android/security/keystore/KeyGenParameterSpec
+  "Example: AES key for encryption/decryption in GCM mode" (KeyGenerator AES, PURPOSE_ENCRYPT|DECRYPT, BLOCK_MODE_GCM,
+  ENCRYPTION_PADDING_NONE, Cipher "AES/GCM/NoPadding"); randomized encryption required by default.
+https://developer.android.com/jetpack/androidx/releases/security
+  security-crypto 1.1.0-alpha07 / 1.1.0-beta01: "Deprecated all APIs in favour of existing platform APIs and direct use of
+  Android Keystore."
+
+== OkHttp 5.5.1 (already in the version catalog) ==
+https://github.com/square/okhttp/blob/parent-5.5.1/okhttp/src/commonJvmAndroid/kotlin/okhttp3/internal/connection/RealRoutePlanner.kt
+  L217-224 "CLEARTEXT communication not enabled for client" when ConnectionSpec.CLEARTEXT is absent; otherwise
+  Platform.isCleartextTrafficPermitted(host) -> "not permitted by network security policy"
+https://github.com/square/okhttp/blob/parent-5.5.1/okhttp/src/androidMain/kotlin/okhttp3/internal/platform/AndroidPlatform.kt
+  L109-112 delegates to NetworkSecurityPolicy.isCleartextTrafficPermitted(hostname)
+https://github.com/square/okhttp/blob/parent-5.5.1/okhttp/src/commonJvmAndroid/kotlin/okhttp3/Dns.kt  fun interface Dns { lookup }
+
+== Standards ==
+https://www.rfc-editor.org/rfc/rfc8252#section-8.12  "native apps MUST NOT use embedded user-agents to perform authorization
+  requests" ... "the app that hosts the embedded user-agent can access the user's full authentication credential"
