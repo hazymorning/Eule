@@ -111,6 +111,7 @@ dependencies {
     implementation(libs.compose.foundation)
     implementation(libs.activity.compose)
     implementation(libs.profileinstaller)
+    baselineProfile(project(":emulator-run"))
     testDebugImplementation(libs.junit)
     testDebugImplementation(libs.robolectric)
     testDebugImplementation(platform(libs.compose.bom))
