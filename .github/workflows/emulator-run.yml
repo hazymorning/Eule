@@ -86,6 +86,7 @@ jobs:
           adb shell wm dismiss-keyguard
           adb shell svc power stayon true
           adb shell getprop ro.build.fingerprint
+          adb shell pm list packages | sort > "$RESULTS/packages.txt"
           nohup adb logcat -v threadtime > "$RESULTS/logcat.txt" 2>&1 &
 
       - name: Run the scenarios against the release APK
