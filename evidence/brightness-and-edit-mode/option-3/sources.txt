@@ -1,0 +1,141 @@
+Sources read 2026-11-30 for brightness and edit-mode option 3. Exact lines relied on (file:line: text).
+
+== Compose foundation 1.13.0 sources jar: https://dl.google.com/dl/android/maven2/androidx/compose/foundation/foundation-android/1.13.0/foundation-android-1.13.0-sources.jar
+Draggable.kt:1020:                         * We will only yield to any parent if the current node has less priority
+Draggable.kt:1024:                            !isDragAngleAlignedWithSelfOrientation &&
+Draggable.kt:1476:        dragAngle <= HorizontalAngleUpperBounds
+Draggable.kt:1481:private const val HorizontalAngleUpperBounds = 30
+Draggable.kt:1482:private const val VerticalAngleUpperBounds = 90
+DragGestureDetector.kt:899:        if (dragEvent.isConsumed) {
+DragGestureDetector.kt:917:                if (dragEvent.isConsumed) {
+DragGestureDetector.kt:925:                if (dragEvent.isConsumed) {
+DragGestureDetector.kt:1015:                finalChange.mainAxis().absoluteValue
+TapGestureDetector.kt:397:            event.changes.fastAny { it.isConsumed || it.isOutOfBounds(size, extendedTouchPadding) }
+TapGestureDetector.kt:422:        withTimeout(viewConfiguration.longPressTimeoutMillis) {
+TapGestureDetector.kt:431:                if (event.isDeepPress) {
+TapGestureDetector.kt:438:                        it.isConsumed || it.isOutOfBounds(size, extendedTouchPadding)
+Draggable.kt:853:                if (!pointerEvent.isChangedToDown(requireUnconsumed = false)) return
+SystemGestureExclusion.android.kt:38:public fun Modifier.systemGestureExclusion(): Modifier =
+SystemGestureExclusion.android.kt:54:public fun Modifier.systemGestureExclusion(exclusion: (LayoutCoordinates) -> Rect): Modifier =
+LazyGridItemScope.kt:47:    public fun Modifier.animateItem(
+
+== Compose UI 1.13.0 sources jar: https://dl.google.com/dl/android/maven2/androidx/compose/ui/ui-android/1.13.0/ui-android-1.13.0-sources.jar
+AndroidViewConfiguration.android.kt:32:        get() = android.view.ViewConfiguration.getLongPressTimeout().toLong()
+AndroidViewConfiguration.android.kt:41:        get() = viewConfiguration.scaledTouchSlop.toFloat()
+HapticFeedback.android.kt:39:                HapticFeedbackType.Confirm -> HapticFeedbackConstantsCompat.CONFIRM
+HapticFeedback.android.kt:42:                HapticFeedbackType.GestureThresholdActivate ->
+HapticFeedback.android.kt:45:                HapticFeedbackType.LongPress -> HapticFeedbackConstantsCompat.LONG_PRESS
+HapticFeedback.android.kt:46:                HapticFeedbackType.Reject -> HapticFeedbackConstantsCompat.REJECT
+HapticFeedback.android.kt:47:                HapticFeedbackType.SegmentFrequentTick ->
+HapticFeedback.android.kt:49:                HapticFeedbackType.SegmentTick -> HapticFeedbackConstantsCompat.SEGMENT_TICK
+HapticFeedback.android.kt:51:                HapticFeedbackType.ToggleOff -> HapticFeedbackConstantsCompat.TOGGLE_OFF
+HapticFeedback.android.kt:52:                HapticFeedbackType.ToggleOn -> HapticFeedbackConstantsCompat.TOGGLE_ON
+HapticFeedback.android.kt:56:        ViewCompat.performHapticFeedback(view, constant)
+AndroidComposeViewAccessibilityDelegateCompat.android.kt:201:        const val AccessibilitySliderStepsCount = 20
+AndroidComposeViewAccessibilityDelegateCompat.android.kt:1011:                info.className = "android.widget.SeekBar"
+AndroidComposeViewAccessibilityDelegateCompat.android.kt:1032:                    info.addAction(AccessibilityActionCompat.ACTION_SCROLL_FORWARD)
+AndroidComposeViewAccessibilityDelegateCompat.android.kt:1072:                    info.addAction(AccessibilityActionCompat.ACTION_SCROLL_FORWARD)
+AndroidComposeViewAccessibilityDelegateCompat.android.kt:1107:                    info.addAction(AccessibilityActionCompat.ACTION_SCROLL_FORWARD)
+SuspendingPointerInputFilter.kt:434:public sealed interface SuspendingPointerInputModifierNode : PointerInputModifierNode {
+
+== androidx.core 1.19.1 sources jar: https://dl.google.com/dl/android/maven2/androidx/core/core/1.19.1/core-1.19.1-sources.jar
+HapticFeedbackConstantsCompat.java:326:        if (Build.VERSION.SDK_INT < 34) {
+HapticFeedbackConstantsCompat.java:328:                case DRAG_START:
+HapticFeedbackConstantsCompat.java:329:                    feedbackConstant = LONG_PRESS;
+HapticFeedbackConstantsCompat.java:334:                    feedbackConstant = CONTEXT_CLICK;
+HapticFeedbackConstantsCompat.java:339:                    feedbackConstant = CLOCK_TICK;
+HapticFeedbackConstantsCompat.java:343:        if (Build.VERSION.SDK_INT < 30) {
+HapticFeedbackConstantsCompat.java:346:                    feedbackConstant = LONG_PRESS;
+HapticFeedbackConstantsCompat.java:350:                    feedbackConstant = VIRTUAL_KEY;
+HapticFeedbackConstantsCompat.java:353:                    feedbackConstant = CONTEXT_CLICK;
+
+== activity-compose 1.13.0 sources jar: https://dl.google.com/dl/android/maven2/androidx/activity/activity-compose/1.13.0/activity-compose-1.13.0-sources.jar
+BackHandler.kt:86: * If multiple [BackHandler] are present in the composition, the one that is composed **last** among
+BackHandler.kt:108:public fun BackHandler(enabled: Boolean = true, onBack: () -> Unit) {
+BackHandler.kt:111:        LocalNavigationEventDispatcherOwner.current
+
+== AOSP (android.googlesource.com, refs/heads/main)
+frameworks/base/core/java/android/view/ViewConfiguration.java:82:    public static final int DEFAULT_LONG_PRESS_TIMEOUT = 400;
+frameworks/base/core/java/android/view/ViewConfiguration.java:191:    private static final int TOUCH_SLOP = 8;
+packages/apps/Settings/res/values/arrays.xml:680:    <string-array name="long_press_timeout_selector_values" translatable="false">
+packages/apps/Settings/res/values/arrays.xml:681-        <item>400</item>
+packages/apps/Settings/res/values/arrays.xml:682-        <item>1000</item>
+packages/apps/Settings/res/values/arrays.xml:683-        <item>1500</item>
+packages/apps/Settings/res/values/arrays.xml:684-    </string-array>
+frameworks/base/services/accessibility/java/com/android/server/accessibility/gestures/TouchExplorer.java:390:        if (mDispatcher.longPressWithTouchEvents(event, policyFlags)) {
+frameworks/base/services/accessibility/java/com/android/server/accessibility/gestures/TouchExplorer.java:454:     * Executes a double-tap and hold gesture using touch events. The user can continue to move
+frameworks/base/services/accessibility/java/com/android/server/accessibility/gestures/TouchExplorer.java:1291:     * Whether to dispatch double tap and double tap and hold to the service rather than handle them
+
+== Home Assistant core 2026.11.3 (raw.githubusercontent.com/home-assistant/core/2026.11.3/homeassistant/components/...)
+light/services.py:47:    If brightness is set to 0, this service will turn the light off.
+light/services.py:52:        params.get(LightServiceArgument.BRIGHTNESS) == 0
+light/helper.py:63:def brightness_supported(color_modes: Iterable[ColorMode | str] | None) -> bool:
+light/helper.py:134:        params[LightServiceArgument.BRIGHTNESS] = round(255 * brightness_pct / 100)
+light/const.py:87:COLOR_MODES_BRIGHTNESS = VALID_COLOR_MODES - {ColorMode.ONOFF}
+lock/const.py:30:    JAMMED = "jammed"
+lock/const.py:31:    OPENING = "opening"
+lock/const.py:32:    LOCKING = "locking"
+lock/const.py:33:    OPEN = "open"
+lock/const.py:34:    UNLOCKING = "unlocking"
+lock/const.py:35:    LOCKED = "locked"
+lock/const.py:36:    UNLOCKED = "unlocked"
+lock/const.py:49:    OPEN = "open"
+lock/services.py:21:        LockService.UNLOCK, LOCK_SERVICE_SCHEMA, "async_handle_unlock_service"
+lock/services.py:24:        LockService.LOCK, LOCK_SERVICE_SCHEMA, "async_handle_lock_service"
+lock/services.py:27:        LockService.OPEN,
+websocket_api/commands.py:336:            blocking=True,
+
+== Home Assistant frontend at 9dd88a24ced7b792daaa640842a65999561e65a5 (the reference study's pinned commit)
+src/components/ha-control-slider.ts:201:          threshold: 10,
+src/components/ha-control-slider.ts:202:          direction: DIRECTION_ALL,
+src/components/ha-control-slider.ts:241:      this._mc.on("singletap pressup", (e) => {
+src/panels/lovelace/card-features/hui-light-brightness-card-feature.ts:112:        @value-changed=${this._valueChanged}
+src/panels/lovelace/card-features/hui-light-brightness-card-feature.ts:126:      brightness_pct: value,
+
+== Android developer docs (text extracted 2026-11-30)
+https://developer.android.com/develop/ui/compose/touch-input/pointer-input/understand-gestures
+288:Consuming an event does not stop the event propagation to other composables. A
+313:In the Initial pass, the event flows from the top of the UI tree to the
+318:In the Main pass, the event flows from the UI tree's leaf nodes up to the
+324:In the Final pass, the event flows one more time from the top of the UI
+https://developer.android.com/reference/android/view/HapticFeedbackConstants
+165:public static final int CONFIRM
+180:public static final int DRAG_START
+224:public static final int GESTURE_THRESHOLD_ACTIVATE
+270:public static final int LONG_PRESS
+287:public static final int REJECT
+294:public static final int SEGMENT_FREQUENT_TICK
+307:public static final int SEGMENT_TICK
+324:public static final int TOGGLE_OFF
+331:public static final int TOGGLE_ON
+https://developer.android.com/develop/ui/views/haptics/haptic-feedback
+32:All haptic feedback methods respect the user's touch feedback settings by
+50:The performHapticFeedback method also honors the system setting
+https://developer.android.com/develop/ui/compose/accessibility/semantics
+152:step size. You can do so with progressBarRangeInfo semantics―this
+196:A composable can define a stateDescription for semantics which the
+222:Custom actions can be used for more complex touchscreen gestures, like
+https://developer.android.com/develop/ui/compose/lists
+487: // It is important to provide a key to each item to ensure animateItem() works as expected.
+https://developer.android.com/training/data-storage/shared/photo-picker
+36:To select a single media item, use the PickVisualMedia activity result
+https://developer.android.com/develop/ui/compose/performance/bestpractices
+216:Defer reads as long as possible
+320:To improve this, use a lambda-based modifier—in this case, drawBehind.
+https://developer.android.com/develop/ui/compose/custom-modifiers
+126:Modifier.Node was designed from the ground up to be far more performant than
+
+== Compose foundation release notes https://developer.android.com/jetpack/androidx/releases/compose-foundation
+  ...Introduced isNestedDraggablesTouchConflictFixEnabled to resolve nested draggable conflicts. We will favor vertical drags over horizontal drags more because UX-wise there's more freedom and uncertainty when a user performs a vertical gesture vs. a horizontal ge...
+  ...Remove flag isNestedDraggablesTouchConflictFixEnabled ( I79e52 , b/485966180 ) Remove flag isDelayPressesUsingGestureConsumptionEnabled ( I533dd , b/485966702 ) Remove flag isBringIntoViewRltBouncyBehaviorInPagerFixEnabled as it's been released in a stable ver...
+  ...Version 1.13.0 November 18, 2026 androidx.compose.foundation:foundation-*:1.13.0 is released. Version 1.13.0 contains these commits . Important changes since 1.12.0: Please see the release blog for 1.13 for a full list of new features in this release. Version...
+
+== Gesture navigation and exclusion
+https://developer.android.com/develop/ui/views/touch-and-input/gestures/gesturenav
+  "The new system gesture for back is an inward swipe from either the left or the right edge of the screen. ... opt out of the back gesture selectively ... View.setSystemGestureExclusionRects()"
+https://developer.android.com/reference/android/view/View#setSystemGestureExclusionRects(java.util.List%3Candroid.graphics.Rect%3E)
+  "Mark an exclusion rect when interacting with a view requires a precision touch gesture in a small area in either the X or Y dimension, such as an edge swipe or dragging a SeekBar thumb. Note: the system will put a limit of 200dp on the vertical extent of the exclusions it takes into account."
+foundation-layout 1.13.0 sources jar: WindowInsets.android.kt:185: actual public val WindowInsets.Companion.systemGestures: WindowInsets
+
+== Prototype environment facts (observed, Robolectric 4.18.1, SDK 35 qualifiers w411dp-h891dp-xxhdpi)
+  touch slop 48 px = 16 dp; long-press timeout 500 ms (a phone on Android 12+ defaults to 8 dp and 400 ms, see AOSP lines above)

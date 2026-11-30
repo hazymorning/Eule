@@ -1,0 +1,40 @@
+touch slop 48.0px = 16.0dp; long-press timeout 500 ms; density 3.0
+Light card: 120dp high, brightness bar = bottom 48dp. Lock hold control 72dp, 1200 ms. Room row = HorizontalPager inside the vertical LazyColumn.
+
+ok   tap on light card body toggles                                 toggle light-1 -> off
+ok   tap on brightness bar toggles too (bar ignores taps)           toggle light-1 -> on
+ok   tap with 1.5 slop sideways drift on bar stays a tap (toggles)  toggle light-1 -> off
+ok   2.5 slop sideways slide on bar is a dim, not a toggle          brightness-start light-1 58 | command light-1 brightness_pct=58 | command light-1 brightness_pct=60 (final) | brightness-end light-1 60
+ok   tap with 0.75 slop drift on bar (under slop) toggles           toggle light-1 -> off
+ok   sideways drag on bar (120dp) sets brightness, throttled        brightness-start light-1 28 | command light-1 brightness_pct=28 | command light-1 brightness_pct=41 | command light-1 brightness_pct=50 (final) | brightness-end light-1 50
+ok   drag on bar at 14 deg sets brightness                          brightness-start light-1 38 | command light-1 brightness_pct=38 | command light-1 brightness_pct=45 (final) | brightness-end light-1 45
+ok   drag on bar at 28 deg scrolls the page (vertical reaches one slop first) page-scrolled
+ok   drag on bar at 28 deg in coarse steps: both cross in one event, the bar (child) wins brightness-start light-1 59 | command light-1 brightness_pct=59 | command light-1 brightness_pct=60 (final) | brightness-end light-1 60
+ok   drag on bar at 56 deg scrolls the page                         page-scrolled
+ok   vertical scroll starting on bar scrolls the page               page-scrolled
+ok   sideways drag on card body: hint only, no brightness, no toggle sideways-hint light-1
+ok   still press on bar for the long-press timeout opens edit mode  edit-mode-open from light-1 | lift light-1 | drop light-1 in place
+ok   in edit mode: tap selects, does not toggle                     select light-1
+ok   in edit mode: sideways on bar does nothing to brightness       (nothing)
+ok   long press then drag down: edit mode opens and the card moves 2 places, page does not scroll edit-mode-open from light-1 | lift light-1 | move light-1 0->2
+ok   slow press: 0.6 slop creep over 600 ms still opens edit mode   edit-mode-open from switch-1 | lift switch-1 | drop switch-1 in place
+ok   1.5 slop sideways slide on a switch card, then still: no edit mode; release is a tap toggle switch-1
+ok   2.5 slop sideways slide on a switch card: neither tap nor edit mode (nothing)
+ok   tap on lock card body shows the hold hint                      hint lock-1 hold-to-unlock
+ok   tap on hold control: nothing unlocks                           hold-start lock-1 | hold-released-early lock-1
+ok   hold control held 800 ms: no edit mode at 400 ms, no unlock    hold-start lock-1 | hold-released-early lock-1
+ok   hold control held 1300 ms unlocks once                         hold-start lock-1 | unlock lock-1
+ok   scroll starting on hold control cancels the hold and scrolls   hold-start lock-1 | hold-cancelled lock-1 | page-scrolled
+ok   long press on lock card body (outside the control) opens edit mode edit-mode-open from lock-1 | lift lock-1 | drop lock-1 in place
+ok   in edit mode the hold control is inert and a long press on it lifts the card lift lock-1 | drop lock-1 in place
+ok   tap on room card opens the room                                open room-0
+ok   tap on room-light switch toggles room light only               room-light toggle room-0
+ok   sideways swipe on room card slides the row; no open, no brightness room-row-paged
+ok   long press on room-light switch opens edit mode; release does not toggle edit-mode-open from room-0 | lift room-0
+
+semantics light-1-bar: range=0.0..100.0 current=59.721535 steps=19 setProgress=true
+semantics light-1: role=Switch toggle=On state='On, 60 percent' longClick='Edit' actions=[Edit, Details]
+semantics lock-1-hold: role=Button longClick='Unlock' actions=[Unlock]
+ok   accessibility: set progress 30 on the bar                      brightness light-1 30 (accessibility)
+
+failures: 0

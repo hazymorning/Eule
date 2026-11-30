@@ -1,0 +1,18 @@
+hide kitchen/light-1               -> hide:kitchen/light-1=true
+resize kitchen/switch-1 wide       -> hide:kitchen/light-1=true, resize:kitchen/switch-1=wide
+rename hall/lock-1                 -> hide:kitchen/light-1=true, resize:kitchen/switch-1=wide, rename:hall/lock-1=Front door
+move kitchen/light-2 after switch-1 -> hide:kitchen/light-1=true, resize:kitchen/switch-1=wide, rename:hall/lock-1=Front door, move:kitchen/light-2=after:switch-1
+resize kitchen/switch-1 large      -> hide:kitchen/light-1=true, rename:hall/lock-1=Front door, move:kitchen/light-2=after:switch-1, resize:kitchen/switch-1=large
+resize kitchen/switch-1 back to automatic -> hide:kitchen/light-1=true, rename:hall/lock-1=Front door, move:kitchen/light-2=after:switch-1
+reset kitchen                      -> rename:hall/lock-1=Front door
+reset everything                   -> 
+undo Reset everything              -> rename:hall/lock-1=Front door (= before)
+undo Reset kitchen                 -> hide:kitchen/light-1=true, rename:hall/lock-1=Front door, move:kitchen/light-2=after:switch-1 (= before)
+undo resize kitchen/switch-1 back to automatic -> hide:kitchen/light-1=true, rename:hall/lock-1=Front door, move:kitchen/light-2=after:switch-1, resize:kitchen/switch-1=large (= before)
+undo resize kitchen/switch-1 large -> hide:kitchen/light-1=true, resize:kitchen/switch-1=wide, rename:hall/lock-1=Front door, move:kitchen/light-2=after:switch-1 (= before)
+undo move kitchen/light-2 after switch-1 -> hide:kitchen/light-1=true, resize:kitchen/switch-1=wide, rename:hall/lock-1=Front door (= before)
+undo rename hall/lock-1            -> hide:kitchen/light-1=true, resize:kitchen/switch-1=wide (= before)
+undo resize kitchen/switch-1 wide  -> hide:kitchen/light-1=true (= before)
+undo hide kitchen/light-1          ->  (= before)
+
+random sequences: 39498 undos, 0 mismatches

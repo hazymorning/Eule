@@ -1,0 +1,18 @@
+Prototype run, 2026-11-30
+
+Project: prototype/ (copied here without build output; built in /tmp/zuhause/brightness-and-edit-mode-option-3/prototype)
+Toolchain: Gradle 9.9.3 wrapper, AGP 9.5.3, Kotlin compose plugin 2.4.21, Compose BOM 2026.11.01 (foundation/ui 1.13.0),
+activity-compose 1.13.0, Robolectric 4.18.1, compileSdk 37.2.
+Command: flock /tmp/zuhause-gradle.lock ./gradlew -q :app:testDebugUnitTest --tests proto.GestureProto
+Result (4th run): 2 tests, 0 failures. gestures.txt: 31 scenarios ok, 0 failures. undo.txt: 39,498 random undos, 0 mismatches.
+
+Earlier runs, kept because they shaped the design:
+- Run 1: the drift scenarios were written in dp and Robolectric's touch slop is 16 dp, not 8 dp; edit mode also leaked
+  from one scenario into the next. Fixed by writing every distance in slop units and resetting edit mode per scenario.
+- Run 2: a 1.25-slop sideways drift of a tap on the brightness bar became a brightness change. Decision: the bar
+  captures only after two slops, the same distance up to which a card accepts a tap ("tap tolerance").
+- Run 3: the body's brightness hint fired before the bar captured; the hint threshold moved to the tap tolerance too.
+  A 28-degree drag captured in coarse 8-step injection (both thresholds crossed in one event, child first) but scrolled
+  in fine 24-step injection: the effective cone is atan(1/2) = 26.6 degrees when events are fine-grained, 30 at most.
+
+touch-map.png is drawn by touchmap.py (PIL); it is a diagram of touch zones, not the visual design.
