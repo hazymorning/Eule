@@ -1,4 +1,4 @@
-"""The grown home: few areas, many entities, inconsistent names, groups, duplicates, dead devices."""
+"""The grown home: few areas, many entities, inconsistent names, groups, duplicates, unavailable devices."""
 
 from collections.abc import Callable
 from typing import Any
