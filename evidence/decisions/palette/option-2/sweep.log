@@ -1,0 +1,28 @@
+Contrast guarantee sweep: 72 hues x 6 seed chromas x 2 themes, soft backdrop bounded by its band
+  dark  onBackdrop/worst           worst 13.85:1 at hue 325 chroma 0.02
+  dark  onBackdropMuted/worst      worst  9.87:1 at hue 325 chroma 0.02
+  dark  outline/surface            worst  3.86:1 at hue 210 chroma 0.05
+  dark  text/surface               worst 11.56:1 at hue 160 chroma 0.02
+  dark  text/surfaceRaised         worst  9.87:1 at hue 160 chroma 0.05
+  dark  textMuted/surface          worst  6.96:1 at hue 225 chroma 0.05
+  dark  textMuted/surfaceRaised    worst  5.94:1 at hue 160 chroma 0.05
+  light onBackdrop/worst           worst  6.92:1 at hue 135 chroma 0.02
+  light onBackdropMuted/worst      worst  4.60:1 at hue 235 chroma 0.02
+  light outline/surface            worst  3.64:1 at hue 190 chroma 0.02
+  light text/surface               worst 15.20:1 at hue  75 chroma 0.02
+  light text/surfaceRaised         worst 15.90:1 at hue  75 chroma 0.02
+  light textMuted/surface          worst  7.16:1 at hue 240 chroma 0.02
+  light textMuted/surfaceRaised    worst  7.48:1 at hue 240 chroma 0.02
+  light accent ochre    L=0.560 #986b00 on-accent 4.61:1, accent vs any surface >= 4.36:1
+  light accent moss     L=0.545 #47813a on-accent 4.58:1, accent vs any surface >= 4.33:1
+  light accent teal     L=0.545 #008181 on-accent 4.59:1, accent vs any surface >= 4.35:1
+  light accent slate    L=0.555 #3476b6 on-accent 4.64:1, accent vs any surface >= 4.39:1
+  light accent graphite L=0.555 #6a747f on-accent 4.63:1, accent vs any surface >= 4.39:1
+  light warning  L=0.570 #b3594d on-warning 4.60:1
+  dark  accent ochre    L=0.595 #a4750d on-accent 4.60:1, accent vs any surface >= 3.16:1
+  dark  accent moss     L=0.580 #518b44 on-accent 4.58:1, accent vs any surface >= 3.16:1
+  dark  accent teal     L=0.580 #008c8c on-accent 4.59:1, accent vs any surface >= 3.17:1
+  dark  accent slate    L=0.590 #3f81c1 on-accent 4.58:1, accent vs any surface >= 3.16:1
+  dark  accent graphite L=0.590 #757e89 on-accent 4.57:1, accent vs any surface >= 3.15:1
+  dark  warning  L=0.605 #bf6357 on-warning 4.60:1
+  failures: 0

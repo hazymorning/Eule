@@ -1,0 +1,18 @@
+generated light hue  30: onBackdrop 10.18 muted 6.73 card text 15.32 muted 7.25 outline 3.67; 8-bit levels down the centre column 34; Y soft 0.5972..0.8525 rendered 0.5972..0.8525
+generated light hue  55: onBackdrop 10.15 muted 6.70 card text 15.23 muted 7.21 outline 3.68; 8-bit levels down the centre column 38; Y soft 0.5976..0.8600 rendered 0.5976..0.8600
+generated light hue  75: onBackdrop 10.22 muted 6.80 card text 15.20 muted 7.20 outline 3.68; 8-bit levels down the centre column 38; Y soft 0.6047..0.8643 rendered 0.6047..0.8643
+generated light hue  95: onBackdrop 10.29 muted 6.79 card text 15.33 muted 7.20 outline 3.68; 8-bit levels down the centre column 39; Y soft 0.6058..0.8662 rendered 0.6058..0.8662
+generated light hue 125: onBackdrop 10.31 muted 6.79 card text 15.44 muted 7.24 outline 3.68; 8-bit levels down the centre column 39; Y soft 0.6079..0.8738 rendered 0.6079..0.8738
+generated light hue 150: onBackdrop 10.32 muted 6.79 card text 15.44 muted 7.31 outline 3.71; 8-bit levels down the centre column 38; Y soft 0.6107..0.8756 rendered 0.6107..0.8756
+generated light hue 185: onBackdrop 10.30 muted 6.81 card text 15.39 muted 7.21 outline 3.66; 8-bit levels down the centre column 35; Y soft 0.6092..0.8760 rendered 0.6092..0.8760
+generated light hue  75: onBackdrop 10.24 muted 6.82 card text 15.28 muted 7.21 outline 3.69; 8-bit levels down the centre column 37; Y soft 0.6048..0.8627 rendered 0.6048..0.8627
+generated dark  hue  30: onBackdrop 13.89 muted 9.91 card text 11.83 muted 7.10 outline 3.96; 8-bit levels down the centre column 27; Y soft 0.0039..0.0189 rendered 0.0039..0.0189
+generated dark  hue  55: onBackdrop 13.97 muted 9.97 card text 11.74 muted 7.05 outline 3.89; 8-bit levels down the centre column 27; Y soft 0.0039..0.0187 rendered 0.0039..0.0187
+generated dark  hue  75: onBackdrop 13.87 muted 9.91 card text 11.80 muted 7.09 outline 3.93; 8-bit levels down the centre column 28; Y soft 0.0041..0.0193 rendered 0.0041..0.0193
+generated dark  hue  95: onBackdrop 13.94 muted 9.95 card text 11.74 muted 7.07 outline 3.91; 8-bit levels down the centre column 27; Y soft 0.0043..0.0189 rendered 0.0043..0.0189
+generated dark  hue 125: onBackdrop 13.90 muted 9.86 card text 11.63 muted 7.01 outline 3.87; 8-bit levels down the centre column 27; Y soft 0.0044..0.0196 rendered 0.0044..0.0196
+generated dark  hue 150: onBackdrop 13.82 muted 9.80 card text 11.67 muted 7.05 outline 3.90; 8-bit levels down the centre column 26; Y soft 0.0044..0.0202 rendered 0.0044..0.0202
+generated dark  hue 185: onBackdrop 13.80 muted 9.86 card text 11.67 muted 7.00 outline 3.91; 8-bit levels down the centre column 23; Y soft 0.0042..0.0202 rendered 0.0042..0.0202
+generated dark  hue  75: onBackdrop 13.91 muted 9.92 card text 11.70 muted 7.04 outline 3.89; 8-bit levels down the centre column 26; Y soft 0.0041..0.0190 rendered 0.0041..0.0190
+transition: worst text or textMuted on surface while lerping palettes in OKLab: 6.99:1 (dark blueroom->garden t=0.75)
+bilinear upscale 45x100 -> 1080x2400: largest drop of min Y below the soft image's min 0.00000, largest rise of max Y above its max 0.00000

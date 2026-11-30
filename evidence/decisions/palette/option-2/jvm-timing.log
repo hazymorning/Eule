@@ -1,0 +1,9 @@
+  bedroom  seed h=  91.8 C=0.011  soft Y 0.405..0.831  header scrim 0.64  soft 5.78 ms  band 11.48 ms
+  blueroom seed h= 213.4 C=0.076  soft Y 0.411..0.840  header scrim 0.64  soft 5.23 ms  band 11.24 ms
+  garden   seed h= 114.2 C=0.061  soft Y 0.406..0.833  header scrim 0.64  soft 5.79 ms  band 13.02 ms
+  kitchen  seed h=  51.4 C=0.076  soft Y 0.402..0.820  header scrim 0.48  soft 4.75 ms  band 11.16 ms
+  lamps    seed h=  54.7 C=0.032  soft Y 0.402..0.832  header scrim 0.48  soft 3.20 ms  band 11.50 ms
+  lawn     seed h= 120.4 C=0.073  soft Y 0.405..0.834  header scrim 0.64  soft 3.64 ms  band 11.50 ms
+  living   seed h=  31.4 C=0.033  soft Y 0.398..0.835  header scrim 0.64  soft 4.49 ms  band 12.07 ms
+  lounge   seed h=  27.6 C=0.032  soft Y 0.398..0.836  header scrim 0.64  soft 4.25 ms  band 11.17 ms
+  mean per image: soft image + seed 4.64 ms, header band scrim on 1080x720 px 11.64 ms

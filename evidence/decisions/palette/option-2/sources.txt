@@ -1,0 +1,75 @@
+Sources read for palette option 2, 2026-11-30. Each line relied on is quoted.
+
+== Android platform ==
+https://developer.android.com/reference/android/graphics/ImageDecoder
+  "Added in API level 28"
+  setTargetSize: "This will sample or scale the output to an arbitrary size that may be smaller or larger than the encoded size."
+  setTargetSampleSize: "Unlike dividing the original width and height by the sampleSize manually, calling this method allows ImageDecoder to round in the direction that it can do most efficiently."
+  ALLOCATOR_DEFAULT: "Will typically result in a HARDWARE allocation, but may be software for small images."
+  ALLOCATOR_SOFTWARE: "Useful for drawing to a software Canvas or for accessing the pixels on the final output."
+  decodeBitmap: "This method may take several seconds to complete, so it should only be called from a worker thread."
+https://developer.android.com/reference/android/graphics/Bitmap
+  getPixels: "The returned colors are non-premultiplied ARGB values in the ColorSpace.Named#SRGB color space." Throws IllegalStateException "if the bitmap's config is Bitmap.Config#HARDWARE".
+  createBitmap(int[] colors, int width, int height, Bitmap.Config config): "Returns a immutable bitmap ... The newly created bitmap is in the ColorSpace.Named#SRGB color space."
+  prepareToDraw: "Starting in Build.VERSION_CODES#N, this call initiates an asynchronous upload to the GPU on RenderThread, if the Bitmap is not already uploaded." "it is recommended to call this on an image decoding worker thread when a decoded Bitmap is about to be displayed."
+https://developer.android.com/reference/android/graphics/Bitmap.Config
+  HARDWARE: "Added in API level 26" "Special configuration, when bitmap is stored only in graphic memory. Bitmaps in this configuration are always immutable. It is optimal for cases, when the only operation with the bitmap is to draw it on a screen."
+https://developer.android.com/reference/android/graphics/RenderEffect
+  "Added in API level 31"; createBlurEffect "Added in API level 31".
+https://developer.android.com/reference/androidx/core/view/WindowInsetsControllerCompat
+  setAppearanceLightStatusBars(boolean isLight): "If true, changes the foreground color of the status bars to light so that the items on the bar can be read clearly."
+
+== Compose (BOM 2026.11.01: ui 1.13.0) ==
+https://developer.android.com/reference/kotlin/androidx/compose/ui/draw/blur.modifier
+  Modifier.blur(radius, edgeTreatment), added in 1.10.0: "Note this effect is only supported on Android 12 and above. Attempts to use this Modifier on older Android versions will be ignored."
+  Modifier.blur(blurRadiusSpec, ...), added in 1.13.0: "A uniform radius renders on Android 12 (API 31) and above; spatially-varying radii (gradients and custom shaders) require Android 13 (API 33) and above. Below these versions the modifier is ignored."
+  "Usage of this API renders the corresponding composable into a separate graphics layer."
+https://developer.android.com/reference/kotlin/androidx/compose/ui/graphics/drawscope/DrawScope
+  drawImage(image, srcOffset, srcSize, dstOffset, dstSize, alpha, style, colorFilter, blendMode, filterQuality = DefaultFilterQuality)
+  filterQuality: "The default is FilterQuality.Low which scales using a bilinear sampling algorithm"
+https://developer.android.com/reference/kotlin/androidx/compose/ui/graphics/FilterQuality
+  Low: "Typically this implies bilinear interpolation." High: "Typically this implies bicubic interpolation or better."
+https://raw.githubusercontent.com/androidx/androidx/androidx-main/compose/ui/ui-graphics/src/commonMain/kotlin/androidx/compose/ui/graphics/Color.kt
+  lerp: "Interpolation is done in the [ColorSpaces.Oklab] color space."
+  compositeOver: "Composites [this] color on top of [background] using the Porter-Duff 'source over' mode."
+  luminance: "Based on the formula for relative luminance defined in WCAG 2.0" (0.2126 R + 0.7152 G + 0.0722 B after the colour space's EOTF)
+https://raw.githubusercontent.com/androidx/androidx/androidx-main/compose/ui/ui-graphics/src/commonMain/kotlin/androidx/compose/ui/graphics/colorspace/Oklab.kt
+  "Implementation of the Oklab color space. Oklab uses a D65 white point." M1 starts 0.8189330101 (Ottosson's XYZ matrix, combined with a D50 to D65 adaptation).
+https://developer.android.com/develop/ui/compose/performance/bestpractices ("Defer reads as long as possible")
+  "use a lambda-based modifier---in this case, drawBehind. That means the color state is only read during the draw phase. As a result, Compose can skip the composition and layout phases entirely"
+
+== AndroidX Palette and Material colour utilities (rejected alternatives) ==
+https://raw.githubusercontent.com/androidx/androidx/androidx-main/palette/palette/src/main/java/androidx/palette/graphics/ColorCutQuantizer.java
+  "An color quantizer based on the Median-cut algorithm"; QUANTIZE_WORD_WIDTH = 5 (RGB 5-5-5 histogram, not a perceptual space).
+https://raw.githubusercontent.com/material-components/material-components-android/master/lib/java/com/google/android/material/color/utilities/QuantizerCelebi.java
+  "@RestrictTo(LIBRARY_GROUP) public final class QuantizerCelebi" (not public API of the Material Components artifact).
+
+== Colour science ==
+https://www.w3.org/TR/WCAG22/ (Glossary)
+  relative luminance: "L = 0.2126 * R + 0.7152 * G + 0.0722 * B ... if RsRGB <= 0.04045 then R = RsRGB/12.92 else R = ((RsRGB+0.055)/1.055) ^ 2.4"
+  "Before May 2021 the value of 0.04045 in the definition was different (0.03928). ... It has no practical effect"
+  contrast ratio: "(L1 + 0.05) / (L2 + 0.05), where L1 is the relative luminance of the lighter of the colors"
+  large scale (text): "with at least 18 point or 14 point bold" ... "Font size is the size when the content is delivered. It does not include resizing that may be done by a user."
+  SC 1.4.3: "a contrast ratio of at least 4.5:1"; SC 1.4.11: "a contrast ratio of at least 3:1 against adjacent color(s)"
+https://www.w3.org/TR/css-color-4/
+  9.2 "Oklab and OkLCh": "L axis which is usually written as a unitless number in the range [0,1]" "OkLCh has the same L axis as Oklab, but uses polar coordinates C (chroma) and H (hue)." "OkLCh Chroma ranges to 0.5 or so." "The illuminant is D65"
+  14.2.1 "Binary Search Gamut Mapping with Local MINDE": "For the OkLCh color space, one JND is an OkLCh difference of 0.02."
+  Sample code: LMStoOKLab = [[0.2104542683093140, 0.7936177747023054, -0.0040720430116193], ...]
+https://bottosson.github.io/posts/oklab/ (the [Oklab] reference of CSS Color 4 9.2): linear sRGB to LMS matrix 0.4122214708 ..., used in the prototype.
+
+== Home Assistant (area picture as the starting value) ==
+https://raw.githubusercontent.com/home-assistant/core/dev/homeassistant/components/image_upload/__init__.py
+  VALID_SIZES = {256, 512}; class ImageServeView: url = "/api/image/serve/{image_id}/{filename}", requires_auth = False; filename == "original" serves the uploaded file; other sizes must be square (width == height) and in VALID_SIZES.
+https://raw.githubusercontent.com/home-assistant/core/dev/homeassistant/helpers/area_registry.py
+  AreaEntry: "picture: str | None"
+
+== Photos (CC0, downloaded to /tmp/zuhause/palette/option-2/photos, never committed) ==
+https://wordpress.org/photos/license/ : "Contributors to the WP Photo Directory are asked to submit their original content under the CC0 license."
+living    https://wordpress.org/photos/photo/8126a90fc8/  (living room, white walls, bright window)
+bedroom   https://wordpress.org/photos/photo/226ae161ca/  (bedroom, white bedding, large window)
+lounge    https://wordpress.org/photos/photo/6176ad1ee1/  (lounge, orange sofa, glass roof)
+blueroom  https://wordpress.org/photos/photo/49668ae245/  (saturated blue room)
+lamps     https://wordpress.org/photos/photo/9566aceb87/  (dark room, four glowing lamps)
+kitchen   https://wordpress.org/photos/photo/1966aa7f8d/  (dark kitchen, open fire)
+lawn      https://wordpress.org/photos/photo/2576afdcf1/  (lawn, white building, EXIF-rotated)
+garden    https://wordpress.org/photos/photo/5826b067d5/  (ornamental garden, sky)

@@ -1,0 +1,62 @@
+Contrast guarantee sweep: 72 hues x 6 seed chromas x 2 themes, soft backdrop bounded by its band
+  dark  onBackdrop/worst           worst 13.85:1 at hue 325 chroma 0.02
+  dark  onBackdropMuted/worst      worst  9.87:1 at hue 325 chroma 0.02
+  dark  outline/surface            worst  3.86:1 at hue 210 chroma 0.05
+  dark  text/surface               worst 11.56:1 at hue 160 chroma 0.02
+  dark  text/surfaceRaised         worst  9.87:1 at hue 160 chroma 0.05
+  dark  textMuted/surface          worst  6.96:1 at hue 225 chroma 0.05
+  dark  textMuted/surfaceRaised    worst  5.94:1 at hue 160 chroma 0.05
+  light onBackdrop/worst           worst  6.92:1 at hue 135 chroma 0.02
+  light onBackdropMuted/worst      worst  4.60:1 at hue 235 chroma 0.02
+  light outline/surface            worst  3.64:1 at hue 190 chroma 0.02
+  light text/surface               worst 15.20:1 at hue  75 chroma 0.02
+  light text/surfaceRaised         worst 15.90:1 at hue  75 chroma 0.02
+  light textMuted/surface          worst  7.16:1 at hue 240 chroma 0.02
+  light textMuted/surfaceRaised    worst  7.48:1 at hue 240 chroma 0.02
+  light accent ochre    L=0.560 #986b00 on-accent 4.61:1, accent vs any surface >= 4.36:1
+  light accent moss     L=0.545 #47813a on-accent 4.58:1, accent vs any surface >= 4.33:1
+  light accent teal     L=0.545 #008181 on-accent 4.59:1, accent vs any surface >= 4.35:1
+  light accent slate    L=0.555 #3476b6 on-accent 4.64:1, accent vs any surface >= 4.39:1
+  light accent graphite L=0.555 #6a747f on-accent 4.63:1, accent vs any surface >= 4.39:1
+  light warning  L=0.570 #b3594d on-warning 4.60:1
+  dark  accent ochre    L=0.595 #a4750d on-accent 4.60:1, accent vs any surface >= 3.16:1
+  dark  accent moss     L=0.580 #518b44 on-accent 4.58:1, accent vs any surface >= 3.16:1
+  dark  accent teal     L=0.580 #008c8c on-accent 4.59:1, accent vs any surface >= 3.17:1
+  dark  accent slate    L=0.590 #3f81c1 on-accent 4.58:1, accent vs any surface >= 3.16:1
+  dark  accent graphite L=0.590 #757e89 on-accent 4.57:1, accent vs any surface >= 3.15:1
+  dark  warning  L=0.605 #bf6357 on-warning 4.60:1
+  failures: 0
+generated light hue  30: onBackdrop 10.18 muted 6.73 card text 15.32 muted 7.25 outline 3.67; 8-bit levels down the centre column 34; Y soft 0.5972..0.8525 rendered 0.5972..0.8525
+generated light hue  55: onBackdrop 10.15 muted 6.70 card text 15.23 muted 7.21 outline 3.68; 8-bit levels down the centre column 38; Y soft 0.5976..0.8600 rendered 0.5976..0.8600
+generated light hue  75: onBackdrop 10.22 muted 6.80 card text 15.20 muted 7.20 outline 3.68; 8-bit levels down the centre column 38; Y soft 0.6047..0.8643 rendered 0.6047..0.8643
+generated light hue  95: onBackdrop 10.29 muted 6.79 card text 15.33 muted 7.20 outline 3.68; 8-bit levels down the centre column 39; Y soft 0.6058..0.8662 rendered 0.6058..0.8662
+generated light hue 125: onBackdrop 10.31 muted 6.79 card text 15.44 muted 7.24 outline 3.68; 8-bit levels down the centre column 39; Y soft 0.6079..0.8738 rendered 0.6079..0.8738
+generated light hue 150: onBackdrop 10.32 muted 6.79 card text 15.44 muted 7.31 outline 3.71; 8-bit levels down the centre column 38; Y soft 0.6107..0.8756 rendered 0.6107..0.8756
+generated light hue 185: onBackdrop 10.30 muted 6.81 card text 15.39 muted 7.21 outline 3.66; 8-bit levels down the centre column 35; Y soft 0.6092..0.8760 rendered 0.6092..0.8760
+generated light hue  75: onBackdrop 10.24 muted 6.82 card text 15.28 muted 7.21 outline 3.69; 8-bit levels down the centre column 37; Y soft 0.6048..0.8627 rendered 0.6048..0.8627
+generated dark  hue  30: onBackdrop 13.89 muted 9.91 card text 11.83 muted 7.10 outline 3.96; 8-bit levels down the centre column 27; Y soft 0.0039..0.0189 rendered 0.0039..0.0189
+generated dark  hue  55: onBackdrop 13.97 muted 9.97 card text 11.74 muted 7.05 outline 3.89; 8-bit levels down the centre column 27; Y soft 0.0039..0.0187 rendered 0.0039..0.0187
+generated dark  hue  75: onBackdrop 13.87 muted 9.91 card text 11.80 muted 7.09 outline 3.93; 8-bit levels down the centre column 28; Y soft 0.0041..0.0193 rendered 0.0041..0.0193
+generated dark  hue  95: onBackdrop 13.94 muted 9.95 card text 11.74 muted 7.07 outline 3.91; 8-bit levels down the centre column 27; Y soft 0.0043..0.0189 rendered 0.0043..0.0189
+generated dark  hue 125: onBackdrop 13.90 muted 9.86 card text 11.63 muted 7.01 outline 3.87; 8-bit levels down the centre column 27; Y soft 0.0044..0.0196 rendered 0.0044..0.0196
+generated dark  hue 150: onBackdrop 13.82 muted 9.80 card text 11.67 muted 7.05 outline 3.90; 8-bit levels down the centre column 26; Y soft 0.0044..0.0202 rendered 0.0044..0.0202
+generated dark  hue 185: onBackdrop 13.80 muted 9.86 card text 11.67 muted 7.00 outline 3.91; 8-bit levels down the centre column 23; Y soft 0.0042..0.0202 rendered 0.0042..0.0202
+generated dark  hue  75: onBackdrop 13.91 muted 9.92 card text 11.70 muted 7.04 outline 3.89; 8-bit levels down the centre column 26; Y soft 0.0041..0.0190 rendered 0.0041..0.0190
+transition: worst text or textMuted on surface while lerping palettes in OKLab: 6.99:1 (dark blueroom->garden t=0.75)
+bilinear upscale 45x100 -> 1080x2400: largest drop of min Y below the soft image's min 0.00000, largest rise of max Y above its max 0.00000
+bedroom seed 91.6 0.0112 | light onBackdrop 7.14 muted 4.71 header scrim 0.64 | dark onBackdrop 14.25 muted 10.15 header scrim 0.64 | card scrim 0.64 5.42 | q ms 25.0
+   scrims {"card": {"band_light_text_step": 0.64, "band_light_text_continuous": 0.591, "text_block_light_text_continuous": 0.591, "band_dark_text_continuous": 0.524}, "header": {"band_light_text_step": 0.64, "band_light_text_continuous": 0.59, "text_block_light_text_continuous": 0.569, "band_dark_text_continuous": 0.521}}
+blueroom seed 213.4 0.0766 | light onBackdrop 7.19 muted 4.74 header scrim 0.64 | dark onBackdrop 14.07 muted 10.05 header scrim 0.64 | card scrim 0.64 5.47 | q ms 16.4
+   scrims {"card": {"band_light_text_step": 0.64, "band_light_text_continuous": 0.591, "text_block_light_text_continuous": 0.586, "band_dark_text_continuous": 0.524}, "header": {"band_light_text_step": 0.64, "band_light_text_continuous": 0.592, "text_block_light_text_continuous": 0.562, "band_dark_text_continuous": 0.524}}
+garden seed 114.5 0.0604 | light onBackdrop 7.13 muted 4.7 header scrim 0.64 | dark onBackdrop 14.19 muted 10.11 header scrim 0.64 | card scrim 0.64 5.44 | q ms 22.8
+   scrims {"card": {"band_light_text_step": 0.64, "band_light_text_continuous": 0.593, "text_block_light_text_continuous": 0.593, "band_dark_text_continuous": 0.524}, "header": {"band_light_text_step": 0.64, "band_light_text_continuous": 0.593, "text_block_light_text_continuous": 0.593, "band_dark_text_continuous": 0.524}}
+kitchen seed 64.1 0.0301 | light onBackdrop 7.11 muted 4.67 header scrim 0.48 | dark onBackdrop 14.37 muted 10.19 header scrim 0.48 | card scrim 0.64 5.41 | q ms 19.7
+   scrims {"card": {"band_light_text_step": 0.64, "band_light_text_continuous": 0.595, "text_block_light_text_continuous": 0.595, "band_dark_text_continuous": 0.523}, "header": {"band_light_text_step": 0.48, "band_light_text_continuous": 0.348, "text_block_light_text_continuous": 0.348, "band_dark_text_continuous": 0.523}}
+lamps seed 54.2 0.0313 | light onBackdrop 7.09 muted 4.68 header scrim 0.48 | dark onBackdrop 14.18 muted 10.12 header scrim 0.48 | card scrim 0.64 5.44 | q ms 16.4
+   scrims {"card": {"band_light_text_step": 0.64, "band_light_text_continuous": 0.592, "text_block_light_text_continuous": 0.549, "band_dark_text_continuous": 0.524}, "header": {"band_light_text_step": 0.48, "band_light_text_continuous": 0.399, "text_block_light_text_continuous": 0.161, "band_dark_text_continuous": 0.496}}
+lawn seed 120.3 0.0747 | light onBackdrop 7.13 muted 4.7 header scrim 0.64 | dark onBackdrop 14.28 muted 10.2 header scrim 0.64 | card scrim 0.64 6.96 | q ms 17.8
+   scrims {"card": {"band_light_text_step": 0.64, "band_light_text_continuous": 0.497, "text_block_light_text_continuous": 0.446, "band_dark_text_continuous": 0.524}, "header": {"band_light_text_step": 0.64, "band_light_text_continuous": 0.593, "text_block_light_text_continuous": 0.575, "band_dark_text_continuous": 0.507}}
+living seed 31.9 0.0338 | light onBackdrop 7.05 muted 4.66 header scrim 0.64 | dark onBackdrop 14.11 muted 10.07 header scrim 0.64 | card scrim 0.64 5.42 | q ms 14.9
+   scrims {"card": {"band_light_text_step": 0.64, "band_light_text_continuous": 0.592, "text_block_light_text_continuous": 0.589, "band_dark_text_continuous": 0.524}, "header": {"band_light_text_step": 0.64, "band_light_text_continuous": 0.592, "text_block_light_text_continuous": 0.547, "band_dark_text_continuous": 0.487}}
+lounge seed 28.4 0.032 | light onBackdrop 7.05 muted 4.66 header scrim 0.64 | dark onBackdrop 14.09 muted 10.04 header scrim 0.64 | card scrim 0.64 5.53 | q ms 33.9
+   scrims {"card": {"band_light_text_step": 0.64, "band_light_text_continuous": 0.585, "text_block_light_text_continuous": 0.463, "band_dark_text_continuous": 0.524}, "header": {"band_light_text_step": 0.64, "band_light_text_continuous": 0.592, "text_block_light_text_continuous": 0.592, "band_dark_text_continuous": 0.524}}
