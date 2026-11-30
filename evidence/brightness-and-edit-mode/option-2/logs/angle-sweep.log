@@ -1,0 +1,21 @@
+60 dp strokes over 240 ms from the centre of a light card, up and to the right
+angle from horizontal | proposed (horizontal brightness) | seed (vertical brightness)
+  0 deg | brightness 77 % | nothing ([, toggle:r0a])
+  5 deg | brightness 77 % | nothing ([, toggle:r0a])
+ 10 deg | brightness 77 % | nothing ([, toggle:r0a])
+ 15 deg | brightness 76 % | nothing ([, toggle:r0a])
+ 20 deg | brightness 75 % | brightness 53 %
+ 25 deg | brightness 74 % | brightness 56 %
+ 30 deg | page scroll 31 px | brightness 59 %
+ 35 deg | page scroll 41 px | brightness 62 %
+ 40 deg | page scroll 50 px | brightness 64 %
+ 45 deg | page scroll 59 px | brightness 67 %
+ 50 deg | page scroll 67 px | brightness 69 %
+ 55 deg | page scroll 74 px | brightness 71 %
+ 60 deg | page scroll 80 px | brightness 72 %
+ 65 deg | page scroll 86 px | brightness 74 %
+ 70 deg | page scroll 90 px | brightness 75 %
+ 75 deg | page scroll 94 px | brightness 76 %
+ 80 deg | page scroll 96 px | brightness 77 %
+ 85 deg | page scroll 98 px | brightness 77 %
+ 90 deg | page scroll 99 px | brightness 77 %

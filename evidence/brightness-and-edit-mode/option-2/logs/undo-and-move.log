@@ -1,0 +1,13 @@
+2000 random move-list sessions, 15245 drops, 12 cards in the room
+  anchor          : stored form differs from the order on screen after 1496 drops (9.8 %), in 456 sessions
+  anchor-full-log : stored form differs from the order on screen after 0 drops (0.0 %), in 0 sessions
+  order           : stored form differs from the order on screen after 0 drops (0.0 %), in 0 sessions
+  undo by snapshot restores the previous screen every time: True
+example where last-wins anchors go wrong:
+  move 00 after 03: screen ['01', '02', '03', '00', '04'], stored form gives ['01', '02', '03', '00', '04']
+  move 01 after 00: screen ['02', '03', '00', '01', '04'], stored form gives ['02', '03', '00', '01', '04']
+  move 00 after 04: screen ['02', '03', '01', '04', '00'], stored form gives ['01', '02', '03', '04', '00']
+one keyed change: 101 B; one room order of 14 cards: 471 B
+30 stored changes = 3.0 KiB; with 20 undo snapshots the file holds 62 KiB
+60 stored changes = 5.9 KiB; with 20 undo snapshots the file holds 124 KiB
+300 stored changes = 29.6 KiB; with 20 undo snapshots the file holds 621 KiB

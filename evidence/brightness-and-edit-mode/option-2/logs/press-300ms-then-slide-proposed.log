@@ -1,0 +1,9 @@
+scenario: press-300ms-then-slide-proposed (variant Proposed)
+     0 ms    long press timeout 500 ms
+     0 ms    root 720x1280 px, density 2.0, touch slop 32 px
+     0 ms    down at (192, 248)
+   464 ms  slideStart:desk 50
+   960 ms    up
+   960 ms  slideStop:desk 80 (deltas 96 px of 320 px card)
+summary: page scrolled 0 px; room row at item 0 +0 px; editing=false; counts={=4, slideStart:desk=1, slideStop:desk=1}
+brightness after: 80 %

@@ -1,0 +1,8 @@
+scenario: room-light-long-press (variant Proposed)
+     0 ms    long press timeout 500 ms
+     0 ms    root 720x1280 px, density 2.0, touch slop 32 px
+     0 ms    down at (528, 888)
+   500 ms  edit:roomLight:0
+   500 ms  haptic:LongPress
+   528 ms    up
+summary: page scrolled 0 px; room row at item 0 +0 px; editing=true; counts={=4, edit:roomLight:0=1, haptic:LongPress=1}

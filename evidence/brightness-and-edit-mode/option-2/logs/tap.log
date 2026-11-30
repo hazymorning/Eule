@@ -1,0 +1,7 @@
+scenario: tap (variant Proposed)
+     0 ms    long press timeout 500 ms
+     0 ms    root 720x1280 px, density 2.0, touch slop 32 px
+     0 ms    down at (192, 248)
+    96 ms    up
+    96 ms  toggle:desk
+summary: page scrolled 0 px; room row at item 0 +0 px; editing=false; counts={=4, toggle:desk=1}

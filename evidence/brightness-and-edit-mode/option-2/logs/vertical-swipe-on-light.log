@@ -1,0 +1,6 @@
+scenario: vertical-swipe-on-light (variant Proposed)
+     0 ms    long press timeout 500 ms
+     0 ms    root 720x1280 px, density 2.0, touch slop 32 px
+     0 ms    down at (192, 1088)
+   816 ms    up
+summary: page scrolled 637 px; room row at item 0 +0 px; editing=false; counts={=4}

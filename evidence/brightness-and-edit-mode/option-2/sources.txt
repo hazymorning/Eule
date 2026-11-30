@@ -1,0 +1,97 @@
+Sources read on 2026-11-30 for option 2. Line numbers refer to the exact files named.
+
+Jetpack Compose foundation 1.13.0, sources jar from Google Maven:
+https://dl.google.com/android/maven2/androidx/compose/foundation/foundation-android/1.13.0/foundation-android-1.13.0-sources.jar
+  gestures/TapGestureDetector.kt
+    131-132      detectTapGestures consumes the down ("down.consume()"); 90-92: "If the first down event is consumed
+                 somewhere else, the entire gesture will be skipped"
+    277          detectTapAndPress (used by clickable) consumes the down
+    386-409      waitForUpOrCancellation: a consumed up or a consumed move cancels the tap (checked again in the Final pass)
+  Clickable.kt
+    324-331      combinedClickable(onLongClickLabel, onLongClick, hapticFeedbackEnabled = true, ...)
+    1105-1150    CombinedClickableNode.onPointerEvent: starts only on an unconsumed down; after a long press it consumes
+                 every event until up
+    1201-1235    handleDownEvent: consumes the down; long press is a coroutine delay of
+                 currentValueOf(LocalViewConfiguration).longPressTimeoutMillis, then onLongClick and
+                 HapticFeedbackType.LongPress when hapticFeedbackEnabled
+    1342-1351    a touch tap is cancelled only by consumption or by leaving the bounds, not by touch slop
+    1379-1390    checkForCancellation in the Final pass: a consumed move cancels the click and the pending long press
+    2146-2147    press interaction delayed when a parent gesture is waiting or the root is in a scrolling container
+  androidMain Clickable.android.kt:40   TapIndicationDelay = ViewConfiguration.getTapTimeout()
+  gestures/Draggable.kt
+    207-216      Modifier.draggable(state, orientation, enabled, interactionSource, startDragImmediately,
+                 onDragStarted, onDragStopped, reverseDirection)
+    836-899      processInitialDownState: with startDragImmediately the down is consumed in the Initial pass
+    966-1033     at touch slop a draggable yields to a waiting parent draggable when the gesture angle is not aligned
+                 with its own orientation but with the parent's
+    1471-1482    isDragAngleAlignedWithOrientation: horizontal when the angle from horizontal is <= 30 degrees,
+                 vertical when > 30 (HorizontalAngleUpperBounds = 30)
+  gestures/AbstractScrollableNode.kt:200-202 and gestures/Scrollable.kt:770-772
+                 a scrollable starts dragging immediately (and so consumes the down) while a scroll or overscroll is
+                 in progress: a tap that stops a fling reaches no child
+  gestures/DragGestureDetector.kt
+    979-1050     TouchSlopDetector: orientation-locked slop measures the main axis only
+    1071-1140    awaitLongPressOrCancellation: cancelled by consumption or leaving the bounds; long press after
+                 viewConfiguration.longPressTimeoutMillis
+
+Jetpack Compose ui 1.13.0, sources jar:
+https://dl.google.com/android/maven2/androidx/compose/ui/ui-android/1.13.0/ui-android-1.13.0-sources.jar
+  platform/AndroidViewConfiguration.android.kt:31-41   longPressTimeoutMillis = android.view.ViewConfiguration.getLongPressTimeout(),
+                 touchSlop = scaledTouchSlop
+  platform/ViewConfiguration.kt:25   ViewConfiguration is a public interface (so a subtree can provide its own)
+  hapticfeedback/HapticFeedbackType.kt:45-112   Confirm, LongPress, Reject, SegmentTick, SegmentFrequentTick, ToggleOn, ToggleOff, ...
+  hapticfeedback/PlatformHapticFeedback.android.kt:27-44   mapped to HapticFeedbackConstantsCompat
+  platform/AndroidComposeViewAccessibilityDelegateCompat.android.kt
+    1007-1042    progressBarRangeInfo + setProgress make the node an android.widget.SeekBar with ACTION_SCROLL_FORWARD/BACKWARD
+    1590-1612    a scroll action moves the value by (max - min) / (steps + 1)
+  semantics/SemanticsProperties.kt:1027, 1042, 1465, 1501, 1605   stateDescription, progressBarRangeInfo, customActions,
+                 onLongClick, setProgress
+
+androidx demo (official repository, branch androidx-main):
+https://github.com/androidx/androidx/blob/androidx-main/compose/foundation/foundation/integration-tests/foundation-demos/src/main/java/androidx/compose/foundation/demos/LazyColumnDragAndDropDemo.kt
+  235 lines: detectDragGesturesAfterLongPress, LazyListState.layoutInfo.visibleItemsInfo, graphicsLayer translation of the
+  dragged row, Modifier.animateItem for the others, a Channel that scrolls when the row nears an edge
+
+Android developer documentation:
+  https://developer.android.com/develop/ui/compose/touch-input/pointer-input/understand-gestures
+      Initial pass top-down, Main pass leaf-up ("leaf nodes take precedence over their parents"), Final pass top-down;
+      consumption
+  https://developer.android.com/develop/ui/compose/touch-input/pointer-input/tap-and-press   combinedClickable for long press
+  https://developer.android.com/develop/ui/compose/touch-input/pointer-input/drag-swipe-fling
+      "Choose Modifier.draggable when you only need raw drag deltas (for example, dragging a custom slider)"
+  https://developer.android.com/develop/ui/compose/accessibility/semantics   customActions, progressBarRangeInfo
+  https://developer.android.com/training/data-storage/shared/photo-picker
+      PickVisualMedia(ImageOnly); falls back to ACTION_OPEN_DOCUMENT where the picker is missing; Android 11+ or the
+      backport; access to the returned URI is temporary unless persisted
+  https://developer.android.com/develop/ui/views/touch-and-input/gestures/gesturenav
+      setSystemGestureExclusionRects to opt out of the back gesture; "SeekBar components support automatic opt-out"
+
+AOSP (android.googlesource.com, platform/frameworks/base, refs/heads/main):
+  core/java/android/view/ViewConfiguration.java
+    82           DEFAULT_LONG_PRESS_TIMEOUT = 400
+    132          TAP_TIMEOUT = 100
+    191          TOUCH_SLOP = 8
+    719-721      getLongPressTimeout() reads Settings.Secure.LONG_PRESS_TIMEOUT
+  core/res/res/values/config.xml
+    2985         config_viewConfigurationTouchSlop 8dp
+    4322-4333    config_backGestureInset 0dp; config_backGestureInsetScales 0.60, 1.00, 1.33
+  packages/overlays/NavigationBarModeGesturalOverlay/res/values/config.xml:37   config_backGestureInset 30dp
+  core/java/android/view/View.java:12878   "the system will put a limit of 200dp on the vertical extent of the exclusions"
+AOSP platform/packages/apps/Settings, res/values/arrays.xml:680-684   touch & hold delay: 400, 1000, 1500 ms
+
+Home Assistant core, tag 2026.11.3 (raw.githubusercontent.com/home-assistant/core/2026.11.3/...):
+  homeassistant/components/light/services.py:43-56   "If brightness is set to 0, this service will turn the light off."
+  homeassistant/components/light/helper.py:132-134   brightness_pct becomes brightness = round(255 * brightness_pct / 100)
+  homeassistant/components/light/helper.py:63-67     brightness is supported for every colour mode except onoff
+  homeassistant/components/light/const.py:152-153    VALID_BRIGHTNESS 0..255, VALID_BRIGHTNESS_PCT a percentage
+  homeassistant/components/websocket_api/decorators.py:31-50   async_response handlers run as background tasks
+                 (hass.async_create_background_task), so two call_service messages run concurrently
+  homeassistant/components/websocket_api/commands.py:325-345   call_service awaits the action with blocking=True before
+                 the result is sent
+Home Assistant frontend, branch dev:
+  src/panels/lovelace/card-features/hui-light-brightness-card-feature.ts:96-128   tile brightness feature: min 1, max 100,
+                 light.turn_on with brightness_pct on value-changed
+  src/components/ha-control-slider.ts:200-245   Pan threshold 10 px in all directions; value-changed fires on panend, so the
+                 frontend sends brightness once, on release
+
+Glossary and brief: /home/user/Eule-workspace/glossary.md, instructions.md, memory.md.

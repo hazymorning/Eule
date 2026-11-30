@@ -1,0 +1,14 @@
+scenario: slide (variant Proposed)
+     0 ms    long press timeout 500 ms
+     0 ms    root 720x1280 px, density 2.0, touch slop 32 px
+     0 ms    down at (192, 248)
+   160 ms  slideStart:desk 50
+   656 ms    up
+   656 ms  slideStop:desk 80 (deltas 96 px of 320 px card)
+   880 ms    down at (192, 248)
+   976 ms  slideStart:desk 80
+  1536 ms    up
+  1536 ms  slideStop:desk 3 (deltas -152 px of 320 px card)
+summary: page scrolled 0 px; room row at item 0 +0 px; editing=false; counts={=6, slideStart:desk=2, slideStop:desk=2}
+after right +64 dp: 80 %
+after left -140 dp: 3 %

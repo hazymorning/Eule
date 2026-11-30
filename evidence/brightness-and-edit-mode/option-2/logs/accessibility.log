@@ -1,0 +1,7 @@
+light-desk semantics: contentDescription=[desk], stateDescription=On, 50 %, onClick label=Turn off, onLongClick label=Edit, range=ProgressBarRangeInfo(current=0.5, range=0.0..1.0, steps=9), setProgress=Brightness, customActions=null
+lock-door semantics: contentDescription=[door], stateDescription=null, onClick label=null, onLongClick label=Unlock, range=null, setProgress=null, customActions=[Edit]
+light-desk AccessibilityNodeInfo: className=android.widget.SeekBar, rangeInfo=0.0..1.0 current 0.5, actions=[ACCESSIBILITY_FOCUS, FOCUS, CLICK('Turn off'), LONG_CLICK('Edit'), custom#131072, custom#256, custom#512, SCROLL_FORWARD, SCROLL_BACKWARD, SET_PROGRESS('Brightness')]
+ACTION_SCROLL_FORWARD performed=true -> brightness 60 %
+ACTION_CLICK performed=true -> toggles 1
+lock-door AccessibilityNodeInfo actions=[ACCESSIBILITY_FOCUS, FOCUS, CLICK, LONG_CLICK('Unlock'), custom#131072, custom#256, custom#512, custom#2131034113('Edit')]
+ACTION_LONG_CLICK performed=true -> lock operated 1

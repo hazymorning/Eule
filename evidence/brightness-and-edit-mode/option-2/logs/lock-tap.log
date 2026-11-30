@@ -1,0 +1,9 @@
+scenario: lock-tap (variant Proposed)
+     0 ms    long press timeout 500 ms
+     0 ms    root 720x1280 px, density 2.0, touch slop 32 px
+     0 ms    down at (360, 480)
+    96 ms    up
+    96 ms  lockHint:door
+    96 ms  lockPress:Press
+    96 ms  lockPress:Release
+summary: page scrolled 0 px; room row at item 0 +0 px; editing=false; counts={=4, lockHint:door=1, lockPress:Press=1, lockPress:Release=1}

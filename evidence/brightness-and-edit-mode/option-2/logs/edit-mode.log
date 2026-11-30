@@ -1,0 +1,18 @@
+scenario: edit-mode (variant Proposed)
+     0 ms    long press timeout 500 ms
+     0 ms    root 720x1280 px, density 2.0, touch slop 32 px
+     0 ms    down at (360, 64)
+   500 ms  edit:background
+   500 ms  haptic:LongPress
+   528 ms    up
+   544 ms    down at (192, 248)
+   640 ms    up
+   640 ms  select:desk
+   656 ms    down at (192, 248)
+  1312 ms    up
+  1536 ms    down at (360, 480)
+  1651 ms  lockPress:Press
+  2656 ms    up
+  2656 ms  select:door
+  2656 ms  lockPress:Release
+summary: page scrolled 0 px; room row at item 0 +0 px; editing=true; counts={=10, edit:background=1, haptic:LongPress=1, lockPress:Press=1, lockPress:Release=1, select:desk=1, select:door=1}

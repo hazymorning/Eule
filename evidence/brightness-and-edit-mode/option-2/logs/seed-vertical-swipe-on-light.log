@@ -1,0 +1,8 @@
+scenario: seed-vertical-swipe-on-light (variant SeedVertical)
+     0 ms    long press timeout 500 ms
+     0 ms    root 720x1280 px, density 2.0, touch slop 32 px
+     0 ms    down at (192, 1088)
+    64 ms  slideStart:r0a 50
+   816 ms    up
+   816 ms  slideStop:r0a 100 (deltas 568 px of 320 px card)
+summary: page scrolled 0 px; room row at item 0 +0 px; editing=false; counts={=4, slideStart:r0a=1, slideStop:r0a=1}

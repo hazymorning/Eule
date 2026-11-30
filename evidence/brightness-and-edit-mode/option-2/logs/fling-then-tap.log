@@ -1,0 +1,16 @@
+scenario: fling-then-tap (variant Proposed)
+     0 ms    long press timeout 500 ms
+     0 ms    root 720x1280 px, density 2.0, touch slop 32 px
+     0 ms    down at (192, 1088)
+   112 ms    up
+   160 ms    scrolling: true
+   160 ms    down at (200, 840)
+   208 ms    up
+  4224 ms    settled, scrolling: false
+  4224 ms    down at (200, 840)
+  4272 ms    up
+  4272 ms  toggle:r1a
+summary: page scrolled 394 px; room row at item 0 +0 px; editing=false; counts={=10, toggle:r1a=1}
+page at release 288 px, settled at 394 px
+events from the tap during the fling: []
+events from the same tap after the page settled: [toggle:r1a]

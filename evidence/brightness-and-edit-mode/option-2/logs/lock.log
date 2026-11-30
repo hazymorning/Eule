@@ -1,0 +1,4 @@
+tap: operate=0 hint=1 editing=false
+hold-600ms: operate=0 hint=1 editing=false
+hold-1100ms: operate=1 hint=0 editing=false
+press then vertical drag: operate=0 page=429

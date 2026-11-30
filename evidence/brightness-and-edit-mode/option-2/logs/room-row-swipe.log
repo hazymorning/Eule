@@ -1,0 +1,6 @@
+scenario: room-row-swipe (variant Proposed)
+     0 ms    long press timeout 500 ms
+     0 ms    root 720x1280 px, density 2.0, touch slop 32 px
+     0 ms    down at (312, 772)
+   592 ms    up
+summary: page scrolled 0 px; room row at item 0 +429 px; editing=false; counts={=4}

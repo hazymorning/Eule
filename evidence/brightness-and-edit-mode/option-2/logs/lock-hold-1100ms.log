@@ -1,0 +1,9 @@
+scenario: lock-hold-1100ms (variant Proposed)
+     0 ms    long press timeout 500 ms
+     0 ms    root 720x1280 px, density 2.0, touch slop 32 px
+     0 ms    down at (360, 480)
+   115 ms  lockPress:Press
+  1000 ms  lockOperate:door
+  1120 ms    up
+  1120 ms  lockPress:Release
+summary: page scrolled 0 px; room row at item 0 +0 px; editing=false; counts={=4, lockOperate:door=1, lockPress:Press=1, lockPress:Release=1}

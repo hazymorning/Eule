@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="proto.GestureScenarios" tests="14" skipped="0" failures="0" errors="0" timestamp="2026-11-30T06:19:18.194Z" hostname="vm" time="11.101">
+  <properties/>
+  <testcase name="editModeTapsSelect" classname="proto.GestureScenarios" time="5.149"/>
+  <testcase name="flingThenTap" classname="proto.GestureScenarios" time="0.212"/>
+  <testcase name="longPressLight" classname="proto.GestureScenarios" time="0.158"/>
+  <testcase name="verticalSwipeOnLightSeedVariant" classname="proto.GestureScenarios" time="0.191"/>
+  <testcase name="accessibility" classname="proto.GestureScenarios" time="0.161"/>
+  <testcase name="tap" classname="proto.GestureScenarios" time="0.121"/>
+  <testcase name="lock" classname="proto.GestureScenarios" time="0.525"/>
+  <testcase name="angleSweep" classname="proto.GestureScenarios" time="3.093"/>
+  <testcase name="pressThenSlide" classname="proto.GestureScenarios" time="0.259"/>
+  <testcase name="sidewaysSwipeOnSwitch" classname="proto.GestureScenarios" time="0.084"/>
+  <testcase name="slideRightThenLeft" classname="proto.GestureScenarios" time="0.128"/>
+  <testcase name="backgroundLongPress" classname="proto.GestureScenarios" time="0.147"/>
+  <testcase name="verticalSwipeOnLight" classname="proto.GestureScenarios" time="0.119"/>
+  <testcase name="roomRow" classname="proto.GestureScenarios" time="0.294"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
