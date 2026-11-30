@@ -30,3 +30,9 @@ Evidence: `evidence/ha-lab/` (two clean runs from nothing, fixtures).
 
 ## 2026-11-30 Emulator run and release route
 A push to `dev` that changes `app/version.properties` starts both the emulator run and the release; the check workflow runs on every push to `dev`. A version is the signal because every phase gate and acceptance candidate needs one anyway, so no tags, dispatch events or extra commits are needed. The scenarios run on the release build type of the commit, re-signed with a key made for the run. They sign in later through the app's own Connect screen, driven from the test APK, so the release app gets no back door. The release workflow makes the release keystore once and keeps it in the draft release "Release keystore". The fallback is repository secrets set by the owner. Details, alternatives and evidence: `decisions/device-run.md`, `evidence/emulator-run/`. This supersedes the provisional keystore entry above.
+
+## 2026-11-30 German seed data in the grown instance
+Device, area and media names of the simulated German household in home-assistant-instances/ are test data (what a real user's Home Assistant contains), not copy or code; the rule "German exists only in the German string resources" governs the app's own text. Reason: the grown instance must exercise German and mixed-language names.
+
+## 2026-11-30 Release publishing policy
+The release workflow builds, signs and uploads the signed APK as a workflow artifact on every version change, but publishes a GitHub release only when versionName is a plain MAJOR.MINOR.PATCH. Phase-gate builds use a suffixed versionName (e.g. 0.1.0-gate0) and are never published. Reason: the update mechanism reads the public releases, and the brief allows no placeholder or half feature in what the owner sees; the keystore vault and signing are still exercised from the first gate on.

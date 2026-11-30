@@ -1,14 +1,39 @@
 # State
 
-Lead-maintained. One line per fact, newest first within each section.
+Lead-maintained. Facts other agents need. Details live in the linked notes.
 
 ## Environment
-- Sandbox: 4 CPUs, 15 GB RAM. Workflow agents: 2 concurrent. One Gradle build at a time (use the lock described in `rules-for-agents.md`).
-- Repository `hazymorning/Eule` is public. GitHub write access granted by the owner on 2026-11-30: `dev` (/home/user/Eule) and `workspace` (/home/user/Eule-workspace) push fine. Only the lead pushes.
-- Commit identity: hazymorning <302314336+hazymorning@users.noreply.github.com>, unsigned, set in the local repo config.
+- Sandbox: 4 CPUs, 15 GB RAM. Workflow agents: 2 concurrent. One Gradle build at a time: `flock /tmp/zuhause-gradle.lock ./gradlew ...` (always the wrapper; system Gradle 8.14 cannot configure this build).
+- Repair after a sandbox reset: `bash /home/user/Eule-workspace/evidence/toolchain/setup-sandbox.sh` (SDK at /opt/android-sdk, Maven Central mirror in /root/.gradle/init.d/maven-central-mirror.gradle). Then start Docker (`dockerd &`) and the instances (`python3 home-assistant-instances/instances.py start all`).
+- GitHub: `hazymorning/Eule` is public; push works for `dev` and `workspace`. Only the lead pushes. Workflow runs, logs and artifacts are readable through the GitHub tools (artifacts via a temporary download URL fetched with curl).
+- Commit identity: hazymorning <302314336+hazymorning@users.noreply.github.com>, unsigned, set in both checkouts.
+
+## Build
+- Check before every commit: `cd /home/user/Eule && flock /tmp/zuhause-gradle.lock ./gradlew check` (token check, Kotlin -Werror, detekt 2.0.0-alpha.7 + ktlint rules, Android Lint warnings-as-errors, unit tests).
+- Release APK: `./gradlew assembleRelease` -> app/build/outputs/apk/release/app-release-unsigned.apk (R8, resource shrinking, no logging).
+- Versions (verified 2026-11-30, table in evidence/toolchain/versions.md): Gradle 9.9.3, AGP 9.5.3 (built-in Kotlin), Kotlin 2.4.21, Compose BOM 2026.11.01 (M3 1.5.0), Navigation 3 1.2.2, lifecycle 2.11.1, activity-compose 1.13.0, coroutines 1.11.0, serialization 1.13.0, OkHttp 5.5.1, Robolectric 4.18.1, detekt 2.0.0-alpha.7. compileSdk 37.2 (`release(37) { minorApiLevel = 2 }`), targetSdk 37, minSdk 29.
+- Modules: :ha-client, :layout (Kotlin/JVM, explicit API, JDK 8 API), :design (Android library, explicit API), :app, :emulator-run (com.android.test: device scenarios and startup profile generator).
+- Title: `app_name` (untranslatable) in app/src/main/res/values/strings.xml. German strings: app/src/main/res/values-de/strings.xml.
+
+## Home Assistant instances
+- HA 2026.11.3 in Docker: tidy http://127.0.0.1:8123 ("Maple House", English, 10 areas on 3 floors, every card type, weather), grown http://127.0.0.1:8124 ("Haus Berger", German, 3 areas, no floors, 89 devices, 329 states, 13 unavailable, duplicates, groups). Emulator reaches them at 10.0.2.2:<port>.
+- `python3 home-assistant-instances/instances.py reset|start|stop|status|add-device|remove-device|set-state|set-available|call|export ...` (run from /home/user/Eule). Reset rebuilds from nothing (~15 s tidy, ~50 s grown).
+- Access tokens: /tmp/zuhause/ha/<instance>.token (renewed on reset). Test owner: `owner` / `owner-test-password`.
+- Fixtures: /home/user/Eule-workspace/evidence/ha-lab/fixtures/{tidy,grown}/<command>.json.
+
+## Render harness
+- `flock /tmp/zuhause-gradle.lock ./gradlew :app:render [-Prender.screen=home] [-Prender.state=connected] [-Prender.instance=tidy,grown] [-Prender.theme=light,dark] [-Prender.fontScale=1.0,2.0] [-Prender.phone=small,large] [-Prender.dir=...]`. Output <dir>/<screen>-<state>-<instance>-<theme>-<fontScale>-<phone>.png. Register screens/states in app/src/testDebug/kotlin/.../render/RenderScreens.kt. Phones: small 360x640 dp, large 448x997 dp.
+
+## Device run and release (see decisions/device-run.md)
+- A push to `dev` that changes app/version.properties starts the emulator run (and the release workflow). check.yml runs on every dev push.
+- Emulator results: job log step "Summarise the frame statistics"; artifact `emulator-run` (screenshots, recordings, benchmark JSON, traces, logcat), artifact `startup-profile`.
 
 ## Phase
-- Phase 0 (foundation) in progress.
+- Phase 0 (foundation): gate pending (fix pass on review findings, then first device run).
+- Phase 1 (design): reference study done (evidence/design/reference-study.md). Shaping decisions running.
 
 ## Blockers
 - none
+
+## Handover list
+- Branches to delete: `claude/apk-acceptance-report-jbh44x` (remote, created by the environment, points at the initial commit), `workspace` (notes; contains third-party screenshots in history).
