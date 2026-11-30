@@ -1,0 +1,163 @@
+Glossary evidence, fetched 2026-11-30 from raw.githubusercontent.com (branch dev for core, master for js-websocket, dev for frontend).
+Each block: source URL, then the exact lines relied on (file:line:text).
+
+== https://github.com/home-assistant/core/blob/dev/homeassistant/helpers/area_registry.py (AreaEntry fields)
+77-    aliases: set[str]
+78-    floor_id: str | None
+79-    humidity_entity_id: str | None
+80-    icon: str | None
+81-    id: str
+82-    labels: set[str] = field(default_factory=set)
+83-    picture: str | None
+84-    temperature_entity_id: str | None
+
+== https://github.com/home-assistant/core/blob/dev/homeassistant/helpers/floor_registry.py (FloorEntry)
+79-    floor_id: str
+80-    icon: str | None = None
+81-    level: int | None = None
+
+== https://github.com/home-assistant/core/blob/dev/homeassistant/helpers/entity_registry.py (RegistryEntry from line 267, numbered from 1 there; then disabler 140-147, hider 172-176)
+1:    entity_id: str = attr.ib()
+3:    platform: str = attr.ib()
+6:    area_id: str | None = attr.ib(default=None)
+8:    capabilities: Mapping[str, Any] | None = attr.ib()
+12:    device_class: str | None = attr.ib(default=None)
+13:    device_id: str | None = attr.ib()
+15:    disabled_by: RegistryEntryDisabler | None = attr.ib()
+16:    entity_category: EntityCategory | None = attr.ib()
+18:    hidden_by: RegistryEntryHider | None = attr.ib()
+23:    labels: set[str] = attr.ib(factory=set)
+25:    name: str | None = attr.ib(default=None)
+31:    original_name: str | None = attr.ib()
+33:    supported_features: int = attr.ib()
+35:    unit_of_measurement: str | None = attr.ib()
+class RegistryEntryDisabler(StrEnum):
+    """What disabled a registry entry."""
+
+    CONFIG_ENTRY = "config_entry"
+    DEVICE = "device"
+    HASS = "hass"
+    INTEGRATION = "integration"
+    USER = "user"
+class RegistryEntryHider(StrEnum):
+    """What hid a registry entry."""
+
+    INTEGRATION = "integration"
+    USER = "user"
+
+== https://github.com/home-assistant/core/blob/dev/homeassistant/const.py
+302:STATE_UNKNOWN: Final = "unknown"
+312:STATE_UNAVAILABLE: Final = "unavailable"
+1055:    CONFIG = "config"
+1059:    DIAGNOSTIC = "diagnostic"
+
+== https://github.com/home-assistant/core/blob/dev/homeassistant/components/websocket_api/commands.py
+@decorators.websocket_command(
+    {
+        probatio.Required("type"): "call_service",
+        probatio.Required("domain"): str,
+        probatio.Required("service"): str,
+        probatio.Optional("target"): cv.ENTITY_SERVICE_FIELDS,
+        probatio.Optional("service_data"): dict,
+        probatio.Optional("return_response", default=False): bool,
+    }
+511:        probatio.Required("type"): "subscribe_entities",
+596:                b',"type":"event","event":{"a":{',
+
+== https://github.com/home-assistant/home-assistant-js-websocket/blob/master/lib/states.ts (frontend client: subscribe_entities, a/c/r)
+interface StatesUpdates {
+  /** add */
+  a?: Record<string, EntityState>;
+  /** remove */
+  r?: string[]; // remove
+  /** change */
+  c: Record<string, EntityDiff>;
+}
+152:        type: "subscribe_entities",
+
+== https://github.com/home-assistant/frontend/blob/dev/src/data/entity/entity_registry.ts (list_for_display entry)
+export interface EntityRegistryDisplayEntry {
+  entity_id: string;
+  name?: string;
+  icon?: string;
+  device_id?: string;
+  area_id?: string;
+  next_name_part?: NextNamePart;
+  labels: string[];
+  hidden?: boolean;
+  entity_category?: EntityCategory;
+  translation_key?: string;
+  platform?: string;
+  display_precision?: number;
+  has_entity_name?: boolean;
+}
+
+== https://github.com/home-assistant/core/blob/dev/homeassistant/components/weather/websocket_api.py and const.py
+46:        probatio.Required("type"): "weather/subscribe_forecast",
+49:            ["daily", "hourly", "twice_daily"]
+59:    forecast_type: Literal["daily", "hourly", "twice_daily"] = msg["forecast_type"]
+38:ATTR_CONDITION_CLEAR_NIGHT = "clear-night"
+39:ATTR_CONDITION_CLOUDY = "cloudy"
+40:ATTR_CONDITION_EXCEPTIONAL = "exceptional"
+41:ATTR_CONDITION_FOG = "fog"
+42:ATTR_CONDITION_HAIL = "hail"
+43:ATTR_CONDITION_LIGHTNING = "lightning"
+44:ATTR_CONDITION_LIGHTNING_RAINY = "lightning-rainy"
+45:ATTR_CONDITION_PARTLYCLOUDY = "partlycloudy"
+46:ATTR_CONDITION_POURING = "pouring"
+47:ATTR_CONDITION_RAINY = "rainy"
+48:ATTR_CONDITION_SNOWY = "snowy"
+49:ATTR_CONDITION_SNOWY_RAINY = "snowy-rainy"
+50:ATTR_CONDITION_SUNNY = "sunny"
+51:ATTR_CONDITION_WINDY = "windy"
+52:ATTR_CONDITION_WINDY_VARIANT = "windy-variant"
+
+== https://github.com/home-assistant/core/blob/dev/homeassistant/components/zeroconf/const.py and __init__.py
+13:ZEROCONF_TYPE = "_home-assistant._tcp.local."
+    params = {
+        "location_name": valid_location_name,
+        "uuid": uuid,
+        "version": __version__,
+        "external_url": "",
+        "internal_url": "",
+        # Old base URL, for backward compatibility
+
+== https://github.com/home-assistant/core/blob/dev/homeassistant/core_config.py (as_dict, served by get_config)
+700:            "external_url": self.external_url,
+701:            "internal_url": self.internal_url,
+704:            "location_name": self.location_name,
+831:            "location_name": self.location_name,
+833:            "external_url": self.external_url,
+834:            "internal_url": self.internal_url,
+
+== https://github.com/home-assistant/core/blob/dev/homeassistant/components/group/light.py (members in entity_id attribute)
+            GroupEntityStateAttribute.ENTITY_ID: entity_ids
+        data[TargetKey.ENTITY_ID] = self._entity_ids
+
+== https://github.com/home-assistant/core/blob/dev/homeassistant/components/switch_as_x/config_flow.py (wrapped switch hidden by integration)
+74:                options[CONF_ENTITY_ID], hidden_by=er.RegistryEntryHider.INTEGRATION
+
+== Documentation pages read (WebFetch, 2026-11-30)
+https://developers.home-assistant.io/docs/* now 301-redirects to https://contributors.home-assistant.io/ :
+  https://contributors.home-assistant.io/core/integrations/area-registry/   areas are physical locations; areas on floors
+  https://contributors.home-assistant.io/core/integrations/device-registry/ "A device is a physical device with its own control unit, or a service."
+  https://contributors.home-assistant.io/core/entities/registry/            entity_category config/diagnostic meanings; disabled_by values
+  https://contributors.home-assistant.io/core/internals/websocket-api/      call_service shape (domain, service, service_data, target); id per command; prose says "action"
+https://www.home-assistant.io/docs/glossary/                    definitions of area, floor, device, entity, action, label, group, scene, script
+https://www.home-assistant.io/docs/configuration/state_object/  state object fields; unavailable and unknown meanings
+https://www.home-assistant.io/blog/2024/08/07/release-20248/    "services" renamed "actions" in docs, UI and code; backward compatible
+https://developer.android.com/topic/architecture/ui-layer       "functionality + UiState"; ViewModel recommended for screen-level UI state
+https://developer.android.com/guide/navigation/navigation-3/basics      keys, NavEntry, NavDisplay, scenes, "back gesture"
+https://developer.android.com/guide/navigation/navigation-3/save-state  keys implement NavKey and are @Serializable
+https://developer.android.com/guide/topics/resources/string-resource    name attribute is the resource ID; plurals; %1$s arguments
+https://developer.android.com/develop/ui/compose/designsystems/material3  isSystemInDarkTheme(), "dark theme", colorScheme.primary, tonal palettes
+https://developer.android.com/training/data-storage/shared/photo-picker   "photo picker", PickVisualMedia
+https://kotlinlang.org/docs/coding-conventions.html  file names; lowercase packages; IOStream / XmlFormatter acronym rule; backtick test names; avoid Manager, Wrapper, Util
+https://github.com/androidx/androidx/blob/androidx-main/compose/docs/compose-api-guidelines.md  PascalCase noun composables; remember prefix; State suffix; Local prefix
+https://github.com/androidx/androidx/blob/androidx-main/compose/docs/compose-component-api-guidelines.md  ComponentDefaults objects
+
+== https://github.com/androidx/androidx/blob/androidx-main/compose/docs/compose-api-guidelines.md (lines)
+**Jetpack Compose framework development and Library development** MUST name any function that returns `Unit` and bears the `@Composable` annotation using `PascalCase`, and the name MUST be that of a noun, not a verb or verb phrase, nor a nouned preposition, adjective or adverb. Nouns MAY be prefixed by descriptive adjectives. This guideline applies whether the function emits UI elements or not.
+**Jetpack Compose framework development and Library development** MUST prefix any `@Composable` factory function that internally `remember {}`s and returns a mutable object with the prefix `remember`.
+**Jetpack Compose framework development and Library development** MAY use "Local" as a prefix for a `CompositionLocal` key name if no other, more descriptive name is suitable.
+**Jetpack Compose framework and Library development** SHOULD name hoisted state types that are specific to a given composable function as the composable function's name suffixed by, "`State`".

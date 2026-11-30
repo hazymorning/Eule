@@ -1,0 +1,44 @@
+PASS  A state before result
+         0 ms  on=True brightness=0 activity=None pending=True error=None
+         2 ms  on=True brightness=100 activity=None pending=False error=None
+PASS  B slow call, state shown from 0 ms, never flips back
+         0 ms  on=True brightness=0 activity=None pending=True error=None
+      1505 ms  on=True brightness=100 activity=None pending=False error=None
+PASS  B2 result first, state later
+         0 ms  on=True brightness=0 activity=None pending=True error=None
+       804 ms  on=True brightness=100 activity=None pending=False error=None
+PASS  C success without effect: card returns after the timeout and says why
+         0 ms  on=True brightness=0 activity=None pending=True error=None
+      5000 ms  on=False brightness=0 activity=None pending=False error=NoEffect
+      9000 ms  on=False brightness=0 activity=None pending=False error=None
+PASS  D refused: card returns at once and says why
+         0 ms  on=True brightness=0 activity=None pending=True error=None
+         1 ms  on=False brightness=0 activity=None pending=False error=Refused
+      4001 ms  on=False brightness=0 activity=None pending=False error=None
+PASS  S slider burst never jumps back: shown [10, 20, 30, 40, 50, 60, 70, 80, 90, 95, 95]
+PASS  R rounding within tolerance confirms
+         0 ms  on=True brightness=50 activity=None pending=True error=None
+        30 ms  on=True brightness=49 activity=None pending=False error=None
+PASS  V unrelated event keeps the optimistic state
+         0 ms  on=True brightness=0 activity=None pending=True error=None
+       300 ms  on=True brightness=100 activity=None pending=False error=None
+PASS  L lost while pending, snapshot confirms: no error
+         0 ms  on=True brightness=0 activity=None pending=True error=None
+      1800 ms  on=True brightness=100 activity=None pending=False error=None
+PASS  L2 lost while pending, no reconnect: returns with NotConnected
+         0 ms  on=True brightness=0 activity=None pending=True error=None
+      5000 ms  on=False brightness=0 activity=None pending=False error=NotConnected
+PASS  O tap while reconnecting: effect at once, confirmed after reconnect
+         0 ms  on=True brightness=0 activity=None pending=True error=None
+       900 ms  on=True brightness=100 activity=None pending=False error=None
+PASS  O2 tap while offline: says why at once
+         0 ms  on=False brightness=0 activity=None pending=False error=NotConnected
+PASS  X snapshot after reconnect drops controls removed meanwhile
+PASS  U unavailable while pending
+         0 ms  on=True brightness=0 activity=None pending=True error=None
+        40 ms  on=None brightness=None activity=None pending=False error=None
+PASS  P cold start from the stored home shows the same cards (150 controls, 19 KiB, CPython decode 0.3 ms)
+PASS  P cold start from the stored home shows the same cards (300 controls, 38 KiB, CPython decode 0.5 ms)
+INFO  one states_changed step on 300 controls: 10 us in CPython (copy of the map)
+
+16/16 checks passed

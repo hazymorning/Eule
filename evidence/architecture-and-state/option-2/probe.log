@@ -1,0 +1,36 @@
+ha_version 2026.11.3
+subscribe_entities first event keys: ['a'] entities: 21 bytes: 5170
+compressed state sample light.slow_lamp: {"s": "on", "a": {"supported_color_modes": ["onoff"], "color_mode": "onoff", "friendly_name": "Slow lamp", "supported_features": 0}, "c": {"id": "01M8N2T9J52S9PXP6R3NVXABWP", "parent_id": null, "user_id": "1bfcf5beb4604a838097b9df06112776"}, "lc": 1796003933.2213469}
+== A input_boolean.toggle (integration writes state inside the call)
+      1.7 ms  event id=2 {'c': ['input_boolean.hall']} states={'input_boolean.hall': 'off'}
+      1.7 ms  event id=2 {'c': ['light.slow_lamp']} states={'light.slow_lamp': 'off'}
+      1.7 ms  result id=3 success=True ['context']
+== B light.turn_on on a light whose turn_on waits 1.5 s before the state changes
+   1503.5 ms  event id=2 {'c': ['input_boolean.hall']} states={'input_boolean.hall': 'on'}
+   1503.5 ms  event id=2 {'c': ['light.slow_lamp']} states={'light.slow_lamp': 'on'}
+   1503.8 ms  result id=4 success=True ['context']
+== B2 light.turn_on on a light that confirms 0.8 s after the call returned
+      2.0 ms  event id=2 {'c': ['script.late_on']} states={'script.late_on': 'on'}
+      2.0 ms  event id=2 {'c': ['script.late_on']} states={'script.late_on': None}
+      2.0 ms  result id=5 success=True ['context']
+    803.6 ms  event id=2 {'c': ['script.late_on']} states={'script.late_on': 'off'}
+== C light.turn_on on an entity that does not exist
+      1.4 ms  result id=6 success=True ['context']
+== D light.turn_on with invalid service_data
+      1.2 ms  result id=7 success=False {'code': 'invalid_format', 'message': "expected float at 'brightness_pct'"}
+== E service that does not exist
+      1.1 ms  result id=8 success=False {'code': 'not_found', 'message': 'Service light.dance not found.', 'translation_key': 'service_not_found', 'translation_placeholders': {'domain': 'light', 'service': 'dance'}, 'translation_domain': 'homeassistant'}
+== F registry update events
+      1.3 ms  result id=9 success=True []
+      1.5 ms  result id=10 success=True []
+      1.5 ms  result id=11 success=True []
+      1.5 ms  result id=12 success=True []
+      1.5 ms  event id=11 {'event_type': 'area_registry_updated', 'data': ['action', 'area_id'], 'origin': 'LOCAL', 'time_fired': '2026-11-30T01:59:48.431058+00:00', 'context': ['id', 'parent_id', 'user_id']} states={}
+      1.5 ms  result id=13 success=True ['aliases', 'area_id', 'floor_id', 'humidity_entity_id', 'icon', 'labels', 'name', 'picture', 'temperature_entity_id', 'created_at', 'modified_at']
+== G sizes of the registry lists
+  config/area_registry/list: 1293 bytes
+  config/floor_registry/list: 2 bytes
+  config/device_registry/list: 1595 bytes
+  config/entity_registry/list_for_display: 2789 bytes
+== H reconnect: the first subscribe_entities event after a new connection is a full snapshot
+  first event keys: ['a'] entities: 21

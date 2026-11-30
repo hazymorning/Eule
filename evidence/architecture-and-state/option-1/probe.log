@@ -1,0 +1,76 @@
+auth: auth_ok
+config/area_registry/list: 3 entries, 767 bytes, 0.4 ms
+config/floor_registry/list: 0 entries, 2 bytes, 0.3 ms
+config/device_registry/list: 62 entries, 47151 bytes, 1.0 ms
+config/entity_registry/list_for_display: 93 entries, 11908 bytes, 0.9 ms
+get_config: 24 entries, 2998 bytes, 0.4 ms
+subscribe_entities: result 1.2 ms, initial event 1.2 ms, 130 entities, 37801 bytes
+lights: ['light.bed_light', 'light.ceiling_lights', 'light.entrance_color_white_lights', 'light.gone_lamp', 'light.kitchen_lights', 'light.living_room_rgbww_lights', 'light.office_rgbw_lights', 'light.pair', 'light.slow_lamp']
+locks: ['lock.front_door', 'lock.kitchen_door', 'lock.openable_lock', 'lock.poorly_installed_door'] covers: ['cover.garage_door', 'cover.hall_window', 'cover.kitchen_window', 'cover.living_room_window']
+bed_light now: off
+
+== demo light on: light.turn_on light.bed_light 
+       2.1 ms  change light.bed_light state=on attrs=['brightness', 'color_mode', 'color_temp_kelvin', 'effect'] context={"user_id":"e9b48d43c5504c03808bb90e41bac8a9","id":"01M8N2S6EP65WTXFV2E7C36CVS"}
+       2.1 ms  result success context={"id":"01M8N2S6EP65WTXFV2E7C36CVS","parent_id":null,"user_id":"e9b48d43c5504c03808bb90e41bac8a9"}
+
+== demo light on again (no change): light.turn_on light.bed_light 
+       1.4 ms  result success context={"id":"01M8N2SDB043VW743VFT5S5J3S","parent_id":null,"user_id":"e9b48d43c5504c03808bb90e41bac8a9"}
+
+== demo light brightness: light.turn_on light.bed_light {'brightness_pct': 40}
+       2.1 ms  change light.bed_light state=- attrs=['brightness'] context="01M8N2SKQQYTZTQ1KME5W54FSX"
+       2.1 ms  result success context={"id":"01M8N2SKQQYTZTQ1KME5W54FSX","parent_id":null,"user_id":"e9b48d43c5504c03808bb90e41bac8a9"}
+
+== demo light off: light.turn_off light.bed_light 
+       1.9 ms  change light.bed_light state=off attrs=['brightness', 'color_mode', 'color_temp_kelvin', 'effect'] context="01M8N2SNQS05PAXCC7N2X39EBV"
+       1.9 ms  result success context={"id":"01M8N2SNQS05PAXCC7N2X39EBV","parent_id":null,"user_id":"e9b48d43c5504c03808bb90e41bac8a9"}
+
+== group of two: light.turn_on light.pair 
+       1.9 ms  change light.bed_light state=on attrs=['brightness', 'color_mode', 'color_temp_kelvin', 'effect'] context="01M8N2SQQV81YR8YD6V17F96SG"
+       1.9 ms  change light.pair state=- attrs=['brightness', 'color_temp_kelvin', 'effect', 'hs_color'] context="01M8N2SQQV81YR8YD6V17F96SG"
+       2.0 ms  result success context={"id":"01M8N2SQQV81YR8YD6V17F96SG","parent_id":null,"user_id":"e9b48d43c5504c03808bb90e41bac8a9"}
+
+== slow lamp (state follows 2 s later via automation): light.turn_on light.slow_lamp 
+       3.5 ms  change input_boolean.slow_request state=on attrs=[] context={"user_id":"e9b48d43c5504c03808bb90e41bac8a9","id":"01M8N2STQ54F9PC91NERT64PXZ"}
+       3.5 ms  result success context={"id":"01M8N2STQ54F9PC91NERT64PXZ","parent_id":null,"user_id":"e9b48d43c5504c03808bb90e41bac8a9"}
+    2006.5 ms  change input_boolean.slow_lamp state=on attrs=[] context={"parent_id":"01M8N2STQ54F9PC91NERT64PXZ","id":"01M8N2STQ6059KTQ7DN4N2VHBD"}
+    2006.5 ms  change light.slow_lamp state=on attrs=['color_mode'] context={"parent_id":"01M8N2STQ54F9PC91NERT64PXZ","id":"01M8N2STQ6059KTQ7DN4N2VHBD"}
+
+== unavailable lamp: light.turn_on light.gone_lamp 
+       1.3 ms  result success context={"id":"01M8N2SZN0X139VZ71C2RMQWDT","parent_id":null,"user_id":"e9b48d43c5504c03808bb90e41bac8a9"}
+
+== missing entity: light.turn_on light.nope 
+       1.3 ms  result success context={"id":"01M8N2T5J2CP0V2B0NSHG010XR","parent_id":null,"user_id":"e9b48d43c5504c03808bb90e41bac8a9"}
+
+== invalid brightness: light.turn_on light.bed_light {'brightness': 999}
+       1.9 ms  change light.bed_light state=- attrs=['brightness'] context="01M8N2T7J46FT3E76888YD3TC4"
+       1.9 ms  result success context={"id":"01M8N2T7J46FT3E76888YD3TC4","parent_id":null,"user_id":"e9b48d43c5504c03808bb90e41bac8a9"}
+
+== unknown service: light.explode light.bed_light 
+       0.9 ms  result ERROR {"code":"not_found","message":"Service light.explode not found.","translation_key":"service_not_found","translation_placeholders":{"domain":"light","service":"explode"},"translation_domain":"homeassistant"}
+
+== lock lock.front_door: lock.unlock lock.front_door 
+       1.3 ms  change lock.front_door state=unlocking attrs=[] context={"user_id":"e9b48d43c5504c03808bb90e41bac8a9","id":"01M8N2TBJ9GQGSHWVN2NVN0CWK"}
+    2001.9 ms  change lock.front_door state=unlocked attrs=[] context=null
+    2002.0 ms  result success context={"id":"01M8N2TBJ9GQGSHWVN2NVN0CWK","parent_id":null,"user_id":"e9b48d43c5504c03808bb90e41bac8a9"}
+
+== lock lock.kitchen_door: lock.lock lock.kitchen_door 
+       1.3 ms  change lock.kitchen_door state=locking attrs=[] context={"user_id":"e9b48d43c5504c03808bb90e41bac8a9","id":"01M8N2TFGWHZJ40NZE7KCNTSP0"}
+    2003.9 ms  change lock.kitchen_door state=locked attrs=[] context=null
+    2004.0 ms  result success context={"id":"01M8N2TFGWHZJ40NZE7KCNTSP0","parent_id":null,"user_id":"e9b48d43c5504c03808bb90e41bac8a9"}
+
+== lock lock.openable_lock: lock.unlock lock.openable_lock 
+       1.2 ms  change lock.openable_lock state=unlocking attrs=[] context={"user_id":"e9b48d43c5504c03808bb90e41bac8a9","id":"01M8N2TKFEN23VKHTK1R9BRCE0"}
+    2003.9 ms  change lock.openable_lock state=unlocked attrs=[] context=null
+    2004.0 ms  result success context={"id":"01M8N2TKFEN23VKHTK1R9BRCE0","parent_id":null,"user_id":"e9b48d43c5504c03808bb90e41bac8a9"}
+
+== lock lock.poorly_installed_door: lock.lock lock.poorly_installed_door 
+       1.3 ms  change lock.poorly_installed_door state=locking attrs=[] context={"user_id":"e9b48d43c5504c03808bb90e41bac8a9","id":"01M8N2TQE1HWP91JX633XTDXXC"}
+    2002.1 ms  change lock.poorly_installed_door state=jammed attrs=[] context=null
+    2002.2 ms  result success context={"id":"01M8N2TQE1HWP91JX633XTDXXC","parent_id":null,"user_id":"e9b48d43c5504c03808bb90e41bac8a9"}
+
+== cover cover.garage_door: cover.open_cover cover.garage_door 
+       1.4 ms  change cover.garage_door state=open attrs=['is_closed'] context={"user_id":"e9b48d43c5504c03808bb90e41bac8a9","id":"01M8N2TVCK3YNKE2R6RDQ09W10"}
+       1.4 ms  result success context={"id":"01M8N2TVCK3YNKE2R6RDQ09W10","parent_id":null,"user_id":"e9b48d43c5504c03808bb90e41bac8a9"}
+
+ping: 0.7 ms (pong)
+bytes received: 101166

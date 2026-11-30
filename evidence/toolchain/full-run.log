@@ -1,0 +1,189 @@
+Calculating task graph as no cached configuration is available for tasks: clean :app:assembleRelease :app:testDebugUnitTest :app:detektRelease :app:detektDebugUnitTest :app:lintRelease :baselineprofile:assemble
+> Task :app:generateReleaseAssets UP-TO-DATE
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preReleaseBuild UP-TO-DATE
+> Task :app:preDebugBuild UP-TO-DATE
+> Task :app:preDebugUnitTestBuild UP-TO-DATE
+> Task :app:generateDebugAssets UP-TO-DATE
+> Task :baselineprofile:preBuild UP-TO-DATE
+> Task :baselineprofile:preBenchmarkReleaseBuild UP-TO-DATE
+> Task :baselineprofile:generateBenchmarkReleaseAssets UP-TO-DATE
+> Task :baselineprofile:checkTestedAppObfuscationBenchmarkRelease UP-TO-DATE
+> Task :baselineprofile:preNonMinifiedReleaseBuild UP-TO-DATE
+> Task :baselineprofile:generateNonMinifiedReleaseAssets UP-TO-DATE
+> Task :baselineprofile:checkTestedAppObfuscationNonMinifiedRelease UP-TO-DATE
+> Task :baselineprofile:clean
+> Task :baselineprofile:generateBenchmarkReleaseResources FROM-CACHE
+> Task :baselineprofile:javaPreCompileBenchmarkRelease FROM-CACHE
+> Task :baselineprofile:packageBenchmarkReleaseResources FROM-CACHE
+> Task :baselineprofile:processBenchmarkReleaseNavigationResources FROM-CACHE
+> Task :baselineprofile:generateBenchmarkReleaseGlobalSynthetics FROM-CACHE
+> Task :baselineprofile:parseBenchmarkReleaseLocalResources FROM-CACHE
+> Task :baselineprofile:generateBenchmarkReleaseRFile FROM-CACHE
+> Task :baselineprofile:checkBenchmarkReleaseDuplicateClasses
+> Task :baselineprofile:desugarBenchmarkReleaseFileDependencies FROM-CACHE
+> Task :app:clean
+> Task :baselineprofile:compileBenchmarkReleaseKotlin FROM-CACHE
+> Task :app:mergeReleaseJniLibFolders
+> Task :baselineprofile:mergeBenchmarkReleaseAssets
+> Task :app:checkReleaseDuplicateClasses
+> Task :app:mergeReleaseNativeLibs
+> Task :app:stripReleaseDebugSymbols
+> Task :baselineprofile:mergeExtDexBenchmarkRelease FROM-CACHE
+> Task :app:generateReleaseResources
+> Task :app:javaPreCompileRelease FROM-CACHE
+> Task :app:extractReleaseNativeSymbolTables FROM-CACHE
+> Task :app:processReleaseNavigationResources
+> Task :app:mergeReleaseNativeDebugMetadata NO-SOURCE
+> Task :app:mergeReleaseArtProfile
+> Task :app:mapReleaseSourceSetPaths
+> Task :app:checkReleaseAarMetadata
+> Task :app:compileReleaseNavigationResources FROM-CACHE
+> Task :app:extractDeepLinksRelease FROM-CACHE
+> Task :app:createReleaseCompatibleScreenManifests
+> Task :app:extractProguardFiles
+> Task :app:mergeReleaseStartupProfile UP-TO-DATE
+> Task :app:mergeReleaseAssets
+> Task :app:compressReleaseAssets FROM-CACHE
+> Task :app:extractReleaseVersionControlInfo
+> Task :app:processReleaseMainManifest
+> Task :app:packageReleaseResources
+> Task :app:processReleaseManifest
+> Task :app:collectReleaseDependencies
+> Task :app:processReleaseManifestForPackage
+> Task :app:validateSigningRelease
+> Task :app:writeReleaseAppMetadata
+> Task :app:writeReleaseSigningConfigVersions
+> Task :app:generateDebugResources FROM-CACHE
+> Task :app:sdkReleaseDependencyData
+> Task :app:processDebugNavigationResources FROM-CACHE
+> Task :app:javaPreCompileDebug FROM-CACHE
+> Task :app:packageDebugResources
+> Task :app:checkDebugAarMetadata
+> Task :app:mapDebugSourceSetPaths
+> Task :app:compileDebugNavigationResources FROM-CACHE
+> Task :app:parseDebugLocalResources
+> Task :app:parseReleaseLocalResources
+> Task :app:generateReleaseRFile
+> Task :app:generateDebugRFile
+> Task :app:mergeDebugResources
+> Task :app:createDebugCompatibleScreenManifests
+> Task :app:extractDeepLinksDebug FROM-CACHE
+> Task :app:processDebugMainManifest
+> Task :app:processDebugManifest
+> Task :app:processDebugManifestForPackage
+> Task :app:mergeReleaseResources
+> Task :app:processDebugResources
+> Task :app:javaPreCompileDebugUnitTest FROM-CACHE
+> Task :app:mergeDebugAssets
+> Task :app:packageDebugUnitTestForUnitTest
+> Task :app:mergeDebugUnitTestManifest
+> Task :app:processDebugUnitTestManifest
+> Task :app:processReleaseResources
+> Task :baselineprofile:compileBenchmarkReleaseJavaWithJavac NO-SOURCE
+> Task :baselineprofile:compressBenchmarkReleaseAssets FROM-CACHE
+> Task :baselineprofile:compressBenchmarkReleaseJavaRes FROM-CACHE
+> Task :baselineprofile:mergeBenchmarkReleaseJavaResource
+> Task :baselineprofile:mergeLibDexBenchmarkRelease FROM-CACHE
+> Task :baselineprofile:checkBenchmarkReleaseAarMetadata
+> Task :baselineprofile:mapBenchmarkReleaseSourceSetPaths
+> Task :baselineprofile:compileBenchmarkReleaseNavigationResources FROM-CACHE
+> Task :baselineprofile:mergeBenchmarkReleaseResources FROM-CACHE
+> Task :baselineprofile:mergeBenchmarkReleaseManifest
+> Task :baselineprofile:processBenchmarkReleaseManifest
+> Task :baselineprofile:processBenchmarkReleaseResources FROM-CACHE
+> Task :baselineprofile:dexBuilderBenchmarkRelease FROM-CACHE
+> Task :baselineprofile:mergeProjectDexBenchmarkRelease FROM-CACHE
+> Task :baselineprofile:mergeBenchmarkReleaseJniLibFolders
+> Task :baselineprofile:mergeBenchmarkReleaseNativeLibs
+
+> Task :baselineprofile:stripBenchmarkReleaseDebugSymbols
+Unable to strip the following libraries, packaging them as they are: libbenchmarkNative.so, libtracing_perfetto.so. Run with --info option to learn more.
+
+> Task :baselineprofile:validateSigningBenchmarkRelease
+> Task :baselineprofile:writeBenchmarkReleaseSigningConfigVersions
+> Task :baselineprofile:packageBenchmarkRelease
+> Task :baselineprofile:createBenchmarkReleaseApkListingFileRedirect
+> Task :baselineprofile:assembleBenchmarkRelease
+> Task :baselineprofile:generateNonMinifiedReleaseResources FROM-CACHE
+> Task :baselineprofile:packageNonMinifiedReleaseResources FROM-CACHE
+> Task :baselineprofile:processNonMinifiedReleaseNavigationResources FROM-CACHE
+> Task :baselineprofile:parseNonMinifiedReleaseLocalResources FROM-CACHE
+> Task :baselineprofile:generateNonMinifiedReleaseRFile FROM-CACHE
+> Task :baselineprofile:compileNonMinifiedReleaseKotlin FROM-CACHE
+> Task :baselineprofile:javaPreCompileNonMinifiedRelease FROM-CACHE
+> Task :baselineprofile:compileNonMinifiedReleaseJavaWithJavac NO-SOURCE
+> Task :baselineprofile:mergeNonMinifiedReleaseAssets
+> Task :baselineprofile:compressNonMinifiedReleaseAssets FROM-CACHE
+> Task :baselineprofile:generateNonMinifiedReleaseGlobalSynthetics FROM-CACHE
+> Task :baselineprofile:checkNonMinifiedReleaseDuplicateClasses
+> Task :baselineprofile:desugarNonMinifiedReleaseFileDependencies FROM-CACHE
+> Task :baselineprofile:mergeExtDexNonMinifiedRelease FROM-CACHE
+> Task :baselineprofile:mergeLibDexNonMinifiedRelease FROM-CACHE
+> Task :baselineprofile:compressNonMinifiedReleaseJavaRes FROM-CACHE
+> Task :baselineprofile:mergeNonMinifiedReleaseJavaResource
+> Task :baselineprofile:checkNonMinifiedReleaseAarMetadata
+> Task :baselineprofile:mapNonMinifiedReleaseSourceSetPaths
+> Task :baselineprofile:compileNonMinifiedReleaseNavigationResources FROM-CACHE
+> Task :baselineprofile:mergeNonMinifiedReleaseResources FROM-CACHE
+> Task :baselineprofile:mergeNonMinifiedReleaseManifest
+> Task :baselineprofile:processNonMinifiedReleaseManifest
+> Task :baselineprofile:processNonMinifiedReleaseResources FROM-CACHE
+> Task :baselineprofile:dexBuilderNonMinifiedRelease FROM-CACHE
+> Task :baselineprofile:mergeProjectDexNonMinifiedRelease FROM-CACHE
+> Task :baselineprofile:mergeNonMinifiedReleaseJniLibFolders
+> Task :baselineprofile:mergeNonMinifiedReleaseNativeLibs
+
+> Task :baselineprofile:stripNonMinifiedReleaseDebugSymbols
+Unable to strip the following libraries, packaging them as they are: libbenchmarkNative.so, libtracing_perfetto.so. Run with --info option to learn more.
+
+> Task :baselineprofile:validateSigningNonMinifiedRelease
+> Task :baselineprofile:writeNonMinifiedReleaseSigningConfigVersions
+> Task :baselineprofile:packageNonMinifiedRelease
+> Task :baselineprofile:createNonMinifiedReleaseApkListingFileRedirect
+> Task :baselineprofile:assembleNonMinifiedRelease
+> Task :baselineprofile:assemble
+> Task :app:compileDebugKotlin
+> Task :app:compileDebugJavaWithJavac NO-SOURCE
+> Task :app:bundleDebugClassesToCompileJar
+> Task :app:bundleDebugClassesToRuntimeJar
+> Task :app:compressDebugJavaRes FROM-CACHE
+> Task :app:compileReleaseKotlin
+> Task :app:compileReleaseJavaWithJavac NO-SOURCE
+> Task :app:detektRelease
+> Task :app:mergeReleaseGeneratedProguardFiles UP-TO-DATE
+> Task :app:compressReleaseJavaRes FROM-CACHE
+> Task :app:mergeReleaseJavaResource
+> Task :app:detektDebugUnitTest
+> Task :app:generateReleaseLintVitalReportModel
+> Task :app:compileDebugUnitTestKotlin
+> Task :app:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :app:compressDebugUnitTestJavaRes FROM-CACHE
+> Task :app:extractDebugUnitTestJavaRes
+> Task :app:generateDebugUnitTestConfig
+> Task :app:expandReleaseArtProfileWildcards
+
+> Task :app:testDebugUnitTest
+
+> Task :app:produceReleaseComposeMapping
+> Task :app:reportReleaseComposeMappingErrors
+> Task :app:generateReleaseLintReportModel
+> Task :app:lintVitalAnalyzeRelease
+> Task :app:lintVitalReportRelease SKIPPED
+> Task :app:lintVitalRelease SKIPPED
+11-30 01:51:20.331 11518 11569 I HWUI    : Using FreeType backend (prop=Auto)
+> Task :app:lintAnalyzeRelease
+> Task :app:lintReportRelease
+> Task :app:lintRelease
+> Task :app:minifyReleaseWithR8
+> Task :app:mergeReleaseComposeMapping FROM-CACHE
+> Task :app:convertShrunkResourcesToBinaryRelease
+> Task :app:optimizeReleaseResources
+> Task :app:compileReleaseArtProfile
+> Task :app:packageRelease
+> Task :app:assembleRelease
+> Task :app:createReleaseApkListingFileRedirect
+
+BUILD SUCCESSFUL in 1m 13s
+152 actionable tasks: 97 executed, 51 from cache, 4 up-to-date
+Configuration cache entry stored.

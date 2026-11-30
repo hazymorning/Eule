@@ -1,0 +1,266 @@
+Option 1 evidence: exact source lines relied on. Fetched 2026-11-30 from raw.githubusercontent.com
+(home-assistant/core branch dev, home-assistant/frontend branch dev, home-assistant-js-websocket branch master).
+
+== https://github.com/home-assistant/core/blob/dev/homeassistant/components/websocket_api/commands.py (handle_call_service: blocking call, result carries context)
+    try:
+        context = connection.context(msg)
+        response = await hass.services.async_call(
+            domain=msg["domain"],
+            service=msg["service"],
+            service_data=msg.get("service_data"),
+            blocking=True,
+            context=context,
+            target=msg.get("target"),
+            return_response=msg["return_response"],
+        )
+        result: dict[str, Context | ServiceResponse] = {"context": context}
+        if msg["return_response"]:
+            result["response"] = response
+        connection.send_result(msg["id"], result)
+...error paths:
+318:        connection.send_error(msg["id"], const.ERR_NOT_FOUND, "Subscription not found.")
+355:                const.ERR_NOT_FOUND,
+365:                const.ERR_HOME_ASSISTANT_ERROR,
+378:        connection.send_error(msg["id"], const.ERR_INVALID_FORMAT, str(err))
+384:            const.ERR_SERVICE_VALIDATION_ERROR,
+412:            const.ERR_HOME_ASSISTANT_ERROR,
+420:        connection.send_error(msg["id"], const.ERR_UNKNOWN_ERROR, str(err))
+779:        connection.send_error(msg["id"], const.ERR_NOT_FOUND, "Integration not found")
+875:                const.ERR_TEMPLATE_ERROR,
+913:        connection.send_error(msg["id"], const.ERR_TEMPLATE_ERROR, str(ex))
+1138:        connection.send_error(msg["id"], const.ERR_INVALID_FORMAT, str(err))
+1143:            const.ERR_HOME_ASSISTANT_ERROR,
+
+== same file, handle_subscribe_entities (initial states sent after the result, then diffs)
+    # We must never await between sending the states and listening for
+    # state changed events or we will introduce a race condition
+    # where some states are missed
+    states = _async_get_allowed_states(hass, connection)
+    msg_id = msg["id"]
+
+== https://github.com/home-assistant/core/blob/dev/homeassistant/components/websocket_api/messages.py (_state_diff_event: context only when it changed; string id or object)
+    new_state_context = new_state.context
+    old_state_context = old_state.context
+    if old_state.state != new_state.state:
+        additions[COMPRESSED_STATE_STATE] = new_state.state
+    if old_state.last_changed != new_state.last_changed:
+        additions[COMPRESSED_STATE_LAST_CHANGED] = new_state.last_changed_timestamp
+    elif old_state.last_updated_timestamp != new_state.last_updated_timestamp:
+        additions[COMPRESSED_STATE_LAST_UPDATED] = new_state.last_updated_timestamp
+    if old_state_context.parent_id != new_state_context.parent_id:
+        additions[COMPRESSED_STATE_CONTEXT] = {"parent_id": new_state_context.parent_id}
+    if old_state_context.user_id != new_state_context.user_id:
+        if COMPRESSED_STATE_CONTEXT in additions:
+            additions[COMPRESSED_STATE_CONTEXT]["user_id"] = new_state_context.user_id
+        else:
+            additions[COMPRESSED_STATE_CONTEXT] = {"user_id": new_state_context.user_id}
+    if old_state_context.id != new_state_context.id:
+        if COMPRESSED_STATE_CONTEXT in additions:
+            additions[COMPRESSED_STATE_CONTEXT]["id"] = new_state_context.id
+        else:
+            additions[COMPRESSED_STATE_CONTEXT] = new_state_context.id
+
+== https://github.com/home-assistant/core/blob/dev/homeassistant/core.py (no state_changed when state and attributes are equal; RUNNING fires core_config_updated)
+            same_state = old_state.state == new_state and not force_update
+            same_attr = old_state.attributes == attributes
+        if same_state and same_attr:
+        self.set_state(CoreState.running)
+        self.bus.async_fire_internal(EVENT_CORE_CONFIG_UPDATE)
+        self.bus.async_fire_internal(EVENT_HOMEASSISTANT_STARTED)
+
+== https://github.com/home-assistant/core/blob/dev/homeassistant/helpers/entity.py (an entity keeps the call's context for 5 s)
+CONTEXT_RECENT_TIME_SECONDS = 5  # Time that a context is considered recent
+        if (
+            self._context_set is not None
+            and time_now - self._context_set > CONTEXT_RECENT_TIME_SECONDS
+        ):
+            self._context = None
+            self._context_set = None
+
+== https://github.com/home-assistant/core/blob/dev/homeassistant/helpers/service.py (unavailable or missing targets are skipped, call still succeeds)
+    entity_candidates = [e for e in entity_candidates if e.available]
+        assert referenced is not None
+        # Only report on explicit referenced entities
+        missing = referenced.referenced.copy()
+        for entity in entity_candidates:
+            missing.discard(entity.entity_id)
+        referenced.log_missing(missing, _LOGGER)
+
+
+== https://github.com/home-assistant/core/blob/dev/homeassistant/components/websocket_api/const.py (error codes, coalesce feature)
+35:ERR_ID_REUSE: Final = "id_reuse"
+36:ERR_INVALID_FORMAT: Final = "invalid_format"
+37:ERR_NOT_ALLOWED: Final = "not_allowed"
+38:ERR_NOT_FOUND: Final = "not_found"
+39:ERR_NOT_SUPPORTED: Final = "not_supported"
+40:ERR_HOME_ASSISTANT_ERROR: Final = "home_assistant_error"
+41:ERR_SERVICE_VALIDATION_ERROR: Final = "service_validation_error"
+42:ERR_UNKNOWN_COMMAND: Final = "unknown_command"
+43:ERR_UNKNOWN_ERROR: Final = "unknown_error"
+44:ERR_UNAUTHORIZED: Final = "unauthorized"
+45:ERR_TIMEOUT: Final = "timeout"
+46:ERR_TEMPLATE_ERROR: Final = "template_error"
+58:FEATURE_COALESCE_MESSAGES = "coalesce_messages"
+
+== https://github.com/home-assistant/core/blob/dev/homeassistant/components/websocket_api/http.py (server heartbeat, coalesced frames are JSON arrays)
+        self._wsock = web.WebSocketResponse(heartbeat=55, decode_text=False)
+                coalesced_messages = b"".join((b"[", b",".join(message_queue), b"]"))
+
+== https://github.com/home-assistant/core/blob/dev/homeassistant/auth/permissions/events.py (events a non-admin may subscribe to)
+# Except for state_changed, which is handled accordingly.
+SUBSCRIBE_ALLOWLIST: Final[set[EventType[Any] | str]] = {
+    EVENT_AREA_REGISTRY_UPDATED,
+    EVENT_COMPONENT_LOADED,
+    EVENT_CORE_CONFIG_UPDATE,
+    EVENT_DEVICE_REGISTRY_UPDATED,
+    EVENT_ENTITY_REGISTRY_UPDATED,
+    EVENT_REPAIRS_ISSUE_REGISTRY_UPDATED,
+    EVENT_LOVELACE_UPDATED,
+    EVENT_PANELS_UPDATED,
+    EVENT_RECORDER_5MIN_STATISTICS_GENERATED,
+    EVENT_RECORDER_HOURLY_STATISTICS_GENERATED,
+    EVENT_SERVICE_REGISTERED,
+    EVENT_SERVICE_REMOVED,
+    EVENT_SHOPPING_LIST_UPDATED,
+    EVENT_STATE_CHANGED,
+    EVENT_THEMES_UPDATED,
+    EVENT_LABEL_REGISTRY_UPDATED,
+    EVENT_LABS_UPDATED,
+    EVENT_CATEGORY_REGISTRY_UPDATED,
+    EVENT_FLOOR_REGISTRY_UPDATED,
+
+== https://github.com/home-assistant/core/blob/dev/homeassistant/auth/const.py
+ACCESS_TOKEN_EXPIRATION = timedelta(minutes=30)
+MFA_SESSION_EXPIRATION = timedelta(minutes=5)
+REFRESH_TOKEN_EXPIRATION = timedelta(days=90).total_seconds()
+
+== https://github.com/home-assistant/home-assistant-js-websocket/blob/master/lib/connection.ts (reconnect backoff, in-flight commands rejected, subscriptions kept)
+
+    // Reject in-flight sendMessagePromise requests
+    oldCommands.forEach((info) => {
+      // We don't cancel subscribeEvents commands in flight
+      // as we will be able to recover them. Rejecting an already
+      // established subscription is a no-op.
+      if (!("subscribe" in info) || !info.subscribe) {
+        info.reject(connectionLost());
+      }
+        Math.min(tries, 5) * 1000,
+== .../lib/messages.ts
+export function supportedFeatures() {
+  return {
+    type: "supported_features",
+    id: 1, // Always the first message after auth
+    features: { coalesce_messages: 1 },
+  };
+
+== https://github.com/home-assistant/frontend/blob/dev/src/data/ws-area_registry.ts (list + *_registry_updated, debounced 500 ms; same pattern in ws-floor_registry.ts, ws-device_registry.ts, ws-entity_registry_display.ts)
+const subscribeAreaRegistryUpdates = (
+  conn: Connection,
+  store: Store<AreaRegistryEntry[]>
+) =>
+  conn.subscribeEvents(
+    debounce(
+      () =>
+        fetchAreaRegistry(conn).then((areas: AreaRegistryEntry[]) =>
+          store.setState(areas, true)
+        ),
+      500,
+      true
+    ),
+    "area_registry_updated"
+  );
+
+== https://github.com/home-assistant/frontend/blob/dev/src/state/disconnect-toast-mixin.ts (connection-lost toast only after 1000 ms)
+    protected hassDisconnected() {
+      super.hassDisconnected();
+
+      this._disconnectedTimeout = window.setTimeout(() => {
+        this._disconnectedTimeout = undefined;
+        showToast(this, {
+          id: CONNECTION_LOST_TOAST_ID,
+          message: this.hass!.localize("ui.notification_toast.connection_lost"),
+          duration: -1,
+          dismissable: false,
+        });
+      }, 1000);
+
+== https://github.com/home-assistant/frontend/blob/dev/src/components/entity/ha-entity-toggle.ts (frontend's own optimistic toggle, reverted after 2 s without a state update)
+
+    // Optimistic update.
+    this._isOn = turnOn;
+
+    try {
+      await this._api.callService(serviceDomain, service, {
+        entity_id: this.stateObj.entity_id,
+      });
+    } finally {
+      setTimeout(async () => {
+        // If after 2 seconds we have not received a state update
+        // reset the switch to it's original state.
+        if (this.stateObj === currentState) {
+          this._isOn = isOn(this.stateObj);
+        }
+      }, 2000);
+
+== https://github.com/home-assistant/frontend/blob/dev/src/data/ws-device_registry.ts (device list may now contain stripped child devices)
+/**
+ * Resolve the mixed device list from `config/device_registry/list` into a flat
+ * list of complete {@link DeviceRegistryEntry} objects.
+ *
+ * Children are stripped over the wire and inherit the rest from their parent:
+
+== https://github.com/square/okhttp/blob/parent-5.3.0/okhttp/src/commonJvmAndroid/kotlin/okhttp3/OkHttpClient.kt (pingInterval)
+    /**
+     * Sets the interval between HTTP/2 and web socket pings initiated by this client. Use this to
+     * automatically send ping frames until either the connection fails or it is closed. This keeps
+     * the connection alive and may detect connectivity failures.
+     *
+     * If the server does not respond to each ping with a pong within `interval`, this client will
+     * assume that connectivity has been lost. When this happens on a web socket the connection is
+     * canceled and its listener is [notified][WebSocketListener.onFailure]. When it happens on an
+     * HTTP/2 connection the connection is closed and any calls it is carrying
+     * [will fail with an IOException][java.io.IOException].
+     *
+     * The default value of 0 disables client-initiated pings.
+
+== Versions (maven-metadata.xml on dl.google.com, read 2026-11-30)
+androidx.navigation3:navigation3-ui            stable 1.2.2 (1.2.0 stable 2026-09-23; 1.2.2 2026-11-18)
+androidx.lifecycle:lifecycle-viewmodel-navigation3, lifecycle-process, lifecycle-viewmodel-savedstate, lifecycle-runtime-compose, lifecycle-viewmodel-compose   stable 2.11.1
+androidx.datastore:datastore                   stable 1.3.0 (POM: datastore-core, datastore-core-okio, okio-jvm 3.17.0, kotlinx-coroutines-core, tracing-android)
+androidx.core:core-splashscreen                stable 1.2.0
+https://dl.google.com/dl/android/maven2/androidx/<group path>/<artifact>/maven-metadata.xml
+
+== Android documentation read (WebFetch, 2026-11-30); the lines relied on
+https://developer.android.com/topic/architecture/recommendations
+  "Use ViewModels at screen level. Strongly recommended"; "Make uiState a StateFlow ... stateIn operator with the WhileSubscribed(5000) policy";
+  "Do not send events from the ViewModel to the UI. Strongly recommended"; "Use lifecycle-aware UI state collection ... collectAsStateWithLifecycle";
+  "Use Hilt or manual dependency injection in simple apps. Use Hilt if ... Multiple screens with ViewModels ... Has ViewModels scoped to the navigation back stack" (Recommended);
+  "Use a domain layer ... Recommended in big apps"; "Use a single-activity application ... Use Navigation 3".
+https://developer.android.com/topic/architecture/data-layer
+  "Often, when a repository only contains a single data source ... developers merge the responsibilities of repositories and data sources";
+  "The source of truth can be a data source ... or even an in-memory cache that the repository might contain";
+  "Make an operation live longer than the screen ... should use a CoroutineScope that's attached to its lifecycle" (externalScope.async{}.await());
+  "Expose errors ... custom exceptions" and Note "Another way to model the result ... is by using a Result class ... making the UI aware of known errors";
+  "For small datasets ... use DataStore. For chunks of data like a JSON object, use a file."
+https://developer.android.com/topic/architecture/ui-layer/state-production
+  stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), initialValue = ...); "In most cases, combine is an advisable approach";
+  "Don't use the viewModelScope to run requests that last for 5 seconds or more."
+https://developer.android.com/topic/architecture/ui-layer/events
+  "ViewModel events should always result in a UI state update"; userMessageShown(); Note against Channels/SharedFlow for ViewModel events; dropUnlessResumed.
+https://developer.android.com/topic/architecture/data-layer/offline-first
+  "Present users with local data immediately"; write strategies: "Online-only writes ... communicate to the user that the write failed, or prevent the user from attempting to write"; push-based synchronization.
+https://developer.android.com/training/dependency-injection/manual
+  AppContainer held in the Application; "Resolve the container once at the screen root and pass what's needed downward"; stated costs: boilerplate, managing scopes by hand.
+https://developer.android.com/topic/libraries/architecture/viewmodel/viewmodel-factories  CreationExtras, createSavedStateHandle(), viewModelFactory { initializer { } }
+https://developer.android.com/reference/kotlin/androidx/lifecycle/viewmodel/compose/viewModel.composable  viewModel(viewModelStoreOwner, key, initializer: CreationExtras.() -> VM)
+https://developer.android.com/reference/kotlin/androidx/lifecycle/SavedStateHandle  getMutableStateFlow(key, initialValue) added in 2.9.0; "These values persist through system-initiated process death"
+https://developer.android.com/reference/kotlin/androidx/lifecycle/compose/collectAsStateWithLifecycle.composable  "The StateFlow.value is used as an initial value"; minActiveState STARTED
+https://developer.android.com/reference/androidx/lifecycle/ProcessLifecycleOwner  ON_PAUSE/ON_STOP "dispatched with a delay ... long enough to guarantee ... won't send any events if activities are destroyed and recreated due to a configuration change"
+https://developer.android.com/guide/navigation/navigation-3/basics  "you own the back stack"; SnapshotStateList; entryProvider DSL; entry lifecycle caps (popped entry capped at CREATED)
+https://developer.android.com/guide/navigation/navigation-3/save-state  rememberNavBackStack survives configuration changes and process death; keys implement NavKey and are @Serializable; rememberViewModelStoreNavEntryDecorator after rememberSaveableStateHolderNavEntryDecorator
+https://developer.android.com/guide/navigation/navigation-3/recipes/passingarguments  viewModel(factory = ...(key)) inside entry<RouteB> { key -> }, decorator gives one ViewModel per key instance
+https://developer.android.com/guide/navigation/navigation-3/recipes/sharedviewmodel  SaveableStateHolderNavEntryDecorator needed so entry-scoped ViewModels get SavedStateHandles
+https://developer.android.com/jetpack/androidx/releases/navigation3  1.2.0: NavigationBackHandler, predictive back mid-flight, NavEntry.contentKey default
+https://developer.android.com/topic/libraries/architecture/datastore  rules: one instance per file, immutable T, no Single/Multi mix; JSON Serializer sample; updateData transactional; ReplaceFileCorruptionHandler; backup rules
+https://developer.android.com/develop/ui/views/launch/splash-screen  "If you need to load a small amount of data ... use setKeepOnScreenCondition ... The condition is evaluated before each frame is drawn"; compat from API 23
+https://developer.android.com/develop/connectivity/network-ops/reading-network-state  registerDefaultNetworkCallback, onAvailable/onLost, callbacks on the connectivity thread

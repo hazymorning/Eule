@@ -1,0 +1,11 @@
+before: state=RUNNING entities=130
++  0.04 s  socket closed: close frame code=1000 reason=
++ 13.11 s  auth_ok again after 53 attempts (last failure ConnectionResetError)
++ 13.11 s  config/entity_registry/list_for_display: 93 entries
++ 13.11 s  config/device_registry/list: 0 entries
++ 13.11 s  config/area_registry/list: 3 entries
++ 13.11 s  first snapshot: state=NOT_RUNNING entities=6
++ 13.63 s  state=NOT_RUNNING +10 entities added, now 16
++ 14.64 s  state=NOT_RUNNING +3 entities added, now 19
++ 15.14 s  state=NOT_RUNNING +111 entities added, now 130
++ 24.87 s  RUNNING; 3 s later 130 entities

@@ -1,0 +1,55 @@
+homeassistant:
+  name: Proto
+  time_zone: Europe/Berlin
+  unit_system: metric
+  latitude: 52.52
+  longitude: 13.40
+  elevation: 34
+  country: DE
+config:
+api:
+websocket_api:
+onboarding:
+http:
+demo:
+input_boolean:
+  slow_request:
+    name: Slow request
+  slow_lamp:
+    name: Slow lamp power
+template:
+  - light:
+      - name: Slow lamp
+        unique_id: slow_lamp
+        state: "{{ is_state('input_boolean.slow_lamp', 'on') }}"
+        turn_on:
+          - action: input_boolean.turn_on
+            target:
+              entity_id: input_boolean.slow_request
+        turn_off:
+          - action: input_boolean.turn_off
+            target:
+              entity_id: input_boolean.slow_request
+      - name: Gone lamp
+        unique_id: gone_lamp
+        state: "{{ false }}"
+        availability: "{{ false }}"
+        turn_on: []
+        turn_off: []
+automation:
+  - alias: Slow lamp follows request
+    triggers:
+      - trigger: state
+        entity_id: input_boolean.slow_request
+    actions:
+      - delay: 2
+      - action: "input_boolean.turn_{{ trigger.to_state.state }}"
+        target:
+          entity_id: input_boolean.slow_lamp
+light:
+  - platform: group
+    name: Pair
+    unique_id: pair
+    entities:
+      - light.bed_light
+      - light.ceiling_lights

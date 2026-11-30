@@ -1,0 +1,33 @@
+default_config:
+input_boolean:
+  late:
+    name: Late
+  hall:
+    name: Hall
+template:
+  - light:
+      - name: Slow lamp
+        unique_id: slow_lamp
+        state: "{{ is_state('input_boolean.hall', 'on') }}"
+        turn_on:
+          - delay: "00:00:01.5"
+          - action: input_boolean.turn_on
+            target: { entity_id: input_boolean.hall }
+        turn_off:
+          - action: input_boolean.turn_off
+            target: { entity_id: input_boolean.hall }
+      - name: Late lamp
+        unique_id: late_lamp
+        state: "{{ is_state('input_boolean.late', 'on') }}"
+        turn_on:
+          - action: script.turn_on
+            target: { entity_id: script.late_on }
+        turn_off:
+          - action: input_boolean.turn_off
+            target: { entity_id: input_boolean.late }
+script:
+  late_on:
+    sequence:
+      - delay: "00:00:00.8"
+      - action: input_boolean.turn_on
+        target: { entity_id: input_boolean.late }
