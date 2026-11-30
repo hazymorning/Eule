@@ -1,0 +1,112 @@
+Calculating task graph as configuration cache cannot be reused because file 'settings.gradle.kts' has changed.
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preReleaseBuild UP-TO-DATE
+> Task :app:generateReleaseAssets UP-TO-DATE
+> Task :design:preBuild UP-TO-DATE
+> Task :design:preReleaseBuild UP-TO-DATE
+> Task :app:extractReleaseSupportedLocales FROM-CACHE
+> Task :app:mergeReleaseJniLibFolders
+> Task :design:generateReleaseResources FROM-CACHE
+> Task :design:processReleaseNavigationResources FROM-CACHE
+> Task :design:javaPreCompileRelease FROM-CACHE
+> Task :app:mapReleaseSourceSetPaths
+> Task :design:extractReleaseSupportedLocales FROM-CACHE
+> Task :design:packageReleaseResources
+> Task :design:parseReleaseLocalResources FROM-CACHE
+> Task :design:generateReleaseRFile FROM-CACHE
+> Task :app:generateReleaseLocaleConfig FROM-CACHE
+> Task :app:generateReleaseResources FROM-CACHE
+> Task :app:packageReleaseResources
+> Task :app:processReleaseNavigationResources FROM-CACHE
+> Task :app:parseReleaseLocalResources FROM-CACHE
+> Task :app:generateReleaseRFile FROM-CACHE
+> Task :app:javaPreCompileRelease FROM-CACHE
+> Task :design:prepareReleaseArtProfile
+> Task :design:mergeReleaseJniLibFolders
+> Task :design:mergeReleaseNativeLibs NO-SOURCE
+> Task :design:copyReleaseJniLibsProjectOnly
+> Task :app:checkReleaseDuplicateClasses
+> Task :design:writeReleaseAarMetadata
+> Task :app:mergeReleaseArtProfile
+> Task :app:compileReleaseNavigationResources FROM-CACHE
+> Task :app:mergeReleaseNativeLibs
+> Task :app:checkReleaseAarMetadata
+
+> Task :app:stripReleaseDebugSymbols
+Unable to strip the following libraries, packaging them as they are: libandroidx.graphics.path.so. Run with --info option to learn more.
+
+> Task :app:createReleaseCompatibleScreenManifests
+> Task :app:extractDeepLinksRelease FROM-CACHE
+> Task :design:extractDeepLinksRelease FROM-CACHE
+> Task :design:processReleaseManifest FROM-CACHE
+> Task :app:extractReleaseNativeSymbolTables
+> Task :app:mergeReleaseNativeDebugMetadata NO-SOURCE
+> Task :design:mapReleaseSourceSetPaths
+> Task :design:compileReleaseLibraryResources
+> Task :app:extractProguardFiles UP-TO-DATE
+> Task :app:mergeReleaseStartupProfile
+> Task :design:generateReleaseAssets UP-TO-DATE
+> Task :design:mergeReleaseAssets
+> Task :app:mergeReleaseAssets
+> Task :app:compressReleaseAssets
+> Task :app:processReleaseMainManifest
+> Task :app:processReleaseManifest
+> Task :app:processReleaseManifestForPackage
+> Task :design:extractProguardFiles UP-TO-DATE
+> Task :design:prepareLintJarForPublish UP-TO-DATE
+> Task :design:checkReleaseAarMetadata
+> Task :design:extractDeepLinksForAarRelease FROM-CACHE
+> Task :design:extractReleaseAnnotations FROM-CACHE
+> Task :design:writeReleaseLintModelMetadata
+> Task :app:extractReleaseVersionControlInfo
+> Task :app:writeReleaseAppMetadata
+> Task :app:writeReleaseSigningConfigVersions
+> Task :design:stripReleaseDebugSymbols NO-SOURCE
+> Task :design:copyReleaseJniLibsProjectAndLocalJars
+> Task :app:collectReleaseDependencies
+> Task :app:sdkReleaseDependencyData
+> Task :design:mergeReleaseResources
+> Task :app:mergeReleaseResources
+> Task :design:compileReleaseKotlin
+> Task :design:compileReleaseJavaWithJavac NO-SOURCE
+> Task :design:mergeReleaseGeneratedProguardFiles
+> Task :design:bundleLibCompileToJarRelease
+> Task :design:exportReleaseConsumerProguardFiles
+> Task :design:bundleLibRuntimeToJarRelease
+> Task :design:compressReleaseJavaRes FROM-CACHE
+> Task :design:createFullJarRelease
+> Task :design:generateReleaseLintModel
+> Task :design:mergeReleaseConsumerProguardFiles
+> Task :design:mergeReleaseJavaResource
+> Task :design:syncReleaseLibJars
+> Task :design:bundleReleaseLocalLintAar
+> Task :design:verifyReleaseResources
+> Task :design:generateReleaseLintVitalModel
+> Task :app:processReleaseResources
+> Task :design:bundleReleaseAar
+> Task :design:assembleRelease
+> Task :design:lintVitalAnalyzeRelease
+> Task :app:compileReleaseKotlin
+> Task :app:compileReleaseJavaWithJavac NO-SOURCE
+> Task :app:mergeReleaseGeneratedProguardFiles
+> Task :app:compressReleaseJavaRes FROM-CACHE
+> Task :app:generateReleaseLintVitalReportModel
+> Task :app:mergeReleaseJavaResource
+> Task :app:lintVitalAnalyzeRelease
+> Task :app:lintVitalReportRelease
+> Task :app:lintVitalRelease
+> Task :app:expandReleaseArtProfileWildcards
+> Task :app:produceReleaseComposeMapping
+> Task :app:reportReleaseComposeMappingErrors
+> Task :app:minifyReleaseWithR8
+> Task :app:convertShrunkResourcesToBinaryRelease
+> Task :app:optimizeReleaseResources
+> Task :app:mergeReleaseComposeMapping
+> Task :app:compileReleaseArtProfile
+> Task :app:packageRelease
+> Task :app:assembleRelease
+> Task :app:createReleaseApkListingFileRedirect
+
+BUILD SUCCESSFUL in 48s
+91 actionable tasks: 67 executed, 21 from cache, 3 up-to-date
+Configuration cache entry stored.

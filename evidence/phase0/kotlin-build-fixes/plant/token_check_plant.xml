@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- <color name="commented">#FF0000</color> -->
+    <color name="after_address" tools:url="https://example.org">#FF0000</color>
+    <dimen name="raw">16dp</dimen>
+    <!--
+        <dimen name="commented">16dp</dimen>
+    -->
+</resources>

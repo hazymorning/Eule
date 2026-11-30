@@ -1,0 +1,92 @@
+Calculating task graph as configuration cache cannot be reused because file 'gradle/libs.versions.toml' has changed.
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preDebugBuild UP-TO-DATE
+> Task :design:preBuild UP-TO-DATE
+> Task :ha-client:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :ha-client:processResources NO-SOURCE
+> Task :design:preDebugBuild UP-TO-DATE
+> Task :design:extractDebugSupportedLocales UP-TO-DATE
+> Task :app:mapDebugSourceSetPaths UP-TO-DATE
+> Task :app:extractDebugSupportedLocales UP-TO-DATE
+> Task :app:generateDebugResources UP-TO-DATE
+> Task :design:generateDebugResources UP-TO-DATE
+> Task :design:processDebugNavigationResources UP-TO-DATE
+> Task :design:packageDebugResources UP-TO-DATE
+> Task :ha-client:compileKotlin UP-TO-DATE
+> Task :design:parseDebugLocalResources UP-TO-DATE
+> Task :app:generateDebugLocaleConfig UP-TO-DATE
+> Task :ha-client:compileJava NO-SOURCE
+> Task :ha-client:classes UP-TO-DATE
+> Task :design:generateDebugRFile UP-TO-DATE
+> Task :app:packageDebugResources UP-TO-DATE
+> Task :design:javaPreCompileDebug UP-TO-DATE
+> Task :app:javaPreCompileDebug UP-TO-DATE
+> Task :ha-client:jar UP-TO-DATE
+> Task :design:writeDebugAarMetadata UP-TO-DATE
+> Task :app:processDebugNavigationResources UP-TO-DATE
+> Task :app:parseDebugLocalResources UP-TO-DATE
+> Task :app:generateDebugRFile UP-TO-DATE
+> Task :app:compileDebugNavigationResources UP-TO-DATE
+> Task :app:createDebugCompatibleScreenManifests UP-TO-DATE
+> Task :app:mergeDebugResources UP-TO-DATE
+> Task :app:checkDebugAarMetadata UP-TO-DATE
+> Task :app:extractDeepLinksDebug UP-TO-DATE
+> Task :design:mapDebugSourceSetPaths UP-TO-DATE
+> Task :design:compileDebugLibraryResources UP-TO-DATE
+> Task :app:preDebugUnitTestBuild UP-TO-DATE
+> Task :design:processDebugManifest UP-TO-DATE
+> Task :design:extractDeepLinksDebug UP-TO-DATE
+> Task :app:generateDebugAssets UP-TO-DATE
+> Task :design:generateDebugAssets UP-TO-DATE
+> Task :app:javaPreCompileDebugUnitTest UP-TO-DATE
+> Task :design:compileDebugKotlin UP-TO-DATE
+> Task :design:compileDebugJavaWithJavac NO-SOURCE
+> Task :design:mergeDebugAssets UP-TO-DATE
+> Task :design:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :design:compressDebugJavaRes UP-TO-DATE
+> Task :design:bundleLibRuntimeToJarDebug UP-TO-DATE
+> Task :app:mergeDebugAssets UP-TO-DATE
+> Task :app:compileDebugKotlin UP-TO-DATE
+> Task :app:processDebugMainManifest UP-TO-DATE
+> Task :app:processDebugManifest UP-TO-DATE
+> Task :app:compileDebugJavaWithJavac NO-SOURCE
+> Task :app:processDebugManifestForPackage UP-TO-DATE
+> Task :app:compressDebugJavaRes UP-TO-DATE
+> Task :app:mergeDebugUnitTestManifest UP-TO-DATE
+> Task :app:processDebugUnitTestManifest UP-TO-DATE
+> Task :app:processDebugResources UP-TO-DATE
+> Task :app:packageDebugUnitTestForUnitTest UP-TO-DATE
+> Task :app:bundleDebugClassesToRuntimeJar UP-TO-DATE
+> Task :app:bundleDebugClassesToCompileJar UP-TO-DATE
+> Task :app:compileDebugUnitTestKotlin UP-TO-DATE
+> Task :app:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :app:compressDebugUnitTestJavaRes UP-TO-DATE
+> Task :app:extractDebugUnitTestJavaRes UP-TO-DATE
+> Task :app:generateDebugUnitTestConfig UP-TO-DATE
+
+> Task :app:render
+
+11-30 05:00:04.213 10798 10835 I HWUI    : Using FreeType backend (prop=Auto)
+
+> Task :app:render
+
+RenderHarness > [home-connected-tidy-light-1.0-small] > render[home-connected-tidy-light-1.0-small] PASSED
+
+RenderHarness > [home-connected-tidy-light-2.0-small] > render[home-connected-tidy-light-2.0-small] PASSED
+
+RenderHarness > [home-connected-tidy-dark-1.0-small] > render[home-connected-tidy-dark-1.0-small] PASSED
+
+RenderHarness > [home-connected-tidy-dark-2.0-small] > render[home-connected-tidy-dark-2.0-small] PASSED
+
+RenderHarness > [home-connected-grown-light-1.0-small] > render[home-connected-grown-light-1.0-small] PASSED
+
+RenderHarness > [home-connected-grown-light-2.0-small] > render[home-connected-grown-light-2.0-small] PASSED
+
+RenderHarness > [home-connected-grown-dark-1.0-small] > render[home-connected-grown-dark-1.0-small] PASSED
+
+RenderHarness > [home-connected-grown-dark-2.0-small] > render[home-connected-grown-dark-2.0-small] PASSED
+Renders in /tmp/renders
+
+BUILD SUCCESSFUL in 14s
+51 actionable tasks: 1 executed, 50 up-to-date
+Configuration cache entry stored.

@@ -1,0 +1,206 @@
+Calculating task graph as configuration cache cannot be reused because file 'app/build.gradle.kts' has changed.
+> Task :design:preBuild UP-TO-DATE
+> Task :app:preBuild UP-TO-DATE
+> Task :design:preDebugBuild UP-TO-DATE
+> Task :app:preDebugBuild UP-TO-DATE
+> Task :app:mapDebugSourceSetPaths UP-TO-DATE
+> Task :app:detekt UP-TO-DATE
+> Task :design:extractDebugSupportedLocales UP-TO-DATE
+> Task :app:extractDebugSupportedLocales UP-TO-DATE
+> Task :app:generateDebugResources UP-TO-DATE
+> Task :design:processDebugNavigationResources UP-TO-DATE
+> Task :app:generateDebugLocaleConfig UP-TO-DATE
+> Task :tokenCheck
+> Task :check
+> Task :app:packageDebugResources UP-TO-DATE
+> Task :design:generateDebugResources UP-TO-DATE
+> Task :design:javaPreCompileDebug UP-TO-DATE
+> Task :ha-client:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :design:packageDebugResources UP-TO-DATE
+> Task :ha-client:processResources NO-SOURCE
+> Task :design:parseDebugLocalResources UP-TO-DATE
+> Task :design:generateDebugRFile UP-TO-DATE
+> Task :app:javaPreCompileDebug UP-TO-DATE
+> Task :design:writeDebugAarMetadata UP-TO-DATE
+> Task :ha-client:compileKotlin UP-TO-DATE
+> Task :design:compileDebugKotlin UP-TO-DATE
+> Task :design:compileDebugJavaWithJavac NO-SOURCE
+> Task :app:processDebugNavigationResources UP-TO-DATE
+> Task :design:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :app:parseDebugLocalResources UP-TO-DATE
+> Task :ha-client:compileJava NO-SOURCE
+> Task :app:compileDebugNavigationResources UP-TO-DATE
+> Task :app:generateDebugRFile UP-TO-DATE
+> Task :ha-client:classes UP-TO-DATE
+> Task :app:checkDebugAarMetadata UP-TO-DATE
+> Task :ha-client:jar UP-TO-DATE
+> Task :app:createDebugCompatibleScreenManifests UP-TO-DATE
+> Task :app:extractDeepLinksDebug UP-TO-DATE
+> Task :app:mergeDebugResources UP-TO-DATE
+> Task :app:detektDebug UP-TO-DATE
+> Task :design:extractDeepLinksDebug UP-TO-DATE
+> Task :design:mapDebugSourceSetPaths UP-TO-DATE
+> Task :design:processDebugManifest UP-TO-DATE
+> Task :design:compileDebugLibraryResources UP-TO-DATE
+> Task :app:compileDebugKotlin UP-TO-DATE
+> Task :app:compileDebugJavaWithJavac NO-SOURCE
+> Task :design:checkDebugAarMetadata UP-TO-DATE
+> Task :design:generateDebugAssets UP-TO-DATE
+> Task :design:extractDeepLinksForAarDebug UP-TO-DATE
+> Task :design:mergeDebugGeneratedProguardFiles UP-TO-DATE
+> Task :design:mergeDebugConsumerProguardFiles UP-TO-DATE
+> Task :design:prepareDebugArtProfile UP-TO-DATE
+> Task :design:mergeDebugAssets UP-TO-DATE
+> Task :design:compressDebugJavaRes UP-TO-DATE
+> Task :design:extractDebugAnnotations UP-TO-DATE
+> Task :app:preDebugAndroidTestBuild SKIPPED
+> Task :design:prepareLintJarForPublish UP-TO-DATE
+> Task :design:mergeDebugJavaResource UP-TO-DATE
+> Task :design:bundleLibRuntimeToJarDebug UP-TO-DATE
+> Task :design:writeDebugLintModelMetadata UP-TO-DATE
+> Task :design:createFullJarDebug UP-TO-DATE
+> Task :design:syncDebugLibJars UP-TO-DATE
+> Task :design:extractProguardFiles UP-TO-DATE
+> Task :app:processDebugMainManifest UP-TO-DATE
+> Task :app:extractProguardFiles UP-TO-DATE
+> Task :app:preDebugUnitTestBuild UP-TO-DATE
+> Task :app:processDebugManifest UP-TO-DATE
+> Task :design:bundleDebugLocalLintAar UP-TO-DATE
+> Task :ha-client:writeJvmLintModelMetadata UP-TO-DATE
+> Task :app:processDebugManifestForPackage UP-TO-DATE
+> Task :design:preDebugAndroidTestBuild UP-TO-DATE
+> Task :design:generateDebugAndroidTestLintModel UP-TO-DATE
+> Task :design:preDebugUnitTestBuild UP-TO-DATE
+> Task :design:generateDebugLintModel UP-TO-DATE
+> Task :design:lintAnalyzeDebug UP-TO-DATE
+> Task :design:generateDebugUnitTestLintModel UP-TO-DATE
+> Task :app:processDebugResources UP-TO-DATE
+> Task :app:bundleDebugClassesToCompileJar UP-TO-DATE
+> Task :design:lintAnalyzeDebugAndroidTest UP-TO-DATE
+> Task :app:generateDebugLintReportModel
+> Task :app:generateDebugAndroidTestLintModel
+> Task :app:generateDebugUnitTestLintModel
+> Task :app:lintAnalyzeDebugAndroidTest
+> Task :design:lintAnalyzeDebugUnitTest UP-TO-DATE
+> Task :app:bundleDebugClassesToRuntimeJar UP-TO-DATE
+> Task :app:compileDebugUnitTestKotlin
+> Task :app:javaPreCompileDebugUnitTest UP-TO-DATE
+> Task :app:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :app:compressDebugJavaRes UP-TO-DATE
+> Task :app:compressDebugUnitTestJavaRes UP-TO-DATE
+> Task :app:extractDebugUnitTestJavaRes UP-TO-DATE
+> Task :app:generateDebugAssets UP-TO-DATE
+> Task :app:mergeDebugAssets UP-TO-DATE
+> Task :app:packageDebugUnitTestForUnitTest UP-TO-DATE
+> Task :app:mergeDebugUnitTestManifest UP-TO-DATE
+> Task :app:processDebugUnitTestManifest UP-TO-DATE
+> Task :app:generateDebugUnitTestConfig UP-TO-DATE
+> Task :app:testDebugUnitTest
+> Task :app:test
+> Task :design:detekt UP-TO-DATE
+> Task :design:detektDebug UP-TO-DATE
+> Task :design:generateDebugUnitTestStubRFile UP-TO-DATE
+> Task :design:detektDebugUnitTest NO-SOURCE
+> Task :design:generateDebugLintReportModel UP-TO-DATE
+> Task :design:lintReportDebug UP-TO-DATE
+> Task :design:lintDebug
+> Task :design:lint
+> Task :design:compileDebugUnitTestKotlin NO-SOURCE
+> Task :design:javaPreCompileDebugUnitTest UP-TO-DATE
+> Task :design:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :design:compressDebugUnitTestJavaRes NO-SOURCE
+> Task :design:extractDebugUnitTestJavaRes UP-TO-DATE
+> Task :design:testDebugUnitTest NO-SOURCE
+> Task :design:test UP-TO-DATE
+> Task :design:check
+> Task :emulator-run:preBuild UP-TO-DATE
+> Task :emulator-run:preBenchmarkReleaseBuild UP-TO-DATE
+> Task :emulator-run:checkTestedAppObfuscationBenchmarkRelease UP-TO-DATE
+> Task :emulator-run:generateBenchmarkReleaseResources UP-TO-DATE
+> Task :emulator-run:packageBenchmarkReleaseResources UP-TO-DATE
+> Task :emulator-run:processBenchmarkReleaseNavigationResources UP-TO-DATE
+> Task :emulator-run:parseBenchmarkReleaseLocalResources UP-TO-DATE
+> Task :emulator-run:generateBenchmarkReleaseRFile UP-TO-DATE
+> Task :emulator-run:compileBenchmarkReleaseKotlin UP-TO-DATE
+> Task :emulator-run:javaPreCompileBenchmarkRelease UP-TO-DATE
+> Task :emulator-run:compileBenchmarkReleaseJavaWithJavac NO-SOURCE
+> Task :emulator-run:generateBenchmarkReleaseAssets UP-TO-DATE
+> Task :emulator-run:mergeBenchmarkReleaseAssets UP-TO-DATE
+> Task :emulator-run:compressBenchmarkReleaseAssets UP-TO-DATE
+> Task :emulator-run:generateBenchmarkReleaseGlobalSynthetics UP-TO-DATE
+> Task :emulator-run:compressBenchmarkReleaseJavaRes UP-TO-DATE
+> Task :emulator-run:mergeBenchmarkReleaseJavaResource UP-TO-DATE
+> Task :emulator-run:checkBenchmarkReleaseDuplicateClasses UP-TO-DATE
+> Task :emulator-run:desugarBenchmarkReleaseFileDependencies UP-TO-DATE
+> Task :emulator-run:mergeExtDexBenchmarkRelease UP-TO-DATE
+> Task :emulator-run:mergeLibDexBenchmarkRelease UP-TO-DATE
+> Task :emulator-run:checkBenchmarkReleaseAarMetadata UP-TO-DATE
+> Task :emulator-run:mapBenchmarkReleaseSourceSetPaths UP-TO-DATE
+> Task :emulator-run:compileBenchmarkReleaseNavigationResources UP-TO-DATE
+> Task :emulator-run:mergeBenchmarkReleaseResources UP-TO-DATE
+> Task :emulator-run:mergeBenchmarkReleaseManifest UP-TO-DATE
+> Task :emulator-run:processBenchmarkReleaseManifest UP-TO-DATE
+> Task :emulator-run:processBenchmarkReleaseResources UP-TO-DATE
+> Task :emulator-run:dexBuilderBenchmarkRelease UP-TO-DATE
+> Task :emulator-run:mergeProjectDexBenchmarkRelease UP-TO-DATE
+> Task :emulator-run:mergeBenchmarkReleaseJniLibFolders UP-TO-DATE
+> Task :emulator-run:mergeBenchmarkReleaseNativeLibs UP-TO-DATE
+> Task :emulator-run:stripBenchmarkReleaseDebugSymbols UP-TO-DATE
+> Task :emulator-run:validateSigningBenchmarkRelease UP-TO-DATE
+> Task :emulator-run:writeBenchmarkReleaseSigningConfigVersions UP-TO-DATE
+> Task :emulator-run:packageBenchmarkRelease UP-TO-DATE
+> Task :emulator-run:createBenchmarkReleaseApkListingFileRedirect UP-TO-DATE
+> Task :emulator-run:assembleBenchmarkRelease UP-TO-DATE
+> Task :emulator-run:detekt UP-TO-DATE
+> Task :emulator-run:detektBenchmarkRelease UP-TO-DATE
+> Task :emulator-run:test UP-TO-DATE
+> Task :emulator-run:check UP-TO-DATE
+> Task :ha-client:detekt UP-TO-DATE
+> Task :ha-client:detektMain UP-TO-DATE
+> Task :ha-client:compileTestKotlin NO-SOURCE
+> Task :ha-client:compileTestJava NO-SOURCE
+> Task :ha-client:detektTest NO-SOURCE
+> Task :ha-client:generateJvmMainLintModel UP-TO-DATE
+> Task :ha-client:generateJvmTestLintModel UP-TO-DATE
+> Task :ha-client:lintAnalyzeJvmMain UP-TO-DATE
+> Task :ha-client:lintAnalyzeJvmTest UP-TO-DATE
+> Task :ha-client:lintReportJvm UP-TO-DATE
+> Task :ha-client:lintJvm UP-TO-DATE
+> Task :ha-client:lint UP-TO-DATE
+> Task :ha-client:processTestResources NO-SOURCE
+> Task :ha-client:testClasses UP-TO-DATE
+> Task :ha-client:test NO-SOURCE
+> Task :ha-client:check UP-TO-DATE
+> Task :layout:detekt NO-SOURCE
+> Task :layout:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :layout:compileKotlin NO-SOURCE
+> Task :layout:compileJava NO-SOURCE
+> Task :layout:detektMain NO-SOURCE
+> Task :layout:processResources NO-SOURCE
+> Task :layout:classes UP-TO-DATE
+> Task :layout:jar UP-TO-DATE
+> Task :layout:compileTestKotlin NO-SOURCE
+> Task :layout:compileTestJava NO-SOURCE
+> Task :layout:detektTest NO-SOURCE
+> Task :layout:generateJvmMainLintModel UP-TO-DATE
+> Task :layout:generateJvmTestLintModel UP-TO-DATE
+> Task :layout:lintAnalyzeJvmMain UP-TO-DATE
+> Task :layout:lintAnalyzeJvmTest UP-TO-DATE
+> Task :layout:lintReportJvm UP-TO-DATE
+> Task :layout:lintJvm UP-TO-DATE
+> Task :layout:lint UP-TO-DATE
+> Task :layout:processTestResources NO-SOURCE
+> Task :layout:testClasses UP-TO-DATE
+> Task :layout:test NO-SOURCE
+> Task :layout:check UP-TO-DATE
+> Task :app:lintAnalyzeDebugUnitTest
+> Task :app:lintAnalyzeDebug
+> Task :app:lintReportDebug
+> Task :app:lintDebug
+> Task :app:lint
+> Task :app:detektDebugUnitTest
+> Task :app:check
+
+BUILD SUCCESSFUL in 9s
+142 actionable tasks: 13 executed, 129 up-to-date
+Configuration cache entry stored.
