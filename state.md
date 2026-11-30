@@ -22,7 +22,7 @@ Lead-maintained. Facts other agents need. Details live in the linked notes.
 - Fixtures: /home/user/Eule-workspace/evidence/ha-lab/fixtures/{tidy,grown}/<command>.json.
 
 ## Render harness
-- `flock /tmp/zuhause-gradle.lock ./gradlew :app:render [-Prender.screen=home] [-Prender.state=connected] [-Prender.instance=tidy,grown] [-Prender.theme=light,dark] [-Prender.fontScale=1.0,2.0] [-Prender.phone=small,large] [-Prender.dir=...]`. Output <dir>/<screen>-<state>-<instance>-<theme>-<fontScale>-<phone>.png. Register screens/states in app/src/testDebug/kotlin/.../render/RenderScreens.kt. Phones: small 360x640 dp, large 448x997 dp.
+- `flock /tmp/zuhause-gradle.lock ./gradlew :app:render [-Prender.specimen=home] [-Prender.state=connected] [-Prender.instance=tidy,grown] [-Prender.theme=light,dark] [-Prender.fontScale=1.0,2.0] [-Prender.phone=small,large] [-Prender.dir=...]`. Output <dir>/<specimen>-<state>-<instance>-<theme>-<fontScale>-<phone>.png; default dir /tmp/renders (agents pass `-Prender.dir=/tmp/zuhause/<topic>/renders`). Register specimens and their states in app/src/testDebug/kotlin/.../render/Specimens.kt. Phones: small 360x640 dp, large 448x997 dp.
 
 ## Device run and release (see decisions/device-run.md)
 - A push to `dev` that changes app/version.properties starts the emulator run (and the release workflow). check.yml runs on every dev push.
