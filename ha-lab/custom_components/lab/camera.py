@@ -1,0 +1,34 @@
+from __future__ import annotations
+
+from typing import Any
+
+from homeassistant.components.camera import Camera
+from homeassistant.core import HomeAssistant
+from homeassistant.util import dt as dt_util
+
+from . import pictures
+from .entity import LabEntity
+
+
+async def async_setup_entry(hass: HomeAssistant, entry, async_add_entities) -> None:
+    entry.runtime_data.add_platform("camera", async_add_entities, LabCamera)
+
+
+class LabCamera(LabEntity, Camera):
+    """A camera whose still is drawn on request with the current time stamped in."""
+
+    def __init__(self, *args: Any) -> None:
+        super().__init__(*args)
+        Camera.__init__(self)
+        self.content_type = "image/jpeg"
+
+    async def async_camera_image(
+        self, width: int | None = None, height: int | None = None
+    ) -> bytes | None:
+        stamp = dt_util.now().strftime("%Y-%m-%d %H:%M:%S")
+        return await self.hass.async_add_executor_job(
+            pictures.camera_still,
+            self.lab_options.get("scene", "entrance"),
+            stamp,
+            self.lab_options.get("label", ""),
+        )

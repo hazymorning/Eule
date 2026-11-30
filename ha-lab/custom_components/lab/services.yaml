@@ -1,0 +1,34 @@
+report:
+  fields:
+    entity_id:
+      required: true
+      selector:
+        entity:
+          integration: lab
+          multiple: true
+    values:
+      required: true
+      selector:
+        object:
+set_available:
+  fields:
+    device:
+      required: true
+      selector:
+        text:
+    available:
+      required: true
+      selector:
+        boolean:
+add_device:
+  fields:
+    device:
+      required: true
+      selector:
+        object:
+remove_device:
+  fields:
+    device:
+      required: true
+      selector:
+        text:
