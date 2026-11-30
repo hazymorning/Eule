@@ -87,7 +87,7 @@ tasks.register<Test>("render") {
     testClassesDirs = unitTest.testClassesDirs
     classpath = unitTest.classpath
     useJUnit()
-    val directory = providers.gradleProperty("render.dir").getOrElse("/tmp/zuhause/renders")
+    val directory = providers.gradleProperty("render.dir").getOrElse("/tmp/renders")
     systemProperty("render.dir", directory)
     listOf("specimen", "state", "instance", "theme", "fontScale", "phone").forEach { key ->
         providers.gradleProperty("render.$key").orNull?.let { systemProperty("render.$key", it) }
