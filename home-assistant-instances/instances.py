@@ -198,30 +198,28 @@ def command_export(args) -> None:
         out.mkdir(parents=True, exist_ok=True)
         rest = instance.rest()
         with instance.socket() as socket:
-            data = {
-                "config": socket.command({"type": "get_config"}),
-                "floors": socket.command({"type": "config/floor_registry/list"}),
-                "areas": socket.command({"type": "config/area_registry/list"}),
-                "devices": socket.command({"type": "config/device_registry/list"}),
-                "entities": socket.command({"type": "config/entity_registry/list"}),
-                "entities-display": socket.command({"type": "config/entity_registry/list_for_display"}),
-                "labels": socket.command({"type": "config/label_registry/list"}),
-                "states": socket.command({"type": "get_states"}),
-            }
-            weather_ids = [s["entity_id"] for s in data["states"] if s["entity_id"].startswith("weather.")]
-            data["forecasts"] = {entity_id: forecasts(socket, entity_id) for entity_id in weather_ids}
+            commands = [
+                "get_config", "config/floor_registry/list", "config/area_registry/list",
+                "config/device_registry/list", "config/entity_registry/list",
+                "config/entity_registry/list_for_display", "config/label_registry/list", "get_states",
+            ]
+            # Files are named after the command they record, as the glossary names test fixtures.
+            data = {command.removeprefix("config/").replace("/", "_"): socket.command({"type": command})
+                    for command in commands}
+            weather_ids = [s["entity_id"] for s in data["get_states"] if s["entity_id"].startswith("weather.")]
+            data["weather_subscribe_forecast"] = {entity_id: forecasts(socket, entity_id) for entity_id in weather_ids}
         for name, value in data.items():
             text = json.dumps(value, indent=1, ensure_ascii=False, sort_keys=True)
             text = re.sub(r'("access_token": ")[0-9a-f]+(")|(token=)[0-9a-f]+', redact, text)
             (out / f"{name}.json").write_text(text + "\n")
         media = out / "images"
         media.mkdir(exist_ok=True)
-        for area in data["areas"]:
+        for area in data["area_registry_list"]:
             if area.get("picture"):
                 (media / f"area-{area['area_id']}.jpg").write_bytes(rest.get(area["picture"]))
                 original = area["picture"].rsplit("/", 1)[0] + "/original"
                 (media / f"area-{area['area_id']}-original.jpg").write_bytes(rest.get(original))
-        for state in data["states"]:
+        for state in data["get_states"]:
             if state["entity_id"].startswith(("camera.", "media_player.")) and state["attributes"].get("entity_picture"):
                 if state["state"] != "unavailable":
                     image = rest.get(state["attributes"]["entity_picture"])
@@ -292,7 +290,8 @@ def main() -> None:
     sub.add_argument("--data", help="action data as JSON")
     sub.set_defaults(run=command_call)
 
-    sub = commands.add_parser("export", help="write registries, states, config, forecasts and images as fixtures")
+    sub = commands.add_parser("export", help="write registries, states, config, forecasts and images as fixtures, "
+                                             "one JSON file per command, named after it")
     sub.add_argument("instance", **choice)
     sub.add_argument("--out", help=f"directory, one subdirectory per instance (default {STATE_DIR}/fixtures)")
     sub.set_defaults(run=command_export)
