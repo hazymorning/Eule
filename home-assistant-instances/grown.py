@@ -121,7 +121,6 @@ DEVICES = [
            sensor("version", "Version", "2.6.3", None, None, None, category="diagnostic"), restart(),
            select("log_level", "Log level", ["error", "warning", "info", "debug"], "info", category="config"),
            manufacturer="Zigbee2MQTT", model="Bridge", sw_version="2.6.3"),
-    # Hue lights
     hue("hue_color_1", "Hue color lamp 1", light(("color_temp", "hs"), 180, on=True, hs=(30, 64)), area="Wohnzimmer"),
     hue("hue_color_2", "Hue color lamp 2", light(("color_temp", "hs"), 254, on=False, hs=(240, 90))),
     hue("hue_color_3", "Hue color lamp 3", light(("color_temp", "hs"), on=False), available=False),
@@ -136,7 +135,6 @@ DEVICES = [
         model="Hue white ambiance", model_id="LTA001"),
     hue("hue_motion", "Hue motion sensor 1", binary("main", None, "motion", on=False), model="Hue motion sensor",
         model_id="SML001"),
-    # IKEA and friends through Zigbee2MQTT
     tradfri("tradfri_1", "TRADFRI bulb E27 WS opal 980lm", light(("color_temp",), 254, 2700, on=False)),
     tradfri("tradfri_2", "TRADFRI bulb E14 W op/ch 400lm", light(("brightness",), 100, on=False),
             model="TRADFRI bulb E14 W op/ch 400lm", model_id="LED1649C5", rename="Nachtlicht Flur"),
@@ -151,7 +149,6 @@ DEVICES = [
             model_id="LED1837R5"),
     tradfri("bath_spot_2", "x_Spot Bad 2", light(("brightness",), 255, on=False), model="TRADFRI bulb GU10 W 400lm",
             model_id="LED1837R5"),
-    # Shelly and Tasmota
     device("shelly1_ab12cd", "Shelly1-AB12CD", switch("switch", on=False), rssi(-70),
            firmware("20230913-112003/v1.14.0-gcb84623"),
            binary("overpowering", "Overpowering", "problem", on=False, category="diagnostic"),
@@ -175,7 +172,6 @@ DEVICES = [
     shelly_plug("plug_tree", "Steckdose Weihnachtsbaum", 18.4, 2.2, on=True),
     shelly_plug("plug_desk", "Steckdose Arbeitszimmer Schreibtisch hinten", 74.0, 189.5, on=True),
     shelly_plug("plug_heater", "DO NOT USE - Heizlüfter", on=False),
-    # Climate
     z2m("trv_wz", "Thermostat WZ", thermostat(20.4, 21.5, ("heat", "auto", "off")), battery(64),
         binary("window_open", "Window open", "window", on=False), manufacturer="Eurotronic", model="Spirit Zigbee",
         model_id="SPZB0001", area="Wohnzimmer"),
@@ -188,7 +184,6 @@ DEVICES = [
     device("aircon", "Klimaanlage Schlafzimmer",
            thermostat(23.1, 22.0, ("cool", "heat", "dry", "fan_only", "off"), "off", humidity_value=51),
            manufacturer="Daikin", model="FTXM25R", area="Schlafzimmer"),
-    # Covers
     device("shutter_wz", "Rollladen Wohnzimmer", cover(100, "shutter", 15), power(0.0), rssi(-66),
            manufacturer="Shelly", model="Shelly Plus 2PM", model_id="SNSW-102P16EU", area="Wohnzimmer"),
     z2m("blind_sz", "Schlafzimmer Rollo", cover(80, "blind", 10), battery(49), manufacturer="IKEA",
@@ -196,7 +191,6 @@ DEVICES = [
     device("garage", "Garagen-Tor", cover(0, "garage", 12, positional=False), rssi(-74),
            manufacturer="Shelly", model="Shelly 1", model_id="SHSW-1"),
     device("awning", "Markise", cover(0, "awning", 20), manufacturer="Somfy", model="Sunea io"),
-    # Media
     device("sonos_arc", "Sonos Arc", player("playing", tracks=TRACKS, volume=0.18, values={"track": 1, "position": 40}),
            switch("switch", on=False, key="night_sound", name="Night sound", category="config", disabled=True),
            manufacturer="Sonos", model="Arc", sw_version="17.2"),
@@ -214,7 +208,6 @@ DEVICES = [
                   features=["play", "pause", "next", "previous", "volume", "shuffle", "source"],
                   sources=["Sonos Arc", "Küche", "Pixel 8"]),
            entry_type="service", manufacturer="Spotify AB", model="Spotify Premium"),
-    # Locks and cameras
     device("nuki", "Nuki Smart Lock 3.0 Pro", lock("locked", openable=True), binary("door", "Door", "door", on=False),
            battery(23), binary("battery_critical", "Battery critical", "battery", on=False, category="diagnostic"),
            manufacturer="Nuki", model="Smart Lock 3.0 Pro", sw_version="3.8.4"),
@@ -223,7 +216,6 @@ DEVICES = [
            sw_version="v3.0.0.2356"),
     device("cam_e1", "Reolink E1 Zoom", camera("entrance", "E1"), available=False, manufacturer="Reolink",
            model="E1 Zoom"),
-    # Climate sensors
     aqara("temp_bad", "Temperatur Bad", 22.3, 68, 71, 951.2),
     aqara("temp_sz", "Temp Schlafzimmer", 19.1, 52, 88, area="Schlafzimmer"),
     aqara("temp_keller", "Thermometer Keller", 13.4, 71, 34, 952.0),
@@ -237,7 +229,6 @@ DEVICES = [
            manufacturer="Netatmo", model="Smart Home Weather Station", model_id="NAMain"),
     device("netatmo_out", "Netatmo Außenmodul", temperature(4.1), humidity(86), battery(57),
            manufacturer="Netatmo", model="Outdoor Module", model_id="NAModule1", via="netatmo_in"),
-    # Doors, windows, motion, safety
     window("win_bad", "Fenster Bad"),
     window("door_front", "Haustür", "door"),
     window("door_terrace", "Terrassentür", "door", open_now=True),
@@ -256,7 +247,6 @@ DEVICES = [
     z2m("smoke_flur", "Rauchmelder Flur", binary("main", None, "smoke", on=False), battery(91),
         binary("test", "Test", "problem", on=False, category="diagnostic"), manufacturer="Heiman",
         model="Smoke detector", model_id="HS1SA"),
-    # Energy
     device("meter", "Stromzähler", power(1834.5, name="Leistung"), energy(10422.7, name="Verbrauch gesamt"),
            *[power(value, f"power_{phase}", f"Phase {phase.upper()} Leistung") for phase, value in
              (("a", 612.0), ("b", 801.4), ("c", 421.1))],
@@ -268,7 +258,6 @@ DEVICES = [
            sensor("status", "Status", "running", "enum", None, None,
                   options={"choices": ["running", "standby", "error"]}),
            manufacturer="Fronius", model="Symo GEN24 8.0 Plus", sw_version="1.30.7-1"),
-    # Network, system and phone
     device("fritzbox", "FRITZ!Box 7590 AX",
            binary("connection", "Connection", "connectivity", on=True, category="diagnostic"),
            sensor("download", "Download throughput", 12.4, "data_rate", "kB/s", category="diagnostic"),
@@ -288,7 +277,6 @@ DEVICES = [
            sensor("charger", "Charger type", "none", None, None, None),
            sensor("steps", "Steps sensor", 4210, None, "steps", "total_increasing"),
            manufacturer="Google", model="Pixel 8", sw_version="16"),
-    # Generic
     device("robi", "Robi", vacuum(), battery(100),
            select("mop", "Mop intensity", ["off", "mild", "moderate", "intense"], category="config"),
            sensor("filter", "Filter time left", 41, "duration", "h", None, category="diagnostic"),
@@ -306,7 +294,6 @@ DEVICES = [
         battery(100), manufacturer="IKEA", model="STYRBAR remote control", model_id="E2001/E2002"),
     device("bell", "Türklingel", event("ring", "Klingel", ["ring"], "doorbell"), manufacturer="Ring",
            model="Video Doorbell 4"),
-    # Weather, twice
     device("forecast", "Haus Berger", weather("Vorhersage", "rainy", 5.2, [
         day("rainy", 7.0, 3.5, 5.2, 90, 24.0),
         day("cloudy", 6.0, 2.0, 0.4, 30, 15.0),

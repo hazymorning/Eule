@@ -116,7 +116,6 @@ DEVICES = [
            sensor("zigbee_channel", "Zigbee channel", 25, None, None, None, category="diagnostic"),
            manufacturer="Signify Netherlands B.V.", model="Hue Bridge", model_id="BSB002", sw_version="1.68.1968127000",
            mac="00:17:88:6a:1b:2c", area="Office"),
-    # Living Room
     hue("living_ceiling", "Living Room Ceiling", "Living Room", light(("color_temp",), 190, 2700, on=True)),
     hue("floor_lamp", "Floor Lamp", "Living Room", light(("color_temp", "hs"), 150, 2400, on=False, hs=(32, 70)),
         model="Hue Go", model_id="LLC020"),
@@ -135,7 +134,6 @@ DEVICES = [
            manufacturer="IKEA of Sweden", model="PRAEKTLIG", model_id="E2102", area="Living Room"),
     contact("living_window", "Living Room Window", "Living Room", "window"),
     contact("patio_door", "Patio Door", "Living Room", "door", open_now=True, level=64),
-    # Kitchen
     hue("kitchen_ceiling", "Kitchen Ceiling", "Kitchen", light(("brightness",), 230, on=True), model="Hue White",
         model_id="LWA017"),
     device("under_cabinet", "Under Cabinet Lights", light(("onoff",), on=False), rssi(-55),
@@ -144,10 +142,8 @@ DEVICES = [
     sonos("kitchen_speaker", "Kitchen Speaker", "Kitchen", player("idle", tracks=NEWS, volume=0.35), "One SL"),
     climate_sensor("kitchen_climate", "Kitchen Climate Sensor", "Kitchen", 22.1, 52, 91),
     contact("kitchen_window", "Kitchen Window", "Kitchen", "window", level=58),
-    # Dining Room
     hue("dining_pendant", "Dining Pendant", "Dining Room", light(("color_temp",), 200, 2200, on=False)),
     climate_sensor("dining_climate", "Dining Room Climate Sensor", "Dining Room", 21.0, 45, 95),
-    # Hallway
     hue("hall_ceiling", "Hallway Ceiling", "Hallway", light(("brightness",), 255, on=False), model="Hue White",
         model_id="LWA017"),
     device("front_door_lock", "Front Door Lock", lock("locked", openable=True),
@@ -164,7 +160,6 @@ DEVICES = [
            select("mop_intensity", "Mop intensity", ["off", "low", "medium", "high"], category="config"),
            sensor("filter_left", "Filter time left", 112, "duration", "h", None, category="diagnostic"),
            manufacturer="Roborock", model="Roborock S8", sw_version="02.18.36", area="Hallway"),
-    # Bedroom
     hue("bedroom_ceiling", "Bedroom Ceiling", "Bedroom", light(("color_temp",), 160, 3000, on=False)),
     hue("bedside_left", "Bedside Lamp Left", "Bedroom", light(("color_temp", "hs"), 90, on=False, hs=(28, 80)),
         model="Hue Go", model_id="LLC020"),
@@ -176,13 +171,11 @@ DEVICES = [
            manufacturer="Shelly", model="Shelly Plus 2PM", model_id="SNSW-102P16EU", area="Bedroom"),
     device("bedroom_fan", "Bedroom Fan", fan(30, on=False), manufacturer="Dyson", model="Pure Cool Link Tower",
            area="Bedroom"),
-    # Kids Room
     hue("kids_ceiling", "Kids Room Ceiling", "Kids Room", light(("color_temp", "hs"), 200, 3500, on=False)),
     hue("night_light", "Night Light", "Kids Room", light(("hs",), 40, on=True, hs=(220, 60)), model="Hue Iris",
         model_id="LCT026"),
     tado("kids_thermostat", "Kids Room Thermostat", "Kids Room", 20.1, 20.0),
     climate_sensor("kids_climate", "Kids Room Climate Sensor", "Kids Room", 20.3, 49, 68),
-    # Bathroom
     device("bath_mirror", "Bathroom Mirror Light", light(("onoff",), on=False), rssi(-60),
            manufacturer="Shelly", model="Shelly 1 Mini Gen3", model_id="S3SW-001X8EU", area="Bathroom"),
     hue("bath_ceiling", "Bathroom Ceiling", "Bathroom", light(("brightness",), 255, on=False), model="Hue White",
@@ -192,7 +185,6 @@ DEVICES = [
     contact("bath_window", "Bathroom Window", "Bathroom", "window", level=71),
     device("towel_warmer", "Towel Warmer", switch("switch", on=False), power(0.0), rssi(-63),
            manufacturer="Shelly", model="Shelly Plus 1PM", model_id="SNSW-001P16EU", area="Bathroom"),
-    # Office
     hue("desk_lamp", "Desk Lamp", "Office", light(("color_temp",), 220, 4300, on=True)),
     hue("office_ceiling", "Office Ceiling", "Office", light(("brightness",), 255, on=False), model="Hue White",
         model_id="LWA017"),
@@ -203,7 +195,6 @@ DEVICES = [
           player("paused", tracks=PLAYLIST, volume=0.2, values={"track": 2, "position": 75}), "Roam 2"),
     climate_sensor("office_climate", "Office Climate Sensor", "Office", 21.8, 44, 92,
                    sensor("co2", "Carbon dioxide", 640, "carbon_dioxide", "ppm")),
-    # Utility Room: sensors only
     climate_sensor("utility_climate", "Utility Room Climate Sensor", "Utility Room", 17.2, 58, 88),
     device("leak_sensor", "Water Leak Sensor", binary("main", None, "moisture", on=False), battery(97),
            manufacturer="Aqara", model="Water Leak Sensor", model_id="SJCGQ11LM", area="Utility Room"),
@@ -212,7 +203,6 @@ DEVICES = [
                   options={"choices": ["off", "washing", "rinsing", "spinning", "finished"]}),
            sensor("remaining", "Remaining time", 0, "duration", "min", None),
            manufacturer="Miele", model="WWD 320", area="Utility Room"),
-    # Garden
     device("path_lights", "Garden Path Lights", light(("onoff",), on=False), rssi(-77),
            manufacturer="Paulmann", model="Plug & Shine Controller", area="Garden"),
     hue("patio_light", "Patio Wall Light", "Garden", light(("brightness",), 200, on=False), model="Hue Lucca",
@@ -225,7 +215,6 @@ DEVICES = [
            manufacturer="Gardena", model="Smart Water Control", area="Garden"),
     device("outdoor", "Outdoor Sensor", temperature(4.6), humidity(83), battery(52),
            manufacturer="Netatmo", model="Outdoor Module", model_id="NAModule1", area="Garden"),
-    # Weather service, no area
     device("weather", "Home", weather("Forecast", "cloudy", 4.8, [
         day("cloudy", 6.0, 1.5, 0.2, 20, 14.0),
         day("rainy", 7.5, 3.0, 4.6, 80, 22.0),
