@@ -20,8 +20,8 @@ class HomeAssistantError(Exception):
 
 
 class Rest:
-    def __init__(self, base_url: str, token: str | None = None) -> None:
-        self.base_url = base_url.rstrip("/")
+    def __init__(self, address: str, token: str | None = None) -> None:
+        self.address = address.rstrip("/")
         self.token = token
 
     def request(
@@ -48,7 +48,7 @@ class Rest:
             data = json.dumps(body).encode()
             headers["Content-Type"] = "application/json"
         request = urllib.request.Request(
-            self.base_url + path, data=data, headers=headers, method=method
+            self.address + path, data=data, headers=headers, method=method
         )
         try:
             with urllib.request.urlopen(request, timeout=timeout) as response:
@@ -81,15 +81,16 @@ class Rest:
 class WebSocket:
     """The Home Assistant WebSocket API over a minimal RFC 6455 client."""
 
-    def __init__(self, host: str, port: int, token: str, timeout: float = 30) -> None:
-        self._socket = socket.create_connection((host, port), timeout=timeout)
+    def __init__(self, address: str, token: str, timeout: float = 30) -> None:
+        parts = urllib.parse.urlsplit(address)
+        self._socket = socket.create_connection((parts.hostname, parts.port), timeout=timeout)
         self._buffer = b""
         self._next_id = 1
         self._pending: list[dict[str, Any]] = []
         key = base64.b64encode(os.urandom(16)).decode()
         self._socket.sendall(
             (
-                f"GET /api/websocket HTTP/1.1\r\nHost: {host}:{port}\r\n"
+                f"GET /api/websocket HTTP/1.1\r\nHost: {parts.netloc}\r\n"
                 "Upgrade: websocket\r\nConnection: Upgrade\r\n"
                 f"Sec-WebSocket-Key: {key}\r\nSec-WebSocket-Version: 13\r\n\r\n"
             ).encode()

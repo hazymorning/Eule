@@ -81,8 +81,8 @@ class Instance:
         self.port = port
         self.container = f"home-assistant-{name}"
         self.volume = f"home-assistant-{name}"
-        self.url = f"http://127.0.0.1:{port}"
-        self.client_id = f"{self.url}/"
+        self.address = f"http://127.0.0.1:{port}"
+        self.client_id = f"{self.address}/"
         self.token_path = STATE_DIR / f"{name}.token"
 
     def token(self) -> str:
@@ -92,10 +92,10 @@ class Instance:
             raise HomeAssistantError(f"No token at {self.token_path}; run: instances.py reset {self.name}") from None
 
     def rest(self) -> Rest:
-        return Rest(self.url, self.token())
+        return Rest(self.address, self.token())
 
     def socket(self) -> WebSocket:
-        return WebSocket("127.0.0.1", self.port, self.token())
+        return WebSocket(self.address, self.token())
 
     def running(self) -> bool:
         result = docker("inspect", "-f", "{{.State.Running}}", self.container, check=False)
@@ -133,11 +133,11 @@ class Instance:
             self._write_config(Path(staging))
             docker("cp", f"{staging}/.", f"{self.container}:/config/")
         docker("start", self.container)
-        log(f"[{self.name}] waiting for Home Assistant on {self.url}")
-        wait_until(lambda: Rest(self.url).get("/api/onboarding", timeout=5), 240, f"{self.name} to answer")
+        log(f"[{self.name}] waiting for Home Assistant on {self.address}")
+        wait_until(lambda: Rest(self.address).get("/api/onboarding", timeout=5), 240, f"{self.name} to answer")
         self._onboard()
         self._populate()
-        log(f"[{self.name}] ready in {time.monotonic() - started:.0f}s: {self.url}, token {self.token_path}")
+        log(f"[{self.name}] ready in {time.monotonic() - started:.0f}s: {self.address}, token {self.token_path}")
 
     def _write_config(self, staging: Path) -> None:
         (staging / "configuration.yaml").write_text(CONFIGURATION)
@@ -151,7 +151,7 @@ class Instance:
 
     def _onboard(self) -> None:
         log(f"[{self.name}] onboarding owner {OWNER_USERNAME!r}")
-        anonymous = Rest(self.url)
+        anonymous = Rest(self.address)
         code = anonymous.post("/api/onboarding/users", {
             "client_id": self.client_id, "name": self.home.OWNER, "username": OWNER_USERNAME,
             "password": OWNER_PASSWORD, "language": self.home.LANGUAGE,
@@ -159,8 +159,8 @@ class Instance:
         tokens = anonymous.post("/auth/token", form={
             "grant_type": "authorization_code", "code": code, "client_id": self.client_id,
         })
-        owner = Rest(self.url, tokens["access_token"])
-        with WebSocket("127.0.0.1", self.port, tokens["access_token"]) as socket:
+        owner = Rest(self.address, tokens["access_token"])
+        with WebSocket(self.address, tokens["access_token"]) as socket:
             socket.command({"type": "config/core/update", **self.home.LOCATION})
             owner.post("/api/onboarding/core_config", {})
             owner.post("/api/onboarding/analytics", {})

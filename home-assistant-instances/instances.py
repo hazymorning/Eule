@@ -73,7 +73,7 @@ def command_reset(args) -> None:
 def command_start(args) -> None:
     for instance in instances(args.instance):
         instance.start()
-        log(f"[{instance.name}] running on {instance.url}")
+        log(f"[{instance.name}] running on {instance.address}")
 
 
 def command_stop(args) -> None:
@@ -86,7 +86,7 @@ def command_status(args) -> None:
     ensure_docker()
     for instance in instances(args.instance):
         if not instance.running():
-            log(f"{instance.name}: not running ({instance.url})")
+            log(f"{instance.name}: not running ({instance.address})")
             continue
         try:
             rest = instance.rest()
@@ -99,7 +99,7 @@ def command_status(args) -> None:
             log(f"{instance.name}: container up, Home Assistant not ready ({error})")
             continue
         unavailable = sum(state["state"] == "unavailable" for state in states)
-        log(f"{instance.name}: {config['state']} Home Assistant {config['version']} at {instance.url}, "
+        log(f"{instance.name}: {config['state']} Home Assistant {config['version']} at {instance.address}, "
             f"{floors} floors, {areas} areas, {devices} devices, {len(states)} states ({unavailable} unavailable), "
             f"token {instance.token_path}")
 
