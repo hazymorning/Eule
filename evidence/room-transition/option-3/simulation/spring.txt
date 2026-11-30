@@ -1,0 +1,39 @@
+k=  300 zeta=1.0 thr=0.01  60Hz: p>=0.5 at 100.0 ms (frame 6), p>=0.99 at 383.3 ms, ends 383.3 ms (23 frames), overshoot 0.0000, final snap 10.5 px on the card's top edge
+k=  300 zeta=1.0 thr=0.001 60Hz: p>=0.5 at 100.0 ms (frame 6), p>=0.99 at 383.3 ms, ends 533.3 ms (32 frames), overshoot 0.0000, final snap  1.0 px on the card's top edge
+k=  300 zeta=0.9 thr=0.01  60Hz: p>=0.5 at 100.0 ms (frame 6), p>=0.99 at 300.0 ms, ends 300.0 ms (18 frames), overshoot 0.0000, final snap  9.3 px on the card's top edge
+k=  300 zeta=0.9 thr=0.001 60Hz: p>=0.5 at 100.0 ms (frame 6), p>=0.99 at 300.0 ms, ends 350.0 ms (21 frames), overshoot 0.0000, final snap  0.5 px on the card's top edge
+k=  380 zeta=1.0 thr=0.01  60Hz: p>=0.5 at 100.0 ms (frame 6), p>=0.99 at 350.0 ms, ends 350.0 ms (21 frames), overshoot 0.0000, final snap  8.9 px on the card's top edge
+k=  380 zeta=1.0 thr=0.001 60Hz: p>=0.5 at 100.0 ms (frame 6), p>=0.99 at 350.0 ms, ends 483.3 ms (29 frames), overshoot 0.0000, final snap  0.9 px on the card's top edge
+k=  380 zeta=0.9 thr=0.01  60Hz: p>=0.5 at  83.3 ms (frame 5), p>=0.99 at 266.7 ms, ends 266.7 ms (16 frames), overshoot 0.0000, final snap  9.2 px on the card's top edge
+k=  380 zeta=0.9 thr=0.001 60Hz: p>=0.5 at  83.3 ms (frame 5), p>=0.99 at 266.7 ms, ends 316.7 ms (19 frames), overshoot 0.0000, final snap  0.0 px on the card's top edge
+k=  500 zeta=1.0 thr=0.01  60Hz: p>=0.5 at  83.3 ms (frame 5), p>=0.99 at 300.0 ms, ends 300.0 ms (18 frames), overshoot 0.0000, final snap  9.9 px on the card's top edge
+k=  500 zeta=1.0 thr=0.001 60Hz: p>=0.5 at  83.3 ms (frame 5), p>=0.99 at 300.0 ms, ends 416.7 ms (25 frames), overshoot 0.0000, final snap  1.0 px on the card's top edge
+k=  500 zeta=0.9 thr=0.01  60Hz: p>=0.5 at  83.3 ms (frame 5), p>=0.99 at 233.3 ms, ends 233.3 ms (14 frames), overshoot 0.0000, final snap  8.9 px on the card's top edge
+k=  500 zeta=0.9 thr=0.001 60Hz: p>=0.5 at  83.3 ms (frame 5), p>=0.99 at 233.3 ms, ends 266.7 ms (16 frames), overshoot 0.0000, final snap  1.0 px on the card's top edge
+
+Chosen open spring k=380.0, zeta=1.0, threshold 0.001: per-frame values at 60 Hz
+frame   ms      p   window  cardFg  content  tone  scrim  input
+    0    0.0  0.000   0.000   1.000   0.000   0.00   0.00  off
+    1   16.7  0.043   0.043   0.883   0.000   0.00   0.01  off
+    2   33.3  0.139   0.139   0.225   0.000   0.00   0.04  off
+    3   50.0  0.255   0.255   0.000   0.000   0.00   0.08  off
+    4   66.7  0.373   0.373   0.000   0.152   0.03   0.12  off
+    5   83.3  0.483   0.483   0.000   0.449   0.17   0.15  off
+    6  100.0  0.580   0.580   0.000   0.732   0.35   0.19  on
+    7  116.7  0.663   0.663   0.000   0.920   0.53   0.21  on
+    8  133.3  0.732   0.732   0.000   0.996   0.67   0.23  on
+    9  150.0  0.789   0.789   0.000   1.000   0.78   0.25  on
+   10  166.7  0.835   0.835   0.000   1.000   0.86   0.27  on
+   11  183.3  0.872   0.872   0.000   1.000   0.91   0.28  on
+   12  200.0  0.901   0.901   0.000   1.000   0.95   0.29  on
+   13  216.7  0.923   0.923   0.000   1.000   0.97   0.30  on
+   14  233.3  0.941   0.941   0.000   1.000   0.98   0.30  on
+   15  250.0  0.955   0.955   0.000   1.000   0.99   0.31  on
+
+Release of a back gesture at p=0.6 with velocity v (1/s), spring to 0 (k=380, zeta=1):
+  v=   0.0: lands in 450.0 ms, lowest p +0.0009 (no undershoot)
+  v=  -2.0: lands in 450.0 ms, lowest p +0.0008 (no undershoot)
+  v=  -6.0: lands in 416.7 ms, lowest p +0.0009 (no undershoot)
+  v= -12.0: lands in 333.3 ms, lowest p +0.0008 (no undershoot)
+
+Critically damped spring undershoots 0 only if v0 < -sqrt(k) * x0 = -11.696153213770755 for x0 = 0.6

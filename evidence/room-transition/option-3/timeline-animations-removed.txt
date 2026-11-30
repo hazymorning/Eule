@@ -1,0 +1,14 @@
+  0 idle home                    kit=0.000 liv=0.000 bed=0.000 | dHomeComp 1 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 1 dRoomMeasure 0 windowLayer 0 dRoomFresh 0 | stack HomeKey
+  1 tap kitchen                  kit=0.000 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 0 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+  2 open                         kit=1.000 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 0 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+  3 open                         kit=1.000 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 1 dRoomCardComp 8 dHomeMeasure 0 dRoomMeasure 1 windowLayer 2 dRoomFresh 1 | stack HomeKey,RoomKey(roomId=kitchen)
+  4 open                         kit=1.000 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 0 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+  5 open                         kit=1.000 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 0 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+  6 gesture start                kit=1.000 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 0 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+  7 gesture 0.20                 kit=1.000 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 0 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+  8 gesture 0.50                 kit=1.000 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 0 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+  9 release (commit)             kit=0.000 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 2 dRoomFresh 0 | stack HomeKey
+ 10 closing                      kit=0.000 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 0 dRoomFresh 0 | stack HomeKey
+ 11 closing                      kit=0.000 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 0 dRoomFresh 0 | stack HomeKey
+ 12 closing                      kit=0.000 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 0 dRoomFresh 0 | stack HomeKey
+ 13 closing                      kit=0.000 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 0 dRoomFresh 0 | stack HomeKey

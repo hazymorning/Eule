@@ -1,0 +1,117 @@
+Room transition, option 3: sources read on 2026-11-30, with the lines relied on.
+
+Library sources were read from the official sources jars on Google Maven
+(https://dl.google.com/dl/android/maven2/androidx/<group>/<artifact>/<version>/<artifact>-<version>-sources.jar),
+at exactly the versions in evidence/toolchain/versions.md: navigation3-ui-android and navigation3-runtime-android 1.2.2,
+navigationevent(-compose)-android 1.1.1 (what navigation3-ui 1.2.2 requires), Compose ui/foundation/animation/
+runtime/ui-graphics/ui-test-junit4 1.13.0 (Compose BOM 2026.11.01), activity and activity-compose 1.13.0.
+
+Navigation 3 (navigation3-ui 1.2.2)
+- ui/NavDisplay.kt: NavDisplay(backStack, ..., sceneStrategies, sceneDecoratorStrategies, sharedTransitionScope, ...,
+  entryProvider). Scenes animate through transition.AnimatedContent(contentKey = AnimatedSceneKey(scene)), the key being
+  the scene's class plus its key. Predictive back: inPredictiveBack = gestureTransition is InProgress && previousScene != null,
+  then transitionState.seekTo(progress, previousScene).
+- ui/NavDisplay.kt, overlays: "Show all OverlayScene instances above the AnimatedContent":
+  currentOverlayScenes.toList().fastForEachReversed { key(overlayScene) { ... overlayScene.content() } ;
+  if (overlayScene.key !in overlayScenes.fastMap { it.key }) { LaunchedEffect(overlayScene.key) { overlayScene.onRemove();
+  currentOverlayScenes.remove(overlayScene) } } }. New overlay scenes are added in LaunchedEffect(overlayScenes) "if
+  (!currentOverlayScenes...map { key }.contains(it.key))", so the overlay composes one frame after the back stack changes
+  (seen in the prototype timeline), and re-adding a key that is being removed cancels its onRemove.
+- ui/NavDisplay.kt: lifecycle "if (isSettled && currentOverlayScenes.isEmpty()) RESUMED else STARTED" for the scene under
+  overlays: Home stays STARTED (collecting state) while a room is open.
+- scene/OverlayScene.kt: "It is expected that the content is rendered in one or more separate windows (e.g., a dialog,
+  popup window, etc.) that are visible above any additional Scene instances calculated from the overlaidEntries."
+  "suspend fun onRemove(): Callback that is invoked after this OverlayScene is popped from the backStack, but before it
+  leaves composition. Animations for exiting overlays should be implemented within onRemove."
+- scene/SceneState.kt: with an overlay on top, currentScene is "the scene that is displayed underneath any overlay
+  scenes"; scene/NavigationEventHandler.kt: NavDisplay's own handler has isBackEnabled =
+  sceneState.currentScene.previousEntries.isNotEmpty(), so with Home under the room it is disabled and the overlay must
+  handle back itself.
+- scene/SceneStrategy.kt: SceneStrategyScope.onBack "should be connected to any internal handling of system back done by
+  the returned Scene ... if the UI present in your Scene allows users to go back via a custom gesture".
+- scene/Scene.kt: Scene.key, entries, previousEntries, content, metadata; "Implementations ... should either be data
+  classes, or implement equals and hashcode".
+- scene/SceneSetupNavEntryDecorator.kt: each entry's content lives in a movableContentOf kept per contentKey until onPop.
+- runtime/DecoratedNavEntries.kt + NavEntryDecorator.kt: onPop runs only when "The NavEntry.content of the popped NavEntry
+  has left composition" -> a closing room keeps its ViewModel and saved state until it is gone.
+- runtime/NavEntry.kt: NavEntry(key, contentKey = "$key:${key::class}", metadata, content); equals compares key,
+  contentKey, metadata and content identity. runtime/EntryProvider.kt: entry<K>(metadata = (K) -> Map) ;
+  runtime/NavMetadata.kt: metadata { put(NavMetadataKey, value) }, Map.get(NavMetadataKey).
+- Docs: https://developer.android.com/guide/navigation/navigation-3/animate-destinations ("NavDisplay automatically
+  animates transitions between scenes when a key derived from the class of the current scene and its key property
+  changes"); https://developer.android.com/guide/navigation/navigation-3/custom-layouts ("Overlay management: For
+  OverlayScenes (like dialogs), NavDisplay uses the scene object itself as a key to track overlay lifecycles and exit
+  animations"; equals/hashCode requirement); https://developer.android.com/develop/ui/compose/animation/shared-elements/navigation
+  (Navigation 3 + SharedTransitionLayout + LocalNavAnimatedContentScope, the route this option does not take).
+
+Back gesture
+- navigationevent-compose 1.1.1, compose/NavigationEventHandler.kt: "When multiple NavigationEventHandler are present in
+  the composition, the one that is composed *last* among all enabled handlers will be invoked." NavigationBackHandler(state,
+  isBackEnabled, onBackCancelled, onBackCompleted); NavigationEventState.transitionState by mutableStateOf(Idle).
+- navigationevent 1.1.1, NavigationEvent.kt: swipeEdge, progress (0..1), touchX, touchY, frameTimeMillis.
+- navigationevent 1.1.1, OnBackInvokedInput.android.kt: "if (Build.VERSION.SDK_INT == 33) OnBackInvokedCallback {
+  dispatchOnBackCompleted() } else createOnBackAnimationCallback()" -> progress events only on API 34+; API 33 and the
+  activity's onBackPressed path below it deliver only completion.
+- activity 1.13.0, ComponentActivity.kt: "Inputs from ComponentActivity.onBackPressed(), which can get called when API < 33
+  or when android:enableOnBackInvokedCallback is false"; OnBackPressedDispatcher.dispatchOnBackStarted/Progressed/Cancelled
+  and onBackPressed feed the same NavigationEventDispatcher (used by the prototype to drive gestures).
+- https://developer.android.com/reference/android/window/BackEvent#getProgress() (added in API 34): progress is "driven by
+  the horizontal location of the touch point, and should be used as the fraction to seek the predictive back animation
+  with"; "linearly interpolated ... and smooth clamped to 1 when the distance exceeds a system-wide threshold"; "After the
+  gesture finishes in cancel state, this method keeps getting invoked until the progress value animates back to 0."
+- https://developer.android.com/about/versions/16/behavior-changes-16: for apps targeting API 36+ on Android 16+, predictive
+  back system animations are on by default, "onBackPressed is not called and KeyEvent.KEYCODE_BACK is not dispatched".
+- https://developer.android.com/guide/navigation/custom-back/predictive-back-gesture: "Predictive back is enabled by
+  default"; callbacks stack: "the last added enabled callback handles the next back gesture"; Android 13/14 need the
+  developer option to see system animations.
+
+Remove animations
+- AOSP Settings, src/com/android/settings/accessibility/DisableAnimationsPreferenceController.java (main):
+  TOGGLE_ANIMATION_TARGETS = WINDOW_ANIMATION_SCALE, TRANSITION_ANIMATION_SCALE, ANIMATOR_DURATION_SCALE; checked ->
+  ANIMATION_OFF_VALUE = 0.0f. https://android.googlesource.com/platform/packages/apps/Settings/+/refs/heads/main/src/com/android/settings/accessibility/DisableAnimationsPreferenceController.java
+- Compose ui 1.13.0, platform/WindowRecomposer.android.kt: MotionDurationScaleImpl follows
+  Settings.Global.ANIMATOR_DURATION_SCALE through a ContentObserver and is part of the recomposer's coroutine context.
+- Compose ui 1.13.0, MotionDurationScale.kt: "0f would cause motion to finish in the next frame callback".
+- animation-core 1.13.0, SuspendAnimation.kt: CoroutineContext.durationScale = this[MotionDurationScale]?.scaleFactor ?: 1f,
+  used by Animatable; Transition.kt/SeekableTransitionState use the same.
+
+Compose rendering and input (1.13.0)
+- ui GraphicsLayerOwnerLayer.android.kt isInLayer(): "if (graphicsLayer.clip) return isInOutline(graphicsLayer.outline, x,
+  y)" -> hit testing respects the window's outline clip, so touches outside the growing room reach Home.
+- ui-graphics GraphicsLayerV23.android.kt: renderNode.setClipToBounds(false) unless clip is set -> the backdrop image may
+  draw beyond its node and only the window outline clips it.
+- ui GraphicsLayerModifier.kt CompositingStrategy: Auto renders to an offscreen buffer "whenever an alpha value less than
+  1.0f is provided"; ModulateAlpha "avoids usage of an offscreen buffer".
+- ui semantics/SemanticsOwner.kt isHidden: "A node is considered hidden if it is transparent"; SemanticsNode.isTransparent
+  -> NodeCoordinator.isTransparent(): "if (alpha <= 0f) return true; return this.wrappedBy?.isTransparent()" -> layer
+  alpha 0 on Home's root hides every Home node from accessibility. semantics: paneTitle, hideFromAccessibility().
+- AOSP frameworks/base libs/hwui/RenderNode.h nothingToDraw(): "properties().getAlpha() <= 0" -> an alpha-0 layer is
+  not drawn. https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/libs/hwui/RenderNode.h
+- ui draw/Blur.kt: "Note this effect is only supported on Android 12 and above. Attempts to use this Modifier on older
+  Android versions will be ignored." (minSdk 29 -> no per-frame blur; the soft backdrop is a prepared bitmap)
+- ui-graphics Color.kt lerp(start, stop, fraction): "Interpolation is done in the ColorSpaces.Oklab color space."
+- foundation BasicText(..., color: ColorProducer? = null): colour read at draw time without recomposition.
+- ui layout/SubcomposeLayout.kt: precompose(slotId, content) and createPausedPrecomposition(slotId, content) ("Pausable
+  subcomposition can be used between frames to prepare a subcomposition before it is required"); foundation
+  lazy/layout/LazyLayoutPrefetchState.kt calls createPausedPrecomposition unconditionally.
+- ui input/pointer/util/VelocityTracker.kt: public VelocityTracker1D(isDataDifferential: Boolean), addDataPoint(timeMillis,
+  dataPoint), calculateVelocity().
+- foundation lazy/LazyListState.kt requestScrollToItem(index, scrollOffset): scroll without animation on the next measure.
+- ui focus/FocusProperties.kt: onEnter, cancelFocusChange().
+- https://developer.android.com/develop/ui/compose/performance/bestpractices ("Defer reads as long as possible";
+  "use a lambda-based modifier ... Compose can skip the composition and layout phases entirely");
+  https://developer.android.com/develop/ui/compose/performance/phases
+- https://developer.android.com/develop/ui/compose/animation/shared-elements: scaleToBounds/skipToLookaheadSize lay out at
+  target constraints and scale; "Current limitations ... Shared Image composables: ContentScale is not animated by
+  default. It snaps to the set end ContentScale"; "Shape clipping - There is no built-in support for automatic animation
+  between shapes".
+- https://developer.android.com/reference/androidx/core/view/WindowInsetsControllerCompat (setAppearanceLightStatusBars).
+
+Measurement
+- https://developer.android.com/reference/kotlin/androidx/benchmark/macro/FrameTimingMetric: "frameOverrunMs (Requires API
+  31) - How much time a given frame missed its deadline by. Positive numbers indicate a dropped frame".
+- https://developer.android.com/topic/performance/baselineprofiles/overview: "Baseline Profiles improve code execution
+  speed by about 30% from the first launch by avoiding interpretation and just-in-time (JIT) compilation steps"; "reduce
+  jank".
+- decisions/device-run.md: emulator run on system-images;android-37.0;google_apis;x86_64, pixel_7, swiftshader,
+  MacrobenchmarkRule with FrameTimingMetric, 5 iterations.

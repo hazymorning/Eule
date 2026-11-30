@@ -1,0 +1,232 @@
+  0 idle home                    kit=0.000 liv=0.000 bed=0.000 | dHomeComp 1 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 1 dRoomMeasure 0 windowLayer 0 dRoomFresh 0 | stack HomeKey
+  1 tap kitchen                  kit=0.000 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 0 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+  2 open                         kit=0.000 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 0 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+  3 open                         kit=0.040 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 1 dRoomCardComp 8 dHomeMeasure 0 dRoomMeasure 1 windowLayer 2 dRoomFresh 1 | stack HomeKey,RoomKey(roomId=kitchen)
+  4 open                         kit=0.130 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 2 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+  5 open                         kit=0.241 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 2 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+  6 open                         kit=0.355 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 2 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+  7 open                         kit=0.462 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 2 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+  8 open                         kit=0.558 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 2 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+  9 open                         kit=0.641 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 2 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+ 10 open                         kit=0.712 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 2 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+ 11 open                         kit=0.770 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 2 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+ 12 open                         kit=0.818 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 2 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+ 13 open                         kit=0.857 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 2 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+ 14 open                         kit=0.888 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 2 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+ 15 open                         kit=0.912 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 2 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+ 16 open                         kit=0.932 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 2 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+ 17 open                         kit=0.947 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 2 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+ 18 open                         kit=0.959 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 2 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+ 19 open                         kit=0.969 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 2 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+ 20 open                         kit=0.976 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 2 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+ 21 open                         kit=0.982 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 2 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+ 22 open                         kit=0.986 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 2 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+ 23 open                         kit=0.989 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 2 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+ 24 open                         kit=0.992 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 2 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+ 25 open                         kit=0.994 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 2 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+ 26 open                         kit=0.995 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 2 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+ 27 open                         kit=0.996 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 2 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+ 28 open                         kit=0.997 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 2 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+ 29 open                         kit=0.998 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 2 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+ 30 open                         kit=0.998 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 2 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+ 31 open                         kit=0.999 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 2 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+ 32 open                         kit=1.000 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 2 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+ 33 open                         kit=1.000 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 0 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+ 34 open                         kit=1.000 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 0 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+ 35 open                         kit=1.000 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 0 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+ 36 open                         kit=1.000 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 0 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+--- back gesture
+ 37 gesture start                kit=1.000 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 0 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+ 38 gesture 0.05                 kit=0.950 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 2 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+ 39 gesture 0.10                 kit=0.900 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 2 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+ 40 gesture 0.20                 kit=0.800 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 2 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+ 41 gesture 0.30                 kit=0.700 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 2 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+ 42 gesture 0.40                 kit=0.600 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 2 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+ 43 gesture 0.50                 kit=0.500 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 2 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+ 44 release (commit)             kit=0.500 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 0 dRoomFresh 0 | stack HomeKey
+ 45 closing                      kit=0.480 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 2 dRoomFresh 0 | stack HomeKey
+ 46 closing                      kit=0.435 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 2 dRoomFresh 0 | stack HomeKey
+ 47 closing                      kit=0.380 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 2 dRoomFresh 0 | stack HomeKey
+ 48 closing                      kit=0.323 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 2 dRoomFresh 0 | stack HomeKey
+ 49 closing                      kit=0.269 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 2 dRoomFresh 0 | stack HomeKey
+ 50 closing                      kit=0.221 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 2 dRoomFresh 0 | stack HomeKey
+ 51 closing                      kit=0.179 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 2 dRoomFresh 0 | stack HomeKey
+ 52 closing                      kit=0.144 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 2 dRoomFresh 0 | stack HomeKey
+ 53 closing                      kit=0.115 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 2 dRoomFresh 0 | stack HomeKey
+ 54 closing                      kit=0.091 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 2 dRoomFresh 0 | stack HomeKey
+ 55 closing                      kit=0.072 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 2 dRoomFresh 0 | stack HomeKey
+ 56 closing                      kit=0.056 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 2 dRoomFresh 0 | stack HomeKey
+ 57 closing                      kit=0.044 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 2 dRoomFresh 0 | stack HomeKey
+ 58 closing                      kit=0.034 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 2 dRoomFresh 0 | stack HomeKey
+ 59 closing                      kit=0.026 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 2 dRoomFresh 0 | stack HomeKey
+ 60 closing                      kit=0.020 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 2 dRoomFresh 0 | stack HomeKey
+ 61 closing                      kit=0.016 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 2 dRoomFresh 0 | stack HomeKey
+ 62 closing                      kit=0.012 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 2 dRoomFresh 0 | stack HomeKey
+ 63 closing                      kit=0.009 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 2 dRoomFresh 0 | stack HomeKey
+ 64 closing                      kit=0.007 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 2 dRoomFresh 0 | stack HomeKey
+ 65 closing                      kit=0.005 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 2 dRoomFresh 0 | stack HomeKey
+ 66 closing                      kit=0.004 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 2 dRoomFresh 0 | stack HomeKey
+ 67 closing                      kit=0.003 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 2 dRoomFresh 0 | stack HomeKey
+ 68 closing                      kit=0.002 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 2 dRoomFresh 0 | stack HomeKey
+ 69 closing                      kit=0.002 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 2 dRoomFresh 0 | stack HomeKey
+ 70 closing                      kit=0.001 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 2 dRoomFresh 0 | stack HomeKey
+ 71 closing                      kit=0.001 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 2 dRoomFresh 0 | stack HomeKey
+ 72 closing                      kit=0.000 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 2 dRoomFresh 0 | stack HomeKey
+ 73 closing                      kit=0.000 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 0 dRoomFresh 0 | stack HomeKey
+ 74 closing                      kit=0.000 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 0 dRoomFresh 0 | stack HomeKey
+ 75 closing                      kit=0.000 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 0 dRoomFresh 0 | stack HomeKey
+--- cancel
+ 76 open                         kit=0.000 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 0 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+ 77 open                         kit=0.040 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 1 dRoomCardComp 8 dHomeMeasure 0 dRoomMeasure 1 windowLayer 2 dRoomFresh 1 | stack HomeKey,RoomKey(roomId=kitchen)
+ 78 open                         kit=0.130 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 2 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+ 79 open                         kit=0.241 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 2 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+ 80 open                         kit=0.355 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 2 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+ 81 open                         kit=0.462 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 2 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+ 82 open                         kit=0.558 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 2 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+ 83 open                         kit=0.641 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 2 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+ 84 open                         kit=0.712 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 2 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+ 85 open                         kit=0.770 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 2 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+ 86 open                         kit=0.818 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 2 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+ 87 open                         kit=0.857 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 2 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+ 88 open                         kit=0.888 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 2 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+ 89 open                         kit=0.912 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 2 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+ 90 open                         kit=0.932 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 2 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+ 91 open                         kit=0.947 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 2 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+ 92 open                         kit=0.959 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 2 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+ 93 open                         kit=0.969 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 2 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+ 94 open                         kit=0.976 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 2 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+ 95 open                         kit=0.982 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 2 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+ 96 open                         kit=0.986 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 2 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+ 97 open                         kit=0.989 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 2 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+ 98 open                         kit=0.992 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 2 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+ 99 open                         kit=0.994 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 2 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+100 open                         kit=0.995 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 2 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+101 open                         kit=0.996 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 2 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+102 open                         kit=0.997 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 2 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+103 open                         kit=0.998 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 2 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+104 open                         kit=0.998 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 2 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+105 open                         kit=0.999 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 2 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+106 open                         kit=1.000 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 2 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+107 open                         kit=1.000 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 0 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+108 open                         kit=1.000 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 0 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+109 open                         kit=1.000 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 0 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+110 open                         kit=1.000 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 0 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+111 gesture start                kit=1.000 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 0 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+112 gesture 0.10                 kit=0.900 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 2 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+113 gesture 0.20                 kit=0.800 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 2 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+114 gesture 0.30                 kit=0.700 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 2 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+115 system returns 0.20          kit=0.800 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 2 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+116 system returns 0.10          kit=0.900 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 2 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+117 system returns 0.00          kit=1.000 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 2 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+118 cancelled                    kit=1.000 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 0 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+119 settle                       kit=1.000 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 0 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+120 settle                       kit=1.000 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 0 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+121 settle                       kit=1.000 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 0 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+122 settle                       kit=1.000 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 0 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+123 settle                       kit=1.000 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 0 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+124 settle                       kit=1.000 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 0 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+125 settle                       kit=1.000 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 0 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+126 settle                       kit=1.000 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 0 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+127 settle                       kit=1.000 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 0 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+128 settle                       kit=1.000 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 0 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+129 settle                       kit=1.000 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 0 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+130 settle                       kit=1.000 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 0 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+131 settle                       kit=1.000 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 0 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+132 settle                       kit=1.000 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 0 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+133 settle                       kit=1.000 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 0 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+134 settle                       kit=1.000 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 0 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+135 settle                       kit=1.000 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 0 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+136 settle                       kit=1.000 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 0 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+137 settle                       kit=1.000 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 0 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+138 settle                       kit=1.000 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 0 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+139 settle                       kit=1.000 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 0 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+140 settle                       kit=1.000 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 0 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+141 settle                       kit=1.000 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 0 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+142 settle                       kit=1.000 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 0 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+143 settle                       kit=1.000 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 0 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+--- reopen during close
+144 back press                   kit=1.000 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 0 dRoomFresh 0 | stack HomeKey
+145 closing                      kit=0.960 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 2 dRoomFresh 0 | stack HomeKey
+146 closing                      kit=0.870 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 2 dRoomFresh 0 | stack HomeKey
+147 closing                      kit=0.759 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 2 dRoomFresh 0 | stack HomeKey
+148 closing                      kit=0.645 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 2 dRoomFresh 0 | stack HomeKey
+149 tap on closing window        kit=0.538 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 2 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+150 reopening                    kit=0.482 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 2 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+151 reopening                    kit=0.488 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 2 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+152 reopening                    kit=0.529 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 2 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+153 reopening                    kit=0.584 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 2 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+154 reopening                    kit=0.644 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 2 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+155 reopening                    kit=0.701 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 2 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+156 reopening                    kit=0.754 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 2 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+157 reopening                    kit=0.799 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 2 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+158 reopening                    kit=0.838 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 2 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+159 reopening                    kit=0.871 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 2 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+160 reopening                    kit=0.897 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 2 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+161 reopening                    kit=0.919 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 2 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+162 reopening                    kit=0.936 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 2 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+163 reopening                    kit=0.950 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 2 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+164 reopening                    kit=0.961 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 2 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+165 reopening                    kit=0.970 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 2 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+166 reopening                    kit=0.977 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 2 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+167 reopening                    kit=0.982 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 2 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+168 reopening                    kit=0.986 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 2 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+169 reopening                    kit=0.989 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 2 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+170 reopening                    kit=0.992 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 2 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+171 reopening                    kit=0.994 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 2 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+172 reopening                    kit=0.995 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 2 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+173 reopening                    kit=0.996 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 2 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+174 reopening                    kit=0.997 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 2 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+175 reopening                    kit=0.998 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 2 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+176 reopening                    kit=0.998 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 2 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+177 reopening                    kit=0.999 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 2 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+178 reopening                    kit=1.000 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 2 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+179 reopening                    kit=1.000 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 0 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+180 reopening                    kit=1.000 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 0 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+181 reopening                    kit=1.000 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 0 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+182 reopening                    kit=1.000 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 0 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+183 reopening                    kit=1.000 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 0 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+184 reopening                    kit=1.000 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 0 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=kitchen)
+--- switch room during close
+185 back press                   kit=1.000 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 0 dRoomFresh 0 | stack HomeKey
+186 closing                      kit=0.960 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 2 dRoomFresh 0 | stack HomeKey
+187 closing                      kit=0.870 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 2 dRoomFresh 0 | stack HomeKey
+188 closing                      kit=0.759 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 2 dRoomFresh 0 | stack HomeKey
+189 closing                      kit=0.645 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 2 dRoomFresh 0 | stack HomeKey
+190 closing                      kit=0.538 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 2 dRoomFresh 0 | stack HomeKey
+191 closing                      kit=0.442 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 2 dRoomFresh 0 | stack HomeKey
+192 tap living while kitchen closes kit=0.359 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 2 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=living)
+193 switch                       kit=0.288 liv=0.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 2 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=living)
+194 switch                       kit=0.230 liv=0.040 bed=0.000 | dHomeComp 0 dRoomComp 1 dRoomCardComp 8 dHomeMeasure 0 dRoomMeasure 1 windowLayer 4 dRoomFresh 1 | stack HomeKey,RoomKey(roomId=living)
+195 switch                       kit=0.182 liv=0.130 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 4 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=living)
+196 switch                       kit=0.143 liv=0.241 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 4 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=living)
+197 switch                       kit=0.112 liv=0.355 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 4 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=living)
+198 switch                       kit=0.088 liv=0.462 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 4 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=living)
+199 switch                       kit=0.068 liv=0.558 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 4 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=living)
+200 switch                       kit=0.053 liv=0.641 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 4 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=living)
+201 switch                       kit=0.041 liv=0.712 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 4 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=living)
+202 switch                       kit=0.031 liv=0.770 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 4 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=living)
+203 switch                       kit=0.024 liv=0.818 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 4 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=living)
+204 switch                       kit=0.018 liv=0.857 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 4 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=living)
+205 switch                       kit=0.014 liv=0.888 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 4 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=living)
+206 switch                       kit=0.011 liv=0.912 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 4 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=living)
+207 switch                       kit=0.008 liv=0.932 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 4 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=living)
+208 switch                       kit=0.006 liv=0.947 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 4 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=living)
+209 switch                       kit=0.005 liv=0.959 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 4 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=living)
+210 switch                       kit=0.004 liv=0.969 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 4 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=living)
+211 switch                       kit=0.003 liv=0.976 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 4 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=living)
+212 switch                       kit=0.002 liv=0.982 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 4 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=living)
+213 switch                       kit=0.002 liv=0.986 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 4 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=living)
+214 switch                       kit=0.001 liv=0.989 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 4 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=living)
+215 switch                       kit=0.000 liv=0.992 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 4 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=living)
+216 switch                       kit=0.000 liv=0.994 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 2 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=living)
+217 switch                       kit=0.000 liv=0.995 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 2 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=living)
+218 switch                       kit=0.000 liv=0.996 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 2 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=living)
+219 switch                       kit=0.000 liv=0.997 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 2 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=living)
+220 switch                       kit=0.000 liv=0.998 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 2 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=living)
+221 switch                       kit=0.000 liv=0.998 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 2 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=living)
+222 switch                       kit=0.000 liv=0.999 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 2 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=living)
+223 switch                       kit=0.000 liv=1.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 2 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=living)
+224 switch                       kit=0.000 liv=1.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 0 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=living)
+225 switch                       kit=0.000 liv=1.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 0 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=living)
+226 switch                       kit=0.000 liv=1.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 0 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=living)
+227 switch                       kit=0.000 liv=1.000 bed=0.000 | dHomeComp 0 dRoomComp 0 dRoomCardComp 0 dHomeMeasure 0 dRoomMeasure 0 windowLayer 0 dRoomFresh 0 | stack HomeKey,RoomKey(roomId=living)

@@ -1,0 +1,4 @@
+a00-home.png vs a01-open-f00.png: differing bbox None, pixels differing 0, max channel diff 0
+a00-home.png vs b-closed.png: differing bbox None, pixels differing 0, max channel diff 0
+a30-open-settled.png vs c-reopened.png: differing bbox None, pixels differing 0, max channel diff 0
+a00-home.png vs a02-open-f01.png: differing bbox (0, 0, 1233, 2742), pixels differing 3261901, max channel diff 225
