@@ -1,0 +1,123 @@
+Sources read for palette option 1, 2026-11-30. Each entry: where, and the exact lines relied on.
+
+== Material Color Utilities (MCU), https://github.com/material-foundation/material-color-utilities
+   commit 0f07b68759989d4e065b806229daba6ad000695d (2026-11-23), Apache-2.0 (kotlin/LICENSE, java/LICENSE)
+README.md:23  "Java | ✅ | [MDC-Android](...docs/theming/Color.md)"
+README.md:26  "Kotlin | ✅ |"   (no published location; the repository has no Gradle or Maven build files)
+README.md     "This enables seamless integration of subsets into other libraries, like Material Design Components
+               and Android System UI. Some consumers do not require all components, for example, MDC doesn't need
+               quantization, scoring, image extraction."
+kotlin/quantize/QuantizerCelebi.kt:24-25  "designed by M. Emre Celebi ... 2011 paper, Improving the Performance of
+               K-Means for Color Quantization. https://arxiv.org/abs/1101.0395"
+kotlin/quantize/QuantizerCelebi.kt:38  fun quantize(pixels: IntArray, maxColors: Int): Map<Int, Int>
+kotlin/quantize/QuantizerWsmeans.kt:36-37  MAX_ITERATIONS = 10, MIN_MOVEMENT_DISTANCE = 3.0
+kotlin/quantize/QuantizerWsmeans.kt:55  val random = Random(0x42688L)   (fixed seed: deterministic for the same input)
+kotlin/score/Score.kt:33-38  TARGET_CHROMA = 48.0, WEIGHT_PROPORTION = 0.7, WEIGHT_CHROMA_ABOVE = 0.3,
+               WEIGHT_CHROMA_BELOW = 0.1, CUTOFF_CHROMA = 5.0, CUTOFF_EXCITED_PROPORTION = 0.01
+kotlin/score/Score.kt:42  "// Fallback color is Google Blue."   (0xff4285f4 unless a fallback is passed)
+kotlin/score/Score.kt:71  fun score(colorsToPopulation, desired, fallbackColorArgb, filter): List<Int>
+kotlin/hct/Hct.kt:146,158  Hct.from(hue, chroma, tone), Hct.fromInt(argb)
+kotlin/palettes/TonalPalette.kt:44,172  tone(tone: Int): Int, TonalPalette.fromHueAndChroma(hue, chroma)
+kotlin/contrast/Contrast.kt:116,128,175  ratioOfTones(t1, t2), lighter(tone, ratio), darker(tone, ratio)
+kotlin/dynamiccolor/ColorSpec2021.kt:1203-1205  Variant.CONTENT, Variant.FIDELITY ->
+               TonalPalette.fromHueAndChroma(sourceColorHct.hue, sourceColorHct.chroma / 8.0)    (neutral)
+kotlin/dynamiccolor/ColorSpec2021.kt:1226-1228  CONTENT/FIDELITY neutral variant: chroma / 8.0 + 4.0
+kotlin/dynamiccolor/ColorSpec2021.kt:1210  TONAL_SPOT neutral chroma 6.0
+kotlin/dynamiccolor/ColorSpec2025.kt:2178-2181  TONAL_SPOT neutral: if (platform == PHONE) 5.0 else 10.0
+kotlin/dislike/DislikeAnalyzer.kt:37  isDisliked(hct)  (dark yellow-greens; not applied, see option-1.md 2.4)
+Sizes of the subset this option ports (wc -l / non-blank non-comment lines):
+  hct 1372/909, quantize 918/611, score 164/105, palettes/TonalPalette 177/96, utils 356/188, contrast 214/75
+  total 3201 / 1984 lines
+Test vectors used to check the Python port: dart/test/palettes_test.dart:53-71, score_test.dart:21-97,
+  quantizer_celebi_test.dart:60-70, contrast_test.dart:18-20
+
+== Material Components for Android (MDC), https://github.com/material-components/material-components-android
+   commit ca5b9e4ca22b23adc8f50e178f267793ac741ca4 (2026-11-25); artifact com.google.android.material:material 1.14.0
+   (https://dl.google.com/dl/android/maven2/com/google/android/material/material/maven-metadata.xml)
+lib/java/com/google/android/material/color/utilities/QuantizerCelebi.java:37  @RestrictTo(LIBRARY_GROUP)
+lib/java/com/google/android/material/color/utilities/Hct.java:44  @RestrictTo(LIBRARY_GROUP)
+lib/java/com/google/android/material/color/DynamicColorsOptions.java:135  setContentBasedSource(Bitmap)
+lib/java/com/google/android/material/color/DynamicColorsOptions.java:165
+               return Score.score(QuantizerCelebi.quantize(bitmapPixels, 128)).get(0);
+lib/java/com/google/android/material/color/DynamicColors.java:399-401  isDynamicColorAvailable: SDK_INT < S -> false
+Google Maven group-index com.google.android.material: compose-theme-adapter, compose-theme-adapter-3,
+  compose-theme-adapter-core, material (no colour-utilities artifact)
+Maven Central search a:material-color-utilities: only third-party ports (com.materialkolor 3.0.0-beta01,
+  studio.lunabee.compose 1.7.0, dev.teogor.paletteon 1.0.0-alpha01, me.tatarka.google.material 0.1.2, ...)
+
+== AOSP (what Android does with a wallpaper)
+https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/java/android/app/WallpaperColors.java
+  93,97  MAX_BITMAP_SIZE = 112; MAX_WALLPAPER_EXTRACTION_AREA = MAX_BITMAP_SIZE * MAX_BITMAP_SIZE
+  204-209  scale to the optimal size when bitmapArea > MAX_WALLPAPER_EXTRACTION_AREA
+  219-231  "always use between 5 and 128 clusters" ... Palette.from(bitmap, new CelebiQuantizer()).maximumColorCount(...)
+  508-510  getAllColors() is @hide
+https://android.googlesource.com/platform/frameworks/libs/systemui/+/refs/heads/main/monet/src/com/android/systemui/monet/ColorScheme.java
+  49  GOOGLE_BLUE = 0xFF1b6ef3;  234-237 filter by MIN_CHROMA, else List.of(GOOGLE_BLUE)
+
+== Jetpack / Compose
+androidx-main (head 565f6fee65ed on 2026-11-30); behaviour checked against the Compose UI release notes
+https://raw.githubusercontent.com/androidx/androidx/androidx-main/compose/ui/ui/src/commonMain/kotlin/androidx/compose/ui/draw/Blur.kt
+  92-93  "Note this effect is only supported on Android 12 and above. Attempts to use this Modifier on
+          older Android versions will be ignored."
+  167-169 "A uniform radius renders on Android 12 (API 31) and above; spatially-varying radii (gradients and
+          custom shaders) require Android 13 (API 33) and above. Below these versions the modifier is ignored."
+https://developer.android.com/jetpack/androidx/releases/compose-ui  Version 1.13.0 (2026-11-18) is the stable;
+  1.13.0-alpha03 notes: "Added Modifier.blur { ... } API to support progressive blurs (e.g., gradients and custom shaders)"
+.../ui-graphics/src/androidMain/kotlin/androidx/compose/ui/graphics/AndroidPaint.android.kt
+  160-165  makeNativePaint() = Paint(ANTI_ALIAS_FLAG or DITHER_FLAG or FILTER_BITMAP_FLAG)
+  278      "// Framework only supports bilinear filtering which maps to FilterQuality.low"
+.../ui-graphics/src/commonMain/kotlin/androidx/compose/ui/graphics/FilterQuality.kt:35  Low: "Typically this implies bilinear interpolation."
+.../ui-graphics/src/commonMain/kotlin/androidx/compose/ui/graphics/Color.kt:542-546  lerp(start, stop, fraction):
+          "Interpolation is done in the [ColorSpaces.Oklab] color space."
+.../ui-graphics/src/androidMain/kotlin/androidx/compose/ui/graphics/AndroidShader.android.kt:30
+          public actual typealias Shader = android.graphics.Shader
+.../ui-graphics/src/commonMain/kotlin/androidx/compose/ui/graphics/drawscope/DrawScope.kt:567-576
+          drawImage(image, srcOffset, srcSize, dstOffset, dstSize, alpha, style, colorFilter, blendMode, filterQuality)
+.../foundation/src/commonMain/kotlin/androidx/compose/foundation/text/BasicText.kt:100  color: ColorProducer? = null
+.../animation/src/commonMain/kotlin/androidx/compose/animation/ColorVectorConverter.kt:35  converts to ColorSpaces.Oklab
+https://raw.githubusercontent.com/androidx/androidx/androidx-main/palette/palette/src/main/java/androidx/palette/graphics/ColorCutQuantizer.java
+  33  "An color quantizer based on the Median-cut algorithm"; 50 QUANTIZE_WORD_WIDTH = 5 (RGB, 5 bits per channel)
+https://developer.android.com/jetpack/androidx/releases/palette  1.1.0 (2026-10-21): "Adopted JSpecify nullability
+  annotations" (no new algorithm)
+
+== Android platform docs
+https://developer.android.com/guide/topics/renderscript/migrate
+  "RenderScript APIs are deprecated starting in Android 12." "RenderEffect with support for blur was added into
+  Android 12, API level 31" ... "the RenderScript Intrinsics Replacement Toolkit" ("Download the project from
+  GitHub. Locate and build the renderscript-toolkit module.")
+https://developer.android.com/reference/android/graphics/RenderEffect  createBlurEffect: "Added in API level 31"
+https://developer.android.com/reference/android/graphics/ComposeShader
+  ComposeShader(Shader shaderA, Shader shaderB, BlendMode blendMode): "Added in API level 29";
+  ComposeShader(Shader, Shader, PorterDuff.Mode): "Added in API level 1"
+https://developer.android.com/reference/android/graphics/ImageDecoder  class "Added in API level 28";
+  setTargetSize(int, int) "This will sample or scale the output to an arbitrary size";
+  setCrop(Rect) "Crop the output to subset of the (possibly) scaled image."; ALLOCATOR_SOFTWARE, ALLOCATOR_HARDWARE
+https://developer.android.com/reference/android/graphics/Bitmap  prepareToDraw(): "Starting in N, this call initiates
+  an asynchronous upload to the GPU on RenderThread ... it is recommended to call this on an image decoding worker
+  thread when a decoded Bitmap is about to be displayed."
+https://developer.android.com/reference/android/graphics/Paint  setDither: "Dithering affects how colors that are
+  higher precision than the device are down-sampled." (no statement about gradients)
+https://developer.android.com/training/data-storage/shared/photo-picker
+  "PickVisualMedia to select a single image or video"; "If the photo picker isn't available on a device, the library
+  automatically invokes the ACTION_OPEN_DOCUMENT intent action instead."; available on "Android 11 (API level 30) or
+  higher"; "Older devices that run Android 4.4 (API level 19) through Android 10 (API level 29) ... can install a
+  backported version"; "the system grants your app access to media files until the device is restarted or until your
+  app stops."
+https://developer.android.com/guide/topics/ui/accessibility/apps  "If the text is smaller than 18sp, or if the text is
+  bold and smaller than 14sp, use ... a color contrast ratio of at least 4.5:1. For all other text, set the color
+  contrast ratio to at least 3:1."
+
+== WCAG 2.2, https://www.w3.org/TR/WCAG22/
+  contrast ratio: "(L1 + 0.05) / (L2 + 0.05)"
+  relative luminance: "L = 0.2126 * R + 0.7152 * G + 0.0722 * B where ... if RsRGB <= 0.04045 then R = RsRGB/12.92
+  else R = ((RsRGB+0.055)/1.055) ^ 2.4"
+  1.4.3: "at least 4.5:1 ... Large-scale text ... at least 3:1"; 1.4.11: "at least 3:1 against adjacent color(s)"
+  large scale (text): "at least 18 point or 14 point bold"
+
+== Home Assistant 2026.11.3 (source in /tmp/zuhause/ha-lab/src, const.py MINOR_VERSION 11, PATCH_VERSION "3")
+homeassistant/components/image_upload/__init__.py
+  30   VALID_SIZES = {256, 512}
+  194-196  url = "/api/image/serve/{image_id}/{filename}"; requires_auth = False
+  219  if filename == "original": target_file = self.image_folder / image_id / filename
+  258  thumbnails are ImageOps.exif_transpose(...)-ed; "original" is served as uploaded
+home-assistant-instances/instance.py:374 (our instances) stores the area picture as f"/api/image/serve/{id}/512x512"

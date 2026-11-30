@@ -1,0 +1,26 @@
+# photos: transition cross-fade check
+{
+ "light": {
+  "pairs": 110,
+  "worst_ratio": 4.625,
+  "where": "hallway-dark -> living-brick at 0.25"
+ },
+ "dark": {
+  "pairs": 110,
+  "worst_ratio": 4.627,
+  "where": "kitchen-white -> living-mono at 0.25"
+ }
+}
+# instance pictures and synthetic images
+{
+ "light": {
+  "pairs": 72,
+  "worst_ratio": 4.596,
+  "where": "living -> black at 0.5"
+ },
+ "dark": {
+  "pairs": 72,
+  "worst_ratio": 4.593,
+  "where": "bedroom -> living at 0.25"
+ }
+}

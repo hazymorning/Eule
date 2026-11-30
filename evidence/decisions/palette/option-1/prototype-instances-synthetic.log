@@ -1,0 +1,51 @@
+{"image": "bedroom.jpg", "seed": "#8f9ba9", "seed_hct": [247.6, 13.6, 63.5], "dominant": "#b39072", "dominant_hct": [61.8, 18.6, 62.3], "ranked": ["#8f9ba9", "#ad8c6d", "#d1d5d8", "#dfd7cc"], "clusters": 125, "analysis_px": [75, 167], "quantise_ms": 1.8, "light": {"backdrop_scrim": "#edeef1", "on_backdrop": "#1b1b1c", "surface": "#fbf9f9", "image_scrim": "#111416", "soft_alpha": 0.4, "soft_worst_bitmap": 6.0, "soft_worst_rendered": 6.0, "top_alpha": 0.568, "top_worst": 4.62, "card_alpha": 0.527, "card_worst": 4.6, "blur_ms": 14.1, "solve_ms": 1.5}, "dark": {"backdrop_scrim": "#15181b", "on_backdrop": "#f0edee", "surface": "#2c2c2d", "image_scrim": "#111416", "soft_alpha": 0.608, "soft_worst_bitmap": 4.6, "soft_worst_rendered": 4.6, "top_alpha": 0.568, "top_worst": 4.62, "card_alpha": 0.527, "card_worst": 4.6, "blur_ms": 12.0, "solve_ms": 20.2}}
+{"image": "garden.jpg", "seed": "#628448", "seed_hct": [135.8, 36.5, 51.3], "dominant": "#385833", "dominant_hct": [144.2, 28.9, 34.1], "ranked": ["#628448", "#91afcb", "#71694c", "#6d887c"], "clusters": 127, "analysis_px": [75, 167], "quantise_ms": 3.1, "light": {"backdrop_scrim": "#e8f1db", "on_backdrop": "#1a1c17", "surface": "#fafaf2", "image_scrim": "#0e1509", "soft_alpha": 0.4, "soft_worst_bitmap": 4.79, "soft_worst_rendered": 4.79, "top_alpha": 0.44, "top_worst": 4.61, "card_alpha": 0.362, "card_worst": 4.62, "blur_ms": 15.0, "solve_ms": 1.6}, "dark": {"backdrop_scrim": "#121a0d", "on_backdrop": "#eeeee6", "surface": "#2b2d28", "image_scrim": "#0e1509", "soft_alpha": 0.521, "soft_worst_bitmap": 4.65, "soft_worst_rendered": 4.65, "top_alpha": 0.44, "top_worst": 4.61, "card_alpha": 0.362, "card_worst": 4.62, "blur_ms": 12.9, "solve_ms": 21.9}}
+{"image": "kitchen.jpg", "seed": "#85907f", "seed_hct": [143.2, 12.0, 58.5], "dominant": "#798b7b", "dominant_hct": [155.5, 14.4, 56.0], "ranked": ["#85907f", "#8f917d", "#89765d", "#857e68"], "clusters": 128, "analysis_px": [75, 167], "quantise_ms": 2.6, "light": {"backdrop_scrim": "#eeeee8", "on_backdrop": "#1b1c1a", "surface": "#fcf9f6", "image_scrim": "#121410", "soft_alpha": 0.4, "soft_worst_bitmap": 6.33, "soft_worst_rendered": 6.33, "top_alpha": 0.564, "top_worst": 4.6, "card_alpha": 0.367, "card_worst": 4.64, "blur_ms": 12.0, "solve_ms": 1.5}, "dark": {"backdrop_scrim": "#161815", "on_backdrop": "#f0edeb", "surface": "#2c2c2b", "image_scrim": "#121410", "soft_alpha": 0.61, "soft_worst_bitmap": 4.61, "soft_worst_rendered": 4.61, "top_alpha": 0.564, "top_worst": 4.6, "card_alpha": 0.367, "card_worst": 4.64, "blur_ms": 12.0, "solve_ms": 19.9}}
+{"image": "living.jpg", "seed": "#c9b9a6", "seed_hct": [76.3, 9.5, 76.0], "dominant": "#98583d", "dominant_hct": [40.7, 33.6, 44.2], "ranked": ["#c9b9a6", "#755138", "#e7e1d5", "#3a3c42"], "clusters": 128, "analysis_px": [75, 167], "quantise_ms": 2.8, "light": {"backdrop_scrim": "#f5ece6", "on_backdrop": "#1d1b1a", "surface": "#fef8f5", "image_scrim": "#16130f", "soft_alpha": 0.41, "soft_worst_bitmap": 4.61, "soft_worst_rendered": 4.61, "top_alpha": 0.565, "top_worst": 4.6, "card_alpha": 0.435, "card_worst": 4.6, "blur_ms": 12.3, "solve_ms": 19.0}, "dark": {"backdrop_scrim": "#1a1713", "on_backdrop": "#f2edea", "surface": "#2e2c2a", "image_scrim": "#16130f", "soft_alpha": 0.608, "soft_worst_bitmap": 4.64, "soft_worst_rendered": 4.64, "top_alpha": 0.565, "top_worst": 4.6, "card_alpha": 0.435, "card_worst": 4.6, "blur_ms": 12.7, "solve_ms": 19.9}}
+{"image": "black.jpg", "seed": "#000000", "seed_hct": [0.0, 0.0, 0.0], "dominant": "#000000", "dominant_hct": [0.0, 0.0, 0.0], "ranked": ["#000000"], "clusters": 1, "analysis_px": [75, 167], "quantise_ms": 0.5, "light": {"backdrop_scrim": "#eeeeee", "on_backdrop": "#1b1b1b", "surface": "#f9f9f9", "image_scrim": "#131313", "soft_alpha": 0.553, "soft_worst_bitmap": 4.61, "soft_worst_rendered": 4.61, "top_alpha": 0.0, "top_worst": 20.47, "card_alpha": 0.0, "card_worst": 20.47, "blur_ms": 11.9, "solve_ms": 20.3}, "dark": {"backdrop_scrim": "#181818", "on_backdrop": "#eeeeee", "surface": "#2c2c2c", "image_scrim": "#131313", "soft_alpha": 0.5, "soft_worst_bitmap": 16.86, "soft_worst_rendered": 16.86, "top_alpha": 0.0, "top_worst": 20.47, "card_alpha": 0.0, "card_worst": 20.47, "blur_ms": 13.0, "solve_ms": 1.5}}
+{"image": "checker.png", "seed": "#7e7e7e", "seed_hct": [209.5, 1.9, 52.8], "dominant": "#7e7e7e", "dominant_hct": [209.5, 1.9, 52.8], "ranked": ["#7e7e7e"], "clusters": 2, "analysis_px": [75, 167], "quantise_ms": 0.7, "light": {"backdrop_scrim": "#f0edec", "on_backdrop": "#1c1b1b", "surface": "#fcf8f8", "image_scrim": "#131313", "soft_alpha": 0.4, "soft_worst_bitmap": 7.1, "soft_worst_rendered": 7.1, "top_alpha": 0.591, "top_worst": 4.64, "card_alpha": 0.591, "card_worst": 4.64, "blur_ms": 11.6, "solve_ms": 1.5}, "dark": {"backdrop_scrim": "#181817", "on_backdrop": "#f1edec", "surface": "#2d2c2c", "image_scrim": "#131313", "soft_alpha": 0.5, "soft_worst_bitmap": 6.94, "soft_worst_rendered": 6.94, "top_alpha": 0.591, "top_worst": 4.64, "card_alpha": 0.591, "card_worst": 4.64, "blur_ms": 12.7, "solve_ms": 1.4}}
+{"image": "dark-with-highlights.png", "seed": "#141414", "seed_hct": [209.5, 0.7, 6.3], "dominant": "#141414", "dominant_hct": [209.5, 0.7, 6.3], "ranked": ["#141414"], "clusters": 9, "analysis_px": [75, 167], "quantise_ms": 0.8, "light": {"backdrop_scrim": "#f1edec", "on_backdrop": "#1c1b1b", "surface": "#fdf8f8", "image_scrim": "#141313", "soft_alpha": 0.514, "soft_worst_bitmap": 4.62, "soft_worst_rendered": 4.62, "top_alpha": 0.591, "top_worst": 4.62, "card_alpha": 0.0, "card_worst": 18.02, "blur_ms": 11.6, "solve_ms": 21.9}, "dark": {"backdrop_scrim": "#181717", "on_backdrop": "#f1edec", "surface": "#2d2c2c", "image_scrim": "#141313", "soft_alpha": 0.5, "soft_worst_bitmap": 14.5, "soft_worst_rendered": 14.5, "top_alpha": 0.591, "top_worst": 4.62, "card_alpha": 0.0, "card_worst": 18.02, "blur_ms": 13.8, "solve_ms": 2.1}}
+{"image": "purple-blue.png", "seed": "#4548f0", "seed_hct": [284.1, 76.1, 41.5], "dominant": "#4e3aeb", "dominant_hct": [288.8, 77.4, 39.0], "ranked": ["#4548f0"], "clusters": 17, "analysis_px": [75, 167], "quantise_ms": 0.7, "light": {"backdrop_scrim": "#eeecfe", "on_backdrop": "#1b1b21", "surface": "#fcf8ff", "image_scrim": "#12121f", "soft_alpha": 0.4, "soft_worst_bitmap": 4.87, "soft_worst_rendered": 4.87, "top_alpha": 0.0, "top_worst": 6.73, "card_alpha": 0.0, "card_worst": 4.87, "blur_ms": 11.8, "solve_ms": 1.4}, "dark": {"backdrop_scrim": "#161723", "on_backdrop": "#f0ecf4", "surface": "#2c2b31", "image_scrim": "#12121f", "soft_alpha": 0.5, "soft_worst_bitmap": 7.92, "soft_worst_rendered": 7.92, "top_alpha": 0.0, "top_worst": 6.73, "card_alpha": 0.0, "card_worst": 4.87, "blur_ms": 11.7, "solve_ms": 1.5}}
+{"image": "white.jpg", "seed": "#ffffff", "seed_hct": [209.5, 2.9, 100.0], "dominant": "#ffffff", "dominant_hct": [209.5, 2.9, 100.0], "ranked": ["#ffffff"], "clusters": 1, "analysis_px": [75, 167], "quantise_ms": 0.5, "light": {"backdrop_scrim": "#f0eded", "on_backdrop": "#1c1b1b", "surface": "#fcf8f8", "image_scrim": "#131313", "soft_alpha": 0.4, "soft_worst_bitmap": 16.21, "soft_worst_rendered": 16.21, "top_alpha": 0.591, "top_worst": 4.64, "card_alpha": 0.591, "card_worst": 4.64, "blur_ms": 11.7, "solve_ms": 1.3}, "dark": {"backdrop_scrim": "#171818", "on_backdrop": "#f1edec", "surface": "#2d2c2c", "image_scrim": "#131313", "soft_alpha": 0.643, "soft_worst_bitmap": 4.65, "soft_worst_rendered": 4.65, "top_alpha": 0.591, "top_worst": 4.64, "card_alpha": 0.591, "card_worst": 4.64, "blur_ms": 14.5, "solve_ms": 24.8}}
+[
+ {
+  "theme": "light",
+  "on_surface_vs_surface": 16.36,
+  "on_surface_vs_raised": 17.22,
+  "variant_vs_surface": 8.82,
+  "accent_vs_surface": 6.16,
+  "accent_vs_raised": 6.48,
+  "on_accent_vs_accent": 6.48,
+  "warning_vs_surface": 6.16,
+  "on_warning_vs_warning": 6.48,
+  "on_image_vs_image_scrim": 18.11
+ },
+ {
+  "theme": "dark",
+  "on_surface_vs_surface": 12.04,
+  "on_surface_vs_raised": 9.95,
+  "variant_vs_surface": 8.18,
+  "accent_vs_surface": 8.18,
+  "accent_vs_raised": 6.76,
+  "on_accent_vs_accent": 7.73,
+  "warning_vs_surface": 8.18,
+  "on_warning_vs_warning": 7.73,
+  "on_image_vs_image_scrim": 18.11
+ }
+]
+{"theme": "light", "name": "stone", "hue": 60.0, "chroma": 3.0, "worst_text": 11.64, "surface": "#fef8f6", "on_backdrop": "#1d1b1a"}
+{"theme": "light", "name": "sand", "hue": 75.0, "chroma": 8.0, "worst_text": 11.6, "surface": "#fff8f4", "on_backdrop": "#1e1b17"}
+{"theme": "light", "name": "linen", "hue": 90.0, "chroma": 5.0, "worst_text": 11.58, "surface": "#fef8f4", "on_backdrop": "#1d1b19"}
+{"theme": "light", "name": "olive", "hue": 105.0, "chroma": 8.0, "worst_text": 11.49, "surface": "#fdf9f2", "on_backdrop": "#1d1c18"}
+{"theme": "light", "name": "sage", "hue": 140.0, "chroma": 7.0, "worst_text": 11.59, "surface": "#fbf9f5", "on_backdrop": "#1b1c19"}
+{"theme": "light", "name": "eucalyptus", "hue": 175.0, "chroma": 6.0, "worst_text": 11.61, "surface": "#faf9f7", "on_backdrop": "#1a1c1b"}
+{"theme": "light", "name": "slate", "hue": 220.0, "chroma": 5.0, "worst_text": 11.56, "surface": "#fbf9f9", "on_backdrop": "#1b1c1c"}
+{"theme": "light", "name": "clay", "hue": 50.0, "chroma": 8.0, "worst_text": 11.54, "surface": "#fff8f5", "on_backdrop": "#1f1b18"}
+{"theme": "dark", "name": "stone", "hue": 60.0, "chroma": 3.0, "worst_text": 13.11, "surface": "#2e2c2a", "on_backdrop": "#f3edea"}
+{"theme": "dark", "name": "sand", "hue": 75.0, "chroma": 8.0, "worst_text": 13.24, "surface": "#2f2b28", "on_backdrop": "#f5ece6"}
+{"theme": "dark", "name": "linen", "hue": 90.0, "chroma": 5.0, "worst_text": 13.32, "surface": "#2e2c29", "on_backdrop": "#f2ede9"}
+{"theme": "dark", "name": "olive", "hue": 105.0, "chroma": 8.0, "worst_text": 13.37, "surface": "#2d2c28", "on_backdrop": "#f2ede6"}
+{"theme": "dark", "name": "sage", "hue": 140.0, "chroma": 7.0, "worst_text": 13.09, "surface": "#2b2c2a", "on_backdrop": "#efeee9"}
+{"theme": "dark", "name": "eucalyptus", "hue": 175.0, "chroma": 6.0, "worst_text": 13.13, "surface": "#2b2c2b", "on_backdrop": "#eeeeec"}
+{"theme": "dark", "name": "slate", "hue": 220.0, "chroma": 5.0, "worst_text": 13.25, "surface": "#2b2c2d", "on_backdrop": "#efeded"}
+{"theme": "dark", "name": "clay", "hue": 50.0, "chroma": 8.0, "worst_text": 13.12, "surface": "#302b29", "on_backdrop": "#f6ece8"}

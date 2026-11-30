@@ -1,0 +1,16 @@
+# JVM timing of the once-per-backdrop work (HotSpot, sandbox CPU, 4 cores; not a phone)
+# java -cp classes:kotlin-stdlib-2.4.21.jar bench.BenchKt /tmp/zuhause/palette/photos
+cold first run (bathroom-wood.jpg), ms: analysis downscale 11.0, Celebi 128 52.3, Score 6.3, palettes 3.2, 2 soft bitmaps 93.9, 2 band solves 46.8
+check: seed #a25f11 light a=0.50 dark a=0.59 top a=0.59 card a=0.59 ratio(T10,T98)=16.31
+warm mean over 110 runs, ms: analysis downscale 2.80, Celebi 128 6.51, Score 0.20, palettes 0.16, 2 soft bitmaps 32.68, 2 band solves 42.66 | total 85.0
+bathroom-wood.jpg      seed #a25f11 H62 C45 light a=0.50 dark a=0.59 top a=0.59 card a=0.59
+bedroom-neutral.jpg    seed #b29f8c H70 C11 light a=0.40 dark a=0.58 top a=0.59 card a=0.59
+childroom.jpg          seed #48493d H119 C8 light a=0.55 dark a=0.64 top a=0.59 card a=0.00
+garden-lawn.jpg        seed #a2ba49 H122 C51 light a=0.54 dark a=0.64 top a=0.59 card a=0.59
+hallway-dark.jpg       seed #fa8e12 H59 C62 light a=0.55 dark a=0.59 top a=0.52 card a=0.59
+kitchen-white.jpg      seed #524434 H71 C11 light a=0.53 dark a=0.61 top a=0.59 card a=0.00
+living-brick.jpg       seed #86440d H52 C43 light a=0.54 dark a=0.51 top a=0.54 card a=0.34
+living-colourful.jpg   seed #c7c2b4 H103 C6 light a=0.43 dark a=0.63 top a=0.57 card a=0.58
+living-kitchen.jpg     seed #b6793f H61 C36 light a=0.54 dark a=0.62 top a=0.56 card a=0.24
+living-mono.jpg        seed #fcfcfc H209 C3 light a=0.48 dark a=0.64 top a=0.54 card a=0.59
+roof-terrace.jpg       seed #656536 H111 C25 light a=0.50 dark a=0.57 top a=0.59 card a=0.59

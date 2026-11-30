@@ -1,0 +1,5 @@
+# DEX size of the Material Color Utilities Kotlin subset (hct, quantize, score, palettes/TonalPalette, utils/ColorUtils+MathUtils, contrast) at MCU commit 0f07b68
+# compiled with kotlin-compiler-embeddable 2.4.21 (-jvm-target 17), dexed with D8/R8 9.2.4-dev from build-tools 37.0.0, --min-api 29
+D8 --release, whole subset, no shrinking: 67660 bytes
+R8 --release, keep bench.BenchKt.main only (subset + benchmark code, shrunk, not obfuscated): 38216 bytes
+D8 --release, benchmark code alone (to subtract): 16228 bytes

@@ -1,0 +1,844 @@
+{
+ "parameters": {
+  "screen": [
+   1080,
+   2400
+  ],
+  "analysis_area": 12544,
+  "clusters": 128,
+  "soft_divisor": 8,
+  "blur_sigma": 4.0,
+  "saturation": 0.75,
+  "themes": {
+   "light": {
+    "scrim": 94,
+    "min_alpha": 0.4,
+    "text": 10,
+    "variant": 30,
+    "surface": 98,
+    "raised": 100,
+    "gen_base": 88.0,
+    "gen_span": 6.0,
+    "gen_pool": 4.0,
+    "accent": 40,
+    "on_accent": 100,
+    "warning": 40,
+    "on_warning": 100
+   },
+   "dark": {
+    "scrim": 8,
+    "min_alpha": 0.5,
+    "text": 94,
+    "variant": 80,
+    "surface": 18,
+    "raised": 24,
+    "gen_base": 10.0,
+    "gen_span": 4.0,
+    "gen_pool": 3.0,
+    "accent": 80,
+    "on_accent": 20,
+    "warning": 80,
+    "on_warning": 20
+   }
+  },
+  "margin": 0.1
+ },
+ "images": [
+  {
+   "image": "bathroom-wood.jpg",
+   "seed": "#a0805e",
+   "seed_hct": [
+    67.9,
+    19.8,
+    55.8
+   ],
+   "dominant": "#b68c5f",
+   "dominant_hct": [
+    67.2,
+    25.3,
+    61.2
+   ],
+   "ranked": [
+    "#a0805e",
+    "#beddef",
+    "#c8cdc0",
+    "#0d0607"
+   ],
+   "clusters": 128,
+   "analysis_px": [
+    75,
+    167
+   ],
+   "quantise_ms": 12.6,
+   "light": {
+    "backdrop_scrim": "#fbebde",
+    "on_backdrop": "#1e1b18",
+    "surface": "#fff8f4",
+    "image_scrim": "#19120b",
+    "soft_alpha": 0.502,
+    "soft_worst_bitmap": 4.6,
+    "soft_worst_rendered": 4.6,
+    "top_alpha": 0.589,
+    "top_worst": 4.64,
+    "card_alpha": 0.593,
+    "card_worst": 4.64,
+    "blur_ms": 18.9,
+    "solve_ms": 21.7
+   },
+   "dark": {
+    "backdrop_scrim": "#1d160f",
+    "on_backdrop": "#f4ece8",
+    "surface": "#2f2b28",
+    "image_scrim": "#19120b",
+    "soft_alpha": 0.59,
+    "soft_worst_bitmap": 4.63,
+    "soft_worst_rendered": 4.63,
+    "top_alpha": 0.589,
+    "top_worst": 4.64,
+    "card_alpha": 0.593,
+    "card_worst": 4.64,
+    "blur_ms": 13.0,
+    "solve_ms": 20.8
+   }
+  },
+  {
+   "image": "bedroom-neutral.jpg",
+   "seed": "#bda288",
+   "seed_hct": [
+    66.8,
+    14.6,
+    68.3
+   ],
+   "dominant": "#aca39b",
+   "dominant_hct": [
+    72.2,
+    4.5,
+    67.5
+   ],
+   "ranked": [
+    "#bda288",
+    "#efe4c4",
+    "#bdc790",
+    "#7f967e"
+   ],
+   "clusters": 128,
+   "analysis_px": [
+    75,
+    167
+   ],
+   "quantise_ms": 7.4,
+   "light": {
+    "backdrop_scrim": "#f8ece2",
+    "on_backdrop": "#1e1b19",
+    "surface": "#fff8f4",
+    "image_scrim": "#18120d",
+    "soft_alpha": 0.4,
+    "soft_worst_bitmap": 4.71,
+    "soft_worst_rendered": 4.71,
+    "top_alpha": 0.593,
+    "top_worst": 4.65,
+    "card_alpha": 0.593,
+    "card_worst": 4.65,
+    "blur_ms": 12.7,
+    "solve_ms": 1.5
+   },
+   "dark": {
+    "backdrop_scrim": "#1c1711",
+    "on_backdrop": "#f3ece9",
+    "surface": "#2e2c29",
+    "image_scrim": "#18120d",
+    "soft_alpha": 0.583,
+    "soft_worst_bitmap": 4.6,
+    "soft_worst_rendered": 4.6,
+    "top_alpha": 0.593,
+    "top_worst": 4.65,
+    "card_alpha": 0.593,
+    "card_worst": 4.65,
+    "blur_ms": 13.0,
+    "solve_ms": 20.5
+   }
+  },
+  {
+   "image": "childroom.jpg",
+   "seed": "#494a3d",
+   "seed_hct": [
+    118.3,
+    8.3,
+    31.0
+   ],
+   "dominant": "#ffffff",
+   "dominant_hct": [
+    209.5,
+    2.9,
+    100.0
+   ],
+   "ranked": [
+    "#494a3d",
+    "#2a231b",
+    "#201212",
+    "#777c94"
+   ],
+   "clusters": 128,
+   "analysis_px": [
+    75,
+    167
+   ],
+   "quantise_ms": 8.5,
+   "light": {
+    "backdrop_scrim": "#f1ede8",
+    "on_backdrop": "#1c1b1a",
+    "surface": "#fcf9f6",
+    "image_scrim": "#131410",
+    "soft_alpha": 0.547,
+    "soft_worst_bitmap": 4.61,
+    "soft_worst_rendered": 4.61,
+    "top_alpha": 0.594,
+    "top_worst": 4.64,
+    "card_alpha": 0.0,
+    "card_worst": 7.21,
+    "blur_ms": 15.1,
+    "solve_ms": 23.8
+   },
+   "dark": {
+    "backdrop_scrim": "#181814",
+    "on_backdrop": "#f1edeb",
+    "surface": "#2d2c2b",
+    "image_scrim": "#131410",
+    "soft_alpha": 0.643,
+    "soft_worst_bitmap": 4.66,
+    "soft_worst_rendered": 4.66,
+    "top_alpha": 0.594,
+    "top_worst": 4.64,
+    "card_alpha": 0.0,
+    "card_worst": 7.21,
+    "blur_ms": 19.8,
+    "solve_ms": 30.1
+   }
+  },
+  {
+   "image": "garden-lawn.jpg",
+   "seed": "#a5bd47",
+   "seed_hct": [
+    121.7,
+    52.8,
+    72.8
+   ],
+   "dominant": "#0c0c0a",
+   "dominant_hct": [
+    119.6,
+    1.9,
+    3.3
+   ],
+   "ranked": [
+    "#a5bd47",
+    "#d0ba83",
+    "#e2e6de",
+    "#a1a6a7"
+   ],
+   "clusters": 128,
+   "analysis_px": [
+    75,
+    167
+   ],
+   "quantise_ms": 12.5,
+   "light": {
+    "backdrop_scrim": "#edf0d6",
+    "on_backdrop": "#1b1c15",
+    "surface": "#fbfaed",
+    "image_scrim": "#121506",
+    "soft_alpha": 0.541,
+    "soft_worst_bitmap": 4.62,
+    "soft_worst_rendered": 4.62,
+    "top_alpha": 0.593,
+    "top_worst": 4.6,
+    "card_alpha": 0.593,
+    "card_worst": 4.6,
+    "blur_ms": 12.5,
+    "solve_ms": 22.3
+   },
+   "dark": {
+    "backdrop_scrim": "#16190a",
+    "on_backdrop": "#efeee2",
+    "surface": "#2c2d25",
+    "image_scrim": "#121506",
+    "soft_alpha": 0.64,
+    "soft_worst_bitmap": 4.64,
+    "soft_worst_rendered": 4.64,
+    "top_alpha": 0.593,
+    "top_worst": 4.6,
+    "card_alpha": 0.593,
+    "card_worst": 4.6,
+    "blur_ms": 11.5,
+    "solve_ms": 17.8
+   }
+  },
+  {
+   "image": "hallway-dark.jpg",
+   "seed": "#835116",
+   "seed_hct": [
+    64.5,
+    36.0,
+    39.2
+   ],
+   "dominant": "#110601",
+   "dominant_hct": [
+    56.7,
+    11.6,
+    2.3
+   ],
+   "ranked": [
+    "#835116",
+    "#b13c02",
+    "#132866",
+    "#5b526e"
+   ],
+   "clusters": 128,
+   "analysis_px": [
+    75,
+    167
+   ],
+   "quantise_ms": 10.0,
+   "light": {
+    "backdrop_scrim": "#ffeada",
+    "on_backdrop": "#201b16",
+    "surface": "#fff8f5",
+    "image_scrim": "#1d1105",
+    "soft_alpha": 0.553,
+    "soft_worst_bitmap": 4.61,
+    "soft_worst_rendered": 4.61,
+    "top_alpha": 0.525,
+    "top_worst": 4.6,
+    "card_alpha": 0.591,
+    "card_worst": 4.61,
+    "blur_ms": 13.8,
+    "solve_ms": 21.9
+   },
+   "dark": {
+    "backdrop_scrim": "#221508",
+    "on_backdrop": "#f8ece3",
+    "surface": "#312b26",
+    "image_scrim": "#1d1105",
+    "soft_alpha": 0.594,
+    "soft_worst_bitmap": 4.62,
+    "soft_worst_rendered": 4.62,
+    "top_alpha": 0.525,
+    "top_worst": 4.6,
+    "card_alpha": 0.591,
+    "card_worst": 4.61,
+    "blur_ms": 13.7,
+    "solve_ms": 21.4
+   }
+  },
+  {
+   "image": "kitchen-white.jpg",
+   "seed": "#c9a055",
+   "seed_hct": [
+    81.5,
+    34.2,
+    68.2
+   ],
+   "dominant": "#f0f0f0",
+   "dominant_hct": [
+    209.5,
+    2.8,
+    94.8
+   ],
+   "ranked": [
+    "#c9a055",
+    "#a5aaac",
+    "#7f7843",
+    "#945a23"
+   ],
+   "clusters": 128,
+   "analysis_px": [
+    75,
+    167
+   ],
+   "quantise_ms": 5.7,
+   "light": {
+    "backdrop_scrim": "#feebd2",
+    "on_backdrop": "#1f1b16",
+    "surface": "#fff8f3",
+    "image_scrim": "#1a1204",
+    "soft_alpha": 0.517,
+    "soft_worst_bitmap": 4.61,
+    "soft_worst_rendered": 4.61,
+    "top_alpha": 0.592,
+    "top_worst": 4.61,
+    "card_alpha": 0.087,
+    "card_worst": 4.6,
+    "blur_ms": 13.8,
+    "solve_ms": 23.4
+   },
+   "dark": {
+    "backdrop_scrim": "#1f1607",
+    "on_backdrop": "#f5ece3",
+    "surface": "#302b26",
+    "image_scrim": "#1a1204",
+    "soft_alpha": 0.613,
+    "soft_worst_bitmap": 4.6,
+    "soft_worst_rendered": 4.6,
+    "top_alpha": 0.592,
+    "top_worst": 4.61,
+    "card_alpha": 0.087,
+    "card_worst": 4.6,
+    "blur_ms": 17.3,
+    "solve_ms": 28.8
+   }
+  },
+  {
+   "image": "living-brick.jpg",
+   "seed": "#784516",
+   "seed_hct": [
+    57.6,
+    34.5,
+    34.6
+   ],
+   "dominant": "#141213",
+   "dominant_hct": [
+    337.6,
+    1.8,
+    5.7
+   ],
+   "ranked": [
+    "#784516",
+    "#e2d4a5",
+    "#1e2a32",
+    "#6b7d7c"
+   ],
+   "clusters": 128,
+   "analysis_px": [
+    75,
+    167
+   ],
+   "quantise_ms": 14.6,
+   "light": {
+    "backdrop_scrim": "#ffeadd",
+    "on_backdrop": "#201a16",
+    "surface": "#fff8f5",
+    "image_scrim": "#1e1006",
+    "soft_alpha": 0.525,
+    "soft_worst_bitmap": 4.6,
+    "soft_worst_rendered": 4.6,
+    "top_alpha": 0.589,
+    "top_worst": 4.6,
+    "card_alpha": 0.372,
+    "card_worst": 4.61,
+    "blur_ms": 14.2,
+    "solve_ms": 20.3
+   },
+   "dark": {
+    "backdrop_scrim": "#22150a",
+    "on_backdrop": "#f8ebe4",
+    "surface": "#312b26",
+    "image_scrim": "#1e1006",
+    "soft_alpha": 0.507,
+    "soft_worst_bitmap": 4.62,
+    "soft_worst_rendered": 4.62,
+    "top_alpha": 0.589,
+    "top_worst": 4.6,
+    "card_alpha": 0.372,
+    "card_worst": 4.61,
+    "blur_ms": 15.2,
+    "solve_ms": 20.2
+   }
+  },
+  {
+   "image": "living-colourful.jpg",
+   "seed": "#757352",
+   "seed_hct": [
+    109.2,
+    17.0,
+    47.8
+   ],
+   "dominant": "#cac3b2",
+   "dominant_hct": [
+    97.6,
+    7.7,
+    78.9
+   ],
+   "ranked": [
+    "#757352",
+    "#d5290a",
+    "#c5d0e8",
+    "#38453e"
+   ],
+   "clusters": 128,
+   "analysis_px": [
+    75,
+    167
+   ],
+   "quantise_ms": 6.5,
+   "light": {
+    "backdrop_scrim": "#f2eee1",
+    "on_backdrop": "#1c1c19",
+    "surface": "#fdf9f4",
+    "image_scrim": "#14140c",
+    "soft_alpha": 0.422,
+    "soft_worst_bitmap": 4.64,
+    "soft_worst_rendered": 4.64,
+    "top_alpha": 0.594,
+    "top_worst": 4.66,
+    "card_alpha": 0.594,
+    "card_worst": 4.65,
+    "blur_ms": 12.4,
+    "solve_ms": 20.9
+   },
+   "dark": {
+    "backdrop_scrim": "#181810",
+    "on_backdrop": "#f1ede8",
+    "surface": "#2d2c29",
+    "image_scrim": "#14140c",
+    "soft_alpha": 0.627,
+    "soft_worst_bitmap": 4.61,
+    "soft_worst_rendered": 4.61,
+    "top_alpha": 0.594,
+    "top_worst": 4.66,
+    "card_alpha": 0.594,
+    "card_worst": 4.65,
+    "blur_ms": 12.4,
+    "solve_ms": 20.4
+   }
+  },
+  {
+   "image": "living-kitchen.jpg",
+   "seed": "#b1743b",
+   "seed_hct": [
+    60.4,
+    36.2,
+    54.2
+   ],
+   "dominant": "#b3aaa1",
+   "dominant_hct": [
+    76.1,
+    4.8,
+    70.1
+   ],
+   "ranked": [
+    "#b1743b",
+    "#6a7488",
+    "#453c44",
+    "#cedbdc"
+   ],
+   "clusters": 128,
+   "analysis_px": [
+    75,
+    167
+   ],
+   "quantise_ms": 11.7,
+   "light": {
+    "backdrop_scrim": "#ffeadb",
+    "on_backdrop": "#201a16",
+    "surface": "#fff8f5",
+    "image_scrim": "#1e1005",
+    "soft_alpha": 0.537,
+    "soft_worst_bitmap": 4.61,
+    "soft_worst_rendered": 4.61,
+    "top_alpha": 0.588,
+    "top_worst": 4.62,
+    "card_alpha": 0.535,
+    "card_worst": 4.6,
+    "blur_ms": 13.2,
+    "solve_ms": 20.0
+   },
+   "dark": {
+    "backdrop_scrim": "#221508",
+    "on_backdrop": "#f8ebe4",
+    "surface": "#312b26",
+    "image_scrim": "#1e1005",
+    "soft_alpha": 0.62,
+    "soft_worst_bitmap": 4.6,
+    "soft_worst_rendered": 4.6,
+    "top_alpha": 0.588,
+    "top_worst": 4.62,
+    "card_alpha": 0.535,
+    "card_worst": 4.6,
+    "blur_ms": 13.0,
+    "solve_ms": 20.1
+   }
+  },
+  {
+   "image": "living-mono.jpg",
+   "seed": "#fcfcfc",
+   "seed_hct": [
+    209.5,
+    2.8,
+    99.0
+   ],
+   "dominant": "#fcfcfc",
+   "dominant_hct": [
+    209.5,
+    2.8,
+    99.0
+   ],
+   "ranked": [
+    "#fcfcfc"
+   ],
+   "clusters": 32,
+   "analysis_px": [
+    75,
+    167
+   ],
+   "quantise_ms": 0.8,
+   "light": {
+    "backdrop_scrim": "#f0eded",
+    "on_backdrop": "#1c1b1b",
+    "surface": "#fcf8f8",
+    "image_scrim": "#131313",
+    "soft_alpha": 0.474,
+    "soft_worst_bitmap": 4.61,
+    "soft_worst_rendered": 4.61,
+    "top_alpha": 0.549,
+    "top_worst": 4.64,
+    "card_alpha": 0.591,
+    "card_worst": 4.64,
+    "blur_ms": 12.6,
+    "solve_ms": 20.0
+   },
+   "dark": {
+    "backdrop_scrim": "#171818",
+    "on_backdrop": "#f1edec",
+    "surface": "#2d2c2c",
+    "image_scrim": "#131313",
+    "soft_alpha": 0.641,
+    "soft_worst_bitmap": 4.65,
+    "soft_worst_rendered": 4.65,
+    "top_alpha": 0.549,
+    "top_worst": 4.64,
+    "card_alpha": 0.591,
+    "card_worst": 4.64,
+    "blur_ms": 13.3,
+    "solve_ms": 19.0
+   }
+  },
+  {
+   "image": "roof-terrace.jpg",
+   "seed": "#8a8953",
+   "seed_hct": [
+    110.6,
+    26.1,
+    56.0
+   ],
+   "dominant": "#b5b8c1",
+   "dominant_hct": [
+    259.1,
+    8.0,
+    74.8
+   ],
+   "ranked": [
+    "#8a8953",
+    "#576c87",
+    "#acb1b1",
+    "#97898e"
+   ],
+   "clusters": 128,
+   "analysis_px": [
+    75,
+    167
+   ],
+   "quantise_ms": 11.8,
+   "light": {
+    "backdrop_scrim": "#f2eedb",
+    "on_backdrop": "#1c1c17",
+    "surface": "#fdf9f2",
+    "image_scrim": "#141409",
+    "soft_alpha": 0.493,
+    "soft_worst_bitmap": 4.6,
+    "soft_worst_rendered": 4.6,
+    "top_alpha": 0.594,
+    "top_worst": 4.66,
+    "card_alpha": 0.594,
+    "card_worst": 4.66,
+    "blur_ms": 11.6,
+    "solve_ms": 19.6
+   },
+   "dark": {
+    "backdrop_scrim": "#18180d",
+    "on_backdrop": "#f1ede6",
+    "surface": "#2d2c28",
+    "image_scrim": "#141409",
+    "soft_alpha": 0.567,
+    "soft_worst_bitmap": 4.64,
+    "soft_worst_rendered": 4.64,
+    "top_alpha": 0.594,
+    "top_worst": 4.66,
+    "card_alpha": 0.594,
+    "card_worst": 4.66,
+    "blur_ms": 12.2,
+    "solve_ms": 18.8
+   }
+  }
+ ],
+ "generated": [
+  {
+   "theme": "light",
+   "name": "stone",
+   "hue": 60.0,
+   "chroma": 3.0,
+   "worst_text": 11.64,
+   "surface": "#fef8f6",
+   "on_backdrop": "#1d1b1a"
+  },
+  {
+   "theme": "light",
+   "name": "sand",
+   "hue": 75.0,
+   "chroma": 8.0,
+   "worst_text": 11.6,
+   "surface": "#fff8f4",
+   "on_backdrop": "#1e1b17"
+  },
+  {
+   "theme": "light",
+   "name": "linen",
+   "hue": 90.0,
+   "chroma": 5.0,
+   "worst_text": 11.58,
+   "surface": "#fef8f4",
+   "on_backdrop": "#1d1b19"
+  },
+  {
+   "theme": "light",
+   "name": "olive",
+   "hue": 105.0,
+   "chroma": 8.0,
+   "worst_text": 11.49,
+   "surface": "#fdf9f2",
+   "on_backdrop": "#1d1c18"
+  },
+  {
+   "theme": "light",
+   "name": "sage",
+   "hue": 140.0,
+   "chroma": 7.0,
+   "worst_text": 11.59,
+   "surface": "#fbf9f5",
+   "on_backdrop": "#1b1c19"
+  },
+  {
+   "theme": "light",
+   "name": "eucalyptus",
+   "hue": 175.0,
+   "chroma": 6.0,
+   "worst_text": 11.61,
+   "surface": "#faf9f7",
+   "on_backdrop": "#1a1c1b"
+  },
+  {
+   "theme": "light",
+   "name": "slate",
+   "hue": 220.0,
+   "chroma": 5.0,
+   "worst_text": 11.56,
+   "surface": "#fbf9f9",
+   "on_backdrop": "#1b1c1c"
+  },
+  {
+   "theme": "light",
+   "name": "clay",
+   "hue": 50.0,
+   "chroma": 8.0,
+   "worst_text": 11.54,
+   "surface": "#fff8f5",
+   "on_backdrop": "#1f1b18"
+  },
+  {
+   "theme": "dark",
+   "name": "stone",
+   "hue": 60.0,
+   "chroma": 3.0,
+   "worst_text": 13.11,
+   "surface": "#2e2c2a",
+   "on_backdrop": "#f3edea"
+  },
+  {
+   "theme": "dark",
+   "name": "sand",
+   "hue": 75.0,
+   "chroma": 8.0,
+   "worst_text": 13.24,
+   "surface": "#2f2b28",
+   "on_backdrop": "#f5ece6"
+  },
+  {
+   "theme": "dark",
+   "name": "linen",
+   "hue": 90.0,
+   "chroma": 5.0,
+   "worst_text": 13.32,
+   "surface": "#2e2c29",
+   "on_backdrop": "#f2ede9"
+  },
+  {
+   "theme": "dark",
+   "name": "olive",
+   "hue": 105.0,
+   "chroma": 8.0,
+   "worst_text": 13.37,
+   "surface": "#2d2c28",
+   "on_backdrop": "#f2ede6"
+  },
+  {
+   "theme": "dark",
+   "name": "sage",
+   "hue": 140.0,
+   "chroma": 7.0,
+   "worst_text": 13.09,
+   "surface": "#2b2c2a",
+   "on_backdrop": "#efeee9"
+  },
+  {
+   "theme": "dark",
+   "name": "eucalyptus",
+   "hue": 175.0,
+   "chroma": 6.0,
+   "worst_text": 13.13,
+   "surface": "#2b2c2b",
+   "on_backdrop": "#eeeeec"
+  },
+  {
+   "theme": "dark",
+   "name": "slate",
+   "hue": 220.0,
+   "chroma": 5.0,
+   "worst_text": 13.25,
+   "surface": "#2b2c2d",
+   "on_backdrop": "#efeded"
+  },
+  {
+   "theme": "dark",
+   "name": "clay",
+   "hue": 50.0,
+   "chroma": 8.0,
+   "worst_text": 13.12,
+   "surface": "#302b29",
+   "on_backdrop": "#f6ece8"
+  }
+ ],
+ "pairs": [
+  {
+   "theme": "light",
+   "on_surface_vs_surface": 16.36,
+   "on_surface_vs_raised": 17.22,
+   "variant_vs_surface": 8.82,
+   "accent_vs_surface": 6.16,
+   "accent_vs_raised": 6.48,
+   "on_accent_vs_accent": 6.48,
+   "warning_vs_surface": 6.16,
+   "on_warning_vs_warning": 6.48,
+   "on_image_vs_image_scrim": 18.11
+  },
+  {
+   "theme": "dark",
+   "on_surface_vs_surface": 12.04,
+   "on_surface_vs_raised": 9.95,
+   "variant_vs_surface": 8.18,
+   "accent_vs_surface": 8.18,
+   "accent_vs_raised": 6.76,
+   "on_accent_vs_accent": 7.73,
+   "warning_vs_surface": 8.18,
+   "on_warning_vs_warning": 7.73,
+   "on_image_vs_image_scrim": 18.11
+  }
+ ]
+}

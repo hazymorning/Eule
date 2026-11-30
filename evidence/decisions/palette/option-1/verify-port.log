@@ -1,0 +1,17 @@
+PASS tone 0 0xff000000 want 0xff000000
+PASS tone 10 0xff00006e want 0xff00006e
+PASS tone 20 0xff0001ac want 0xff0001ac
+PASS tone 40 0xff343dff want 0xff343dff
+PASS tone 50 0xff5a64ff want 0xff5a64ff
+PASS tone 90 0xffe0e0ff want 0xffe0e0ff
+PASS tone 95 0xfff1efff want 0xfff1efff
+PASS tone 99 0xfffffbff want 0xfffffbff
+PASS tone 3 0xff00003c want 0xff00003c
+PASS score chroma [4278190335] want [4278190335]
+PASS score equal [4294901760, 4278255360, 4278190335] want [4294901760, 4278255360, 4278190335]
+PASS score fallback [4282549748] want [4282549748]
+PASS score hue distance [4278222524, 4278224754] want [4278222524, 4278224754]
+PASS score scenario one [4286488941, 4292398254, 4286798861] want [4286488941, 4292398254, 4286798861]
+PASS celebi 1R1G1B set [4278190335, 4278255360, 4294901760] want [4278190335, 4278255360, 4294901760]
+PASS ratio 100/0 21.0 want 21.0
+ALL PASS
