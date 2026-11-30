@@ -1,0 +1,810 @@
+Sources for layout option 1, read 2026-11-30. Each block: URL, line range, the exact lines relied on.
+Home Assistant core at tag 2026.11.3 (the lab version; the local copy in the container image was diffed against the tag: identical).
+Frontend at dev commit 9dd88a24 (2026-11-29). Android companion app at main commit 1c209fd3 (2026-11-28).
+
+== https://github.com/home-assistant/core/blob/2026.11.3/homeassistant/components/config/entity_registry.py  list_for_display leaves out disabled entities (lines 69,93)
+@websocket_api.websocket_command(
+    {probatio.Required("type"): "config/entity_registry/list_for_display"}
+)
+@callback
+def websocket_list_entities_for_display(
+    hass: HomeAssistant,
+    connection: websocket_api.ActiveConnection,
+    msg: dict[str, Any],
+) -> None:
+    """Handle list registry entries command."""
+    registry = er.async_get(hass)
+    # Build start of response message
+    msg_json_prefix = (
+        f'{{"id":{msg["id"]},"type":"{websocket_api.TYPE_RESULT}","success":true,'
+        f'"result":{{"entity_categories":{_ENTITY_CATEGORIES_JSON},"entities":['
+    ).encode()
+    # Concatenate cached entity registry item JSON serializations
+    inner = b",".join(
+        [
+            entry.display_json_repr
+            for entry in registry.entities.values()
+            if entry.disabled_by is None and entry.display_json_repr is not None
+        ]
+    )
+    msg_json = b"".join((msg_json_prefix, inner, b"]}}"))
+
+== https://github.com/home-assistant/core/blob/2026.11.3/homeassistant/helpers/entity_registry.py  display entry keys (lines 223,230)
+    ("ai", "area_id", False),
+    ("lb", "labels", True),
+    ("di", "device_id", False),
+    ("np", "next_name_part", False),
+    ("ic", "icon", False),
+    ("tk", "translation_key", False),
+)
+
+
+== https://github.com/home-assistant/core/blob/2026.11.3/homeassistant/helpers/entity_registry.py  entity_name: own name without the device prefix (lines 328,335)
+
+    @property
+    def entity_name(self) -> str:
+        """Return the entity's own name, without the device name prefix."""
+        if self.name is not None:
+            return self.name
+        if self.original_name_unprefixed is not None:
+            return self.original_name_unprefixed
+
+== https://github.com/home-assistant/core/blob/2026.11.3/homeassistant/helpers/entity_registry.py  _as_display_dict: ec, hb, en (lines 343,368)
+    @property
+    def _as_display_dict(self) -> dict[str, Any] | None:
+        """Return a partial dict representation of the entry.
+
+        This version only includes what's needed for display.
+        Returns None if there's no data needed for display.
+        """
+        display_dict: dict[str, Any] = {"ei": self.entity_id, "pl": self.platform}
+        for key, attr_name, convert_list in DISPLAY_DICT_OPTIONAL:
+            if (attr_val := getattr(self, attr_name)) is not None:
+                # Convert sets and tuples to lists
+                # so the JSON serializer does not have to do
+                # it every time
+                display_dict[key] = list(attr_val) if convert_list else attr_val
+        if (category := self.entity_category) is not None:
+            display_dict["ec"] = ENTITY_CATEGORY_VALUE_TO_INDEX[category]
+        if self.hidden_by is not None:
+            display_dict["hb"] = True
+        if name := self.entity_name:
+            display_dict["en"] = name
+        if self.domain == "sensor" and (sensor_options := self.options.get("sensor")):
+            if (precision := sensor_options.get("display_precision")) is not None or (
+                precision := sensor_options.get("suggested_display_precision")
+            ) is not None:
+                display_dict["dp"] = precision
+        return display_dict
+
+== https://github.com/home-assistant/core/blob/2026.11.3/homeassistant/helpers/entity_registry.py  restored state for registered entities no integration provides (lines 500,524)
+    def write_unavailable_state(self, hass: HomeAssistant) -> None:
+        """Write the unavailable state to the state machine."""
+        attrs: dict[str, Any] = {EntityStateAttribute.RESTORED: True}
+
+        if self.capabilities is not None:
+            attrs.update(self.capabilities)
+
+        device_class = self.device_class or self.original_device_class
+        if device_class is not None:
+            attrs[EntityStateAttribute.DEVICE_CLASS] = device_class
+
+        icon = self.icon or self.original_icon
+        if icon is not None:
+            attrs[EntityStateAttribute.ICON] = icon
+
+        if name := async_get_legacy_friendly_name(hass, self):
+            attrs[EntityStateAttribute.FRIENDLY_NAME] = name
+
+        if self.supported_features is not None:
+            attrs[EntityStateAttribute.SUPPORTED_FEATURES] = self.supported_features
+
+        if self.unit_of_measurement is not None:
+            attrs[EntityStateAttribute.UNIT_OF_MEASUREMENT] = self.unit_of_measurement
+
+        hass.states.async_set(self.entity_id, STATE_UNAVAILABLE, attrs)
+
+== https://github.com/home-assistant/core/blob/2026.11.3/homeassistant/helpers/entity_registry.py  effective area of an entity (lines 2797,2813)
+@callback
+def async_get_effective_area_id(
+    hass: HomeAssistant, entry: RegistryEntry
+) -> str | None:
+    """Return the effective area of an entity.
+
+    An entity without an area of its own inherits its device's effective area
+    (which a child device in turn inherits from its parent device).
+    """
+    if entry.area_id is not None:
+        return entry.area_id
+    if entry.device_id is None:
+        return None
+    device_registry = dr.async_get(hass)
+    if (device := device_registry.async_get(entry.device_id)) is None:
+        return None
+    return dr.async_get_effective_area_id(hass, device)
+
+== https://github.com/home-assistant/core/blob/2026.11.3/homeassistant/helpers/device_registry.py  effective area of a device or child device (lines 4986,5002)
+@callback
+def async_get_effective_area_id(
+    hass: HomeAssistant, device: AnyDeviceEntry
+) -> str | None:
+    """Return the effective area of a device or child device.
+
+    A child device without an area of its own inherits its parent's area.
+    """
+    if device.area_id is not None:
+        return device.area_id
+    if isinstance(device, ChildDeviceEntry):
+        registry = async_get(hass)
+        if parent := registry.async_get(
+            device.parent_device_id, include_child_devices=False
+        ):
+            return parent.area_id
+    return None
+
+== https://github.com/home-assistant/core/blob/2026.11.3/homeassistant/components/config/device_registry.py  linked devices share an identifier or connection (lines 104,147)
+@callback
+@websocket_api.websocket_command(
+    {
+        probatio.Required("type"): "config/device_registry/list_linked_devices",
+        probatio.Required("device_id"): str,
+    }
+)
+def websocket_list_linked_devices(
+    hass: HomeAssistant,
+    connection: websocket_api.ActiveConnection,
+    msg: dict[str, Any],
+) -> None:
+    """Handle list linked devices command.
+
+    Linked devices share at least one connection or identifier with the given
+    device. Each such connection or identifier is unique within a config entry, so
+    the linked devices belong to other config entries.
+    """
+    registry = dr.async_get(hass)
+    device_id = msg["device_id"]
+
+    if (device := registry.async_get(device_id)) is None:
+        connection.send_error(
+            msg["id"], websocket_api.ERR_NOT_FOUND, "Device not found"
+        )
+        return
+
+    # A child device is never linked: its identifiers share the parent's
+    # per-config-entry namespace, so matching them against other entries' main
+    # devices is not meaningful.
+    if isinstance(device, dr.ChildDeviceEntry):
+        connection.send_result(msg["id"], {"linked_devices": []})
+        return
+
+    linked_devices = [
+        entry.id
+        for entry in registry.async_get_devices(
+            identifiers=device.identifiers,
+            connections=device.connections,
+        )
+        if entry.id != device_id
+    ]
+
+    connection.send_result(msg["id"], {"linked_devices": linked_devices})
+
+== https://github.com/home-assistant/core/blob/2026.11.3/homeassistant/helpers/floor_registry.py  floor order: migration sorted by level, reorder sets it (lines 105,113)
+            if old_minor_version < 3:
+                # Version 1.3 sorts the floors by their level attribute, then by name
+                old_data["floors"] = sorted(
+                    old_data["floors"],
+                    key=lambda floor: (
+                        math.inf if floor["level"] is None else -floor["level"],
+                        floor["name"].casefold(),
+                    ),
+                )
+
+== https://github.com/home-assistant/core/blob/2026.11.3/homeassistant/helpers/floor_registry.py (lines 290,307)
+    def async_reorder(self, floor_ids: list[str]) -> None:
+        """Reorder floors."""
+        if set(floor_ids) != set(self.floors.data.keys()):
+            raise ValueError(
+                "The floor_ids list must contain all existing floor IDs exactly once"
+            )
+
+        reordered_data = {
+            floor_id: self.floors.data[floor_id] for floor_id in floor_ids
+        }
+        self.floors.data.clear()
+        self.floors.data.update(reordered_data)
+
+        self.async_schedule_save()
+        self.hass.bus.async_fire_internal(
+            EVENT_FLOOR_REGISTRY_UPDATED,
+            _EventFloorRegistryUpdatedData_Reorder(action="reorder"),
+        )
+
+== https://github.com/home-assistant/core/blob/2026.11.3/homeassistant/helpers/area_registry.py  area reorder (lines 441,452)
+    def async_reorder(self, area_ids: list[str]) -> None:
+        """Reorder areas."""
+        if set(area_ids) != set(self.areas.data.keys()):
+            raise ValueError(
+                "The area_ids list must contain all existing area IDs exactly once"
+            )
+
+        reordered_data = {area_id: self.areas.data[area_id] for area_id in area_ids}
+        self.areas.data.clear()
+        self.areas.data.update(reordered_data)
+
+        self.async_schedule_save()
+
+== https://github.com/home-assistant/core/blob/2026.11.3/homeassistant/components/usage_prediction/__init__.py  common_control command, per user (lines 31,53)
+@websocket_api.websocket_command(
+    {
+        probatio.Required("type"): f"{DOMAIN}/common_control",
+        probatio.Optional("limit", default=DEFAULT_LIMIT): probatio.All(
+            int, probatio.Range(min=1)
+        ),
+    }
+)
+@websocket_api.async_response
+async def ws_common_control(
+    hass: HomeAssistant,
+    connection: websocket_api.ActiveConnection,
+    msg: dict[str, Any],
+) -> None:
+    """Handle usage prediction common control WebSocket API."""
+    result = await get_cached_common_control(hass, connection.user.id)
+    time_category = common_control.time_category(dt_util.now().hour)
+    connection.send_result(
+        msg["id"],
+        {
+            "entities": getattr(result, time_category)[: msg["limit"]],
+        },
+    )
+
+== https://github.com/home-assistant/core/blob/2026.11.3/homeassistant/components/usage_prediction/common_control.py  domains, time of day, 30 days of call_service by the user (lines 26,80)
+TIME_CATEGORIES = ["morning", "afternoon", "evening", "night"]
+
+# Rows fetched per round trip while streaming the events query
+QUERY_YIELD_PER = 4096
+
+# List of domains for which we want to track usage
+ALLOWED_DOMAINS = {
+    # Entity platforms
+    Platform.AIR_QUALITY,
+    Platform.ALARM_CONTROL_PANEL,
+    Platform.BINARY_SENSOR,
+    Platform.BUTTON,
+    Platform.CAMERA,
+    Platform.CLIMATE,
+    Platform.COVER,
+    Platform.FAN,
+    Platform.HUMIDIFIER,
+    Platform.LAWN_MOWER,
+    Platform.LIGHT,
+    Platform.LOCK,
+    Platform.MEDIA_PLAYER,
+    Platform.NUMBER,
+    Platform.SCENE,
+    Platform.SELECT,
+    Platform.SENSOR,
+    Platform.SIREN,
+    Platform.SWITCH,
+    Platform.VACUUM,
+    Platform.VALVE,
+    Platform.WATER_HEATER,
+    # Helpers with own domain
+    "counter",
+    "group",
+    "input_boolean",
+    "input_button",
+    "input_datetime",
+    "input_number",
+    "input_select",
+    "input_text",
+    "schedule",
+    "timer",
+}
+
+
+@cache
+def time_category(hour: int) -> Literal["morning", "afternoon", "evening", "night"]:
+    """Determine the time category for a given hour."""
+    if 6 <= hour < 12:
+        return "morning"
+    if 12 <= hour < 18:
+        return "afternoon"
+    if 18 <= hour < 22:
+        return "evening"
+    return "night"
+
+
+== https://github.com/home-assistant/core/blob/2026.11.3/homeassistant/components/usage_prediction/common_control.py (lines 122,140)
+    thirty_days_ago_ts = (dt_util.utcnow() - timedelta(days=30)).timestamp()
+    user_id_bytes = uuid_hex_to_bytes_or_none(user_id)
+    if not user_id_bytes:
+        raise ValueError("Invalid user_id format")
+
+    # Build the main query for events with their data
+    query = (
+        select(
+            Events.context_id_bin,
+            Events.time_fired_ts,
+            EventData.shared_data,
+        )
+        .select_from(Events)
+        .outerjoin(EventData, Events.data_id == EventData.data_id)
+        .outerjoin(EventTypes, Events.event_type_id == EventTypes.event_type_id)
+        .where(Events.time_fired_ts >= thirty_days_ago_ts)
+        .where(Events.context_user_id_bin == user_id_bytes)
+        .where(EventTypes.event_type == "call_service")
+        .order_by(Events.time_fired_ts)
+
+== https://github.com/home-assistant/core/blob/2026.11.3/homeassistant/components/default_config/manifest.json  usage_prediction is part of default_config (lines 20,24)
+    "ssdp",
+    "stream",
+    "sun",
+    "usage_prediction",
+    "usb",
+
+== https://github.com/home-assistant/core/blob/2026.11.3/homeassistant/core.py  target is merged into service_data, so the app's own commands count for usage_prediction (lines 2989,2990)
+        if target:
+            service_data.update(target)
+
+== https://github.com/home-assistant/core/blob/2026.11.3/homeassistant/auth/permissions/events.py  registry update events may be subscribed by non-admin users (lines 30,50)
+SUBSCRIBE_ALLOWLIST: Final[set[EventType[Any] | str]] = {
+    EVENT_AREA_REGISTRY_UPDATED,
+    EVENT_COMPONENT_LOADED,
+    EVENT_CORE_CONFIG_UPDATE,
+    EVENT_DEVICE_REGISTRY_UPDATED,
+    EVENT_ENTITY_REGISTRY_UPDATED,
+    EVENT_REPAIRS_ISSUE_REGISTRY_UPDATED,
+    EVENT_LOVELACE_UPDATED,
+    EVENT_PANELS_UPDATED,
+    EVENT_RECORDER_5MIN_STATISTICS_GENERATED,
+    EVENT_RECORDER_HOURLY_STATISTICS_GENERATED,
+    EVENT_SERVICE_REGISTERED,
+    EVENT_SERVICE_REMOVED,
+    EVENT_SHOPPING_LIST_UPDATED,
+    EVENT_STATE_CHANGED,
+    EVENT_THEMES_UPDATED,
+    EVENT_LABEL_REGISTRY_UPDATED,
+    EVENT_LABS_UPDATED,
+    EVENT_CATEGORY_REGISTRY_UPDATED,
+    EVENT_FLOOR_REGISTRY_UPDATED,
+}
+
+== https://github.com/home-assistant/core/blob/2026.11.3/homeassistant/components/switch_as_x/entity.py  wrapper takes the wrapped switch's device and name (lines 36,55)
+        """Initialize Switch as an X."""
+        registry = er.async_get(hass)
+        device_registry = dr.async_get(hass)
+        wrapped_switch = registry.async_get(switch_entity_id)
+        device_id = wrapped_switch.device_id if wrapped_switch else None
+        entity_category = wrapped_switch.entity_category if wrapped_switch else None
+        has_entity_name = wrapped_switch.has_entity_name if wrapped_switch else False
+
+        name: str | None = config_entry_title
+        if wrapped_switch:
+            name = wrapped_switch.original_name
+
+        if device_id and (device := device_registry.async_get(device_id)):
+            self.device_entry = device
+        self._attr_entity_category = entity_category
+        self._attr_has_entity_name = has_entity_name
+        self._attr_name = name
+        self._attr_unique_id = unique_id
+        self._switch_entity_id = switch_entity_id
+
+
+== https://github.com/home-assistant/core/blob/2026.11.3/homeassistant/components/switch_as_x/config_flow.py  wrapped switch hidden by the integration (lines 70,73)
+        if entity_entry is not None and not entity_entry.hidden:
+            registry.async_update_entity(
+                options[CONF_ENTITY_ID], hidden_by=er.RegistryEntryHider.INTEGRATION
+            )
+
+== https://github.com/home-assistant/core/blob/2026.11.3/homeassistant/components/group/config_flow.py  hide_members hides group members (lines 386,393)
+        hass: HomeAssistant, options: Mapping[str, Any]
+    ) -> None:
+        """Hide or unhide the group members as requested."""
+        hidden_by = (
+            er.RegistryEntryHider.INTEGRATION if options[CONF_HIDE_MEMBERS] else None
+        )
+        _async_hide_members(hass, options[CONF_ENTITIES], hidden_by)
+
+
+== https://github.com/home-assistant/core/blob/2026.11.3/homeassistant/components/group/light.py  members in the entity_id attribute (lines 148,152)
+
+        self._attr_name = name
+        self._attr_extra_state_attributes = {
+            GroupEntityStateAttribute.ENTITY_ID: entity_ids
+        }
+
+== https://github.com/home-assistant/core/blob/2026.11.3/homeassistant/components/homeassistant/scene.py  a scene lists the entities it sets (lines 375,382)
+    def extra_state_attributes(self) -> Mapping[str, Any]:
+        """Return the scene state attributes."""
+        attributes: dict[str, Any] = {
+            SceneEntityStateAttribute.ENTITY_ID: list(self.scene_config.states)
+        }
+        if (unique_id := self.unique_id) is not None:
+            attributes[SceneEntityStateAttribute.ID] = unique_id
+        return attributes
+
+== https://github.com/home-assistant/core/blob/2026.11.3/homeassistant/components/light/const.py  colour modes (lines 57,94)
+class ColorMode(StrEnum):
+    """Possible light color modes."""
+
+    UNKNOWN = "unknown"
+    """Ambiguous color mode"""
+    ONOFF = "onoff"
+    """Must be the only supported mode"""
+    BRIGHTNESS = "brightness"
+    """Must be the only supported mode"""
+    COLOR_TEMP = "color_temp"
+    HS = "hs"
+    XY = "xy"
+    RGB = "rgb"
+    RGBW = "rgbw"
+    RGBWW = "rgbww"
+    WHITE = "white"
+    """Must *NOT* be the only supported mode"""
+
+
+VALID_COLOR_MODES = {
+    ColorMode.ONOFF,
+    ColorMode.BRIGHTNESS,
+    ColorMode.COLOR_TEMP,
+    ColorMode.HS,
+    ColorMode.XY,
+    ColorMode.RGB,
+    ColorMode.RGBW,
+    ColorMode.RGBWW,
+    ColorMode.WHITE,
+}
+COLOR_MODES_BRIGHTNESS = VALID_COLOR_MODES - {ColorMode.ONOFF}
+COLOR_MODES_COLOR = {
+    ColorMode.HS,
+    ColorMode.RGB,
+    ColorMode.RGBW,
+    ColorMode.RGBWW,
+    ColorMode.XY,
+}
+
+== https://github.com/home-assistant/core/blob/2026.11.3/homeassistant/components/cover/const.py  cover features (lines 44,56)
+class CoverEntityFeature(IntFlag):
+    """Supported features of the cover entity."""
+
+    OPEN = 1
+    CLOSE = 2
+    SET_POSITION = 4
+    STOP = 8
+    OPEN_TILT = 16
+    CLOSE_TILT = 32
+    STOP_TILT = 64
+    SET_TILT_POSITION = 128
+    SPEED = 256
+
+
+== https://github.com/home-assistant/frontend/blob/9dd88a24ced7b792daaa640842a65999561e65a5/src/common/areas/areas-floor-hierarchy.ts  rooms ordered by floor order, areas without floor last (lines 14,53)
+  areas: AreaRegistryEntry[]
+): AreasFloorHierarchy => {
+  const floorAreas = new Map<string, string[]>();
+  const unassignedAreas: string[] = [];
+
+  for (const area of areas) {
+    if (area.floor_id) {
+      if (!floorAreas.has(area.floor_id)) {
+        floorAreas.set(area.floor_id, []);
+      }
+      floorAreas.get(area.floor_id)!.push(area.area_id);
+    } else {
+      unassignedAreas.push(area.area_id);
+    }
+  }
+
+  const hierarchy: AreasFloorHierarchy = {
+    floors: floors.map((floor) => ({
+      id: floor.floor_id,
+      areas: floorAreas.get(floor.floor_id) || [],
+    })),
+    areas: unassignedAreas,
+  };
+
+  return hierarchy;
+};
+
+export const getAreasOrder = (hierarchy: AreasFloorHierarchy): string[] => {
+  const order: string[] = [];
+
+  for (const floor of hierarchy.floors) {
+    order.push(...floor.areas);
+  }
+  order.push(...hierarchy.areas);
+
+  return order;
+};
+
+export const getFloorOrder = (hierarchy: AreasFloorHierarchy): string[] =>
+  hierarchy.floors.map((floor) => floor.id);
+
+== https://github.com/home-assistant/frontend/blob/9dd88a24ced7b792daaa640842a65999561e65a5/src/panels/lovelace/strategies/home/home-overview-view-strategy.ts  regenerated when a registry changes (lines 120,140)
+export class HomeOverviewViewStrategy extends ReactiveElement {
+  static registryDependencies: readonly LovelaceStrategyDependency[] = [
+    "entities",
+    "devices",
+    "areas",
+    "floors",
+    "panels",
+  ];
+
+  static shouldRegenerate(
+    config: HomeOverviewViewStrategyConfig,
+    oldHass: HomeAssistant,
+    newHass: HomeAssistant
+  ) {
+    return (
+      this.registryDependencies.some((key) => oldHass[key] !== newHass[key]) ||
+      (config.alert_entities?.some(
+        (alertEntity) =>
+          resolveSecurityAlertSeverity(
+            alertEntity,
+            oldHass.states[alertEntity.entity]
+
+== https://github.com/home-assistant/frontend/blob/9dd88a24ced7b792daaa640842a65999561e65a5/src/panels/lovelace/strategies/home/home-overview-view-strategy.ts  favourites = pinned plus common controls (lines 292,330)
+    const favoriteEntities = (config.favorite_entities || []).filter(
+      (entityId) => hass.states[entityId] !== undefined
+    );
+    const maxCommonControls = Math.max(
+      8,
+      computeFavoriteCardsSize(favoriteEntities)
+    );
+
+    const favoritesHeadingCard: HeadingCardConfig = {
+      type: "heading",
+      heading: hass.localize("ui.panel.lovelace.strategy.home.favorites"),
+      heading_style: "title",
+      visibility: [LARGE_SCREEN_CONDITION],
+      grid_options: {
+        rows: "auto",
+      },
+    };
+
+    let favoritesSection: LovelaceSectionRawConfig | undefined;
+    if (!config.hide_suggested_entities) {
+      const generatedFavoritesSection = await generateLovelaceSectionStrategy(
+        {
+          strategy: {
+            type: "common-controls",
+            limit: maxCommonControls,
+            include_entities: favoriteEntities,
+            hide_empty: true,
+            heading: favoritesHeadingCard,
+          } satisfies CommonControlsSectionStrategyConfig,
+          column_span: maxColumns,
+        } satisfies LovelaceStrategySectionConfig,
+        hass
+      );
+      if (!generatedFavoritesSection.disabled) {
+        favoritesSection = {
+          ...generatedFavoritesSection,
+          column_span: maxColumns,
+        };
+      }
+
+== https://github.com/home-assistant/frontend/blob/9dd88a24ced7b792daaa640842a65999561e65a5/src/panels/lovelace/strategies/usage_prediction/common-controls-section-strategy.ts (lines 85,125)
+    const includedEntities = (config.include_entities || []).filter(
+      (entity) => entity in hass.states
+    );
+
+    // Pinned entities always show. Predictions only fill the free slots.
+    const freeSlots = limit - computeFavoriteCardsSize(includedEntities);
+    const predictionsLoaded = isComponentLoaded(
+      hass.config,
+      "usage_prediction"
+    );
+
+    if (includedEntities.length > 0 && (freeSlots <= 0 || !predictionsLoaded)) {
+      section.cards!.push(...includedEntities.map(computeFavoriteCardConfig));
+      return section;
+    }
+
+    if (!predictionsLoaded) {
+      section.cards!.push({
+        type: "markdown",
+        content: hass.localize(
+          "ui.panel.lovelace.strategy.common_controls.not_loaded"
+        ),
+      });
+      section.disabled = config.hide_empty;
+      return section;
+    }
+
+    const predictedCommonControls =
+      await getCommonControlsUsagePrediction(hass);
+    const predictedEntities = predictedCommonControls.entities.filter(
+      (entity) => {
+        // Non-existing entities should not be shown
+        if (!(entity in hass.states)) return false;
+        // Hidden entities should not be shown
+        if (hass.entities[entity]?.hidden) return false;
+        // Entities explicitly excluded by the user should not be shown
+        if (config.exclude_entities?.includes(entity)) return false;
+        // Avoid duplicates with the included entities
+        if (includedEntities.includes(entity)) return false;
+        return true;
+      }
+
+== https://github.com/home-assistant/frontend/blob/9dd88a24ced7b792daaa640842a65999561e65a5/src/panels/lovelace/strategies/areas/helpers/areas-strategy-helper.ts  group order in a room (lines 21,29)
+export const AREA_STRATEGY_GROUPS = [
+  "lights",
+  "climate",
+  "covers",
+  "media_players",
+  "security",
+  "actions",
+  "others",
+] as const;
+
+== https://github.com/home-assistant/frontend/blob/9dd88a24ced7b792daaa640842a65999561e65a5/src/common/entity/entity_filter.ts  hidden entities never generated (lines 90,100)
+    const { area, floor, device, entity } = getEntityContext(
+      stateObj,
+      entities,
+      devices,
+      areas,
+      floors
+    );
+
+    if (entity && entity.hidden) {
+      return false;
+    }
+
+== https://github.com/home-assistant/frontend/blob/9dd88a24ced7b792daaa640842a65999561e65a5/src/panels/lovelace/strategies/home/helpers/other-devices-filters.ts  domains left out for devices without area (lines 1,33)
+import { ASSIST_ENTITIES } from "../../../../../common/const";
+import type { EntityFilter } from "../../../../../common/entity/entity_filter";
+
+export const OTHER_DEVICES_FILTERS: EntityFilter[] = [
+  {
+    area: null,
+    hidden_platform: [
+      "automation",
+      "script",
+      "hassio",
+      "backup",
+      "mobile_app",
+      "zone",
+      "person",
+    ],
+    hidden_domains: [
+      "ai_task",
+      "automation",
+      "configurator",
+      "device_tracker",
+      "event",
+      "geo_location",
+      "notify",
+      "persistent_notification",
+      "script",
+      "sun",
+      "tag",
+      "todo",
+      "zone",
+      ...ASSIST_ENTITIES,
+    ],
+  },
+];
+
+== https://github.com/home-assistant/frontend/blob/9dd88a24ced7b792daaa640842a65999561e65a5/src/common/entity/compute_device_name.ts (lines 6,8)
+export const computeDeviceName = (
+  device: DeviceRegistryEntry
+): string | undefined => (device.name_by_user || device.name)?.trim();
+
+== https://github.com/home-assistant/android/blob/1c209fd329427c9b8b84feff06cad9f732cb83ed/app/src/main/kotlin/io/homeassistant/companion/android/controls/HaControlsProviderService.kt  fixed domain table, sorted by area (lines 56,78)
+        private val domainToHaControl = mapOf(
+            "automation" to DefaultSwitchControl,
+            "button" to DefaultButtonControl,
+            CAMERA_DOMAIN to CameraControl,
+            CLIMATE_DOMAIN to ClimateControl,
+            COVER_DOMAIN to CoverControl,
+            FAN_DOMAIN to FanControl,
+            "ha_failed" to HaFailedControl,
+            "humidifier" to DefaultSwitchControl,
+            "input_boolean" to DefaultSwitchControl,
+            "input_button" to DefaultButtonControl,
+            "input_number" to DefaultSliderControl,
+            LIGHT_DOMAIN to LightControl,
+            "lock" to LockControl,
+            MEDIA_PLAYER_DOMAIN to MediaPlayerControl,
+            "number" to DefaultSliderControl,
+            "remote" to DefaultSwitchControl,
+            "scene" to DefaultButtonControl,
+            "script" to DefaultButtonControl,
+            "siren" to DefaultSwitchControl,
+            "switch" to DefaultSwitchControl,
+            "vacuum" to VacuumControl,
+        )
+
+== https://github.com/home-assistant/android/blob/1c209fd329427c9b8b84feff06cad9f732cb83ed/app/src/main/kotlin/io/homeassistant/companion/android/controls/HaControlsProviderService.kt (lines 122,126)
+                                .snapshotInContext(server.id, EntityFilter(domains = getSupportedDomains().toSet()))
+                                .awaitLoadedOrNull()
+                                ?.entities
+                                ?.sortedWith(compareBy(nullsLast()) { it.areaName })
+                                .orEmpty()
+
+== https://github.com/home-assistant/android/blob/1c209fd329427c9b8b84feff06cad9f732cb83ed/app/src/main/kotlin/io/homeassistant/companion/android/controls/LightControl.kt  template from capabilities (lines 27,52)
+        val brightness = item.lightControls?.brightness
+        control.setControlTemplate(
+            if (brightness != null) {
+                ToggleRangeTemplate(
+                    item.entityId,
+                    item.isActive,
+                    "",
+                    RangeTemplate(
+                        item.entityId,
+                        brightness.min,
+                        brightness.max,
+                        brightness.value,
+                        1f,
+                        "%.0f%%",
+                    ),
+                )
+            } else {
+                ToggleTemplate(
+                    item.entityId,
+                    ControlButton(
+                        item.isActive,
+                        "Description",
+                    ),
+                )
+            },
+        )
+
+== Documentation pages (fetched 2026-11-30, text extracted)
+https://contributors.home-assistant.io/core/entities/naming/ (last updated 2026-10-21):
+   None , for the entity that is the main feature of its device, like the light of a smart bulb. The entity then takes the name of the device. 
+   The entity has a device, and its name is None 
+https://contributors.home-assistant.io/core/entities/entity-class/:
+   name | str | None | Not set | The name of the entity. None means the entity is the main feature of its device.
+https://contributors.home-assistant.io/core/entities/registry/ (last updated 2026-11-05):
+   Categorized entities are shown in their own sections on the device page, aren't added to auto-generated dashboards , aren't exposed to voice assistants by default, and aren't targeted when an action targets a whole device or area. Sensors and binary sensors can't use the CONFIG category. 
+   entity_registry_visible_default set to False registers the entity as hidden instead. It still runs, but it is left out of auto-generated dashboards, isn't exposed to voice assistants by default, and isn't targeted when an action targets a whole device or area. Use it for entities that are part of something bigger, like the members of a group. 
+https://contributors.home-assistant.io/core/integrations/device-registry/:
+   Devices belong to the config entry that registered them. A physical device that is set up by two integrations is two devices, one per config entry. 
+   None , or DeviceEntryType.SERVICE for a service 
+   A child device is a lightweight device for a logical part of one physical product, like one outlet of a power strip or one gang of a wall switch. The parent device holds what belongs to the whole product, like the network connection and firmware updates. Each child holds the entities of its part, like a switch and an energy sensor per outlet. Users can put each part in a different area. 
+   Do not mix this up with via_device_id : that is about connectivity between separate products. Child devices are about the parts of one product. 
+   Gets the area of its parent, unless it has its own. 
+https://developer.android.com/topic/architecture/domain-layer:
+   The domain layer is responsible for encapsulating complex business logic, or
+  simple business logic that is reused by multiple ViewModels. This layer is
+  optional because not all apps will have these requirements. You should only use
+  it when needed-for example, to handle complexity or favor reusability. 
+   Use cases from the domain layer must be main-safe ; in other words, they must
+  be safe to call from the main thread. If use case classes perform long-running
+https://developer.android.com/topic/architecture/data-layer:
+   It's important that each repository defines a single source of truth. The source
+  of truth always contains data that is consistent, correct, and up-to-date. In
+  fact, the data exposed from the repository should always be the data coming
+  directly from the source of truth. 
+https://developer.android.com/topic/architecture/ui-layer/state-production:
+   Key Point: In most cases, combine is an advisable approach to producing state
+  from stream APIs. 
+https://developer.android.com/topic/libraries/architecture/datastore:
+   Note: If you need to support large or complex datasets, partial updates, or
+  referential integrity, consider using Room instead of DataStore. DataStore
+  is ideal for small datasets and does not support partial updates or referential
+  integrity. 
+   Never create more than one instance of DataStore for a given file in
+  the same process. Doing so can break all DataStore functionality. If there are
+  multiple DataStores active for a given file in the same process, DataStore will
+  throw IllegalStateException when reading or updating data. 
+   The generic type of the DataStore<T> must be immutable. Mutating a type
+  used in DataStore invalidates the consistency that DataStore provides and
+https://developer.android.com/develop/ui/views/device-control:
+   DeviceTypes class is an enumeration of all supported
+  devices. The type is used to determine the icons and colors for the device
+  in the UI. 
+   Determine the user-facing name, device location—for example,
+  kitchen—and other UI textual elements associated with the control. 
+   Pick the best template to support user interaction. Controls are assigned a
+   ControlTemplate from the application. This template
+  directly shows the control state to the user as well as the available
+  input methods—that is, the ControlAction . The
+  following table outlines some of the available templates and the actions
+
+== Live probe (read-only) of usage_prediction/common_control on both lab instances, 2026-11-30T02:33Z
+  tidy:  {"entities": []}   grown: {"entities": []}   (fresh instances: no call_service history yet)

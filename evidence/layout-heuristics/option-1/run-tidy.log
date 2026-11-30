@@ -1,0 +1,74 @@
+== tidy: 175 controls, 60 devices, 10 areas
+Favourites: Movie Night · Kitchen Ceiling · Dinner · Hallway Ceiling · Bedside Lamp Left · Bedtime Story · Bathroom Ceiling · Office Ceiling
+Room Utility Room [utility_room] 1 cards (left out: no control)
+  security: Water Leak Sensor (Detector)
+Room Living Room [living_room] 11 cards
+  lights: Ceiling (Light), Floor Lamp (Light), TV Backlight (Light)
+  climate: Thermostat (Climate/Wide)
+  covers: Blinds (Cover)
+  media: Speaker (Media/Wide), TV (Media/Wide)
+  security: Patio Door (Detector), Window (Detector)
+  scenes: Movie Night (Scene), Relax (Scene)
+Room Kitchen [kitchen] 5 cards
+  lights: Ceiling (Light), Under Cabinet Lights (Light)
+  media: Speaker (Media/Wide)
+  security: Window (Detector)
+  devices: Coffee Machine (Switch)
+Room Dining Room [dining_room] 2 cards
+  lights: Pendant (Light)
+  scenes: Dinner (Scene)
+Room Hallway [hallway] 5 cards
+  lights: Ceiling (Light)
+  security: Front Door Camera (Camera/Large), Front Door Lock (Lock), Motion (Detector)
+  devices: Robot Vacuum (Generic)
+Room Bedroom [bedroom] 6 cards
+  lights: Bedside Lamp Left (Light), Bedside Lamp Right (Light), Ceiling (Light)
+  climate: Thermostat (Climate/Wide)
+  covers: Shutter (Cover)
+  devices: Fan (Generic)
+Room Kids Room [kids_room] 4 cards
+  lights: Ceiling (Light), Night Light (Light)
+  climate: Thermostat (Climate/Wide)
+  scenes: Bedtime Story (Scene)
+Room Bathroom [bathroom] 5 cards
+  lights: Ceiling (Light), Mirror Light (Light)
+  climate: Thermostat (Climate/Wide)
+  security: Window (Detector)
+  devices: Towel Warmer (Switch)
+Room Office [office] 5 cards
+  lights: Ceiling (Light), Desk Lamp (Light)
+  covers: Blind (Cover)
+  media: Speaker (Media/Wide)
+  devices: Desk Plug (Switch)
+Room Garden [garden] 5 cards
+  lights: Path Lights (Light), Patio Wall Light (Light)
+  covers: Gate (Cover), Irrigation (Cover)
+  security: Camera (Camera/Large)
+Room More [more] 3 cards
+  scenes: Good Morning (Scene), Good Night (Scene)
+  devices: Guest Mode (Switch)
+Left out (cards not generated): domain 7, no control 4, sensor kind enum 2, shown in the room header 9
+Auxiliary controls: category 76, domain 11
+ok   moved card first in its group in Living Room; second move of the same card replaced the first (7 changes stored)
+ok   moved card follows its anchor
+ok   rename, resize and pin applied
+ok   card moved from More into a created room
+ok   new device appears in Living Room without a stored change
+ok   stored order of the other cards is unchanged
+ok   removed device vanishes; its changes lie inert
+ok   reset of the room restores its generated order
+     without areas, proposed rooms: Living room (7), Bathroom (5), Bedroom (5), Office (4), Kitchen (4), Garden (3), Kids room (3), Dining room (2), Hallway (2), Patio (2)
+       Living room: Ceiling, Climate Sensor, Thermostat, Blinds, Speaker, TV, Window
+       Kitchen: Ceiling, Climate Sensor, Speaker, Window
+       Dining room: Pendant, Climate Sensor
+       Bedroom: Ceiling, Climate Sensor, Thermostat, Shutter, Fan
+       Kids room: Ceiling, Climate Sensor, Thermostat
+       Bathroom: Ceiling, Mirror Light, Climate Sensor, Thermostat, Window
+       Hallway: Ceiling, Motion
+       Office: Ceiling, Climate Sensor, Blind, Speaker
+       Garden: Path Lights, Gate, Camera
+       Patio: Wall Light, Door
+       More: Climate Sensor, Bedside Lamp Left, Bedside Lamp Right, Desk Lamp, Floor Lamp, Night Light, TV Backlight, Under Cabinet Lights, Outdoor Sensor, Irrigation, Front Door Camera, Front Door Lock, Water Leak Sensor, Bedtime Story, Dinner, Good Morning, Good Night, Movie Night, Relax, Coffee Machine, Desk Plug, Guest Mode, Robot Vacuum, Towel Warmer
+ok   without areas: 10 rooms proposed; after confirming, 37 of 61 cards sit in proposed rooms, 24 in More
+ok   generation is deterministic (same input, same output); 2.6 ms per run in CPython
+     stored changes: 7 entries, 960 bytes as JSON

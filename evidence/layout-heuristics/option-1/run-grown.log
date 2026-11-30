@@ -1,0 +1,58 @@
+== grown: 329 controls, 88 devices, 3 areas
+Favourites: Abendstimmung · Küche Spots · Bedrom Ceiling · Alles aus · Kino · Küche · Hue white lamp 1 · Gute Nacht
+Room Wohnzimmer [wohnzimmer] 8 cards
+  lights: Lichter (Light)
+  climate: CO2 (Sensor), Thermostat (Climate/Wide)
+  covers: Rollladen (Cover)
+  security: Fenster WZ links (Detector), Fenster WZ rechts (Detector)
+  scenes: Abendstimmung (Scene), Kino (Scene)
+Room Küche [kuche] 3 cards
+  lights: Spots (Light)
+  media: Küche (Media/Wide)
+  devices: Dunstabzug (Switch)
+Room Schlafzimmer [schlafzimmer] 6 cards
+  lights: Bedrom Ceiling (Light), Hue white lamp 1 (Light)
+  climate: Klimaanlage (Climate/Wide), Temp (Sensor)
+  covers: Rollo (Cover)
+  devices: Ventilator (Generic)
+Room More [more] 56 cards
+  Arbeitszimmer: Steckdose Arbeitszimmer Schreibtisch hinten (Switch)
+  Bad: Fenster (Detector), Heizung (Climate/Wide), Spot Bad 1 (Light), Spot Bad 2 (Light), Temperatur (Sensor)
+  Balkon: Temp (Sensor)
+  Einfahrt: Kamera (Camera/Large)
+  Flur: Licht (Light), Nachtlicht (Light), PIR (Detector), Rauchmelder (Detector)
+  Garage: Garagen-Tor (Cover)
+  Keller: Kellerfenster (Detector), Thermometer (Sensor), Wassermelder (Detector)
+  Kinderzimmer: Deckenleuchte Kinderzimmer mit Sternhimmel (Light), Fenster (Detector), Lamp (Light), Temperatur & Luftfeuchte (Sensor), TRV (Climate/Wide)
+  Terrasse: Terrassentür (Detector)
+  Treppenhaus: Bewegungsmelder Treppenhaus Obergeschoss (Detector)
+  lights: <Light> (Light), Hue color lamp 2 (Light), Hue color lamp 3 (Light), Hue Go (Light), Livng Room Lamp (Light), Steckdose Weihnachtsbaum (Light), TRADFRI bulb E27 WS opal 980lm (Light)
+  climate: Netatmo Außenmodul (Sensor), Netatmo Wetterstation (Sensor), Temperature (Sensor)
+  covers: Bewässerung Hochbeet (Cover), Markise (Cover)
+  media: Fernseher (Media/Wide), LG webOS TV OLED55C1 (Media/Wide), Sonos Arc (Media/Wide)
+  security: Haustür (Detector), Hue motion sensor 1 (Detector), Jemand zuhause (Detector), Nuki Smart Lock 3.0 Pro (Lock), Reolink E1 Zoom (Camera/Large)
+  scenes: Alles aus (Scene), Gute Nacht (Scene), Kaffee kochen (Scene)
+  devices: <outlet> (Switch), <switch> (Switch), Arbeitsplatte LED (Switch), Gäste da (Switch), Kaffeemaschine (Switch), Luftreiniger (Generic), Robi (Generic), Steckdose TV (Switch), Steckdose Waschmaschine (Switch), Urlaubsmodus (Switch)
+Left out (cards not generated): domain 23, included in 4, no control 14, retired name 3, sensor kind None 2, sensor kind battery 1, sensor kind energy 1, sensor kind enum 1, sensor kind monetary 1, sensor kind power 2
+Auxiliary controls: category 153, domain 30, hidden 6
+ok   moved card first in its group in Wohnzimmer; second move of the same card replaced the first (7 changes stored)
+ok   moved card follows its anchor
+ok   rename, resize and pin applied
+ok   card moved from More into a created room
+ok   new device appears in Wohnzimmer without a stored change
+ok   stored order of the other cards is unchanged
+ok   removed device vanishes; its changes lie inert
+ok   device given an area in Home Assistant leaves the app's room for its area
+ok   reset of the room restores its generated order
+     without areas, proposed rooms: Bad (5), Kinderzimmer (5), Wohnzimmer (5), Flur (4), Schlafzimmer (4), Keller (3), Küche (2)
+       Wohnzimmer: Lichter, Thermostat, Rollladen, Fenster WZ links, Fenster WZ rechts, Abendstimmung, Kino
+       Küche: Spots, Küche
+       Schlafzimmer: Klimaanlage, Temp, Rollo, Ventilator
+       Kinderzimmer: Deckenleuchte Kinderzimmer mit Sternhimmel, Lamp, Temperatur & Luftfeuchte, TRV, Fenster
+       Bad: Spot Bad 1, Spot Bad 2, Heizung, Temperatur, Fenster
+       Flur: Licht, Nachtlicht, PIR, Rauchmelder
+       Keller: Thermometer, Kellerfenster, Wassermelder
+       More: Steckdose Arbeitszimmer Schreibtisch hinten, Temp, Kamera, Garagen-Tor, Terrassentür, Bewegungsmelder Treppenhaus Obergeschoss, <Light>, Bedrom Ceiling, Hue color lamp 2, Hue color lamp 3, Hue Go, Hue white lamp 1, Livng Room Lamp, Steckdose Weihnachtsbaum, TRADFRI bulb E27 WS opal 980lm, Netatmo Außenmodul, Netatmo Wetterstation, Temperature, Bewässerung Hochbeet, Markise, Fernseher, LG webOS TV OLED55C1, Sonos Arc, Haustür, Hue motion sensor 1, Jemand zuhause, Nuki Smart Lock 3.0 Pro, Reolink E1 Zoom, Alles aus, Gute Nacht, Kaffee kochen, <outlet>, <switch>, Arbeitsplatte LED, Dunstabzug, Gäste da, Kaffeemaschine, Luftreiniger, Robi, Steckdose TV, Steckdose Waschmaschine, Urlaubsmodus
+ok   without areas: 7 rooms proposed; after confirming, 30 of 72 cards sit in proposed rooms, 42 in More
+ok   generation is deterministic (same input, same output); 12.8 ms per run in CPython
+     stored changes: 7 entries, 974 bytes as JSON
