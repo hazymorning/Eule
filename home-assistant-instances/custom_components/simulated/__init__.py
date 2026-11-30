@@ -1,7 +1,7 @@
 """Simulated devices for verification, described by simulated_devices.json in the config directory.
 
 Entities keep their state in a plain dict, change it when commanded, restore it after
-a restart, and take device-side changes through the simulated.report action.
+a restart, and take device-side changes through the simulated.report service.
 """
 
 from __future__ import annotations
@@ -222,7 +222,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
                 DOMAIN, context={"source": SOURCE_IMPORT}, data={}
             )
         )
-    _register_actions(hass)
+    _register_services(hass)
     return True
 
 
@@ -246,7 +246,7 @@ def _simulation(hass: HomeAssistant) -> Simulation:
     return entries[0].runtime_data
 
 
-def _register_actions(hass: HomeAssistant) -> None:
+def _register_services(hass: HomeAssistant) -> None:
     async def report(call: ServiceCall) -> None:
         simulation = _simulation(hass)
         for entity_id in call.data["entity_id"]:

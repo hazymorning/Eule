@@ -263,11 +263,11 @@ def main() -> None:
     sub.add_argument("device", help="simulated device id")
     sub.add_argument("availability", choices=["on", "off"])
     sub.set_defaults(run=command_set_available)
-    sub = commands.add_parser("call", help="call an action as the Home Assistant frontend would")
+    sub = commands.add_parser("call", help="call a service as the Home Assistant frontend would")
     sub.add_argument("instance", **single)
     sub.add_argument("service", help="domain.service, e.g. light.toggle")
     sub.add_argument("entity_id", nargs="?")
-    sub.add_argument("--data", help="action data as JSON")
+    sub.add_argument("--data", help="service data as JSON")
     sub.set_defaults(run=command_call)
 
     sub = commands.add_parser("export", help="write registries, states, config, forecasts and images as fixtures, "
