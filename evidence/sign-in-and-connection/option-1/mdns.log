@@ -1,0 +1,9 @@
+found after 87 ms: Zuhause Probe._home-assistant._tcp.local.
+  server f4b209c51343401c8b49b26c14bdab0d.local. addresses ['172.17.0.4'] port 8123
+  txt {'location_name': 'Zuhause Probe', 'uuid': 'f4b209c51343401c8b49b26c14bdab0d', 'version': '2026.11.3', 'external_url': 'https://probe.example.invalid', 'internal_url': 'http://172.17.0.4:8123', 'base_url': 'https://probe.example.invalid'}
+found after 87 ms: Home._home-assistant._tcp.local.
+  server b523c39c09f3482397417b0ac848daac.local. addresses ['172.17.0.2'] port 8123
+  txt {'location_name': 'Home', 'uuid': 'b523c39c09f3482397417b0ac848daac', 'version': '2026.11.3', 'external_url': '', 'internal_url': 'http://172.17.0.2:8123', 'base_url': 'http://172.17.0.2:8123'}
+found after 87 ms: Home-2._home-assistant._tcp.local.
+  server e653fbfacd8a4780a39f699fb380004a.local. addresses ['172.17.0.3'] port 8123
+  txt {'location_name': 'Home', 'uuid': 'e653fbfacd8a4780a39f699fb380004a', 'version': '2026.11.3', 'external_url': '', 'internal_url': 'http://172.17.0.3:8123', 'base_url': 'http://172.17.0.3:8123'}

@@ -1,0 +1,3 @@
+login through http://172.17.0.4:8123 200 create_entry
+code exchanged through http://127.0.0.1:8123 200 ['access_token', 'expires_in', 'ha_auth_provider', 'refresh_token', 'token_type']
+revoke 200

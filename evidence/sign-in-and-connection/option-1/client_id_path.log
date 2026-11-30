@@ -1,0 +1,3 @@
+login with client_id http://127.0.0.1:50141/zuhause -> 200 create_entry
+listed as [('http://127.0.0.1:50141/zuhause', None)]
+revoke 200

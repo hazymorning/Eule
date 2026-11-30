@@ -1,0 +1,18 @@
+homeassistant:
+  name: Zuhause Probe
+  time_zone: Europe/Berlin
+  unit_system: metric
+  latitude: 52.52
+  longitude: 13.40
+  elevation: 34
+  country: DE
+  external_url: "https://probe.example.invalid"
+http:
+api:
+websocket_api:
+onboarding:
+frontend:
+zeroconf:
+persistent_notification:
+logger:
+  default: warning

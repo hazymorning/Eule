@@ -1,0 +1,35 @@
+== metadata
+200 {'code_challenge_methods_supported': ['S256'], 'revocation_endpoint': 'http://127.0.0.1:8123/auth/revoke', 'token_endpoint_auth_methods_supported': ['none']}
+providers (unauthenticated) 200 {'providers': [{'name': 'Home Assistant Local', 'id': None, 'type': 'homeassistant'}], 'preselect_remember_me': True}
+== happy path: loopback + state + PKCE
+login flow final step 200 create_entry result present
+stray request answered 400 ; browser got 302 Location: io.github.hazymorning.zuhause:/signed-in
+listener received code True in 297 ms; rejected ['GET /?code=fake&state=wrong HTTP/1.1']
+token exchange 200 ['access_token', 'expires_in', 'ha_auth_provider', 'refresh_token', 'token_type'] expires_in 1800 Cache-Control no-store
+access token claims ['exp', 'iat', 'iss'] lifetime 1800 s
+same code again 400 {'error': 'invalid_request', 'error_description': 'Invalid code'}
+websocket {'type': 'auth_required', 'ha_version': '2026.11.3'} auth_ok
+get_config {'location_name': 'Zuhause Probe', 'internal_url': None, 'external_url': 'https://probe.example.invalid', 'version': '2026.11.3', 'state': 'RUNNING'}
+refresh token record {'client_id': 'http://127.0.0.1:47171/', 'client_name': None, 'type': 'normal', 'expire_at': '2027-02-28T04:04:56.213141+00:00', 'last_used_ip': '127.0.0.1'}
+== refresh through the other address of the same server
+refresh via http://172.17.0.4:8123 200 ['access_token', 'expires_in', 'token_type']
+websocket via other address with refreshed access token auth_ok
+== what the server shows its owner after a refused request
+notifications at start {}
+refresh with another client_id 400 {'error': 'invalid_request'} -> notifications {'http-login': 'Login attempt failed'}
+refresh without client_id 400 {'error': 'invalid_request'} -> notifications {'http-login': 'Login attempt failed'}
+websocket with an invalid access token {'type': 'auth_invalid', 'message': 'Invalid access token or password'} -> notifications {'http-login': 'Login attempt failed'}
+refresh with an unknown refresh token 400 {'error': 'invalid_grant'} -> notifications {'http-login': 'Login attempt failed'}
+== negative cases
+redirect on another loopback port, no PKCE -> 403 {'message': 'Invalid redirect URI'}
+redirect on another loopback port, PKCE -> 403 {'message': 'Invalid redirect URI'}
+custom-scheme redirect -> 403 {'message': 'Invalid redirect URI'}
+client_id localhost -> 200 create_entry
+client_id [::1] -> 200 create_entry
+exchange without code_verifier 400 {'error': 'invalid_request', 'error_description': 'Code verifier required'}
+exchange with a wrong code_verifier 400 {'error': 'invalid_grant', 'error_description': 'Invalid code verifier'}
+== sign-out: revoke
+revoke 200 b''
+open websocket after revoke CLOSE 1000 
+refresh after revoke 400 {'error': 'invalid_grant'}
+revoke again (idempotent) 200

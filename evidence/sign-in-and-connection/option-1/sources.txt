@@ -1,0 +1,158 @@
+Sources read 2026-11-30 for sign-in and connection, option 1. Exact lines relied on.
+
+== Home Assistant core 2026.11.3
+Read from the image ghcr.io/home-assistant/home-assistant:2026.11.3 (/usr/src/homeassistant/homeassistant).
+SHA-256 of each file equals the same path at https://github.com/home-assistant/core/tree/2026.11.3 (compared with curl).
+
+components/auth/indieauth.py  https://github.com/home-assistant/core/blob/2026.11.3/homeassistant/components/auth/indieauth.py
+  verify_redirect_uri:
+    is_valid = (client_id_parts.scheme == redirect_parts.scheme
+                and client_id_parts.netloc == redirect_parts.netloc)
+    if is_valid: return True
+    (official apps only:) client_id == "https://home-assistant.io/android" and redirect_uri in ("homeassistant://auth-callback", ...)
+    redirect_uris = await fetch_redirect_uris(hass, client_id)      # only when netloc differs: fetches the client_id page
+    # RFC 8252 requires PKCE for native clients choosing a loopback callback port.   (port change only for *published* loopback URIs)
+  _parse_client_id:
+    # We are not goint to follow the spec here. We are going to allow any internal network IP to be used inside a client id.
+    if address is None or is_local(address): return parts        # domain names and local IPs accepted
+
+components/auth/login_flow.py  https://github.com/home-assistant/core/blob/2026.11.3/homeassistant/components/auth/login_flow.py
+  "Pass in optional parameters 'code_challenge' and 'code_challenge_method' for PKCE (RFC 7636). The only supported method is 'S256'."
+  /.well-known/oauth-authorization-server: "revocation_endpoint": f"{url_prefix}/auth/revoke", "code_challenge_methods_supported": ["S256"],
+      "token_endpoint_auth_methods_supported": ["none"]
+  AuthProvidersView url = "/auth/providers", requires_auth = False; 400 "onboarding_required" before onboarding
+  _async_flow_result_to_response: verify_redirect_uri(...) at the end of the flow -> json_message("Invalid redirect URI", HTTPStatus.FORBIDDEN)
+  failed password: if errors.get("base") in ("invalid_auth", "invalid_code"): await process_wrong_login(request)
+
+components/auth/__init__.py  https://github.com/home-assistant/core/blob/2026.11.3/homeassistant/components/auth/__init__.py
+  AUTH_CODE_EXPIRATION = timedelta(minutes=10); retrieve_result: entry = temp_results.pop(key)   (single use, keyed by (client_id, code))
+  if entry.code_challenge is not None: "Code verifier required" / "Invalid code verifier" (invalid_grant)
+  elif "code_verifier" in data: "Code verifier provided but no code challenge was present"
+  refresh: if refresh_token is None: {"error": "invalid_grant"}; if refresh_token.client_id != client_id: {"error": "invalid_request"}
+           user not allowed (inactive, local only from outside): 403 {"error": "access_denied"}
+  token responses carry headers {"Cache-Control": "no-store", "Pragma": "no-cache"}
+  RevokeTokenView url = "/auth/revoke": "responds with HTTP status code 200 if the token has been revoked successfully or if the client submitted an invalid token."
+  "action=revoke is deprecated. Use /auth/revoke instead."
+  @log_invalid_auth on TokenView.post
+
+components/http/ban.py  https://github.com/home-assistant/core/blob/2026.11.3/homeassistant/components/http/ban.py
+  log_invalid_auth: if resp.status >= HTTPStatus.BAD_REQUEST: await process_wrong_login(request)
+  process_wrong_login: persistent_notification.async_create(hass, notification_msg, "Login attempt failed", NOTIFICATION_ID_LOGIN)
+  ("Login attempt or request with invalid authentication from {remote_host} ({remote_addr}).")
+
+components/websocket_api/auth.py  https://github.com/home-assistant/core/blob/2026.11.3/homeassistant/components/websocket_api/auth.py
+  AUTH_REQUIRED_MESSAGE = {"type": "auth_required", "ha_version": __version__}
+  access token validated once in async_handle; then
+  conn.subscriptions["auth"] = self._hass.auth.async_register_revoke_token_callback(refresh_token.id, conn.async_auth_revoked)
+  invalid: auth_invalid_message("Invalid access token or password"); await process_wrong_login(self._request)
+  user not allowed: auth_invalid_message(user_access_error); await process_wrong_login(...)
+
+auth/const.py  ACCESS_TOKEN_EXPIRATION = timedelta(minutes=30); REFRESH_TOKEN_EXPIRATION = timedelta(days=90).total_seconds()
+auth/auth_store.py  async_log_refresh_token_usage: refresh_token.expire_at = refresh_token.last_used_at.timestamp() + REFRESH_TOKEN_EXPIRATION  (90 days after last use)
+
+components/websocket_api/commands.py  handle_get_config: if connection.user.local_only: config.pop(CONF_EXTERNAL_URL)
+core_config.py  as_dict(): "external_url", "internal_url", "location_name", "state", "version", ...
+
+components/zeroconf/__init__.py  https://github.com/home-assistant/core/blob/2026.11.3/homeassistant/components/zeroconf/__init__.py
+  params = {"location_name": ..., "uuid": uuid (instance_id), "version": __version__, "external_url": "", "internal_url": "", "base_url": ""}
+  params["external_url"] = get_url(hass, allow_internal=False); params["internal_url"] = get_url(hass, allow_external=False)
+  AsyncServiceInfo(ZEROCONF_TYPE, name=f"{valid_location_name}.{ZEROCONF_TYPE}", server=f"{uuid}.local.", port=hass.http.server_port, ...)
+components/zeroconf/const.py  ZEROCONF_TYPE = "_home-assistant._tcp.local."
+The instance uuid is not exposed by any authenticated WebSocket command (grep of instance_id.async_get in websocket_api, http, api, frontend, onboarding: none).
+
+PKCE history (raw.githubusercontent.com/home-assistant/core/<tag>/homeassistant/components/auth/login_flow.py, grep -c code_challenge):
+  2025.6.0 0, 2025.12.0 0, 2026.2.0 0, 2026.4.0 0, 2026.6.0 0, 2026.8.0 0, 2026.9.0 0, 2026.10.0 16, 2026.11.0 18
+  2026.9.0 login_flow schema: vol.Schema({client_id, handler, redirect_uri, type}) and the old frontend never sends code_challenge;
+  its token endpoint reads data.get(...) only, so an extra code_verifier is ignored.
+
+== Home Assistant frontend 20261028.8 (bundled with 2026.11.3; source map authorize.*.js.map names these URLs)
+https://raw.githubusercontent.com/home-assistant/frontend/20261028.8/src/auth/ha-authorize.ts
+  this.oauth2State = query.state; this.codeChallenge = query.code_challenge; this.codeChallengeMethod = query.code_challenge_method;
+  appNames = {"https://home-assistant.io/iOS": "iOS", "https://home-assistant.io/android": "Android"}
+  other clients: <ha-alert alert-type="warning"> localize("ui.panel.page-authorize.authorizing_client", {clientId})
+https://raw.githubusercontent.com/home-assistant/frontend/20261028.8/src/data/auth.ts
+  redirectWithAuthCode: url += `code=${encodeURIComponent(authCode)}`; `&state=...`; if (storeToken) `&storeToken=true`; document.location.assign(url);
+translations (image, hass_frontend/static/translations/page-authorize):
+  en "You're about to give {clientId} access to your Home Assistant instance."
+  de "Du bist dabei, {clientId} Zugriff auf deine Home-Assistant-Instanz zu gewähren."
+
+== Home Assistant companion app for Android (https://github.com/home-assistant/android, main at 1c209fd, 2026-11-28; read, not copied)
+  onboarding/connection/ConnectionViewModel.kt: AUTH_CALLBACK = "homeassistant://auth-callback"; sign-in in an embedded WebView (HAWebView)
+  database/server/ServerConnectionInfo.kt: internalSsids, internalEthernet, internalVpn, prioritizeInternal, allowInsecureConnection, cloudUrl
+  onboarding/serverdiscovery/HomeAssistantSearcher.kt: SERVICE_TYPE = "_home-assistant._tcp"; NsdManager.discoverServices + resolveService,
+      flatMapMerge(concurrency = 1) "to avoid overwhelming the system with simultaneous resolve requests"; WifiManager.MulticastLock
+  common/util/CheckLocalNetworkPermissionUseCase.kt: Manifest.permission.ACCESS_LOCAL_NETWORK on Build.VERSION_CODES.CINNAMON_BUN
+  app/src/main/res/xml/network_security_config.xml: <base-config cleartextTrafficPermitted="true"> with <certificates src="system"/> and src="user"
+  AuthenticationService.kt: revokeToken(@Field("token") refreshToken) on /auth/revoke, revokeTokenLegacy with action=revoke
+
+== Android
+https://developer.android.com/privacy-and-security/local-network-permission
+  "Starting in Android 17 (API level 37), local network protections are enforced for apps targeting Android 17 or higher."
+  Making an outgoing TCP connection: yes; Accepting an incoming TCP connection: yes; mDNS and NsdManager affected;
+  "Trying to resolve services on the local network that have a .local suffix requires local network permission."
+  Permission ACCESS_LOCAL_NETWORK, "Part of the existing NEARBY_DEVICES permission group"
+  Path A "NsdManager includes a system-run service picker"; Path B "required for complex use cases like home automation or IoT device
+  management that need broad, persistent access to the local network."
+  "TCP Connections will typically result in a timeout error." Loopback is not mentioned.
+  "Traffic originating from Android Webviews that require local network access will inherit permission state from the host app"
+https://developer.android.com/reference/android/net/nsd/NsdManager
+  registerServiceInfoCallback "available starting from 'T extensions 22' (which covers all Android 14+ devices)"
+  "Before T extensions 7 ... Apps must manually acquire a WifiManager.MulticastLock to receive mDNS packets"
+  FLAG_SHOW_PICKER / FLAG_USER_APPROVED_ONLY / checkPermissionForService; "Apps should avoid storing service IP addresses as they can change"
+  resolveService(NsdServiceInfo, ResolveListener): added API 16, deprecated in API 34
+https://developer.android.com/guide/components/activities/background-starts
+  exceptions: "The app has a visible window, such as an activity in the foreground." (no exception for an activity under another app's
+  activity in the same task); Android 17 opt-in task hijacking rules (allowCrossUidActivitySwitchFromBelow)
+https://developer.android.com/privacy-and-security/security-config
+  "Starting with Android 9 (API level 28), cleartext support is disabled by default."
+  base-config cleartextTrafficPermitted="true" to opt in to cleartext to any domain; domain-config matches domains (no address ranges)
+  Android 17: implicit localhost config "Allows cleartext traffic" for localhost, ip6-localhost, loopback IP literals
+  Android 17: certificate transparency enabled by default; disabled for trust anchors "user" or inline
+https://developer.android.com/reference/android/net/Network
+  getSocketFactory(): "Any Socket created by this factory will have its traffic sent over this Network."
+  openConnection(URL): "all traffic will be sent on this Network"
+https://developer.android.com/jetpack/androidx/releases/browser  stable 1.10.0 (March 25, 2026); 1.9.0 added Auth Tab and ephemeral browsing
+https://dl.google.com/dl/android/maven2/androidx/browser/browser/maven-metadata.xml  newest 1.10.0
+https://developer.chrome.com/docs/android/custom-tabs/guide-auth-tab
+  "Note: http schemes are not allowed with Auth Tab." "Auth Tab is supported by Chrome browser versions 137 and later."
+  fallback: "an Auth Tab intent automatically launches a Custom Tab instead"; "your app receives an Activity.RESULT_CANCELED result when the custom tab is closed."
+https://developer.chrome.com/docs/android/custom-tabs/howto-custom-tab-check
+  <queries><intent><action android:name="android.support.customtabs.action.CustomTabsService" /></intent></queries>
+  CustomTabsClient.getPackageName(...); no Custom Tabs browser -> plain ACTION_VIEW
+https://developer.android.com/jetpack/androidx/releases/security
+  security-crypto 1.1.0-alpha07 / 1.1.0-beta01: "Deprecated all APIs in favour of existing platform APIs and direct use of Android Keystore."
+https://developer.android.com/reference/android/security/keystore/KeyGenParameterSpec
+  "Example: AES key for encryption/decryption in GCM mode": KeyGenerator.getInstance(KEY_ALGORITHM_AES, "AndroidKeyStore"),
+  PURPOSE_ENCRYPT | PURPOSE_DECRYPT, setBlockModes(BLOCK_MODE_GCM), setEncryptionPaddings(ENCRYPTION_PADDING_NONE), Cipher "AES/GCM/NoPadding"
+https://developer.android.com/privacy-and-security/keystore
+  "Key material never enters the application process."; "apps should avoid using AndroidKeyStore on their main thread"
+https://developer.android.com/identity/data/autobackup
+  "Auto Backup excludes files in directories returned by getCacheDir(), getCodeCacheDir(), and getNoBackupFilesDir()."
+
+== Chrome
+https://developer.chrome.com/blog/local-network-access
+  "Local" = RFC1918, link-local, IPv6 ULA; "Loopback" = 127.0.0.0/8 and ::1; prompt covers fetch(), subresources, subframe navigation;
+  "The Local Network Access permission prompt is launching in Chrome 142."
+https://groups.google.com/a/chromium.org/g/blink-dev/c/cwu_RUmBpzY/m/JWenvGViCAAJ (Intent to Ship)
+  scope "subresource requests, fetch() requests, and navigating subframes" (top-level navigation not listed);
+  includes requests "from a local website (e.g. intranet) to loopback"; "These restrictions do not apply to WebView."; Shipping on Android 141
+
+== IETF
+https://www.rfc-editor.org/rfc/rfc8252 (OAuth 2.0 for Native Apps, BCP 212)
+  7.1 "MUST use a URI scheme based on a domain name under their control, expressed in reverse order" (com.example.app:/oauth2redirect/...)
+  7.3 http://127.0.0.1:{port}/{path}, http://[::1]:{port}/{path}; server accepts any port
+  8.3 "the use of localhost is NOT RECOMMENDED"; open the port only when starting the request
+  6 "Public native app clients MUST implement the Proof Key for Code Exchange"
+  8.12 "native apps MUST NOT use embedded user-agents"
+  B.2 Android: "through the Android Custom Tab feature"
+
+== Names and sockets
+https://man7.org/linux/man-pages/man7/socket.7.html
+  SO_REUSEADDR (AF_INET): "a socket may bind, except when there is an active listening socket bound to the address."
+  SO_REUSEPORT: "To prevent port hijacking, all of the processes binding to the same address must have the same effective UID."
+  (Android apps run under distinct UIDs, so no other app can take over the listener's port while it is bound.)
+https://www.rfc-editor.org/rfc/rfc8375  "Special-Use Domain 'home.arpa.'"
+https://www.rfc-editor.org/rfc/rfc6762  "Multicast DNS" (.local)
+https://www.rfc-editor.org/rfc/rfc7009  "OAuth 2.0 Token Revocation"
+https://www.iana.org/news/2024/proposed-private-use-tld and https://www.ietf.org/archive/id/draft-davies-internal-tld-06.html
+  .internal reserved by the ICANN Board for private use (July 2024); "not resolvable in the global DNS"
