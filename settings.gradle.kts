@@ -26,4 +26,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "Eule"
-include(":ha-client", ":layout")
+include(":ha-client", ":layout", ":design")
