@@ -21,9 +21,26 @@ val tokenCheck = tasks.register("tokenCheck") {
     inputs.files(sources)
     val root = rootDir
     doLast {
+        // Zero is no design value, so a call that offsets along one axis only still passes.
+        val number = """-?(?!0+(?:\.0+)?[fF]?(?![\w.]))\d[\d_]*(?:\.\d+)?(?:[eE][-+]?\d+)?[fFL]?"""
+        val argument = """(?:[^(),]|\((?:[^()]|\([^()]*\))*\))+"""
+        fun literalArgument(calls: String) =
+            """\b(?:$calls)\s*\(\s*(?:$argument,\s*)*?(?:\w+\s*=\s*)?$number\s*(?:[,)]|to\b)"""
         val rules = mapOf(
-            "raw colour" to Regex("""\bColor\s*\(|\bColor\.\w|\b0x[0-9A-Fa-f]{6}(?:[0-9A-Fa-f]{2})?\b|#[0-9A-Fa-f]{3,8}\b"""),
-            "raw dimension" to Regex("""\.(?:dp|sp|em)\b|\b(?:Dp|DpSize|DpOffset|TextUnit)\s*\(|\bDp\.\w|\b\d+(?:\.\d+)?(?:dp|dip|sp|px)\b"""),
+            "raw colour" to Regex(
+                """\bColor\s*\(|\bColor\.\w|\b0x[0-9A-Fa-f]{6}(?:[0-9A-Fa-f]{2})?\b|#[0-9A-Fa-f]{3,8}\b|""" +
+                    """\.copy\s*\(\s*(?:$number|(?:$argument,\s*)*?(?:alpha|red|green|blue)\s*=\s*$number)|""" +
+                    literalArgument("""Brush\.\w+|\w*Gradient|SolidColor"""),
+            ),
+            "raw dimension" to Regex(
+                """\.(?:dp|sp|em)\b|\b(?:Dp|DpSize|DpOffset|TextUnit)\s*\(|\bDp\.\w|\b\d+(?:\.\d+)?(?:dp|dip|sp|px)\b|""" +
+                    """\bto(?:Dp|Sp)(?:Size|Offset)?\s*\(|""" +
+                    """\b(?:translationX|translationY|shadowElevation|strokeWidth)\s*=\s*$number|""" +
+                    literalArgument(
+                        """IntOffset|IntSize|Offset|Size|translate|place(?:Relative)?(?:WithLayer)?|""" +
+                            """Stroke|BlurEffect|\w+Shape""",
+                    ),
+            ),
             "raw text style" to Regex(
                 """\bTextStyle\s*\(|\bTextStyle\.\w|\bFont(?:Weight|Family|Style)?\b|""" +
                     """\b(?:fontSize|fontWeight|fontFamily|fontStyle|lineHeight|letterSpacing)\s*=""",
