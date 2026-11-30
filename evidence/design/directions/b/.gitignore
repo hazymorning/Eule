@@ -1,0 +1,7 @@
+# Downloaded third-party material stays out of git
+vendor/
+photos/
+*.woff2
+*.ttf
+*.jpg
+*.jpeg
