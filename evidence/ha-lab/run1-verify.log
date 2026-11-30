@@ -1,0 +1,118 @@
+start 2026-11-30T02:23:57Z
+== tidy (http://127.0.0.1:8123)
+  states per domain: automation 2, binary_sensor 9, button 16, camera 2, climate 4, conversation 1, cover 4, event 2, fan 1, input_boolean 1, light 18, lock 1, media_player 4, person 1, scene 4, script 2, select 6, sensor 66, sun 1, switch 3, todo 1, tts 1, update 21, vacuum 1, valve 1, weather 1, zone 1
+  registry: entities 209, disabled 37, hidden 0, diagnostic 70, config 43, without_device 11, devices 60, child_devices 0, devices_without_area 4, devices_disabled 0, states 175, unavailable 0, areas 10, floors 3
+  area 'Living Room' (floor Ground Floor): 10 devices, binary_sensor 2, button 3, climate 1, cover 1, light 3, media_player 2, scene 2, select 1, sensor 7, update 4
+  area 'Kitchen' (floor Ground Floor): 6 devices, binary_sensor 1, button 1, light 2, media_player 1, select 2, sensor 6, switch 1, update 3
+  area 'Dining Room' (floor Ground Floor): 2 devices, button 1, light 1, scene 1, sensor 3, update 1
+  area 'Hallway' (floor Ground Floor): 5 devices, binary_sensor 3, button 2, camera 1, event 1, light 1, lock 1, select 1, sensor 6, update 2, vacuum 1
+  area 'Bedroom' (floor First Floor): 7 devices, button 3, climate 1, cover 1, fan 1, light 3, sensor 4, update 3
+  area 'Kids Room' (floor First Floor): 4 devices, button 2, climate 1, light 2, script 1, sensor 4, update 2
+  area 'Bathroom' (floor First Floor): 6 devices, binary_sensor 1, button 1, climate 1, light 2, sensor 6, switch 1, update 1
+  area 'Office' (floor First Floor): 7 devices, button 2, cover 1, light 2, media_player 1, select 2, sensor 8, switch 1, update 4
+  area 'Utility Room' (floor Basement): 3 devices, binary_sensor 1, sensor 6
+  area 'Garden' (floor None): 6 devices, binary_sensor 1, button 1, camera 1, cover 1, light 2, sensor 5, update 1, valve 1
+  area '(no area)' (floor None): 4 devices, automation 2, event 1, input_boolean 1, person 1, scene 1, script 1, sensor 11, todo 1, tts 1, weather 1
+  ok   light                      light.living_room_ceiling: light.turn_off on -> off in 0.0s, restored
+  ok   switch                     switch.coffee_machine: switch.turn_on off -> on in 0.0s, restored
+  ok   fan                        fan.bedroom_fan: fan.turn_on off -> on in 0.0s, restored
+  ok   input_boolean              input_boolean.guest_mode: input_boolean.turn_on off -> on in 0.0s, restored
+  ok   automation                 automation.hallway_light_on_motion: automation.turn_off on -> off in 0.0s, restored
+  ok   climate                    climate.living_room_thermostat: climate.set_temperature heat -> heat in 0.0s (target 21.0 -> 21.5), restored
+  ok   cover                      cover.garden_gate: cover.open_cover closed -> open in 10.0s, restored
+  ok   valve                      valve.irrigation: valve.open_valve closed -> open in 0.0s, restored
+  ok   lock                       lock.front_door_lock: lock.unlock locked -> unlocked in 1.5s, restored
+  ok   media_player               media_player.living_room_tv: media_player.media_play on -> playing in 0.0s, restored
+  ok   vacuum                     vacuum.robot_vacuum: vacuum.start docked -> cleaning in 0.0s, restored
+  ok   scene                      scene.movie_night: scene.turn_on unknown -> 2026-11-30T02:24:21.214465+00:00 in 0.0s
+  ok   script                     script.good_night: script.turn_on off -> on in 0.0s
+  ok   button                     button.living_room_ceiling_identify: button.press unknown -> 2026-11-30T02:24:21.232931+00:00 in 0.0s
+  ok   select                     select.living_room_speaker_audio_mode: select.select_option Standard -> Night in 0.0s, restored
+  ok   every automation           2 of 2 entities changed state
+  ok   every button               16 of 16 entities changed state
+  ok   every climate              4 of 4 entities changed state
+  ok   every cover                4 of 4 entities changed state
+  ok   every fan                  1 of 1 entities changed state
+  ok   every input_boolean        1 of 1 entities changed state
+  ok   every light                18 of 18 entities changed state
+  ok   every lock                 1 of 1 entities changed state
+  ok   every media_player         4 of 4 entities changed state
+  ok   every scene                4 of 4 entities changed state
+  ok   every script               2 of 2 entities changed state
+  ok   every select               6 of 6 entities changed state
+  ok   every switch               3 of 3 entities changed state
+  ok   every vacuum               1 of 1 entities changed state
+  ok   every valve                1 of 1 entities changed state
+  ok   external change            sensor.living_room_climate_sensor_temperature: 21.3 -> 22.8 in 0.00s
+  ok   device added in area       ['light.verify_lamp'] in 'Living Room', removed again: True
+  ok   area picture               Living Room: /api/image/serve/0c40d4ba73bf92e2c1be73d8ef0f423e/512x512 7201 bytes
+  ok   area picture               Kitchen: /api/image/serve/7bbfda98757a7f7c72746eae5fe2ed65/512x512 7798 bytes
+  ok   area picture               Bedroom: /api/image/serve/013ec5f1f5fa6811b99390a8f024d82c/512x512 6935 bytes
+  ok   area picture               Garden: /api/image/serve/c4416e3a4c2ba6ab66108f926d339bc8/512x512 7832 bytes
+  ok   camera still               camera.front_door_camera: 27187 bytes
+  ok   camera still               camera.garden_camera: 25669 bytes
+  ok   forecast                   weather.home_forecast: 7 daily from 2026-11-30T00:00:00+01:00, 48 hourly from 2026-11-30T03:00:00+01:00
+  ok   unavailable entities       0
+== tidy: 108 passed, 0 failed
+== grown (http://127.0.0.1:8124)
+  states per domain: automation 10, binary_sensor 21, button 23, camera 2, climate 4, conversation 1, counter 1, cover 4, event 4, fan 2, group 2, input_boolean 2, input_datetime 1, input_number 1, input_select 1, input_text 1, light 24, lock 1, media_player 5, number 2, person 1, scene 3, script 3, select 11, sensor 145, sun 1, switch 14, timer 1, todo 1, tts 1, update 31, vacuum 1, valve 1, weather 2, zone 1
+  registry: entities 370, disabled 46, hidden 6, diagnostic 126, config 72, without_device 31, devices 89, child_devices 2, devices_without_area 78, devices_disabled 1, states 329, unavailable 13, areas 3, floors 0
+  area 'Wohnzimmer' (floor None): 6 devices, binary_sensor 3, button 2, climate 1, cover 1, light 3, sensor 8, update 2
+  area 'Küche' (floor None): 1 devices, switch 1
+  area 'Schlafzimmer' (floor None): 4 devices, button 1, climate 1, light 2, select 1, sensor 5, update 2
+  area '(no area)' (floor None): 78 devices, automation 10, binary_sensor 18, button 20, camera 2, climate 2, counter 1, cover 3, event 4, fan 2, input_boolean 2, input_datetime 1, input_number 1, input_select 1, input_text 1, light 19, lock 1, media_player 5, number 2, person 1, scene 3, script 3, select 10, sensor 132, switch 13, timer 1, todo 1, tts 1, update 27, vacuum 1, valve 1, weather 2
+  ok   light                      light.hue_color_lamp_2: light.turn_on off -> on in 0.0s, restored
+  ok   switch                     switch.shellyplus1pm_a8032ab12cd4: switch.turn_off on -> off in 0.0s, restored
+  ok   fan                        fan.ventilator_schlafzimmer: fan.turn_on off -> on in 0.0s, restored
+  ok   input_boolean              input_boolean.urlaubsmodus: input_boolean.turn_on off -> on in 0.0s, restored
+  ok   automation                 automation.licht_flur_bei_bewegung: automation.turn_off on -> off in 0.0s, restored
+  ok   climate                    climate.thermostat_wz: climate.set_temperature heat -> heat in 0.0s (target 16.0 -> 16.5), restored
+  ok   cover                      cover.garagen_tor: cover.open_cover closed -> open in 12.1s, restored
+  ok   valve                      valve.bewasserung_hochbeet: valve.open_valve closed -> open in 0.0s, restored
+  ok   lock                       lock.nuki_smart_lock_3_0_pro: lock.unlock locked -> unlocked in 1.5s, restored
+  ok   media_player               media_player.sonos_arc: media_player.media_pause playing -> paused in 0.0s, restored
+  ok   vacuum                     vacuum.robi: vacuum.start docked -> cleaning in 0.0s, restored
+  ok   scene                      scene.abendstimmung: scene.turn_on unknown -> 2026-11-30T02:25:24.882046+00:00 in 0.0s
+  ok   script                     script.gute_nacht: script.turn_on off -> off in 0.0s
+  ok   button                     button.zigbee2mqtt_bridge_restart: button.press unknown -> 2026-11-30T02:25:24.901359+00:00 in 0.0s
+  ok   select                     select.zigbee2mqtt_bridge_log_level: select.select_option info -> debug in 0.0s, restored
+  ok   number                     number.trv_kinderzimmer_window_open_detection: number.set_value 3 -> 4.0 in 0.0s, restored
+  ok   input_select               input_select.hausmodus: input_select.select_option Normal -> Abwesend in 0.0s, restored
+  ok   input_number               input_number.wunschtemperatur: input_number.set_value 16.0 -> 16.5 in 0.0s, restored
+  ok   counter                    counter.waschgange: counter.increment 0 -> 1 in 0.0s, restored
+  ok   timer                      timer.kochtimer: timer.start idle -> active in 0.0s, restored
+  ok   input_datetime             input_datetime.wecker: input_datetime.set_datetime 00:00:00 -> 07:00:00 in 0.0s
+  ok   group light                light.kuche_spots: off -> on, members {'light.hue_ambiance_spot_1': 'on', 'light.hue_ambiance_spot_2': 'on', 'light.hue_ambiance_spot_3': 'on', 'light.hue_ambiance_spot_4': 'on'}
+  ok   switch_as_x light          light.shelly1_ab12cd: off -> on, members {'switch.shelly1_ab12cd': 'on'}
+  ok   every automation           10 of 10 entities changed state
+  ok   every button               22 of 22 entities changed state
+  ok   every climate              4 of 4 entities changed state
+  ok   every counter              1 of 1 entities changed state
+  ok   every cover                4 of 4 entities changed state
+  ok   every fan                  2 of 2 entities changed state
+  ok   every input_boolean        2 of 2 entities changed state
+  ok   every input_datetime       1 of 1 entities changed state
+  ok   every input_number         1 of 1 entities changed state
+  ok   every input_select         1 of 1 entities changed state
+  ok   every light                18 of 18 entities changed state
+  ok   every lock                 1 of 1 entities changed state
+  ok   every media_player         5 of 5 entities changed state
+  ok   every number               2 of 2 entities changed state
+  ok   every scene                3 of 3 entities changed state
+  ok   every script               3 of 3 entities changed state
+  ok   every select               11 of 11 entities changed state
+  ok   every switch               11 of 11 entities changed state
+  ok   every timer                1 of 1 entities changed state
+  ok   every vacuum               1 of 1 entities changed state
+  ok   every valve                1 of 1 entities changed state
+  ok   external change            sensor.shellyplus1pm_a8032ab12cd4_device_temperature: 46.3 -> 47.8 in 0.00s
+  ok   device added in area       ['light.verify_lamp'] in 'Wohnzimmer', removed again: True
+  ok   camera still               camera.kamera_einfahrt: 27851 bytes
+  ok   forecast                   weather.haus_berger_vorhersage: 7 daily from 2026-11-30T00:00:00+01:00, 48 hourly from 2026-11-30T03:00:00+01:00
+  ok   forecast                   weather.openweathermap: 5 daily from 2026-11-30T00:00:00+01:00, 48 hourly from 2026-11-30T03:00:00+01:00
+  ok   unavailable entities       13
+== grown: 155 passed, 0 failed
+
+real	2m28.240s
+user	0m0.987s
+sys	0m0.237s

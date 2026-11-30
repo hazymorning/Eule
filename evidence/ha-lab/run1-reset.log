@@ -1,3 +1,24 @@
-start 2026-11-30T02:13:01Z
+start 2026-11-30T02:22:52Z
 [tidy] removing old container and data
 [tidy] waiting for Home Assistant on http://127.0.0.1:8123
+[tidy] onboarding owner 'owner'
+[tidy] floors and areas
+[tidy] devices and entities
+[tidy] helpers
+[tidy] groups and switch_as_x
+[tidy] scenes, scripts, automations
+[tidy] ready in 16s: http://127.0.0.1:8123, token /tmp/zuhause/ha/tidy.token
+[grown] removing old container and data
+[grown] waiting for Home Assistant on http://127.0.0.1:8124
+[grown] onboarding owner 'owner'
+[grown] floors and areas
+[grown] devices and entities
+[grown] helpers
+[grown] groups and switch_as_x
+[grown] scenes, scripts, automations
+[grown] waiting 31s for the reload after disabling entities
+[grown] ready in 47s: http://127.0.0.1:8124, token /tmp/zuhause/ha/grown.token
+
+real	1m3.307s
+user	0m0.621s
+sys	0m0.339s

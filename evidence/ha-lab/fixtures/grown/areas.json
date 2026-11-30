@@ -1,0 +1,41 @@
+[
+ {
+  "aliases": [],
+  "area_id": "wohnzimmer",
+  "created_at": 1796005614.65863,
+  "floor_id": null,
+  "humidity_entity_id": null,
+  "icon": "mdi:sofa",
+  "labels": [],
+  "modified_at": 1796005614.658632,
+  "name": "Wohnzimmer",
+  "picture": null,
+  "temperature_entity_id": null
+ },
+ {
+  "aliases": [],
+  "area_id": "kuche",
+  "created_at": 1796005614.685248,
+  "floor_id": null,
+  "humidity_entity_id": null,
+  "icon": "mdi:stove",
+  "labels": [],
+  "modified_at": 1796005614.685251,
+  "name": "Küche",
+  "picture": null,
+  "temperature_entity_id": null
+ },
+ {
+  "aliases": [],
+  "area_id": "schlafzimmer",
+  "created_at": 1796005614.685316,
+  "floor_id": null,
+  "humidity_entity_id": null,
+  "icon": "mdi:bed",
+  "labels": [],
+  "modified_at": 1796005614.685316,
+  "name": "Schlafzimmer",
+  "picture": null,
+  "temperature_entity_id": null
+ }
+]

@@ -1,0 +1,29 @@
+[
+ {
+  "aliases": [],
+  "created_at": 1796005604.43583,
+  "floor_id": "basement",
+  "icon": "mdi:home-floor-negative-1",
+  "level": -1,
+  "modified_at": 1796005604.435833,
+  "name": "Basement"
+ },
+ {
+  "aliases": [],
+  "created_at": 1796005604.436537,
+  "floor_id": "ground_floor",
+  "icon": "mdi:home-floor-0",
+  "level": 0,
+  "modified_at": 1796005604.43654,
+  "name": "Ground Floor"
+ },
+ {
+  "aliases": [],
+  "created_at": 1796005604.461561,
+  "floor_id": "first_floor",
+  "icon": "mdi:home-floor-1",
+  "level": 1,
+  "modified_at": 1796005604.461563,
+  "name": "First Floor"
+ }
+]

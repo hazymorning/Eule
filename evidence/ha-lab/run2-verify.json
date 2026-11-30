@@ -1,0 +1,1679 @@
+{
+ "tidy": {
+  "counts": {
+   "states_per_domain": {
+    "conversation": 1,
+    "zone": 1,
+    "person": 1,
+    "sun": 1,
+    "sensor": 66,
+    "binary_sensor": 9,
+    "button": 16,
+    "camera": 2,
+    "climate": 4,
+    "cover": 4,
+    "event": 2,
+    "fan": 1,
+    "light": 18,
+    "lock": 1,
+    "media_player": 4,
+    "select": 6,
+    "switch": 3,
+    "update": 21,
+    "vacuum": 1,
+    "valve": 1,
+    "weather": 1,
+    "todo": 1,
+    "tts": 1,
+    "input_boolean": 1,
+    "scene": 4,
+    "script": 2,
+    "automation": 2
+   },
+   "registry": {
+    "entities": 209,
+    "disabled": 37,
+    "hidden": 0,
+    "diagnostic": 70,
+    "config": 43,
+    "without_device": 11,
+    "devices": 60,
+    "child_devices": 0,
+    "devices_without_area": 4,
+    "devices_disabled": 0,
+    "states": 175,
+    "unavailable": 0,
+    "areas": 10,
+    "floors": 3
+   },
+   "areas": [
+    {
+     "name": "Living Room",
+     "area_id": "living_room",
+     "floor": "Ground Floor",
+     "devices": 10,
+     "entities": {
+      "binary_sensor": 2,
+      "button": 3,
+      "climate": 1,
+      "cover": 1,
+      "light": 3,
+      "media_player": 2,
+      "select": 1,
+      "sensor": 7,
+      "update": 4,
+      "scene": 2
+     }
+    },
+    {
+     "name": "Kitchen",
+     "area_id": "kitchen",
+     "floor": "Ground Floor",
+     "devices": 6,
+     "entities": {
+      "binary_sensor": 1,
+      "button": 1,
+      "light": 2,
+      "media_player": 1,
+      "select": 2,
+      "sensor": 6,
+      "switch": 1,
+      "update": 3
+     }
+    },
+    {
+     "name": "Dining Room",
+     "area_id": "dining_room",
+     "floor": "Ground Floor",
+     "devices": 2,
+     "entities": {
+      "button": 1,
+      "light": 1,
+      "sensor": 3,
+      "update": 1,
+      "scene": 1
+     }
+    },
+    {
+     "name": "Hallway",
+     "area_id": "hallway",
+     "floor": "Ground Floor",
+     "devices": 5,
+     "entities": {
+      "binary_sensor": 3,
+      "button": 2,
+      "camera": 1,
+      "event": 1,
+      "light": 1,
+      "lock": 1,
+      "select": 1,
+      "sensor": 6,
+      "update": 2,
+      "vacuum": 1
+     }
+    },
+    {
+     "name": "Bedroom",
+     "area_id": "bedroom",
+     "floor": "First Floor",
+     "devices": 7,
+     "entities": {
+      "button": 3,
+      "climate": 1,
+      "cover": 1,
+      "fan": 1,
+      "light": 3,
+      "sensor": 4,
+      "update": 3
+     }
+    },
+    {
+     "name": "Kids Room",
+     "area_id": "kids_room",
+     "floor": "First Floor",
+     "devices": 4,
+     "entities": {
+      "button": 2,
+      "climate": 1,
+      "light": 2,
+      "sensor": 4,
+      "update": 2,
+      "script": 1
+     }
+    },
+    {
+     "name": "Bathroom",
+     "area_id": "bathroom",
+     "floor": "First Floor",
+     "devices": 6,
+     "entities": {
+      "binary_sensor": 1,
+      "button": 1,
+      "climate": 1,
+      "light": 2,
+      "sensor": 6,
+      "switch": 1,
+      "update": 1
+     }
+    },
+    {
+     "name": "Office",
+     "area_id": "office",
+     "floor": "First Floor",
+     "devices": 7,
+     "entities": {
+      "button": 2,
+      "cover": 1,
+      "light": 2,
+      "media_player": 1,
+      "select": 2,
+      "sensor": 8,
+      "switch": 1,
+      "update": 4
+     }
+    },
+    {
+     "name": "Utility Room",
+     "area_id": "utility_room",
+     "floor": "Basement",
+     "devices": 3,
+     "entities": {
+      "binary_sensor": 1,
+      "sensor": 6
+     }
+    },
+    {
+     "name": "Garden",
+     "area_id": "garden",
+     "floor": null,
+     "devices": 6,
+     "entities": {
+      "binary_sensor": 1,
+      "button": 1,
+      "camera": 1,
+      "cover": 1,
+      "light": 2,
+      "sensor": 5,
+      "update": 1,
+      "valve": 1
+     }
+    },
+    {
+     "name": "(no area)",
+     "area_id": null,
+     "floor": null,
+     "devices": 4,
+     "entities": {
+      "person": 1,
+      "sensor": 11,
+      "weather": 1,
+      "todo": 1,
+      "tts": 1,
+      "event": 1,
+      "input_boolean": 1,
+      "scene": 1,
+      "script": 1,
+      "automation": 2
+     }
+    }
+   ]
+  },
+  "checks": [
+   {
+    "check": "light",
+    "ok": true,
+    "detail": "light.living_room_ceiling: light.turn_off on -> off in 0.0s, restored"
+   },
+   {
+    "check": "switch",
+    "ok": true,
+    "detail": "switch.coffee_machine: switch.turn_on off -> on in 0.0s, restored"
+   },
+   {
+    "check": "fan",
+    "ok": true,
+    "detail": "fan.bedroom_fan: fan.turn_on off -> on in 0.0s, restored"
+   },
+   {
+    "check": "input_boolean",
+    "ok": true,
+    "detail": "input_boolean.guest_mode: input_boolean.turn_on off -> on in 0.0s, restored"
+   },
+   {
+    "check": "automation",
+    "ok": true,
+    "detail": "automation.hallway_light_on_motion: automation.turn_off on -> off in 0.0s, restored"
+   },
+   {
+    "check": "climate",
+    "ok": true,
+    "detail": "climate.living_room_thermostat: climate.set_temperature heat -> heat in 0.0s (target 21.0 -> 21.5), restored"
+   },
+   {
+    "check": "cover",
+    "ok": true,
+    "detail": "cover.garden_gate: cover.open_cover closed -> open in 10.1s, restored"
+   },
+   {
+    "check": "valve",
+    "ok": true,
+    "detail": "valve.irrigation: valve.open_valve closed -> open in 0.0s, restored"
+   },
+   {
+    "check": "lock",
+    "ok": true,
+    "detail": "lock.front_door_lock: lock.unlock locked -> unlocked in 1.5s, restored"
+   },
+   {
+    "check": "media_player",
+    "ok": true,
+    "detail": "media_player.living_room_tv: media_player.media_play on -> playing in 0.0s, restored"
+   },
+   {
+    "check": "vacuum",
+    "ok": true,
+    "detail": "vacuum.robot_vacuum: vacuum.start docked -> cleaning in 0.0s, restored"
+   },
+   {
+    "check": "scene",
+    "ok": true,
+    "detail": "scene.movie_night: scene.turn_on unknown -> 2026-11-30T02:28:31.814584+00:00 in 0.0s"
+   },
+   {
+    "check": "script",
+    "ok": true,
+    "detail": "script.good_night: script.turn_on off -> off in 0.0s"
+   },
+   {
+    "check": "button",
+    "ok": true,
+    "detail": "button.living_room_ceiling_identify: button.press unknown -> 2026-11-30T02:28:31.829706+00:00 in 0.0s"
+   },
+   {
+    "check": "select",
+    "ok": true,
+    "detail": "select.living_room_speaker_audio_mode: select.select_option Standard -> Night in 0.0s, restored"
+   },
+   {
+    "check": "every climate",
+    "ok": true,
+    "detail": "climate.bathroom_thermostat: heat -> heat"
+   },
+   {
+    "check": "every climate",
+    "ok": true,
+    "detail": "climate.bedroom_thermostat: heat -> heat"
+   },
+   {
+    "check": "every climate",
+    "ok": true,
+    "detail": "climate.kids_room_thermostat: heat -> heat"
+   },
+   {
+    "check": "every climate",
+    "ok": true,
+    "detail": "climate.living_room_thermostat: heat -> heat"
+   },
+   {
+    "check": "every cover",
+    "ok": true,
+    "detail": "cover.bedroom_shutter: closing -> open"
+   },
+   {
+    "check": "every cover",
+    "ok": true,
+    "detail": "cover.garden_gate: closed -> open"
+   },
+   {
+    "check": "every cover",
+    "ok": true,
+    "detail": "cover.living_room_blinds: closing -> open"
+   },
+   {
+    "check": "every cover",
+    "ok": true,
+    "detail": "cover.office_blind: open -> closed"
+   },
+   {
+    "check": "every fan",
+    "ok": true,
+    "detail": "fan.bedroom_fan: off -> on"
+   },
+   {
+    "check": "every input_boolean",
+    "ok": true,
+    "detail": "input_boolean.guest_mode: off -> on"
+   },
+   {
+    "check": "every light",
+    "ok": true,
+    "detail": "light.bathroom_ceiling: off -> on"
+   },
+   {
+    "check": "every light",
+    "ok": true,
+    "detail": "light.bathroom_mirror_light: off -> on"
+   },
+   {
+    "check": "every light",
+    "ok": true,
+    "detail": "light.bedroom_ceiling: off -> on"
+   },
+   {
+    "check": "every light",
+    "ok": true,
+    "detail": "light.bedside_lamp_left: off -> on"
+   },
+   {
+    "check": "every light",
+    "ok": true,
+    "detail": "light.bedside_lamp_right: off -> on"
+   },
+   {
+    "check": "every light",
+    "ok": true,
+    "detail": "light.desk_lamp: off -> on"
+   },
+   {
+    "check": "every light",
+    "ok": true,
+    "detail": "light.dining_pendant: off -> on"
+   },
+   {
+    "check": "every light",
+    "ok": true,
+    "detail": "light.floor_lamp: off -> on"
+   },
+   {
+    "check": "every light",
+    "ok": true,
+    "detail": "light.garden_path_lights: off -> on"
+   },
+   {
+    "check": "every light",
+    "ok": true,
+    "detail": "light.hallway_ceiling: off -> on"
+   },
+   {
+    "check": "every light",
+    "ok": true,
+    "detail": "light.kids_room_ceiling: off -> on"
+   },
+   {
+    "check": "every light",
+    "ok": true,
+    "detail": "light.kitchen_ceiling: off -> on"
+   },
+   {
+    "check": "every light",
+    "ok": true,
+    "detail": "light.living_room_ceiling: off -> on"
+   },
+   {
+    "check": "every light",
+    "ok": true,
+    "detail": "light.night_light: off -> on"
+   },
+   {
+    "check": "every light",
+    "ok": true,
+    "detail": "light.office_ceiling: off -> on"
+   },
+   {
+    "check": "every light",
+    "ok": true,
+    "detail": "light.patio_wall_light: off -> on"
+   },
+   {
+    "check": "every light",
+    "ok": true,
+    "detail": "light.tv_backlight: off -> on"
+   },
+   {
+    "check": "every light",
+    "ok": true,
+    "detail": "light.under_cabinet_lights: off -> on"
+   },
+   {
+    "check": "every lock",
+    "ok": true,
+    "detail": "lock.front_door_lock: locking -> locked"
+   },
+   {
+    "check": "every media_player",
+    "ok": true,
+    "detail": "media_player.kitchen_speaker: idle -> playing"
+   },
+   {
+    "check": "every media_player",
+    "ok": true,
+    "detail": "media_player.living_room_speaker: playing -> paused"
+   },
+   {
+    "check": "every media_player",
+    "ok": true,
+    "detail": "media_player.living_room_tv: paused -> playing"
+   },
+   {
+    "check": "every media_player",
+    "ok": true,
+    "detail": "media_player.office_speaker: paused -> playing"
+   },
+   {
+    "check": "every select",
+    "ok": true,
+    "detail": "select.coffee_machine_led_indicator: power -> off"
+   },
+   {
+    "check": "every select",
+    "ok": true,
+    "detail": "select.desk_plug_led_indicator: power -> off"
+   },
+   {
+    "check": "every select",
+    "ok": true,
+    "detail": "select.kitchen_speaker_audio_mode: Standard -> Night"
+   },
+   {
+    "check": "every select",
+    "ok": true,
+    "detail": "select.living_room_speaker_audio_mode: Standard -> Night"
+   },
+   {
+    "check": "every select",
+    "ok": true,
+    "detail": "select.office_speaker_audio_mode: Standard -> Night"
+   },
+   {
+    "check": "every select",
+    "ok": true,
+    "detail": "select.robot_vacuum_mop_intensity: off -> low"
+   },
+   {
+    "check": "every switch",
+    "ok": true,
+    "detail": "switch.coffee_machine: off -> on"
+   },
+   {
+    "check": "every switch",
+    "ok": true,
+    "detail": "switch.desk_plug: on -> off"
+   },
+   {
+    "check": "every switch",
+    "ok": true,
+    "detail": "switch.towel_warmer: off -> on"
+   },
+   {
+    "check": "every vacuum",
+    "ok": true,
+    "detail": "vacuum.robot_vacuum: returning -> docked"
+   },
+   {
+    "check": "every valve",
+    "ok": true,
+    "detail": "valve.irrigation: closed -> open"
+   },
+   {
+    "check": "automation",
+    "ok": true,
+    "detail": "automation.close_blinds_at_sunset: automation.turn_off on -> off in 0.0s, restored"
+   },
+   {
+    "check": "automation",
+    "ok": true,
+    "detail": "automation.hallway_light_on_motion: automation.turn_off on -> off in 0.0s, restored"
+   },
+   {
+    "check": "button",
+    "ok": true,
+    "detail": "button.bathroom_ceiling_identify: button.press unknown -> 2026-11-30T02:28:57.708749+00:00 in 0.0s"
+   },
+   {
+    "check": "button",
+    "ok": true,
+    "detail": "button.bedroom_ceiling_identify: button.press unknown -> 2026-11-30T02:28:57.711655+00:00 in 0.0s"
+   },
+   {
+    "check": "button",
+    "ok": true,
+    "detail": "button.bedside_lamp_left_identify: button.press unknown -> 2026-11-30T02:28:57.714448+00:00 in 0.0s"
+   },
+   {
+    "check": "button",
+    "ok": true,
+    "detail": "button.bedside_lamp_right_identify: button.press unknown -> 2026-11-30T02:28:57.716975+00:00 in 0.0s"
+   },
+   {
+    "check": "button",
+    "ok": true,
+    "detail": "button.desk_lamp_identify: button.press unknown -> 2026-11-30T02:28:57.719687+00:00 in 0.0s"
+   },
+   {
+    "check": "button",
+    "ok": true,
+    "detail": "button.dining_pendant_identify: button.press unknown -> 2026-11-30T02:28:57.722669+00:00 in 0.0s"
+   },
+   {
+    "check": "button",
+    "ok": true,
+    "detail": "button.floor_lamp_identify: button.press unknown -> 2026-11-30T02:28:57.725640+00:00 in 0.0s"
+   },
+   {
+    "check": "button",
+    "ok": true,
+    "detail": "button.front_door_camera_restart: button.press unknown -> 2026-11-30T02:28:57.728632+00:00 in 0.0s"
+   },
+   {
+    "check": "button",
+    "ok": true,
+    "detail": "button.hallway_ceiling_identify: button.press unknown -> 2026-11-30T02:28:57.731617+00:00 in 0.0s"
+   },
+   {
+    "check": "button",
+    "ok": true,
+    "detail": "button.kids_room_ceiling_identify: button.press unknown -> 2026-11-30T02:28:57.734587+00:00 in 0.0s"
+   },
+   {
+    "check": "button",
+    "ok": true,
+    "detail": "button.kitchen_ceiling_identify: button.press unknown -> 2026-11-30T02:28:57.737549+00:00 in 0.0s"
+   },
+   {
+    "check": "button",
+    "ok": true,
+    "detail": "button.living_room_ceiling_identify: button.press 2026-11-30T02:28:31.829706+00:00 -> 2026-11-30T02:28:57.743371+00:00 in 0.0s"
+   },
+   {
+    "check": "button",
+    "ok": true,
+    "detail": "button.night_light_identify: button.press unknown -> 2026-11-30T02:28:57.746870+00:00 in 0.0s"
+   },
+   {
+    "check": "button",
+    "ok": true,
+    "detail": "button.office_ceiling_identify: button.press unknown -> 2026-11-30T02:28:57.749875+00:00 in 0.0s"
+   },
+   {
+    "check": "button",
+    "ok": true,
+    "detail": "button.patio_wall_light_identify: button.press unknown -> 2026-11-30T02:28:57.752926+00:00 in 0.0s"
+   },
+   {
+    "check": "button",
+    "ok": true,
+    "detail": "button.tv_backlight_identify: button.press unknown -> 2026-11-30T02:28:57.755902+00:00 in 0.0s"
+   },
+   {
+    "check": "scene",
+    "ok": true,
+    "detail": "scene.dinner: scene.turn_on unknown -> 2026-11-30T02:28:57.758772+00:00 in 0.0s"
+   },
+   {
+    "check": "scene",
+    "ok": true,
+    "detail": "scene.good_morning: scene.turn_on unknown -> 2026-11-30T02:28:57.763088+00:00 in 0.0s"
+   },
+   {
+    "check": "scene",
+    "ok": true,
+    "detail": "scene.movie_night: scene.turn_on 2026-11-30T02:28:31.814584+00:00 -> 2026-11-30T02:28:57.770092+00:00 in 0.0s"
+   },
+   {
+    "check": "scene",
+    "ok": true,
+    "detail": "scene.relax: scene.turn_on unknown -> 2026-11-30T02:28:57.774229+00:00 in 0.0s"
+   },
+   {
+    "check": "script",
+    "ok": true,
+    "detail": "script.bedtime_story: script.turn_on off -> off in 0.0s"
+   },
+   {
+    "check": "script",
+    "ok": true,
+    "detail": "script.good_night: script.turn_on off -> off in 0.0s"
+   },
+   {
+    "check": "every automation",
+    "ok": true,
+    "detail": "2 of 2 entities changed state"
+   },
+   {
+    "check": "every button",
+    "ok": true,
+    "detail": "16 of 16 entities changed state"
+   },
+   {
+    "check": "every climate",
+    "ok": true,
+    "detail": "4 of 4 entities changed state"
+   },
+   {
+    "check": "every cover",
+    "ok": true,
+    "detail": "4 of 4 entities changed state"
+   },
+   {
+    "check": "every fan",
+    "ok": true,
+    "detail": "1 of 1 entities changed state"
+   },
+   {
+    "check": "every input_boolean",
+    "ok": true,
+    "detail": "1 of 1 entities changed state"
+   },
+   {
+    "check": "every light",
+    "ok": true,
+    "detail": "18 of 18 entities changed state"
+   },
+   {
+    "check": "every lock",
+    "ok": true,
+    "detail": "1 of 1 entities changed state"
+   },
+   {
+    "check": "every media_player",
+    "ok": true,
+    "detail": "4 of 4 entities changed state"
+   },
+   {
+    "check": "every scene",
+    "ok": true,
+    "detail": "4 of 4 entities changed state"
+   },
+   {
+    "check": "every script",
+    "ok": true,
+    "detail": "2 of 2 entities changed state"
+   },
+   {
+    "check": "every select",
+    "ok": true,
+    "detail": "6 of 6 entities changed state"
+   },
+   {
+    "check": "every switch",
+    "ok": true,
+    "detail": "3 of 3 entities changed state"
+   },
+   {
+    "check": "every vacuum",
+    "ok": true,
+    "detail": "1 of 1 entities changed state"
+   },
+   {
+    "check": "every valve",
+    "ok": true,
+    "detail": "1 of 1 entities changed state"
+   },
+   {
+    "check": "external change",
+    "ok": true,
+    "detail": "sensor.living_room_climate_sensor_temperature: 21.3 -> 22.8 in 0.00s"
+   },
+   {
+    "check": "device added in area",
+    "ok": true,
+    "detail": "['light.verify_lamp'] in 'Living Room', removed again: True"
+   },
+   {
+    "check": "area picture",
+    "ok": true,
+    "detail": "Living Room: /api/image/serve/2707348fd77d22877ddc4592c466b34d/512x512 7201 bytes"
+   },
+   {
+    "check": "area picture",
+    "ok": true,
+    "detail": "Kitchen: /api/image/serve/fffdb0fd3da9c671dbae0749c4f84d55/512x512 7798 bytes"
+   },
+   {
+    "check": "area picture",
+    "ok": true,
+    "detail": "Bedroom: /api/image/serve/0b298e5b45c119116f6631ead83b2632/512x512 6935 bytes"
+   },
+   {
+    "check": "area picture",
+    "ok": true,
+    "detail": "Garden: /api/image/serve/785d5b58302a07b90a58f2bd1b58636d/512x512 7832 bytes"
+   },
+   {
+    "check": "camera still",
+    "ok": true,
+    "detail": "camera.front_door_camera: 27248 bytes"
+   },
+   {
+    "check": "camera still",
+    "ok": true,
+    "detail": "camera.garden_camera: 25930 bytes"
+   },
+   {
+    "check": "forecast",
+    "ok": true,
+    "detail": "weather.home_forecast: 7 daily from 2026-11-30T00:00:00+01:00, 48 hourly from 2026-11-30T03:00:00+01:00"
+   },
+   {
+    "check": "unavailable entities",
+    "ok": true,
+    "detail": "0"
+   }
+  ],
+  "failures": 0
+ },
+ "grown": {
+  "counts": {
+   "states_per_domain": {
+    "conversation": 1,
+    "zone": 1,
+    "person": 1,
+    "binary_sensor": 21,
+    "sensor": 145,
+    "sun": 1,
+    "button": 23,
+    "camera": 2,
+    "climate": 4,
+    "cover": 4,
+    "event": 4,
+    "fan": 2,
+    "light": 24,
+    "lock": 1,
+    "media_player": 5,
+    "number": 2,
+    "select": 11,
+    "switch": 14,
+    "update": 31,
+    "vacuum": 1,
+    "valve": 1,
+    "weather": 2,
+    "todo": 1,
+    "tts": 1,
+    "input_boolean": 2,
+    "input_number": 1,
+    "input_select": 1,
+    "counter": 1,
+    "timer": 1,
+    "input_datetime": 1,
+    "input_text": 1,
+    "scene": 3,
+    "script": 3,
+    "automation": 10,
+    "group": 2
+   },
+   "registry": {
+    "entities": 370,
+    "disabled": 46,
+    "hidden": 6,
+    "diagnostic": 126,
+    "config": 72,
+    "without_device": 31,
+    "devices": 89,
+    "child_devices": 2,
+    "devices_without_area": 78,
+    "devices_disabled": 1,
+    "states": 329,
+    "unavailable": 13,
+    "areas": 3,
+    "floors": 0
+   },
+   "areas": [
+    {
+     "name": "Wohnzimmer",
+     "area_id": "wohnzimmer",
+     "floor": null,
+     "devices": 6,
+     "entities": {
+      "binary_sensor": 3,
+      "sensor": 8,
+      "button": 2,
+      "climate": 1,
+      "cover": 1,
+      "light": 3,
+      "update": 2
+     }
+    },
+    {
+     "name": "Küche",
+     "area_id": "kuche",
+     "floor": null,
+     "devices": 1,
+     "entities": {
+      "switch": 1
+     }
+    },
+    {
+     "name": "Schlafzimmer",
+     "area_id": "schlafzimmer",
+     "floor": null,
+     "devices": 4,
+     "entities": {
+      "sensor": 5,
+      "button": 1,
+      "climate": 1,
+      "light": 2,
+      "select": 1,
+      "update": 2
+     }
+    },
+    {
+     "name": "(no area)",
+     "area_id": null,
+     "floor": null,
+     "devices": 78,
+     "entities": {
+      "person": 1,
+      "binary_sensor": 18,
+      "sensor": 132,
+      "button": 20,
+      "camera": 2,
+      "climate": 2,
+      "cover": 3,
+      "event": 4,
+      "fan": 2,
+      "light": 19,
+      "lock": 1,
+      "media_player": 5,
+      "number": 2,
+      "select": 10,
+      "switch": 13,
+      "update": 27,
+      "vacuum": 1,
+      "valve": 1,
+      "weather": 2,
+      "todo": 1,
+      "tts": 1,
+      "input_boolean": 2,
+      "input_number": 1,
+      "input_select": 1,
+      "counter": 1,
+      "timer": 1,
+      "input_datetime": 1,
+      "input_text": 1,
+      "scene": 3,
+      "script": 3,
+      "automation": 10
+     }
+    }
+   ]
+  },
+  "checks": [
+   {
+    "check": "light",
+    "ok": true,
+    "detail": "light.hue_color_lamp_2: light.turn_on off -> on in 0.0s, restored"
+   },
+   {
+    "check": "switch",
+    "ok": true,
+    "detail": "switch.shellyplus1pm_a8032ab12cd4: switch.turn_off on -> off in 0.0s, restored"
+   },
+   {
+    "check": "fan",
+    "ok": true,
+    "detail": "fan.ventilator_schlafzimmer: fan.turn_on off -> on in 0.0s, restored"
+   },
+   {
+    "check": "input_boolean",
+    "ok": true,
+    "detail": "input_boolean.urlaubsmodus: input_boolean.turn_on off -> on in 0.0s, restored"
+   },
+   {
+    "check": "automation",
+    "ok": true,
+    "detail": "automation.licht_flur_bei_bewegung: automation.turn_off on -> off in 0.0s, restored"
+   },
+   {
+    "check": "climate",
+    "ok": true,
+    "detail": "climate.thermostat_wz: climate.set_temperature heat -> heat in 0.0s (target 16.0 -> 16.5), restored"
+   },
+   {
+    "check": "cover",
+    "ok": true,
+    "detail": "cover.garagen_tor: cover.open_cover closed -> open in 12.1s, restored"
+   },
+   {
+    "check": "valve",
+    "ok": true,
+    "detail": "valve.bewasserung_hochbeet: valve.open_valve closed -> open in 0.0s, restored"
+   },
+   {
+    "check": "lock",
+    "ok": true,
+    "detail": "lock.nuki_smart_lock_3_0_pro: lock.unlock locked -> unlocked in 1.5s, restored"
+   },
+   {
+    "check": "media_player",
+    "ok": true,
+    "detail": "media_player.sonos_arc: media_player.media_pause playing -> paused in 0.0s, restored"
+   },
+   {
+    "check": "vacuum",
+    "ok": true,
+    "detail": "vacuum.robi: vacuum.start docked -> cleaning in 0.0s, restored"
+   },
+   {
+    "check": "scene",
+    "ok": true,
+    "detail": "scene.abendstimmung: scene.turn_on unknown -> 2026-11-30T02:29:35.350412+00:00 in 0.0s"
+   },
+   {
+    "check": "script",
+    "ok": true,
+    "detail": "script.gute_nacht: script.turn_on off -> off in 0.0s"
+   },
+   {
+    "check": "button",
+    "ok": true,
+    "detail": "button.zigbee2mqtt_bridge_restart: button.press unknown -> 2026-11-30T02:29:35.369628+00:00 in 0.0s"
+   },
+   {
+    "check": "select",
+    "ok": true,
+    "detail": "select.zigbee2mqtt_bridge_log_level: select.select_option info -> debug in 0.0s, restored"
+   },
+   {
+    "check": "number",
+    "ok": true,
+    "detail": "number.trv_kinderzimmer_window_open_detection: number.set_value 3 -> 4.0 in 0.0s, restored"
+   },
+   {
+    "check": "input_select",
+    "ok": true,
+    "detail": "input_select.hausmodus: input_select.select_option Normal -> Abwesend in 0.0s, restored"
+   },
+   {
+    "check": "input_number",
+    "ok": true,
+    "detail": "input_number.wunschtemperatur: input_number.set_value 16.0 -> 16.5 in 0.0s, restored"
+   },
+   {
+    "check": "counter",
+    "ok": true,
+    "detail": "counter.waschgange: counter.increment 0 -> 1 in 0.0s, restored"
+   },
+   {
+    "check": "timer",
+    "ok": true,
+    "detail": "timer.kochtimer: timer.start idle -> active in 0.0s, restored"
+   },
+   {
+    "check": "input_datetime",
+    "ok": true,
+    "detail": "input_datetime.wecker: input_datetime.set_datetime 00:00:00 -> 07:00:00 in 0.0s"
+   },
+   {
+    "check": "group light",
+    "ok": true,
+    "detail": "light.kuche_spots: off -> on, members {'light.hue_ambiance_spot_1': 'on', 'light.hue_ambiance_spot_2': 'on', 'light.hue_ambiance_spot_3': 'on', 'light.hue_ambiance_spot_4': 'on'}"
+   },
+   {
+    "check": "switch_as_x light",
+    "ok": true,
+    "detail": "light.shelly1_ab12cd: off -> on, members {'switch.shelly1_ab12cd': 'on'}"
+   },
+   {
+    "check": "every climate",
+    "ok": true,
+    "detail": "climate.heizung_bad: heat -> heat"
+   },
+   {
+    "check": "every climate",
+    "ok": true,
+    "detail": "climate.klimaanlage_schlafzimmer: off -> off"
+   },
+   {
+    "check": "every climate",
+    "ok": true,
+    "detail": "climate.thermostat_wz: heat -> heat"
+   },
+   {
+    "check": "every climate",
+    "ok": true,
+    "detail": "climate.trv_kinderzimmer: heat -> heat"
+   },
+   {
+    "check": "every counter",
+    "ok": true,
+    "detail": "counter.waschgange: 0 -> 1"
+   },
+   {
+    "check": "every cover",
+    "ok": true,
+    "detail": "cover.garagen_tor: closed -> open"
+   },
+   {
+    "check": "every cover",
+    "ok": true,
+    "detail": "cover.markise: closed -> open"
+   },
+   {
+    "check": "every cover",
+    "ok": true,
+    "detail": "cover.rollladen_wohnzimmer: open -> closed"
+   },
+   {
+    "check": "every cover",
+    "ok": true,
+    "detail": "cover.schlafzimmer_rollo: open -> closed"
+   },
+   {
+    "check": "every fan",
+    "ok": true,
+    "detail": "fan.luftreiniger: on -> off"
+   },
+   {
+    "check": "every fan",
+    "ok": true,
+    "detail": "fan.ventilator_schlafzimmer: off -> on"
+   },
+   {
+    "check": "every input_boolean",
+    "ok": true,
+    "detail": "input_boolean.gaste_da: off -> on"
+   },
+   {
+    "check": "every input_boolean",
+    "ok": true,
+    "detail": "input_boolean.urlaubsmodus: off -> on"
+   },
+   {
+    "check": "every input_datetime",
+    "ok": true,
+    "detail": "input_datetime.wecker: 07:00:00 -> 06:30:00"
+   },
+   {
+    "check": "every input_number",
+    "ok": true,
+    "detail": "input_number.wunschtemperatur: 17.0 -> 17.5"
+   },
+   {
+    "check": "every input_select",
+    "ok": true,
+    "detail": "input_select.hausmodus: Nacht -> Party"
+   },
+   {
+    "check": "every light",
+    "ok": true,
+    "detail": "light.0x84fd27fffe6d1a2e: off -> on"
+   },
+   {
+    "check": "every light",
+    "ok": true,
+    "detail": "light.bedrom_ceiling: off -> on"
+   },
+   {
+    "check": "every light",
+    "ok": true,
+    "detail": "light.deckenleuchte_kinderzimmer_mit_sternhimmel: off -> on"
+   },
+   {
+    "check": "every light",
+    "ok": true,
+    "detail": "light.hue_ambiance_spot_1: off -> on"
+   },
+   {
+    "check": "every light",
+    "ok": true,
+    "detail": "light.hue_ambiance_spot_2: off -> on"
+   },
+   {
+    "check": "every light",
+    "ok": true,
+    "detail": "light.hue_ambiance_spot_3: off -> on"
+   },
+   {
+    "check": "every light",
+    "ok": true,
+    "detail": "light.hue_ambiance_spot_4: off -> on"
+   },
+   {
+    "check": "every light",
+    "ok": true,
+    "detail": "light.hue_color_lamp_2: off -> on"
+   },
+   {
+    "check": "every light",
+    "ok": true,
+    "detail": "light.hue_go: off -> on"
+   },
+   {
+    "check": "every light",
+    "ok": true,
+    "detail": "light.hue_white_lamp_1: off -> on"
+   },
+   {
+    "check": "every light",
+    "ok": true,
+    "detail": "light.kidsroom_lamp: off -> on"
+   },
+   {
+    "check": "every light",
+    "ok": true,
+    "detail": "light.livng_room_lamp: off -> on"
+   },
+   {
+    "check": "every light",
+    "ok": true,
+    "detail": "light.shelly1_ab12cd: off -> on"
+   },
+   {
+    "check": "every light",
+    "ok": true,
+    "detail": "light.steckdose_weihnachtsbaum: off -> on"
+   },
+   {
+    "check": "every light",
+    "ok": true,
+    "detail": "light.tradfri_bulb_e14_w_op_ch_400lm: off -> on"
+   },
+   {
+    "check": "every light",
+    "ok": true,
+    "detail": "light.tradfri_bulb_e27_ws_opal_980lm: off -> on"
+   },
+   {
+    "check": "every light",
+    "ok": true,
+    "detail": "light.x_spot_bad_1: off -> on"
+   },
+   {
+    "check": "every light",
+    "ok": true,
+    "detail": "light.x_spot_bad_2: off -> on"
+   },
+   {
+    "check": "every lock",
+    "ok": true,
+    "detail": "lock.nuki_smart_lock_3_0_pro: locking -> locked"
+   },
+   {
+    "check": "every media_player",
+    "ok": true,
+    "detail": "media_player.fernseher: idle -> playing"
+   },
+   {
+    "check": "every media_player",
+    "ok": true,
+    "detail": "media_player.kuche: idle -> playing"
+   },
+   {
+    "check": "every media_player",
+    "ok": true,
+    "detail": "media_player.lg_webos_tv_oled55c1: off -> on"
+   },
+   {
+    "check": "every media_player",
+    "ok": true,
+    "detail": "media_player.sonos_arc: playing -> paused"
+   },
+   {
+    "check": "every media_player",
+    "ok": true,
+    "detail": "media_player.spotify_jonas: playing -> paused"
+   },
+   {
+    "check": "every number",
+    "ok": true,
+    "detail": "number.bewegungsmelder_treppenhaus_obergeschoss_occupancy_timeout: 90 -> 100.0"
+   },
+   {
+    "check": "every number",
+    "ok": true,
+    "detail": "number.trv_kinderzimmer_window_open_detection: 5.0 -> 1.0"
+   },
+   {
+    "check": "every select",
+    "ok": true,
+    "detail": "select.0x84fd27fffe6d1a2e_power_on_behavior: off -> on"
+   },
+   {
+    "check": "every select",
+    "ok": true,
+    "detail": "select.bedrom_ceiling_power_on_behavior: off -> on"
+   },
+   {
+    "check": "every select",
+    "ok": true,
+    "detail": "select.deckenleuchte_kinderzimmer_mit_sternhimmel_power_on_behavior: off -> on"
+   },
+   {
+    "check": "every select",
+    "ok": true,
+    "detail": "select.kidsroom_lamp_power_on_behavior: off -> on"
+   },
+   {
+    "check": "every select",
+    "ok": true,
+    "detail": "select.livng_room_lamp_power_on_behavior: off -> on"
+   },
+   {
+    "check": "every select",
+    "ok": true,
+    "detail": "select.robi_mop_intensity: off -> mild"
+   },
+   {
+    "check": "every select",
+    "ok": true,
+    "detail": "select.tradfri_bulb_e14_w_op_ch_400lm_power_on_behavior: off -> on"
+   },
+   {
+    "check": "every select",
+    "ok": true,
+    "detail": "select.tradfri_bulb_e27_ws_opal_980lm_power_on_behavior: off -> on"
+   },
+   {
+    "check": "every select",
+    "ok": true,
+    "detail": "select.x_spot_bad_1_power_on_behavior: off -> on"
+   },
+   {
+    "check": "every select",
+    "ok": true,
+    "detail": "select.x_spot_bad_2_power_on_behavior: off -> on"
+   },
+   {
+    "check": "every select",
+    "ok": true,
+    "detail": "select.zigbee2mqtt_bridge_log_level: error -> warning"
+   },
+   {
+    "check": "every switch",
+    "ok": true,
+    "detail": "switch.do_not_use_heizlufter: off -> on"
+   },
+   {
+    "check": "every switch",
+    "ok": true,
+    "detail": "switch.fritz_box_7590_ax_wi_fi_gastzugang: off -> on"
+   },
+   {
+    "check": "every switch",
+    "ok": true,
+    "detail": "switch.kaffeemaschine: off -> on"
+   },
+   {
+    "check": "every switch",
+    "ok": true,
+    "detail": "switch.robi_do_not_disturb: off -> on"
+   },
+   {
+    "check": "every switch",
+    "ok": true,
+    "detail": "switch.shellyplus1pm_a8032ab12cd4: on -> off"
+   },
+   {
+    "check": "every switch",
+    "ok": true,
+    "detail": "switch.shellyplus2pm_c4d8d5a1b2c3_arbeitsplatte_led: on -> off"
+   },
+   {
+    "check": "every switch",
+    "ok": true,
+    "detail": "switch.shellyplus2pm_c4d8d5a1b2c3_dunstabzug: off -> on"
+   },
+   {
+    "check": "every switch",
+    "ok": true,
+    "detail": "switch.steckdose_arbeitszimmer_schreibtisch_hinten: on -> off"
+   },
+   {
+    "check": "every switch",
+    "ok": true,
+    "detail": "switch.steckdose_tv: on -> off"
+   },
+   {
+    "check": "every switch",
+    "ok": true,
+    "detail": "switch.steckdose_waschmaschine: on -> off"
+   },
+   {
+    "check": "every switch",
+    "ok": true,
+    "detail": "switch.zz_test_plug: off -> on"
+   },
+   {
+    "check": "every timer",
+    "ok": true,
+    "detail": "timer.kochtimer: idle -> active"
+   },
+   {
+    "check": "every vacuum",
+    "ok": true,
+    "detail": "vacuum.robi: returning -> docked"
+   },
+   {
+    "check": "every valve",
+    "ok": true,
+    "detail": "valve.bewasserung_hochbeet: closed -> open"
+   },
+   {
+    "check": "automation",
+    "ok": true,
+    "detail": "automation.alarm_wassermelder: automation.turn_off on -> off in 0.0s, restored"
+   },
+   {
+    "check": "automation",
+    "ok": true,
+    "detail": "automation.alte_automation: automation.turn_on off -> on in 0.0s, restored"
+   },
+   {
+    "check": "automation",
+    "ok": true,
+    "detail": "automation.garage_zu_nach_10_min: automation.turn_off on -> off in 0.0s, restored"
+   },
+   {
+    "check": "automation",
+    "ok": true,
+    "detail": "automation.heizung_urlaubsmodus: automation.turn_off on -> off in 0.0s, restored"
+   },
+   {
+    "check": "automation",
+    "ok": true,
+    "detail": "automation.kaffeemaschine_aus: automation.turn_off on -> off in 0.0s, restored"
+   },
+   {
+    "check": "automation",
+    "ok": true,
+    "detail": "automation.licht_flur_bei_bewegung: automation.turn_off on -> off in 0.0s, restored"
+   },
+   {
+    "check": "automation",
+    "ok": true,
+    "detail": "automation.new_automation: automation.turn_on off -> on in 0.0s, restored"
+   },
+   {
+    "check": "automation",
+    "ok": true,
+    "detail": "automation.rollladen_runter_bei_sonnenuntergang: automation.turn_off on -> off in 0.0s, restored"
+   },
+   {
+    "check": "automation",
+    "ok": true,
+    "detail": "automation.waschmaschine_fertig: automation.turn_off on -> off in 0.0s, restored"
+   },
+   {
+    "check": "automation",
+    "ok": true,
+    "detail": "automation.weihnachtsbaum_an: automation.turn_off on -> off in 0.0s, restored"
+   },
+   {
+    "check": "button",
+    "ok": true,
+    "detail": "button.do_not_use_heizlufter_restart: button.press unknown -> 2026-11-30T02:30:16.199849+00:00 in 0.0s"
+   },
+   {
+    "check": "button",
+    "ok": true,
+    "detail": "button.fritz_box_7590_ax_reboot: button.press unknown -> 2026-11-30T02:30:16.203158+00:00 in 0.0s"
+   },
+   {
+    "check": "button",
+    "ok": true,
+    "detail": "button.hue_ambiance_spot_1_identify: button.press unknown -> 2026-11-30T02:30:16.206111+00:00 in 0.0s"
+   },
+   {
+    "check": "button",
+    "ok": true,
+    "detail": "button.hue_ambiance_spot_2_identify: button.press unknown -> 2026-11-30T02:30:16.209265+00:00 in 0.0s"
+   },
+   {
+    "check": "button",
+    "ok": true,
+    "detail": "button.hue_ambiance_spot_3_identify: button.press unknown -> 2026-11-30T02:30:16.212840+00:00 in 0.0s"
+   },
+   {
+    "check": "button",
+    "ok": true,
+    "detail": "button.hue_ambiance_spot_4_identify: button.press unknown -> 2026-11-30T02:30:16.216102+00:00 in 0.0s"
+   },
+   {
+    "check": "button",
+    "ok": true,
+    "detail": "button.hue_color_lamp_1_identify: button.press unknown -> 2026-11-30T02:30:16.219247+00:00 in 0.0s"
+   },
+   {
+    "check": "button",
+    "ok": true,
+    "detail": "button.hue_color_lamp_2_identify: button.press unknown -> 2026-11-30T02:30:16.222262+00:00 in 0.0s"
+   },
+   {
+    "check": "button",
+    "ok": true,
+    "detail": "button.hue_go_identify: button.press unknown -> 2026-11-30T02:30:16.225056+00:00 in 0.0s"
+   },
+   {
+    "check": "button",
+    "ok": true,
+    "detail": "button.hue_lightstrip_plus_1_identify: button.press unknown -> 2026-11-30T02:30:16.227836+00:00 in 0.0s"
+   },
+   {
+    "check": "button",
+    "ok": true,
+    "detail": "button.hue_motion_sensor_1_identify: button.press unknown -> 2026-11-30T02:30:16.230895+00:00 in 0.0s"
+   },
+   {
+    "check": "button",
+    "ok": true,
+    "detail": "button.hue_white_lamp_1_identify: button.press unknown -> 2026-11-30T02:30:16.233572+00:00 in 0.0s"
+   },
+   {
+    "check": "button",
+    "ok": true,
+    "detail": "button.kaffeemaschine_restart: button.press unknown -> 2026-11-30T02:30:16.236503+00:00 in 0.0s"
+   },
+   {
+    "check": "button",
+    "ok": true,
+    "detail": "button.shellyplus1pm_a8032ab12cd4_restart: button.press unknown -> 2026-11-30T02:30:16.240035+00:00 in 0.0s"
+   },
+   {
+    "check": "button",
+    "ok": true,
+    "detail": "button.shellyplus2pm_c4d8d5a1b2c3_restart: button.press unknown -> 2026-11-30T02:30:16.244943+00:00 in 0.0s"
+   },
+   {
+    "check": "button",
+    "ok": true,
+    "detail": "button.steckdose_arbeitszimmer_schreibtisch_hinten_restart: button.press unknown -> 2026-11-30T02:30:16.251871+00:00 in 0.0s"
+   },
+   {
+    "check": "button",
+    "ok": true,
+    "detail": "button.steckdose_tv_restart: button.press unknown -> 2026-11-30T02:30:16.255415+00:00 in 0.0s"
+   },
+   {
+    "check": "button",
+    "ok": true,
+    "detail": "button.steckdose_waschmaschine_restart: button.press unknown -> 2026-11-30T02:30:16.258590+00:00 in 0.0s"
+   },
+   {
+    "check": "button",
+    "ok": true,
+    "detail": "button.steckdose_weihnachtsbaum_restart: button.press unknown -> 2026-11-30T02:30:16.261682+00:00 in 0.0s"
+   },
+   {
+    "check": "button",
+    "ok": true,
+    "detail": "button.wohnzimmer_stehlampe_neben_dem_sofa_links_identify: button.press unknown -> 2026-11-30T02:30:16.264849+00:00 in 0.0s"
+   },
+   {
+    "check": "button",
+    "ok": true,
+    "detail": "button.zigbee2mqtt_bridge_restart: button.press 2026-11-30T02:29:35.369628+00:00 -> 2026-11-30T02:30:16.267953+00:00 in 0.0s"
+   },
+   {
+    "check": "button",
+    "ok": true,
+    "detail": "button.zz_test_plug_restart: button.press unknown -> 2026-11-30T02:30:16.271763+00:00 in 0.0s"
+   },
+   {
+    "check": "scene",
+    "ok": true,
+    "detail": "scene.abendstimmung: scene.turn_on 2026-11-30T02:29:35.350412+00:00 -> 2026-11-30T02:30:16.274911+00:00 in 0.0s"
+   },
+   {
+    "check": "scene",
+    "ok": true,
+    "detail": "scene.alles_aus: scene.turn_on unknown -> 2026-11-30T02:30:16.280541+00:00 in 0.0s"
+   },
+   {
+    "check": "scene",
+    "ok": true,
+    "detail": "scene.kino: scene.turn_on unknown -> 2026-11-30T02:30:16.284979+00:00 in 0.0s"
+   },
+   {
+    "check": "script",
+    "ok": true,
+    "detail": "script.gute_nacht: script.turn_on off -> off in 0.0s"
+   },
+   {
+    "check": "script",
+    "ok": true,
+    "detail": "script.kaffee: script.turn_on off -> on in 0.0s"
+   },
+   {
+    "check": "script",
+    "ok": true,
+    "detail": "script.test_script_alt: script.turn_on off -> off in 0.0s"
+   },
+   {
+    "check": "every automation",
+    "ok": true,
+    "detail": "10 of 10 entities changed state"
+   },
+   {
+    "check": "every button",
+    "ok": true,
+    "detail": "22 of 22 entities changed state"
+   },
+   {
+    "check": "every climate",
+    "ok": true,
+    "detail": "4 of 4 entities changed state"
+   },
+   {
+    "check": "every counter",
+    "ok": true,
+    "detail": "1 of 1 entities changed state"
+   },
+   {
+    "check": "every cover",
+    "ok": true,
+    "detail": "4 of 4 entities changed state"
+   },
+   {
+    "check": "every fan",
+    "ok": true,
+    "detail": "2 of 2 entities changed state"
+   },
+   {
+    "check": "every input_boolean",
+    "ok": true,
+    "detail": "2 of 2 entities changed state"
+   },
+   {
+    "check": "every input_datetime",
+    "ok": true,
+    "detail": "1 of 1 entities changed state"
+   },
+   {
+    "check": "every input_number",
+    "ok": true,
+    "detail": "1 of 1 entities changed state"
+   },
+   {
+    "check": "every input_select",
+    "ok": true,
+    "detail": "1 of 1 entities changed state"
+   },
+   {
+    "check": "every light",
+    "ok": true,
+    "detail": "18 of 18 entities changed state"
+   },
+   {
+    "check": "every lock",
+    "ok": true,
+    "detail": "1 of 1 entities changed state"
+   },
+   {
+    "check": "every media_player",
+    "ok": true,
+    "detail": "5 of 5 entities changed state"
+   },
+   {
+    "check": "every number",
+    "ok": true,
+    "detail": "2 of 2 entities changed state"
+   },
+   {
+    "check": "every scene",
+    "ok": true,
+    "detail": "3 of 3 entities changed state"
+   },
+   {
+    "check": "every script",
+    "ok": true,
+    "detail": "3 of 3 entities changed state"
+   },
+   {
+    "check": "every select",
+    "ok": true,
+    "detail": "11 of 11 entities changed state"
+   },
+   {
+    "check": "every switch",
+    "ok": true,
+    "detail": "11 of 11 entities changed state"
+   },
+   {
+    "check": "every timer",
+    "ok": true,
+    "detail": "1 of 1 entities changed state"
+   },
+   {
+    "check": "every vacuum",
+    "ok": true,
+    "detail": "1 of 1 entities changed state"
+   },
+   {
+    "check": "every valve",
+    "ok": true,
+    "detail": "1 of 1 entities changed state"
+   },
+   {
+    "check": "external change",
+    "ok": true,
+    "detail": "sensor.shellyplus1pm_a8032ab12cd4_device_temperature: 46.3 -> 47.8 in 0.00s"
+   },
+   {
+    "check": "device added in area",
+    "ok": true,
+    "detail": "['light.verify_lamp'] in 'Wohnzimmer', removed again: True"
+   },
+   {
+    "check": "camera still",
+    "ok": true,
+    "detail": "camera.kamera_einfahrt: 27790 bytes"
+   },
+   {
+    "check": "forecast",
+    "ok": true,
+    "detail": "weather.haus_berger_vorhersage: 7 daily from 2026-11-30T00:00:00+01:00, 48 hourly from 2026-11-30T03:00:00+01:00"
+   },
+   {
+    "check": "forecast",
+    "ok": true,
+    "detail": "weather.openweathermap: 5 daily from 2026-11-30T00:00:00+01:00, 48 hourly from 2026-11-30T03:00:00+01:00"
+   },
+   {
+    "check": "unavailable entities",
+    "ok": true,
+    "detail": "13"
+   }
+  ],
+  "failures": 0
+ }
+}

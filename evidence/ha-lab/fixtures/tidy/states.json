@@ -1,0 +1,3582 @@
+[
+ {
+  "attributes": {
+   "friendly_name": "Home Assistant",
+   "supported_features": 1
+  },
+  "context": {
+   "id": "01M8N4D651HCMKT39Y27G0X55W",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "conversation.home_assistant",
+  "last_changed": "2026-11-30T02:26:39.393087+00:00",
+  "last_reported": "2026-11-30T02:26:39.393087+00:00",
+  "last_updated": "2026-11-30T02:26:39.393087+00:00",
+  "state": "unknown"
+ },
+ {
+  "attributes": {
+   "device_trackers": [],
+   "editable": true,
+   "friendly_name": "Maple House",
+   "icon": "mdi:home",
+   "latitude": 52.5163,
+   "longitude": 13.3777,
+   "passive": false,
+   "persons": [],
+   "radius": 100
+  },
+  "context": {
+   "id": "01M8N4D6J5H5C8A62MQW280219",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "zone.home",
+  "last_changed": "2026-11-30T02:26:39.772240+00:00",
+  "last_reported": "2026-11-30T02:26:39.813384+00:00",
+  "last_updated": "2026-11-30T02:26:39.813384+00:00",
+  "state": "0"
+ },
+ {
+  "attributes": {
+   "device_trackers": [],
+   "editable": true,
+   "friendly_name": "Alex",
+   "id": "alex",
+   "in_zones": [],
+   "user_id": "aa778c753f554e3ea5f2a2a1900992d0"
+  },
+  "context": {
+   "id": "01M8N4D6H5FF2TXACA3RDAYX4B",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "person.alex",
+  "last_changed": "2026-11-30T02:26:39.781271+00:00",
+  "last_reported": "2026-11-30T02:26:39.781271+00:00",
+  "last_updated": "2026-11-30T02:26:39.781271+00:00",
+  "state": "unknown"
+ },
+ {
+  "attributes": {
+   "azimuth": 73.43,
+   "elevation": -39.31,
+   "friendly_name": "Sun",
+   "next_dawn": "2026-11-30T06:11:00.398076+00:00",
+   "next_dusk": "2026-11-30T15:38:51.982355+00:00",
+   "next_midnight": "2026-11-30T22:55:31+00:00",
+   "next_noon": "2026-11-30T10:54:57+00:00",
+   "next_rising": "2026-11-30T06:51:32.329084+00:00",
+   "next_setting": "2026-11-30T14:58:21.504056+00:00",
+   "rising": true
+  },
+  "context": {
+   "id": "01M8N4D6P1ZZ4A3FR51WKV8Q45",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "sun.sun",
+  "last_changed": "2026-11-30T02:26:39.937314+00:00",
+  "last_reported": "2026-11-30T02:27:24.941092+00:00",
+  "last_updated": "2026-11-30T02:26:39.937314+00:00",
+  "state": "below_horizon"
+ },
+ {
+  "attributes": {
+   "device_class": "timestamp",
+   "friendly_name": "Sun Next dawn"
+  },
+  "context": {
+   "id": "01M8N4D6P3HZN6BPBSS1NPSW7C",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "sensor.sun_next_dawn",
+  "last_changed": "2026-11-30T02:26:39.939142+00:00",
+  "last_reported": "2026-11-30T02:26:44.450676+00:00",
+  "last_updated": "2026-11-30T02:26:39.939142+00:00",
+  "state": "2026-11-30T06:11:00+00:00"
+ },
+ {
+  "attributes": {
+   "device_class": "timestamp",
+   "friendly_name": "Sun Next dusk"
+  },
+  "context": {
+   "id": "01M8N4D6P3GVKVF05TGPB3YF9B",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "sensor.sun_next_dusk",
+  "last_changed": "2026-11-30T02:26:39.939390+00:00",
+  "last_reported": "2026-11-30T02:26:44.450735+00:00",
+  "last_updated": "2026-11-30T02:26:39.939390+00:00",
+  "state": "2026-11-30T15:38:51+00:00"
+ },
+ {
+  "attributes": {
+   "device_class": "timestamp",
+   "friendly_name": "Sun Next midnight"
+  },
+  "context": {
+   "id": "01M8N4D6P37WBBMPCVZSZYX6N5",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "sensor.sun_next_midnight",
+  "last_changed": "2026-11-30T02:26:39.939592+00:00",
+  "last_reported": "2026-11-30T02:26:44.450778+00:00",
+  "last_updated": "2026-11-30T02:26:39.939592+00:00",
+  "state": "2026-11-30T22:55:31+00:00"
+ },
+ {
+  "attributes": {
+   "device_class": "timestamp",
+   "friendly_name": "Sun Next noon"
+  },
+  "context": {
+   "id": "01M8N4D6P3282CY26V271T1C3T",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "sensor.sun_next_noon",
+  "last_changed": "2026-11-30T02:26:39.939777+00:00",
+  "last_reported": "2026-11-30T02:26:44.450816+00:00",
+  "last_updated": "2026-11-30T02:26:39.939777+00:00",
+  "state": "2026-11-30T10:54:57+00:00"
+ },
+ {
+  "attributes": {
+   "device_class": "timestamp",
+   "friendly_name": "Sun Next rising"
+  },
+  "context": {
+   "id": "01M8N4D6P4929KPT22DDR4FRCG",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "sensor.sun_next_rising",
+  "last_changed": "2026-11-30T02:26:39.940022+00:00",
+  "last_reported": "2026-11-30T02:26:44.450853+00:00",
+  "last_updated": "2026-11-30T02:26:39.940022+00:00",
+  "state": "2026-11-30T06:51:32+00:00"
+ },
+ {
+  "attributes": {
+   "device_class": "timestamp",
+   "friendly_name": "Sun Next setting"
+  },
+  "context": {
+   "id": "01M8N4D6P4VCS0R697RNQMNQ8T",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "sensor.sun_next_setting",
+  "last_changed": "2026-11-30T02:26:39.940235+00:00",
+  "last_reported": "2026-11-30T02:26:44.450902+00:00",
+  "last_updated": "2026-11-30T02:26:39.940235+00:00",
+  "state": "2026-11-30T14:58:21+00:00"
+ },
+ {
+  "attributes": {
+   "device_class": "window",
+   "friendly_name": "Living Room Window"
+  },
+  "context": {
+   "id": "01M8N4D73Q8GKJ3HCWPB6ABVER",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "binary_sensor.living_room_window",
+  "last_changed": "2026-11-30T02:26:40.375204+00:00",
+  "last_reported": "2026-11-30T02:26:40.375204+00:00",
+  "last_updated": "2026-11-30T02:26:40.375204+00:00",
+  "state": "off"
+ },
+ {
+  "attributes": {
+   "device_class": "door",
+   "friendly_name": "Patio Door"
+  },
+  "context": {
+   "id": "01M8N4D73QYQW4M187JHPFGKB8",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "binary_sensor.patio_door",
+  "last_changed": "2026-11-30T02:26:40.375409+00:00",
+  "last_reported": "2026-11-30T02:26:40.375409+00:00",
+  "last_updated": "2026-11-30T02:26:40.375409+00:00",
+  "state": "on"
+ },
+ {
+  "attributes": {
+   "device_class": "window",
+   "friendly_name": "Kitchen Window"
+  },
+  "context": {
+   "id": "01M8N4D73QCNMVNQCXM4G7EKBZ",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "binary_sensor.kitchen_window",
+  "last_changed": "2026-11-30T02:26:40.375562+00:00",
+  "last_reported": "2026-11-30T02:26:40.375562+00:00",
+  "last_updated": "2026-11-30T02:26:40.375562+00:00",
+  "state": "off"
+ },
+ {
+  "attributes": {
+   "device_class": "door",
+   "friendly_name": "Front Door Lock Door"
+  },
+  "context": {
+   "id": "01M8N4D73QGZSEHWK43TJWK4JW",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "binary_sensor.front_door_lock_door",
+  "last_changed": "2026-11-30T02:26:40.375713+00:00",
+  "last_reported": "2026-11-30T02:26:40.375713+00:00",
+  "last_updated": "2026-11-30T02:26:40.375713+00:00",
+  "state": "off"
+ },
+ {
+  "attributes": {
+   "device_class": "motion",
+   "friendly_name": "Hallway Motion"
+  },
+  "context": {
+   "id": "01M8N4D73Q17ZKBTN8N0DAV4EH",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "binary_sensor.hallway_motion",
+  "last_changed": "2026-11-30T02:26:40.375866+00:00",
+  "last_reported": "2026-11-30T02:26:40.375866+00:00",
+  "last_updated": "2026-11-30T02:26:40.375866+00:00",
+  "state": "off"
+ },
+ {
+  "attributes": {
+   "device_class": "occupancy",
+   "friendly_name": "Front Door Camera Person"
+  },
+  "context": {
+   "id": "01M8N4D73R44JZA0Y8CPXCCTVV",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "binary_sensor.front_door_camera_person",
+  "last_changed": "2026-11-30T02:26:40.376013+00:00",
+  "last_reported": "2026-11-30T02:26:40.376013+00:00",
+  "last_updated": "2026-11-30T02:26:40.376013+00:00",
+  "state": "off"
+ },
+ {
+  "attributes": {
+   "device_class": "window",
+   "friendly_name": "Bathroom Window"
+  },
+  "context": {
+   "id": "01M8N4D73RZ4BCQ1R6VQXB9G1R",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "binary_sensor.bathroom_window",
+  "last_changed": "2026-11-30T02:26:40.376189+00:00",
+  "last_reported": "2026-11-30T02:26:40.376189+00:00",
+  "last_updated": "2026-11-30T02:26:40.376189+00:00",
+  "state": "off"
+ },
+ {
+  "attributes": {
+   "device_class": "moisture",
+   "friendly_name": "Water Leak Sensor"
+  },
+  "context": {
+   "id": "01M8N4D73RMXVWHMWZPAM5WKEG",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "binary_sensor.water_leak_sensor",
+  "last_changed": "2026-11-30T02:26:40.376340+00:00",
+  "last_reported": "2026-11-30T02:26:40.376340+00:00",
+  "last_updated": "2026-11-30T02:26:40.376340+00:00",
+  "state": "off"
+ },
+ {
+  "attributes": {
+   "device_class": "motion",
+   "friendly_name": "Garden Camera Motion"
+  },
+  "context": {
+   "id": "01M8N4D73R3PP4M0D3JCKEBBXT",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "binary_sensor.garden_camera_motion",
+  "last_changed": "2026-11-30T02:26:40.376475+00:00",
+  "last_reported": "2026-11-30T02:26:40.376475+00:00",
+  "last_updated": "2026-11-30T02:26:40.376475+00:00",
+  "state": "off"
+ },
+ {
+  "attributes": {
+   "device_class": "identify",
+   "friendly_name": "Living Room Ceiling Identify"
+  },
+  "context": {
+   "id": "01M8N4D73R2FZ3T6CTRCEEYMMD",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "button.living_room_ceiling_identify",
+  "last_changed": "2026-11-30T02:26:40.376957+00:00",
+  "last_reported": "2026-11-30T02:26:40.376957+00:00",
+  "last_updated": "2026-11-30T02:26:40.376957+00:00",
+  "state": "unknown"
+ },
+ {
+  "attributes": {
+   "device_class": "identify",
+   "friendly_name": "Floor Lamp Identify"
+  },
+  "context": {
+   "id": "01M8N4D73S3QG2PN19NK5921XH",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "button.floor_lamp_identify",
+  "last_changed": "2026-11-30T02:26:40.377129+00:00",
+  "last_reported": "2026-11-30T02:26:40.377129+00:00",
+  "last_updated": "2026-11-30T02:26:40.377129+00:00",
+  "state": "unknown"
+ },
+ {
+  "attributes": {
+   "device_class": "identify",
+   "friendly_name": "TV Backlight Identify"
+  },
+  "context": {
+   "id": "01M8N4D73S9MZ3ZESSX55J2ERJ",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "button.tv_backlight_identify",
+  "last_changed": "2026-11-30T02:26:40.377288+00:00",
+  "last_reported": "2026-11-30T02:26:40.377288+00:00",
+  "last_updated": "2026-11-30T02:26:40.377288+00:00",
+  "state": "unknown"
+ },
+ {
+  "attributes": {
+   "device_class": "identify",
+   "friendly_name": "Kitchen Ceiling Identify"
+  },
+  "context": {
+   "id": "01M8N4D73SXTZ3VTMR9HV7GDRC",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "button.kitchen_ceiling_identify",
+  "last_changed": "2026-11-30T02:26:40.377425+00:00",
+  "last_reported": "2026-11-30T02:26:40.377425+00:00",
+  "last_updated": "2026-11-30T02:26:40.377425+00:00",
+  "state": "unknown"
+ },
+ {
+  "attributes": {
+   "device_class": "identify",
+   "friendly_name": "Dining Pendant Identify"
+  },
+  "context": {
+   "id": "01M8N4D73SSHKHAEAWH91BHVP7",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "button.dining_pendant_identify",
+  "last_changed": "2026-11-30T02:26:40.377561+00:00",
+  "last_reported": "2026-11-30T02:26:40.377561+00:00",
+  "last_updated": "2026-11-30T02:26:40.377561+00:00",
+  "state": "unknown"
+ },
+ {
+  "attributes": {
+   "device_class": "identify",
+   "friendly_name": "Hallway Ceiling Identify"
+  },
+  "context": {
+   "id": "01M8N4D73SW7TP6HK6VQ4R8KGA",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "button.hallway_ceiling_identify",
+  "last_changed": "2026-11-30T02:26:40.377685+00:00",
+  "last_reported": "2026-11-30T02:26:40.377685+00:00",
+  "last_updated": "2026-11-30T02:26:40.377685+00:00",
+  "state": "unknown"
+ },
+ {
+  "attributes": {
+   "device_class": "restart",
+   "friendly_name": "Front Door Camera Restart"
+  },
+  "context": {
+   "id": "01M8N4D73S560N5P4JNEBJHM3E",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "button.front_door_camera_restart",
+  "last_changed": "2026-11-30T02:26:40.377874+00:00",
+  "last_reported": "2026-11-30T02:26:40.377874+00:00",
+  "last_updated": "2026-11-30T02:26:40.377874+00:00",
+  "state": "unknown"
+ },
+ {
+  "attributes": {
+   "device_class": "identify",
+   "friendly_name": "Bedroom Ceiling Identify"
+  },
+  "context": {
+   "id": "01M8N4D73T4ACNFYWA5EJQ4WBE",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "button.bedroom_ceiling_identify",
+  "last_changed": "2026-11-30T02:26:40.378012+00:00",
+  "last_reported": "2026-11-30T02:26:40.378012+00:00",
+  "last_updated": "2026-11-30T02:26:40.378012+00:00",
+  "state": "unknown"
+ },
+ {
+  "attributes": {
+   "device_class": "identify",
+   "friendly_name": "Bedside Lamp Left Identify"
+  },
+  "context": {
+   "id": "01M8N4D73TTFYCM010562DAQ1K",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "button.bedside_lamp_left_identify",
+  "last_changed": "2026-11-30T02:26:40.378169+00:00",
+  "last_reported": "2026-11-30T02:26:40.378169+00:00",
+  "last_updated": "2026-11-30T02:26:40.378169+00:00",
+  "state": "unknown"
+ },
+ {
+  "attributes": {
+   "device_class": "identify",
+   "friendly_name": "Bedside Lamp Right Identify"
+  },
+  "context": {
+   "id": "01M8N4D73T3182B4H9235JAMNZ",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "button.bedside_lamp_right_identify",
+  "last_changed": "2026-11-30T02:26:40.378304+00:00",
+  "last_reported": "2026-11-30T02:26:40.378304+00:00",
+  "last_updated": "2026-11-30T02:26:40.378304+00:00",
+  "state": "unknown"
+ },
+ {
+  "attributes": {
+   "device_class": "identify",
+   "friendly_name": "Kids Room Ceiling Identify"
+  },
+  "context": {
+   "id": "01M8N4D73TR6SRMCNV5H8ZZB47",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "button.kids_room_ceiling_identify",
+  "last_changed": "2026-11-30T02:26:40.378437+00:00",
+  "last_reported": "2026-11-30T02:26:40.378437+00:00",
+  "last_updated": "2026-11-30T02:26:40.378437+00:00",
+  "state": "unknown"
+ },
+ {
+  "attributes": {
+   "device_class": "identify",
+   "friendly_name": "Night Light Identify"
+  },
+  "context": {
+   "id": "01M8N4D73TFJATCEYBK7YJ1A50",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "button.night_light_identify",
+  "last_changed": "2026-11-30T02:26:40.378577+00:00",
+  "last_reported": "2026-11-30T02:26:40.378577+00:00",
+  "last_updated": "2026-11-30T02:26:40.378577+00:00",
+  "state": "unknown"
+ },
+ {
+  "attributes": {
+   "device_class": "identify",
+   "friendly_name": "Bathroom Ceiling Identify"
+  },
+  "context": {
+   "id": "01M8N4D73THG9REHE0NWG9WAYN",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "button.bathroom_ceiling_identify",
+  "last_changed": "2026-11-30T02:26:40.378719+00:00",
+  "last_reported": "2026-11-30T02:26:40.378719+00:00",
+  "last_updated": "2026-11-30T02:26:40.378719+00:00",
+  "state": "unknown"
+ },
+ {
+  "attributes": {
+   "device_class": "identify",
+   "friendly_name": "Desk Lamp Identify"
+  },
+  "context": {
+   "id": "01M8N4D73TQ7QBE1763MJT9HTJ",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "button.desk_lamp_identify",
+  "last_changed": "2026-11-30T02:26:40.378861+00:00",
+  "last_reported": "2026-11-30T02:26:40.378861+00:00",
+  "last_updated": "2026-11-30T02:26:40.378861+00:00",
+  "state": "unknown"
+ },
+ {
+  "attributes": {
+   "device_class": "identify",
+   "friendly_name": "Office Ceiling Identify"
+  },
+  "context": {
+   "id": "01M8N4D73V0JHR771YRW5373ZD",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "button.office_ceiling_identify",
+  "last_changed": "2026-11-30T02:26:40.379000+00:00",
+  "last_reported": "2026-11-30T02:26:40.379000+00:00",
+  "last_updated": "2026-11-30T02:26:40.379000+00:00",
+  "state": "unknown"
+ },
+ {
+  "attributes": {
+   "device_class": "identify",
+   "friendly_name": "Patio Wall Light Identify"
+  },
+  "context": {
+   "id": "01M8N4D73V5ETSSCVN4GKTCG4X",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "button.patio_wall_light_identify",
+  "last_changed": "2026-11-30T02:26:40.379155+00:00",
+  "last_reported": "2026-11-30T02:26:40.379155+00:00",
+  "last_updated": "2026-11-30T02:26:40.379155+00:00",
+  "state": "unknown"
+ },
+ {
+  "attributes": {
+   "access_token": "redacted",
+   "entity_picture": "/api/camera_proxy/camera.front_door_camera?token=redacted",
+   "friendly_name": "Front Door Camera",
+   "supported_features": 0
+  },
+  "context": {
+   "id": "01M8N4D73VM76NTCYJ4MGVP49V",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "camera.front_door_camera",
+  "last_changed": "2026-11-30T02:26:40.379651+00:00",
+  "last_reported": "2026-11-30T02:26:40.379651+00:00",
+  "last_updated": "2026-11-30T02:26:40.379651+00:00",
+  "state": "idle"
+ },
+ {
+  "attributes": {
+   "access_token": "redacted",
+   "entity_picture": "/api/camera_proxy/camera.garden_camera?token=redacted",
+   "friendly_name": "Garden Camera",
+   "supported_features": 0
+  },
+  "context": {
+   "id": "01M8N4D73VF3RZ340906XKMJMB",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "camera.garden_camera",
+  "last_changed": "2026-11-30T02:26:40.379874+00:00",
+  "last_reported": "2026-11-30T02:26:40.379874+00:00",
+  "last_updated": "2026-11-30T02:26:40.379874+00:00",
+  "state": "idle"
+ },
+ {
+  "attributes": {
+   "current_temperature": 20.6,
+   "friendly_name": "Living Room Thermostat",
+   "hvac_action": "heating",
+   "hvac_modes": [
+    "heat",
+    "off",
+    "auto"
+   ],
+   "max_temp": 30,
+   "min_temp": 5,
+   "preset_mode": "home",
+   "preset_modes": [
+    "home",
+    "away"
+   ],
+   "supported_features": 401,
+   "target_temp_step": 0.5,
+   "temperature": 21.0,
+   "temperature_unit": "°C"
+  },
+  "context": {
+   "id": "01M8N4D73WRZ46CKN5376NQ80H",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "climate.living_room_thermostat",
+  "last_changed": "2026-11-30T02:26:40.380484+00:00",
+  "last_reported": "2026-11-30T02:26:40.380484+00:00",
+  "last_updated": "2026-11-30T02:26:40.380484+00:00",
+  "state": "heat"
+ },
+ {
+  "attributes": {
+   "current_temperature": 18.2,
+   "friendly_name": "Bedroom Thermostat",
+   "hvac_action": "heating",
+   "hvac_modes": [
+    "heat",
+    "off",
+    "auto"
+   ],
+   "max_temp": 30,
+   "min_temp": 5,
+   "preset_mode": "home",
+   "preset_modes": [
+    "home",
+    "away"
+   ],
+   "supported_features": 401,
+   "target_temp_step": 0.5,
+   "temperature": 18.5,
+   "temperature_unit": "°C"
+  },
+  "context": {
+   "id": "01M8N4D73W2DAHHKB6GPKQHN5A",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "climate.bedroom_thermostat",
+  "last_changed": "2026-11-30T02:26:40.380974+00:00",
+  "last_reported": "2026-11-30T02:26:40.380974+00:00",
+  "last_updated": "2026-11-30T02:26:40.380974+00:00",
+  "state": "heat"
+ },
+ {
+  "attributes": {
+   "current_temperature": 20.1,
+   "friendly_name": "Kids Room Thermostat",
+   "hvac_action": "idle",
+   "hvac_modes": [
+    "heat",
+    "off",
+    "auto"
+   ],
+   "max_temp": 30,
+   "min_temp": 5,
+   "preset_mode": "home",
+   "preset_modes": [
+    "home",
+    "away"
+   ],
+   "supported_features": 401,
+   "target_temp_step": 0.5,
+   "temperature": 20.0,
+   "temperature_unit": "°C"
+  },
+  "context": {
+   "id": "01M8N4D73XZFVYHSMJDH0D1G2H",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "climate.kids_room_thermostat",
+  "last_changed": "2026-11-30T02:26:40.381246+00:00",
+  "last_reported": "2026-11-30T02:26:40.381246+00:00",
+  "last_updated": "2026-11-30T02:26:40.381246+00:00",
+  "state": "heat"
+ },
+ {
+  "attributes": {
+   "current_temperature": 21.4,
+   "friendly_name": "Bathroom Thermostat",
+   "hvac_action": "heating",
+   "hvac_modes": [
+    "heat",
+    "off",
+    "auto"
+   ],
+   "max_temp": 30,
+   "min_temp": 5,
+   "preset_mode": "home",
+   "preset_modes": [
+    "home",
+    "away"
+   ],
+   "supported_features": 401,
+   "target_temp_step": 0.5,
+   "temperature": 22.0,
+   "temperature_unit": "°C"
+  },
+  "context": {
+   "id": "01M8N4D73X8W8ZQKKNKD19CB1E",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "climate.bathroom_thermostat",
+  "last_changed": "2026-11-30T02:26:40.381452+00:00",
+  "last_reported": "2026-11-30T02:26:40.381452+00:00",
+  "last_updated": "2026-11-30T02:26:40.381452+00:00",
+  "state": "heat"
+ },
+ {
+  "attributes": {
+   "current_position": 100,
+   "device_class": "shade",
+   "friendly_name": "Living Room Blinds",
+   "is_closed": false,
+   "supported_features": 15
+  },
+  "context": {
+   "id": "01M8N4D73XR1TQ556QSV7CFYTW",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "cover.living_room_blinds",
+  "last_changed": "2026-11-30T02:26:40.381977+00:00",
+  "last_reported": "2026-11-30T02:26:40.381977+00:00",
+  "last_updated": "2026-11-30T02:26:40.381977+00:00",
+  "state": "open"
+ },
+ {
+  "attributes": {
+   "current_position": 100,
+   "device_class": "shutter",
+   "friendly_name": "Bedroom Shutter",
+   "is_closed": false,
+   "supported_features": 15
+  },
+  "context": {
+   "id": "01M8N4D73Y4Q14VA876RAK7A7P",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "cover.bedroom_shutter",
+  "last_changed": "2026-11-30T02:26:40.382188+00:00",
+  "last_reported": "2026-11-30T02:26:40.382188+00:00",
+  "last_updated": "2026-11-30T02:26:40.382188+00:00",
+  "state": "open"
+ },
+ {
+  "attributes": {
+   "current_position": 60,
+   "device_class": "blind",
+   "friendly_name": "Office Blind",
+   "is_closed": false,
+   "supported_features": 15
+  },
+  "context": {
+   "id": "01M8N4D73Y24J1D38F6TS6BHHE",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "cover.office_blind",
+  "last_changed": "2026-11-30T02:26:40.382367+00:00",
+  "last_reported": "2026-11-30T02:26:40.382367+00:00",
+  "last_updated": "2026-11-30T02:26:40.382367+00:00",
+  "state": "open"
+ },
+ {
+  "attributes": {
+   "device_class": "gate",
+   "friendly_name": "Garden Gate",
+   "is_closed": true,
+   "supported_features": 11
+  },
+  "context": {
+   "id": "01M8N4D73Y585891ZCVAFGBRST",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "cover.garden_gate",
+  "last_changed": "2026-11-30T02:26:40.382522+00:00",
+  "last_reported": "2026-11-30T02:26:40.382522+00:00",
+  "last_updated": "2026-11-30T02:26:40.382522+00:00",
+  "state": "closed"
+ },
+ {
+  "attributes": {
+   "device_class": "doorbell",
+   "event_type": null,
+   "event_types": [
+    "ring"
+   ],
+   "friendly_name": "Front Door Camera Ring"
+  },
+  "context": {
+   "id": "01M8N4D73Y3T7ERTEEEVQTD4C4",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "event.front_door_camera_ring",
+  "last_changed": "2026-11-30T02:26:40.382901+00:00",
+  "last_reported": "2026-11-30T02:26:40.382901+00:00",
+  "last_updated": "2026-11-30T02:26:40.382901+00:00",
+  "state": "unknown"
+ },
+ {
+  "attributes": {
+   "friendly_name": "Bedroom Fan",
+   "oscillating": false,
+   "percentage": 0,
+   "percentage_step": 10.0,
+   "preset_mode": null,
+   "preset_modes": null,
+   "supported_features": 51
+  },
+  "context": {
+   "id": "01M8N4D73ZTJJG6KR50FWSNXJW",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "fan.bedroom_fan",
+  "last_changed": "2026-11-30T02:26:40.383311+00:00",
+  "last_reported": "2026-11-30T02:26:40.383311+00:00",
+  "last_updated": "2026-11-30T02:26:40.383311+00:00",
+  "state": "off"
+ },
+ {
+  "attributes": {
+   "brightness": 190,
+   "color_mode": "color_temp",
+   "color_temp_kelvin": 2700,
+   "friendly_name": "Living Room Ceiling",
+   "hs_color": [
+    28.395,
+    65.723
+   ],
+   "max_color_temp_kelvin": 6500,
+   "min_color_temp_kelvin": 2200,
+   "rgb_color": [
+    255,
+    167,
+    87
+   ],
+   "supported_color_modes": [
+    "color_temp"
+   ],
+   "supported_features": 0,
+   "xy_color": [
+    0.525,
+    0.388
+   ]
+  },
+  "context": {
+   "id": "01M8N4D73ZW64FCW0WC8EYX16V",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "light.living_room_ceiling",
+  "last_changed": "2026-11-30T02:26:40.383891+00:00",
+  "last_reported": "2026-11-30T02:26:40.383891+00:00",
+  "last_updated": "2026-11-30T02:26:40.383891+00:00",
+  "state": "on"
+ },
+ {
+  "attributes": {
+   "brightness": null,
+   "color_mode": null,
+   "color_temp_kelvin": null,
+   "friendly_name": "Floor Lamp",
+   "hs_color": null,
+   "max_color_temp_kelvin": 6500,
+   "min_color_temp_kelvin": 2200,
+   "rgb_color": null,
+   "supported_color_modes": [
+    "color_temp",
+    "hs"
+   ],
+   "supported_features": 0,
+   "xy_color": null
+  },
+  "context": {
+   "id": "01M8N4D74011HTCJ1W9QSQ0MKY",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "light.floor_lamp",
+  "last_changed": "2026-11-30T02:26:40.384095+00:00",
+  "last_reported": "2026-11-30T02:26:40.384095+00:00",
+  "last_updated": "2026-11-30T02:26:40.384095+00:00",
+  "state": "off"
+ },
+ {
+  "attributes": {
+   "brightness": null,
+   "color_mode": null,
+   "color_temp_kelvin": null,
+   "effect": null,
+   "effect_list": [
+    "candle",
+    "fire",
+    "sparkle",
+    "off"
+   ],
+   "friendly_name": "TV Backlight",
+   "hs_color": null,
+   "max_color_temp_kelvin": 6500,
+   "min_color_temp_kelvin": 2200,
+   "rgb_color": null,
+   "supported_color_modes": [
+    "color_temp",
+    "xy"
+   ],
+   "supported_features": 4,
+   "xy_color": null
+  },
+  "context": {
+   "id": "01M8N4D74000AWR1NZEKV3T9BS",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "light.tv_backlight",
+  "last_changed": "2026-11-30T02:26:40.384309+00:00",
+  "last_reported": "2026-11-30T02:26:40.384309+00:00",
+  "last_updated": "2026-11-30T02:26:40.384309+00:00",
+  "state": "off"
+ },
+ {
+  "attributes": {
+   "brightness": 230,
+   "color_mode": "brightness",
+   "friendly_name": "Kitchen Ceiling",
+   "supported_color_modes": [
+    "brightness"
+   ],
+   "supported_features": 0
+  },
+  "context": {
+   "id": "01M8N4D740BHQDDNEBFMEBP5W5",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "light.kitchen_ceiling",
+  "last_changed": "2026-11-30T02:26:40.384480+00:00",
+  "last_reported": "2026-11-30T02:26:40.384480+00:00",
+  "last_updated": "2026-11-30T02:26:40.384480+00:00",
+  "state": "on"
+ },
+ {
+  "attributes": {
+   "color_mode": null,
+   "friendly_name": "Under Cabinet Lights",
+   "supported_color_modes": [
+    "onoff"
+   ],
+   "supported_features": 0
+  },
+  "context": {
+   "id": "01M8N4D740606YZ9MXCX2ATSMH",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "light.under_cabinet_lights",
+  "last_changed": "2026-11-30T02:26:40.384806+00:00",
+  "last_reported": "2026-11-30T02:26:40.384806+00:00",
+  "last_updated": "2026-11-30T02:26:40.384806+00:00",
+  "state": "off"
+ },
+ {
+  "attributes": {
+   "brightness": null,
+   "color_mode": null,
+   "color_temp_kelvin": null,
+   "friendly_name": "Dining Pendant",
+   "hs_color": null,
+   "max_color_temp_kelvin": 6500,
+   "min_color_temp_kelvin": 2200,
+   "rgb_color": null,
+   "supported_color_modes": [
+    "color_temp"
+   ],
+   "supported_features": 0,
+   "xy_color": null
+  },
+  "context": {
+   "id": "01M8N4D7416DF1XV0P928S0C4N",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "light.dining_pendant",
+  "last_changed": "2026-11-30T02:26:40.385020+00:00",
+  "last_reported": "2026-11-30T02:26:40.385020+00:00",
+  "last_updated": "2026-11-30T02:26:40.385020+00:00",
+  "state": "off"
+ },
+ {
+  "attributes": {
+   "brightness": null,
+   "color_mode": null,
+   "friendly_name": "Hallway Ceiling",
+   "supported_color_modes": [
+    "brightness"
+   ],
+   "supported_features": 0
+  },
+  "context": {
+   "id": "01M8N4D741N0CGC13D13D2PH6V",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "light.hallway_ceiling",
+  "last_changed": "2026-11-30T02:26:40.385222+00:00",
+  "last_reported": "2026-11-30T02:26:40.385222+00:00",
+  "last_updated": "2026-11-30T02:26:40.385222+00:00",
+  "state": "off"
+ },
+ {
+  "attributes": {
+   "brightness": null,
+   "color_mode": null,
+   "color_temp_kelvin": null,
+   "friendly_name": "Bedroom Ceiling",
+   "hs_color": null,
+   "max_color_temp_kelvin": 6500,
+   "min_color_temp_kelvin": 2200,
+   "rgb_color": null,
+   "supported_color_modes": [
+    "color_temp"
+   ],
+   "supported_features": 0,
+   "xy_color": null
+  },
+  "context": {
+   "id": "01M8N4D741C36BJCP23SAAHW82",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "light.bedroom_ceiling",
+  "last_changed": "2026-11-30T02:26:40.385376+00:00",
+  "last_reported": "2026-11-30T02:26:40.385376+00:00",
+  "last_updated": "2026-11-30T02:26:40.385376+00:00",
+  "state": "off"
+ },
+ {
+  "attributes": {
+   "brightness": null,
+   "color_mode": null,
+   "color_temp_kelvin": null,
+   "friendly_name": "Bedside Lamp Left",
+   "hs_color": null,
+   "max_color_temp_kelvin": 6500,
+   "min_color_temp_kelvin": 2200,
+   "rgb_color": null,
+   "supported_color_modes": [
+    "color_temp",
+    "hs"
+   ],
+   "supported_features": 0,
+   "xy_color": null
+  },
+  "context": {
+   "id": "01M8N4D741CVMWYDBSN0MX1BNN",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "light.bedside_lamp_left",
+  "last_changed": "2026-11-30T02:26:40.385544+00:00",
+  "last_reported": "2026-11-30T02:26:40.385544+00:00",
+  "last_updated": "2026-11-30T02:26:40.385544+00:00",
+  "state": "off"
+ },
+ {
+  "attributes": {
+   "brightness": null,
+   "color_mode": null,
+   "color_temp_kelvin": null,
+   "friendly_name": "Bedside Lamp Right",
+   "hs_color": null,
+   "max_color_temp_kelvin": 6500,
+   "min_color_temp_kelvin": 2200,
+   "rgb_color": null,
+   "supported_color_modes": [
+    "color_temp",
+    "hs"
+   ],
+   "supported_features": 0,
+   "xy_color": null
+  },
+  "context": {
+   "id": "01M8N4D741F6WBY7W6KF33X7XP",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "light.bedside_lamp_right",
+  "last_changed": "2026-11-30T02:26:40.385715+00:00",
+  "last_reported": "2026-11-30T02:26:40.385715+00:00",
+  "last_updated": "2026-11-30T02:26:40.385715+00:00",
+  "state": "off"
+ },
+ {
+  "attributes": {
+   "brightness": null,
+   "color_mode": null,
+   "color_temp_kelvin": null,
+   "friendly_name": "Kids Room Ceiling",
+   "hs_color": null,
+   "max_color_temp_kelvin": 6500,
+   "min_color_temp_kelvin": 2200,
+   "rgb_color": null,
+   "supported_color_modes": [
+    "color_temp",
+    "hs"
+   ],
+   "supported_features": 0,
+   "xy_color": null
+  },
+  "context": {
+   "id": "01M8N4D741KB19T4KZM857E086",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "light.kids_room_ceiling",
+  "last_changed": "2026-11-30T02:26:40.385949+00:00",
+  "last_reported": "2026-11-30T02:26:40.385949+00:00",
+  "last_updated": "2026-11-30T02:26:40.385949+00:00",
+  "state": "off"
+ },
+ {
+  "attributes": {
+   "brightness": 40,
+   "color_mode": "hs",
+   "friendly_name": "Night Light",
+   "hs_color": [
+    220,
+    60
+   ],
+   "rgb_color": [
+    102,
+    153,
+    255
+   ],
+   "supported_color_modes": [
+    "hs"
+   ],
+   "supported_features": 0,
+   "xy_color": [
+    0.186,
+    0.186
+   ]
+  },
+  "context": {
+   "id": "01M8N4D742S7PYHG228QE0SNEK",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "light.night_light",
+  "last_changed": "2026-11-30T02:26:40.386185+00:00",
+  "last_reported": "2026-11-30T02:26:40.386185+00:00",
+  "last_updated": "2026-11-30T02:26:40.386185+00:00",
+  "state": "on"
+ },
+ {
+  "attributes": {
+   "color_mode": null,
+   "friendly_name": "Bathroom Mirror Light",
+   "supported_color_modes": [
+    "onoff"
+   ],
+   "supported_features": 0
+  },
+  "context": {
+   "id": "01M8N4D742GGVFSN149PPVCVG6",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "light.bathroom_mirror_light",
+  "last_changed": "2026-11-30T02:26:40.386363+00:00",
+  "last_reported": "2026-11-30T02:26:40.386363+00:00",
+  "last_updated": "2026-11-30T02:26:40.386363+00:00",
+  "state": "off"
+ },
+ {
+  "attributes": {
+   "brightness": null,
+   "color_mode": null,
+   "friendly_name": "Bathroom Ceiling",
+   "supported_color_modes": [
+    "brightness"
+   ],
+   "supported_features": 0
+  },
+  "context": {
+   "id": "01M8N4D742H8X5C768RSHQWZM7",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "light.bathroom_ceiling",
+  "last_changed": "2026-11-30T02:26:40.386543+00:00",
+  "last_reported": "2026-11-30T02:26:40.386543+00:00",
+  "last_updated": "2026-11-30T02:26:40.386543+00:00",
+  "state": "off"
+ },
+ {
+  "attributes": {
+   "brightness": 220,
+   "color_mode": "color_temp",
+   "color_temp_kelvin": 4300,
+   "friendly_name": "Desk Lamp",
+   "hs_color": [
+    26.726,
+    29.693
+   ],
+   "max_color_temp_kelvin": 6500,
+   "min_color_temp_kelvin": 2200,
+   "rgb_color": [
+    255,
+    213,
+    179
+   ],
+   "supported_color_modes": [
+    "color_temp"
+   ],
+   "supported_features": 0,
+   "xy_color": [
+    0.403,
+    0.36
+   ]
+  },
+  "context": {
+   "id": "01M8N4D742NW5XTTQ75Q5YQ9V0",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "light.desk_lamp",
+  "last_changed": "2026-11-30T02:26:40.386734+00:00",
+  "last_reported": "2026-11-30T02:26:40.386734+00:00",
+  "last_updated": "2026-11-30T02:26:40.386734+00:00",
+  "state": "on"
+ },
+ {
+  "attributes": {
+   "brightness": null,
+   "color_mode": null,
+   "friendly_name": "Office Ceiling",
+   "supported_color_modes": [
+    "brightness"
+   ],
+   "supported_features": 0
+  },
+  "context": {
+   "id": "01M8N4D742Y3TTX15D8MSFCXY2",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "light.office_ceiling",
+  "last_changed": "2026-11-30T02:26:40.386893+00:00",
+  "last_reported": "2026-11-30T02:26:40.386893+00:00",
+  "last_updated": "2026-11-30T02:26:40.386893+00:00",
+  "state": "off"
+ },
+ {
+  "attributes": {
+   "color_mode": null,
+   "friendly_name": "Garden Path Lights",
+   "supported_color_modes": [
+    "onoff"
+   ],
+   "supported_features": 0
+  },
+  "context": {
+   "id": "01M8N4D7438825PE5CFCG338N9",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "light.garden_path_lights",
+  "last_changed": "2026-11-30T02:26:40.387041+00:00",
+  "last_reported": "2026-11-30T02:26:40.387041+00:00",
+  "last_updated": "2026-11-30T02:26:40.387041+00:00",
+  "state": "off"
+ },
+ {
+  "attributes": {
+   "brightness": null,
+   "color_mode": null,
+   "friendly_name": "Patio Wall Light",
+   "supported_color_modes": [
+    "brightness"
+   ],
+   "supported_features": 0
+  },
+  "context": {
+   "id": "01M8N4D743Y8RJRSQ4V040K2J6",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "light.patio_wall_light",
+  "last_changed": "2026-11-30T02:26:40.387253+00:00",
+  "last_reported": "2026-11-30T02:26:40.387253+00:00",
+  "last_updated": "2026-11-30T02:26:40.387253+00:00",
+  "state": "off"
+ },
+ {
+  "attributes": {
+   "friendly_name": "Front Door Lock",
+   "supported_features": 1
+  },
+  "context": {
+   "id": "01M8N4D7439MTVJQA4QF2641HJ",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "lock.front_door_lock",
+  "last_changed": "2026-11-30T02:26:40.387667+00:00",
+  "last_reported": "2026-11-30T02:26:40.387667+00:00",
+  "last_updated": "2026-11-30T02:26:40.387667+00:00",
+  "state": "locked"
+ },
+ {
+  "attributes": {
+   "app_name": "Live TV",
+   "device_class": "tv",
+   "friendly_name": "Living Room TV",
+   "is_volume_muted": false,
+   "media_content_type": "tvshow",
+   "shuffle": false,
+   "source": "Live TV",
+   "source_list": [
+    "Live TV",
+    "HDMI 1",
+    "HDMI 2",
+    "Netflix",
+    "YouTube"
+   ],
+   "supported_features": 19853,
+   "volume_level": 0.3
+  },
+  "context": {
+   "id": "01M8N4D744SGCECBHGGXAG13BX",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "media_player.living_room_tv",
+  "last_changed": "2026-11-30T02:26:40.388302+00:00",
+  "last_reported": "2026-11-30T02:26:40.388302+00:00",
+  "last_updated": "2026-11-30T02:26:40.388302+00:00",
+  "state": "on"
+ },
+ {
+  "attributes": {
+   "device_class": "speaker",
+   "entity_picture": "/api/media_player_proxy/media_player.living_room_speaker?token=redacted&cache=0434570b9fc29336",
+   "friendly_name": "Living Room Speaker",
+   "is_volume_muted": false,
+   "media_album_name": "Weightless",
+   "media_artist": "Marconi Union",
+   "media_content_type": "music",
+   "media_duration": 485,
+   "media_position": 120,
+   "media_title": "Weightless",
+   "shuffle": false,
+   "supported_features": 21949,
+   "volume_level": 0.25
+  },
+  "context": {
+   "id": "01M8N4D744CK7E9ZMR5TBSMPS8",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "media_player.living_room_speaker",
+  "last_changed": "2026-11-30T02:26:40.388574+00:00",
+  "last_reported": "2026-11-30T02:26:40.388574+00:00",
+  "last_updated": "2026-11-30T02:26:40.388574+00:00",
+  "state": "playing"
+ },
+ {
+  "attributes": {
+   "device_class": "speaker",
+   "friendly_name": "Kitchen Speaker",
+   "is_volume_muted": false,
+   "media_content_type": "music",
+   "shuffle": false,
+   "supported_features": 21949,
+   "volume_level": 0.35
+  },
+  "context": {
+   "id": "01M8N4D744XT3HJNTVCRFSFYMC",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "media_player.kitchen_speaker",
+  "last_changed": "2026-11-30T02:26:40.388784+00:00",
+  "last_reported": "2026-11-30T02:26:40.388784+00:00",
+  "last_updated": "2026-11-30T02:26:40.388784+00:00",
+  "state": "idle"
+ },
+ {
+  "attributes": {
+   "device_class": "speaker",
+   "entity_picture": "/api/media_player_proxy/media_player.office_speaker?token=redacted&cache=40877bc645d0c927",
+   "friendly_name": "Office Speaker",
+   "is_volume_muted": false,
+   "media_album_name": "Kind of Blue",
+   "media_artist": "Miles Davis",
+   "media_content_type": "music",
+   "media_duration": 562,
+   "media_position": 75,
+   "media_title": "So What",
+   "shuffle": false,
+   "supported_features": 21949,
+   "volume_level": 0.2
+  },
+  "context": {
+   "id": "01M8N4D745X3S8YQA4CW25PTSX",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "media_player.office_speaker",
+  "last_changed": "2026-11-30T02:26:40.389013+00:00",
+  "last_reported": "2026-11-30T02:26:40.389013+00:00",
+  "last_updated": "2026-11-30T02:26:40.389013+00:00",
+  "state": "paused"
+ },
+ {
+  "attributes": {
+   "friendly_name": "Living Room Speaker Audio mode",
+   "options": [
+    "Standard",
+    "Night"
+   ]
+  },
+  "context": {
+   "id": "01M8N4D7454ZSYQM3TC9VNGBVA",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "select.living_room_speaker_audio_mode",
+  "last_changed": "2026-11-30T02:26:40.389736+00:00",
+  "last_reported": "2026-11-30T02:26:40.389736+00:00",
+  "last_updated": "2026-11-30T02:26:40.389736+00:00",
+  "state": "Standard"
+ },
+ {
+  "attributes": {
+   "friendly_name": "Coffee Machine LED indicator",
+   "options": [
+    "power",
+    "off",
+    "on"
+   ]
+  },
+  "context": {
+   "id": "01M8N4D745QH2E4GYYE8VZQ9B1",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "select.coffee_machine_led_indicator",
+  "last_changed": "2026-11-30T02:26:40.389986+00:00",
+  "last_reported": "2026-11-30T02:26:40.389986+00:00",
+  "last_updated": "2026-11-30T02:26:40.389986+00:00",
+  "state": "power"
+ },
+ {
+  "attributes": {
+   "friendly_name": "Kitchen Speaker Audio mode",
+   "options": [
+    "Standard",
+    "Night"
+   ]
+  },
+  "context": {
+   "id": "01M8N4D746NXKCM0QJ22CNFSEN",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "select.kitchen_speaker_audio_mode",
+  "last_changed": "2026-11-30T02:26:40.390177+00:00",
+  "last_reported": "2026-11-30T02:26:40.390177+00:00",
+  "last_updated": "2026-11-30T02:26:40.390177+00:00",
+  "state": "Standard"
+ },
+ {
+  "attributes": {
+   "friendly_name": "Robot Vacuum Mop intensity",
+   "options": [
+    "off",
+    "low",
+    "medium",
+    "high"
+   ]
+  },
+  "context": {
+   "id": "01M8N4D7465JC0T58G5CN83KM5",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "select.robot_vacuum_mop_intensity",
+  "last_changed": "2026-11-30T02:26:40.390343+00:00",
+  "last_reported": "2026-11-30T02:26:40.390343+00:00",
+  "last_updated": "2026-11-30T02:26:40.390343+00:00",
+  "state": "off"
+ },
+ {
+  "attributes": {
+   "friendly_name": "Desk Plug LED indicator",
+   "options": [
+    "power",
+    "off",
+    "on"
+   ]
+  },
+  "context": {
+   "id": "01M8N4D7469FB4ZQG574ZWXA3B",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "select.desk_plug_led_indicator",
+  "last_changed": "2026-11-30T02:26:40.390488+00:00",
+  "last_reported": "2026-11-30T02:26:40.390488+00:00",
+  "last_updated": "2026-11-30T02:26:40.390488+00:00",
+  "state": "power"
+ },
+ {
+  "attributes": {
+   "friendly_name": "Office Speaker Audio mode",
+   "options": [
+    "Standard",
+    "Night"
+   ]
+  },
+  "context": {
+   "id": "01M8N4D746SRWPX5BZ52SNHF5N",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "select.office_speaker_audio_mode",
+  "last_changed": "2026-11-30T02:26:40.390628+00:00",
+  "last_reported": "2026-11-30T02:26:40.390628+00:00",
+  "last_updated": "2026-11-30T02:26:40.390628+00:00",
+  "state": "Standard"
+ },
+ {
+  "attributes": {
+   "friendly_name": "Hue Bridge Zigbee channel"
+  },
+  "context": {
+   "id": "01M8N4D7476QVRS6HT0ZPHP6WY",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "sensor.hue_bridge_zigbee_channel",
+  "last_changed": "2026-11-30T02:26:40.391702+00:00",
+  "last_reported": "2026-11-30T02:26:40.391702+00:00",
+  "last_updated": "2026-11-30T02:26:40.391702+00:00",
+  "state": "25"
+ },
+ {
+  "attributes": {
+   "device_class": "enum",
+   "friendly_name": "Living Room Thermostat Battery state",
+   "options": [
+    "normal",
+    "low"
+   ]
+  },
+  "context": {
+   "id": "01M8N4D74819BVFWCHRQ2PF4SW",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "sensor.living_room_thermostat_battery_state",
+  "last_changed": "2026-11-30T02:26:40.392285+00:00",
+  "last_reported": "2026-11-30T02:26:40.392285+00:00",
+  "last_updated": "2026-11-30T02:26:40.392285+00:00",
+  "state": "normal"
+ },
+ {
+  "attributes": {
+   "device_class": "temperature",
+   "friendly_name": "Living Room Climate Sensor Temperature",
+   "state_class": "measurement",
+   "unit_of_measurement": "°C"
+  },
+  "context": {
+   "id": "01M8N4D748X3VVEQHQVYKKQDPZ",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "sensor.living_room_climate_sensor_temperature",
+  "last_changed": "2026-11-30T02:26:40.392616+00:00",
+  "last_reported": "2026-11-30T02:26:40.392616+00:00",
+  "last_updated": "2026-11-30T02:26:40.392616+00:00",
+  "state": "21.3"
+ },
+ {
+  "attributes": {
+   "device_class": "humidity",
+   "friendly_name": "Living Room Climate Sensor Humidity",
+   "state_class": "measurement",
+   "unit_of_measurement": "%"
+  },
+  "context": {
+   "id": "01M8N4D7488Y6GR9ZEAWJVZB6K",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "sensor.living_room_climate_sensor_humidity",
+  "last_changed": "2026-11-30T02:26:40.392813+00:00",
+  "last_reported": "2026-11-30T02:26:40.392813+00:00",
+  "last_updated": "2026-11-30T02:26:40.392813+00:00",
+  "state": "46"
+ },
+ {
+  "attributes": {
+   "device_class": "battery",
+   "friendly_name": "Living Room Climate Sensor Battery",
+   "state_class": "measurement",
+   "unit_of_measurement": "%"
+  },
+  "context": {
+   "id": "01M8N4D748A9F3G67SAK7H9MZ7",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "sensor.living_room_climate_sensor_battery",
+  "last_changed": "2026-11-30T02:26:40.392992+00:00",
+  "last_reported": "2026-11-30T02:26:40.392992+00:00",
+  "last_updated": "2026-11-30T02:26:40.392992+00:00",
+  "state": "87"
+ },
+ {
+  "attributes": {
+   "device_class": "battery",
+   "friendly_name": "Living Room Blinds Battery",
+   "state_class": "measurement",
+   "unit_of_measurement": "%"
+  },
+  "context": {
+   "id": "01M8N4D7499MP07710J2R3JHB8",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "sensor.living_room_blinds_battery",
+  "last_changed": "2026-11-30T02:26:40.393293+00:00",
+  "last_reported": "2026-11-30T02:26:40.393293+00:00",
+  "last_updated": "2026-11-30T02:26:40.393293+00:00",
+  "state": "74"
+ },
+ {
+  "attributes": {
+   "device_class": "battery",
+   "friendly_name": "Living Room Window Battery",
+   "state_class": "measurement",
+   "unit_of_measurement": "%"
+  },
+  "context": {
+   "id": "01M8N4D749R3KTHT2X1KGZH1TJ",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "sensor.living_room_window_battery",
+  "last_changed": "2026-11-30T02:26:40.393460+00:00",
+  "last_reported": "2026-11-30T02:26:40.393460+00:00",
+  "last_updated": "2026-11-30T02:26:40.393460+00:00",
+  "state": "90"
+ },
+ {
+  "attributes": {
+   "device_class": "battery",
+   "friendly_name": "Patio Door Battery",
+   "state_class": "measurement",
+   "unit_of_measurement": "%"
+  },
+  "context": {
+   "id": "01M8N4D749KK66QW2WRVVF7KAB",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "sensor.patio_door_battery",
+  "last_changed": "2026-11-30T02:26:40.393721+00:00",
+  "last_reported": "2026-11-30T02:26:40.393721+00:00",
+  "last_updated": "2026-11-30T02:26:40.393721+00:00",
+  "state": "64"
+ },
+ {
+  "attributes": {
+   "device_class": "power",
+   "friendly_name": "Coffee Machine Power",
+   "state_class": "measurement",
+   "unit_of_measurement": "W"
+  },
+  "context": {
+   "id": "01M8N4D74A4SHTQKCX88XBKQB9",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "sensor.coffee_machine_power",
+  "last_changed": "2026-11-30T02:26:40.394416+00:00",
+  "last_reported": "2026-11-30T02:26:40.394416+00:00",
+  "last_updated": "2026-11-30T02:26:40.394416+00:00",
+  "state": "0.4"
+ },
+ {
+  "attributes": {
+   "device_class": "energy",
+   "friendly_name": "Coffee Machine Energy",
+   "state_class": "total_increasing",
+   "unit_of_measurement": "kWh"
+  },
+  "context": {
+   "id": "01M8N4D74A7BSSMV094FDKG4KK",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "sensor.coffee_machine_energy",
+  "last_changed": "2026-11-30T02:26:40.394682+00:00",
+  "last_reported": "2026-11-30T02:26:40.394682+00:00",
+  "last_updated": "2026-11-30T02:26:40.394682+00:00",
+  "state": "41.7"
+ },
+ {
+  "attributes": {
+   "device_class": "temperature",
+   "friendly_name": "Kitchen Climate Sensor Temperature",
+   "state_class": "measurement",
+   "unit_of_measurement": "°C"
+  },
+  "context": {
+   "id": "01M8N4D74B98YFGVRX5R6AW7Z1",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "sensor.kitchen_climate_sensor_temperature",
+  "last_changed": "2026-11-30T02:26:40.395064+00:00",
+  "last_reported": "2026-11-30T02:26:40.395064+00:00",
+  "last_updated": "2026-11-30T02:26:40.395064+00:00",
+  "state": "22.1"
+ },
+ {
+  "attributes": {
+   "device_class": "humidity",
+   "friendly_name": "Kitchen Climate Sensor Humidity",
+   "state_class": "measurement",
+   "unit_of_measurement": "%"
+  },
+  "context": {
+   "id": "01M8N4D74B6SA020QSAEJK150W",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "sensor.kitchen_climate_sensor_humidity",
+  "last_changed": "2026-11-30T02:26:40.395257+00:00",
+  "last_reported": "2026-11-30T02:26:40.395257+00:00",
+  "last_updated": "2026-11-30T02:26:40.395257+00:00",
+  "state": "52"
+ },
+ {
+  "attributes": {
+   "device_class": "battery",
+   "friendly_name": "Kitchen Climate Sensor Battery",
+   "state_class": "measurement",
+   "unit_of_measurement": "%"
+  },
+  "context": {
+   "id": "01M8N4D74B64G1SX7Y0J9AAQW0",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "sensor.kitchen_climate_sensor_battery",
+  "last_changed": "2026-11-30T02:26:40.395554+00:00",
+  "last_reported": "2026-11-30T02:26:40.395554+00:00",
+  "last_updated": "2026-11-30T02:26:40.395554+00:00",
+  "state": "91"
+ },
+ {
+  "attributes": {
+   "device_class": "battery",
+   "friendly_name": "Kitchen Window Battery",
+   "state_class": "measurement",
+   "unit_of_measurement": "%"
+  },
+  "context": {
+   "id": "01M8N4D74BZJH49DDZEMVTFCJ0",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "sensor.kitchen_window_battery",
+  "last_changed": "2026-11-30T02:26:40.395891+00:00",
+  "last_reported": "2026-11-30T02:26:40.395891+00:00",
+  "last_updated": "2026-11-30T02:26:40.395891+00:00",
+  "state": "58"
+ },
+ {
+  "attributes": {
+   "device_class": "temperature",
+   "friendly_name": "Dining Room Climate Sensor Temperature",
+   "state_class": "measurement",
+   "unit_of_measurement": "°C"
+  },
+  "context": {
+   "id": "01M8N4D74JNH0DK9P60T5C0988",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "sensor.dining_room_climate_sensor_temperature",
+  "last_changed": "2026-11-30T02:26:40.402132+00:00",
+  "last_reported": "2026-11-30T02:26:40.402132+00:00",
+  "last_updated": "2026-11-30T02:26:40.402132+00:00",
+  "state": "21.0"
+ },
+ {
+  "attributes": {
+   "device_class": "humidity",
+   "friendly_name": "Dining Room Climate Sensor Humidity",
+   "state_class": "measurement",
+   "unit_of_measurement": "%"
+  },
+  "context": {
+   "id": "01M8N4D74JCWEYVSEK4DGNRN9T",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "sensor.dining_room_climate_sensor_humidity",
+  "last_changed": "2026-11-30T02:26:40.402450+00:00",
+  "last_reported": "2026-11-30T02:26:40.402450+00:00",
+  "last_updated": "2026-11-30T02:26:40.402450+00:00",
+  "state": "45"
+ },
+ {
+  "attributes": {
+   "device_class": "battery",
+   "friendly_name": "Dining Room Climate Sensor Battery",
+   "state_class": "measurement",
+   "unit_of_measurement": "%"
+  },
+  "context": {
+   "id": "01M8N4D74JRX6126DCNVWBWG03",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "sensor.dining_room_climate_sensor_battery",
+  "last_changed": "2026-11-30T02:26:40.402654+00:00",
+  "last_reported": "2026-11-30T02:26:40.402654+00:00",
+  "last_updated": "2026-11-30T02:26:40.402654+00:00",
+  "state": "95"
+ },
+ {
+  "attributes": {
+   "device_class": "battery",
+   "friendly_name": "Front Door Lock Battery",
+   "state_class": "measurement",
+   "unit_of_measurement": "%"
+  },
+  "context": {
+   "id": "01M8N4D74K23PHHD9AZD1VT83K",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "sensor.front_door_lock_battery",
+  "last_changed": "2026-11-30T02:26:40.403073+00:00",
+  "last_reported": "2026-11-30T02:26:40.403073+00:00",
+  "last_updated": "2026-11-30T02:26:40.403073+00:00",
+  "state": "81"
+ },
+ {
+  "attributes": {
+   "device_class": "illuminance",
+   "friendly_name": "Hallway Motion Illuminance",
+   "state_class": "measurement",
+   "unit_of_measurement": "lx"
+  },
+  "context": {
+   "id": "01M8N4D74K92VMBE0TGPJ81JC0",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "sensor.hallway_motion_illuminance",
+  "last_changed": "2026-11-30T02:26:40.403302+00:00",
+  "last_reported": "2026-11-30T02:26:40.403302+00:00",
+  "last_updated": "2026-11-30T02:26:40.403302+00:00",
+  "state": "112"
+ },
+ {
+  "attributes": {
+   "device_class": "temperature",
+   "friendly_name": "Hallway Motion Temperature",
+   "state_class": "measurement",
+   "unit_of_measurement": "°C"
+  },
+  "context": {
+   "id": "01M8N4D74KT5MKPKBVJFTH771B",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "sensor.hallway_motion_temperature",
+  "last_changed": "2026-11-30T02:26:40.403571+00:00",
+  "last_reported": "2026-11-30T02:26:40.403571+00:00",
+  "last_updated": "2026-11-30T02:26:40.403571+00:00",
+  "state": "19.8"
+ },
+ {
+  "attributes": {
+   "device_class": "battery",
+   "friendly_name": "Hallway Motion Battery",
+   "state_class": "measurement",
+   "unit_of_measurement": "%"
+  },
+  "context": {
+   "id": "01M8N4D74KDBEAAJ8M6QCTS302",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "sensor.hallway_motion_battery",
+  "last_changed": "2026-11-30T02:26:40.403741+00:00",
+  "last_reported": "2026-11-30T02:26:40.403741+00:00",
+  "last_updated": "2026-11-30T02:26:40.403741+00:00",
+  "state": "100"
+ },
+ {
+  "attributes": {
+   "device_class": "battery",
+   "friendly_name": "Robot Vacuum Battery",
+   "state_class": "measurement",
+   "unit_of_measurement": "%"
+  },
+  "context": {
+   "id": "01M8N4D74K48B3E6C03P27AKSW",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "sensor.robot_vacuum_battery",
+  "last_changed": "2026-11-30T02:26:40.403916+00:00",
+  "last_reported": "2026-11-30T02:26:40.403916+00:00",
+  "last_updated": "2026-11-30T02:26:40.403916+00:00",
+  "state": "100"
+ },
+ {
+  "attributes": {
+   "device_class": "duration",
+   "friendly_name": "Robot Vacuum Filter time left",
+   "unit_of_measurement": "h"
+  },
+  "context": {
+   "id": "01M8N4D74M8HB4HY4WVQGMKMDQ",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "sensor.robot_vacuum_filter_time_left",
+  "last_changed": "2026-11-30T02:26:40.404175+00:00",
+  "last_reported": "2026-11-30T02:26:40.404175+00:00",
+  "last_updated": "2026-11-30T02:26:40.404175+00:00",
+  "state": "112"
+ },
+ {
+  "attributes": {
+   "device_class": "enum",
+   "friendly_name": "Bedroom Thermostat Battery state",
+   "options": [
+    "normal",
+    "low"
+   ]
+  },
+  "context": {
+   "id": "01M8N4D74MEACYNJD10249XTPD",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "sensor.bedroom_thermostat_battery_state",
+  "last_changed": "2026-11-30T02:26:40.404653+00:00",
+  "last_reported": "2026-11-30T02:26:40.404653+00:00",
+  "last_updated": "2026-11-30T02:26:40.404653+00:00",
+  "state": "normal"
+ },
+ {
+  "attributes": {
+   "device_class": "temperature",
+   "friendly_name": "Bedroom Climate Sensor Temperature",
+   "state_class": "measurement",
+   "unit_of_measurement": "°C"
+  },
+  "context": {
+   "id": "01M8N4D74MVN88ZR332VGE6Y9Z",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "sensor.bedroom_climate_sensor_temperature",
+  "last_changed": "2026-11-30T02:26:40.404910+00:00",
+  "last_reported": "2026-11-30T02:26:40.404910+00:00",
+  "last_updated": "2026-11-30T02:26:40.404910+00:00",
+  "state": "18.4"
+ },
+ {
+  "attributes": {
+   "device_class": "humidity",
+   "friendly_name": "Bedroom Climate Sensor Humidity",
+   "state_class": "measurement",
+   "unit_of_measurement": "%"
+  },
+  "context": {
+   "id": "01M8N4D74NYXQS77SWA9KS9FX7",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "sensor.bedroom_climate_sensor_humidity",
+  "last_changed": "2026-11-30T02:26:40.405074+00:00",
+  "last_reported": "2026-11-30T02:26:40.405074+00:00",
+  "last_updated": "2026-11-30T02:26:40.405074+00:00",
+  "state": "51"
+ },
+ {
+  "attributes": {
+   "device_class": "battery",
+   "friendly_name": "Bedroom Climate Sensor Battery",
+   "state_class": "measurement",
+   "unit_of_measurement": "%"
+  },
+  "context": {
+   "id": "01M8N4D74NCFKGD1TP3NDD784S",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "sensor.bedroom_climate_sensor_battery",
+  "last_changed": "2026-11-30T02:26:40.405264+00:00",
+  "last_reported": "2026-11-30T02:26:40.405264+00:00",
+  "last_updated": "2026-11-30T02:26:40.405264+00:00",
+  "state": "77"
+ },
+ {
+  "attributes": {
+   "device_class": "enum",
+   "friendly_name": "Kids Room Thermostat Battery state",
+   "options": [
+    "normal",
+    "low"
+   ]
+  },
+  "context": {
+   "id": "01M8N4D74NQSGAK6X8ZGCRPTXQ",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "sensor.kids_room_thermostat_battery_state",
+  "last_changed": "2026-11-30T02:26:40.405880+00:00",
+  "last_reported": "2026-11-30T02:26:40.405880+00:00",
+  "last_updated": "2026-11-30T02:26:40.405880+00:00",
+  "state": "normal"
+ },
+ {
+  "attributes": {
+   "device_class": "temperature",
+   "friendly_name": "Kids Room Climate Sensor Temperature",
+   "state_class": "measurement",
+   "unit_of_measurement": "°C"
+  },
+  "context": {
+   "id": "01M8N4D74PG3KKWY58HQ6MRBKC",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "sensor.kids_room_climate_sensor_temperature",
+  "last_changed": "2026-11-30T02:26:40.406159+00:00",
+  "last_reported": "2026-11-30T02:26:40.406159+00:00",
+  "last_updated": "2026-11-30T02:26:40.406159+00:00",
+  "state": "20.3"
+ },
+ {
+  "attributes": {
+   "device_class": "humidity",
+   "friendly_name": "Kids Room Climate Sensor Humidity",
+   "state_class": "measurement",
+   "unit_of_measurement": "%"
+  },
+  "context": {
+   "id": "01M8N4D74PZAKYQQQPNS39JKHA",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "sensor.kids_room_climate_sensor_humidity",
+  "last_changed": "2026-11-30T02:26:40.406332+00:00",
+  "last_reported": "2026-11-30T02:26:40.406332+00:00",
+  "last_updated": "2026-11-30T02:26:40.406332+00:00",
+  "state": "49"
+ },
+ {
+  "attributes": {
+   "device_class": "battery",
+   "friendly_name": "Kids Room Climate Sensor Battery",
+   "state_class": "measurement",
+   "unit_of_measurement": "%"
+  },
+  "context": {
+   "id": "01M8N4D74PVMK5F7QJ24DGXSYT",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "sensor.kids_room_climate_sensor_battery",
+  "last_changed": "2026-11-30T02:26:40.406490+00:00",
+  "last_reported": "2026-11-30T02:26:40.406490+00:00",
+  "last_updated": "2026-11-30T02:26:40.406490+00:00",
+  "state": "68"
+ },
+ {
+  "attributes": {
+   "device_class": "enum",
+   "friendly_name": "Bathroom Thermostat Battery state",
+   "options": [
+    "normal",
+    "low"
+   ]
+  },
+  "context": {
+   "id": "01M8N4D74PVPDSY4V7YD27QZ8T",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "sensor.bathroom_thermostat_battery_state",
+  "last_changed": "2026-11-30T02:26:40.406924+00:00",
+  "last_reported": "2026-11-30T02:26:40.406924+00:00",
+  "last_updated": "2026-11-30T02:26:40.406924+00:00",
+  "state": "normal"
+ },
+ {
+  "attributes": {
+   "device_class": "temperature",
+   "friendly_name": "Bathroom Climate Sensor Temperature",
+   "state_class": "measurement",
+   "unit_of_measurement": "°C"
+  },
+  "context": {
+   "id": "01M8N4D74QJW7DHWC7KKBACHQY",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "sensor.bathroom_climate_sensor_temperature",
+  "last_changed": "2026-11-30T02:26:40.407235+00:00",
+  "last_reported": "2026-11-30T02:26:40.407235+00:00",
+  "last_updated": "2026-11-30T02:26:40.407235+00:00",
+  "state": "21.6"
+ },
+ {
+  "attributes": {
+   "device_class": "humidity",
+   "friendly_name": "Bathroom Climate Sensor Humidity",
+   "state_class": "measurement",
+   "unit_of_measurement": "%"
+  },
+  "context": {
+   "id": "01M8N4D74QHWTZG7183NMDD2HQ",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "sensor.bathroom_climate_sensor_humidity",
+  "last_changed": "2026-11-30T02:26:40.407435+00:00",
+  "last_reported": "2026-11-30T02:26:40.407435+00:00",
+  "last_updated": "2026-11-30T02:26:40.407435+00:00",
+  "state": "63"
+ },
+ {
+  "attributes": {
+   "device_class": "battery",
+   "friendly_name": "Bathroom Climate Sensor Battery",
+   "state_class": "measurement",
+   "unit_of_measurement": "%"
+  },
+  "context": {
+   "id": "01M8N4D74QQSYFYK9AZ0FYGQER",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "sensor.bathroom_climate_sensor_battery",
+  "last_changed": "2026-11-30T02:26:40.407613+00:00",
+  "last_reported": "2026-11-30T02:26:40.407613+00:00",
+  "last_updated": "2026-11-30T02:26:40.407613+00:00",
+  "state": "83"
+ },
+ {
+  "attributes": {
+   "device_class": "battery",
+   "friendly_name": "Bathroom Window Battery",
+   "state_class": "measurement",
+   "unit_of_measurement": "%"
+  },
+  "context": {
+   "id": "01M8N4D74Q82ST1CCA3T5TWBAB",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "sensor.bathroom_window_battery",
+  "last_changed": "2026-11-30T02:26:40.407879+00:00",
+  "last_reported": "2026-11-30T02:26:40.407879+00:00",
+  "last_updated": "2026-11-30T02:26:40.407879+00:00",
+  "state": "71"
+ },
+ {
+  "attributes": {
+   "device_class": "power",
+   "friendly_name": "Towel Warmer Power",
+   "state_class": "measurement",
+   "unit_of_measurement": "W"
+  },
+  "context": {
+   "id": "01M8N4D74RNC3SS10CX32KK3DY",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "sensor.towel_warmer_power",
+  "last_changed": "2026-11-30T02:26:40.408224+00:00",
+  "last_reported": "2026-11-30T02:26:40.408224+00:00",
+  "last_updated": "2026-11-30T02:26:40.408224+00:00",
+  "state": "0.0"
+ },
+ {
+  "attributes": {
+   "device_class": "power",
+   "friendly_name": "Desk Plug Power",
+   "state_class": "measurement",
+   "unit_of_measurement": "W"
+  },
+  "context": {
+   "id": "01M8N4D74RQMKKVEE2VFV2QX42",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "sensor.desk_plug_power",
+  "last_changed": "2026-11-30T02:26:40.408751+00:00",
+  "last_reported": "2026-11-30T02:26:40.408751+00:00",
+  "last_updated": "2026-11-30T02:26:40.408751+00:00",
+  "state": "62.5"
+ },
+ {
+  "attributes": {
+   "device_class": "energy",
+   "friendly_name": "Desk Plug Energy",
+   "state_class": "total_increasing",
+   "unit_of_measurement": "kWh"
+  },
+  "context": {
+   "id": "01M8N4D74R2M4NRF5K1KRC2CBM",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "sensor.desk_plug_energy",
+  "last_changed": "2026-11-30T02:26:40.408987+00:00",
+  "last_reported": "2026-11-30T02:26:40.408987+00:00",
+  "last_updated": "2026-11-30T02:26:40.408987+00:00",
+  "state": "128.3"
+ },
+ {
+  "attributes": {
+   "device_class": "battery",
+   "friendly_name": "Office Blind Battery",
+   "state_class": "measurement",
+   "unit_of_measurement": "%"
+  },
+  "context": {
+   "id": "01M8N4D74SSAXG8SNGX0KGKMPH",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "sensor.office_blind_battery",
+  "last_changed": "2026-11-30T02:26:40.409273+00:00",
+  "last_reported": "2026-11-30T02:26:40.409273+00:00",
+  "last_updated": "2026-11-30T02:26:40.409273+00:00",
+  "state": "55"
+ },
+ {
+  "attributes": {
+   "device_class": "temperature",
+   "friendly_name": "Office Climate Sensor Temperature",
+   "state_class": "measurement",
+   "unit_of_measurement": "°C"
+  },
+  "context": {
+   "id": "01M8N4D74S9NNB6XMKVXMMW92C",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "sensor.office_climate_sensor_temperature",
+  "last_changed": "2026-11-30T02:26:40.409500+00:00",
+  "last_reported": "2026-11-30T02:26:40.409500+00:00",
+  "last_updated": "2026-11-30T02:26:40.409500+00:00",
+  "state": "21.8"
+ },
+ {
+  "attributes": {
+   "device_class": "humidity",
+   "friendly_name": "Office Climate Sensor Humidity",
+   "state_class": "measurement",
+   "unit_of_measurement": "%"
+  },
+  "context": {
+   "id": "01M8N4D74SJ57RNDAKS1Y51QXX",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "sensor.office_climate_sensor_humidity",
+  "last_changed": "2026-11-30T02:26:40.409681+00:00",
+  "last_reported": "2026-11-30T02:26:40.409681+00:00",
+  "last_updated": "2026-11-30T02:26:40.409681+00:00",
+  "state": "44"
+ },
+ {
+  "attributes": {
+   "device_class": "battery",
+   "friendly_name": "Office Climate Sensor Battery",
+   "state_class": "measurement",
+   "unit_of_measurement": "%"
+  },
+  "context": {
+   "id": "01M8N4D74SADY37KX660ZND9VJ",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "sensor.office_climate_sensor_battery",
+  "last_changed": "2026-11-30T02:26:40.409911+00:00",
+  "last_reported": "2026-11-30T02:26:40.409911+00:00",
+  "last_updated": "2026-11-30T02:26:40.409911+00:00",
+  "state": "92"
+ },
+ {
+  "attributes": {
+   "device_class": "carbon_dioxide",
+   "friendly_name": "Office Climate Sensor Carbon dioxide",
+   "state_class": "measurement",
+   "unit_of_measurement": "ppm"
+  },
+  "context": {
+   "id": "01M8N4D74TZB53V256SJ4561K5",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "sensor.office_climate_sensor_carbon_dioxide",
+  "last_changed": "2026-11-30T02:26:40.410217+00:00",
+  "last_reported": "2026-11-30T02:26:40.410217+00:00",
+  "last_updated": "2026-11-30T02:26:40.410217+00:00",
+  "state": "640"
+ },
+ {
+  "attributes": {
+   "device_class": "temperature",
+   "friendly_name": "Utility Room Climate Sensor Temperature",
+   "state_class": "measurement",
+   "unit_of_measurement": "°C"
+  },
+  "context": {
+   "id": "01M8N4D74T8AHJV7TY96NZJFP3",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "sensor.utility_room_climate_sensor_temperature",
+  "last_changed": "2026-11-30T02:26:40.410447+00:00",
+  "last_reported": "2026-11-30T02:26:40.410447+00:00",
+  "last_updated": "2026-11-30T02:26:40.410447+00:00",
+  "state": "17.2"
+ },
+ {
+  "attributes": {
+   "device_class": "humidity",
+   "friendly_name": "Utility Room Climate Sensor Humidity",
+   "state_class": "measurement",
+   "unit_of_measurement": "%"
+  },
+  "context": {
+   "id": "01M8N4D74TE9SRPWQZ9MNVP5PR",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "sensor.utility_room_climate_sensor_humidity",
+  "last_changed": "2026-11-30T02:26:40.410604+00:00",
+  "last_reported": "2026-11-30T02:26:40.410604+00:00",
+  "last_updated": "2026-11-30T02:26:40.410604+00:00",
+  "state": "58"
+ },
+ {
+  "attributes": {
+   "device_class": "battery",
+   "friendly_name": "Utility Room Climate Sensor Battery",
+   "state_class": "measurement",
+   "unit_of_measurement": "%"
+  },
+  "context": {
+   "id": "01M8N4D74TGK7XWCFYTW9PS1AP",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "sensor.utility_room_climate_sensor_battery",
+  "last_changed": "2026-11-30T02:26:40.410946+00:00",
+  "last_reported": "2026-11-30T02:26:40.410946+00:00",
+  "last_updated": "2026-11-30T02:26:40.410946+00:00",
+  "state": "88"
+ },
+ {
+  "attributes": {
+   "device_class": "battery",
+   "friendly_name": "Water Leak Sensor Battery",
+   "state_class": "measurement",
+   "unit_of_measurement": "%"
+  },
+  "context": {
+   "id": "01M8N4D74V1SKFQ1GZ4SZSNFP8",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "sensor.water_leak_sensor_battery",
+  "last_changed": "2026-11-30T02:26:40.411270+00:00",
+  "last_reported": "2026-11-30T02:26:40.411270+00:00",
+  "last_updated": "2026-11-30T02:26:40.411270+00:00",
+  "state": "97"
+ },
+ {
+  "attributes": {
+   "device_class": "enum",
+   "friendly_name": "Washing Machine Program phase",
+   "options": [
+    "off",
+    "washing",
+    "rinsing",
+    "spinning",
+    "finished"
+   ]
+  },
+  "context": {
+   "id": "01M8N4D74V05TKH56E0FDJY85D",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "sensor.washing_machine_program_phase",
+  "last_changed": "2026-11-30T02:26:40.411445+00:00",
+  "last_reported": "2026-11-30T02:26:40.411445+00:00",
+  "last_updated": "2026-11-30T02:26:40.411445+00:00",
+  "state": "finished"
+ },
+ {
+  "attributes": {
+   "device_class": "duration",
+   "friendly_name": "Washing Machine Remaining time",
+   "unit_of_measurement": "min"
+  },
+  "context": {
+   "id": "01M8N4D74VJCBGZDV3K7TSYRPA",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "sensor.washing_machine_remaining_time",
+  "last_changed": "2026-11-30T02:26:40.411682+00:00",
+  "last_reported": "2026-11-30T02:26:40.411682+00:00",
+  "last_updated": "2026-11-30T02:26:40.411682+00:00",
+  "state": "0"
+ },
+ {
+  "attributes": {
+   "device_class": "battery",
+   "friendly_name": "Irrigation Battery",
+   "state_class": "measurement",
+   "unit_of_measurement": "%"
+  },
+  "context": {
+   "id": "01M8N4D74W63BT2XAPT3AW3563",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "sensor.irrigation_battery",
+  "last_changed": "2026-11-30T02:26:40.412049+00:00",
+  "last_reported": "2026-11-30T02:26:40.412049+00:00",
+  "last_updated": "2026-11-30T02:26:40.412049+00:00",
+  "state": "66"
+ },
+ {
+  "attributes": {
+   "friendly_name": "Irrigation Linkquality",
+   "icon": "mdi:signal",
+   "state_class": "measurement",
+   "unit_of_measurement": "lqi"
+  },
+  "context": {
+   "id": "01M8N4D74WKTBZ3M2Q21MG59SX",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "sensor.irrigation_linkquality",
+  "last_changed": "2026-11-30T02:26:40.412236+00:00",
+  "last_reported": "2026-11-30T02:26:40.412236+00:00",
+  "last_updated": "2026-11-30T02:26:40.412236+00:00",
+  "state": "120"
+ },
+ {
+  "attributes": {
+   "device_class": "temperature",
+   "friendly_name": "Outdoor Sensor Temperature",
+   "state_class": "measurement",
+   "unit_of_measurement": "°C"
+  },
+  "context": {
+   "id": "01M8N4D74WTGJANCE8SENNGBTB",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "sensor.outdoor_sensor_temperature",
+  "last_changed": "2026-11-30T02:26:40.412557+00:00",
+  "last_reported": "2026-11-30T02:26:40.412557+00:00",
+  "last_updated": "2026-11-30T02:26:40.412557+00:00",
+  "state": "4.6"
+ },
+ {
+  "attributes": {
+   "device_class": "humidity",
+   "friendly_name": "Outdoor Sensor Humidity",
+   "state_class": "measurement",
+   "unit_of_measurement": "%"
+  },
+  "context": {
+   "id": "01M8N4D74WP65NYTHJNYPGECEX",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "sensor.outdoor_sensor_humidity",
+  "last_changed": "2026-11-30T02:26:40.412733+00:00",
+  "last_reported": "2026-11-30T02:26:40.412733+00:00",
+  "last_updated": "2026-11-30T02:26:40.412733+00:00",
+  "state": "83"
+ },
+ {
+  "attributes": {
+   "device_class": "battery",
+   "friendly_name": "Outdoor Sensor Battery",
+   "state_class": "measurement",
+   "unit_of_measurement": "%"
+  },
+  "context": {
+   "id": "01M8N4D74WVSWPVWV0HX95AQNP",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "sensor.outdoor_sensor_battery",
+  "last_changed": "2026-11-30T02:26:40.412895+00:00",
+  "last_reported": "2026-11-30T02:26:40.412895+00:00",
+  "last_updated": "2026-11-30T02:26:40.412895+00:00",
+  "state": "52"
+ },
+ {
+  "attributes": {
+   "device_class": "outlet",
+   "friendly_name": "Coffee Machine"
+  },
+  "context": {
+   "id": "01M8N4D74XK4D16AJH505KK13B",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "switch.coffee_machine",
+  "last_changed": "2026-11-30T02:26:40.413375+00:00",
+  "last_reported": "2026-11-30T02:26:40.413375+00:00",
+  "last_updated": "2026-11-30T02:26:40.413375+00:00",
+  "state": "off"
+ },
+ {
+  "attributes": {
+   "device_class": "switch",
+   "friendly_name": "Towel Warmer"
+  },
+  "context": {
+   "id": "01M8N4D74XDY4WWKXPQX7D3F2V",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "switch.towel_warmer",
+  "last_changed": "2026-11-30T02:26:40.413538+00:00",
+  "last_reported": "2026-11-30T02:26:40.413538+00:00",
+  "last_updated": "2026-11-30T02:26:40.413538+00:00",
+  "state": "off"
+ },
+ {
+  "attributes": {
+   "device_class": "outlet",
+   "friendly_name": "Desk Plug"
+  },
+  "context": {
+   "id": "01M8N4D74X24VSVP21MDW56JTG",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "switch.desk_plug",
+  "last_changed": "2026-11-30T02:26:40.413695+00:00",
+  "last_reported": "2026-11-30T02:26:40.413695+00:00",
+  "last_updated": "2026-11-30T02:26:40.413695+00:00",
+  "state": "on"
+ },
+ {
+  "attributes": {
+   "auto_update": false,
+   "display_precision": 0,
+   "entity_picture": "/api/brands/integration/simulated/icon.png",
+   "friendly_name": "Living Room Ceiling Firmware",
+   "in_progress": false,
+   "installed_version": "1.122.2",
+   "latest_version": "1.122.2",
+   "release_summary": null,
+   "release_url": null,
+   "skipped_version": null,
+   "supported_features": 1,
+   "title": null,
+   "update_percentage": null
+  },
+  "context": {
+   "id": "01M8N4D74YZGXXZ6C0EJY8Z6M8",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "update.living_room_ceiling_firmware",
+  "last_changed": "2026-11-30T02:26:40.414345+00:00",
+  "last_reported": "2026-11-30T02:26:40.414345+00:00",
+  "last_updated": "2026-11-30T02:26:40.414345+00:00",
+  "state": "off"
+ },
+ {
+  "attributes": {
+   "auto_update": false,
+   "display_precision": 0,
+   "entity_picture": "/api/brands/integration/simulated/icon.png",
+   "friendly_name": "Floor Lamp Firmware",
+   "in_progress": false,
+   "installed_version": "1.122.2",
+   "latest_version": "1.122.2",
+   "release_summary": null,
+   "release_url": null,
+   "skipped_version": null,
+   "supported_features": 1,
+   "title": null,
+   "update_percentage": null
+  },
+  "context": {
+   "id": "01M8N4D74YK4SXHZ69CE9FT3HV",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "update.floor_lamp_firmware",
+  "last_changed": "2026-11-30T02:26:40.414558+00:00",
+  "last_reported": "2026-11-30T02:26:40.414558+00:00",
+  "last_updated": "2026-11-30T02:26:40.414558+00:00",
+  "state": "off"
+ },
+ {
+  "attributes": {
+   "auto_update": false,
+   "display_precision": 0,
+   "entity_picture": "/api/brands/integration/simulated/icon.png",
+   "friendly_name": "TV Backlight Firmware",
+   "in_progress": false,
+   "installed_version": "1.122.2",
+   "latest_version": "1.122.2",
+   "release_summary": null,
+   "release_url": null,
+   "skipped_version": null,
+   "supported_features": 1,
+   "title": null,
+   "update_percentage": null
+  },
+  "context": {
+   "id": "01M8N4D74YJKQFV0WGGBKAHM08",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "update.tv_backlight_firmware",
+  "last_changed": "2026-11-30T02:26:40.414721+00:00",
+  "last_reported": "2026-11-30T02:26:40.414721+00:00",
+  "last_updated": "2026-11-30T02:26:40.414721+00:00",
+  "state": "off"
+ },
+ {
+  "attributes": {
+   "auto_update": false,
+   "display_precision": 0,
+   "entity_picture": "/api/brands/integration/simulated/icon.png",
+   "friendly_name": "Living Room Speaker Firmware",
+   "in_progress": false,
+   "installed_version": "17.2",
+   "latest_version": "17.2",
+   "release_summary": null,
+   "release_url": null,
+   "skipped_version": null,
+   "supported_features": 1,
+   "title": null,
+   "update_percentage": null
+  },
+  "context": {
+   "id": "01M8N4D74Y3H7B92HYWF50HWFA",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "update.living_room_speaker_firmware",
+  "last_changed": "2026-11-30T02:26:40.414896+00:00",
+  "last_reported": "2026-11-30T02:26:40.414896+00:00",
+  "last_updated": "2026-11-30T02:26:40.414896+00:00",
+  "state": "off"
+ },
+ {
+  "attributes": {
+   "auto_update": false,
+   "display_precision": 0,
+   "entity_picture": "/api/brands/integration/simulated/icon.png",
+   "friendly_name": "Kitchen Ceiling Firmware",
+   "in_progress": false,
+   "installed_version": "1.122.2",
+   "latest_version": "1.122.2",
+   "release_summary": null,
+   "release_url": null,
+   "skipped_version": null,
+   "supported_features": 1,
+   "title": null,
+   "update_percentage": null
+  },
+  "context": {
+   "id": "01M8N4D74ZP3Z9Y7WMAXHSM3Z6",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "update.kitchen_ceiling_firmware",
+  "last_changed": "2026-11-30T02:26:40.415147+00:00",
+  "last_reported": "2026-11-30T02:26:40.415147+00:00",
+  "last_updated": "2026-11-30T02:26:40.415147+00:00",
+  "state": "off"
+ },
+ {
+  "attributes": {
+   "auto_update": false,
+   "display_precision": 0,
+   "entity_picture": "/api/brands/integration/simulated/icon.png",
+   "friendly_name": "Coffee Machine Firmware",
+   "in_progress": false,
+   "installed_version": "1.4.4",
+   "latest_version": "1.4.4",
+   "release_summary": null,
+   "release_url": null,
+   "skipped_version": null,
+   "supported_features": 1,
+   "title": null,
+   "update_percentage": null
+  },
+  "context": {
+   "id": "01M8N4D74ZCA2EFDGQE9T723Y6",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "update.coffee_machine_firmware",
+  "last_changed": "2026-11-30T02:26:40.415347+00:00",
+  "last_reported": "2026-11-30T02:26:40.415347+00:00",
+  "last_updated": "2026-11-30T02:26:40.415347+00:00",
+  "state": "off"
+ },
+ {
+  "attributes": {
+   "auto_update": false,
+   "display_precision": 0,
+   "entity_picture": "/api/brands/integration/simulated/icon.png",
+   "friendly_name": "Kitchen Speaker Firmware",
+   "in_progress": false,
+   "installed_version": "17.2",
+   "latest_version": "17.2",
+   "release_summary": null,
+   "release_url": null,
+   "skipped_version": null,
+   "supported_features": 1,
+   "title": null,
+   "update_percentage": null
+  },
+  "context": {
+   "id": "01M8N4D74ZS03V8F5MS2Q7PDSE",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "update.kitchen_speaker_firmware",
+  "last_changed": "2026-11-30T02:26:40.415501+00:00",
+  "last_reported": "2026-11-30T02:26:40.415501+00:00",
+  "last_updated": "2026-11-30T02:26:40.415501+00:00",
+  "state": "off"
+ },
+ {
+  "attributes": {
+   "auto_update": false,
+   "display_precision": 0,
+   "entity_picture": "/api/brands/integration/simulated/icon.png",
+   "friendly_name": "Dining Pendant Firmware",
+   "in_progress": false,
+   "installed_version": "1.122.2",
+   "latest_version": "1.122.2",
+   "release_summary": null,
+   "release_url": null,
+   "skipped_version": null,
+   "supported_features": 1,
+   "title": null,
+   "update_percentage": null
+  },
+  "context": {
+   "id": "01M8N4D74ZPJ948D4YMBZ2PGXD",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "update.dining_pendant_firmware",
+  "last_changed": "2026-11-30T02:26:40.415644+00:00",
+  "last_reported": "2026-11-30T02:26:40.415644+00:00",
+  "last_updated": "2026-11-30T02:26:40.415644+00:00",
+  "state": "off"
+ },
+ {
+  "attributes": {
+   "auto_update": false,
+   "display_precision": 0,
+   "entity_picture": "/api/brands/integration/simulated/icon.png",
+   "friendly_name": "Hallway Ceiling Firmware",
+   "in_progress": false,
+   "installed_version": "1.122.2",
+   "latest_version": "1.122.2",
+   "release_summary": null,
+   "release_url": null,
+   "skipped_version": null,
+   "supported_features": 1,
+   "title": null,
+   "update_percentage": null
+  },
+  "context": {
+   "id": "01M8N4D74ZKN8W8VFGS3FBC5J8",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "update.hallway_ceiling_firmware",
+  "last_changed": "2026-11-30T02:26:40.415781+00:00",
+  "last_reported": "2026-11-30T02:26:40.415781+00:00",
+  "last_updated": "2026-11-30T02:26:40.415781+00:00",
+  "state": "off"
+ },
+ {
+  "attributes": {
+   "auto_update": false,
+   "display_precision": 0,
+   "entity_picture": "/api/brands/integration/simulated/icon.png",
+   "friendly_name": "Front Door Lock Firmware",
+   "in_progress": false,
+   "installed_version": "4.2.6",
+   "latest_version": "4.2.6",
+   "release_summary": null,
+   "release_url": null,
+   "skipped_version": null,
+   "supported_features": 1,
+   "title": null,
+   "update_percentage": null
+  },
+  "context": {
+   "id": "01M8N4D74ZEYPEVCXDN870RHK8",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "update.front_door_lock_firmware",
+  "last_changed": "2026-11-30T02:26:40.415931+00:00",
+  "last_reported": "2026-11-30T02:26:40.415931+00:00",
+  "last_updated": "2026-11-30T02:26:40.415931+00:00",
+  "state": "off"
+ },
+ {
+  "attributes": {
+   "auto_update": false,
+   "display_precision": 0,
+   "entity_picture": "/api/brands/integration/simulated/icon.png",
+   "friendly_name": "Bedroom Ceiling Firmware",
+   "in_progress": false,
+   "installed_version": "1.122.2",
+   "latest_version": "1.122.2",
+   "release_summary": null,
+   "release_url": null,
+   "skipped_version": null,
+   "supported_features": 1,
+   "title": null,
+   "update_percentage": null
+  },
+  "context": {
+   "id": "01M8N4D750DBQ6D9CY5TET5GMJ",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "update.bedroom_ceiling_firmware",
+  "last_changed": "2026-11-30T02:26:40.416073+00:00",
+  "last_reported": "2026-11-30T02:26:40.416073+00:00",
+  "last_updated": "2026-11-30T02:26:40.416073+00:00",
+  "state": "off"
+ },
+ {
+  "attributes": {
+   "auto_update": false,
+   "display_precision": 0,
+   "entity_picture": "/api/brands/integration/simulated/icon.png",
+   "friendly_name": "Bedside Lamp Left Firmware",
+   "in_progress": false,
+   "installed_version": "1.122.2",
+   "latest_version": "1.122.2",
+   "release_summary": null,
+   "release_url": null,
+   "skipped_version": null,
+   "supported_features": 1,
+   "title": null,
+   "update_percentage": null
+  },
+  "context": {
+   "id": "01M8N4D750ZNSYQDZB2P1AGKCG",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "update.bedside_lamp_left_firmware",
+  "last_changed": "2026-11-30T02:26:40.416295+00:00",
+  "last_reported": "2026-11-30T02:26:40.416295+00:00",
+  "last_updated": "2026-11-30T02:26:40.416295+00:00",
+  "state": "off"
+ },
+ {
+  "attributes": {
+   "auto_update": false,
+   "display_precision": 0,
+   "entity_picture": "/api/brands/integration/simulated/icon.png",
+   "friendly_name": "Bedside Lamp Right Firmware",
+   "in_progress": false,
+   "installed_version": "1.122.2",
+   "latest_version": "1.122.2",
+   "release_summary": null,
+   "release_url": null,
+   "skipped_version": null,
+   "supported_features": 1,
+   "title": null,
+   "update_percentage": null
+  },
+  "context": {
+   "id": "01M8N4D7504BVY1X21YQF2QV80",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "update.bedside_lamp_right_firmware",
+  "last_changed": "2026-11-30T02:26:40.416462+00:00",
+  "last_reported": "2026-11-30T02:26:40.416462+00:00",
+  "last_updated": "2026-11-30T02:26:40.416462+00:00",
+  "state": "off"
+ },
+ {
+  "attributes": {
+   "auto_update": false,
+   "display_precision": 0,
+   "entity_picture": "/api/brands/integration/simulated/icon.png",
+   "friendly_name": "Kids Room Ceiling Firmware",
+   "in_progress": false,
+   "installed_version": "1.122.2",
+   "latest_version": "1.122.2",
+   "release_summary": null,
+   "release_url": null,
+   "skipped_version": null,
+   "supported_features": 1,
+   "title": null,
+   "update_percentage": null
+  },
+  "context": {
+   "id": "01M8N4D750RDQ4FACQDTAXH1ZG",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "update.kids_room_ceiling_firmware",
+  "last_changed": "2026-11-30T02:26:40.416608+00:00",
+  "last_reported": "2026-11-30T02:26:40.416608+00:00",
+  "last_updated": "2026-11-30T02:26:40.416608+00:00",
+  "state": "off"
+ },
+ {
+  "attributes": {
+   "auto_update": false,
+   "display_precision": 0,
+   "entity_picture": "/api/brands/integration/simulated/icon.png",
+   "friendly_name": "Night Light Firmware",
+   "in_progress": false,
+   "installed_version": "1.122.2",
+   "latest_version": "1.122.2",
+   "release_summary": null,
+   "release_url": null,
+   "skipped_version": null,
+   "supported_features": 1,
+   "title": null,
+   "update_percentage": null
+  },
+  "context": {
+   "id": "01M8N4D750ZG2D0QB0AD3SF3DJ",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "update.night_light_firmware",
+  "last_changed": "2026-11-30T02:26:40.416769+00:00",
+  "last_reported": "2026-11-30T02:26:40.416769+00:00",
+  "last_updated": "2026-11-30T02:26:40.416769+00:00",
+  "state": "off"
+ },
+ {
+  "attributes": {
+   "auto_update": false,
+   "display_precision": 0,
+   "entity_picture": "/api/brands/integration/simulated/icon.png",
+   "friendly_name": "Bathroom Ceiling Firmware",
+   "in_progress": false,
+   "installed_version": "1.122.2",
+   "latest_version": "1.122.2",
+   "release_summary": null,
+   "release_url": null,
+   "skipped_version": null,
+   "supported_features": 1,
+   "title": null,
+   "update_percentage": null
+  },
+  "context": {
+   "id": "01M8N4D750HTQW9HDMQ55VRHKB",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "update.bathroom_ceiling_firmware",
+  "last_changed": "2026-11-30T02:26:40.416960+00:00",
+  "last_reported": "2026-11-30T02:26:40.416960+00:00",
+  "last_updated": "2026-11-30T02:26:40.416960+00:00",
+  "state": "off"
+ },
+ {
+  "attributes": {
+   "auto_update": false,
+   "display_precision": 0,
+   "entity_picture": "/api/brands/integration/simulated/icon.png",
+   "friendly_name": "Desk Lamp Firmware",
+   "in_progress": false,
+   "installed_version": "1.122.2",
+   "latest_version": "1.122.2",
+   "release_summary": null,
+   "release_url": null,
+   "skipped_version": null,
+   "supported_features": 1,
+   "title": null,
+   "update_percentage": null
+  },
+  "context": {
+   "id": "01M8N4D751BW9RAW2ECSTFT5G2",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "update.desk_lamp_firmware",
+  "last_changed": "2026-11-30T02:26:40.417141+00:00",
+  "last_reported": "2026-11-30T02:26:40.417141+00:00",
+  "last_updated": "2026-11-30T02:26:40.417141+00:00",
+  "state": "off"
+ },
+ {
+  "attributes": {
+   "auto_update": false,
+   "display_precision": 0,
+   "entity_picture": "/api/brands/integration/simulated/icon.png",
+   "friendly_name": "Office Ceiling Firmware",
+   "in_progress": false,
+   "installed_version": "1.122.2",
+   "latest_version": "1.122.2",
+   "release_summary": null,
+   "release_url": null,
+   "skipped_version": null,
+   "supported_features": 1,
+   "title": null,
+   "update_percentage": null
+  },
+  "context": {
+   "id": "01M8N4D751BBT5X9DAZAHFYF38",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "update.office_ceiling_firmware",
+  "last_changed": "2026-11-30T02:26:40.417313+00:00",
+  "last_reported": "2026-11-30T02:26:40.417313+00:00",
+  "last_updated": "2026-11-30T02:26:40.417313+00:00",
+  "state": "off"
+ },
+ {
+  "attributes": {
+   "auto_update": false,
+   "display_precision": 0,
+   "entity_picture": "/api/brands/integration/simulated/icon.png",
+   "friendly_name": "Desk Plug Firmware",
+   "in_progress": false,
+   "installed_version": "1.4.4",
+   "latest_version": "1.4.4",
+   "release_summary": null,
+   "release_url": null,
+   "skipped_version": null,
+   "supported_features": 1,
+   "title": null,
+   "update_percentage": null
+  },
+  "context": {
+   "id": "01M8N4D7516RKT5F3VTNRM17T2",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "update.desk_plug_firmware",
+  "last_changed": "2026-11-30T02:26:40.417463+00:00",
+  "last_reported": "2026-11-30T02:26:40.417463+00:00",
+  "last_updated": "2026-11-30T02:26:40.417463+00:00",
+  "state": "off"
+ },
+ {
+  "attributes": {
+   "auto_update": false,
+   "display_precision": 0,
+   "entity_picture": "/api/brands/integration/simulated/icon.png",
+   "friendly_name": "Office Speaker Firmware",
+   "in_progress": false,
+   "installed_version": "17.2",
+   "latest_version": "17.2",
+   "release_summary": null,
+   "release_url": null,
+   "skipped_version": null,
+   "supported_features": 1,
+   "title": null,
+   "update_percentage": null
+  },
+  "context": {
+   "id": "01M8N4D7510DNDM88BCHS1SVAT",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "update.office_speaker_firmware",
+  "last_changed": "2026-11-30T02:26:40.417608+00:00",
+  "last_reported": "2026-11-30T02:26:40.417608+00:00",
+  "last_updated": "2026-11-30T02:26:40.417608+00:00",
+  "state": "off"
+ },
+ {
+  "attributes": {
+   "auto_update": false,
+   "display_precision": 0,
+   "entity_picture": "/api/brands/integration/simulated/icon.png",
+   "friendly_name": "Patio Wall Light Firmware",
+   "in_progress": false,
+   "installed_version": "1.122.2",
+   "latest_version": "1.122.2",
+   "release_summary": null,
+   "release_url": null,
+   "skipped_version": null,
+   "supported_features": 1,
+   "title": null,
+   "update_percentage": null
+  },
+  "context": {
+   "id": "01M8N4D75183FK8ACQ9MZRDBCJ",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "update.patio_wall_light_firmware",
+  "last_changed": "2026-11-30T02:26:40.417863+00:00",
+  "last_reported": "2026-11-30T02:26:40.417863+00:00",
+  "last_updated": "2026-11-30T02:26:40.417863+00:00",
+  "state": "off"
+ },
+ {
+  "attributes": {
+   "fan_speed": "balanced",
+   "fan_speed_list": [
+    "quiet",
+    "balanced",
+    "turbo",
+    "max"
+   ],
+   "friendly_name": "Robot Vacuum",
+   "supported_features": 12348
+  },
+  "context": {
+   "id": "01M8N4D752S6TTZ988QWY0EPXF",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "vacuum.robot_vacuum",
+  "last_changed": "2026-11-30T02:26:40.418391+00:00",
+  "last_reported": "2026-11-30T02:26:40.418391+00:00",
+  "last_updated": "2026-11-30T02:26:40.418391+00:00",
+  "state": "docked"
+ },
+ {
+  "attributes": {
+   "device_class": "water",
+   "friendly_name": "Irrigation",
+   "is_closed": true,
+   "supported_features": 3
+  },
+  "context": {
+   "id": "01M8N4D752EDG0Y41QDDYWP7KF",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "valve.irrigation",
+  "last_changed": "2026-11-30T02:26:40.418840+00:00",
+  "last_reported": "2026-11-30T02:26:40.418840+00:00",
+  "last_updated": "2026-11-30T02:26:40.418840+00:00",
+  "state": "closed"
+ },
+ {
+  "attributes": {
+   "apparent_temperature": 2.1,
+   "cloud_coverage": 88,
+   "friendly_name": "Home Forecast",
+   "humidity": 82,
+   "precipitation_unit": "mm",
+   "pressure": 1016.4,
+   "pressure_unit": "hPa",
+   "supported_features": 3,
+   "temperature": 4.8,
+   "temperature_unit": "°C",
+   "uv_index": 0.4,
+   "visibility_unit": "km",
+   "wind_bearing": 240,
+   "wind_speed": 13.0,
+   "wind_speed_unit": "km/h"
+  },
+  "context": {
+   "id": "01M8N4D75359X60MYBHHDVR2EH",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "weather.home_forecast",
+  "last_changed": "2026-11-30T02:26:40.419441+00:00",
+  "last_reported": "2026-11-30T02:26:40.419441+00:00",
+  "last_updated": "2026-11-30T02:26:40.419441+00:00",
+  "state": "cloudy"
+ },
+ {
+  "attributes": {
+   "friendly_name": "Shopping list",
+   "supported_features": 15
+  },
+  "context": {
+   "id": "01M8N4D75YT2BQDW1HRF7WHMQ2",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "todo.shopping_list",
+  "last_changed": "2026-11-30T02:26:40.446249+00:00",
+  "last_reported": "2026-11-30T02:26:44.457355+00:00",
+  "last_updated": "2026-11-30T02:26:40.446249+00:00",
+  "state": "0"
+ },
+ {
+  "attributes": {
+   "friendly_name": "Google Translate en com"
+  },
+  "context": {
+   "id": "01M8N4D76DCNRDYNDX732Q1NEP",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "tts.google_translate_en_com",
+  "last_changed": "2026-11-30T02:26:40.461666+00:00",
+  "last_reported": "2026-11-30T02:26:40.461666+00:00",
+  "last_updated": "2026-11-30T02:26:40.461666+00:00",
+  "state": "unknown"
+ },
+ {
+  "attributes": {
+   "event_type": null,
+   "event_types": [
+    "completed",
+    "failed",
+    "in_progress"
+   ],
+   "friendly_name": "Backup Automatic backup"
+  },
+  "context": {
+   "id": "01M8N4DB49YJWK3DWMK9N8621G",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "event.backup_automatic_backup",
+  "last_changed": "2026-11-30T02:26:44.489862+00:00",
+  "last_reported": "2026-11-30T02:26:44.490018+00:00",
+  "last_updated": "2026-11-30T02:26:44.489862+00:00",
+  "state": "unknown"
+ },
+ {
+  "attributes": {
+   "device_class": "enum",
+   "friendly_name": "Backup Backup Manager state",
+   "options": [
+    "idle",
+    "create_backup",
+    "blocked",
+    "receive_backup",
+    "restore_backup"
+   ]
+  },
+  "context": {
+   "id": "01M8N4DB4AC2ANJYST2VYW2EMW",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "sensor.backup_backup_manager_state",
+  "last_changed": "2026-11-30T02:26:44.490514+00:00",
+  "last_reported": "2026-11-30T02:26:44.490608+00:00",
+  "last_updated": "2026-11-30T02:26:44.490514+00:00",
+  "state": "idle"
+ },
+ {
+  "attributes": {
+   "device_class": "timestamp",
+   "friendly_name": "Backup Next scheduled automatic backup"
+  },
+  "context": {
+   "id": "01M8N4DB4A6D383XJDQ4MDV99Q",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "sensor.backup_next_scheduled_automatic_backup",
+  "last_changed": "2026-11-30T02:26:44.490814+00:00",
+  "last_reported": "2026-11-30T02:26:44.490891+00:00",
+  "last_updated": "2026-11-30T02:26:44.490814+00:00",
+  "state": "unknown"
+ },
+ {
+  "attributes": {
+   "device_class": "timestamp",
+   "friendly_name": "Backup Last successful automatic backup"
+  },
+  "context": {
+   "id": "01M8N4DB4B03J67KPT361CCTH9",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "sensor.backup_last_successful_automatic_backup",
+  "last_changed": "2026-11-30T02:26:44.491092+00:00",
+  "last_reported": "2026-11-30T02:26:44.491196+00:00",
+  "last_updated": "2026-11-30T02:26:44.491092+00:00",
+  "state": "unknown"
+ },
+ {
+  "attributes": {
+   "device_class": "timestamp",
+   "friendly_name": "Backup Last attempted automatic backup"
+  },
+  "context": {
+   "id": "01M8N4DB4B7D8MP2SGTS9K5X0N",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "sensor.backup_last_attempted_automatic_backup",
+  "last_changed": "2026-11-30T02:26:44.491398+00:00",
+  "last_reported": "2026-11-30T02:26:44.491475+00:00",
+  "last_updated": "2026-11-30T02:26:44.491398+00:00",
+  "state": "unknown"
+ },
+ {
+  "attributes": {
+   "device_class": "data_size",
+   "friendly_name": "Backup Last successful automatic backup size",
+   "state_class": "measurement",
+   "unit_of_measurement": "MiB"
+  },
+  "context": {
+   "id": "01M8N4DB4B4BF1RQR67WEVQ3DW",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "sensor.backup_last_successful_automatic_backup_size",
+  "last_changed": "2026-11-30T02:26:44.491735+00:00",
+  "last_reported": "2026-11-30T02:26:44.491812+00:00",
+  "last_updated": "2026-11-30T02:26:44.491735+00:00",
+  "state": "unknown"
+ },
+ {
+  "attributes": {
+   "editable": true,
+   "friendly_name": "Guest Mode",
+   "icon": "mdi:account-multiple"
+  },
+  "context": {
+   "id": "01M8N4DD2M872P0W09AR1XZKV6",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "input_boolean.guest_mode",
+  "last_changed": "2026-11-30T02:26:46.484228+00:00",
+  "last_reported": "2026-11-30T02:26:46.484353+00:00",
+  "last_updated": "2026-11-30T02:26:46.484228+00:00",
+  "state": "off"
+ },
+ {
+  "attributes": {
+   "entity_id": [
+    "light.living_room_ceiling",
+    "light.floor_lamp",
+    "light.tv_backlight",
+    "cover.living_room_blinds"
+   ],
+   "friendly_name": "Movie Night",
+   "icon": "mdi:movie-open",
+   "id": "movie_night"
+  },
+  "context": {
+   "id": "01M8N4DD3P3N0BM4K4FD4HG1ZC",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "scene.movie_night",
+  "last_changed": "2026-11-30T02:26:46.518660+00:00",
+  "last_reported": "2026-11-30T02:26:46.553937+00:00",
+  "last_updated": "2026-11-30T02:26:46.518660+00:00",
+  "state": "unknown"
+ },
+ {
+  "attributes": {
+   "entity_id": [
+    "light.living_room_ceiling",
+    "light.floor_lamp"
+   ],
+   "friendly_name": "Relax",
+   "icon": "mdi:sofa-single",
+   "id": "relax"
+  },
+  "context": {
+   "id": "01M8N4DD3PFG87PPT4YV01NSJA",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "scene.relax",
+  "last_changed": "2026-11-30T02:26:46.518759+00:00",
+  "last_reported": "2026-11-30T02:26:46.556885+00:00",
+  "last_updated": "2026-11-30T02:26:46.518759+00:00",
+  "state": "unknown"
+ },
+ {
+  "attributes": {
+   "entity_id": [
+    "light.dining_pendant",
+    "light.kitchen_ceiling"
+   ],
+   "friendly_name": "Dinner",
+   "icon": "mdi:silverware-fork-knife",
+   "id": "dinner"
+  },
+  "context": {
+   "id": "01M8N4DD3P77WS0JG6VJV4S4GP",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "scene.dinner",
+  "last_changed": "2026-11-30T02:26:46.518849+00:00",
+  "last_reported": "2026-11-30T02:26:46.558969+00:00",
+  "last_updated": "2026-11-30T02:26:46.518849+00:00",
+  "state": "unknown"
+ },
+ {
+  "attributes": {
+   "entity_id": [
+    "light.bedroom_ceiling",
+    "cover.bedroom_shutter",
+    "light.kitchen_ceiling"
+   ],
+   "friendly_name": "Good Morning",
+   "icon": "mdi:weather-sunset-up",
+   "id": "good_morning"
+  },
+  "context": {
+   "id": "01M8N4DD3Q7KKNJDHC294J6E4W",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "scene.good_morning",
+  "last_changed": "2026-11-30T02:26:46.519023+00:00",
+  "last_reported": "2026-11-30T02:26:46.519165+00:00",
+  "last_updated": "2026-11-30T02:26:46.519023+00:00",
+  "state": "unknown"
+ },
+ {
+  "attributes": {
+   "current": 0,
+   "friendly_name": "Good Night",
+   "icon": "mdi:weather-night",
+   "last_triggered": null,
+   "mode": "single"
+  },
+  "context": {
+   "id": "01M8N4DD3Z92ZHE51ETZ313FXX",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "script.good_night",
+  "last_changed": "2026-11-30T02:26:46.527801+00:00",
+  "last_reported": "2026-11-30T02:26:46.527905+00:00",
+  "last_updated": "2026-11-30T02:26:46.527801+00:00",
+  "state": "off"
+ },
+ {
+  "attributes": {
+   "current": 0,
+   "friendly_name": "Bedtime Story",
+   "icon": "mdi:book-open-variant",
+   "last_triggered": null,
+   "mode": "restart"
+  },
+  "context": {
+   "id": "01M8N4DD46Z4VYNGD0T5RQPF3M",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "script.bedtime_story",
+  "last_changed": "2026-11-30T02:26:46.534729+00:00",
+  "last_reported": "2026-11-30T02:26:46.563472+00:00",
+  "last_updated": "2026-11-30T02:26:46.534729+00:00",
+  "state": "off"
+ },
+ {
+  "attributes": {
+   "current": 0,
+   "friendly_name": "Hallway light on motion",
+   "id": "hall_light_motion",
+   "last_triggered": null,
+   "mode": "restart"
+  },
+  "context": {
+   "id": "01M8N4DD4F24MVFEKEG3M8177T",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "automation.hallway_light_on_motion",
+  "last_changed": "2026-11-30T02:26:46.543871+00:00",
+  "last_reported": "2026-11-30T02:26:46.543990+00:00",
+  "last_updated": "2026-11-30T02:26:46.543871+00:00",
+  "state": "on"
+ },
+ {
+  "attributes": {
+   "current": 0,
+   "friendly_name": "Close blinds at sunset",
+   "id": "blinds_sunset",
+   "last_triggered": null,
+   "mode": "single"
+  },
+  "context": {
+   "id": "01M8N4DD4SYZ259BYGNPRY4B95",
+   "parent_id": null,
+   "user_id": null
+  },
+  "entity_id": "automation.close_blinds_at_sunset",
+  "last_changed": "2026-11-30T02:26:46.553146+00:00",
+  "last_reported": "2026-11-30T02:26:46.553277+00:00",
+  "last_updated": "2026-11-30T02:26:46.553146+00:00",
+  "state": "on"
+ }
+]
