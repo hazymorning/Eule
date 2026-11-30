@@ -1,9 +1,10 @@
 name: Release
 
-# Runs when app/version.properties or this file changes. The build job checks the code and builds
-# the unsigned release APK. The signing job signs it with the release keystore, uploads the signed
-# APK as a workflow artifact and publishes the version when it has no release yet. A version with a
-# pre-release part (0.2.0-rc.1) becomes a pre-release.
+# Runs on a push to dev that changes app/version.properties or this file. The build job checks the
+# code and builds the unsigned release APK. The signing job signs it with the release keystore,
+# which it makes on the first run, and uploads the signed APK as a workflow artifact. It publishes
+# the release v<versionName> only when versionName is a plain MAJOR.MINOR.PATCH (0.2.0) with no
+# release yet. A versionName with a suffix (0.1.0-gate0) is never published.
 on:
   push:
     branches: [dev]
@@ -141,16 +142,14 @@ jobs:
           APK: ${{ runner.temp }}/${{ needs.build.outputs.apk }}
           CERTIFICATE: ${{ steps.sign.outputs.certificate }}
         run: |
-          if found="$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/v$NAME" --jq .html_url 2>&1)"; then
+          if [[ ! "$NAME" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "$NAME is not a plain MAJOR.MINOR.PATCH, so it is not published." | tee -a "$GITHUB_STEP_SUMMARY"
+          elif found="$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/v$NAME" --jq .html_url 2>&1)"; then
             echo "v$NAME is published already: $found"
-            exit 0
-          elif [[ "$found" != *"HTTP 404"* ]]; then
+          elif [[ "$found" == *"HTTP 404"* ]]; then
+            gh release create "v$NAME" --target "$GITHUB_SHA" --title "$NAME" \
+              --notes "Signing certificate SHA-256: $CERTIFICATE" "$APK"
+          else
             echo "$found" >&2
             exit 1
           fi
-          prerelease=()
-          if [[ "$NAME" == *-* ]]; then
-            prerelease=(--prerelease)
-          fi
-          gh release create "v$NAME" "${prerelease[@]}" --target "$GITHUB_SHA" --title "$NAME" \
-            --notes "Signing certificate SHA-256: $CERTIFICATE" "$APK"
