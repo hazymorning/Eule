@@ -1,0 +1,8 @@
+# Downloaded fonts, icons and photos stay in /tmp/zuhause; never commit them.
+*.jpg
+*.jpeg
+*.woff2
+*.ttf
+*.tgz
+fonts/
+photos/
