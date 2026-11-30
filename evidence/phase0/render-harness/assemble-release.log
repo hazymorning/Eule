@@ -1,0 +1,132 @@
+Calculating task graph as configuration cache cannot be reused because file 'gradle/libs.versions.toml' has changed.
+> Task :layout:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :ha-client:processResources NO-SOURCE
+> Task :app:preBuild UP-TO-DATE
+> Task :design:preBuild UP-TO-DATE
+> Task :app:preReleaseBuild UP-TO-DATE
+> Task :design:preReleaseBuild UP-TO-DATE
+> Task :layout:processResources NO-SOURCE
+> Task :ha-client:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :ha-client:compileKotlin UP-TO-DATE
+> Task :ha-client:compileJava NO-SOURCE
+> Task :ha-client:classes UP-TO-DATE
+> Task :ha-client:jar UP-TO-DATE
+> Task :layout:compileKotlin NO-SOURCE
+> Task :layout:compileJava NO-SOURCE
+> Task :layout:classes UP-TO-DATE
+> Task :app:mergeReleaseJniLibFolders
+> Task :layout:jar UP-TO-DATE
+> Task :design:mergeReleaseJniLibFolders
+> Task :design:mergeReleaseNativeLibs NO-SOURCE
+> Task :design:copyReleaseJniLibsProjectOnly
+> Task :design:generateReleaseResources FROM-CACHE
+> Task :design:processReleaseNavigationResources FROM-CACHE
+> Task :design:javaPreCompileRelease FROM-CACHE
+> Task :app:extractReleaseSupportedLocales FROM-CACHE
+> Task :app:mapReleaseSourceSetPaths
+> Task :design:extractReleaseSupportedLocales FROM-CACHE
+> Task :design:packageReleaseResources
+> Task :design:parseReleaseLocalResources FROM-CACHE
+> Task :app:generateReleaseLocaleConfig FROM-CACHE
+> Task :app:generateReleaseResources FROM-CACHE
+> Task :design:generateReleaseRFile FROM-CACHE
+> Task :app:packageReleaseResources
+> Task :app:processReleaseNavigationResources FROM-CACHE
+> Task :app:parseReleaseLocalResources FROM-CACHE
+> Task :app:generateReleaseRFile FROM-CACHE
+> Task :app:javaPreCompileRelease FROM-CACHE
+> Task :design:prepareReleaseArtProfile
+> Task :app:mergeReleaseArtProfile
+> Task :app:mergeReleaseNativeLibs
+> Task :design:writeReleaseAarMetadata
+> Task :app:checkReleaseAarMetadata
+> Task :app:compileReleaseNavigationResources FROM-CACHE
+> Task :app:checkReleaseDuplicateClasses
+> Task :app:createReleaseCompatibleScreenManifests
+> Task :app:extractDeepLinksRelease FROM-CACHE
+> Task :design:extractDeepLinksRelease FROM-CACHE
+> Task :design:processReleaseManifest FROM-CACHE
+
+> Task :app:stripReleaseDebugSymbols
+Unable to strip the following libraries, packaging them as they are: libandroidx.graphics.path.so. Run with --info option to learn more.
+
+> Task :app:processReleaseMainManifest
+> Task :app:processReleaseManifest
+> Task :app:processReleaseManifestForPackage
+> Task :app:extractReleaseNativeSymbolTables
+> Task :app:mergeReleaseNativeDebugMetadata NO-SOURCE
+> Task :app:extractProguardFiles UP-TO-DATE
+> Task :design:mapReleaseSourceSetPaths
+> Task :app:mergeReleaseStartupProfile
+> Task :app:generateReleaseAssets UP-TO-DATE
+> Task :design:generateReleaseAssets UP-TO-DATE
+> Task :design:mergeReleaseAssets
+> Task :design:compileReleaseLibraryResources
+> Task :app:mergeReleaseAssets
+> Task :app:compressReleaseAssets
+> Task :design:extractProguardFiles UP-TO-DATE
+> Task :design:prepareLintJarForPublish UP-TO-DATE
+> Task :ha-client:generateJvmMainLintModel UP-TO-DATE
+> Task :layout:generateJvmMainLintModel UP-TO-DATE
+> Task :design:checkReleaseAarMetadata
+> Task :design:extractDeepLinksForAarRelease FROM-CACHE
+> Task :design:extractReleaseAnnotations FROM-CACHE
+> Task :design:writeReleaseLintModelMetadata
+> Task :app:extractReleaseVersionControlInfo
+> Task :ha-client:writeJvmLintModelMetadata UP-TO-DATE
+> Task :layout:writeJvmLintModelMetadata UP-TO-DATE
+> Task :ha-client:generateLintVitalJvmMainLintModel
+> Task :layout:generateLintVitalJvmMainLintModel
+> Task :app:collectReleaseDependencies
+> Task :app:sdkReleaseDependencyData
+> Task :app:writeReleaseAppMetadata
+> Task :app:writeReleaseSigningConfigVersions
+> Task :design:stripReleaseDebugSymbols NO-SOURCE
+> Task :design:compileReleaseKotlin
+> Task :design:compileReleaseJavaWithJavac NO-SOURCE
+> Task :design:mergeReleaseGeneratedProguardFiles
+> Task :design:exportReleaseConsumerProguardFiles
+> Task :design:copyReleaseJniLibsProjectAndLocalJars
+> Task :design:bundleLibCompileToJarRelease
+> Task :design:bundleLibRuntimeToJarRelease
+> Task :design:compressReleaseJavaRes FROM-CACHE
+> Task :design:createFullJarRelease
+> Task :design:generateReleaseLintModel
+> Task :design:mergeReleaseConsumerProguardFiles
+> Task :design:mergeReleaseJavaResource
+> Task :design:syncReleaseLibJars
+> Task :design:bundleReleaseLocalLintAar
+> Task :app:mergeReleaseResources
+> Task :app:processReleaseResources
+> Task :design:generateReleaseLintVitalModel
+> Task :design:bundleReleaseAar
+> Task :ha-client:lintVitalAnalyzeJvmMain
+> Task :layout:lintVitalAnalyzeJvmMain
+> Task :design:lintVitalAnalyzeRelease
+> Task :design:mergeReleaseResources
+> Task :design:verifyReleaseResources
+> Task :design:assembleRelease
+> Task :app:compileReleaseKotlin
+> Task :app:compileReleaseJavaWithJavac NO-SOURCE
+> Task :app:mergeReleaseGeneratedProguardFiles
+> Task :app:compressReleaseJavaRes FROM-CACHE
+> Task :app:mergeReleaseJavaResource
+> Task :app:generateReleaseLintVitalReportModel
+> Task :app:lintVitalAnalyzeRelease
+> Task :app:lintVitalReportRelease
+> Task :app:lintVitalRelease
+> Task :app:expandReleaseArtProfileWildcards
+> Task :app:produceReleaseComposeMapping
+> Task :app:reportReleaseComposeMappingErrors
+> Task :app:minifyReleaseWithR8
+> Task :app:convertShrunkResourcesToBinaryRelease
+> Task :app:optimizeReleaseResources
+> Task :app:mergeReleaseComposeMapping
+> Task :app:compileReleaseArtProfile
+> Task :app:packageRelease
+> Task :app:assembleRelease
+> Task :app:createReleaseApkListingFileRedirect
+
+BUILD SUCCESSFUL in 48s
+102 actionable tasks: 71 executed, 21 from cache, 10 up-to-date
+Configuration cache entry stored.

@@ -1,0 +1,85 @@
+null
+Calculating task graph as configuration cache cannot be reused because Gradle property 'render.dir' has changed.
+> Task :ha-client:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :layout:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :ha-client:processResources NO-SOURCE
+> Task :app:preBuild UP-TO-DATE
+> Task :design:preBuild UP-TO-DATE
+> Task :app:preDebugBuild UP-TO-DATE
+> Task :app:extractDebugSupportedLocales UP-TO-DATE
+> Task :design:preDebugBuild UP-TO-DATE
+> Task :layout:processResources NO-SOURCE
+> Task :design:extractDebugSupportedLocales UP-TO-DATE
+> Task :app:mapDebugSourceSetPaths UP-TO-DATE
+> Task :app:generateDebugResources UP-TO-DATE
+> Task :design:processDebugNavigationResources UP-TO-DATE
+> Task :ha-client:compileKotlin UP-TO-DATE
+> Task :ha-client:compileJava NO-SOURCE
+> Task :design:generateDebugResources UP-TO-DATE
+> Task :ha-client:classes UP-TO-DATE
+> Task :ha-client:jar UP-TO-DATE
+> Task :design:packageDebugResources UP-TO-DATE
+> Task :design:parseDebugLocalResources UP-TO-DATE
+> Task :layout:compileKotlin NO-SOURCE
+> Task :layout:compileJava NO-SOURCE
+> Task :layout:classes UP-TO-DATE
+> Task :layout:jar UP-TO-DATE
+> Task :design:generateDebugRFile UP-TO-DATE
+> Task :app:processDebugNavigationResources UP-TO-DATE
+> Task :app:javaPreCompileDebug UP-TO-DATE
+> Task :design:javaPreCompileDebug UP-TO-DATE
+> Task :design:writeDebugAarMetadata UP-TO-DATE
+> Task :app:compileDebugNavigationResources UP-TO-DATE
+> Task :app:createDebugCompatibleScreenManifests UP-TO-DATE
+> Task :app:generateDebugLocaleConfig UP-TO-DATE
+> Task :app:packageDebugResources UP-TO-DATE
+> Task :app:parseDebugLocalResources UP-TO-DATE
+> Task :app:generateDebugRFile UP-TO-DATE
+> Task :app:extractDeepLinksDebug UP-TO-DATE
+> Task :design:extractDeepLinksDebug UP-TO-DATE
+> Task :app:mergeDebugResources UP-TO-DATE
+> Task :app:checkDebugAarMetadata UP-TO-DATE
+> Task :app:preDebugUnitTestBuild UP-TO-DATE
+> Task :design:mapDebugSourceSetPaths UP-TO-DATE
+> Task :design:compileDebugKotlin UP-TO-DATE
+> Task :app:javaPreCompileDebugUnitTest UP-TO-DATE
+> Task :app:generateDebugAssets UP-TO-DATE
+> Task :design:processDebugManifest UP-TO-DATE
+> Task :design:generateDebugAssets UP-TO-DATE
+> Task :design:compileDebugLibraryResources UP-TO-DATE
+> Task :design:compileDebugJavaWithJavac NO-SOURCE
+> Task :design:mergeDebugAssets UP-TO-DATE
+> Task :design:compressDebugJavaRes UP-TO-DATE
+> Task :design:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :app:mergeDebugAssets UP-TO-DATE
+> Task :design:bundleLibRuntimeToJarDebug UP-TO-DATE
+> Task :app:compileDebugKotlin UP-TO-DATE
+> Task :app:compileDebugJavaWithJavac NO-SOURCE
+> Task :app:compressDebugJavaRes UP-TO-DATE
+> Task :app:processDebugMainManifest UP-TO-DATE
+> Task :app:processDebugManifest UP-TO-DATE
+> Task :app:processDebugManifestForPackage UP-TO-DATE
+> Task :app:mergeDebugUnitTestManifest UP-TO-DATE
+> Task :app:processDebugUnitTestManifest UP-TO-DATE
+> Task :app:processDebugResources UP-TO-DATE
+> Task :app:bundleDebugClassesToRuntimeJar UP-TO-DATE
+> Task :app:packageDebugUnitTestForUnitTest UP-TO-DATE
+> Task :app:bundleDebugClassesToCompileJar UP-TO-DATE
+> Task :app:compileDebugUnitTestKotlin UP-TO-DATE
+> Task :app:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :app:compressDebugUnitTestJavaRes UP-TO-DATE
+> Task :app:generateDebugUnitTestConfig UP-TO-DATE
+> Task :app:extractDebugUnitTestJavaRes UP-TO-DATE
+11-30 03:23:00.257  3096  3134 I HWUI    : Using FreeType backend (prop=Auto)
+
+> Task :app:render
+
+RenderHarness > [home-connected-tidy-light-2.0-small] > render[home-connected-tidy-light-2.0-small] PASSED
+
+RenderHarness > [home-connected-tidy-light-2.0-large] > render[home-connected-tidy-light-2.0-large] PASSED
+Renders in /tmp/zuhause/render/live-change
+
+BUILD SUCCESSFUL in 7s
+52 actionable tasks: 1 executed, 51 up-to-date
+Configuration cache entry stored.
+null

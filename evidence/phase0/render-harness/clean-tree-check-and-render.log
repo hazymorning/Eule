@@ -1,0 +1,204 @@
+Calculating task graph as no cached configuration is available for tasks: check :app:render
+> Task :ha-client:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :ha-client:processResources NO-SOURCE
+> Task :layout:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :tokenCheck
+> Task :check
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preDebugBuild UP-TO-DATE
+> Task :layout:processResources NO-SOURCE
+> Task :app:mapDebugSourceSetPaths
+> Task :design:preBuild UP-TO-DATE
+> Task :design:preDebugBuild UP-TO-DATE
+> Task :app:extractDebugSupportedLocales
+> Task :app:generateDebugResources
+> Task :design:processDebugNavigationResources
+> Task :app:processDebugNavigationResources
+> Task :design:extractDebugSupportedLocales
+> Task :design:generateDebugResources
+> Task :design:packageDebugResources
+> Task :app:detekt
+> Task :design:javaPreCompileDebug
+> Task :app:javaPreCompileDebug
+> Task :design:writeDebugAarMetadata
+> Task :app:checkDebugAarMetadata
+> Task :app:compileDebugNavigationResources
+> Task :app:createDebugCompatibleScreenManifests
+> Task :app:extractDeepLinksDebug
+> Task :design:extractDeepLinksDebug
+> Task :design:processDebugManifest
+> Task :app:generateDebugLocaleConfig
+> Task :app:packageDebugResources
+> Task :design:parseDebugLocalResources
+> Task :app:parseDebugLocalResources
+> Task :app:processDebugMainManifest
+> Task :design:generateDebugRFile
+> Task :app:generateDebugRFile
+> Task :app:processDebugManifest
+> Task :app:processDebugManifestForPackage
+> Task :design:mapDebugSourceSetPaths
+> Task :design:compileDebugLibraryResources
+> Task :design:checkDebugAarMetadata
+> Task :ha-client:compileKotlin
+> Task :ha-client:compileJava NO-SOURCE
+> Task :ha-client:classes UP-TO-DATE
+> Task :ha-client:jar
+> Task :layout:compileKotlin NO-SOURCE
+> Task :layout:compileJava NO-SOURCE
+> Task :layout:classes UP-TO-DATE
+> Task :layout:jar
+> Task :design:extractDeepLinksForAarDebug
+> Task :design:generateDebugAssets UP-TO-DATE
+> Task :design:mergeDebugAssets
+> Task :design:prepareDebugArtProfile
+> Task :design:compileDebugKotlin
+> Task :design:compileDebugJavaWithJavac NO-SOURCE
+> Task :design:prepareLintJarForPublish
+> Task :design:bundleLibCompileToJarDebug
+> Task :design:mergeDebugGeneratedProguardFiles
+> Task :app:mergeDebugResources
+> Task :app:processDebugResources
+> Task :design:mergeDebugConsumerProguardFiles
+> Task :design:compressDebugJavaRes
+> Task :design:mergeDebugJavaResource
+> Task :app:preDebugAndroidTestBuild SKIPPED
+> Task :design:bundleLibRuntimeToJarDebug
+> Task :design:createFullJarDebug
+> Task :design:writeDebugLintModelMetadata
+> Task :ha-client:writeJvmLintModelMetadata
+> Task :layout:writeJvmLintModelMetadata
+> Task :app:extractProguardFiles
+> Task :design:extractProguardFiles
+> Task :design:extractDebugAnnotations
+> Task :design:syncDebugLibJars
+> Task :design:bundleDebugLocalLintAar
+> Task :ha-client:generateJvmMainLintModel
+> Task :layout:generateJvmMainLintModel
+> Task :app:preDebugUnitTestBuild UP-TO-DATE
+> Task :app:compileDebugKotlin
+> Task :app:compileDebugJavaWithJavac NO-SOURCE
+> Task :app:bundleDebugClassesToCompileJar
+> Task :design:generateDebugLintModel
+> Task :app:generateDebugAndroidTestLintModel
+> Task :app:generateDebugLintReportModel
+> Task :app:generateDebugUnitTestLintModel
+> Task :app:detektDebug
+> Task :app:lintAnalyzeDebugAndroidTest
+> Task :app:detektDebugUnitTest
+> Task :design:preDebugAndroidTestBuild UP-TO-DATE
+> Task :design:lintAnalyzeDebug
+> Task :design:preDebugUnitTestBuild UP-TO-DATE
+> Task :design:generateDebugAndroidTestLintModel
+> Task :design:generateDebugUnitTestLintModel
+> Task :app:lintAnalyzeDebugUnitTest
+> Task :design:lintAnalyzeDebugAndroidTest
+> Task :design:lintAnalyzeDebugUnitTest
+> Task :layout:generateJvmTestLintModel
+> Task :ha-client:generateJvmTestLintModel
+> Task :app:bundleDebugClassesToRuntimeJar
+> Task :app:compileDebugUnitTestKotlin
+> Task :app:javaPreCompileDebugUnitTest
+> Task :app:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :app:compressDebugJavaRes
+> Task :app:compressDebugUnitTestJavaRes
+> Task :app:extractDebugUnitTestJavaRes
+> Task :app:generateDebugAssets UP-TO-DATE
+> Task :app:mergeDebugAssets
+> Task :app:packageDebugUnitTestForUnitTest
+> Task :app:mergeDebugUnitTestManifest
+> Task :app:processDebugUnitTestManifest
+> Task :app:generateDebugUnitTestConfig
+> Task :ha-client:lintAnalyzeJvmTest
+> Task :layout:lintAnalyzeJvmTest
+> Task :app:testDebugUnitTest
+> Task :app:test
+> Task :design:generateDebugUnitTestStubRFile
+> Task :design:detektDebugUnitTest NO-SOURCE
+> Task :design:generateDebugLintReportModel
+> Task :design:lintReportDebug
+> Task :design:lintDebug
+> Task :design:lint
+> Task :design:compileDebugUnitTestKotlin NO-SOURCE
+> Task :design:javaPreCompileDebugUnitTest
+> Task :design:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :design:compressDebugUnitTestJavaRes NO-SOURCE
+> Task :design:extractDebugUnitTestJavaRes
+> Task :design:testDebugUnitTest NO-SOURCE
+> Task :design:test UP-TO-DATE
+> Task :design:detekt
+> Task :design:detektDebug
+> Task :design:check
+> Task :ha-client:compileTestKotlin NO-SOURCE
+> Task :ha-client:compileTestJava NO-SOURCE
+> Task :ha-client:detektTest NO-SOURCE
+> Task :ha-client:processTestResources NO-SOURCE
+> Task :ha-client:testClasses UP-TO-DATE
+> Task :ha-client:test NO-SOURCE
+> Task :layout:detekt NO-SOURCE
+> Task :layout:detektMain NO-SOURCE
+> Task :layout:compileTestKotlin NO-SOURCE
+> Task :layout:compileTestJava NO-SOURCE
+> Task :layout:detektTest NO-SOURCE
+> Task :layout:processTestResources NO-SOURCE
+> Task :layout:testClasses UP-TO-DATE
+> Task :layout:test NO-SOURCE
+> Task :ha-client:detekt
+> Task :ha-client:lintAnalyzeJvmMain
+> Task :ha-client:lintReportJvm
+> Task :ha-client:lintJvm
+> Task :ha-client:lint
+
+> Task :app:render
+
+> Task :ha-client:detektMain
+> Task :ha-client:check
+> Task :layout:lintAnalyzeJvmMain
+> Task :layout:lintReportJvm
+> Task :layout:lintJvm
+> Task :layout:lint
+> Task :layout:check
+11-30 03:27:05.565  4637  4681 I HWUI    : Using FreeType backend (prop=Auto)
+> Task :app:lintAnalyzeDebug
+> Task :app:lintReportDebug
+> Task :app:lintDebug
+> Task :app:lint
+> Task :app:check
+
+> Task :app:render
+
+RenderHarness > [home-connected-tidy-light-1.0-small] > render[home-connected-tidy-light-1.0-small] PASSED
+
+RenderHarness > [home-connected-tidy-light-1.0-large] > render[home-connected-tidy-light-1.0-large] PASSED
+
+RenderHarness > [home-connected-tidy-light-2.0-small] > render[home-connected-tidy-light-2.0-small] PASSED
+
+RenderHarness > [home-connected-tidy-light-2.0-large] > render[home-connected-tidy-light-2.0-large] PASSED
+
+RenderHarness > [home-connected-tidy-dark-1.0-small] > render[home-connected-tidy-dark-1.0-small] PASSED
+
+RenderHarness > [home-connected-tidy-dark-1.0-large] > render[home-connected-tidy-dark-1.0-large] PASSED
+
+RenderHarness > [home-connected-tidy-dark-2.0-small] > render[home-connected-tidy-dark-2.0-small] PASSED
+
+RenderHarness > [home-connected-tidy-dark-2.0-large] > render[home-connected-tidy-dark-2.0-large] PASSED
+
+RenderHarness > [home-connected-grown-light-1.0-small] > render[home-connected-grown-light-1.0-small] PASSED
+
+RenderHarness > [home-connected-grown-light-1.0-large] > render[home-connected-grown-light-1.0-large] PASSED
+
+RenderHarness > [home-connected-grown-light-2.0-small] > render[home-connected-grown-light-2.0-small] PASSED
+
+RenderHarness > [home-connected-grown-light-2.0-large] > render[home-connected-grown-light-2.0-large] PASSED
+
+RenderHarness > [home-connected-grown-dark-1.0-small] > render[home-connected-grown-dark-1.0-small] PASSED
+
+RenderHarness > [home-connected-grown-dark-1.0-large] > render[home-connected-grown-dark-1.0-large] PASSED
+
+RenderHarness > [home-connected-grown-dark-2.0-small] > render[home-connected-grown-dark-2.0-small] PASSED
+
+RenderHarness > [home-connected-grown-dark-2.0-large] > render[home-connected-grown-dark-2.0-large] PASSED
+Renders in /tmp/zuhause/renders
+
+BUILD SUCCESSFUL in 22s
+109 actionable tasks: 109 executed
+Configuration cache entry stored.
