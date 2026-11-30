@@ -1,0 +1,145 @@
+name: Emulator run
+
+# Runs when the version changes, so at every phase gate and acceptance candidate, and when this
+# file changes.
+on:
+  push:
+    branches: [dev]
+    paths:
+      - app/version.properties
+      - .github/workflows/emulator-run.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: emulator-run
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  SYSTEM_IMAGE: system-images;android-37.0;google_apis;x86_64
+  APP_PACKAGE: io.github.hazymorning.zuhause
+  TEST_PACKAGE: io.github.hazymorning.zuhause.emulatorrun
+  RESULTS: ${{ github.workspace }}/emulator-run-results
+
+jobs:
+  emulator-run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: gradle
+
+      - name: Give the runner KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Start the emulator
+        run: |
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          tools="$ANDROID_HOME/cmdline-tools/latest/bin"
+          "$tools/sdkmanager" --install emulator "$SYSTEM_IMAGE" > /dev/null
+          echo no | "$tools/avdmanager" create avd --name run --package "$SYSTEM_IMAGE" --device pixel_7
+          mkdir -p "$RESULTS"
+          nohup "$ANDROID_HOME/emulator/emulator" -avd run -no-window -no-audio -no-boot-anim -no-snapshot \
+            -gpu swiftshader_indirect -memory 4096 > "$RESULTS/emulator.log" 2>&1 &
+
+      - name: Start the tidy and grown instances
+        run: python3 home-assistant-instances/instances.py reset all
+
+      - name: Build the release APK and the scenarios
+        run: ./gradlew :app:assembleRelease :emulator-run:assembleBenchmarkRelease
+
+      # The release APK of this commit, signed with a key made for this run: it differs from the
+      # published APK only in its signature.
+      - name: Sign the release APK for this run
+        run: |
+          printf 'emulator-run' > "$RUNNER_TEMP/run.password"
+          keytool -genkeypair -keystore "$RUNNER_TEMP/run.p12" -storetype PKCS12 -storepass:file "$RUNNER_TEMP/run.password" \
+            -alias run -keyalg RSA -keysize 2048 -validity 1 -dname CN=emulator-run
+          "$ANDROID_HOME/build-tools/37.0.0/apksigner" sign --v4-signing-enabled false \
+            --ks "$RUNNER_TEMP/run.p12" --ks-pass "file:$RUNNER_TEMP/run.password" \
+            --out "$RUNNER_TEMP/app-release.apk" app/build/outputs/apk/release/app-release-unsigned.apk
+
+      - name: Wait for the emulator
+        run: |
+          adb wait-for-device
+          until [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; do
+            if ((SECONDS > 600)); then
+              echo "The emulator did not boot within 10 minutes." >&2
+              exit 1
+            fi
+            sleep 2
+          done
+          adb shell wm dismiss-keyguard
+          adb shell svc power stayon true
+          adb shell getprop ro.build.fingerprint
+          nohup adb logcat -v threadtime > "$RESULTS/logcat.txt" 2>&1 &
+
+      - name: Run the scenarios against the release APK
+        run: |
+          output="/sdcard/Android/media/$TEST_PACKAGE/additional_test_output"
+          adb install -r "$RUNNER_TEMP/app-release.apk"
+          adb install -r emulator-run/build/outputs/apk/benchmarkRelease/emulator-run-benchmarkRelease.apk
+          adb shell mkdir -p "$output"
+          mkdir -p "$RESULTS/scenarios"
+          adb shell am instrument -w -r \
+            -e additionalTestOutputDir "$output" \
+            -e androidx.benchmark.enabledRules Macrobenchmark \
+            -e androidx.benchmark.suppressErrors EMULATOR \
+            "$TEST_PACKAGE/androidx.test.runner.AndroidJUnitRunner" | tee "$RESULTS/scenarios.txt"
+          adb pull "$output/." "$RESULTS/scenarios"
+          # am instrument exits 0 even when a scenario fails; JUnit prints OK only when all passed.
+          grep -q '^OK (' "$RESULTS/scenarios.txt"
+
+      # A frame over its deadline is a dropped frame.
+      - name: Summarise the frame statistics
+        run: |
+          jq -r '
+            def ms: if . == null then "-" else (. * 10 | round / 10 | tostring) end;
+            def cpu: if . == null then "-" else "\(.P50 | ms) / \(.P90 | ms) / \(.P99 | ms)" end;
+            def late: if . == null then "-" else "\([.runs[][] | select(. > 0)] | length) of \([.runs[][]] | length)" end;
+            "| Scenario | First frame, median ms | Frame CPU time P50 / P90 / P99 ms | Frames over deadline |",
+            "|---|---|---|---|",
+            (.benchmarks[] | "| \(.className | split(".") | last).\(.name) | \(.metrics.timeToInitialDisplayMs.median | ms) | \(.sampledMetrics.frameDurationCpuMs | cpu) | \(.sampledMetrics.frameOverrunMs | late) |")
+          ' "$RESULTS/scenarios/$TEST_PACKAGE-benchmarkData.json" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      # The generator installs the plugin's debug-signed copy of the app, which cannot replace the
+      # release APK signed with another key.
+      - name: Generate the startup profile
+        run: |
+          adb uninstall "$APP_PACKAGE"
+          ./gradlew :app:generateBaselineProfile
+
+      - name: Collect what the emulator left behind
+        if: always()
+        run: |
+          adb pull "/sdcard/Android/media/$TEST_PACKAGE/additional_test_output/." "$RESULTS/scenarios" || true
+          adb logcat -d > "$RESULTS/logcat-buffer.txt" || true
+
+      - name: Upload screenshots, recordings and frame statistics
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: emulator-run
+          path: ${{ env.RESULTS }}
+          if-no-files-found: warn
+
+      - name: Upload the startup profile
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: startup-profile
+          path: app/src/release/generated/baselineProfiles
+          if-no-files-found: error
