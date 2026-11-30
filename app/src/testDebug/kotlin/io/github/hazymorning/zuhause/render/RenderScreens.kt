@@ -4,7 +4,6 @@ import androidx.compose.runtime.Composable
 import io.github.hazymorning.zuhause.haclient.Home
 import io.github.hazymorning.zuhause.home.HomeScreen
 
-/** Every screen the render harness can show. A new screen or state is a new entry here. */
 val renderScreens: List<RenderScreen> =
     listOf(
         RenderScreen(

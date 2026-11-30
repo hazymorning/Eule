@@ -80,8 +80,6 @@ tasks.check {
     dependsOn("detektDebug", "detektDebugUnitTest")
 }
 
-// Renders screens of the app to PNG files, each fed by a live tidy or grown instance. The
-// render.* properties choose the renders; RenderHarness describes them.
 tasks.register<Test>("render") {
     group = LifecycleBasePlugin.VERIFICATION_GROUP
     description = "Renders screens to PNG files, fed by a live tidy or grown instance."

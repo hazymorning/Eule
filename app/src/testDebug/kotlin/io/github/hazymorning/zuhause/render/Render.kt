@@ -5,7 +5,6 @@ import io.github.hazymorning.zuhause.haclient.Home
 import io.github.hazymorning.zuhause.haclient.HomeAssistantClient
 import java.io.File
 
-/** One PNG: a screen in a state, fed by an instance, in a theme, at a font scale, on a phone. */
 data class Render(
     val screen: RenderScreen,
     val state: String,
