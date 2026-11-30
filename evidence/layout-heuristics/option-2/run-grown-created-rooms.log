@@ -1,0 +1,83 @@
+=== grown: generated, before any use
+favourites: Wohnzimmer Lichter [Light], Thermostat WZ [Climate], Rollladen Wohnzimmer [Cover], Küche [Media], Nuki Smart Lock 3.0 Pro [Lock], Abendstimmung [Scene], Ventilator Schlafzimmer [Generic], Kaffeemaschine [Switch]
+
+# Wohnzimmer  [8 cards]
+  lights: Lichter <Lig 10>
+  climate: Thermostat WZ <Cli 8>, CO2 <Sen 5>
+  covers: Rollladen <Cov 7>
+  security: Fenster WZ links <Det 5>, Fenster WZ rechts <Det 5>
+  scenes: Abendstimmung <Sce 6 includes>, Kino <Sce 6 includes>
+
+# Küche  [3 cards]
+  lights: Spots <Lig 8 name>
+  media: Küche <Med 7 name>
+  others: Dunstabzug <Swi 5>
+
+# Schlafzimmer  [6 cards]
+  lights: Bedrom Ceiling <Lig 8>, Hue white lamp 1 <Lig 8>
+  climate: Klimaanlage <Cli 8>, Temp <Sen 4>
+  covers: Rollo <Cov 7 name>
+  others: Ventilator <Gen 6 name>
+
+# More  [50 cards]
+  Flur: Licht <Lig 8 more>, Nachtlicht <Lig 8 more>, Rauchmelder <Det 5 more>, PIR <Det 4 more>
+  Kinderzimmer: Deckenleuchte Kinderzimmer mit Sternhimmel <Lig 8 more>, TRV <Cli 8 more>, Fenster <Det 5 more>, Temperatur & Luftfeuchte <Sen 4 more>
+  Bad: Heizung <Cli 8 more>, Fenster <Det 5 more>, Temperatur <Sen 4 more>
+  Keller: Kellerfenster <Det 5 more>, Wassermelder <Det 5 more>, Thermometer <Sen 4 more>
+  lights: Hue color lamp 2 <Lig 8 more>, Hue color lamp 3 <Lig 8 more>, Hue Go <Lig 8 more>, Kidsroom lamp <Lig 8 more>, Livng Room Lamp <Lig 8 more>, Steckdose Weihnachtsbaum <Lig 8 more>, TRADFRI bulb E27 WS opal 980lm <Lig 8 more>
+  climate: Balkon Temp <Sen 4 more>, Netatmo Außenmodul <Sen 4 more>, Netatmo Wetterstation <Sen 4 more>
+  covers: Markise <Cov 7 more>, Garagen-Tor <Cov 6 more>
+  media: Fernseher <Med 7 more>, LG webOS TV OLED55C1 <Med 7 more>, Sonos Arc <Med 7 more>
+  security: Nuki Smart Lock 3.0 Pro <Loc 7 more>, Haustür <Det 5 more>, Kamera Einfahrt <Cam 5 more>, Reolink E1 Zoom <Cam 5 more>, Terrassentür <Det 5 more>, Bewegungsmelder Treppenhaus Obergeschoss <Det 4 more>, Hue motion sensor 1 <Det 4 more>, Jemand zuhause <Det 4 more>
+  scenes: Alles aus <Sce 6 more>, Gute Nacht <Sce 5 more>, Kaffee kochen <Sce 5 more>
+  others: Kaffeemaschine <Swi 6 more>, Luftreiniger <Gen 6 more>, Robi <Gen 6 more>, Steckdose Arbeitszimmer Schreibtisch hinten <Swi 6 more>, Steckdose TV <Swi 6 more>, Steckdose Waschmaschine <Swi 6 more>, Arbeitsplatte LED <Swi 5 more>, Bewässerung Hochbeet <Gen 5 more>, Gäste da <Swi 5 more>, Urlaubsmodus <Swi 5 more>
+
+stored changes: [{"type": "create_room", "room": "created:bad", "name": "Bad"}, {"type": "create_room", "room": "created:kinderzimmer", "name": "Kinderzimmer"}, {"type": "create_room", "room": "created:flur", "name": "Flur"}, {"type": "create_room", "room": "created:keller", "name": "Keller"}] 
+
+=== after creating the rooms Bad, Kinderzimmer, Flur, Keller in edit mode
+favourites: Wohnzimmer Lichter [Light], Thermostat WZ [Climate], Rollladen Wohnzimmer [Cover], Küche [Media], Nuki Smart Lock 3.0 Pro [Lock], Abendstimmung [Scene], Ventilator Schlafzimmer [Generic], Kaffeemaschine [Switch]
+
+# Wohnzimmer  [8 cards]
+  lights: Lichter <Lig 10>
+  climate: Thermostat WZ <Cli 8>, CO2 <Sen 5>
+  covers: Rollladen <Cov 7>
+  security: Fenster WZ links <Det 5>, Fenster WZ rechts <Det 5>
+  scenes: Abendstimmung <Sce 6 includes>, Kino <Sce 6 includes>
+
+# Küche  [3 cards]
+  lights: Spots <Lig 8 name>
+  media: Küche <Med 7 name>
+  others: Dunstabzug <Swi 5>
+
+# Schlafzimmer  [6 cards]
+  lights: Bedrom Ceiling <Lig 8>, Hue white lamp 1 <Lig 8>
+  climate: Klimaanlage <Cli 8>, Temp <Sen 4>
+  covers: Rollo <Cov 7 name>
+  others: Ventilator <Gen 6 name>
+
+# Bad  [3 cards]
+  climate: Heizung <Cli 8 name>, Temperatur <Sen 4 name>
+  security: Fenster <Det 5 name>
+
+# Kinderzimmer  [4 cards]
+  lights: Deckenleuchte Kinderzimmer mit Sternhimmel <Lig 8 name>
+  climate: TRV <Cli 8 name>, Temperatur & Luftfeuchte <Sen 4 name>
+  security: Fenster <Det 5 name>
+
+# Flur  [4 cards]
+  lights: Licht <Lig 8 name>, Nachtlicht <Lig 8 name>
+  security: Rauchmelder <Det 5 name>, PIR <Det 4 name>
+
+# Keller  [3 cards]
+  climate: Thermometer <Sen 4 name>
+  security: Kellerfenster <Det 5 name>, Wassermelder <Det 5 name>
+
+# More  [36 cards]
+  lights: Hue color lamp 2 <Lig 8 more>, Hue color lamp 3 <Lig 8 more>, Hue Go <Lig 8 more>, Kidsroom lamp <Lig 8 more>, Livng Room Lamp <Lig 8 more>, Steckdose Weihnachtsbaum <Lig 8 more>, TRADFRI bulb E27 WS opal 980lm <Lig 8 more>
+  climate: Balkon Temp <Sen 4 more>, Netatmo Außenmodul <Sen 4 more>, Netatmo Wetterstation <Sen 4 more>
+  covers: Markise <Cov 7 more>, Garagen-Tor <Cov 6 more>
+  media: Fernseher <Med 7 more>, LG webOS TV OLED55C1 <Med 7 more>, Sonos Arc <Med 7 more>
+  security: Nuki Smart Lock 3.0 Pro <Loc 7 more>, Haustür <Det 5 more>, Kamera Einfahrt <Cam 5 more>, Reolink E1 Zoom <Cam 5 more>, Terrassentür <Det 5 more>, Bewegungsmelder Treppenhaus Obergeschoss <Det 4 more>, Hue motion sensor 1 <Det 4 more>, Jemand zuhause <Det 4 more>
+  scenes: Alles aus <Sce 6 more>, Gute Nacht <Sce 5 more>, Kaffee kochen <Sce 5 more>
+  others: Kaffeemaschine <Swi 6 more>, Luftreiniger <Gen 6 more>, Robi <Gen 6 more>, Steckdose Arbeitszimmer Schreibtisch hinten <Swi 6 more>, Steckdose TV <Swi 6 more>, Steckdose Waschmaschine <Swi 6 more>, Arbeitsplatte LED <Swi 5 more>, Bewässerung Hochbeet <Gen 5 more>, Gäste da <Swi 5 more>, Urlaubsmodus <Swi 5 more>
+

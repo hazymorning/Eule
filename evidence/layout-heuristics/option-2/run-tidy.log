@@ -1,0 +1,272 @@
+=== tidy: generated, before any use
+favourites: Living Room Ceiling [Light], Living Room Thermostat [Climate], Movie Night [Scene], Living Room Blinds [Cover], Living Room Speaker [Media], Front Door Lock [Lock], Coffee Machine [Switch], Robot Vacuum [Generic]
+
+# Living Room  [12 cards]
+  lights: Ceiling <Lig 8>, Floor Lamp <Lig 8>, TV Backlight <Lig 8>
+  climate: Thermostat <Cli 8>, Climate Sensor <Sen 4>
+  covers: Blinds <Cov 7>
+  media: Speaker <Med 7>, TV <Med 7>
+  security: Patio Door <Det 5>, Window <Det 5>
+  scenes: Movie Night <Sce 8>, Relax <Sce 8>
+
+# Kitchen  [6 cards]
+  lights: Ceiling <Lig 8>, Under Cabinet Lights <Lig 8>
+  climate: Climate Sensor <Sen 4>
+  media: Speaker <Med 7>
+  security: Window <Det 5>
+  others: Coffee Machine <Swi 6>
+
+# Dining Room  [3 cards]
+  lights: Dining Pendant <Lig 8>
+  climate: Climate Sensor <Sen 4>
+  scenes: Dinner <Sce 8>
+
+# Hallway  [5 cards]
+  lights: Ceiling <Lig 8>
+  security: Front Door Lock <Loc 7>, Front Door Camera <Cam 5>, Motion <Det 4>
+  others: Robot Vacuum <Gen 6>
+
+# Bedroom  [7 cards]
+  lights: Bedside Lamp Left <Lig 8>, Bedside Lamp Right <Lig 8>, Ceiling <Lig 8>
+  climate: Thermostat <Cli 8>, Climate Sensor <Sen 4>
+  covers: Shutter <Cov 7>
+  others: Fan <Gen 6>
+
+# Kids Room  [5 cards]
+  lights: Ceiling <Lig 8>, Night Light <Lig 8>
+  climate: Thermostat <Cli 8>, Climate Sensor <Sen 4>
+  scenes: Bedtime Story <Sce 7>
+
+# Bathroom  [6 cards]
+  lights: Ceiling <Lig 8>, Mirror Light <Lig 8>
+  climate: Thermostat <Cli 8>, Climate Sensor <Sen 4>
+  security: Window <Det 5>
+  others: Towel Warmer <Swi 5>
+
+# Office  [6 cards]
+  lights: Ceiling <Lig 8>, Desk Lamp <Lig 8>
+  climate: Climate Sensor <Sen 4>
+  covers: Blind <Cov 7>
+  media: Speaker <Med 7>
+  others: Desk Plug <Swi 6>
+
+# Utility Room  (stays out: nothing controllable)  [2 cards]
+  climate: Climate Sensor <Sen 4>
+  security: Water Leak Sensor <Det 5>
+
+# Garden  [6 cards]
+  lights: Path Lights <Lig 8>, Patio Wall Light <Lig 8>
+  climate: Outdoor Sensor <Sen 4>
+  covers: Gate <Cov 6>
+  security: Camera <Cam 5>
+  others: Irrigation <Gen 5>
+
+# More  [3 cards]
+  scenes: Good Morning <Sce 6 more>, Good Night <Sce 5 more>
+  others: Guest Mode <Swi 5 more>
+
+=== no card, and why
+  Alex: person.alex Generic/none: plausibility 0 < 4
+  Sun: only auxiliary controls
+  Hue Bridge: only auxiliary controls
+  Washing Machine: sensor.washing_machine_program_phase Sensor/enum: plausibility 1 < 4
+  Shopping list: todo.shopping_list Generic/none: plausibility 0 < 4
+  Google Translate en com: tts.google_translate_en_com Generic/none: plausibility 0 < 4
+  Backup: sensor.backup_backup_manager_state Sensor/enum: plausibility 1 < 4
+  Hallway light on motion: automation.hallway_light_on_motion Generic/none: plausibility 0 < 4
+  Close blinds at sunset: automation.close_blinds_at_sunset Generic/none: plausibility 0 < 4
+stored changes: [{"type": "move", "room": "living_room", "group": "family:lights", "cards": ["light.tv_backlight", "light.floor_lamp", "light.living_room_ceiling"]}, {"type": "hide", "card": "light.floor_lamp"}, {"type": "rename", "card": "light.tv_backlight", "name": "Glow"}, {"type": "move", "room": "living_room", "group": "family:others", "cards": ["switch.coffee_machine"]}, {"type": "resize", "card": "media_player.living_room_tv", "size": "wide"}, {"type": "pin", "card": "lock.front_door_lock"}] 
+
+=== with changes and some use
+favourites: Front Door Lock [Lock], Kitchen Ceiling [Light], Relax [Scene], Living Room Thermostat [Climate], Movie Night [Scene], Kitchen Speaker [Media], Living Room Blinds [Cover], Coffee Machine [Switch]
+
+# Kitchen  [5 cards]
+  lights: Ceiling <Lig 8>, Under Cabinet Lights <Lig 8>
+  climate: Climate Sensor <Sen 4>
+  media: Speaker <Med 7>
+  security: Window <Det 5>
+
+# Living Room  [13 cards]
+  lights: Glow <Lig 8>, Floor Lamp (hidden) <Lig 8>, Ceiling <Lig 8>
+  climate: Thermostat <Cli 8>, Climate Sensor <Sen 4>
+  covers: Blinds <Cov 7>
+  media: Speaker <Med 7>, TV (wide) <Med 7>
+  security: Patio Door <Det 5>, Window <Det 5>
+  scenes: Movie Night <Sce 8>, Relax <Sce 8>
+  others: Coffee Machine <Swi 6>
+
+# Dining Room  [3 cards]
+  lights: Dining Pendant <Lig 8>
+  climate: Climate Sensor <Sen 4>
+  scenes: Dinner <Sce 8>
+
+# Hallway  [5 cards]
+  lights: Ceiling <Lig 8>
+  security: Front Door Lock <Loc 7>, Front Door Camera <Cam 5>, Motion <Det 4>
+  others: Robot Vacuum <Gen 6>
+
+# Bedroom  [7 cards]
+  lights: Bedside Lamp Left <Lig 8>, Bedside Lamp Right <Lig 8>, Ceiling <Lig 8>
+  climate: Thermostat <Cli 8>, Climate Sensor <Sen 4>
+  covers: Shutter <Cov 7>
+  others: Fan <Gen 6>
+
+# Kids Room  [5 cards]
+  lights: Ceiling <Lig 8>, Night Light <Lig 8>
+  climate: Thermostat <Cli 8>, Climate Sensor <Sen 4>
+  scenes: Bedtime Story <Sce 7>
+
+# Bathroom  [6 cards]
+  lights: Ceiling <Lig 8>, Mirror Light <Lig 8>
+  climate: Thermostat <Cli 8>, Climate Sensor <Sen 4>
+  security: Window <Det 5>
+  others: Towel Warmer <Swi 5>
+
+# Office  [6 cards]
+  lights: Ceiling <Lig 8>, Desk Lamp <Lig 8>
+  climate: Climate Sensor <Sen 4>
+  covers: Blind <Cov 7>
+  media: Speaker <Med 7>
+  others: Desk Plug <Swi 6>
+
+# Utility Room  (stays out: nothing controllable)  [2 cards]
+  climate: Climate Sensor <Sen 4>
+  security: Water Leak Sensor <Det 5>
+
+# Garden  [6 cards]
+  lights: Path Lights <Lig 8>, Patio Wall Light <Lig 8>
+  climate: Outdoor Sensor <Sen 4>
+  covers: Gate <Cov 6>
+  security: Camera <Cam 5>
+  others: Irrigation <Gen 5>
+
+# More  [3 cards]
+  scenes: Good Morning <Sce 6 more>, Good Night <Sce 5 more>
+  others: Guest Mode <Swi 5 more>
+
+=== after Home Assistant added Reading Lamp, removed Floor Lamp and the Office area
+favourites: Front Door Lock [Lock], Kitchen Ceiling [Light], Relax [Scene], Living Room Thermostat [Climate], Movie Night [Scene], Kitchen Speaker [Media], Living Room Blinds [Cover], Coffee Machine [Switch]
+
+# Kitchen  [5 cards]
+  lights: Ceiling <Lig 8>, Under Cabinet Lights <Lig 8>
+  climate: Climate Sensor <Sen 4>
+  media: Speaker <Med 7>
+  security: Window <Det 5>
+
+# Living Room  [13 cards]
+  lights: Glow <Lig 8>, Ceiling <Lig 8>, Reading Lamp <Lig 8>
+  climate: Thermostat <Cli 8>, Climate Sensor <Sen 4>
+  covers: Blinds <Cov 7>
+  media: Speaker <Med 7>, TV (wide) <Med 7>
+  security: Patio Door <Det 5>, Window <Det 5>
+  scenes: Movie Night <Sce 8>, Relax <Sce 8>
+  others: Coffee Machine <Swi 6>
+
+# Dining Room  [3 cards]
+  lights: Dining Pendant <Lig 8>
+  climate: Climate Sensor <Sen 4>
+  scenes: Dinner <Sce 8>
+
+# Hallway  [5 cards]
+  lights: Ceiling <Lig 8>
+  security: Front Door Lock <Loc 7>, Front Door Camera <Cam 5>, Motion <Det 4>
+  others: Robot Vacuum <Gen 6>
+
+# Bedroom  [7 cards]
+  lights: Bedside Lamp Left <Lig 8>, Bedside Lamp Right <Lig 8>, Ceiling <Lig 8>
+  climate: Thermostat <Cli 8>, Climate Sensor <Sen 4>
+  covers: Shutter <Cov 7>
+  others: Fan <Gen 6>
+
+# Kids Room  [5 cards]
+  lights: Ceiling <Lig 8>, Night Light <Lig 8>
+  climate: Thermostat <Cli 8>, Climate Sensor <Sen 4>
+  scenes: Bedtime Story <Sce 7>
+
+# Bathroom  [6 cards]
+  lights: Ceiling <Lig 8>, Mirror Light <Lig 8>
+  climate: Thermostat <Cli 8>, Climate Sensor <Sen 4>
+  security: Window <Det 5>
+  others: Towel Warmer <Swi 5>
+
+# Utility Room  (stays out: nothing controllable)  [2 cards]
+  climate: Climate Sensor <Sen 4>
+  security: Water Leak Sensor <Det 5>
+
+# Garden  [6 cards]
+  lights: Path Lights <Lig 8>, Patio Wall Light <Lig 8>
+  climate: Outdoor Sensor <Sen 4>
+  covers: Gate <Cov 6>
+  security: Camera <Cam 5>
+  others: Irrigation <Gen 5>
+
+# More  [9 cards]
+  Office: Ceiling <Lig 8 more>, Blind <Cov 7 more>, Speaker <Med 7 more>, Climate Sensor <Sen 4 more>
+  Desk: Lamp <Lig 8 more>, Plug <Swi 6 more>
+  scenes: Good Morning <Sce 6 more>, Good Night <Sce 5 more>
+  others: Guest Mode <Swi 5 more>
+
+stored changes after reset of Living Room: [{"type": "hide", "card": "light.floor_lamp"}, {"type": "pin", "card": "lock.front_door_lock"}] 
+
+=== after reset of Living Room
+favourites: Front Door Lock [Lock], Kitchen Ceiling [Light], Relax [Scene], Living Room Thermostat [Climate], Movie Night [Scene], Kitchen Speaker [Media], Living Room Blinds [Cover], Coffee Machine [Switch]
+
+# Kitchen  [6 cards]
+  lights: Ceiling <Lig 8>, Under Cabinet Lights <Lig 8>
+  climate: Climate Sensor <Sen 4>
+  media: Speaker <Med 7>
+  security: Window <Det 5>
+  others: Coffee Machine <Swi 6>
+
+# Living Room  [12 cards]
+  lights: Ceiling <Lig 8>, Reading Lamp <Lig 8>, TV Backlight <Lig 8>
+  climate: Thermostat <Cli 8>, Climate Sensor <Sen 4>
+  covers: Blinds <Cov 7>
+  media: Speaker <Med 7>, TV <Med 7>
+  security: Patio Door <Det 5>, Window <Det 5>
+  scenes: Movie Night <Sce 8>, Relax <Sce 8>
+
+# Dining Room  [3 cards]
+  lights: Dining Pendant <Lig 8>
+  climate: Climate Sensor <Sen 4>
+  scenes: Dinner <Sce 8>
+
+# Hallway  [5 cards]
+  lights: Ceiling <Lig 8>
+  security: Front Door Lock <Loc 7>, Front Door Camera <Cam 5>, Motion <Det 4>
+  others: Robot Vacuum <Gen 6>
+
+# Bedroom  [7 cards]
+  lights: Bedside Lamp Left <Lig 8>, Bedside Lamp Right <Lig 8>, Ceiling <Lig 8>
+  climate: Thermostat <Cli 8>, Climate Sensor <Sen 4>
+  covers: Shutter <Cov 7>
+  others: Fan <Gen 6>
+
+# Kids Room  [5 cards]
+  lights: Ceiling <Lig 8>, Night Light <Lig 8>
+  climate: Thermostat <Cli 8>, Climate Sensor <Sen 4>
+  scenes: Bedtime Story <Sce 7>
+
+# Bathroom  [6 cards]
+  lights: Ceiling <Lig 8>, Mirror Light <Lig 8>
+  climate: Thermostat <Cli 8>, Climate Sensor <Sen 4>
+  security: Window <Det 5>
+  others: Towel Warmer <Swi 5>
+
+# Utility Room  (stays out: nothing controllable)  [2 cards]
+  climate: Climate Sensor <Sen 4>
+  security: Water Leak Sensor <Det 5>
+
+# Garden  [6 cards]
+  lights: Path Lights <Lig 8>, Patio Wall Light <Lig 8>
+  climate: Outdoor Sensor <Sen 4>
+  covers: Gate <Cov 6>
+  security: Camera <Cam 5>
+  others: Irrigation <Gen 5>
+
+# More  [9 cards]
+  Office: Ceiling <Lig 8 more>, Blind <Cov 7 more>, Speaker <Med 7 more>, Climate Sensor <Sen 4 more>
+  Desk: Lamp <Lig 8 more>, Plug <Swi 6 more>
+  scenes: Good Morning <Sce 6 more>, Good Night <Sce 5 more>
+  others: Guest Mode <Swi 5 more>
+

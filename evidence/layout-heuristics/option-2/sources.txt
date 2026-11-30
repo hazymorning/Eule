@@ -1,0 +1,363 @@
+Sources for layout option 2. Read 2026-11-30. Home Assistant core at tag 2026.11.3 (the lab instances run 2026.11.3, see fixtures/*/get_config.json).
+Base: https://github.com/home-assistant/core/blob/2026.11.3/
+
+== helpers/entity_registry.py lines 221,228
+    DISPLAY_DICT_OPTIONAL = (
+        # key, attr_name, convert_to_list
+        ("ai", "area_id", False),
+        ("lb", "labels", True),
+        ("di", "device_id", False),
+        ("np", "next_name_part", False),
+        ("ic", "icon", False),
+        ("tk", "translation_key", False),
+
+== helpers/entity_registry.py lines 252,260
+    def _entity_next_name_part(
+        area_id: str | None, device_id: str | None
+    ) -> NextNamePart | None:
+        """Compute the next name part of an entity."""
+        if area_id is not None:
+            return NextNamePart.AREA
+        if device_id is not None:
+            return NextNamePart.DEVICE
+        return None
+
+== helpers/entity_registry.py lines 344,365
+        def _as_display_dict(self) -> dict[str, Any] | None:
+            """Return a partial dict representation of the entry.
+    
+            This version only includes what's needed for display.
+            Returns None if there's no data needed for display.
+            """
+            display_dict: dict[str, Any] = {"ei": self.entity_id, "pl": self.platform}
+            for key, attr_name, convert_list in DISPLAY_DICT_OPTIONAL:
+                if (attr_val := getattr(self, attr_name)) is not None:
+                    # Convert sets and tuples to lists
+                    # so the JSON serializer does not have to do
+                    # it every time
+                    display_dict[key] = list(attr_val) if convert_list else attr_val
+            if (category := self.entity_category) is not None:
+                display_dict["ec"] = ENTITY_CATEGORY_VALUE_TO_INDEX[category]
+            if self.hidden_by is not None:
+                display_dict["hb"] = True
+            if name := self.entity_name:
+                display_dict["en"] = name
+            if self.domain == "sensor" and (sensor_options := self.options.get("sensor")):
+                if (precision := sensor_options.get("display_precision")) is not None or (
+                    precision := sensor_options.get("suggested_display_precision")
+
+== components/config/entity_registry.py lines 86,91
+        inner = b",".join(
+            [
+                entry.display_json_repr
+                for entry in registry.entities.values()
+                if entry.disabled_by is None and entry.display_json_repr is not None
+            ]
+
+== helpers/device_registry.py lines 847,851
+    class ChildDeviceEntry(BaseDeviceEntry):
+        """Child Device Registry Entry."""
+    
+        parent_device_id: str = attr.ib(kw_only=True)
+    
+
+== helpers/device_registry.py lines 4987,5001
+    def async_get_effective_area_id(
+        hass: HomeAssistant, device: AnyDeviceEntry
+    ) -> str | None:
+        """Return the effective area of a device or child device.
+    
+        A child device without an area of its own inherits its parent's area.
+        """
+        if device.area_id is not None:
+            return device.area_id
+        if isinstance(device, ChildDeviceEntry):
+            registry = async_get(hass)
+            if parent := registry.async_get(
+                device.parent_device_id, include_child_devices=False
+            ):
+                return parent.area_id
+
+== helpers/area_registry.py lines 74,85
+    class AreaEntry(NormalizedNameBaseRegistryEntry):
+        """Area Registry Entry."""
+    
+        aliases: set[str]
+        floor_id: str | None
+        humidity_entity_id: str | None
+        icon: str | None
+        id: str
+        labels: set[str] = field(default_factory=set)
+        picture: str | None
+        temperature_entity_id: str | None
+        _cache: dict[str, Any] = field(default_factory=dict, compare=False, init=False)
+
+== helpers/area_registry.py lines 156,161
+    
+                if old_minor_version < 9:
+                    # Version 1.9 sorts the areas by name
+                    old_data["areas"] = sorted(
+                        old_data["areas"],
+                        key=lambda area: area["name"].casefold(),
+
+== helpers/area_registry.py lines 440,451
+        @verify_event_loop_thread("area_registry.async_reorder")
+        def async_reorder(self, area_ids: list[str]) -> None:
+            """Reorder areas."""
+            if set(area_ids) != set(self.areas.data.keys()):
+                raise ValueError(
+                    "The area_ids list must contain all existing area IDs exactly once"
+                )
+    
+            reordered_data = {area_id: self.areas.data[area_id] for area_id in area_ids}
+            self.areas.data.clear()
+            self.areas.data.update(reordered_data)
+    
+
+== helpers/floor_registry.py lines 75,82
+    class FloorEntry(NormalizedNameBaseRegistryEntry):
+        """Floor registry entry."""
+    
+        aliases: set[str]
+        floor_id: str
+        icon: str | None = None
+        level: int | None = None
+    
+
+== helpers/floor_registry.py lines 104,110
+    
+                if old_minor_version < 3:
+                    # Version 1.3 sorts the floors by their level attribute, then by name
+                    old_data["floors"] = sorted(
+                        old_data["floors"],
+                        key=lambda floor: (
+                            math.inf if floor["level"] is None else -floor["level"],
+
+== helpers/floor_registry.py lines 289,301
+        @verify_event_loop_thread("floor_registry.async_reorder")
+        def async_reorder(self, floor_ids: list[str]) -> None:
+            """Reorder floors."""
+            if set(floor_ids) != set(self.floors.data.keys()):
+                raise ValueError(
+                    "The floor_ids list must contain all existing floor IDs exactly once"
+                )
+    
+            reordered_data = {
+                floor_id: self.floors.data[floor_id] for floor_id in floor_ids
+            }
+            self.floors.data.clear()
+            self.floors.data.update(reordered_data)
+
+== components/switch_as_x/__init__.py lines 28,35
+    def async_get_parent_device_id(hass: HomeAssistant, entity_id: str) -> str | None:
+        """Get the parent device id."""
+        registry = er.async_get(hass)
+    
+        if not (wrapped_switch := registry.async_get(entity_id)):
+            return None
+    
+        return wrapped_switch.device_id
+
+== components/switch_as_x/config_flow.py (2026.11.3) around line 69-73
+            """Return config entry title and hide the wrapped entity if registered."""
+            # Hide the wrapped entry if registered
+            registry = er.async_get(self.hass)
+            entity_entry = registry.async_get(options[CONF_ENTITY_ID])
+            if entity_entry is not None and not entity_entry.hidden:
+                registry.async_update_entity(
+                    options[CONF_ENTITY_ID], hidden_by=er.RegistryEntryHider.INTEGRATION
+                )
+    
+
+== components/group/light.py lines 147,152
+            self._entity_ids = entity_ids
+    
+            self._attr_name = name
+            self._attr_extra_state_attributes = {
+                GroupEntityStateAttribute.ENTITY_ID: entity_ids
+            }
+
+== components/usage_prediction/__init__.py lines 31,53
+    @websocket_api.websocket_command(
+        {
+            probatio.Required("type"): f"{DOMAIN}/common_control",
+            probatio.Optional("limit", default=DEFAULT_LIMIT): probatio.All(
+                int, probatio.Range(min=1)
+            ),
+        }
+    )
+    @websocket_api.async_response
+    async def ws_common_control(
+        hass: HomeAssistant,
+        connection: websocket_api.ActiveConnection,
+        msg: dict[str, Any],
+    ) -> None:
+        """Handle usage prediction common control WebSocket API."""
+        result = await get_cached_common_control(hass, connection.user.id)
+        time_category = common_control.time_category(dt_util.now().hour)
+        connection.send_result(
+            msg["id"],
+            {
+                "entities": getattr(result, time_category)[: msg["limit"]],
+            },
+        )
+
+== components/usage_prediction/common_control.py lines 70,80
+    @cache
+    def time_category(hour: int) -> Literal["morning", "afternoon", "evening", "night"]:
+        """Determine the time category for a given hour."""
+        if 6 <= hour < 12:
+            return "morning"
+        if 12 <= hour < 18:
+            return "afternoon"
+        if 18 <= hour < 22:
+            return "evening"
+        return "night"
+    
+
+== components/usage_prediction/common_control.py lines 120,140
+        executor boundary; a busy user can have millions of matching events.
+        """
+        thirty_days_ago_ts = (dt_util.utcnow() - timedelta(days=30)).timestamp()
+        user_id_bytes = uuid_hex_to_bytes_or_none(user_id)
+        if not user_id_bytes:
+            raise ValueError("Invalid user_id format")
+    
+        # Build the main query for events with their data
+        query = (
+            select(
+                Events.context_id_bin,
+                Events.time_fired_ts,
+                EventData.shared_data,
+            )
+            .select_from(Events)
+            .outerjoin(EventData, Events.data_id == EventData.data_id)
+            .outerjoin(EventTypes, Events.event_type_id == EventTypes.event_type_id)
+            .where(Events.time_fired_ts >= thirty_days_ago_ts)
+            .where(Events.context_user_id_bin == user_id_bytes)
+            .where(EventTypes.event_type == "call_service")
+            .order_by(Events.time_fired_ts)
+
+== components/default_config/manifest.json: dependencies include "usage_prediction" (fetched 2026-11-30)
+
+Home Assistant frontend, branch dev at 9dd88a24ced7b792daaa640842a65999561e65a5 (2026-11-29), https://github.com/home-assistant/frontend
+
+== panels/lovelace/strategies/areas/helpers/areas-strategy-helper.ts lines 21,29
+    export const AREA_STRATEGY_GROUPS = [
+      "lights",
+      "climate",
+      "covers",
+      "media_players",
+      "security",
+      "actions",
+      "others",
+    ] as const;
+
+== panels/lovelace/strategies/usage_prediction/common-controls-section-strategy.ts lines 85,100
+        const includedEntities = (config.include_entities || []).filter(
+          (entity) => entity in hass.states
+        );
+    
+        // Pinned entities always show. Predictions only fill the free slots.
+        const freeSlots = limit - computeFavoriteCardsSize(includedEntities);
+        const predictionsLoaded = isComponentLoaded(
+          hass.config,
+          "usage_prediction"
+        );
+    
+        if (includedEntities.length > 0 && (freeSlots <= 0 || !predictionsLoaded)) {
+          section.cards!.push(...includedEntities.map(computeFavoriteCardConfig));
+          return section;
+        }
+    
+
+== common/entity/entity_filter.ts lines 98,100
+        if (entity && entity.hidden) {
+          return false;
+        }
+
+== common/entity/entity_filter.ts lines 128,133
+        if (entityCategories) {
+          const category = entity?.entity_category || "none";
+          if (!entityCategories.has(category)) {
+            return false;
+          }
+        }
+
+== common/areas/areas-floor-hierarchy.ts lines 13,40
+      floors: FloorRegistryEntry[],
+      areas: AreaRegistryEntry[]
+    ): AreasFloorHierarchy => {
+      const floorAreas = new Map<string, string[]>();
+      const unassignedAreas: string[] = [];
+    
+      for (const area of areas) {
+        if (area.floor_id) {
+          if (!floorAreas.has(area.floor_id)) {
+            floorAreas.set(area.floor_id, []);
+          }
+          floorAreas.get(area.floor_id)!.push(area.area_id);
+        } else {
+          unassignedAreas.push(area.area_id);
+        }
+      }
+    
+      const hierarchy: AreasFloorHierarchy = {
+        floors: floors.map((floor) => ({
+          id: floor.floor_id,
+          areas: floorAreas.get(floor.floor_id) || [],
+        })),
+        areas: unassignedAreas,
+      };
+    
+      return hierarchy;
+    };
+    
+
+== data/usage_prediction.ts lines 1,10
+    import type { HomeAssistant } from "../types";
+    
+    export interface CommonControlsResult {
+      entities: string[];
+    }
+    
+    export const getCommonControlsUsagePrediction = (hass: HomeAssistant) =>
+      hass.callWS<CommonControlsResult>({
+        type: "usage_prediction/common_control",
+      });
+
+Home Assistant developer documentation
+https://contributors.home-assistant.io/core/entities/naming/ (read 2026-11-30)
+   None , for the entity that is the main feature of its device, like the light of a smart bulb. The entity then takes the name of the device. Not set , for some platforms: the entity is then n
+   The entity has a device, and its name is None The device name: "Nightlight" The 
+https://contributors.home-assistant.io/core/entities/registry/ (read 2026-11-30)
+   Child devices Some devices are made of logical parts, like the outlets of a power strip. Use ChildDeviceInfo to register such a part as a child of a device you already registered. It takes the identif
+   entity_registry_visible_default set to False registers the entity as hidden instead. It still runs, but it is left out of auto-generated dashboards, isn't exposed to voice assistants by default, and isn't targeted when an action targets a whole device or area. Use it for entities that are part of something bigger, like the membe
+   EntityCategory.CONFIG config The entity changes a setting of the device, like a switch for the status LED, or a number for the sensitivity of a motion sensor. EntityCategory.DIAGNOSTIC diagnostic The entity shows information about the device without changing it, like the signal strength or the IP ad
+
+Kotlin and Android
+https://kotlinlang.org/docs/serialization-polymorphism.html (read 2026-11-30): closed polymorphism through a sealed base class; "By default, the type property in the JSON output acts as the class discriminator"; "To keep the class discriminator value stable, define a custom serial name with the @SerialName annotation."
+kotlinx-serialization-json release in Maven Central metadata on 2026-11-30: 1.13.0 (version choice belongs to the toolchain owner).
+https://developer.android.com/reference/java/text/Normalizer (read 2026-11-30): java.text.Normalizer, added in API level 9; normalize(CharSequence, Normalizer.Form) with Form.NFKD. Used to strip diacritics before matching names.
+https://developer.android.com/reference/androidx/core/util/AtomicFile (read 2026-11-30): write-to-new-then-rename file, for layout_changes.json and use.json if the persistence decision does not fix another pattern.
+
+Registry change events (core 2026.11.3)
+== helpers/area_registry.py lines 36-38, helpers/device_registry.py lines 79-81
+    EVENT_AREA_REGISTRY_UPDATED: EventType[EventAreaRegistryUpdatedData] = EventType(
+        "area_registry_updated"
+    )
+    EVENT_DEVICE_REGISTRY_UPDATED: EventType[EventDeviceRegistryUpdatedData] = EventType(
+        "device_registry_updated"
+    )
+== homeassistant/auth/permissions/events.py lines 30-36: SUBSCRIBE_ALLOWLIST (events a non-admin user may subscribe to)
+    SUBSCRIBE_ALLOWLIST: Final[set[EventType[Any] | str]] = {
+        EVENT_AREA_REGISTRY_UPDATED,
+        EVENT_COMPONENT_LOADED,
+        EVENT_CORE_CONFIG_UPDATE,
+        EVENT_DEVICE_REGISTRY_UPDATED,
+        EVENT_ENTITY_REGISTRY_UPDATED,
+        EVENT_REPAIRS_ISSUE_REGISTRY_UPDATED,
+        EVENT_LOVELACE_UPDATED,
+        EVENT_PANELS_UPDATED,
+        EVENT_RECORDER_5MIN_STATISTICS_GENERATED,
+        EVENT_RECORDER_HOURLY_STATISTICS_GENERATED,

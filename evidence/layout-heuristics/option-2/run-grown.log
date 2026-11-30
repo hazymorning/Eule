@@ -1,0 +1,86 @@
+=== grown: generated, before any use
+favourites: Wohnzimmer Lichter [Light], Thermostat WZ [Climate], Rollladen Wohnzimmer [Cover], Küche [Media], Nuki Smart Lock 3.0 Pro [Lock], Abendstimmung [Scene], Ventilator Schlafzimmer [Generic], Kaffeemaschine [Switch]
+
+# Wohnzimmer  [8 cards]
+  lights: Lichter <Lig 10>
+  climate: Thermostat WZ <Cli 8>, CO2 <Sen 5>
+  covers: Rollladen <Cov 7>
+  security: Fenster WZ links <Det 5>, Fenster WZ rechts <Det 5>
+  scenes: Abendstimmung <Sce 6 includes>, Kino <Sce 6 includes>
+
+# Küche  [3 cards]
+  lights: Spots <Lig 8 name>
+  media: Küche <Med 7 name>
+  others: Dunstabzug <Swi 5>
+
+# Schlafzimmer  [6 cards]
+  lights: Bedrom Ceiling <Lig 8>, Hue white lamp 1 <Lig 8>
+  climate: Klimaanlage <Cli 8>, Temp <Sen 4>
+  covers: Rollo <Cov 7 name>
+  others: Ventilator <Gen 6 name>
+
+# More  [50 cards]
+  Flur: Licht <Lig 8 more>, Nachtlicht <Lig 8 more>, Rauchmelder <Det 5 more>, PIR <Det 4 more>
+  Kinderzimmer: Deckenleuchte Kinderzimmer mit Sternhimmel <Lig 8 more>, TRV <Cli 8 more>, Fenster <Det 5 more>, Temperatur & Luftfeuchte <Sen 4 more>
+  Bad: Heizung <Cli 8 more>, Fenster <Det 5 more>, Temperatur <Sen 4 more>
+  Keller: Kellerfenster <Det 5 more>, Wassermelder <Det 5 more>, Thermometer <Sen 4 more>
+  lights: Hue color lamp 2 <Lig 8 more>, Hue color lamp 3 <Lig 8 more>, Hue Go <Lig 8 more>, Kidsroom lamp <Lig 8 more>, Livng Room Lamp <Lig 8 more>, Steckdose Weihnachtsbaum <Lig 8 more>, TRADFRI bulb E27 WS opal 980lm <Lig 8 more>
+  climate: Balkon Temp <Sen 4 more>, Netatmo Außenmodul <Sen 4 more>, Netatmo Wetterstation <Sen 4 more>
+  covers: Markise <Cov 7 more>, Garagen-Tor <Cov 6 more>
+  media: Fernseher <Med 7 more>, LG webOS TV OLED55C1 <Med 7 more>, Sonos Arc <Med 7 more>
+  security: Nuki Smart Lock 3.0 Pro <Loc 7 more>, Haustür <Det 5 more>, Kamera Einfahrt <Cam 5 more>, Reolink E1 Zoom <Cam 5 more>, Terrassentür <Det 5 more>, Bewegungsmelder Treppenhaus Obergeschoss <Det 4 more>, Hue motion sensor 1 <Det 4 more>, Jemand zuhause <Det 4 more>
+  scenes: Alles aus <Sce 6 more>, Gute Nacht <Sce 5 more>, Kaffee kochen <Sce 5 more>
+  others: Kaffeemaschine <Swi 6 more>, Luftreiniger <Gen 6 more>, Robi <Gen 6 more>, Steckdose Arbeitszimmer Schreibtisch hinten <Swi 6 more>, Steckdose TV <Swi 6 more>, Steckdose Waschmaschine <Swi 6 more>, Arbeitsplatte LED <Swi 5 more>, Bewässerung Hochbeet <Gen 5 more>, Gäste da <Swi 5 more>, Urlaubsmodus <Swi 5 more>
+
+=== no card, and why
+  Jonas: person.jonas Generic/none: plausibility 0 < 4
+  Lichter an: sensor.lichter_an Sensor/none: plausibility 1 < 4
+  Stromkosten heute: sensor.stromkosten_heute Sensor/monetary: plausibility 1 < 4
+  Sun: only auxiliary controls
+  Zigbee2MQTT Bridge: only auxiliary controls
+  FRITZ!Box 7590 AX: only auxiliary controls
+  Philips hue: only auxiliary controls
+  0x84fd27fffe6d1a2e: light.0x84fd27fffe6d1a2e Light/none: plausibility 3 < 4 (uncurated name)
+  x_Spot Bad 1: light.x_spot_bad_1 Light/none: plausibility 3 < 4 (uncurated name)
+  x_Spot Bad 2: light.x_spot_bad_2 Light/none: plausibility 3 < 4 (uncurated name)
+  shellyplus1pm-a8032ab12cd4: switch.shellyplus1pm_a8032ab12cd4 Switch/switch: plausibility 0 < 4 (uncurated name)
+  shellyplus2pm-c4d8d5a1b2c3: sensor.shellyplus2pm_c4d8d5a1b2c3_power Sensor/power: plausibility -3 < 4 (uncurated name)
+  tasmota_5F3A21: switch.tasmota_5f3a21 Switch/outlet: plausibility 1 < 4 (uncurated name)
+  zz_Test Plug: switch.zz_test_plug Switch/outlet: plausibility 1 < 4 (uncurated name)
+  DO NOT USE - Heizlüfter: switch.do_not_use_heizlufter Switch/outlet: plausibility 1 < 4 (uncurated name)
+  0x00158d0001a2b3c4: sensor.0x00158d0001a2b3c4_temperature Sensor/temperature: plausibility -1 < 4 (uncurated name)
+  Stromzähler: sensor.stromzahler_leistung Sensor/power: plausibility 2 < 4
+  PV Anlage: sensor.pv_anlage_pv_leistung Sensor/power: plausibility 2 < 4
+  System Monitor: sensor.system_monitor_processor_use Sensor/none: plausibility 1 < 4
+  Pixel 8: sensor.pixel_8_battery_level Sensor/battery: plausibility 1 < 4
+  Hue dimmer switch 1: event.hue_dimmer_switch_1_action Generic/button: plausibility 0 < 4
+  IKEA STYRBAR: event.ikea_styrbar_action Generic/button: plausibility 0 < 4
+  Hue color lamp 1: only auxiliary controls
+  Hue ambiance spot 1: light.hue_ambiance_spot_1 Light/none: merged into a group card
+  Hue ambiance spot 2: light.hue_ambiance_spot_2 Light/none: merged into a group card
+  Hue ambiance spot 3: light.hue_ambiance_spot_3 Light/none: merged into a group card
+  Hue ambiance spot 4: light.hue_ambiance_spot_4 Light/none: merged into a group card
+  Hue lightstrip plus 1: only auxiliary controls
+  Wohnzimmer Stehlampe neben dem Sofa links: only auxiliary controls
+  Türklingel: event.turklingel_klingel Generic/doorbell: plausibility 0 < 4
+  Spotify Jonas: only auxiliary controls
+  Einkaufsliste: todo.einkaufsliste Generic/none: plausibility 0 < 4
+  Google Übersetzer en com: tts.google_ubersetzer_en_com_google_translate_en_com Generic/none: plausibility 0 < 4
+  Backup: sensor.backup_backup_manager_zustand Sensor/enum: plausibility 1 < 4
+  Wunschtemperatur: input_number.wunschtemperatur Generic/none: plausibility 0 < 4
+  Hausmodus: input_select.hausmodus Generic/none: plausibility 0 < 4
+  Waschgänge: counter.waschgange Generic/none: plausibility 0 < 4
+  Kochtimer: timer.kochtimer Generic/none: plausibility 0 < 4
+  Wecker: input_datetime.wecker Generic/none: plausibility 0 < 4
+  Notiz: input_text.notiz Generic/none: plausibility 0 < 4
+  test script alt: script.test_script_alt Scene/script: plausibility 0 < 4 (uncurated name)
+  Licht Flur bei Bewegung: automation.licht_flur_bei_bewegung Generic/none: plausibility 0 < 4
+  Rollladen runter bei Sonnenuntergang: automation.rollladen_runter_bei_sonnenuntergang Generic/none: plausibility 0 < 4
+  Weihnachtsbaum an: automation.weihnachtsbaum_an Generic/none: plausibility 0 < 4
+  Waschmaschine fertig: automation.waschmaschine_fertig Generic/none: plausibility 0 < 4
+  Heizung Urlaubsmodus: automation.heizung_urlaubsmodus Generic/none: plausibility 0 < 4
+  Alte Automation: automation.alte_automation Generic/none: plausibility 0 < 4
+  New automation: automation.new_automation Generic/none: plausibility 0 < 4
+  Garage zu nach 10 min: automation.garage_zu_nach_10_min Generic/none: plausibility 0 < 4
+  Kaffeemaschine aus: automation.kaffeemaschine_aus Generic/none: plausibility 0 < 4
+  Alarm Wassermelder: automation.alarm_wassermelder Generic/none: plausibility 0 < 4
