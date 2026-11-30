@@ -21,51 +21,61 @@ val tokenCheck = tasks.register("tokenCheck") {
     inputs.files(sources)
     val root = rootDir
     doLast {
-        // Zero is no design value, so a call that offsets along one axis only still passes.
-        val number = """-?(?!0+(?:\.0+)?[fF]?(?![\w.]))\d[\d_]*(?:\.\d+)?(?:[eE][-+]?\d+)?[fFL]?"""
-        val argument = """(?:[^(),]|\((?:[^()]|\([^()]*\))*\))+"""
-        fun literalArgument(calls: String) =
-            """\b(?:$calls)\s*\(\s*(?:$argument,\s*)*?(?:\w+\s*=\s*)?$number\s*(?:[,)]|to\b)"""
-        val rules = mapOf(
+        // A group that repeats takes whole runs, possessively: Java's regex engine recurses once per
+        // repetition, and a run that can be split again backtracks exponentially.
+        val kotlinRules = mapOf(
             "raw colour" to Regex(
-                """\bColor\s*\(|\bColor\.\w|\b0x[0-9A-Fa-f]{6}(?:[0-9A-Fa-f]{2})?\b|#[0-9A-Fa-f]{3,8}\b|""" +
-                    """\.copy\s*\(\s*(?:$number|(?:$argument,\s*)*?(?:alpha|red|green|blue)\s*=\s*$number)|""" +
-                    literalArgument("""Brush\.\w+|\w*Gradient|SolidColor"""),
+                """\bColor\s*\(|\bColor\.\w|\b0x[0-9A-Fa-f]{6}(?:[0-9A-Fa-f]{2})?\b|\btoColor(?:Int|Long)\b|""" +
+                    """\bcolorResource\b|\bR\.color\.|\bcompositeOver\b|\bgraphics\.lerp\b|""" +
+                    """\bBrush\.\w|\b\w*Gradient\s*\(""",
             ),
             "raw dimension" to Regex(
-                """\.(?:dp|sp|em)\b|\b(?:Dp|DpSize|DpOffset|TextUnit)\s*\(|\bDp\.\w|\b\d+(?:\.\d+)?(?:dp|dip|sp|px)\b|""" +
-                    """\bto(?:Dp|Sp)(?:Size|Offset)?\s*\(|""" +
-                    """\b(?:translationX|translationY|shadowElevation|strokeWidth)\s*=\s*$number|""" +
-                    literalArgument(
-                        """IntOffset|IntSize|Offset|Size|translate|place(?:Relative)?(?:WithLayer)?|""" +
-                            """Stroke|BlurEffect|\w+Shape""",
-                    ),
+                """\.(?:dp|sp|em)\b|\b(?:Dp|DpSize|DpOffset|TextUnit)\s*\(|\bDp\.\w|""" +
+                    """\bto(?:Dp|Sp)(?:Size|Offset)?\s*\(|\bdimensionResource\b|\bR\.dimen\.|\bShadow\b""",
             ),
+            // The last alternative is a BasicText or BasicTextField call, its parentheses nested up to
+            // three deep, without a style: such a text falls back to TextStyle.Default.
             "raw text style" to Regex(
-                """\bTextStyle\s*\(|\bTextStyle\.\w|\bFont(?:Weight|Family|Style)?\b|""" +
-                    """\b(?:fontSize|fontWeight|fontFamily|fontStyle|lineHeight|letterSpacing)\s*=""",
+                """\b(?:TextStyle|SpanStyle|ParagraphStyle|TextDecoration|TextIndent|BaselineShift)\b|""" +
+                    """\bFont\w*|\b(?:fontSize|fontWeight|fontFamily|fontStyle|fontSynthesis|lineHeight|""" +
+                    """letterSpacing|textDecoration)\s*=|\bTextStyles\s*\.\s*\w+\s*\.\s*(?:copy|merge|plus)\b|""" +
+                    """\bBasicText(?:Field)?\s*\((?:[^()sS]++|[sS](?!tyle\b)|""" +
+                    """\((?:[^()]++|\((?:[^()]++|\([^()]*+\))*+\))*+\))*+\)""",
             ),
         )
-        // Strings, character literals and backticked names are kept, so that a comment marker
-        // inside one is not taken for a comment. Comments become spaces to keep line numbers.
-        val kotlinComment = Regex(
-            """("{3}[\s\S]*?"{3}|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])+'|`[^`\n]*`)|//.*|/\*[\s\S]*?\*/""",
+        val xmlRules = mapOf(
+            "raw colour" to Regex("""#[0-9A-Fa-f]{3,8}\b"""),
+            "raw dimension" to Regex("""\b\d+(?:\.\d+)?(?:dp|dip|sp|px)\b"""),
+        )
+        // In :app every number other than 0 and 1, which mean none and all, is a design value. The
+        // render harness is a tool, not UI code: its numbers are ports, timeouts and image settings.
+        val uiCode = Regex("""app/src/(?!testDebug/).*\.kt""")
+        val number = Regex(
+            """(?<!\w)0[xXbB][\dA-Fa-f_]+[uUL]*|(?<![\w.])\.\d[\d_]*(?:[eE][-+]?\d+)?[fF]?|""" +
+                """(?<!\w)\d[\d_]*(?:\.\d[\d_]*)?(?:[eE][-+]?\d+)?[fFuUL]*""",
+        )
+        fun isDesignValue(literal: String) =
+            literal.replace("_", "").trimEnd('f', 'F', 'u', 'U', 'L').toDoubleOrNull().let { it != 0.0 && it != 1.0 }
+        // Comments, strings, characters and backticked names become spaces: line numbers hold, a
+        // comment marker inside a string is no comment, and a digit in text is no value.
+        val kotlinText = Regex(
+            """"{3}[\s\S]*?"{3}|"(?:\\.|[^"\\\n]++)*+"|'(?:\\.|[^'\\\n]++)++'|`[^`\n]*`|//.*|/\*[\s\S]*?\*/""",
         )
         val xmlComment = Regex("""<!--[\s\S]*?-->""")
         val blank = Regex("""[^\n]""")
         val findings = sources.files.sorted().flatMap { file ->
+            val path = file.relativeTo(root).invariantSeparatorsPath
             val text = file.readText()
-            val code = if (file.extension == "kt") {
-                kotlinComment.replace(text) { if (it.groups[1] != null) it.value else it.value.replace(blank, " ") }
-            } else {
-                xmlComment.replace(text) { it.value.replace(blank, " ") }
-            }
+            val isKotlin = file.extension == "kt"
+            val code = (if (isKotlin) kotlinText else xmlComment).replace(text) { it.value.replace(blank, " ") }
+            val rules = if (isKotlin) kotlinRules else xmlRules
+            val numbers = number.findAll(code).filter { uiCode.matches(path) && isDesignValue(it.value) }
+            val matches = rules.flatMap { (kind, rule) -> rule.findAll(code).map { it to kind } } +
+                numbers.map { it to "raw number" }
             val lines = text.lines()
-            rules.flatMap { (kind, rule) ->
-                rule.findAll(code).map { code.substring(0, it.range.first).count { c -> c == '\n' } to kind }
-            }.distinctBy { it.first }.sortedBy { it.first }.map { (index, kind) ->
-                "${file.relativeTo(root)}:${index + 1}: $kind: ${lines[index].trim()}"
-            }
+            matches.map { (match, kind) -> code.substring(0, match.range.first).count { it == '\n' } to kind }
+                .distinctBy { it.first }.sortedBy { it.first }
+                .map { (index, kind) -> "$path:${index + 1}: $kind: ${lines[index].trim()}" }
         }
         if (findings.isNotEmpty()) {
             throw GradleException("Use :design tokens instead.\n" + findings.joinToString("\n"))
