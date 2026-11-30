@@ -12,7 +12,16 @@ class ColdStartScenario {
 
     @Test
     fun tidy() {
-        scenario.run(Instance.Tidy, listOf(StartupTimingMetric(), FrameTimingMetric()), StartupMode.COLD) {
+        coldStart(Instance.Tidy)
+    }
+
+    @Test
+    fun grown() {
+        coldStart(Instance.Grown)
+    }
+
+    private fun coldStart(instance: Instance) {
+        scenario.run(instance, listOf(StartupTimingMetric(), FrameTimingMetric()), StartupMode.COLD) {
             pressHome()
             startActivityAndWait()
         }
