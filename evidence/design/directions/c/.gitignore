@@ -1,0 +1,6 @@
+# Fonts, photos and icon packages stay outside the repository (see "Rebuilding" in direction.md).
+*.woff2
+*.ttf
+*.jpg
+*.jpeg
+src/build/

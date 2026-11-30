@@ -1,0 +1,151 @@
+/* Direction C, "light as material". All dimensions in dp (= CSS px at the 412 dp reference phone). */
+@font-face { font-family: 'Instrument Sans'; font-style: normal; font-weight: 400 700; font-stretch: 75% 100%;
+  src: url('file:///tmp/zuhause/design-c/fonts/InstrumentSans-1.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'Instrument Sans'; font-style: normal; font-weight: 400 700; font-stretch: 75% 100%;
+  src: url('file:///tmp/zuhause/design-c/fonts/InstrumentSans-0.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+
+:root {
+  /* spacing, 4 dp grid */
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 20px; --s6: 24px; --s8: 32px; --s10: 40px; --s12: 48px; --s16: 64px;
+  --margin: 16px; --gap: 12px;
+  /* radii */
+  --r-card: 24px; --r-room: 32px; --r-sheet: 32px; --r-control: 20px; --r-pill: 999px; --r-small: 12px;
+  /* card sizes */
+  --card-h: 112px; --card-large-h: 236px;
+  /* touch targets */
+  --target: 48px; --target-main: 64px;
+  /* text scale (font size multiplier, 1 = 100 %) */
+  --fs: 1;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  width: 412px; min-height: 915px; overflow: hidden;
+  font-family: 'Instrument Sans', sans-serif; font-optical-sizing: auto;
+  -webkit-font-smoothing: antialiased; color: var(--on-surface);
+  font-feature-settings: 'kern' 1;
+}
+body.tall { overflow: visible; }
+.num { font-variant-numeric: tabular-nums; }
+
+/* ---------- text styles ---------- */
+.t-display  { font-size: calc(34px * var(--fs)); line-height: calc(40px * var(--fs)); font-weight: 600; letter-spacing: -0.4px; }
+.t-status   { font-size: calc(22px * var(--fs)); line-height: calc(28px * var(--fs)); font-weight: 600; letter-spacing: -0.2px; }
+.t-roomname { font-size: calc(26px * var(--fs)); line-height: calc(32px * var(--fs)); font-weight: 600; letter-spacing: -0.3px; }
+.t-sheet    { font-size: calc(22px * var(--fs)); line-height: calc(28px * var(--fs)); font-weight: 600; letter-spacing: -0.2px; }
+.t-value-l  { font-size: calc(44px * var(--fs)); line-height: calc(48px * var(--fs)); font-weight: 500; letter-spacing: -0.8px; font-variant-numeric: tabular-nums; }
+.t-value    { font-size: calc(28px * var(--fs)); line-height: calc(32px * var(--fs)); font-weight: 500; letter-spacing: -0.4px; font-variant-numeric: tabular-nums; }
+.t-name     { font-size: calc(16px * var(--fs)); line-height: calc(20px * var(--fs)); font-weight: 600; letter-spacing: 0; }
+.t-state    { font-size: calc(14px * var(--fs)); line-height: calc(18px * var(--fs)); font-weight: 500; letter-spacing: 0.1px; font-variant-numeric: tabular-nums; }
+.t-body     { font-size: calc(16px * var(--fs)); line-height: calc(22px * var(--fs)); font-weight: 400; }
+.t-section  { font-size: calc(15px * var(--fs)); line-height: calc(20px * var(--fs)); font-weight: 600; letter-spacing: 0.1px; }
+.t-greeting { font-size: calc(15px * var(--fs)); line-height: calc(20px * var(--fs)); font-weight: 500; letter-spacing: 0.1px; }
+.t-button   { font-size: calc(16px * var(--fs)); line-height: calc(20px * var(--fs)); font-weight: 600; }
+.t-caption  { font-size: calc(13px * var(--fs)); line-height: calc(16px * var(--fs)); font-weight: 500; letter-spacing: 0.1px; }
+
+/* ---------- screen ---------- */
+.screen { position: relative; width: 412px; height: 915px; overflow: hidden; color: var(--on-surface); }
+.screen.tall { height: auto; min-height: 915px; overflow: visible; }
+.backdrop { position: absolute; inset: 0; z-index: 0; }
+.backdrop.generated {
+  background:
+    radial-gradient(120% 60% at 18% 0%, var(--bd-glow) 0%, transparent 62%),
+    linear-gradient(180deg, var(--bd-top) 0%, var(--bd-bottom) 100%);
+}
+.backdrop .photo { position: absolute; inset: -60px; background-size: cover; background-position: center; filter: blur(36px) saturate(0.7); }
+.backdrop .tone { position: absolute; inset: 0; }
+.content { position: relative; z-index: 1; }
+
+.sysbar { height: 36px; display: flex; align-items: center; justify-content: space-between; padding: 0 22px 0 24px; font-size: 14px; font-weight: 600; letter-spacing: 0.2px; }
+.sysbar .sys-icons { display: flex; gap: 6px; align-items: center; }
+.gesture { position: absolute; left: 0; right: 0; bottom: 0; height: 24px; display: flex; justify-content: center; align-items: center; z-index: 30; }
+.gesture i { width: 108px; height: 4px; border-radius: 2px; background: currentColor; opacity: 0.5; display: block; }
+
+.section-title { display: flex; align-items: center; justify-content: space-between; padding: 0 var(--margin); min-height: 48px; color: var(--on-surface-2); }
+.textbutton { display: inline-flex; align-items: center; gap: 6px; min-height: 48px; padding: 0 4px; color: var(--on-surface); font-weight: 600; }
+
+/* ---------- cards ---------- */
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap); padding: 0 var(--margin); }
+.grid.one { grid-template-columns: 1fr; }
+.card {
+  position: relative; border-radius: var(--r-card); overflow: hidden; min-height: var(--card-h);
+  background: var(--surface); color: var(--on-surface);
+  box-shadow: inset 0 0 0 1px var(--hair, transparent);
+}
+.card.wide, .card.large { grid-column: span 2; }
+.card.large { min-height: var(--card-large-h); }
+.grid.one .card { grid-column: span 1; }
+.card .inner { position: relative; z-index: 2; height: 100%; min-height: inherit; padding: 16px; display: flex; flex-direction: column; justify-content: space-between; gap: 8px; }
+.card .top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; min-height: 24px; }
+.card .ic-main { color: var(--card-icon, var(--on-surface-2)); flex: none; }
+.card .name { color: var(--card-ink, var(--on-surface)); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.card .state { color: var(--card-ink-2, var(--on-surface-2)); }
+.card .value { color: var(--card-ink, var(--on-surface)); }
+.card .more { position: absolute; top: 4px; right: 4px; width: 48px; height: 48px; display: grid; place-items: center; z-index: 3; }
+.card .more span { width: 32px; height: 32px; border-radius: 16px; display: grid; place-items: center; color: var(--card-ink-2, var(--on-surface-2)); background: var(--more-bg, transparent); box-shadow: inset 0 0 0 1px var(--more-line, var(--outline)); }
+
+/* light: lit surface with a level of light */
+.card.lit { background: var(--lit-base); --card-ink: var(--lit-ink); --card-ink-2: var(--lit-ink); --card-icon: var(--lit-ink); --more-line: color-mix(in srgb, var(--lit-ink) 28%, transparent); }
+.card.lit .level { position: absolute; inset: 0; z-index: 1;
+  background: linear-gradient(90deg, var(--lit-level) 0%, var(--lit-level) calc(var(--lv) * 100% - 20px), var(--lit-base) calc(var(--lv) * 100% + 20px)); }
+.theme-dark .card.lit { box-shadow: 0 0 28px -4px color-mix(in srgb, var(--lit-glow) 45%, transparent); }
+
+.card.active { background: var(--accent-ct); --card-ink: var(--on-accent-ct); --card-ink-2: var(--on-accent-ct); --card-icon: var(--accent); --more-line: color-mix(in srgb, var(--on-accent-ct) 30%, transparent); }
+.theme-dark .card.active { --card-icon: var(--accent); }
+.card.pressed { transform: scale(0.97); background: var(--surface-pressed); }
+.card.lit.pressed { filter: brightness(1.03); }
+.card.active.pressed { background: color-mix(in srgb, var(--accent-ct) 86%, var(--on-accent-ct)); }
+.card.warning { background: var(--error-ct); --card-ink: var(--on-error-ct); --card-ink-2: var(--on-error-ct); --card-icon: var(--error); box-shadow: inset 0 0 0 2px var(--error); }
+.card.camera.unavailable .still { filter: grayscale(1); opacity: 0.35; }
+.card.unavailable { background: var(--surface-sunk); box-shadow: inset 0 0 0 1.5px var(--outline); }
+.card.unavailable::after { content: ''; position: absolute; inset: 6px; border-radius: 18px; border: 1.5px dashed var(--outline-strong); opacity: 0.55; z-index: 1; pointer-events: none; }
+.card.disabled .inner, .card.disabled .more { opacity: 0.38; }
+.card.error { box-shadow: inset 0 0 0 2px var(--error); }
+.card.error .state { color: var(--error); font-weight: 600; }
+.pending-ring { display: inline-block; width: 14px; height: 14px; border-radius: 50%; border: 2px solid color-mix(in srgb, currentColor 25%, transparent); border-top-color: currentColor; vertical-align: -2px; margin-right: 6px; }
+
+.state-row { display: flex; align-items: center; gap: 6px; }
+
+/* cover: the blind comes down from the top */
+.card .blind { position: absolute; left: 0; right: 0; top: 0; z-index: 1; background: repeating-linear-gradient(180deg, var(--blind-a) 0 7px, var(--blind-b) 7px 8px); }
+
+/* camera still */
+.card.camera { background: #222; }
+.card.camera .still { position: absolute; inset: 0; background-size: cover; background-position: center; z-index: 0; }
+.card.camera .shade { position: absolute; left: 0; right: 0; bottom: 0; height: 64px; z-index: 1; background: rgba(16,14,12,0.62); }
+.card.camera { --card-ink: #fbf8f4; --card-ink-2: #e9e4de; --card-icon: #fbf8f4; --more-line: rgba(255,255,255,0.45); --more-bg: rgba(16,14,12,0.55); }
+
+/* media artwork */
+.art { border-radius: 14px; background-size: cover; background-position: center; flex: none; }
+
+/* ---------- room card ---------- */
+.roomrow { display: flex; gap: var(--gap); padding: 0 var(--margin); overflow: visible; }
+.roomcard { position: relative; flex: none; width: 316px; height: 256px; border-radius: var(--r-room); overflow: hidden;
+  background: radial-gradient(90% 70% at 0% 0%, var(--room-light) 0%, transparent 70%), linear-gradient(160deg, var(--room-top), var(--room-bottom)); color: var(--on-room); }
+.roomcard .photo { position: absolute; inset: 0; background-size: cover; background-position: center; }
+.roomcard .glow { position: absolute; inset: 0; z-index: 1; }
+.roomcard .rc-inner { position: absolute; inset: 0; z-index: 2; padding: 20px; display: flex; flex-direction: column; justify-content: space-between; }
+.roomcard .rc-name { color: var(--on-room); }
+.roomcard .rc-meta { color: var(--on-room-2); display: flex; gap: 10px; align-items: center; }
+.roomswitch { position: absolute; right: 12px; bottom: 12px; width: 64px; height: 64px; border-radius: 32px; display: grid; place-items: center; z-index: 3;
+  background: transparent; color: var(--on-room); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--on-room) 70%, transparent); }
+.roomswitch.on { background: var(--sw-lit); color: var(--sw-ink); box-shadow: 0 0 0 6px color-mix(in srgb, var(--sw-lit) 30%, transparent); }
+
+/* ---------- sheets ---------- */
+.scrim { position: absolute; inset: 0; background: var(--scrim); z-index: 20; }
+.sheet { position: absolute; left: 0; right: 0; bottom: 0; z-index: 21; background: var(--sheet); color: var(--on-surface);
+  border-radius: var(--r-sheet) var(--r-sheet) 0 0; padding: 8px 16px 40px; }
+.sheet .grabber { width: 36px; height: 4px; border-radius: 2px; background: var(--outline-strong); margin: 4px auto 8px; opacity: 0.6; }
+.sheet-head { display: flex; align-items: center; gap: 12px; min-height: 64px; }
+.iconbtn { width: 48px; height: 48px; display: grid; place-items: center; border-radius: 24px; color: var(--on-surface); flex: none; }
+.iconbtn.ring span, .iconbtn.ring > svg { }
+.iconbtn.filled { background: var(--surface-sunk); }
+.mainbtn { min-height: 64px; border-radius: 32px; background: var(--accent); color: var(--on-accent); display: flex; align-items: center; justify-content: center; gap: 10px; padding: 0 24px; }
+.btn { min-height: 48px; border-radius: 24px; background: var(--surface-sunk); color: var(--on-surface); display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 0 18px; }
+.btn.outline { background: transparent; box-shadow: inset 0 0 0 1.5px var(--outline-strong); }
+
+/* notice */
+.notice { margin: 4px var(--margin) 0; min-height: 48px; border-radius: 24px; display: flex; align-items: center; gap: 10px; padding: 0 16px; background: var(--surface); color: var(--on-surface); box-shadow: inset 0 0 0 1px var(--outline); }
