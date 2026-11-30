@@ -1,0 +1,23 @@
+name: probe
+on:
+  push:
+    branches: [workspace]
+    paths: ['.github/workflows/probe.yml']
+permissions:
+  contents: write
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: KVM
+        run: ls -l /dev/kvm || true; nproc; free -g
+      - name: Dummy file
+        run: echo "delivery probe" > dummy.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: probe-artifact
+          path: dummy.txt
+      - name: Release with dummy asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create probe-0 dummy.txt --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title probe-0 --notes probe
