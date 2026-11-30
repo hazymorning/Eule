@@ -1,0 +1,128 @@
+name: Release
+
+# Publishes the version in app/version.properties when it has no release yet. A version with a
+# pre-release part (0.2.0-rc.1) becomes a pre-release. When only this file changes, the run builds
+# and signs without publishing.
+on:
+  push:
+    branches: [dev]
+    paths:
+      - app/version.properties
+      - .github/workflows/release.yml
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  GH_REPO: ${{ github.repository }}
+  # The draft release that holds the release keystore. Drafts are visible only with write access.
+  KEYSTORE_RELEASE: release-keystore
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: gradle
+
+      - name: Read the version
+        id: version
+        run: |
+          name="$(sed -n 's/^versionName=//p' app/version.properties)"
+          title="$(sed -n 's:.*<string name="app_name"[^>]*>\(.*\)</string>.*:\1:p' app/src/main/res/values/strings.xml)"
+          if found="$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/v$name" --jq .html_url 2>&1)"; then
+            echo "v$name is published already: $found"
+            published=true
+          elif [[ "$found" == *"HTTP 404"* ]]; then
+            published=false
+          else
+            echo "$found" >&2
+            exit 1
+          fi
+          {
+            echo "name=$name"
+            echo "apk=$title-$name.apk"
+            echo "published=$published"
+          } >> "$GITHUB_OUTPUT"
+
+      # The keystore is made once, on the first run, and never again: a second key would make
+      # every installed copy refuse the next update.
+      - name: Fetch the release keystore, or make it on the first run
+        run: |
+          keystore="$RUNNER_TEMP/keystore"
+          mkdir -p "$keystore"
+          if draft="$(gh release view "$KEYSTORE_RELEASE" --json isDraft --jq .isDraft 2>&1)"; then
+            if [[ "$draft" != true ]]; then
+              echo "::error::The release $KEYSTORE_RELEASE is published, so the keystore is public. Make a new key."
+              exit 1
+            fi
+            gh release download "$KEYSTORE_RELEASE" --dir "$keystore" --pattern release.p12 --pattern release.password
+            echo "::add-mask::$(cat "$keystore/release.password")"
+          elif [[ "$draft" == *"release not found"* ]]; then
+            openssl rand -base64 32 | tr -d '\n' > "$keystore/release.password"
+            echo "::add-mask::$(cat "$keystore/release.password")"
+            keytool -genkeypair -keystore "$keystore/release.p12" -storetype PKCS12 \
+              -storepass:file "$keystore/release.password" -alias release -keyalg RSA -keysize 4096 \
+              -validity 10000 -dname "CN=$GITHUB_REPOSITORY_OWNER"
+            gh release create "$KEYSTORE_RELEASE" --draft --title "Release keystore" \
+              --notes "The key that signs every release APK. Keep this a draft: publishing it makes the key public. Keep a private copy of both files; without them no update can be signed." \
+              "$keystore/release.p12" "$keystore/release.password"
+          else
+            echo "$draft" >&2
+            exit 1
+          fi
+
+      - name: Check and build the release APK
+        run: ./gradlew check :app:assembleRelease
+
+      - name: Sign the release APK
+        id: sign
+        env:
+          APK: ${{ runner.temp }}/${{ steps.version.outputs.apk }}
+        run: |
+          keystore="$RUNNER_TEMP/keystore"
+          apksigner="$ANDROID_HOME/build-tools/37.0.0/apksigner"
+          "$apksigner" sign --v4-signing-enabled false --ks "$keystore/release.p12" \
+            --ks-pass "file:$keystore/release.password" --ks-key-alias release \
+            --out "$APK" app/build/outputs/apk/release/app-release-unsigned.apk
+          certificate="$("$apksigner" verify --print-certs "$APK" | sed -n 's/.*certificate SHA-256 digest: //p' | head -n 1)"
+          echo "Signing certificate SHA-256: $certificate" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "certificate=$certificate" >> "$GITHUB_OUTPUT"
+          rm -r "$keystore"
+
+      - name: Upload the signed APK
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ steps.version.outputs.apk }}
+          path: ${{ runner.temp }}/${{ steps.version.outputs.apk }}
+          if-no-files-found: error
+
+      - name: Publish the release
+        if: steps.version.outputs.published == 'false'
+        env:
+          NAME: ${{ steps.version.outputs.name }}
+          APK: ${{ runner.temp }}/${{ steps.version.outputs.apk }}
+          CERTIFICATE: ${{ steps.sign.outputs.certificate }}
+        run: |
+          prerelease=()
+          if [[ "$NAME" == *-* ]]; then
+            prerelease=(--prerelease)
+          fi
+          gh release create "v$NAME" "${prerelease[@]}" --target "$GITHUB_SHA" --title "$NAME" \
+            --notes "Signing certificate SHA-256: $CERTIFICATE" "$APK"
