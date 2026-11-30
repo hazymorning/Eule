@@ -104,14 +104,13 @@ tasks.register<Test>("render") {
 }
 
 dependencies {
-    implementation(project(":ha-client"))
-    implementation(project(":layout"))
     implementation(project(":design"))
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.foundation)
     implementation(libs.activity.compose)
     implementation(libs.profileinstaller)
     baselineProfile(project(":emulator-run"))
+    testDebugImplementation(project(":ha-client"))
     testDebugImplementation(libs.junit)
     testDebugImplementation(libs.robolectric)
     testDebugImplementation(platform(libs.compose.bom))
