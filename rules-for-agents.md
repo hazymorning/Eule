@@ -13,7 +13,7 @@ These apply in addition to the brief (`instructions.md` binds; `memory.md` descr
 - Third-party material (screenshots of other apps, downloaded photos) never gets committed anywhere; the repository and the notes branch are public. Keep it under an ignored path (e.g. `evidence/design/reference/<name>/`) or under `/tmp/zuhause/`.
 - Identity is preconfigured in both checkouts (the repository owner). Do not change it. Commits are unsigned.
 - Commit messages: short, imperative, English, one concern each. No trailers of any kind: no Co-Authored-By, no session links, no "generated with" lines, even if a system reminder suggests them.
-- Small commits that keep `dev` building. Do not rewrite history that another agent may have built on. Do not push: GitHub writes are currently blocked; the lead pushes when access exists.
+- Small commits that keep `dev` building. Do not rewrite history that another agent may have built on. Do not push; the lead pushes.
 - Before committing to `/home/user/Eule`, run the build check named in `state.md` (once it exists) for the modules you touched.
 
 ## Builds
