@@ -1,0 +1,54 @@
+Calculating task graph as no cached configuration is available for tasks: :layout:check
+> Task :ha-client:processResources NO-SOURCE
+> Task :layout:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :layout:processResources NO-SOURCE
+> Task :ha-client:writeJvmLintModelMetadata UP-TO-DATE
+> Task :layout:processTestResources NO-SOURCE
+> Task :ha-client:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :ha-client:compileKotlin NO-SOURCE
+> Task :ha-client:compileJava NO-SOURCE
+> Task :ha-client:classes UP-TO-DATE
+> Task :ha-client:jar UP-TO-DATE
+> Task :ha-client:generateJvmMainLintModel UP-TO-DATE
+> Task :ha-client:lintAnalyzeJvmMain UP-TO-DATE
+> Task :layout:detekt
+> Task :layout:compileKotlin
+> Task :layout:compileJava NO-SOURCE
+> Task :layout:classes UP-TO-DATE
+> Task :layout:jar
+> Task :layout:compileTestKotlin NO-SOURCE
+> Task :layout:compileTestJava NO-SOURCE
+> Task :layout:detektTest NO-SOURCE
+> Task :layout:generateJvmMainLintModel
+> Task :layout:generateJvmTestLintModel
+> Task :layout:testClasses UP-TO-DATE
+> Task :layout:test NO-SOURCE
+> Task :layout:lintAnalyzeJvmTest
+> Task :layout:lintAnalyzeJvmMain
+> Task :layout:lintReportJvm
+> Task :layout:lintJvm UP-TO-DATE
+> Task :layout:lint UP-TO-DATE
+
+> Task :layout:detektMain FAILED
+Successfully generated html at file:///home/user/Eule/layout/build/reports/detekt/main.html
+Successfully generated markdown at file:///home/user/Eule/layout/build/reports/detekt/main.md
+Successfully generated sarif at file:///home/user/Eule/layout/build/reports/detekt/main.sarif
+Successfully generated checkstyle at file:///home/user/Eule/layout/build/reports/detekt/main.xml
+e: /home/user/Eule/layout/src/main/kotlin/io/github/hazymorning/zuhause/layout/Planted.kt:3:30 The method `kotlin.io.println` has been forbidden: println does not allow you to configure the output stream. Use a logger instead. [ForbiddenMethodCall]
+
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':layout:detektMain'.
+> Analysis failed with 1 issues.
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+> Get more help at https://help.gradle.org.
+
+BUILD FAILED in 1s
+14 actionable tasks: 9 executed, 5 up-to-date
+Configuration cache entry stored.

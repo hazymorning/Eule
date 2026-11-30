@@ -1,0 +1,32 @@
+Reusing configuration cache.
+> Task :tokenCheck FAILED
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':tokenCheck' (registered in build file 'build.gradle.kts').
+> Use :design tokens instead.
+  app/src/main/kotlin/io/github/hazymorning/zuhause/home/Planted.kt:4: raw colour: val a = Color(0xFF112233)
+  app/src/main/kotlin/io/github/hazymorning/zuhause/home/Planted.kt:5: raw colour: val b = Color.Red
+  app/src/main/kotlin/io/github/hazymorning/zuhause/home/Planted.kt:6: raw colour: val c = 0xFF112233
+  app/src/main/kotlin/io/github/hazymorning/zuhause/home/Planted.kt:7: raw colour: val d = "#1A2B3C"
+  app/src/main/kotlin/io/github/hazymorning/zuhause/home/Planted.kt:8: raw dimension: val e = 16.dp
+  app/src/main/kotlin/io/github/hazymorning/zuhause/home/Planted.kt:9: raw dimension: val f = 14.sp
+  app/src/main/kotlin/io/github/hazymorning/zuhause/home/Planted.kt:10: raw dimension: val g = 0.5.em
+  app/src/main/kotlin/io/github/hazymorning/zuhause/home/Planted.kt:11: raw dimension: val h = Dp(4f)
+  app/src/main/kotlin/io/github/hazymorning/zuhause/home/Planted.kt:12: raw text style: val i = TextStyle(fontSize = x)
+  app/src/main/kotlin/io/github/hazymorning/zuhause/home/Planted.kt:13: raw text style: val j = FontWeight.Bold
+  app/src/main/kotlin/io/github/hazymorning/zuhause/home/Planted.kt:14: raw text style: val k = style.copy(fontWeight = w)
+  app/src/main/kotlin/io/github/hazymorning/zuhause/home/Planted.kt:15: raw colour: val l = android.graphics.Color.parseColor("#FFFFFF")
+  app/src/main/res/values-de/planted.xml:2: raw colour: <color name="planted">#FF0000</color>
+  app/src/main/res/values-de/planted.xml:3: raw dimension: <dimen name="planted">16dp</dimen>
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+> Get more help at https://help.gradle.org.
+
+BUILD FAILED in 677ms
+1 actionable task: 1 executed
+Configuration cache entry reused.

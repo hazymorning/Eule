@@ -1,0 +1,98 @@
+Initialized native services in: /root/.gradle/native
+Initialized jansi services in: /root/.gradle/native
+The client will now receive all logging from the daemon (pid: 8503). The daemon log file: /root/.gradle/daemon/9.9.3/daemon-8503.out.log
+Starting 37th build in daemon [uptime: 1 hrs 13 mins 33.893 secs, performance: 98%, GC rate: 0.00/s, heap usage: 0% of 4 GiB]
+Using 4 worker leases.
+Operational build model parameters: {cachingModelBuilding=false, configurationCache=true, configurationCacheDisabledReason=null, configurationCacheParallelLoad=true, configurationCacheParallelStore=false, configureOnDemand=false, invalidateCoupledProjects=false, isolatedProjects=false, isolatedProjectsDiagnostics=false, isolatedProjectsDangerouslyIgnoreProblems=false, modelAsProjectDependency=false, modelBuilding=false, parallelModelBuilding=false, parallelProjectConfiguration=false, parallelProjectExecution=true, vintage=false}
+Encryption key source: default Gradle keystore (pkcs12)
+Now considering [/home/user/Eule, /tmp/zuhause/toolchain/proj] as hierarchies to watch
+Reusing configuration cache.
+Now considering [/home/user/Eule, /tmp/zuhause/toolchain/proj] as hierarchies to watch
+Watching the file system is configured to be enabled if available
+File system watching is active
+Using local directory build cache for the root build (location = /root/.gradle/caches/build-cache-1, remove unused entries = after 7 days).
+Tasks to be executed: [task ':ha-client:checkKotlinGradlePluginConfigurationErrors', task ':ha-client:compileKotlin', task ':ha-client:compileJava', task ':ha-client:processResources', task ':ha-client:classes', task ':ha-client:jar', task ':layout:checkKotlinGradlePluginConfigurationErrors', task ':layout:compileKotlin']
+Tasks that were excluded: []
+Resolve mutations for :ha-client:checkKotlinGradlePluginConfigurationErrors (Thread[#1536,Execution worker,5,main]) started.
+:ha-client:checkKotlinGradlePluginConfigurationErrors (Thread[#1536,Execution worker,5,main]) started.
+Resolve mutations for :ha-client:processResources (Thread[#1537,Execution worker Thread 2,5,main]) started.
+:ha-client:processResources (Thread[#1537,Execution worker Thread 2,5,main]) started.
+
+> Task :ha-client:checkKotlinGradlePluginConfigurationErrors SKIPPED
+Skipping task ':ha-client:checkKotlinGradlePluginConfigurationErrors' as task onlyIf 'errorDiagnostics are present' is false.
+Resolve mutations for :ha-client:compileKotlin (Thread[#1536,Execution worker,5,main]) started.
+:ha-client:compileKotlin (Thread[#1536,Execution worker,5,main]) started.
+
+> Task :ha-client:processResources NO-SOURCE
+Skipping task ':ha-client:processResources' as it has no source files and no previous output files.
+Resolve mutations for :layout:checkKotlinGradlePluginConfigurationErrors (Thread[#1537,Execution worker Thread 2,5,main]) started.
+
+> Task :ha-client:compileKotlin NO-SOURCE
+Skipping task ':ha-client:compileKotlin' as it has no source files and no previous output files.
+:layout:checkKotlinGradlePluginConfigurationErrors (Thread[#1537,Execution worker Thread 2,5,main]) started.
+Resolve mutations for :ha-client:compileJava (Thread[#1536,Execution worker,5,main]) started.
+Build f28478df-b5d7-47ea-a751-93870679988f is started
+:ha-client:compileJava (Thread[#1536,Execution worker,5,main]) started.
+
+> Task :layout:checkKotlinGradlePluginConfigurationErrors SKIPPED
+Skipping task ':layout:checkKotlinGradlePluginConfigurationErrors' as task onlyIf 'errorDiagnostics are present' is false.
+
+> Task :ha-client:compileJava NO-SOURCE
+Skipping task ':ha-client:compileJava' as it has no source files and no previous output files.
+Resolve mutations for :ha-client:classes (Thread[#1537,Execution worker Thread 2,5,main]) started.
+:ha-client:classes (Thread[#1537,Execution worker Thread 2,5,main]) started.
+
+> Task :ha-client:classes UP-TO-DATE
+Skipping task ':ha-client:classes' as it has no actions.
+Resolve mutations for :ha-client:jar (Thread[#1537,Execution worker Thread 2,5,main]) started.
+:ha-client:jar (Thread[#1537,Execution worker Thread 2,5,main]) started.
+
+> Task :ha-client:jar UP-TO-DATE
+Caching disabled for task ':ha-client:jar' because:
+  Not worth caching
+Skipping task ':ha-client:jar' as it is up-to-date.
+work action resolve ha-client.jar (project ':ha-client') (Thread[#1537,Execution worker Thread 2,5,main]) started.
+Resolve mutations for :layout:compileKotlin (Thread[#1537,Execution worker Thread 2,5,main]) started.
+:layout:compileKotlin (Thread[#1536,Execution worker,5,main]) started.
+
+> Task :layout:compileKotlin FAILED
+Build cache key for task ':layout:compileKotlin' is 0dbd022e1c41a5fa2e62688841a6a0f3
+Task ':layout:compileKotlin' is not up-to-date because:
+  Input property 'sources' file /home/user/Eule/layout/src/main/kotlin/io/github/hazymorning/zuhause/layout/Planted.kt has changed.
+file or directory '/home/user/Eule/layout/src/main/java', not found
+file or directory '/home/user/Eule/layout/src/main/java', not found
+file or directory '/home/user/Eule/layout/src/main/java', not found
+file or directory '/home/user/Eule/layout/src/main/java', not found
+Kotlin source files: /home/user/Eule/layout/src/main/kotlin/io/github/hazymorning/zuhause/layout/Planted.kt
+Java source files: 
+Script source files: 
+Script file extensions: 
+Using Kotlin/JVM incremental compilation
+[KOTLIN] Kotlin compilation 'jdkHome' argument: /usr/lib/jvm/java-21-openjdk-amd64
+i: Options for KOTLIN DAEMON: IncrementalCompilationOptions(super=CompilationOptions(compilerMode=INCREMENTAL_COMPILER, targetPlatform=JVM, reportCategories=[0], reportSeverity=2, requestedCompilationResults=[0], kotlinScriptExtensions=[], generateCompilerRefIndex=false), sourceChanges=org.jetbrains.kotlin.buildtools.api.SourcesChanges$Known@1ec6420b, classpathChanges=NoChanges, workingDir=/home/user/Eule/layout/build/kotlin/compileKotlin/cacheable, multiModuleICSettings=null, icFeatures=IncrementalCompilationFeatures(usePreciseJavaTracking=true, withAbiSnapshot=false, preciseCompilationResultsBackup=true, keepIncrementalCompilationCachesInMemory=true, enableUnsafeIncrementalCompilationForMultiplatform=false, enableMonotonousIncrementalCompileSetExpansion=true), outputFiles=[/home/user/Eule/layout/build/classes/kotlin/main, /home/user/Eule/layout/build/kotlin/compileKotlin/cacheable, /home/user/Eule/layout/build/kotlin/compileKotlin/local-state])
+e: warnings found and -Werror specified
+e: file:///home/user/Eule/layout/src/main/kotlin/io/github/hazymorning/zuhause/layout/Planted.kt:6:29 'fun old(): Int' is deprecated. Old.
+i: Finished executing kotlin compiler using DAEMON strategy
+i: Restoring task outputs to pre-compilation state
+Build f28478df-b5d7-47ea-a751-93870679988f is closed
+
+[Incubating] Problems report is available at: file:///home/user/Eule/build/reports/problems/problems-report.html
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':layout:compileKotlin' (registered by plugin 'org.jetbrains.kotlin.jvm').
+> A failure occurred while executing org.jetbrains.kotlin.compilerRunner.btapi.BuildToolsApiCompilationWork
+   > Kotlin compiler error
+       Kotlin compiler error
+         warnings found and -Werror specified
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --debug option to get more log output.
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+> Get more help at https://help.gradle.org.
+
+BUILD FAILED in 863ms
+2 actionable tasks: 1 executed, 1 up-to-date
+Configuration cache entry reused.

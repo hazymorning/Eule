@@ -1,0 +1,214 @@
+Calculating task graph as configuration cache cannot be reused because file 'build.gradle.kts' has changed.
+> Task :ha-client:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :ha-client:processResources NO-SOURCE
+> Task :layout:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :tokenCheck FAILED
+> Task :layout:processResources NO-SOURCE
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preDebugBuild UP-TO-DATE
+> Task :app:mapDebugSourceSetPaths UP-TO-DATE
+> Task :design:preBuild UP-TO-DATE
+> Task :design:preDebugBuild UP-TO-DATE
+> Task :app:extractDebugSupportedLocales UP-TO-DATE
+> Task :design:extractDebugSupportedLocales UP-TO-DATE
+> Task :app:generateDebugResources UP-TO-DATE
+> Task :design:processDebugNavigationResources UP-TO-DATE
+> Task :app:generateDebugLocaleConfig UP-TO-DATE
+> Task :app:packageDebugResources UP-TO-DATE
+> Task :design:generateDebugResources UP-TO-DATE
+> Task :design:packageDebugResources UP-TO-DATE
+> Task :design:parseDebugLocalResources UP-TO-DATE
+> Task :design:generateDebugRFile UP-TO-DATE
+> Task :app:processDebugNavigationResources UP-TO-DATE
+> Task :ha-client:compileKotlin
+> Task :ha-client:compileJava NO-SOURCE
+> Task :app:parseDebugLocalResources UP-TO-DATE
+> Task :ha-client:classes UP-TO-DATE
+> Task :ha-client:jar
+> Task :app:generateDebugRFile UP-TO-DATE
+> Task :layout:compileKotlin NO-SOURCE
+> Task :layout:compileJava NO-SOURCE
+> Task :layout:classes UP-TO-DATE
+> Task :layout:jar UP-TO-DATE
+> Task :design:javaPreCompileDebug UP-TO-DATE
+> Task :app:javaPreCompileDebug UP-TO-DATE
+> Task :design:compileDebugKotlin UP-TO-DATE
+> Task :design:compileDebugJavaWithJavac NO-SOURCE
+> Task :design:writeDebugAarMetadata UP-TO-DATE
+> Task :design:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :app:compileDebugNavigationResources UP-TO-DATE
+> Task :app:checkDebugAarMetadata UP-TO-DATE
+> Task :app:mergeDebugResources UP-TO-DATE
+> Task :app:createDebugCompatibleScreenManifests UP-TO-DATE
+> Task :app:extractDeepLinksDebug UP-TO-DATE
+> Task :design:extractDeepLinksDebug UP-TO-DATE
+> Task :design:processDebugManifest UP-TO-DATE
+> Task :app:processDebugMainManifest UP-TO-DATE
+> Task :app:processDebugManifest UP-TO-DATE
+> Task :app:processDebugManifestForPackage UP-TO-DATE
+> Task :design:mapDebugSourceSetPaths UP-TO-DATE
+> Task :design:compileDebugLibraryResources UP-TO-DATE
+> Task :app:processDebugResources UP-TO-DATE
+> Task :design:checkDebugAarMetadata UP-TO-DATE
+> Task :design:extractDebugAnnotations UP-TO-DATE
+> Task :design:extractDeepLinksForAarDebug UP-TO-DATE
+> Task :design:generateDebugAssets UP-TO-DATE
+> Task :design:mergeDebugAssets UP-TO-DATE
+> Task :design:mergeDebugGeneratedProguardFiles UP-TO-DATE
+> Task :design:mergeDebugConsumerProguardFiles UP-TO-DATE
+> Task :design:prepareDebugArtProfile UP-TO-DATE
+> Task :design:prepareLintJarForPublish UP-TO-DATE
+> Task :design:compressDebugJavaRes UP-TO-DATE
+> Task :design:mergeDebugJavaResource UP-TO-DATE
+> Task :design:syncDebugLibJars UP-TO-DATE
+> Task :design:bundleDebugLocalLintAar UP-TO-DATE
+> Task :app:preDebugAndroidTestBuild SKIPPED
+> Task :design:bundleLibRuntimeToJarDebug UP-TO-DATE
+> Task :design:createFullJarDebug UP-TO-DATE
+> Task :design:writeDebugLintModelMetadata UP-TO-DATE
+> Task :ha-client:writeJvmLintModelMetadata UP-TO-DATE
+> Task :layout:writeJvmLintModelMetadata UP-TO-DATE
+> Task :app:extractProguardFiles UP-TO-DATE
+> Task :design:extractProguardFiles UP-TO-DATE
+> Task :design:generateDebugLintModel UP-TO-DATE
+> Task :ha-client:generateJvmMainLintModel
+> Task :layout:generateJvmMainLintModel
+> Task :app:preDebugUnitTestBuild UP-TO-DATE
+> Task :design:lintAnalyzeDebug UP-TO-DATE
+
+> Task :app:detekt FAILED
+Successfully generated html at file:///home/user/Eule/app/build/reports/detekt/detekt.html
+Successfully generated markdown at file:///home/user/Eule/app/build/reports/detekt/detekt.md
+Successfully generated sarif at file:///home/user/Eule/app/build/reports/detekt/detekt.sarif
+Successfully generated checkstyle at file:///home/user/Eule/app/build/reports/detekt/detekt.xml
+e: /home/user/Eule/app/src/main/kotlin/io/github/hazymorning/zuhause/home/HomeScreen.kt:12:49 This expression contains a magic number. Consider defining it to a well named constant. [MagicNumber]
+
+
+> Task :design:preDebugAndroidTestBuild UP-TO-DATE
+> Task :design:generateDebugAndroidTestLintModel UP-TO-DATE
+> Task :design:preDebugUnitTestBuild UP-TO-DATE
+> Task :design:generateDebugUnitTestLintModel UP-TO-DATE
+> Task :design:lintAnalyzeDebugAndroidTest UP-TO-DATE
+> Task :design:lintAnalyzeDebugUnitTest UP-TO-DATE
+> Task :ha-client:generateJvmTestLintModel
+> Task :ha-client:lintAnalyzeJvmMain
+> Task :ha-client:lintAnalyzeJvmTest
+> Task :layout:generateJvmTestLintModel
+> Task :app:compileDebugKotlin
+> Task :app:compileDebugJavaWithJavac NO-SOURCE
+> Task :app:bundleDebugClassesToCompileJar
+> Task :app:detektDebugUnitTest NO-SOURCE
+> Task :app:generateDebugAndroidTestLintModel
+> Task :layout:lintAnalyzeJvmTest
+> Task :app:generateDebugUnitTestLintModel
+> Task :app:generateDebugLintReportModel
+> Task :layout:lintAnalyzeJvmMain
+> Task :app:lintAnalyzeDebugUnitTest
+> Task :app:lintAnalyzeDebugAndroidTest
+> Task :app:compileDebugUnitTestKotlin NO-SOURCE
+> Task :app:javaPreCompileDebugUnitTest UP-TO-DATE
+> Task :app:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :app:compressDebugJavaRes UP-TO-DATE
+> Task :app:compressDebugUnitTestJavaRes NO-SOURCE
+> Task :app:extractDebugUnitTestJavaRes UP-TO-DATE
+> Task :app:bundleDebugClassesToRuntimeJar
+> Task :design:detekt UP-TO-DATE
+> Task :app:testDebugUnitTest NO-SOURCE
+> Task :app:test UP-TO-DATE
+> Task :design:detektDebug UP-TO-DATE
+> Task :design:generateDebugLintReportModel UP-TO-DATE
+> Task :design:generateDebugUnitTestStubRFile UP-TO-DATE
+> Task :design:detektDebugUnitTest NO-SOURCE
+> Task :design:compileDebugUnitTestKotlin NO-SOURCE
+> Task :design:javaPreCompileDebugUnitTest UP-TO-DATE
+> Task :design:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :design:lintReportDebug UP-TO-DATE
+> Task :design:lintDebug
+> Task :design:lint
+> Task :design:compressDebugUnitTestJavaRes NO-SOURCE
+> Task :design:extractDebugUnitTestJavaRes UP-TO-DATE
+> Task :ha-client:detekt NO-SOURCE
+> Task :design:testDebugUnitTest NO-SOURCE
+> Task :ha-client:detektMain NO-SOURCE
+> Task :design:test UP-TO-DATE
+> Task :design:check
+> Task :ha-client:compileTestKotlin NO-SOURCE
+> Task :ha-client:compileTestJava NO-SOURCE
+> Task :ha-client:detektTest NO-SOURCE
+> Task :ha-client:processTestResources NO-SOURCE
+> Task :ha-client:testClasses UP-TO-DATE
+> Task :ha-client:test NO-SOURCE
+> Task :layout:detekt NO-SOURCE
+> Task :layout:detektMain NO-SOURCE
+> Task :layout:compileTestKotlin NO-SOURCE
+> Task :layout:compileTestJava NO-SOURCE
+> Task :layout:detektTest NO-SOURCE
+> Task :ha-client:lintReportJvm
+> Task :ha-client:lintJvm UP-TO-DATE
+> Task :ha-client:lint UP-TO-DATE
+> Task :ha-client:check UP-TO-DATE
+> Task :layout:processTestResources NO-SOURCE
+> Task :layout:testClasses UP-TO-DATE
+> Task :layout:test NO-SOURCE
+> Task :layout:lintReportJvm
+> Task :layout:lintJvm UP-TO-DATE
+> Task :layout:lint UP-TO-DATE
+> Task :layout:check UP-TO-DATE
+> Task :app:lintAnalyzeDebug
+> Task :app:lintReportDebug
+> Task :app:lintDebug
+> Task :app:lint
+
+> Task :app:detektDebug FAILED
+Successfully generated html at file:///home/user/Eule/app/build/reports/detekt/debug.html
+Successfully generated markdown at file:///home/user/Eule/app/build/reports/detekt/debug.md
+Successfully generated sarif at file:///home/user/Eule/app/build/reports/detekt/debug.sarif
+Successfully generated checkstyle at file:///home/user/Eule/app/build/reports/detekt/debug.xml
+e: /home/user/Eule/app/src/main/kotlin/io/github/hazymorning/zuhause/home/HomeScreen.kt:12:49 This expression contains a magic number. Consider defining it to a well named constant. [MagicNumber]
+
+
+FAILURE: Build completed with 3 failures.
+
+1: Task failed with an exception.
+-----------
+* What went wrong:
+Execution failed for task ':tokenCheck' (registered in build file 'build.gradle.kts').
+> Use :design tokens instead.
+  app/src/main/kotlin/io/github/hazymorning/zuhause/home/HomeScreen.kt:12: raw colour: Box(modifier.fillMaxSize().background(Color(0xFF3366CC)))
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+> Get more help at https://help.gradle.org.
+==============================================================================
+
+2: Task failed with an exception.
+-----------
+* What went wrong:
+Execution failed for task ':app:detekt'.
+> Analysis failed with 1 issues.
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+> Get more help at https://help.gradle.org.
+==============================================================================
+
+3: Task failed with an exception.
+-----------
+* What went wrong:
+Execution failed for task ':app:detektDebug'.
+> Analysis failed with 1 issues.
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+> Get more help at https://help.gradle.org.
+==============================================================================
+
+BUILD FAILED in 4s
+97 actionable tasks: 27 executed, 70 up-to-date
+Configuration cache entry stored.
