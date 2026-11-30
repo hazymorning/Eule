@@ -1,0 +1,34 @@
+      -- start: animationsRemoved=false
+      -- launched with the back stack Home, Room2 (as after rotation or process death)
+  0  t=   0ms  p= 1.0000  card1=false room=true  home=false roomCompositions= 1  roomContentMeasures= 1  containerLayerBlocks=  2  stack=Home,Room2  restored
+  1  t=  16ms  p= 1.0000  card1=false room=true  home=false roomCompositions= 1  roomContentMeasures= 1  containerLayerBlocks=  2  stack=Home,Room2  restored
+      -- back gesture started: Home is composed now, for the first time
+  2  t=  32ms  p= 1.0000  card1=false room=true  home=false roomCompositions= 1  roomContentMeasures= 1  containerLayerBlocks=  2  stack=Home,Room2  gesture f=0.00
+  3  t=  48ms  p= 0.9500  card1=true  room=true  home=true  roomCompositions= 2  roomContentMeasures= 1  containerLayerBlocks=  5  stack=Home,Room2  gesture f=0.05
+  4  t=  64ms  p= 0.9000  card1=true  room=true  home=true  roomCompositions= 2  roomContentMeasures= 1  containerLayerBlocks=  7  stack=Home,Room2  gesture f=0.10
+  5  t=  80ms  p= 0.8500  card1=true  room=true  home=true  roomCompositions= 2  roomContentMeasures= 1  containerLayerBlocks=  9  stack=Home,Room2  gesture f=0.15
+  6  t=  96ms  p= 0.8000  card1=true  room=true  home=true  roomCompositions= 2  roomContentMeasures= 1  containerLayerBlocks= 11  stack=Home,Room2  gesture f=0.20
+  7  t= 112ms  p= 0.7500  card1=true  room=true  home=true  roomCompositions= 2  roomContentMeasures= 1  containerLayerBlocks= 13  stack=Home,Room2  gesture f=0.25
+  8  t= 128ms  p= 0.7000  card1=true  room=true  home=true  roomCompositions= 2  roomContentMeasures= 1  containerLayerBlocks= 15  stack=Home,Room2  gesture f=0.30
+      -- captured restored-gesture-030.png at p=0.700
+  9  t= 144ms  p= 0.7000  card1=true  room=true  home=true  roomCompositions= 2  roomContentMeasures= 1  containerLayerBlocks= 15  stack=Home  commit
+ 10  t= 160ms  p= 0.7000  card1=true  room=true  home=true  roomCompositions= 2  roomContentMeasures= 1  containerLayerBlocks= 15  stack=Home  commit
+ 11  t= 176ms  p= 0.6467  card1=true  room=true  home=true  roomCompositions= 2  roomContentMeasures= 1  containerLayerBlocks= 17  stack=Home  commit
+ 12  t= 192ms  p= 0.5933  card1=true  room=true  home=true  roomCompositions= 2  roomContentMeasures= 1  containerLayerBlocks= 19  stack=Home  commit
+ 13  t= 208ms  p= 0.5400  card1=true  room=true  home=true  roomCompositions= 2  roomContentMeasures= 1  containerLayerBlocks= 21  stack=Home  commit
+ 14  t= 224ms  p= 0.4867  card1=true  room=true  home=true  roomCompositions= 2  roomContentMeasures= 1  containerLayerBlocks= 23  stack=Home  commit
+ 15  t= 240ms  p= 0.4333  card1=true  room=true  home=true  roomCompositions= 2  roomContentMeasures= 1  containerLayerBlocks= 25  stack=Home  commit
+ 16  t= 256ms  p= 0.3800  card1=true  room=true  home=true  roomCompositions= 2  roomContentMeasures= 1  containerLayerBlocks= 27  stack=Home  commit
+ 17  t= 272ms  p= 0.3267  card1=true  room=true  home=true  roomCompositions= 2  roomContentMeasures= 1  containerLayerBlocks= 29  stack=Home  commit
+ 18  t= 288ms  p= 0.2733  card1=true  room=true  home=true  roomCompositions= 2  roomContentMeasures= 1  containerLayerBlocks= 31  stack=Home  commit
+ 19  t= 304ms  p= 0.2200  card1=true  room=true  home=true  roomCompositions= 2  roomContentMeasures= 1  containerLayerBlocks= 33  stack=Home  commit
+ 20  t= 320ms  p= 0.1667  card1=true  room=true  home=true  roomCompositions= 2  roomContentMeasures= 1  containerLayerBlocks= 35  stack=Home  commit
+ 21  t= 336ms  p= 0.1133  card1=true  room=true  home=true  roomCompositions= 2  roomContentMeasures= 1  containerLayerBlocks= 37  stack=Home  commit
+ 22  t= 352ms  p= 0.0600  card1=true  room=true  home=true  roomCompositions= 2  roomContentMeasures= 1  containerLayerBlocks= 39  stack=Home  commit
+ 23  t= 368ms  p= 0.0067  card1=true  room=true  home=true  roomCompositions= 2  roomContentMeasures= 1  containerLayerBlocks= 41  stack=Home  commit
+ 24  t= 384ms  p= 0.0000  card1=true  room=true  home=true  roomCompositions= 2  roomContentMeasures= 1  containerLayerBlocks= 43  stack=Home  commit
+ 25  t= 400ms  p=-1.0000  card1=true  room=false home=true  roomCompositions= 2  roomContentMeasures= 1  containerLayerBlocks= 43  stack=Home  commit
+ 26  t= 416ms  p=-1.0000  card1=true  room=false home=true  roomCompositions= 2  roomContentMeasures= 1  containerLayerBlocks= 43  stack=Home  commit
+ 27  t= 432ms  p=-1.0000  card1=true  room=false home=true  roomCompositions= 2  roomContentMeasures= 1  containerLayerBlocks= 43  stack=Home  commit
+ 28  t= 448ms  p=-1.0000  card1=true  room=false home=true  roomCompositions= 2  roomContentMeasures= 1  containerLayerBlocks= 43  stack=Home  commit
+      -- largest change of p between two consecutive frames: 0.0533

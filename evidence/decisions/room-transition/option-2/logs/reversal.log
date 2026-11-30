@@ -1,0 +1,24 @@
+standard (0.2,0,0,1)                     back at frame  2 (p=0.000): back at the card after  3 frames, largest step 0.017
+standard (0.2,0,0,1)                     back at frame  3 (p=0.017): back at the card after  4 frames, largest step 0.087
+standard (0.2,0,0,1)                     back at frame  4 (p=0.090): back at the card after  5 frames, largest step 0.182
+standard (0.2,0,0,1)                     back at frame  6 (p=0.385): back at the card after  7 frames, largest step 0.344
+standard (0.2,0,0,1)                     back at frame  8 (p=0.588): back at the card after  9 frames, largest step 0.338
+standard (0.2,0,0,1)                     back at frame 12 (p=0.802): back at the card after 13 frames, largest step 0.250
+standard (0.2,0,0,1)                     back at frame 16 (p=0.911): back at the card after 17 frames, largest step 0.191
+standard (0.2,0,0,1)                     uninterrupted open: largest step 0.149
+emphasized decelerate (0.05,0.7,0.1,1)   back at frame  2 (p=0.000): back at the card after  3 frames, largest step 0.393
+emphasized decelerate (0.05,0.7,0.1,1)   back at frame  3 (p=0.393): back at the card after  4 frames, largest step 0.346
+emphasized decelerate (0.05,0.7,0.1,1)   back at frame  4 (p=0.566): back at the card after  5 frames, largest step 0.388
+emphasized decelerate (0.05,0.7,0.1,1)   back at frame  6 (p=0.734): back at the card after  7 frames, largest step 0.274
+emphasized decelerate (0.05,0.7,0.1,1)   back at frame  8 (p=0.823): back at the card after  9 frames, largest step 0.208
+emphasized decelerate (0.05,0.7,0.1,1)   back at frame 12 (p=0.918): back at the card after 13 frames, largest step 0.154
+emphasized decelerate (0.05,0.7,0.1,1)   back at frame 16 (p=0.964): back at the card after 17 frames, largest step 0.124
+emphasized decelerate (0.05,0.7,0.1,1)   uninterrupted open: largest step 0.393
+linear                                   back at frame  2 (p=0.000): back at the card after  3 frames, largest step 0.040
+linear                                   back at frame  3 (p=0.040): back at the card after  4 frames, largest step 0.062
+linear                                   back at frame  4 (p=0.080): back at the card after  5 frames, largest step 0.056
+linear                                   back at frame  6 (p=0.160): back at the card after  7 frames, largest step 0.096
+linear                                   back at frame  8 (p=0.240): back at the card after  9 frames, largest step 0.095
+linear                                   back at frame 12 (p=0.400): back at the card after 13 frames, largest step 0.105
+linear                                   back at frame 16 (p=0.560): back at the card after 17 frames, largest step 0.108
+linear                                   uninterrupted open: largest step 0.040

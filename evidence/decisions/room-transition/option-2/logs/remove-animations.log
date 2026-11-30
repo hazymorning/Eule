@@ -1,0 +1,29 @@
+      -- start: animationsRemoved=null
+      -- tapped card 1
+  0  t=   0ms  p=-1.0000  card1=true  room=false home=true  roomCompositions= 0  roomContentMeasures= 0  containerLayerBlocks=  0  stack=Home,Room1  opening
+  1  t=  16ms  p= 1.0000  card1=true  room=true  home=true  roomCompositions= 1  roomContentMeasures= 1  containerLayerBlocks=  2  stack=Home,Room1  opening
+  2  t=  32ms  p= 1.0000  card1=false room=true  home=false roomCompositions= 1  roomContentMeasures= 1  containerLayerBlocks=  2  stack=Home,Room1  opening
+  3  t=  48ms  p= 1.0000  card1=false room=true  home=false roomCompositions= 1  roomContentMeasures= 1  containerLayerBlocks=  2  stack=Home,Room1  opening
+  4  t=  64ms  p= 1.0000  card1=false room=true  home=false roomCompositions= 1  roomContentMeasures= 1  containerLayerBlocks=  2  stack=Home,Room1  opening
+  5  t=  80ms  p= 1.0000  card1=false room=true  home=false roomCompositions= 1  roomContentMeasures= 1  containerLayerBlocks=  2  stack=Home,Room1  opening
+      -- back gesture started
+  6  t=  96ms  p= 1.0000  card1=false room=true  home=false roomCompositions= 1  roomContentMeasures= 1  containerLayerBlocks=  2  stack=Home,Room1  gesture f=0.05
+  7  t= 112ms  p= 1.0000  card1=true  room=true  home=true  roomCompositions= 2  roomContentMeasures= 1  containerLayerBlocks=  3  stack=Home,Room1  gesture f=0.10
+  8  t= 128ms  p= 1.0000  card1=true  room=true  home=true  roomCompositions= 2  roomContentMeasures= 1  containerLayerBlocks=  3  stack=Home,Room1  gesture f=0.15
+  9  t= 144ms  p= 1.0000  card1=true  room=true  home=true  roomCompositions= 2  roomContentMeasures= 1  containerLayerBlocks=  3  stack=Home,Room1  gesture f=0.20
+ 10  t= 160ms  p= 1.0000  card1=true  room=true  home=true  roomCompositions= 2  roomContentMeasures= 1  containerLayerBlocks=  3  stack=Home,Room1  gesture f=0.25
+ 11  t= 176ms  p= 1.0000  card1=true  room=true  home=true  roomCompositions= 2  roomContentMeasures= 1  containerLayerBlocks=  3  stack=Home,Room1  gesture f=0.30
+      -- gesture cancelled
+ 12  t= 192ms  p= 1.0000  card1=true  room=true  home=true  roomCompositions= 2  roomContentMeasures= 1  containerLayerBlocks=  3  stack=Home,Room1  cancel
+ 13  t= 208ms  p= 1.0000  card1=true  room=true  home=true  roomCompositions= 2  roomContentMeasures= 1  containerLayerBlocks=  3  stack=Home,Room1  cancel
+ 14  t= 224ms  p= 1.0000  card1=false room=true  home=false roomCompositions= 3  roomContentMeasures= 1  containerLayerBlocks=  3  stack=Home,Room1  cancel
+ 15  t= 240ms  p= 1.0000  card1=false room=true  home=false roomCompositions= 3  roomContentMeasures= 1  containerLayerBlocks=  3  stack=Home,Room1  cancel
+ 16  t= 256ms  p= 1.0000  card1=false room=true  home=false roomCompositions= 3  roomContentMeasures= 1  containerLayerBlocks=  3  stack=Home,Room1  gesture f=0.30
+      -- committed
+ 17  t= 272ms  p= 1.0000  card1=true  room=true  home=true  roomCompositions= 4  roomContentMeasures= 1  containerLayerBlocks=  4  stack=Home  commit
+ 18  t= 288ms  p=-1.0000  card1=true  room=false home=true  roomCompositions= 4  roomContentMeasures= 1  containerLayerBlocks=  4  stack=Home  commit
+ 19  t= 304ms  p=-1.0000  card1=true  room=false home=true  roomCompositions= 4  roomContentMeasures= 1  containerLayerBlocks=  4  stack=Home  commit
+ 20  t= 320ms  p=-1.0000  card1=true  room=false home=true  roomCompositions= 4  roomContentMeasures= 1  containerLayerBlocks=  4  stack=Home  commit
+ 21  t= 336ms  p=-1.0000  card1=true  room=false home=true  roomCompositions= 4  roomContentMeasures= 1  containerLayerBlocks=  4  stack=Home  commit
+ 22  t= 352ms  p=-1.0000  card1=true  room=false home=true  roomCompositions= 4  roomContentMeasures= 1  containerLayerBlocks=  4  stack=Home  commit
+      -- largest change of p between two consecutive frames: 0.0000

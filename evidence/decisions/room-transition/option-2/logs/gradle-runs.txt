@@ -1,0 +1,6 @@
+/tmp/zuhause/room-transition-option-2/run3.log:> Task :app:testDebugUnitTest
+/tmp/zuhause/room-transition-option-2/run3.log:BUILD SUCCESSFUL in 18s
+/tmp/zuhause/room-transition-option-2/run5.log:> Task :app:testDebugUnitTest
+/tmp/zuhause/room-transition-option-2/run5.log:BUILD SUCCESSFUL in 9s
+/tmp/zuhause/room-transition-option-2/run6.log:> Task :app:testDebugUnitTest
+/tmp/zuhause/room-transition-option-2/run6.log:BUILD SUCCESSFUL in 18s

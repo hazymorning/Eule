@@ -1,0 +1,25 @@
+      -- start: animationsRemoved=null
+      -- tapped card 1
+  0  t=   0ms  p=-1.0000  card1=true  room=false home=true  roomCompositions= 0  roomContentMeasures= 0  containerLayerBlocks=  0  stack=Home,Room1  opening
+  1  t=  16ms  p= 0.0000  card1=true  room=true  home=true  roomCompositions= 1  roomContentMeasures= 1  containerLayerBlocks=  2  stack=Home,Room1  opening
+  2  t=  32ms  p= 0.0171  card1=true  room=true  home=true  roomCompositions= 1  roomContentMeasures= 1  containerLayerBlocks=  4  stack=Home,Room1  opening
+  3  t=  48ms  p= 0.0898  card1=true  room=true  home=true  roomCompositions= 1  roomContentMeasures= 1  containerLayerBlocks=  6  stack=Home,Room1  opening
+  4  t=  64ms  p= 0.2354  card1=true  room=true  home=true  roomCompositions= 1  roomContentMeasures= 1  containerLayerBlocks=  8  stack=Home,Room1  opening
+  5  t=  80ms  p= 0.3848  card1=true  room=true  home=true  roomCompositions= 1  roomContentMeasures= 1  containerLayerBlocks= 10  stack=Home,Room1  opening
+  6  t=  96ms  p= 0.5000  card1=true  room=true  home=true  roomCompositions= 1  roomContentMeasures= 1  containerLayerBlocks= 12  stack=Home,Room1  opening
+  7  t= 112ms  p= 0.5883  card1=true  room=true  home=true  roomCompositions= 1  roomContentMeasures= 1  containerLayerBlocks= 14  stack=Home,Room1  opening
+      -- back pressed while opening
+  8  t= 128ms  p= 0.6582  card1=true  room=true  home=true  roomCompositions= 1  roomContentMeasures= 1  containerLayerBlocks= 16  stack=Home  reversing
+  9  t= 144ms  p= 0.6582  card1=true  room=true  home=true  roomCompositions= 1  roomContentMeasures= 1  containerLayerBlocks= 16  stack=Home  reversing
+ 10  t= 160ms  p= 0.6313  card1=true  room=true  home=true  roomCompositions= 1  roomContentMeasures= 1  containerLayerBlocks= 18  stack=Home  reversing
+ 11  t= 176ms  p= 0.4689  card1=true  room=true  home=true  roomCompositions= 1  roomContentMeasures= 1  containerLayerBlocks= 20  stack=Home  reversing
+ 12  t= 192ms  p= 0.1307  card1=true  room=true  home=true  roomCompositions= 1  roomContentMeasures= 1  containerLayerBlocks= 22  stack=Home  reversing
+ 13  t= 208ms  p= 0.0185  card1=true  room=true  home=true  roomCompositions= 1  roomContentMeasures= 1  containerLayerBlocks= 24  stack=Home  reversing
+ 14  t= 224ms  p= 0.0022  card1=true  room=true  home=true  roomCompositions= 1  roomContentMeasures= 1  containerLayerBlocks= 26  stack=Home  reversing
+ 15  t= 240ms  p= 0.0001  card1=true  room=true  home=true  roomCompositions= 1  roomContentMeasures= 1  containerLayerBlocks= 28  stack=Home  reversing
+ 16  t= 256ms  p= 0.0000  card1=true  room=true  home=true  roomCompositions= 1  roomContentMeasures= 1  containerLayerBlocks= 30  stack=Home  reversing
+ 17  t= 272ms  p=-1.0000  card1=true  room=false home=true  roomCompositions= 1  roomContentMeasures= 1  containerLayerBlocks= 30  stack=Home  reversing
+ 18  t= 288ms  p=-1.0000  card1=true  room=false home=true  roomCompositions= 1  roomContentMeasures= 1  containerLayerBlocks= 30  stack=Home  reversing
+ 19  t= 304ms  p=-1.0000  card1=true  room=false home=true  roomCompositions= 1  roomContentMeasures= 1  containerLayerBlocks= 30  stack=Home  reversing
+ 20  t= 320ms  p=-1.0000  card1=true  room=false home=true  roomCompositions= 1  roomContentMeasures= 1  containerLayerBlocks= 30  stack=Home  reversing
+      -- largest change of p between two consecutive frames: 0.3381

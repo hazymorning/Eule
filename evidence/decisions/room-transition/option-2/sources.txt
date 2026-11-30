@@ -1,0 +1,92 @@
+Sources read for room transition option 2, 2026-11-30. Sources jars come from Google's Maven
+(https://dl.google.com/dl/android/maven2/), versions as fixed in evidence/toolchain/versions.md.
+Line numbers refer to the files inside those jars.
+
+Navigation 3 UI 1.2.2 (androidx/navigation3/navigation3-ui-android/1.2.2/...-sources.jar)
+  commonMain/androidx/navigation3/ui/NavDisplay.kt
+    549-551  NavDisplay registers NavigationBackHandler(sceneState, navigationEventState, onBackCompleted = onBack)
+    607-615  one SeekableTransitionState(scene) per NavDisplay; rememberTransition(transitionState)
+    620-633  gesture progress = NavigationEventTransitionState.InProgress.latestEvent.progress
+    653-666  z-index: push puts the target above every scene, pop and predictive back put it below
+    739-744  transitionScene = the scene with the higher z-index (the room in both directions)
+    746-794  gesture: seekTo(progress, previousScene) per event; push/pop: animateTo(scene);
+             after a gesture or an interrupted push: animate the fraction to 1 or 0 with
+             tween(remaining), then snapTo(scene)
+    796-811  ContentTransform priority: predictive pop / pop / push, scene metadata before NavDisplay defaults
+    817-829  NavDisplay rebuilds the ContentTransform with its own targetContentZIndex
+    834-840  lifecycle of entries capped at STARTED until currentState == targetState
+    842-849  LocalNavAnimatedContentScope provides the AnimatedContentScope to entry content
+  androidMain/androidx/navigation3/ui/NavDisplay.android.kt
+    default specs: 700 ms fades; predictive default fadeIn(spring(1.0, 1600)) + scaleOut(0.7)
+  commonMain/androidx/navigation3/scene/SinglePaneScene.kt  scene key = last entry's contentKey; equals compares entries
+  commonMain/androidx/navigation3/ui/LocalNavAnimatedContentScope.kt  no default; only inside NavDisplay entries
+
+Navigation 3 runtime 1.2.2
+  NavEntryDecorator.kt 70-77  onPop runs only after the popped entry's content has left composition
+  NavEntry.kt 75-85          equals compares key, contentKey, metadata and content identity
+  EntryProvider.kt 204-210   entry<K>(clazzContentKey, metadata: Map<String, Any>, content)
+
+Compose animation-core 1.13.0, commonMain/androidx/compose/animation/core/Transition.kt
+  325-394   SeekableTransitionState: fraction, initial value animations
+  469-480   runAnimations(): durationScale <= 0 -> endAllAnimations() (no frames)
+  503-514   animateOneFrame(): same check every frame
+  611-649   seekTo(fraction, targetState): retargets, moves the running animation to initial values
+  688-709   moveAnimationToInitialState(): interrupted values animate on from where they are
+  714-805   animateTo(): "If a previous transition was interrupted, currentState is changed to the former
+            targetState and the start values are animated toward the former targetState"; velocity of the
+            running animation is carried into the new one
+  1155-1158 Transition.isSeeking is @RestrictTo(LIBRARY): not usable by app code
+  2216      Transition<S>.animateFloat(transitionSpec, label, targetValueByState)
+
+Compose animation 1.13.0
+  AnimatedVisibility.kt 296-308  EnterExitState { PreEnter, Visible, PostExit }
+  AnimatedVisibility.kt 686-691  AnimatedVisibilityScope.transition: Transition<EnterExitState> (public, stable)
+  EnterExitTransition.kt 268-289 ExitTransition.None removes content at once if nothing animates;
+                                 KeepUntilTransitionsFinished is internal in the companion
+  AnimatedContent.kt 425-437     ...exposed only as AnimatedContentTransitionScope's member extension
+                                 ExitTransition.Companion.KeepUntilTransitionsFinished
+
+Compose UI 1.13.0
+  androidMain/.../platform/WindowRecomposer.android.kt 96-107, 423-449
+            MotionDurationScale on Android reads Settings.Global.ANIMATOR_DURATION_SCALE, observes it with a
+            ContentObserver, and keeps it in mutableFloatStateOf (so a composition read is observed)
+  commonMain/.../node/NodeCoordinator.kt 731, 1415-1421
+            hit testing skips a subtree whose clipping layer does not contain the pointer (layer.isInLayer)
+  commonMain/.../semantics/SemanticsProperties.kt 1079  SemanticsPropertyReceiver.paneTitle
+Compose UI graphics 1.13.0
+  commonMain/.../graphics/Color.kt 539-551  lerp(Color, Color, fraction) interpolates in ColorSpaces.Oklab
+Compose foundation 1.13.0
+  commonMain/.../text/BasicText.kt 90-100  BasicText(..., color: ColorProducer?) (colour read at draw time)
+  commonMain/.../lazy/LazyListState.kt 469 requestScrollToItem(index, scrollOffset)
+Material 3 1.5.0 (only for starting values of motion tokens)
+  commonMain/.../tokens/MotionTokens.kt  DurationMedium2 300, DurationMedium4 400,
+            EasingEmphasizedCubicBezier (0.2, 0, 0, 1), EasingEmphasizedDecelerateCubicBezier (0.05, 0.7, 0.1, 1)
+
+AndroidX Activity 1.13.0 (androidx/activity/activity/1.13.0/activity-1.13.0-sources.jar)
+  OnBackPressedDispatcher.kt 84-110, 226-253  delegates to NavigationEventDispatcher; @VisibleForTesting
+            dispatchOnBackStarted / dispatchOnBackProgressed / dispatchOnBackCancelled (used by the prototype)
+  ComponentActivity.kt 663-664  navigationEventDispatcher = onBackPressedDispatcher.eventDispatcher
+
+AOSP Settings, branch main (android.googlesource.com/platform/packages/apps/Settings)
+  src/com/android/settings/accessibility/DisableAnimationsPreferenceController.java 52-54, 88-95
+  src/com/android/settings/accessibility/RemoveAnimationsPreference.kt 117-131
+            "Remove animations" writes 0 to WINDOW_ANIMATION_SCALE, TRANSITION_ANIMATION_SCALE and
+            ANIMATOR_DURATION_SCALE
+
+Web pages (read 2026-11-30)
+  https://developer.android.com/jetpack/androidx/releases/navigation3
+    1.2.2 stable (18 Nov 2026). 1.2.0: "Improved predictive back transitions, including support for predictive
+    back gestures triggered mid-flight during forward animations." 1.1.0-rc01: z-order fix for interrupted
+    back-and-forth. 1.3.0-alpha01: NavDisplay migrates to DeferredAnimatedContent ("a deferred phase ... which
+    applies manual transformations during a swipe gesture"); known issue "Shared elements don't seek during the
+    deferred (gesture) phase."
+  https://developer.android.com/reference/android/window/BackEvent
+    added in API 34; getProgress(): "driven by the horizontal location of the touch point, and should be used as
+    the fraction to seek the predictive back animation with ... linearly interpolated based on horizontal
+    distance from the starting edge and smooth clamped to 1"
+  https://developer.android.com/guide/navigation/custom-back/predictive-back-gesture
+    "Predictive back is enabled by default."; callbacks are evaluated innermost first
+  https://developer.android.com/about/versions/16/behavior-changes-16
+    targeting API 36+: predictive back system animations on by default, onBackPressed not called
+  https://developer.android.com/develop/ui/compose/performance/bestpractices  ("Defer reads as long as possible":
+    lambda modifiers read state in layout or draw, "Compose can skip the composition and layout phases entirely")
