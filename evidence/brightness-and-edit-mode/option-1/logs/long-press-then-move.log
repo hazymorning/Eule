@@ -1,0 +1,9 @@
+# density=3.0 touchSlop(px)=48 longPressTimeout(ms)=500
+t=624 >> after long-press timeout + 50 ms: editing=true picked=light
+t=960 >> while held: pickedOffset=Offset(200.0, 150.0)
+# end: editing=true selected=light lightOn=false level=0% scroll=0 page=0 unlocks=0 hint=null openedRoom=null
+# event log
+t=548 haptic LongPress
+t=548 edit mode on, target=light
+t=548 picked up light
+t=960 dropped light moved=(200,150)

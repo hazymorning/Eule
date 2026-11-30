@@ -1,0 +1,7 @@
+# density=3.0 touchSlop(px)=48 longPressTimeout(ms)=500
+t=112 >> after up, before any frame: lightOn=true
+t=128 >> one frame later: lightOn=true, card redrawn=false
+# end: editing=false selected=null lightOn=true level=60% scroll=0 page=0 unlocks=0 hint=null openedRoom=null
+# event log
+t=112 haptic ToggleOn
+t=112 toggle light -> on

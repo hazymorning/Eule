@@ -1,0 +1,7 @@
+# density=3.0 touchSlop(px)=48 longPressTimeout(ms)=500
+t=752 >> moved 90 px sideways within the card, no horizontal consumer: editing=true picked=switch
+# end: editing=true selected=null lightOn=false level=0% scroll=0 page=0 unlocks=0 hint=null openedRoom=null
+# event log
+t=548 edit mode on, target=switch
+t=548 picked up switch
+t=752 dropped switch

@@ -1,0 +1,27 @@
+# density=3.0 touchSlop(px)=48 longPressTimeout(ms)=500
+t=720 >> card recompositions during drag=0, label recompositions=14, draws=16
+t=1344 >> commands sent=4, frequent ticks=12, edge ticks=0
+# end: editing=false selected=null lightOn=true level=75% scroll=0 page=0 unlocks=0 hint=null openedRoom=null
+# event log
+t=288 brightness drag start at 60%
+t=320 haptic SegmentFrequentTick
+t=320 command start brightness_pct=61
+t=352 haptic SegmentFrequentTick
+t=384 haptic SegmentFrequentTick
+t=416 haptic SegmentFrequentTick
+t=440 command result brightness_pct=61
+t=448 haptic SegmentFrequentTick
+t=470 command start brightness_pct=66
+t=480 haptic SegmentFrequentTick
+t=512 haptic SegmentFrequentTick
+t=544 haptic SegmentFrequentTick
+t=576 haptic SegmentFrequentTick
+t=590 command result brightness_pct=66
+t=608 haptic SegmentFrequentTick
+t=620 command start brightness_pct=72
+t=640 haptic SegmentFrequentTick
+t=672 haptic SegmentFrequentTick
+t=688 brightness drag stop at 75%
+t=740 command result brightness_pct=72
+t=770 command start brightness_pct=75
+t=890 command result brightness_pct=75

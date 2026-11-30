@@ -1,0 +1,9 @@
+# density=3.0 touchSlop(px)=48 longPressTimeout(ms)=500
+t=1728 >> after a 600 px sideways swipe on a room card (page 900 px): page=1, editing=false, brightness drags=0
+t=1840 >> after tap on room card: openedRoom=1
+# end: editing=true selected=null lightOn=false level=0% scroll=0 page=1 unlocks=0 hint=null openedRoom=1
+# event log
+t=1808 room 1 opened
+t=1920 room light 1 toggled
+t=2452 edit mode on, target=room-1
+t=2452 haptic LongPress

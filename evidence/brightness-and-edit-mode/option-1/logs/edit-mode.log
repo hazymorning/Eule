@@ -1,0 +1,17 @@
+# density=3.0 touchSlop(px)=48 longPressTimeout(ms)=500
+t=656 >> edit mode entered from page: editing=true
+t=768 >> tap in edit mode: selected=light lightOn=true
+t=1440 >> horizontal drag in edit mode: level=50% scroll=0
+t=2112 >> vertical drag on card in edit mode: scroll=157
+t=5216 >> grip bounds=Rect.fromLTRB(384.0, 360.0, 528.0, 504.0)
+t=5568 >> grip drag: see log
+t=7184 >> hold lock 1600 ms in edit mode: unlocks=0 picked=lock
+# end: editing=true selected=light lightOn=true level=50% scroll=0 page=0 unlocks=0 hint=null openedRoom=null
+# event log
+t=548 haptic LongPress
+t=548 edit mode on, target=page
+t=736 selected light
+t=1408 selected light
+t=5328 grip picked light
+t=5536 grip dropped light moved=(74,25)
+t=6068 picked up lock

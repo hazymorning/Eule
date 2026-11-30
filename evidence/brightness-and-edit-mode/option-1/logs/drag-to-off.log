@@ -1,0 +1,29 @@
+# density=3.0 touchSlop(px)=48 longPressTimeout(ms)=500
+# end: editing=false selected=null lightOn=false level=0% scroll=0 page=0 unlocks=0 hint=null openedRoom=null
+# event log
+t=128 brightness drag start at 60%
+t=128 haptic SegmentFrequentTick
+t=128 command start brightness_pct=57
+t=160 haptic SegmentFrequentTick
+t=192 haptic SegmentFrequentTick
+t=224 haptic SegmentFrequentTick
+t=248 command result brightness_pct=57
+t=256 haptic SegmentFrequentTick
+t=278 command start brightness_pct=38
+t=288 haptic SegmentFrequentTick
+t=320 haptic SegmentFrequentTick
+t=352 haptic SegmentFrequentTick
+t=384 haptic SegmentFrequentTick
+t=398 command result brightness_pct=38
+t=416 haptic SegmentFrequentTick
+t=428 command start brightness_pct=16
+t=448 haptic SegmentFrequentTick
+t=480 haptic SegmentFrequentTick
+t=512 haptic SegmentFrequentTick
+t=544 haptic SegmentTick
+t=548 command result brightness_pct=16
+t=578 command start brightness_pct=2
+t=688 brightness drag stop at 0%
+t=698 command result brightness_pct=2
+t=728 command start turn_off
+t=848 command result brightness_pct=0

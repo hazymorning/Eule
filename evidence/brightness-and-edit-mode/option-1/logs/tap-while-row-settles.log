@@ -1,0 +1,7 @@
+# density=3.0 touchSlop(px)=48 longPressTimeout(ms)=500
+t=144 >> room row settling: inProgress=true page=0
+t=176 >> tap on room card while the row settles: openedRoom=null
+t=2224 >> tap after settle: openedRoom=1 page=0
+# end: editing=false selected=null lightOn=false level=0% scroll=0 page=0 unlocks=0 hint=null openedRoom=1
+# event log
+t=2192 room 1 opened

@@ -1,0 +1,29 @@
+# density=3.0 touchSlop(px)=48 longPressTimeout(ms)=500
+t=656 >> edit mode entered from page: editing=true
+t=768 >> tap in edit mode: selected=light lightOn=true
+t=1440 >> horizontal drag in edit mode: level=50% scroll=0
+t=2112 >> vertical drag on card in edit mode: scroll=157
+t=2192 >> grip bounds=Rect.fromLTRB(384.0, 353.0, 528.0, 497.0)
+t=2544 >> grip drag: see log
+t=4160 >> hold lock 1600 ms in edit mode: unlocks=0 picked=lock
+# end: editing=true selected=light lightOn=true level=50% scroll=0 page=0 unlocks=0 hint=null openedRoom=null
+# event log
+t=548 haptic LongPress
+t=548 edit mode on, target=page
+t=736 selected light
+t=1268 haptic LongPress
+t=1268 picked up light
+t=1408 dropped light moved=(29,0)
+t=2192 grip saw Press consumed=[true] pos=[Offset(72.0, 72.0)]
+t=2208 grip saw Move consumed=[true] pos=[Offset(84.0, 76.0)]
+t=2240 grip saw Move consumed=[true] pos=[Offset(96.0, 76.0)]
+t=2272 grip saw Move consumed=[true] pos=[Offset(108.0, 77.0)]
+t=2304 grip saw Move consumed=[true] pos=[Offset(120.0, 81.0)]
+t=2336 grip saw Move consumed=[true] pos=[Offset(132.0, 85.0)]
+t=2368 grip saw Move consumed=[true] pos=[Offset(144.0, 89.0)]
+t=2400 grip saw Move consumed=[true] pos=[Offset(156.0, 93.0)]
+t=2432 grip saw Move consumed=[true] pos=[Offset(168.0, 97.0)]
+t=2464 grip saw Move consumed=[true] pos=[Offset(180.0, 101.0)]
+t=2496 grip saw Move consumed=[true] pos=[Offset(192.0, 105.0)]
+t=2512 grip saw Release consumed=[true] pos=[Offset(192.0, 105.0)]
+t=3044 picked up lock

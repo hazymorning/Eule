@@ -1,0 +1,8 @@
+# density=3.0 touchSlop(px)=48 longPressTimeout(ms)=500
+t=144 >> fling running: scroll=152 inProgress=true light card top=208 px
+t=176 >> tap on the light card during the fling: lightOn=false inProgress=false
+t=3232 >> tap after the fling settled: lightOn=true
+# end: editing=false selected=null lightOn=true level=60% scroll=152 page=0 unlocks=0 hint=null openedRoom=null
+# event log
+t=3200 haptic ToggleOn
+t=3200 toggle light -> on

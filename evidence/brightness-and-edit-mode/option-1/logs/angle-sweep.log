@@ -1,0 +1,32 @@
+# density=3.0 touchSlop(px)=48 longPressTimeout(ms)=500
+t=592 >> angle from horizontal=10 deg: winner=brightness (scroll=0, level=73%)
+t=1616 >> angle from horizontal=30 deg: winner=page scroll (scroll=34, level=50%)
+t=2640 >> angle from horizontal=40 deg: winner=page scroll (scroll=59, level=50%)
+t=3664 >> angle from horizontal=44 deg: winner=page scroll (scroll=69, level=50%)
+t=4688 >> angle from horizontal=46 deg: winner=page scroll (scroll=73, level=50%)
+t=5712 >> angle from horizontal=50 deg: winner=page scroll (scroll=82, level=50%)
+t=6736 >> angle from horizontal=60 deg: winner=page scroll (scroll=98, level=50%)
+t=7760 >> angle from horizontal=80 deg: winner=page scroll (scroll=119, level=50%)
+# end: editing=false selected=null lightOn=true level=50% scroll=7 page=0 unlocks=0 hint=null openedRoom=null
+# event log
+t=192 brightness drag start at 50%
+t=192 command start brightness_pct=50
+t=224 haptic SegmentFrequentTick
+t=256 haptic SegmentFrequentTick
+t=288 haptic SegmentFrequentTick
+t=312 command result brightness_pct=50
+t=320 haptic SegmentFrequentTick
+t=342 command start brightness_pct=58
+t=352 haptic SegmentFrequentTick
+t=384 haptic SegmentFrequentTick
+t=416 haptic SegmentFrequentTick
+t=448 haptic SegmentFrequentTick
+t=462 command result brightness_pct=58
+t=480 haptic SegmentFrequentTick
+t=492 command start brightness_pct=69
+t=512 haptic SegmentFrequentTick
+t=544 haptic SegmentFrequentTick
+t=560 brightness drag stop at 73%
+t=612 command result brightness_pct=69
+t=642 command start brightness_pct=73
+t=762 command result brightness_pct=73

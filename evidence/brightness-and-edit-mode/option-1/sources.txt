@@ -1,0 +1,138 @@
+Brightness and edit-mode interaction, option 1. Sources read on 2026-11-30, with the lines relied on.
+
+Compose, exact released sources (Google Maven sources jars of the versions pinned in state.md)
+  https://dl.google.com/android/maven2/androidx/compose/foundation/foundation-android/1.13.0/foundation-android-1.13.0-sources.jar
+  https://dl.google.com/android/maven2/androidx/compose/ui/ui-android/1.13.0/ui-android-1.13.0-sources.jar
+  https://dl.google.com/android/maven2/androidx/core/core/1.19.1/core-1.19.1-sources.jar
+
+  foundation gestures/DragGestureDetector.kt
+    TouchSlopDetector.getPostSlopOffset: with an orientation, "inDirection = finalChange.mainAxis().absoluteValue";
+      "hasCrossedSlop = inDirection > 0.0f && inDirection >= touchSlop" (the cross axis is ignored).
+    awaitPointerSlopOrCancellation: "if (dragEvent.isConsumed) { return null }" (the loser of a race gives up).
+    awaitLongPressOrCancellation: cancels on "it.isConsumed || it.isOutOfBounds(size, extendedTouchPadding)" or a
+      consumed Final pass; returns the change on PointerEventTimeoutCancellationException; "event.isDeepPress" counts
+      as a long press. It does not cancel on movement inside the bounds.
+    detectDragGesturesAfterLongPress: onDragStart is called at the long press; drag(...) consumes each move;
+      "consume up if we quit drag gracefully with the up".
+  foundation gestures/Draggable.kt
+    startDragImmediately doc: "draggable will start dragging immediately and prevent other gesture detectors from
+      reacting to "down" events ... to allow end users to "catch" an animating widget".
+    processInitialDownState: with startDragImmediately the down is consumed in PointerEventPass.Initial.
+    processAwaitTouchSlop (nested drag nodes): gestureAngle = atan2(x = |dx|, y = |dy|) in degrees;
+      "We will only yield to any parent if the current node has less priority based on the angle of the gesture."
+    isDragAngleAlignedWithOrientation: Horizontal if dragAngle <= HorizontalAngleUpperBounds;
+      "private const val HorizontalAngleUpperBounds = 30", "private const val VerticalAngleUpperBounds = 90".
+  foundation gestures/Scrollable.kt 770-771, AbstractScrollableNode.kt 201-202:
+    shouldScrollImmediately() = "scrollableState.isScrollInProgress || overscrollEffect?.isInProgress ?: false";
+    startDragImmediately() = scrollLogic.shouldScrollImmediately().
+  foundation Clickable.kt
+    combinedClickable(..., onLongClickLabel, onLongClick, onDoubleClick, hapticFeedbackEnabled = true, onClick).
+    CombinedClickableNode.handleDownEvent: "down.consume()"; long press after
+      "currentValueOf(LocalViewConfiguration).longPressTimeoutMillis", then
+      "performHapticFeedback(HapticFeedbackType.LongPress)" when hapticFeedbackEnabled.
+    handleUpEvent: with onDoubleClick set, onClick waits doubleTapTimeoutMillis; without it, performClick() at once.
+    handleNonUpEventIfNeeded: cancels on "change.isConsumed || change.isOutOfBounds(bounds, touchPadding)".
+    TapIndicationDelay (Clickable.android.kt 40) = ViewConfiguration.getTapTimeout(); used only when
+      delayPressInteraction() = "hasWaitingParent() || isComposeRootInScrollableContainer()".
+  foundation gestures/TapGestureDetector.kt 302-305: awaitFirstDown(requireUnconsumed: Boolean = true).
+  foundation lazy/grid/LazyGridItemScope.kt 47: Modifier.animateItem(...). gestures/AnchoredDraggable.kt 107:
+    public fun <T> Modifier.anchoredDraggable(...) (stable, no opt-in).
+  ui platform/AndroidViewConfiguration.android.kt: longPressTimeoutMillis = android.view.ViewConfiguration
+    .getLongPressTimeout(); touchSlop = viewConfiguration.scaledTouchSlop.
+  ui hapticfeedback/PlatformHapticFeedback.android.kt: HapticFeedbackType.{LongPress, SegmentTick,
+    SegmentFrequentTick, ToggleOn, ToggleOff, Confirm, Reject, GestureThresholdActivate, ...} ->
+    HapticFeedbackConstantsCompat, performed with ViewCompat.performHapticFeedback(view, constant).
+  ui platform/AndroidComposeViewAccessibilityDelegateCompat.android.kt 1007-1042: a node with ProgressBarRangeInfo
+    and SetProgress gets className "android.widget.SeekBar", RangeInfo, and ACTION_SCROLL_FORWARD/BACKWARD;
+    1590-1610: scroll forward/backward changes the value by range/(steps + 1), or range/20 without steps
+    ("AccessibilitySliderStepsCount = 20").
+  core androidx/core/view/HapticFeedbackConstantsCompat.java getFeedbackConstantOrFallback: below API 34
+    DRAG_START -> LONG_PRESS; TOGGLE_ON, SEGMENT_TICK, GESTURE_THRESHOLD_ACTIVATE -> CONTEXT_CLICK;
+    TOGGLE_OFF, SEGMENT_FREQUENT_TICK -> CLOCK_TICK. Below API 30: REJECT -> LONG_PRESS; CONFIRM -> VIRTUAL_KEY.
+
+Android platform (AOSP, branch android17-release, head 94b4c163b7df of 2026-05-21; public main stops at 2025-03-26)
+  https://android.googlesource.com/platform/frameworks/base/+/refs/heads/android17-release/core/java/android/view/ViewConfiguration.java
+    "public static final int DEFAULT_LONG_PRESS_TIMEOUT = 400;" "TAP_TIMEOUT = 100;" "DOUBLE_TAP_TIMEOUT = 300;"
+    "TOUCH_SLOP = 8;" (dp, device overlay config_viewConfigurationTouchSlop);
+    getLongPressTimeout() = AppGlobals.getIntCoreSetting(Settings.Secure.LONG_PRESS_TIMEOUT, DEFAULT_LONG_PRESS_TIMEOUT)
+    (the user's "Touch & hold delay").
+  .../core/java/android/view/GestureDetector.java 748-757: "if (distance > slopSquare) { ... onScroll ...
+    mHandler.removeMessages(LONG_PRESS);" (moving past touch slop cancels a pending long press).
+  .../core/java/android/view/View.java 13178-13204 setSystemGestureExclusionRects: "It is not necessary for an app to
+    register exclusion rects for broadly spanning regions such as the entirety of a ScrollView or for simple press
+    and release click targets such as Button. Mark an exclusion rect when interacting with a view requires a
+    precision touch gesture in a small area ..."; "the system will put a limit of 200dp on the vertical extent".
+    announceForAccessibility: "@deprecated Use one of the methods described in the documentation above to
+    semantically describe UI instead of using an announcement".
+  Device Controls (Android's own smart-home tiles), packages/SystemUI/src/com/android/systemui/controls/ui/
+    ToggleRangeBehavior.kt: onSingleTapUp -> controlActionCoordinator.toggle; onScroll -> "val ratioDiff = -xDiff /
+      v.width", "updateRange(clipLayer.level + changeAmount, checked = true, isDragging = true)"; "If the current level
+      is at the minimum and the user is dragging, set the control to the enabled state"; endUpdateRange() on
+      ACTION_UP -> one setValue; onLongPress -> controlActionCoordinator.longPress unless dragging; accessibility:
+      RangeInfo + ACTION_SET_PROGRESS on the tile. ControlViewHolder.kt: MIN_LEVEL = 0, MAX_LEVEL = 10000.
+    ControlActionCoordinatorImpl.kt: toggle -> HapticFeedbackConstants.CONTEXT_CLICK; drag -> "if (isEdge)
+      SEGMENT_TICK else SEGMENT_FREQUENT_TICK"; longPress -> LONG_PRESS and showDetail(...).
+  Quick Settings edit mode (Compose), packages/SystemUI/src/com/android/systemui/qs/panels/ui/compose/
+    infinitegrid/EditTile.kt: EditAction {AddTile, InsertTile, RemoveTile, SetTiles, ResizeTile, ResetGrid};
+      top bar with undoAction (IconButton, enabled = snapshotViewModel.canUndo) and RemoveButton for the selection;
+      a "Reset" TextButton (no dialog); CustomAccessibilityAction for placement, toggle size, toggle selection;
+      key R resizes.
+    ../viewmodel/InfiniteGridSnapshotViewModel.kt: "Using [undo] will apply the most recent snapshot";
+      takeSnapshot(tiles, largeTiles) skips duplicates; "SNAPSHOTS_MAX_SIZE = 10"; clearStack() "irreversible".
+    DragAndDropState.kt dragAndDropTileSource: dragAndDropSource { detectDragGesturesAfterLongPress(...) }.
+    selection/ResizingState.kt: AnchoredDraggableState with anchors Icon/Large; selection/Selection.kt:
+      .anchoredDraggable(state = resizingState.anchoredDraggableState, ...) on the selected tile's handle.
+  AndroidX demo for drag to reorder in a lazy grid:
+    https://android.googlesource.com/platform/frameworks/support/+/refs/heads/androidx-main/compose/foundation/foundation/integration-tests/foundation-demos/src/main/java/androidx/compose/foundation/demos/LazyGridDragAndDropDemo.kt
+    detectDragGesturesAfterLongPress; the dragged item drawn with Modifier.zIndex(1f).graphicsLayer { translationX/Y };
+    others with Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null); onMove(from, to) as the finger passes;
+    auto-scroll through a Channel<Float> and gridState.scrollBy near the edges.
+
+Android documentation
+  https://developer.android.com/develop/ui/compose/touch-input/pointer-input/understand-gestures
+    "As a rule, prefer out-of-the-box gesture modifiers over custom gesture handling." "you cannot use a modifier to
+    react to a drag after long-press ... Instead, you can write your own gesture handler". Initial pass top-down,
+    "Main pass ... leaf nodes takes precedence over their parents", Final pass top-down: "a button removes its
+    ripple indication when a press turns into a drag of its scrollable parent."
+  https://developer.android.com/develop/ui/views/haptics/haptic-feedback
+    View.performHapticFeedback "(recommended) ... doesn't require the VIBRATE permission"; "All haptic feedback
+    methods respect the user's touch feedback settings by default."
+  https://developer.android.com/reference/android/view/HapticFeedbackConstants
+    SEGMENT_FREQUENT_TICK (API 34): "switching between a series of many potential choices, for example ...
+    individual percentages. This constant is expected to be very soft"; SEGMENT_TICK (34): "discrete points on a
+    slider"; TOGGLE_ON/TOGGLE_OFF (34); DRAG_START (34) "The drag target has just been picked up"; LONG_PRESS (3);
+    CONFIRM, REJECT (30).
+  https://developer.android.com/develop/ui/compose/accessibility/semantics
+    "Custom actions can be used for more complex touchscreen gestures, like swipe to dismiss or drag and drop";
+    stateDescription; progressBarRangeInfo; paneTitle for window-like components; liveRegion Polite.
+  https://developer.android.com/develop/ui/views/touch-and-input/gestures/gesturenav
+    back gesture "an inward swipe from either the left or the right edge"; opt out with
+    setSystemGestureExclusionRects; "DrawerLayout and SeekBar components support automatic opt-out".
+  https://developer.android.com/guide/components/activities/parcelables-and-bundles
+    "We recommend that you keep saved state to less than 50KB of data."; Binder buffer "currently 1MB".
+  https://support.google.com/accessibility/android/answer/6151827 (TalkBack gestures)
+    activate: "Double-tap"; long press: "Double-tap and hold"; TalkBack menu: "3-finger tap" or swipe down then right.
+
+Other standards
+  https://www.w3.org/WAI/WCAG22/Understanding/dragging-movements.html
+    SC 2.5.7 (AA): "All functionality that uses a dragging movement for operation can be achieved by a single pointer
+    without dragging"; "Not all users can accurately press and hold that contact while also repositioning the pointer."
+
+Home Assistant 2026.11.3 (read inside the running container ghcr.io/home-assistant/home-assistant:2026.11.3,
+/usr/src/homeassistant/homeassistant; the same files are at https://github.com/home-assistant/core/tree/2026.11.3)
+  components/light/helper.py 132-134: "params[LightServiceArgument.BRIGHTNESS] = round(255 * brightness_pct / 100)".
+  components/light/services.py 44-56: "If brightness is set to 0, this service will turn the light off."
+  components/light/services.yaml 209-215: brightness_pct number min 0, max 100, "%".
+  components/light/helper.py filter_turn_on_params: "if not brightness_supported(supported_color_modes):
+    params.pop(LightServiceArgument.BRIGHTNESS, None)" (one command to lights that can and cannot dim works).
+  components/group/light.py 222: brightness = reduce_attribute(on_states, BRIGHTNESS) (mean of the members that are on).
+  components/lock/const.py: LockState JAMMED, OPENING, LOCKING, OPEN, UNLOCKING, LOCKED, UNLOCKED; services lock,
+    unlock, open; attribute code_format.
+  components/websocket_api/commands.py 330-343: call_service with "blocking=True", result {"context": context}.
+  components/websocket_api/messages.py 205-240 and const.py 916 (COMPRESSED_STATE_CONTEXT = "c"): every
+    subscribe_entities change carries the new context id under "c".
+Home Assistant frontend, commit 9dd88a24ced7b792daaa640842a65999561e65a5 (the reference study's)
+  src/components/ha-control-slider.ts: hammerjs Pan "threshold: 10"; panmove -> "slider-moved"; panend ->
+    "value-changed"; a Tap also sets the value.
+  src/panels/lovelace/card-features/hui-light-brightness-card-feature.ts 112-126: @value-changed ->
+    callService("light", "turn_on", { brightness_pct: value }) (one command, on release).

@@ -1,0 +1,22 @@
+# density=3.0 touchSlop(px)=48 longPressTimeout(ms)=500
+t=160 >> tap: unlocks=0 hint=Hold to unlock
+t=816 >> hold 600 ms then release: unlocks=0 editing=false hint=Hold to unlock
+t=1392 >> held long-press timeout + 50 ms: editing=false (long press elsewhere would open edit mode here)
+t=2416 >> held 1550 ms: unlocks=1
+t=2448 >> released after completion: hint=null
+t=3120 >> vertical drag from lock: scroll=259 unlocks=1
+# end: editing=false selected=null lightOn=false level=0% scroll=275 page=0 unlocks=1 hint=null openedRoom=null
+# event log
+t=48 lock hold start
+t=128 lock hold cancelled at 4%
+t=128 haptic Reject
+t=128 lock tap: hint shown
+t=160 lock hold start
+t=784 lock hold cancelled at 44%
+t=784 haptic Reject
+t=784 lock tap: hint shown
+t=816 lock hold start
+t=2316 haptic Confirm
+t=2316 lock hold complete -> unlock command
+t=2448 lock hold start
+t=2560 lock hold cancelled at 100%

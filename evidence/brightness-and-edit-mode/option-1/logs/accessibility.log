@@ -1,0 +1,11 @@
+# density=3.0 touchSlop(px)=48 longPressTimeout(ms)=500
+t=48 >> stateDescription=On, 60%
+t=48 >> progressBarRangeInfo=ProgressBarRangeInfo(current=60.000004, range=0.0..100.0, steps=9)
+t=48 >> onClick=true onLongClick label=Edit
+t=48 >> customActions=[Open details]
+t=368 >> after SetProgress(70): level=70% commands=1
+t=368 >> lock customActions=[Unlock] onLongClick=Edit
+# end: editing=false selected=null lightOn=true level=70% scroll=0 page=0 unlocks=0 hint=null openedRoom=null
+# event log
+t=48 command start brightness_pct=70
+t=168 command result brightness_pct=70

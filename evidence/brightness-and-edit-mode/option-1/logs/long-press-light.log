@@ -1,0 +1,7 @@
+# density=3.0 touchSlop(px)=48 longPressTimeout(ms)=500
+# end: editing=true selected=light lightOn=false level=0% scroll=0 page=0 unlocks=0 hint=null openedRoom=null
+# event log
+t=548 haptic LongPress
+t=548 edit mode on, target=light
+t=548 picked up light
+t=624 dropped light moved=(0,0)
