@@ -8,12 +8,16 @@ from __future__ import annotations
 import hashlib
 import io
 import random
+import statistics
 import sys
 
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
 
 ROOM_SIZE = (1600, 1066)
 CAMERA_SIZE = (1280, 720)
+
+# The grain of Image.effect_noise, which draws from C's rand() where no seed reaches.
+GRAIN = statistics.NormalDist(128, 24)
 
 ROOMS = {
     "living": {
@@ -42,12 +46,12 @@ def _gradient(size: tuple[int, int], top: tuple[int, int, int], bottom: tuple[in
     return column.resize(size, Image.Resampling.BICUBIC)
 
 
-def _finish(image: Image.Image, blur: float, seed: int) -> Image.Image:
+def _finish(image: Image.Image, blur: float, seed: str) -> Image.Image:
     width, height = image.size
     if blur:
         image = image.filter(ImageFilter.GaussianBlur(blur))
-    random.seed(seed)
-    noise = Image.effect_noise((width, height), 24).convert("RGB")
+    noise = Image.frombytes("L", image.size, random.Random(seed).randbytes(width * height))
+    noise = noise.point(lambda value: round(GRAIN.inv_cdf((value + 0.5) / 256))).convert("RGB")
     image = Image.blend(image, ImageChops.multiply(image, noise), 0.08)
     vignette = Image.new("L", (width, height), 0)
     ImageDraw.Draw(vignette).ellipse(
@@ -110,7 +114,7 @@ def room(kind: str) -> bytes:
         draw.rounded_rectangle((200, int(height * 0.64), 1200, int(height * 0.9)), 30, fill=c)
         draw.ellipse((1260, int(height * 0.36), 1420, int(height * 0.5)), fill=d)
         draw.rectangle((1250, int(height * 0.56), 1430, int(height * 0.8)), fill=c)
-    return _jpeg(_finish(image, 14, len(kind)))
+    return _jpeg(_finish(image, 14, kind))
 
 
 def _garden(width: int, height: int) -> Image.Image:
@@ -132,7 +136,7 @@ def _garden(width: int, height: int) -> Image.Image:
     for x in range(0, width, 90):
         draw.rectangle((x, horizon - 40, x + 12, horizon + 60), fill=(150, 120, 92))
     draw.rectangle((0, horizon - 20, width, horizon - 10), fill=(150, 120, 92))
-    return _finish(image, 10, 7)
+    return _finish(image, 10, "garden")
 
 
 def camera_still(scene: str, stamp: str, label: str) -> bytes:
@@ -165,7 +169,7 @@ def camera_still(scene: str, stamp: str, label: str) -> bytes:
         draw.rectangle((900, int(height * 0.7), width, height), fill=(90, 120, 70))
         draw.ellipse((960, int(height * 0.4), 1160, int(height * 0.72)), fill=(70, 104, 60))
         draw.rectangle((1020, int(height * 0.66), 1100, int(height * 0.8)), fill=(150, 90, 60))
-    image = _finish(image, 1.2, len(scene))
+    image = _finish(image, 1.2, scene)
     draw = ImageDraw.Draw(image)
     font = ImageFont.load_default(size=26)
     for text, position in ((stamp, (24, 20)), (label, (24, height - 52))):
