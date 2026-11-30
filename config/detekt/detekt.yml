@@ -8,7 +8,8 @@ comments:
   # The repository's LICENSE covers every file; per-file headers would be banners.
   AbsentOrWrongFileLicense:
     active: false
-  # Comments are rare and only state a reason the code cannot show (brief, section 6).
+  # Comments are rare and only state a reason the code cannot show; a comment on every public
+  # declaration would restate its signature.
   UndocumentedPublicClass:
     active: false
   UndocumentedPublicFunction:
@@ -17,11 +18,14 @@ comments:
     active: false
 
 naming:
-  # Compose names state booleans as adjectives (enabled, selected), as the glossary does.
+  # Compose names boolean parameters as adjectives (enabled, selected), and the state that
+  # feeds them keeps those names.
   BooleanPropertyNaming:
     active: false
-  # The banned words of the glossary's naming conventions. Model is left to review because
-  # ViewModel is allowed.
+  # Words that say nothing about a type (Manager, Data, Item), or that clash with a name in use:
+  # Controller with Control, Service with Android's and Home Assistant's services, Repository
+  # with the git repository, Dto with the Json suffix of protocol types. Model is left to review
+  # because ViewModel is allowed.
   ForbiddenClassName:
     forbiddenName:
       - '*Manager*'
