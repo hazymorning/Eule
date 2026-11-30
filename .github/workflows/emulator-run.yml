@@ -73,10 +73,11 @@ jobs:
             --ks "$RUNNER_TEMP/run.p12" --ks-pass "file:$RUNNER_TEMP/run.password" \
             --out "$RUNNER_TEMP/app-release.apk" app/build/outputs/apk/release/app-release-unsigned.apk
 
+      # adb shell fails at once while the emulator is not listed yet, so the loop also bounds the
+      # wait for it to appear.
       - name: Wait for the emulator
         run: |
-          adb wait-for-device
-          until [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; do
+          until [ "$(adb shell getprop sys.boot_completed 2> /dev/null | tr -d '\r')" = 1 ]; do
             if ((SECONDS > 600)); then
               echo "The emulator did not boot within 10 minutes." >&2
               exit 1
