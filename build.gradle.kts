@@ -51,7 +51,7 @@ val tokenCheck = tasks.register("tokenCheck") {
                 """<style\b|\b(?:textSize|textStyle|textAppearance|fontFamily|typeface|letterSpacing|lineHeight)\b""",
             ),
         )
-        // In :app every number other than 0 and 1, which mean none and all, is a design value. The
+        // In :app every number is a design value except 0 and 1, which only say none, one or all. The
         // render harness is a tool, not UI code: its numbers are ports, timeouts and image settings.
         val uiCode = Regex("""app/src/(?!testDebug/).*\.kt""")
         val number = Regex(
