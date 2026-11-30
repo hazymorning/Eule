@@ -2,6 +2,7 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
     alias(libs.plugins.kotlin.jvm)
+    alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.android.lint)
     alias(libs.plugins.detekt)
 }
@@ -37,5 +38,8 @@ tasks.check {
 }
 
 dependencies {
+    implementation(libs.okhttp)
+    implementation(libs.kotlinx.coroutines.core)
+    implementation(libs.kotlinx.serialization.json)
     detektPlugins(libs.detekt.rules.ktlint.wrapper)
 }
