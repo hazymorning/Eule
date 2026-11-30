@@ -87,7 +87,7 @@ def command_stop(args: argparse.Namespace) -> None:
         log(f"[{instance.name}] stopped")
 
 
-def command_status(args: argparse.Namespace) -> None:
+def command_show(args: argparse.Namespace) -> None:
     ensure_docker()
     for instance in instances(args.instance):
         if not instance.running():
@@ -243,7 +243,7 @@ def main() -> None:
     command("reset", command_reset, "build an instance from nothing into its scripted state", **every)
     command("start", command_start, "start a stopped instance and wait until it runs", **every)
     command("stop", command_stop, "stop an instance, keeping its data", **every)
-    command("status", command_status, "show whether instances run, with registry and state counts",
+    command("show", command_show, "show whether instances run, with registry and state counts",
             nargs="?", default="all", **every)
 
     sub = command("add-device", command_add_device, "create a device on a running instance, in an area", **one)
@@ -261,7 +261,8 @@ def main() -> None:
     sub.add_argument("entity_id")
     sub.add_argument("value", nargs="?", help="main value: sensor value, on/off, position, lock state, ...")
     sub.add_argument("--set", action="append", metavar="KEY=VALUE", help="any state key, value as JSON or on/off")
-    sub = command("set-available", command_set_available, "take a simulated device offline or bring it back", **one)
+    sub = command("set-available", command_set_available, "make a simulated device unavailable or available again",
+                  **one)
     sub.add_argument("device", help="simulated device id")
     sub.add_argument("availability", choices=["on", "off"])
     sub = command("call", command_call, "call a service as the Home Assistant frontend would", **one)
