@@ -55,6 +55,10 @@ naming:
     ignoreAnnotated: ['Composable']
 
 style:
+  ForbiddenComment:
+    comments:
+      - reason: 'Unfinished work is not committed: do it or leave it out.'
+        value: '(?i)\b(?:TODO|FIXME|XXX|STOPSHIP)\b'
   # Explicit API mode requires the modifier in library modules, and detekt's Android variant
   # tasks are not told about explicit API mode.
   RedundantVisibilityModifier:
