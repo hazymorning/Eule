@@ -17,3 +17,6 @@ Alternatives: directions in Compose through the harness (serialised on Gradle, s
 
 ## 2026-11-30 Keystore and release route (provisional, blocked on GitHub access)
 Plan: the release workflow creates the keystore once in CI and keeps it as an asset of a draft release (visible only to accounts with write access), signs from there on later runs. Reason: the sandbox is not durable and cannot set repository secrets; a draft release is private, durable and never committed. Fallback: repository secrets set by the owner.
+
+## 2026-11-30 Third-party screenshots stay local
+Reference screenshots (IKEA, Apple, Hue, Home Assistant) are kept in ignored folders in the sandbox, not committed: the repository is public. 25 IKEA screenshots reached the pushed history of `workspace` (commit 5b6d7dd) before this rule; they were removed in the next commit, and the whole `workspace` branch is listed for deletion in the handover. No force push was used.
