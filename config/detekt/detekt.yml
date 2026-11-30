@@ -1,0 +1,65 @@
+# Applied on top of detekt's defaults with every rule active (allRules). Each rule turned off
+# or loosened here carries its reason.
+
+config:
+  warningsAsErrors: true
+
+comments:
+  # The repository's LICENSE covers every file; per-file headers would be banners.
+  AbsentOrWrongFileLicense:
+    active: false
+  # Comments are rare and only state a reason the code cannot show (brief, section 6).
+  UndocumentedPublicClass:
+    active: false
+  UndocumentedPublicFunction:
+    active: false
+  UndocumentedPublicProperty:
+    active: false
+
+naming:
+  # Compose names state booleans as adjectives (enabled, selected), as the glossary does.
+  BooleanPropertyNaming:
+    active: false
+  # The banned words of the glossary's naming conventions. Model is left to review because
+  # ViewModel is allowed.
+  ForbiddenClassName:
+    forbiddenName:
+      - '*Manager*'
+      - '*Helper*'
+      - '*Util'
+      - '*Utils'
+      - '*Wrapper*'
+      - 'Base*'
+      - '*Impl'
+      - '*Data'
+      - '*Info'
+      - '*Handler'
+      - '*Processor'
+      - '*Controller'
+      - '*Service'
+      - '*Repository'
+      - '*Provider'
+      - '*Factory'
+      - '*Dto'
+      - '*Item'
+      - 'Common*'
+      - 'Core*'
+      - 'Misc*'
+      - 'Shared*'
+  # Composables are PascalCase nouns.
+  FunctionNaming:
+    ignoreAnnotated: ['Composable']
+
+style:
+  # A number bound to a named property is named; that is what a token is.
+  MagicNumber:
+    ignorePropertyDeclaration: true
+  # Explicit API mode requires the modifier in library modules, and detekt's Android variant
+  # tasks are not told about explicit API mode.
+  RedundantVisibilityModifier:
+    active: false
+
+ktlint:
+  # Duplicates naming:FunctionNaming, which knows about composables.
+  FunctionName:
+    active: false
