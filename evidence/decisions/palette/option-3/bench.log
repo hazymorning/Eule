@@ -1,0 +1,6 @@
+soft backdrop 336x748 (blur sigma 16.5 px = 22 dp at 1/4 of xxhdpi, tone map, chroma cap): 55.4 ms
+top of the room 1344x708 (gain + knee): 128.1 ms
+room card text zone 1020x567 (gain + knee): 76.0 ms
+top of the room with q(Y) table: 18.0 ms; room card text zone with table: 11.1 ms
+memory: soft ARGB_8888 981 KB, card 5139 KB, top of the room 3717 KB
+JVM: OpenJDK 64-Bit Server VM 21.0.13.1, cores 4

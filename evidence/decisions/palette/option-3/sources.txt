@@ -1,0 +1,50 @@
+Sources read on 2026-11-30 for palette option 3 (what each one establishes)
+
+Android and AndroidX
+- https://developer.android.com/reference/kotlin/androidx/compose/ui/draw/blur.modifier
+  Modifier.blur(radius) (since 1.10.0): "only supported on Android 12 and above. Attempts to use this Modifier on older
+  Android versions will be ignored." Progressive blur Modifier.blur(block)/BlurRadiusSpec (since 1.13.0): "A uniform radius
+  renders on Android 12 (API 31) and above; spatially-varying radii ... require Android 13 (API 33) and above. Below these
+  versions the modifier is ignored." Both render into "a separate graphics layer".
+- https://developer.android.com/reference/android/graphics/RenderEffect  Added in API level 31 (createBlurEffect).
+- https://developer.android.com/reference/android/graphics/ImageDecoder  API 28: createSource(ContentResolver, Uri),
+  setTargetSize, setCrop ("Crop the output to subset of the (possibly) scaled image"), setTargetColorSpace (ARGB_8888 -> SRGB
+  by default), ALLOCATOR_SOFTWARE / ALLOCATOR_HARDWARE.
+- https://developer.android.com/reference/android/graphics/Bitmap.Config  HARDWARE (API 26): "stored only in graphic memory
+  ... always immutable. It is optimal for cases, when the only operation with the bitmap is to draw it on a screen."
+- https://developer.android.com/training/data-storage/shared/photo-picker  PickVisualMedia(ImageOnly); falls back to
+  ACTION_OPEN_DOCUMENT where the picker is unavailable; available on API 30+ with Google System Updates; API 19-29 get a
+  backported picker through Google Play services when the manifest declares the ModuleDependencies service entry.
+- https://developer.android.com/reference/kotlin/androidx/compose/ui/graphics/drawscope/DrawScope  drawImage(image, srcOffset,
+  srcSize, dstOffset, dstSize, alpha, style, colorFilter, blendMode, filterQuality): default FilterQuality.Low "scales using
+  a bilinear sampling algorithm".
+- https://developer.android.com/reference/androidx/core/view/WindowInsetsControllerCompat  setAppearanceLightStatusBars(Boolean).
+- AndroidX source, androidx-main:
+  compose/ui/ui-graphics/src/commonMain/kotlin/androidx/compose/ui/graphics/Color.kt  lerp(): "Interpolation is done in the
+  ColorSpaces.Oklab color space."
+  compose/animation/animation/src/commonMain/kotlin/androidx/compose/animation/ColorVectorConverter.kt  Color.VectorConverter
+  (used by animateColorAsState) converts to ColorSpaces.Oklab.
+
+Colour science and legibility
+- https://www.w3.org/TR/WCAG22/  relative luminance (sRGB, 0.04045 threshold, Note 4: dithered colours are averaged), contrast
+  ratio (L1+0.05)/(L2+0.05), large scale text (18 pt or 14 pt bold), SC 1.4.3 (4.5:1, large 3:1), SC 1.4.11 (3:1 non-text).
+- https://bottosson.github.io/posts/oklab/  linear sRGB <-> OKLab matrices (2021-01-25 version), used verbatim.
+- https://www.w3.org/TR/css-color-4/  sample code XYZ_to_Lab (L* from Y with epsilon 216/24389, kappa 24389/27),
+  OKLab_to_OKLCH, gamut mapping by chroma reduction in OKLCh.
+- https://github.com/material-foundation/material-color-utilities  java/hct/Hct.java ("CAM16 hue and chroma, and L* from
+  L*a*b* ... A difference of 40 in HCT tone guarantees a contrast ratio >= 3.0, and a difference of 50 ... >= 4.5"),
+  java/quantize/QuantizerCelebi.java (Wu quantiser, then weighted k-means). Read as the reference design, not adopted.
+
+Home Assistant (core 2026.11.3 source in the lab image, frontend dev branch)
+- homeassistant/components/image_upload/__init__.py  ImageServeView url "/api/image/serve/{image_id}/{filename}",
+  requires_auth = False; filename "original" serves the upload; "WxH-..." only for W == H in {256, 512}, made with
+  PIL thumbnail (fits inside the square, keeps aspect).
+- homeassistant/helpers/area_registry.py  AreaEntry.picture; created_at / modified_at (registry version 1.7; older
+  areas get timestamp 0).
+- https://raw.githubusercontent.com/home-assistant/frontend/dev/src/panels/config/areas/dialog-area-registry-detail.ts
+  ha-picture-upload with crop and cropOptions {round: false} (free aspect);
+  src/components/ha-picture-upload.ts  size = 512 by default, so areas store ".../512x512".
+- evidence/ha-lab/fixtures/*/area_registry_list.json  four area pictures stored as /api/image/serve/<id>/512x512.
+
+Photos used by the prototype (downloaded to /tmp/zuhause/palette/option-3/photos, never committed): photo-sources.txt.
+Renders that contain them: evidence/design/reference/palette-option-3/ (git-ignored).

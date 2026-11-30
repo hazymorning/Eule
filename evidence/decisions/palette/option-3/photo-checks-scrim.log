@@ -1,0 +1,33 @@
+## p05
+room colour: hue 104.4  source C 0.044  neutral C 0.011  room C 0.044
+clusters: [{"share": 0.148, "L": 0.677, "C": 0.025, "h": 102.362}, {"share": 0.202, "L": 0.955, "C": 0.029, "h": 206.199}, {"share": 0.152, "L": 0.433, "C": 0.03, "h": 115.393}, {"share": 0.077, "L": 0.825, "C": 0.01, "h": 207.135}, {"share": 0.238, "L": 0.511, "C": 0.034, "h": 105.611}, {"share": 0.183, "L": 0.587, "C": 0.044, "h": 104.371}]
+light: {"tone_map": {"k": 0.13476703154418154, "p2": 30.44273809831631, "p50": 50.884159926304655, "p98": 97.2246497934587}, "roles": {"onBackdrop": 12.0, "onBackdropVariant": 37.0, "onBackdropIcon": 37.0, "largeFloor": 48.0, "worst_tone": 83.63, "ratio_primary": 10.67, "ratio_variant": 4.7}, "card": {"polarity": "light", "scrim": 0.62, "scrim_light_text": 0.62, "scrim_dark_text": 0.527}, "room_top": {"header": {"scrim": 0.62}, "status_dark_icons": false}}
+dark: {"tone_map": {"k": 0.11979291692816137, "p2": 30.44273809831631, "p50": 50.884159926304655, "p98": 97.2246497934587}, "roles": {"onBackdrop": 95.0, "onBackdropVariant": 78.5, "onBackdropIcon": 62.0, "largeFloor": 51.0, "worst_tone": 18.55, "ratio_primary": 12.12, "ratio_variant": 7.73}, "card": {"polarity": "light", "scrim": 0.548, "scrim_light_text": 0.548, "scrim_dark_text": 0.532}, "room_top": {"header": {"scrim": 0.548}, "status_dark_icons": false}}
+measured: 22 rects, 0 below their ratio; lowest per requirement: {3.0: 4.61, 4.5: 4.62}
+time (python, not representative): decode+analysis 0.04s, blur+palette 0.10s, rest 0.28s
+
+## p04
+room colour: hue 58.7  source C 0.046  neutral C 0.011  room C 0.046
+clusters: [{"share": 0.306, "L": 0.573, "C": 0.003, "h": 146.293}, {"share": 0.118, "L": 0.767, "C": 0.021, "h": 244.722}, {"share": 0.097, "L": 0.295, "C": 0.048, "h": 50.574}, {"share": 0.123, "L": 0.403, "C": 0.046, "h": 58.683}, {"share": 0.189, "L": 0.65, "C": 0.009, "h": 244.244}, {"share": 0.167, "L": 0.509, "C": 0.013, "h": 68.284}]
+light: {"tone_map": {"k": 0.1403660735935933, "p2": 13.749110519483999, "p50": 49.234033610124804, "p98": 77.86716817818868}, "roles": {"onBackdrop": 12.0, "onBackdropVariant": 35.0, "onBackdropIcon": 35.0, "largeFloor": 46.0, "worst_tone": 81.43, "ratio_primary": 10.03, "ratio_variant": 4.76}, "card": {"polarity": "light", "scrim": 0.314, "scrim_light_text": 0.314, "scrim_dark_text": 0.51}, "room_top": {"header": {"scrim": 0.422}, "status_dark_icons": false}}
+dark: {"tone_map": {"k": 0.12476984319430515, "p2": 13.749110519483999, "p50": 49.234033610124804, "p98": 77.86716817818868}, "roles": {"onBackdrop": 95.0, "onBackdropVariant": 78.0, "onBackdropIcon": 61.0, "largeFloor": 50.0, "worst_tone": 17.2, "ratio_primary": 12.61, "ratio_variant": 7.93}, "card": {"polarity": "light", "scrim": 0.179, "scrim_light_text": 0.179, "scrim_dark_text": 0.519}, "room_top": {"header": {"scrim": 0.31}, "status_dark_icons": false}}
+measured: 22 rects, 0 below their ratio; lowest per requirement: {3.0: 3.11, 4.5: 4.81}
+time (python, not representative): decode+analysis 0.04s, blur+palette 0.10s, rest 0.28s
+
+## p09
+room colour: hue 49.9  source C 0.067  neutral C 0.016  room C 0.065
+clusters: [{"share": 0.383, "L": 0.583, "C": 0.036, "h": 52.259}, {"share": 0.048, "L": 0.306, "C": 0.025, "h": 36.527}, {"share": 0.117, "L": 0.681, "C": 0.029, "h": 55.972}, {"share": 0.097, "L": 0.413, "C": 0.032, "h": 45.511}, {"share": 0.193, "L": 0.623, "C": 0.067, "h": 49.915}, {"share": 0.162, "L": 0.504, "C": 0.038, "h": 47.676}]
+light: {"tone_map": {"k": 0.1878315545118375, "p2": 17.741567982825423, "p50": 51.0333202650863, "p98": 65.65683985176373}, "roles": {"onBackdrop": 12.0, "onBackdropVariant": 34.0, "onBackdropIcon": 34.0, "largeFloor": 44.0, "worst_tone": 79.31, "ratio_primary": 9.44, "ratio_variant": 4.65}, "card": {"polarity": "light", "scrim": 0.5, "scrim_light_text": 0.5, "scrim_dark_text": 0.432}, "room_top": {"header": {"scrim": 0.175}, "status_dark_icons": false}}
+dark: {"tone_map": {"k": 0.1669613817883, "p2": 17.741567982825423, "p50": 51.0333202650863, "p98": 65.65683985176373}, "roles": {"onBackdrop": 95.0, "onBackdropVariant": 78.0, "onBackdropIcon": 61.0, "largeFloor": 49.0, "worst_tone": 16.72, "ratio_primary": 12.79, "ratio_variant": 8.04}, "card": {"polarity": "light", "scrim": 0.404, "scrim_light_text": 0.404, "scrim_dark_text": 0.432}, "room_top": {"header": {"scrim": 0.003}, "status_dark_icons": false}}
+measured: 22 rects, 0 below their ratio; lowest per requirement: {3.0: 3.1, 4.5: 4.59}
+time (python, not representative): decode+analysis 0.02s, blur+palette 0.10s, rest 0.34s
+
+## p10
+room colour: hue 275.4  source C 0.014  neutral C 0.004  room C 0.014
+clusters: [{"share": 0.324, "L": 0.653, "C": 0.014, "h": 275.371}, {"share": 0.102, "L": 0.81, "C": 0.013, "h": 273.802}, {"share": 0.085, "L": 0.56, "C": 0.013, "h": 269.47}, {"share": 0.09, "L": 0.75, "C": 0.012, "h": 278.267}, {"share": 0.225, "L": 0.612, "C": 0.014, "h": 272.696}, {"share": 0.173, "L": 0.691, "C": 0.016, "h": 270.459}]
+light: {"tone_map": {"k": 0.2760250354979508, "p2": 46.69705315247543, "p50": 59.55764950213706, "p98": 79.30279119273669}, "roles": {"onBackdrop": 12.0, "onBackdropVariant": 36.0, "onBackdropIcon": 36.0, "largeFloor": 47.0, "worst_tone": 82.22, "ratio_primary": 10.26, "ratio_variant": 4.69}, "card": {"polarity": "light", "scrim": 0.368, "scrim_light_text": 0.368, "scrim_dark_text": 0.524}, "room_top": {"header": {"scrim": 0.602}, "status_dark_icons": false}}
+dark: {"tone_map": {"k": 0.24535558710928965, "p2": 46.69705315247543, "p50": 59.55764950213706, "p98": 79.30279119273669}, "roles": {"onBackdrop": 95.0, "onBackdropVariant": 78.5, "onBackdropIcon": 62.0, "largeFloor": 50.0, "worst_tone": 18.01, "ratio_primary": 12.32, "ratio_variant": 7.85}, "card": {"polarity": "light", "scrim": 0.237, "scrim_light_text": 0.237, "scrim_dark_text": 0.53}, "room_top": {"header": {"scrim": 0.526}, "status_dark_icons": false}}
+measured: 22 rects, 0 below their ratio; lowest per requirement: {3.0: 3.76, 4.5: 4.62}
+time (python, not representative): decode+analysis 0.02s, blur+palette 0.09s, rest 0.27s
+
+TOTAL: 88 measured rects, 0 below their required ratio

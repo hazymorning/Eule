@@ -1,0 +1,9 @@
+p01.jpg: Stennäs_sommarhus_vardagsrum.jpg | Public domain | Sune Sundahl | https://commons.wikimedia.org/wiki/File:Stenn%C3%A4s_sommarhus_vardagsrum.jpg
+p02.jpg: Köksrenovering.jpg | CC BY-SA 4.0 | BrandtService | https://commons.wikimedia.org/wiki/File:K%C3%B6ksrenovering.jpg
+p03.jpg: Fjällastugan_kitchen_area_and_fireplace.jpg | CC0 | W.carter | https://commons.wikimedia.org/wiki/File:Fj%C3%A4llastugan_kitchen_area_and_fireplace.jpg
+p04.jpg: Charlottenburg_Fasananstraße_Niedrigenergiehaus-005.JPG | CC BY-SA 3.0 | Fridolin freudenfett (Peter Kuley) | https://commons.wikimedia.org/wiki/File:Charlottenburg_Fasananstra%C3%9Fe_Niedrigenergiehaus-005.JPG
+p05.jpg: Hemträdgård.jpg | CC BY-SA 4.0 | Irrigare | https://commons.wikimedia.org/wiki/File:Hemtr%C3%A4dg%C3%A5rd.jpg
+p07.jpg: Small_Garden_(3458280875).jpg | CC BY-SA 2.0 | Harald Hoyer from Schwerin, Germany | https://commons.wikimedia.org/wiki/File:Small_Garden_%283458280875%29.jpg
+p08.jpg: Student_kitchen_in_Flogsta.jpg | CC BY 2.0 | eimoberg from Changwon, South Korea | https://commons.wikimedia.org/wiki/File:Student_kitchen_in_Flogsta.jpg
+p09.jpg: Christmas_room_in_Sweden.jpg | CC BY 4.0 | Rose Abrams | https://commons.wikimedia.org/wiki/File:Christmas_room_in_Sweden.jpg
+p10.jpg: JFKCom-Garten-Frühling-verschneit.jpg | CC BY-SA 3.0, GFDL | JFKCom | https://commons.wikimedia.org/wiki/File:JFKCom-Garten-Fr%C3%BChling-verschneit.jpg

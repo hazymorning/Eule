@@ -1,0 +1,91 @@
+## p01
+light polarity: card light (cost light 28.76, dark 32.21), top of the room dark (cost light 35.79, dark 15.46); cost = mean |tone change| in the zone
+dark polarity: card light (cost light 22.3, dark 36.73), top of the room light (cost light 27.1, dark 21.21); cost = mean |tone change| in the zone
+room colour: hue 75.0  source C 0.000  neutral C 0.000  room C 0.000
+clusters: [{"share": 0.273, "L": 0.66, "C": 0.0, "h": 89.876}, {"share": 0.105, "L": 0.347, "C": 0.0, "h": 89.876}, {"share": 0.132, "L": 0.834, "C": 0.0, "h": 89.876}, {"share": 0.097, "L": 0.467, "C": 0.0, "h": 89.876}, {"share": 0.215, "L": 0.735, "C": 0.0, "h": 89.876}, {"share": 0.177, "L": 0.583, "C": 0.0, "h": 89.876}]
+light: {"tone_map": {"k": 0.13690001899396836, "p2": 20.649185595917352, "p50": 60.224914196089465, "p98": 86.39059356750083}, "roles": {"onBackdrop": 12.0, "onBackdropVariant": 35.0, "onBackdropIcon": 35.0, "largeFloor": 46.0, "worst_tone": 81.33, "ratio_primary": 10.0, "ratio_variant": 4.75}, "card": {"polarity": "light", "gain": 0.119, "bound_tone": 46.2, "cost": 28.76}, "room_top": {"header": {"gain": 0.708, "bound_tone": 56.9, "cost": 15.46}, "status_dark_icons": true}}
+dark: {"tone_map": {"k": 0.12168890577241633, "p2": 20.649185595917352, "p50": 60.224914196089465, "p98": 86.39059356750083}, "roles": {"onBackdrop": 95.0, "onBackdropVariant": 78.0, "onBackdropIcon": 61.0, "largeFloor": 49.0, "worst_tone": 16.59, "ratio_primary": 12.83, "ratio_variant": 8.07}, "card": {"polarity": "light", "gain": 0.169, "bound_tone": 46.2, "cost": 22.3}, "room_top": {"header": {"gain": 0.221, "bound_tone": 46.2, "cost": 27.1}, "status_dark_icons": false}}
+measured: 22 rects, 0 below their ratio; lowest per requirement: {3.0: 5.54, 4.5: 4.79}
+time (python, not representative): decode+analysis 0.03s, blur+palette 0.10s, rest 0.54s
+
+## p02
+light polarity: card light (cost light 19.34, dark 38.29), top of the room light (cost light 22.06, dark 25.39); cost = mean |tone change| in the zone
+dark polarity: card light (cost light 13.95, dark 42.7), top of the room light (cost light 15.22, dark 31.09); cost = mean |tone change| in the zone
+room colour: hue 65.4  source C 0.045  neutral C 0.011  room C 0.045
+clusters: [{"share": 0.271, "L": 0.537, "C": 0.045, "h": 65.445}, {"share": 0.068, "L": 0.891, "C": 0.025, "h": 80.148}, {"share": 0.137, "L": 0.343, "C": 0.043, "h": 49.358}, {"share": 0.129, "L": 0.727, "C": 0.043, "h": 75.051}, {"share": 0.201, "L": 0.45, "C": 0.046, "h": 60.96}, {"share": 0.193, "L": 0.623, "C": 0.046, "h": 70.736}]
+light: {"tone_map": {"k": 0.12486082248973569, "p2": 19.97535684128466, "p50": 47.56519584463435, "p98": 92.05561244539822}, "roles": {"onBackdrop": 12.0, "onBackdropVariant": 37.0, "onBackdropIcon": 37.0, "largeFloor": 47.0, "worst_tone": 83.01, "ratio_primary": 10.49, "ratio_variant": 4.62}, "card": {"polarity": "light", "gain": 0.209, "bound_tone": 46.2, "cost": 19.34}, "room_top": {"header": {"gain": 0.266, "bound_tone": 46.2, "cost": 22.06}, "status_dark_icons": false}}
+dark: {"tone_map": {"k": 0.11098739776865395, "p2": 19.97535684128466, "p50": 47.56519584463435, "p98": 92.05561244539822}, "roles": {"onBackdrop": 95.0, "onBackdropVariant": 78.5, "onBackdropIcon": 62.0, "largeFloor": 51.0, "worst_tone": 18.18, "ratio_primary": 12.25, "ratio_variant": 7.81}, "card": {"polarity": "light", "gain": 0.3, "bound_tone": 46.2, "cost": 13.95}, "room_top": {"header": {"gain": 0.378, "bound_tone": 46.2, "cost": 15.22}, "status_dark_icons": false}}
+measured: 22 rects, 0 below their ratio; lowest per requirement: {3.0: 4.7, 4.5: 4.67}
+time (python, not representative): decode+analysis 0.02s, blur+palette 0.10s, rest 0.54s
+
+## p03
+light polarity: card light (cost light 8.67, dark 38.78), top of the room light (cost light 19.97, dark 35.04); cost = mean |tone change| in the zone
+dark polarity: card light (cost light 3.45, dark 43.13), top of the room light (cost light 14.18, dark 39.73); cost = mean |tone change| in the zone
+room colour: hue 61.0  source C 0.056  neutral C 0.014  room C 0.056
+clusters: [{"share": 0.258, "L": 0.449, "C": 0.05, "h": 61.185}, {"share": 0.063, "L": 0.814, "C": 0.031, "h": 110.319}, {"share": 0.121, "L": 0.678, "C": 0.023, "h": 86.539}, {"share": 0.129, "L": 0.315, "C": 0.031, "h": 52.224}, {"share": 0.278, "L": 0.382, "C": 0.056, "h": 60.957}, {"share": 0.151, "L": 0.545, "C": 0.028, "h": 66.239}]
+light: {"tone_map": {"k": 0.14269236416067987, "p2": 16.944497947958265, "p50": 34.85784952146869, "p98": 80.01724926817242}, "roles": {"onBackdrop": 12.0, "onBackdropVariant": 37.0, "onBackdropIcon": 37.0, "largeFloor": 48.0, "worst_tone": 83.73, "ratio_primary": 10.7, "ratio_variant": 4.71}, "card": {"polarity": "light", "gain": 0.542, "bound_tone": 46.2, "cost": 8.67}, "room_top": {"header": {"gain": 0.232, "bound_tone": 46.2, "cost": 19.97}, "status_dark_icons": false}}
+dark: {"tone_map": {"k": 0.12683765703171543, "p2": 16.944497947958265, "p50": 34.85784952146869, "p98": 80.01724926817242}, "roles": {"onBackdrop": 95.0, "onBackdropVariant": 79.0, "onBackdropIcon": 63.0, "largeFloor": 51.0, "worst_tone": 19.12, "ratio_primary": 11.91, "ratio_variant": 7.71}, "card": {"polarity": "light", "gain": 0.771, "bound_tone": 46.2, "cost": 3.45}, "room_top": {"header": {"gain": 0.33, "bound_tone": 46.2, "cost": 14.18}, "status_dark_icons": false}}
+measured: 22 rects, 0 below their ratio; lowest per requirement: {3.0: 4.82, 4.5: 5.09}
+time (python, not representative): decode+analysis 0.02s, blur+palette 0.10s, rest 0.52s
+
+## p04
+light polarity: card light (cost light 15.68, dark 40.47), top of the room light (cost light 16.66, dark 21.62); cost = mean |tone change| in the zone
+dark polarity: card light (cost light 10.59, dark 44.61), top of the room light (cost light 9.5, dark 27.9); cost = mean |tone change| in the zone
+room colour: hue 58.7  source C 0.046  neutral C 0.011  room C 0.046
+clusters: [{"share": 0.306, "L": 0.573, "C": 0.003, "h": 146.293}, {"share": 0.118, "L": 0.767, "C": 0.021, "h": 244.722}, {"share": 0.097, "L": 0.295, "C": 0.048, "h": 50.574}, {"share": 0.123, "L": 0.403, "C": 0.046, "h": 58.683}, {"share": 0.189, "L": 0.65, "C": 0.009, "h": 244.244}, {"share": 0.167, "L": 0.509, "C": 0.013, "h": 68.284}]
+light: {"tone_map": {"k": 0.1403660735935933, "p2": 13.749110519483999, "p50": 49.234033610124804, "p98": 77.86716817818868}, "roles": {"onBackdrop": 12.0, "onBackdropVariant": 35.0, "onBackdropIcon": 35.0, "largeFloor": 46.0, "worst_tone": 81.43, "ratio_primary": 10.03, "ratio_variant": 4.76}, "card": {"polarity": "light", "gain": 0.275, "bound_tone": 46.2, "cost": 15.68}, "room_top": {"header": {"gain": 0.407, "bound_tone": 46.2, "cost": 16.66}, "status_dark_icons": false}}
+dark: {"tone_map": {"k": 0.12476984319430515, "p2": 13.749110519483999, "p50": 49.234033610124804, "p98": 77.86716817818868}, "roles": {"onBackdrop": 95.0, "onBackdropVariant": 78.0, "onBackdropIcon": 61.0, "largeFloor": 50.0, "worst_tone": 17.2, "ratio_primary": 12.61, "ratio_variant": 7.93}, "card": {"polarity": "light", "gain": 0.391, "bound_tone": 46.2, "cost": 10.59}, "room_top": {"header": {"gain": 0.581, "bound_tone": 46.2, "cost": 9.5}, "status_dark_icons": false}}
+measured: 22 rects, 0 below their ratio; lowest per requirement: {3.0: 4.68, 4.5: 4.81}
+time (python, not representative): decode+analysis 0.03s, blur+palette 0.11s, rest 0.52s
+
+## p05
+light polarity: card light (cost light 32.75, dark 26.97), top of the room dark (cost light 54.9, dark 7.44); cost = mean |tone change| in the zone
+dark polarity: card light (cost light 25.45, dark 31.75), top of the room dark (cost light 43.59, dark 12.35); cost = mean |tone change| in the zone
+room colour: hue 104.4  source C 0.044  neutral C 0.011  room C 0.044
+clusters: [{"share": 0.148, "L": 0.677, "C": 0.025, "h": 102.362}, {"share": 0.202, "L": 0.955, "C": 0.029, "h": 206.199}, {"share": 0.152, "L": 0.433, "C": 0.03, "h": 115.393}, {"share": 0.077, "L": 0.825, "C": 0.01, "h": 207.135}, {"share": 0.238, "L": 0.511, "C": 0.034, "h": 105.611}, {"share": 0.183, "L": 0.587, "C": 0.044, "h": 104.371}]
+light: {"tone_map": {"k": 0.13476703154418154, "p2": 30.44273809831631, "p50": 50.884159926304655, "p98": 97.2246497934587}, "roles": {"onBackdrop": 12.0, "onBackdropVariant": 37.0, "onBackdropIcon": 37.0, "largeFloor": 48.0, "worst_tone": 83.63, "ratio_primary": 10.67, "ratio_variant": 4.7}, "card": {"polarity": "light", "gain": 0.119, "bound_tone": 46.2, "cost": 32.75}, "room_top": {"header": {"gain": 0.66, "bound_tone": 56.9, "cost": 7.44}, "status_dark_icons": true}}
+dark: {"tone_map": {"k": 0.11979291692816137, "p2": 30.44273809831631, "p50": 50.884159926304655, "p98": 97.2246497934587}, "roles": {"onBackdrop": 95.0, "onBackdropVariant": 78.5, "onBackdropIcon": 62.0, "largeFloor": 51.0, "worst_tone": 18.55, "ratio_primary": 12.12, "ratio_variant": 7.73}, "card": {"polarity": "light", "gain": 0.169, "bound_tone": 46.2, "cost": 25.45}, "room_top": {"header": {"gain": 0.652, "bound_tone": 56.9, "cost": 12.35}, "status_dark_icons": true}}
+measured: 22 rects, 0 below their ratio; lowest per requirement: {3.0: 5.69, 4.5: 5.22}
+time (python, not representative): decode+analysis 0.03s, blur+palette 0.09s, rest 0.50s
+
+## p07
+light polarity: card light (cost light 24.18, dark 30.92), top of the room light (cost light 31.66, dark 27.31); cost = mean |tone change| in the zone
+dark polarity: card light (cost light 17.65, dark 35.65), top of the room light (cost light 24.3, dark 31.91); cost = mean |tone change| in the zone
+room colour: hue 84.8  source C 0.093  neutral C 0.016  room C 0.065
+clusters: [{"share": 0.248, "L": 0.556, "C": 0.046, "h": 82.981}, {"share": 0.038, "L": 0.317, "C": 0.033, "h": 98.644}, {"share": 0.23, "L": 0.75, "C": 0.052, "h": 16.291}, {"share": 0.267, "L": 0.483, "C": 0.049, "h": 102.159}, {"share": 0.128, "L": 0.681, "C": 0.093, "h": 84.756}, {"share": 0.089, "L": 0.682, "C": 0.042, "h": 20.159}]
+light: {"tone_map": {"k": 0.18678993912543626, "p2": 24.68327229644329, "p50": 48.85966519265804, "p98": 72.8657388797006}, "roles": {"onBackdrop": 12.0, "onBackdropVariant": 34.0, "onBackdropIcon": 34.0, "largeFloor": 45.0, "worst_tone": 79.9, "ratio_primary": 9.6, "ratio_variant": 4.73}, "card": {"polarity": "light", "gain": 0.197, "bound_tone": 46.2, "cost": 24.18}, "room_top": {"header": {"gain": 0.131, "bound_tone": 46.2, "cost": 31.66}, "status_dark_icons": false}}
+dark: {"tone_map": {"k": 0.16603550144483223, "p2": 24.68327229644329, "p50": 48.85966519265804, "p98": 72.8657388797006}, "roles": {"onBackdrop": 95.0, "onBackdropVariant": 78.0, "onBackdropIcon": 61.0, "largeFloor": 50.0, "worst_tone": 17.46, "ratio_primary": 12.51, "ratio_variant": 7.87}, "card": {"polarity": "light", "gain": 0.282, "bound_tone": 46.2, "cost": 17.65}, "room_top": {"header": {"gain": 0.187, "bound_tone": 46.2, "cost": 24.3}, "status_dark_icons": false}}
+measured: 22 rects, 0 below their ratio; lowest per requirement: {3.0: 4.79, 4.5: 4.82}
+time (python, not representative): decode+analysis 0.02s, blur+palette 0.09s, rest 0.50s
+
+## p08
+light polarity: card light (cost light 31.07, dark 26.95), top of the room light (cost light 14.99, dark 33.13); cost = mean |tone change| in the zone
+dark polarity: card light (cost light 23.87, dark 31.91), top of the room light (cost light 8.95, dark 37.95); cost = mean |tone change| in the zone
+room colour: hue 235.8  source C 0.007  neutral C 0.004  room C 0.007
+clusters: [{"share": 0.228, "L": 0.567, "C": 0.002, "h": 178.85}, {"share": 0.127, "L": 0.712, "C": 0.008, "h": 238.568}, {"share": 0.122, "L": 0.4, "C": 0.005, "h": 77.072}, {"share": 0.011, "L": 0.662, "C": 0.078, "h": 84.418}, {"share": 0.232, "L": 0.637, "C": 0.007, "h": 235.776}, {"share": 0.281, "L": 0.486, "C": 0.005, "h": 78.724}]
+light: {"tone_map": {"k": 0.21237426885138663, "p2": 27.53783388767389, "p50": 50.527499755059246, "p98": 69.9158491184076}, "roles": {"onBackdrop": 12.0, "onBackdropVariant": 36.0, "onBackdropIcon": 36.0, "largeFloor": 46.0, "worst_tone": 81.58, "ratio_primary": 10.07, "ratio_variant": 4.61}, "card": {"polarity": "light", "gain": 0.134, "bound_tone": 46.2, "cost": 31.07}, "room_top": {"header": {"gain": 0.374, "bound_tone": 46.2, "cost": 14.99}, "status_dark_icons": false}}
+dark: {"tone_map": {"k": 0.18877712786789924, "p2": 27.53783388767389, "p50": 50.527499755059246, "p98": 69.9158491184076}, "roles": {"onBackdrop": 95.0, "onBackdropVariant": 78.5, "onBackdropIcon": 62.0, "largeFloor": 51.0, "worst_tone": 18.37, "ratio_primary": 12.18, "ratio_variant": 7.77}, "card": {"polarity": "light", "gain": 0.192, "bound_tone": 46.2, "cost": 23.87}, "room_top": {"header": {"gain": 0.536, "bound_tone": 46.2, "cost": 8.95}, "status_dark_icons": false}}
+measured: 22 rects, 0 below their ratio; lowest per requirement: {3.0: 4.73, 4.5: 5.37}
+time (python, not representative): decode+analysis 0.02s, blur+palette 0.10s, rest 0.53s
+
+## p09
+light polarity: card light (cost light 27.41, dark 28.74), top of the room light (cost light 20.76, dark 16.52); cost = mean |tone change| in the zone
+dark polarity: card light (cost light 20.51, dark 33.42), top of the room light (cost light 13.08, dark 23.49); cost = mean |tone change| in the zone
+room colour: hue 49.9  source C 0.067  neutral C 0.016  room C 0.065
+clusters: [{"share": 0.383, "L": 0.583, "C": 0.036, "h": 52.259}, {"share": 0.048, "L": 0.306, "C": 0.025, "h": 36.527}, {"share": 0.117, "L": 0.681, "C": 0.029, "h": 55.972}, {"share": 0.097, "L": 0.413, "C": 0.032, "h": 45.511}, {"share": 0.193, "L": 0.623, "C": 0.067, "h": 49.915}, {"share": 0.162, "L": 0.504, "C": 0.038, "h": 47.676}]
+light: {"tone_map": {"k": 0.1878315545118375, "p2": 17.741567982825423, "p50": 51.0333202650863, "p98": 65.65683985176373}, "roles": {"onBackdrop": 12.0, "onBackdropVariant": 34.0, "onBackdropIcon": 34.0, "largeFloor": 44.0, "worst_tone": 79.31, "ratio_primary": 9.44, "ratio_variant": 4.65}, "card": {"polarity": "light", "gain": 0.168, "bound_tone": 46.2, "cost": 27.41}, "room_top": {"header": {"gain": 0.338, "bound_tone": 46.2, "cost": 20.76}, "status_dark_icons": false}}
+dark: {"tone_map": {"k": 0.1669613817883, "p2": 17.741567982825423, "p50": 51.0333202650863, "p98": 65.65683985176373}, "roles": {"onBackdrop": 95.0, "onBackdropVariant": 78.0, "onBackdropIcon": 61.0, "largeFloor": 49.0, "worst_tone": 16.72, "ratio_primary": 12.79, "ratio_variant": 8.04}, "card": {"polarity": "light", "gain": 0.24, "bound_tone": 46.2, "cost": 20.51}, "room_top": {"header": {"gain": 0.483, "bound_tone": 46.2, "cost": 13.08}, "status_dark_icons": false}}
+measured: 22 rects, 0 below their ratio; lowest per requirement: {3.0: 4.96, 4.5: 5.74}
+time (python, not representative): decode+analysis 0.01s, blur+palette 0.11s, rest 0.48s
+
+## p10
+light polarity: card light (cost light 26.26, dark 20.98), top of the room dark (cost light 41.74, dark 11.02); cost = mean |tone change| in the zone
+dark polarity: card light (cost light 18.34, dark 26.28), top of the room dark (cost light 32.03, dark 16.48); cost = mean |tone change| in the zone
+room colour: hue 275.4  source C 0.014  neutral C 0.004  room C 0.014
+clusters: [{"share": 0.324, "L": 0.653, "C": 0.014, "h": 275.371}, {"share": 0.102, "L": 0.81, "C": 0.013, "h": 273.802}, {"share": 0.085, "L": 0.56, "C": 0.013, "h": 269.47}, {"share": 0.09, "L": 0.75, "C": 0.012, "h": 278.267}, {"share": 0.225, "L": 0.612, "C": 0.014, "h": 272.696}, {"share": 0.173, "L": 0.691, "C": 0.016, "h": 270.459}]
+light: {"tone_map": {"k": 0.2760250354979508, "p2": 46.69705315247543, "p50": 59.55764950213706, "p98": 79.30279119273669}, "roles": {"onBackdrop": 12.0, "onBackdropVariant": 36.0, "onBackdropIcon": 36.0, "largeFloor": 47.0, "worst_tone": 82.22, "ratio_primary": 10.26, "ratio_variant": 4.69}, "card": {"polarity": "light", "gain": 0.25, "bound_tone": 46.2, "cost": 26.26}, "room_top": {"header": {"gain": 0.715, "bound_tone": 56.9, "cost": 11.02}, "status_dark_icons": true}}
+dark: {"tone_map": {"k": 0.24535558710928965, "p2": 46.69705315247543, "p50": 59.55764950213706, "p98": 79.30279119273669}, "roles": {"onBackdrop": 95.0, "onBackdropVariant": 78.5, "onBackdropIcon": 62.0, "largeFloor": 50.0, "worst_tone": 18.01, "ratio_primary": 12.32, "ratio_variant": 7.85}, "card": {"polarity": "light", "gain": 0.356, "bound_tone": 46.2, "cost": 18.34}, "room_top": {"header": {"gain": 0.689, "bound_tone": 56.9, "cost": 16.48}, "status_dark_icons": true}}
+measured: 22 rects, 0 below their ratio; lowest per requirement: {3.0: 5.35, 4.5: 5.34}
+time (python, not representative): decode+analysis 0.02s, blur+palette 0.09s, rest 0.52s
+
+TOTAL: 198 measured rects, 0 below their required ratio
