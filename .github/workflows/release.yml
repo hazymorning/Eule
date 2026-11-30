@@ -2,9 +2,9 @@ name: Release
 
 # Runs on a push to dev that changes app/version.properties or this file. The build job checks the
 # code and builds the unsigned release APK. The signing job signs it with the release keystore,
-# which it makes on the first run, and uploads the signed APK as a workflow artifact. It publishes
-# the release v<versionName> only when versionName is a plain MAJOR.MINOR.PATCH (0.2.0) with no
-# release yet. A versionName with a suffix (0.1.0-gate0) is never published.
+# which it makes before the first release, and uploads the signed APK as a workflow artifact. It
+# publishes the release v<versionName> only when versionName is a plain MAJOR.MINOR.PATCH (0.2.0)
+# with no release yet. A versionName with a suffix (0.1.0-gate0) is never published.
 on:
   push:
     branches: [dev]
@@ -84,9 +84,9 @@ jobs:
       - name: Use the image's JDK 21
         run: echo "$JAVA_HOME_21_X64/bin" >> "$GITHUB_PATH"
 
-      # The keystore is made once, on the first run, and never again: a second key would make
-      # every installed copy refuse the next update.
-      - name: Fetch the release keystore, or make it on the first run
+      # The keystore is made only before the first release: a second key would make every installed
+      # copy refuse the next update. A draft deleted after that is restored by hand.
+      - name: Fetch the release keystore, or make it before the first release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -100,6 +100,11 @@ jobs:
             gh release download "$KEYSTORE_RELEASE" --dir "$keystore" --pattern release.p12 --pattern release.password
             echo "::add-mask::$(cat "$keystore/release.password")"
           elif [[ "$draft" == *"release not found"* ]]; then
+            published="$(gh api "repos/$GITHUB_REPOSITORY/releases" --jq 'map(select(.draft | not)) | length')"
+            if ((published > 0)); then
+              echo "::error::The draft release $KEYSTORE_RELEASE is missing, but releases signed with its key exist. Restore it from the private copy of release.p12 and release.password."
+              exit 1
+            fi
             openssl rand -base64 32 | tr -d '\n' > "$keystore/release.password"
             echo "::add-mask::$(cat "$keystore/release.password")"
             keytool -genkeypair -keystore "$keystore/release.p12" -storetype PKCS12 \
