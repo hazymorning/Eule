@@ -46,6 +46,7 @@ dependencies {
     api(platform(libs.compose.bom))
     api(libs.compose.runtime)
     api(libs.compose.ui.graphics)
+    api(libs.compose.ui.text)
     implementation(libs.compose.foundation)
     detektPlugins(libs.detekt.rules.ktlint.wrapper)
 }

@@ -9,6 +9,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import io.github.hazymorning.zuhause.design.AppTheme
+import io.github.hazymorning.zuhause.design.TextStyles
 
 @Composable
 fun HomeScreen(homeName: String?, modifier: Modifier = Modifier) {
@@ -18,7 +19,7 @@ fun HomeScreen(homeName: String?, modifier: Modifier = Modifier) {
     ) {
         if (homeName != null) {
             val onSurface = AppTheme.palette.onSurface
-            BasicText(homeName, color = { onSurface })
+            BasicText(homeName, style = TextStyles.body, color = { onSurface })
         }
     }
 }
