@@ -1,0 +1,7 @@
+# third-party assets stay in /tmp/zuhause; never commit them here
+*.woff2
+*.ttf
+*.jpg
+*.jpeg
+photos/
+fonts/
