@@ -22,8 +22,8 @@ import java.io.File
 import kotlin.time.Duration.Companion.seconds
 
 /**
- * Renders screens of the app to PNG files with Robolectric's native graphics, each fed by a home
- * fetched live from an instance. It makes images to look at and asserts nothing; run it with
+ * Renders specimens to PNG files with Robolectric's native graphics, each fed by a home fetched
+ * live from an instance. It makes images to look at and asserts nothing; run it with
  * `./gradlew :app:render`, which passes the requested renders (see [Render.requested]).
  */
 @RunWith(ParameterizedRobolectricTestRunner::class)

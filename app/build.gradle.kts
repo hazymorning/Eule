@@ -82,14 +82,14 @@ tasks.check {
 
 tasks.register<Test>("render") {
     group = LifecycleBasePlugin.VERIFICATION_GROUP
-    description = "Renders screens to PNG files, fed by a live tidy or grown instance."
+    description = "Renders specimens to PNG files, fed by a live tidy or grown instance."
     val unitTest = tasks.named<Test>("testDebugUnitTest").get()
     testClassesDirs = unitTest.testClassesDirs
     classpath = unitTest.classpath
     useJUnit()
     val directory = providers.gradleProperty("render.dir").getOrElse("/tmp/zuhause/renders")
     systemProperty("render.dir", directory)
-    listOf("screen", "state", "instance", "theme", "fontScale", "phone").forEach { key ->
+    listOf("specimen", "state", "instance", "theme", "fontScale", "phone").forEach { key ->
         providers.gradleProperty("render.$key").orNull?.let { systemProperty("render.$key", it) }
     }
     systemProperty("robolectric.pixelCopyRenderMode", "hardware")

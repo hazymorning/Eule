@@ -6,19 +6,19 @@ import io.github.hazymorning.zuhause.haclient.HomeAssistantClient
 import java.io.File
 
 data class Render(
-    val screen: RenderScreen,
+    val specimen: Specimen,
     val state: String,
     val instance: Instance = Instance.Tidy,
     val theme: Theme = Theme.Light,
     val fontScale: Float = 1f,
     val phone: Phone = Phone.Small,
 ) {
-    val content: @Composable (Home) -> Unit get() = screen.states.getValue(state)
+    val content: @Composable (Home) -> Unit get() = specimen.states.getValue(state)
 
     val qualifiers: String get() = "${phone.size}-${theme.qualifier}-${phone.density}"
 
     override fun toString(): String =
-        listOf(screen.name, state, instance.key, theme.key, fontScale, phone.key).joinToString("-")
+        listOf(specimen.name, state, instance.key, theme.key, fontScale, phone.key).joinToString("-")
 
     enum class Instance(private val port: Int) {
         Tidy(port = 8123),
@@ -46,19 +46,19 @@ data class Render(
 
     companion object {
         /**
-         * The renders named by the system properties `render.screen`, `render.state`, `render.instance`,
+         * The renders named by the system properties `render.specimen`, `render.state`, `render.instance`,
          * `render.theme`, `render.fontScale` and `render.phone`, each a comma-separated list. A property
-         * left out means every value: every screen and state, both instances, themes and phones, and
+         * left out means every value: every specimen and state, both instances, themes and phones, and
          * the font scales 1.0 and 2.0.
          */
         fun requested(): List<Render> {
-            val screenStates =
-                requested("screen", renderScreens) { it.name }
-                    .flatMap { screen -> screen.states.keys.map { Render(screen = screen, state = it) } }
+            val specimenStates =
+                requested("specimen", specimens) { it.name }
+                    .flatMap { specimen -> specimen.states.keys.map { Render(specimen = specimen, state = it) } }
             val states = requestedValues("state")
-            val unknown = states.orEmpty() - screenStates.map { it.state }.toSet()
-            require(unknown.isEmpty()) { "No requested screen has the state ${unknown.joinToString()}" }
-            val renders = screenStates.filter { states == null || it.state in states }
+            val unknown = states.orEmpty() - specimenStates.map { it.state }.toSet()
+            require(unknown.isEmpty()) { "No requested specimen has the state ${unknown.joinToString()}" }
+            val renders = specimenStates.filter { states == null || it.state in states }
             val fontScales = requestedValues("fontScale")?.map(String::toFloat) ?: listOf(1f, 2f)
             return renders
                 .asSequence()
