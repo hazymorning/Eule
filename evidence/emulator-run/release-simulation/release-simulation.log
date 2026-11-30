@@ -1,0 +1,39 @@
+=== Run 1: no release, no keystore draft
+--- step: Read the version
+    exit 0; outputs: name=0.1.0 apk=Zuhause-0.1.0.apk published=false 
+--- step: Fetch the release keystore, or make it on the first run
+Generating 4,096 bit RSA key pair and self-signed certificate (SHA384withRSA) with a validity of 10,000 days
+	for: CN=hazymorning
+    exit 0; outputs: 
+    draft assets: release.p12 release.password 
+--- step: Sign the release APK
+Signing certificate SHA-256: 09af595a2f5646aa781cc4915713c75b29ad1808f983b6f618e4ecd5046c78a5
+    exit 0; outputs: certificate=09af595a2f5646aa781cc4915713c75b29ad1808f983b6f618e4ecd5046c78a5 
+    keystore left on runner: none
+--- step: Publish the release
+    exit 0; outputs: 
+    gh calls:
+      gh api repos/hazymorning/Eule/releases/tags/v0.1.0 --jq .html_url
+      gh release view release-keystore --json isDraft --jq .isDraft
+      gh release create release-keystore --draft --title Release keystore --notes The key that signs every release APK. Keep this a draft: publishing it makes the key public. Keep a private copy of both files; without them no update can be signed. /tmp/zuhause/emulator-run/release-sim/temp/keystore/release.p12 /tmp/zuhause/emulator-run/release-sim/temp/keystore/release.password
+      gh release create v0.1.0 --target 7783295 --title 0.1.0 --notes Signing certificate SHA-256: 09af595a2f5646aa781cc4915713c75b29ad1808f983b6f618e4ecd5046c78a5 /tmp/zuhause/emulator-run/release-sim/temp/Zuhause-0.1.0.apk
+=== Run 2: v0.1.0 published, draft exists
+--- step: Read the version
+v0.1.0 is published already: https://github.com/x/y/releases/tag/v0.1.0
+    exit 0; outputs: name=0.1.0 apk=Zuhause-0.1.0.apk published=true 
+--- step: Fetch the release keystore, or make it on the first run
+    exit 0; outputs: 
+--- step: Sign the release APK
+Signing certificate SHA-256: 09af595a2f5646aa781cc4915713c75b29ad1808f983b6f618e4ecd5046c78a5
+    exit 0; outputs: certificate=09af595a2f5646aa781cc4915713c75b29ad1808f983b6f618e4ecd5046c78a5 
+    same certificate as run 1: yes
+    gh calls:
+      gh api repos/hazymorning/Eule/releases/tags/v0.1.0 --jq .html_url
+      gh release view release-keystore --json isDraft --jq .isDraft
+      gh release download release-keystore --dir /tmp/zuhause/emulator-run/release-sim/temp/keystore --pattern release.p12 --pattern release.password
+=== Pre-release name 0.2.0-rc.1
+      gh release create v0.2.0-rc.1 --prerelease --target 7783295 --title 0.2.0-rc.1 --notes Signing certificate SHA-256: 09af595a2f5646aa781cc4915713c75b29ad1808f983b6f618e4ecd5046c78a5 /tmp/zuhause/emulator-run/release-sim/temp/Zuhause-0.2.0-rc.1.apk
+=== Keystore draft published by accident
+--- step: Fetch the release keystore, or make it on the first run
+::error::The release release-keystore is published, so the keystore is public. Make a new key.
+    exit 1; outputs: 

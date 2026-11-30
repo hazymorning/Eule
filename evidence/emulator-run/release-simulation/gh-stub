@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# Stub of gh for the release workflow's scripts. State lives in $SIM_STATE.
+echo "gh $*" >> "$SIM_STATE/calls.log"
+case "$1 $2" in
+  "api repos/"*)
+    if [[ -f "$SIM_STATE/published-$(basename "$2")" ]]; then echo "https://github.com/x/y/releases/tag/$(basename "$2")"; exit 0; fi
+    echo '{"message":"Not Found"}'; echo "gh: Not Found (HTTP 404)" >&2; exit 1 ;;
+  "release view")
+    if [[ -d "$SIM_STATE/vault" ]]; then cat "$SIM_STATE/vault-draft"; echo; exit 0; fi
+    echo "release not found" >&2; exit 1 ;;
+  "release download")
+    dir=""; while [[ $# -gt 0 ]]; do [[ "$1" == --dir ]] && dir="$2"; shift; done
+    cp "$SIM_STATE/vault/"* "$dir/"; exit 0 ;;
+  "release create")
+    if [[ " $* " == *" --draft "* ]]; then mkdir -p "$SIM_STATE/vault"; echo true > "$SIM_STATE/vault-draft"
+      for a in "$@"; do [[ -f "$a" ]] && cp "$a" "$SIM_STATE/vault/"; done
+    else touch "$SIM_STATE/published-$3"; fi
+    exit 0 ;;
+esac
+echo "unexpected gh call: $*" >&2; exit 2
