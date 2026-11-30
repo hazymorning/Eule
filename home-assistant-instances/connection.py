@@ -20,9 +20,9 @@ class HomeAssistantError(Exception):
 
 
 class Rest:
-    def __init__(self, address: str, token: str | None = None) -> None:
+    def __init__(self, address: str, access_token: str | None = None) -> None:
         self.address = address.rstrip("/")
-        self.token = token
+        self.access_token = access_token
 
     def request(
         self,
@@ -36,8 +36,8 @@ class Rest:
     ) -> Any:
         headers = {}
         data = None
-        if self.token:
-            headers["Authorization"] = f"Bearer {self.token}"
+        if self.access_token:
+            headers["Authorization"] = f"Bearer {self.access_token}"
         if form is not None:
             data = urllib.parse.urlencode(form).encode()
             headers["Content-Type"] = "application/x-www-form-urlencoded"
@@ -81,7 +81,7 @@ class Rest:
 class WebSocket:
     """The Home Assistant WebSocket API over a minimal RFC 6455 client."""
 
-    def __init__(self, address: str, token: str, timeout: float = 30) -> None:
+    def __init__(self, address: str, access_token: str, timeout: float = 30) -> None:
         parts = urllib.parse.urlsplit(address)
         self._socket = socket.create_connection((parts.hostname, parts.port), timeout=timeout)
         self._buffer = b""
@@ -102,7 +102,7 @@ class WebSocket:
             raise HomeAssistantError(f"WebSocket upgrade refused: {head[:200]!r}")
         if self.receive()["type"] != "auth_required":
             raise HomeAssistantError("Unexpected WebSocket greeting")
-        self.send({"type": "auth", "access_token": token})
+        self.send({"type": "auth", "access_token": access_token})
         reply = self.receive()
         if reply["type"] != "auth_ok":
             raise HomeAssistantError(f"WebSocket authentication failed: {reply}")

@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Two scripted Home Assistant instances for verification: tidy (port 8123) and grown (port 8124).
 
-Needs Docker and python3 only. Tokens are written to $HOME_ASSISTANT_INSTANCES_DIR/<instance>.token
-(default /tmp/zuhause/ha). The owner account is fixed and test-only: see instance.py.
+Needs Docker and python3 only. Access tokens are written to
+$HOME_ASSISTANT_INSTANCES_DIR/<instance>.access_token (default /tmp/home-assistant-instances).
+The owner account is fixed and test-only: see instance.py.
 """
 
 from __future__ import annotations
@@ -19,7 +20,7 @@ import catalog
 import grown
 import tidy
 from connection import HomeAssistantError, WebSocket
-from instance import STATE_DIR, Instance, ensure_docker, log, wait_until
+from instance import INSTANCES_DIR, Instance, ensure_docker, log, wait_until
 
 INSTANCES = {"tidy": (tidy, 8123), "grown": (grown, 8124)}
 
@@ -101,7 +102,7 @@ def command_status(args) -> None:
         unavailable = sum(state["state"] == "unavailable" for state in states)
         log(f"{instance.name}: {config['state']} Home Assistant {config['version']} at {instance.address}, "
             f"{floors} floors, {areas} areas, {devices} devices, {len(states)} states ({unavailable} unavailable), "
-            f"token {instance.token_path}")
+            f"access token {instance.access_token_path}")
 
 
 def command_add_device(args) -> None:
@@ -181,13 +182,13 @@ def forecasts(socket: WebSocket, entity_id: str) -> dict[str, list[dict[str, Any
 
 
 def redact(match: re.Match) -> str:
-    """Rotating camera and media access tokens, replaced so fixtures carry no tokens."""
+    """Rotating camera and media access tokens, replaced so fixtures carry none."""
     return f"{match[1]}redacted{match[2]}" if match[1] else f"{match[3]}redacted"
 
 
 def command_export(args) -> None:
     for instance in instances(args.instance):
-        out = Path(args.out or STATE_DIR / "fixtures") / instance.name
+        out = Path(args.out or INSTANCES_DIR / "fixtures") / instance.name
         out.mkdir(parents=True, exist_ok=True)
         rest = instance.rest()
         with instance.socket() as socket:
@@ -273,7 +274,7 @@ def main() -> None:
     sub = commands.add_parser("export", help="write registries, states, config, forecasts and images as fixtures, "
                                              "one JSON file per command, named after it")
     sub.add_argument("instance", **choice)
-    sub.add_argument("--out", help=f"directory, one subdirectory per instance (default {STATE_DIR}/fixtures)")
+    sub.add_argument("--out", help=f"directory, one subdirectory per instance (default {INSTANCES_DIR}/fixtures)")
     sub.set_defaults(run=command_export)
     sub = commands.add_parser("ws", help="send one WebSocket command and print the result")
     sub.add_argument("instance", **single)

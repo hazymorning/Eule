@@ -27,8 +27,8 @@ data class Render(
         ;
 
         fun client(): HomeAssistantClient {
-            val directory = System.getenv("HOME_ASSISTANT_INSTANCES_DIR") ?: "/tmp/zuhause/ha"
-            val file = File(directory, "$key.token")
+            val directory = System.getenv("HOME_ASSISTANT_INSTANCES_DIR") ?: "/tmp/home-assistant-instances"
+            val file = File(directory, "$key.access_token")
             check(file.exists()) { "No access token at $file. Build the instance: instances.py reset $key" }
             return HomeAssistantClient(address = "http://127.0.0.1:$port", accessToken = file.readText().trim())
         }

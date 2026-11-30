@@ -14,7 +14,7 @@ from typing import Any, Callable
 from connection import HomeAssistantError, Rest, WebSocket
 
 IMAGE = "ghcr.io/home-assistant/home-assistant:2026.11.3"
-STATE_DIR = Path(os.environ.get("HOME_ASSISTANT_INSTANCES_DIR", "/tmp/zuhause/ha"))
+INSTANCES_DIR = Path(os.environ.get("HOME_ASSISTANT_INSTANCES_DIR", "/tmp/home-assistant-instances"))
 HERE = Path(__file__).resolve().parent
 
 # Fixed credentials of the test-only owner account in both instances.
@@ -52,8 +52,8 @@ def ensure_docker() -> None:
         return
     if os.geteuid() != 0 or shutil.which("dockerd") is None:
         raise HomeAssistantError("Docker is not running")
-    STATE_DIR.mkdir(parents=True, exist_ok=True)
-    with open(STATE_DIR / "dockerd.log", "ab") as log:
+    INSTANCES_DIR.mkdir(parents=True, exist_ok=True)
+    with open(INSTANCES_DIR / "dockerd.log", "ab") as log:
         subprocess.Popen(["dockerd"], stdout=log, stderr=log, preexec_fn=os.setsid)
     wait_until(lambda: subprocess.run(["docker", "info"], capture_output=True).returncode == 0, 60, "dockerd")
 
@@ -83,19 +83,20 @@ class Instance:
         self.volume = f"home-assistant-{name}"
         self.address = f"http://127.0.0.1:{port}"
         self.client_id = f"{self.address}/"
-        self.token_path = STATE_DIR / f"{name}.token"
+        self.access_token_path = INSTANCES_DIR / f"{name}.access_token"
 
-    def token(self) -> str:
+    def access_token(self) -> str:
         try:
-            return self.token_path.read_text().strip()
+            return self.access_token_path.read_text().strip()
         except FileNotFoundError:
-            raise HomeAssistantError(f"No token at {self.token_path}; run: instances.py reset {self.name}") from None
+            raise HomeAssistantError(
+                f"No access token at {self.access_token_path}; run: instances.py reset {self.name}") from None
 
     def rest(self) -> Rest:
-        return Rest(self.address, self.token())
+        return Rest(self.address, self.access_token())
 
     def socket(self) -> WebSocket:
-        return WebSocket(self.address, self.token())
+        return WebSocket(self.address, self.access_token())
 
     def running(self) -> bool:
         result = docker("inspect", "-f", "{{.State.Running}}", self.container, check=False)
@@ -117,7 +118,7 @@ class Instance:
     def remove(self) -> None:
         docker("rm", "-f", self.container, check=False)
         docker("volume", "rm", "-f", self.volume, check=False)
-        self.token_path.unlink(missing_ok=True)
+        self.access_token_path.unlink(missing_ok=True)
 
     def reset(self) -> None:
         """Build the instance from nothing: container, onboarding, population."""
@@ -125,7 +126,7 @@ class Instance:
         started = time.monotonic()
         log(f"[{self.name}] removing old container and data")
         self.remove()
-        STATE_DIR.mkdir(parents=True, exist_ok=True)
+        INSTANCES_DIR.mkdir(parents=True, exist_ok=True)
         docker("volume", "create", self.volume)
         docker("create", "--name", self.container, "--restart", "unless-stopped", "--stop-timeout", "60",
                "-p", f"127.0.0.1:{self.port}:8123", "-e", "TZ=Europe/Berlin", "-v", f"{self.volume}:/config", IMAGE)
@@ -137,7 +138,7 @@ class Instance:
         wait_until(lambda: Rest(self.address).get("/api/onboarding", timeout=5), 240, f"{self.name} to answer")
         self._onboard()
         self._populate()
-        log(f"[{self.name}] ready in {time.monotonic() - started:.0f}s: {self.address}, token {self.token_path}")
+        log(f"[{self.name}] ready in {time.monotonic() - started:.0f}s: {self.address}, access token {self.access_token_path}")
 
     def _write_config(self, staging: Path) -> None:
         (staging / "configuration.yaml").write_text(CONFIGURATION)
@@ -156,18 +157,19 @@ class Instance:
             "client_id": self.client_id, "name": self.home.OWNER, "username": OWNER_USERNAME,
             "password": OWNER_PASSWORD, "language": self.home.LANGUAGE,
         })["auth_code"]
-        tokens = anonymous.post("/auth/token", form={
+        access_token = anonymous.post("/auth/token", form={
             "grant_type": "authorization_code", "code": code, "client_id": self.client_id,
-        })
-        owner = Rest(self.address, tokens["access_token"])
-        with WebSocket(self.address, tokens["access_token"]) as socket:
+        })["access_token"]
+        owner = Rest(self.address, access_token)
+        with WebSocket(self.address, access_token) as socket:
             socket.command({"type": "config/core/update", **self.home.LOCATION})
             owner.post("/api/onboarding/core_config", {})
             owner.post("/api/onboarding/analytics", {})
             owner.post("/api/onboarding/integration", {"client_id": self.client_id, "redirect_uri": self.client_id})
-            token = socket.command({"type": "auth/long_lived_access_token", "client_name": "home-assistant-instances", "lifespan": 3650})
-        self.token_path.write_text(token + "\n")
-        self.token_path.chmod(0o600)
+            long_lived_access_token = socket.command({"type": "auth/long_lived_access_token",
+                                                      "client_name": "home-assistant-instances", "lifespan": 3650})
+        self.access_token_path.write_text(long_lived_access_token + "\n")
+        self.access_token_path.chmod(0o600)
 
     def _populate(self) -> None:
         rest = self.rest()
