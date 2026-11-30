@@ -37,8 +37,7 @@ class ScenarioRule : TestRule {
     fun run(
         instance: Instance,
         metrics: List<Metric>,
-        startupMode: StartupMode?,
-        setup: MacrobenchmarkScope.() -> Unit = {},
+        startupMode: StartupMode,
         path: MacrobenchmarkScope.() -> Unit,
     ) {
         instance.requireReachable()
@@ -47,13 +46,11 @@ class ScenarioRule : TestRule {
             metrics = metrics,
             iterations = ITERATIONS,
             startupMode = startupMode,
-            setupBlock = setup,
             measureBlock = path,
         )
         val name = checkNotNull(name) { "ScenarioRule runs only as a JUnit rule." }
         val scope = MacrobenchmarkScope(APP_PACKAGE, launchWithClearTask = true)
         scope.killProcess()
-        scope.setup()
         val output = outputDirectory()
         recordScreen(File(output, "$name.mp4")) { scope.path() }
         val screenshot = File(output, "$name.png")
