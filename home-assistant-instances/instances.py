@@ -20,8 +20,7 @@ sys.dont_write_bytecode = True
 import catalog  # noqa: E402
 import grown  # noqa: E402
 import tidy  # noqa: E402
-from checks import forecasts, verify  # noqa: E402
-from connection import HomeAssistantError  # noqa: E402
+from connection import HomeAssistantError, WebSocket  # noqa: E402
 from instance import STATE_DIR, Instance, ensure_docker, log, wait_until  # noqa: E402
 
 INSTANCES = {"tidy": (tidy, 8123), "grown": (grown, 8124)}
@@ -114,12 +113,16 @@ def command_status(args) -> None:
             rest = instance.rest()
             config = rest.get("/api/config", timeout=5)
             states = rest.get("/api/states")
-        except HomeAssistantError as error:
+            with instance.socket() as socket:
+                floors, areas, devices = (len(socket.command({"type": f"config/{registry}_registry/list"}))
+                                          for registry in ("floor", "area", "device"))
+        except (HomeAssistantError, OSError) as error:
             log(f"{instance.name}: container up, Home Assistant not ready ({error})")
             continue
         unavailable = sum(state["state"] == "unavailable" for state in states)
         log(f"{instance.name}: {config['state']} Home Assistant {config['version']} at {instance.url}, "
-            f"{len(states)} states ({unavailable} unavailable), token {instance.token_path}")
+            f"{floors} floors, {areas} areas, {devices} devices, {len(states)} states ({unavailable} unavailable), "
+            f"token {instance.token_path}")
 
 
 def command_add_device(args) -> None:
@@ -187,6 +190,17 @@ def command_ws(args) -> None:
         print(json.dumps(socket.command(json.loads(args.message)), indent=1, ensure_ascii=False))
 
 
+def forecasts(socket: WebSocket, entity_id: str) -> dict[str, list[dict[str, Any]]]:
+    """The first daily and hourly forecast a weather/subscribe_forecast subscription delivers."""
+    result = {}
+    for kind in ("daily", "hourly"):
+        subscription = socket.subscribe({"type": "weather/subscribe_forecast", "entity_id": entity_id, "forecast_type": kind})
+        events = socket.events(subscription, 5)
+        socket.command({"type": "unsubscribe_events", "subscription": subscription})
+        result[kind] = events[0]["forecast"] if events else []
+    return result
+
+
 def redact(match: re.Match) -> str:
     """Rotating camera and media access tokens, replaced so fixtures carry no tokens."""
     return f"{match[1]}redacted{match[2]}" if match[1] else f"{match[3]}redacted"
@@ -227,18 +241,6 @@ def command_export(args) -> None:
         log(f"[{instance.name}] exported {', '.join(data)} and {len(list(media.iterdir()))} images to {out}")
 
 
-def command_verify(args) -> None:
-    failures = 0
-    reports = {}
-    for instance in instances(args.instance):
-        report = verify(instance, args.every)
-        reports[instance.name] = report
-        failures += report["failures"]
-    if args.json:
-        Path(args.json).write_text(json.dumps(reports, indent=1, ensure_ascii=False) + "\n")
-    sys.exit(1 if failures else 0)
-
-
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     commands = parser.add_subparsers(dest="command", required=True)
@@ -254,7 +256,7 @@ def main() -> None:
     sub = commands.add_parser("stop", help="stop an instance, keeping its data")
     sub.add_argument("instance", **choice)
     sub.set_defaults(run=command_stop)
-    sub = commands.add_parser("status", help="show whether instances run, with state counts")
+    sub = commands.add_parser("status", help="show whether instances run, with registry and state counts")
     sub.add_argument("instance", nargs="?", default="all", **choice)
     sub.set_defaults(run=command_status)
 
@@ -295,12 +297,6 @@ def main() -> None:
     sub.add_argument("instance", **choice)
     sub.add_argument("--out", help=f"directory, one subdirectory per instance (default {STATE_DIR}/fixtures)")
     sub.set_defaults(run=command_export)
-    sub = commands.add_parser("verify", help="count entities, command every controllable domain, check forecasts")
-    sub.add_argument("instance", **choice)
-    sub.add_argument("--every", action="store_true",
-                     help="command every controllable entity, not one per domain (takes about a minute)")
-    sub.add_argument("--json", help="also write the report to this file")
-    sub.set_defaults(run=command_verify)
     sub = commands.add_parser("ws", help="send one WebSocket command and print the result")
     sub.add_argument("instance", **single)
     sub.add_argument("message", help='JSON, e.g. \'{"type": "config/area_registry/list"}\'')
