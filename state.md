@@ -4,11 +4,12 @@ Lead-maintained. Facts other agents need. Details live in the linked notes.
 
 ## Environment
 - Sandbox: 4 CPUs, 15 GB RAM. Workflow agents: 2 concurrent. One Gradle build at a time: `flock /tmp/zuhause-gradle.lock ./gradlew ...` (always the wrapper; system Gradle 8.14 cannot configure this build).
-- Repair after a sandbox reset: `bash /home/user/Eule-workspace/evidence/toolchain/setup-sandbox.sh` (SDK at /opt/android-sdk, Maven Central mirror in /root/.gradle/init.d/maven-central-mirror.gradle). Then start Docker (`dockerd &`) and the instances (`python3 home-assistant-instances/instances.py start all`).
+- Repair after a sandbox reset: `bash /home/user/Eule-workspace/evidence/toolchain/setup-sandbox.sh` (SDK at /opt/android-sdk, Maven Central mirror in /root/.gradle/init.d/maven-central-mirror.gradle). Then start Docker (`dockerd &`) and the instances (`python3 home-assistant-instances/instances.py start all`). Python check: `/tmp/zuhause/instance-tooling/venv/bin/ruff check home-assistant-instances` (ruff 0.17.6; recreate the venv with `python3 -m venv /tmp/zuhause/instance-tooling/venv && /tmp/zuhause/instance-tooling/venv/bin/pip install ruff==0.17.6`). actionlint: `docker run --rm -v /home/user/Eule:/repo:ro -w /repo rhysd/actionlint:1.7.12`.
 - GitHub: `hazymorning/Eule` is public; push works for `dev` and `workspace`. Only the lead pushes. Workflow runs, logs and artifacts are readable through the GitHub tools (artifacts via a temporary download URL fetched with curl).
 - Commit identity: hazymorning <302314336+hazymorning@users.noreply.github.com>, unsigned, set in both checkouts.
 
 ## Build
+- Token check: outside :design, raw colours, dimensions, text styles and (in :app outside the harness) any number other than 0 and 1 are rejected. Test plants in the scratch build /tmp/zuhause/review-fixes/tokencheck, never in the checkout.
 - Check before every commit: `cd /home/user/Eule && flock /tmp/zuhause-gradle.lock ./gradlew check` (token check, Kotlin -Werror, detekt 2.0.0-alpha.7 + ktlint rules, Android Lint warnings-as-errors, unit tests).
 - Release APK: `./gradlew assembleRelease` -> app/build/outputs/apk/release/app-release-unsigned.apk (R8, resource shrinking, no logging).
 - Versions (verified 2026-11-30, table in evidence/toolchain/versions.md): Gradle 9.9.3, AGP 9.5.3 (built-in Kotlin), Kotlin 2.4.21, Compose BOM 2026.11.01 (M3 1.5.0), Navigation 3 1.2.2, lifecycle 2.11.1, activity-compose 1.13.0, coroutines 1.11.0, serialization 1.13.0, OkHttp 5.5.1, Robolectric 4.18.1, detekt 2.0.0-alpha.7. compileSdk 37.2 (`release(37) { minorApiLevel = 2 }`), targetSdk 37, minSdk 29.
@@ -17,8 +18,8 @@ Lead-maintained. Facts other agents need. Details live in the linked notes.
 
 ## Home Assistant instances
 - HA 2026.11.3 in Docker: tidy http://127.0.0.1:8123 ("Maple House", English, 10 areas on 3 floors, every card type, weather), grown http://127.0.0.1:8124 ("Haus Berger", German, 3 areas, no floors, 89 devices, 329 states, 13 unavailable, duplicates, groups). Emulator reaches them at 10.0.2.2:<port>.
-- `python3 home-assistant-instances/instances.py reset|start|stop|status|add-device|remove-device|set-state|set-available|call|export ...` (run from /home/user/Eule). Reset rebuilds from nothing (~15 s tidy, ~50 s grown).
-- Access tokens: /tmp/zuhause/ha/<instance>.token (renewed on reset). Test owner: `owner` / `owner-test-password`.
+- `python3 home-assistant-instances/instances.py reset|start|stop|show|add-device|remove-device|set-state|set-available|call|export|ws ...` (run from /home/user/Eule). Reset rebuilds from nothing (~15 s tidy, ~50 s grown).
+- Access tokens: /tmp/home-assistant-instances/<instance>.access_token (renewed on reset; override HOME_ASSISTANT_INSTANCES_DIR). Test owner: `owner` / `owner-test-password`.
 - Fixtures: /home/user/Eule-workspace/evidence/ha-lab/fixtures/{tidy,grown}/<command>.json.
 
 ## Render harness
