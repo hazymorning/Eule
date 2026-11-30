@@ -1,0 +1,7 @@
+coverage by area=0.00
+   Flur: Licht Flur, PIR Flur, Rauchmelder Flur, Nachtlicht Flur
+   Wohnzimmer: Thermostat WZ, Fenster WZ links, Fenster WZ rechts, Livng Room Lamp, Rollladen Wohnzimmer, Wohnzimmer Lichter
+   Bad: Fenster Bad, Spot Bad 1, Spot Bad 2, Heizung Bad, Temperatur Bad
+   Kinderzimmer: Fenster Kinderzimmer, Kidsroom lamp, Deckenleuchte Kinderzimmer mit Sternhimmel, TRV Kinderzimmer, Temperatur & Luftfeuchte Kinderzimmer
+   Schlafzimmer: Bedrom Ceiling, Schlafzimmer Rollo, Temp Schlafzimmer, Klimaanlage Schlafzimmer, Ventilator Schlafzimmer
+   Küche: Küche, Küche Spots

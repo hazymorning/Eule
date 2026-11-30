@@ -1,0 +1,51 @@
+Sources read for layout option 3, 2026-11-30. Each line: what is relied on, then where.
+
+Home Assistant frontend, commit 9dd88a24ced7b792daaa640842a65999561e65a5 (dev, 2026-11-29)
+Base: https://github.com/home-assistant/frontend/blob/9dd88a24ced7b792daaa640842a65999561e65a5/
+- Strategies registered: dashboard original-states, areas, home; views home-overview, home-area, home-other-devices; section common-controls -> src/panels/lovelace/strategies/get-strategy.ts:40-80
+- Home dashboard = overview view + one subview per area + media players + "other devices" -> src/panels/lovelace/strategies/home/home-dashboard-strategy.ts
+- Rooms by floor: getAreasFloorHierarchy(floors, areas) keeps registry order of floors and of areas inside a floor; floorless areas come last -> src/common/areas/areas-floor-hierarchy.ts:13-38; used at home-overview-view-strategy.ts:158
+- Favourites: common-controls section with include_entities (pinned) first; predictions fill free slots; limit max(8, size of pinned) -> home-overview-view-strategy.ts:292-340; common-controls-section-strategy.ts:19, 84-145
+- Predictions skip hidden entities and user exclusions -> common-controls-section-strategy.ts:114-126
+- A camera takes two favourite slots -> src/panels/lovelace/strategies/helpers/favorite-cards.ts:9-10; favourites carry the area name in state_content -> favorite-cards.ts:36-40
+- Weather: first weather entity with entity_category none, by sorted entity_id -> home-overview-view-strategy.ts:386-400
+- Area view groups by summary: light, climate, security, media players; then scenes; then the rest grouped by device, battery as a badge; automations last -> src/panels/lovelace/strategies/home/home-area-view-strategy.ts:94-462
+- Summary filters: light, climate (incl. shade-type covers and window sensors), security (camera, alarm, lock, door/garage/gate covers, opening and safety binary sensors) -> src/panels/light/strategies/light-view-strategy.ts:26-28; src/panels/climate/strategies/climate-view-strategy.ts:20-43; src/panels/security/strategies/security-view-strategy.ts:35-73
+- Area-less entities: shown only in "other devices", only if they belong to a device, grouped by device -> home-other-devices-view-strategy.ts:39-155; filters with hidden_platform and hidden_domains -> src/panels/lovelace/strategies/home/helpers/other-devices-filters.ts
+- Exclusions in the original default view: HIDE_DOMAIN, HIDE_PLATFORM, entity_category or hidden -> src/panels/lovelace/common/generate-lovelace-config.ts:32-49, 296-322; ASSIST_ENTITIES -> src/common/const.ts:44-49
+- Entity filter: hidden entities always fail; entity_category "none" means no category -> src/common/entity/entity_filter.ts:98-100, 128-133
+- A child device without an area inherits its parent's area -> src/common/entity/context/get_device_context.ts:10-21
+- Old-style groups swallow their members in the original default view -> src/common/entity/split_by_groups.ts
+- Areas strategy: groups lights, climate, covers, media_players, security, actions, others; per group the user's hidden list and order list -> src/panels/lovelace/strategies/areas/helpers/areas-strategy-helper.ts:21-331
+- orderCompare puts ids missing from the stored order after all listed ones (new items at the end) -> src/common/string/compare.ts:64-80
+- The areas editor deletes values equal to the default (card_size small, empty objects): only deviations are stored -> src/panels/lovelace/strategies/areas/editor/hui-areas-dashboard-strategy-editor.ts:205-232
+- Area card temperature: temperature_entity_id if set, else the mean of same-unit temperature sensors in the area, plus climate attributes of devices without such a sensor -> src/panels/lovelace/cards/hui-area-card.ts:455-530
+- Registry collections refetch on *_registry_updated, debounced 500 ms -> src/data/ws-area_registry.ts:13-26, ws-floor_registry.ts
+- Floors and areas can be reordered: config/floor_registry/reorder, config/area_registry/reorder -> src/data/floor_registry.ts:53-60; src/data/area/area_registry.ts:67-74
+- Display entry fields (ei, di, ai, np, en, hb, ec, pl, tk, hn) -> src/data/entity/entity_registry.ts:15-48
+- Card naming: an entity without a name of its own is named after its device -> src/common/entity/compute_entity_name_display.ts:85-125
+- usage_prediction call -> src/data/usage_prediction.ts
+
+Home Assistant core, commit ffecf98a1c063f0fade1a56cde6fe4d6f41f546e (dev, 2026-11-30)
+Base: https://github.com/home-assistant/core/blob/ffecf98a1c063f0fade1a56cde6fe4d6f41f546e/
+- usage_prediction/common_control: per user, call_service events of the last 30 days, first call per context, counted per entity in four time categories (morning 6-12, afternoon 12-18, evening 18-22, night), cached 24 h, default limit 8, hidden entities and non-listed domains skipped -> homeassistant/components/usage_prediction/__init__.py:27-99, common_control.py:26-207, const.py
+- call_service merges target into service_data before firing the event, so commands sent with target.entity_id are counted -> homeassistant/core.py:2995-3022
+- Area registry list returns stored order; async_reorder rewrites it; 1.9 migration sorted by name -> homeassistant/helpers/area_registry.py:156-161, 259-262, 440-456
+- Floor registry list returns stored order; 1.3 migration sorted by level descending, then name -> homeassistant/helpers/floor_registry.py:105-113, 188-190, 289-306
+- list_for_display leaves out disabled entities; en is the entity's own name without device prefix, absent when empty -> homeassistant/components/config/entity_registry.py:76-119; homeassistant/helpers/entity_registry.py:221-229, 329-336, 344-368
+- Effective area of a child device -> homeassistant/helpers/device_registry.py:5084-5100
+- Re-adding a deleted device restores its id, area, labels and name (orphans kept 30 days) -> homeassistant/helpers/device_registry.py:93, 2772-2790
+- switch_as_x hides the wrapped switch (hidden_by integration) and attaches the new entity to the switch's device -> homeassistant/components/switch_as_x/config_flow.py:74; __init__.py:28-35, 137-138
+- Group helper hide_members sets hidden_by integration on members -> homeassistant/components/group/config_flow.py:380-425
+- Groups and scenes list their members in the entity_id attribute -> homeassistant/components/group/entity.py:288-296; group/light.py:150-152; homeassistant/components/homeassistant/scene.py:375-381
+- Feature flags: CoverEntityFeature -> homeassistant/components/cover/const.py:48-59; ColorMode, COLOR_MODES_COLOR -> light/const.py:57-94; ClimateEntityFeature -> climate/const.py:205-216; WeatherEntityFeature -> weather/const.py:29-34
+
+Home Assistant developer docs
+- "name: None means the entity is the main feature of its device" -> https://developers.home-assistant.io/docs/core/entity/ (redirects to https://contributors.home-assistant.io/core/entities/entity-class/)
+
+Android and Kotlin
+- androidx.core.util.AtomicFile startWrite/finishWrite/failWrite -> https://developer.android.com/reference/androidx/core/util/AtomicFile
+- java.text.Collator for locale-aware name order -> https://developer.android.com/reference/java/text/Collator
+- Sealed hierarchies serialise with a class discriminator; @SerialName keeps it stable across refactors -> https://kotlinlang.org/docs/serialization-polymorphism.html
+
+Fixtures used: evidence/ha-lab/fixtures/{tidy,grown} (Home Assistant 2026.11.3; usage_prediction and recorder loaded on both, per get_config.json components).
