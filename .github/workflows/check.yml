@@ -2,17 +2,13 @@ name: Check
 
 # The Gradle check runs for pushes that touch anything outside home-assistant-instances/, the
 # instance tooling check for pushes that touch home-assistant-instances/. A push that touches this
-# file runs both.
+# file runs both. A run looks only at its own push, so no run may cancel another.
 on:
   push:
     branches: [dev]
 
 permissions:
   contents: read
-
-concurrency:
-  group: check
-  cancel-in-progress: true
 
 defaults:
   run:
