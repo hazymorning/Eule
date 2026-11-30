@@ -1,0 +1,168 @@
+{
+ "query_from_port": 52113,
+ "target": "224.0.0.251",
+ "replies": [
+  {
+   "from": "172.17.0.2:5353",
+   "after_ms": 0,
+   "id_echoed": true,
+   "records": [
+    {
+     "section": "answer",
+     "name": "_home-assistant._tcp.local.",
+     "type": "PTR",
+     "ttl": 4500,
+     "cache_flush": false,
+     "target": "Home._home-assistant._tcp.local."
+    },
+    {
+     "section": "additional",
+     "name": "Home._home-assistant._tcp.local.",
+     "type": "SRV",
+     "ttl": 120,
+     "cache_flush": false,
+     "port": 8123,
+     "host": "b523c39c09f3482397417b0ac848daac.local."
+    },
+    {
+     "section": "additional",
+     "name": "b523c39c09f3482397417b0ac848daac.local.",
+     "type": "NSEC",
+     "ttl": 120,
+     "cache_flush": false
+    },
+    {
+     "section": "additional",
+     "name": "b523c39c09f3482397417b0ac848daac.local.",
+     "type": "A",
+     "ttl": 120,
+     "cache_flush": false,
+     "address": "172.17.0.2"
+    },
+    {
+     "section": "additional",
+     "name": "Home._home-assistant._tcp.local.",
+     "type": "TXT",
+     "ttl": 4500,
+     "cache_flush": false,
+     "txt": {
+      "location_name": "Home",
+      "uuid": "b523c39c09f3482397417b0ac848daac",
+      "version": "2026.11.3",
+      "external_url": "",
+      "internal_url": "http://172.17.0.2:8123",
+      "base_url": "http://172.17.0.2:8123"
+     }
+    }
+   ]
+  },
+  {
+   "from": "172.17.0.3:5353",
+   "after_ms": 0,
+   "id_echoed": true,
+   "records": [
+    {
+     "section": "answer",
+     "name": "_home-assistant._tcp.local.",
+     "type": "PTR",
+     "ttl": 4500,
+     "cache_flush": false,
+     "target": "Home-2._home-assistant._tcp.local."
+    },
+    {
+     "section": "additional",
+     "name": "e653fbfacd8a4780a39f699fb380004a.local.",
+     "type": "A",
+     "ttl": 120,
+     "cache_flush": false,
+     "address": "172.17.0.3"
+    },
+    {
+     "section": "additional",
+     "name": "Home-2._home-assistant._tcp.local.",
+     "type": "TXT",
+     "ttl": 4500,
+     "cache_flush": false,
+     "txt": {
+      "location_name": "Home",
+      "uuid": "e653fbfacd8a4780a39f699fb380004a",
+      "version": "2026.11.3",
+      "external_url": "",
+      "internal_url": "http://172.17.0.3:8123",
+      "base_url": "http://172.17.0.3:8123"
+     }
+    },
+    {
+     "section": "additional",
+     "name": "Home-2._home-assistant._tcp.local.",
+     "type": "SRV",
+     "ttl": 120,
+     "cache_flush": false,
+     "port": 8123,
+     "host": "e653fbfacd8a4780a39f699fb380004a.local."
+    },
+    {
+     "section": "additional",
+     "name": "e653fbfacd8a4780a39f699fb380004a.local.",
+     "type": "NSEC",
+     "ttl": 120,
+     "cache_flush": false
+    }
+   ]
+  },
+  {
+   "from": "172.17.0.4:5353",
+   "after_ms": 1,
+   "id_echoed": true,
+   "records": [
+    {
+     "section": "answer",
+     "name": "_home-assistant._tcp.local.",
+     "type": "PTR",
+     "ttl": 4500,
+     "cache_flush": false,
+     "target": "Probe Home._home-assistant._tcp.local."
+    },
+    {
+     "section": "additional",
+     "name": "Probe Home._home-assistant._tcp.local.",
+     "type": "SRV",
+     "ttl": 120,
+     "cache_flush": false,
+     "port": 8123,
+     "host": "7f3052e55d9c4b28a8583b3c81ddb49f.local."
+    },
+    {
+     "section": "additional",
+     "name": "7f3052e55d9c4b28a8583b3c81ddb49f.local.",
+     "type": "NSEC",
+     "ttl": 120,
+     "cache_flush": false
+    },
+    {
+     "section": "additional",
+     "name": "Probe Home._home-assistant._tcp.local.",
+     "type": "TXT",
+     "ttl": 4500,
+     "cache_flush": false,
+     "txt": {
+      "location_name": "Probe Home",
+      "uuid": "7f3052e55d9c4b28a8583b3c81ddb49f",
+      "version": "2026.11.3",
+      "external_url": "https://ha.example.com",
+      "internal_url": "http://192.168.1.10:8123",
+      "base_url": "https://ha.example.com"
+     }
+    },
+    {
+     "section": "additional",
+     "name": "7f3052e55d9c4b28a8583b3c81ddb49f.local.",
+     "type": "A",
+     "ttl": 120,
+     "cache_flush": false,
+     "address": "172.17.0.4"
+    }
+   ]
+  }
+ ]
+}

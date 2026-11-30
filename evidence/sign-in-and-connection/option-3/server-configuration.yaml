@@ -1,0 +1,17 @@
+default_config:
+logger:
+  default: warning
+  logs:
+    homeassistant.components.auth: debug
+homeassistant:
+  auth_providers:
+    - type: homeassistant
+    - type: trusted_networks
+      trusted_networks:
+        - 172.16.0.0/12
+      allow_bypass_login: false
+  auth_mfa_modules:
+    - type: totp
+http:
+  ip_ban_enabled: true
+  login_attempts_threshold: 20

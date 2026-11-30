@@ -1,0 +1,60 @@
+{
+ "query_from_port": 35956,
+ "target": "172.17.0.5",
+ "replies": [
+  {
+   "from": "172.17.0.5:5353",
+   "after_ms": 3,
+   "id_echoed": true,
+   "records": [
+    {
+     "section": "answer",
+     "name": "_home-assistant._tcp.local.",
+     "type": "PTR",
+     "ttl": 4500,
+     "cache_flush": false,
+     "target": "Home-3._home-assistant._tcp.local."
+    },
+    {
+     "section": "additional",
+     "name": "b853196d46794dfc9b2171a3c0759029.local.",
+     "type": "A",
+     "ttl": 120,
+     "cache_flush": false,
+     "address": "172.17.0.5"
+    },
+    {
+     "section": "additional",
+     "name": "Home-3._home-assistant._tcp.local.",
+     "type": "TXT",
+     "ttl": 4500,
+     "cache_flush": false,
+     "txt": {
+      "location_name": "Home",
+      "uuid": "b853196d46794dfc9b2171a3c0759029",
+      "version": "2026.11.3",
+      "external_url": "",
+      "internal_url": "http://172.17.0.5:8123",
+      "base_url": "http://172.17.0.5:8123"
+     }
+    },
+    {
+     "section": "additional",
+     "name": "Home-3._home-assistant._tcp.local.",
+     "type": "SRV",
+     "ttl": 120,
+     "cache_flush": false,
+     "port": 8123,
+     "host": "b853196d46794dfc9b2171a3c0759029.local."
+    },
+    {
+     "section": "additional",
+     "name": "b853196d46794dfc9b2171a3c0759029.local.",
+     "type": "NSEC",
+     "ttl": 120,
+     "cache_flush": false
+    }
+   ]
+  }
+ ]
+}

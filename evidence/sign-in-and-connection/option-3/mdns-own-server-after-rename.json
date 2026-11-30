@@ -1,0 +1,60 @@
+{
+ "query_from_port": 42574,
+ "target": "172.17.0.4",
+ "replies": [
+  {
+   "from": "172.17.0.4:5353",
+   "after_ms": 1,
+   "id_echoed": true,
+   "records": [
+    {
+     "section": "answer",
+     "name": "_home-assistant._tcp.local.",
+     "type": "PTR",
+     "ttl": 4500,
+     "cache_flush": false,
+     "target": "Wohnung K\u00f6ln._home-assistant._tcp.local."
+    },
+    {
+     "section": "additional",
+     "name": "Wohnung K\u00f6ln._home-assistant._tcp.local.",
+     "type": "SRV",
+     "ttl": 120,
+     "cache_flush": false,
+     "port": 8123,
+     "host": "b853196d46794dfc9b2171a3c0759029.local."
+    },
+    {
+     "section": "additional",
+     "name": "b853196d46794dfc9b2171a3c0759029.local.",
+     "type": "NSEC",
+     "ttl": 120,
+     "cache_flush": false
+    },
+    {
+     "section": "additional",
+     "name": "b853196d46794dfc9b2171a3c0759029.local.",
+     "type": "A",
+     "ttl": 120,
+     "cache_flush": false,
+     "address": "172.17.0.4"
+    },
+    {
+     "section": "additional",
+     "name": "Wohnung K\u00f6ln._home-assistant._tcp.local.",
+     "type": "TXT",
+     "ttl": 4500,
+     "cache_flush": false,
+     "txt": {
+      "location_name": "Wohnung K\u00f6ln",
+      "uuid": "b853196d46794dfc9b2171a3c0759029",
+      "version": "2026.11.3",
+      "external_url": "",
+      "internal_url": "http://172.17.0.4:8123",
+      "base_url": "http://172.17.0.4:8123"
+     }
+    }
+   ]
+  }
+ ]
+}

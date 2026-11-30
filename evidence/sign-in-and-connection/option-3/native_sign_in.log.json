@@ -1,0 +1,936 @@
+[
+ {
+  "event": "scenario",
+  "name": "owner, homeassistant provider, TOTP, one wrong code first"
+ },
+ {
+  "event": "providers",
+  "status": 200,
+  "body": {
+   "providers": [
+    {
+     "name": "Home Assistant Local",
+     "id": null,
+     "type": "homeassistant"
+    },
+    {
+     "name": "Trusted Networks",
+     "id": null,
+     "type": "trusted_networks"
+    }
+   ],
+   "preselect_remember_me": true
+  }
+ },
+ {
+  "event": "flow created",
+  "status": 200,
+  "rendered": {
+   "step_id": "init",
+   "controls": [
+    {
+     "name": "username",
+     "required": true,
+     "control": "text"
+    },
+    {
+     "name": "password",
+     "required": true,
+     "control": "secure text"
+    }
+   ],
+   "errors": {},
+   "placeholders": null
+  }
+ },
+ {
+  "event": "step answered",
+  "status": 200,
+  "sent": [
+   "username",
+   "password"
+  ],
+  "rendered": {
+   "step_id": "mfa",
+   "controls": [
+    {
+     "name": "code",
+     "required": true,
+     "control": "one-time code"
+    }
+   ],
+   "errors": {},
+   "placeholders": {
+    "mfa_module_name": "Time-based One Time Password",
+    "mfa_module_id": "totp"
+   }
+  }
+ },
+ {
+  "event": "step answered",
+  "status": 200,
+  "sent": [
+   "code"
+  ],
+  "rendered": {
+   "step_id": "mfa",
+   "controls": [
+    {
+     "name": "code",
+     "required": true,
+     "control": "one-time code"
+    }
+   ],
+   "errors": {
+    "base": "invalid_code"
+   },
+   "placeholders": {
+    "mfa_module_name": "Time-based One Time Password",
+    "mfa_module_id": "totp"
+   }
+  }
+ },
+ {
+  "event": "step answered",
+  "status": 200,
+  "sent": [
+   "code"
+  ],
+  "rendered": {
+   "type": "create_entry",
+   "reason": null
+  }
+ },
+ {
+  "event": "code exchanged",
+  "status": 200,
+  "body": {
+   "access_token": "<redacted 183 chars>",
+   "token_type": "Bearer",
+   "refresh_token": "<redacted 128 chars>",
+   "expires_in": 1800,
+   "ha_auth_provider": "homeassistant"
+  },
+  "flow_ms": 334
+ },
+ {
+  "event": "websocket",
+  "who": "owner",
+  "ha_version": null,
+  "current_user": {
+   "name": "Owner",
+   "is_admin": true
+  },
+  "network_url": {
+   "internal": "http://172.17.0.5:8123",
+   "external": null,
+   "cloud": null
+  },
+  "get_config": {
+   "external_url": null,
+   "internal_url": null,
+   "location_name": "Haus am See"
+  },
+  "refresh_tokens": [
+   {
+    "client_id": "https://github.com/hazymorning/Eule",
+    "client_name": null,
+    "type": "normal",
+    "is_current": true,
+    "expire_at": "2027-02-28T04:31:33.869301+00:00",
+    "last_used_ip": "172.17.0.1"
+   }
+  ]
+ },
+ {
+  "event": "refreshed",
+  "status": 200,
+  "body": {
+   "access_token": "<redacted 183 chars>",
+   "token_type": "Bearer",
+   "expires_in": 1800
+  }
+ },
+ {
+  "event": "revoked",
+  "status": 200,
+  "open_websocket": "WebSocket closed by Home Assistant"
+ },
+ {
+  "event": "refresh after revoke",
+  "status": 400,
+  "body": {
+   "error": "invalid_grant"
+  },
+  "new_notifications": [
+   "Login attempt failed"
+  ]
+ },
+ {
+  "event": "scenario",
+  "name": "kid, non-admin, no MFA"
+ },
+ {
+  "event": "providers",
+  "status": 200,
+  "body": {
+   "providers": [
+    {
+     "name": "Home Assistant Local",
+     "id": null,
+     "type": "homeassistant"
+    },
+    {
+     "name": "Trusted Networks",
+     "id": null,
+     "type": "trusted_networks"
+    }
+   ],
+   "preselect_remember_me": true
+  }
+ },
+ {
+  "event": "flow created",
+  "status": 200,
+  "rendered": {
+   "step_id": "init",
+   "controls": [
+    {
+     "name": "username",
+     "required": true,
+     "control": "text"
+    },
+    {
+     "name": "password",
+     "required": true,
+     "control": "secure text"
+    }
+   ],
+   "errors": {},
+   "placeholders": null
+  }
+ },
+ {
+  "event": "step answered",
+  "status": 200,
+  "sent": [
+   "username",
+   "password"
+  ],
+  "rendered": {
+   "type": "create_entry",
+   "reason": null
+  }
+ },
+ {
+  "event": "code exchanged",
+  "status": 200,
+  "body": {
+   "access_token": "<redacted 183 chars>",
+   "token_type": "Bearer",
+   "refresh_token": "<redacted 128 chars>",
+   "expires_in": 1800,
+   "ha_auth_provider": "homeassistant"
+  },
+  "flow_ms": 318
+ },
+ {
+  "event": "websocket",
+  "who": "kid",
+  "ha_version": null,
+  "current_user": {
+   "name": "Kid",
+   "is_admin": false
+  },
+  "network_url": {
+   "internal": "http://172.17.0.5:8123",
+   "external": null,
+   "cloud": null
+  },
+  "get_config": {
+   "external_url": null,
+   "internal_url": null,
+   "location_name": "Haus am See"
+  },
+  "refresh_tokens": [
+   {
+    "client_id": "https://github.com/hazymorning/Eule",
+    "client_name": null,
+    "type": "normal",
+    "is_current": true,
+    "expire_at": "2027-02-28T04:31:34.220387+00:00",
+    "last_used_ip": "172.17.0.1"
+   }
+  ]
+ },
+ {
+  "event": "refreshed",
+  "status": 200,
+  "body": {
+   "access_token": "<redacted 183 chars>",
+   "token_type": "Bearer",
+   "expires_in": 1800
+  }
+ },
+ {
+  "event": "revoked",
+  "status": 200,
+  "open_websocket": "WebSocket closed by Home Assistant"
+ },
+ {
+  "event": "refresh after revoke",
+  "status": 400,
+  "body": {
+   "error": "invalid_grant"
+  },
+  "new_notifications": [
+   "Login attempt failed"
+  ]
+ },
+ {
+  "event": "scenario",
+  "name": "trusted_networks provider: pick a user"
+ },
+ {
+  "event": "providers",
+  "status": 200,
+  "body": {
+   "providers": [
+    {
+     "name": "Home Assistant Local",
+     "id": null,
+     "type": "homeassistant"
+    },
+    {
+     "name": "Trusted Networks",
+     "id": null,
+     "type": "trusted_networks"
+    }
+   ],
+   "preselect_remember_me": true
+  }
+ },
+ {
+  "event": "flow created",
+  "status": 200,
+  "rendered": {
+   "step_id": "init",
+   "controls": [
+    {
+     "name": "user",
+     "required": true,
+     "control": "choice",
+     "options": [
+      "Owner",
+      "Kid"
+     ]
+    }
+   ],
+   "errors": null,
+   "placeholders": null
+  }
+ },
+ {
+  "event": "step answered",
+  "status": 200,
+  "sent": [
+   "user"
+  ],
+  "rendered": {
+   "type": "create_entry",
+   "reason": null
+  }
+ },
+ {
+  "event": "code exchanged",
+  "status": 200,
+  "body": {
+   "access_token": "<redacted 183 chars>",
+   "token_type": "Bearer",
+   "refresh_token": "<redacted 128 chars>",
+   "expires_in": 1800,
+   "ha_auth_provider": "trusted_networks"
+  },
+  "flow_ms": 6
+ },
+ {
+  "event": "trusted_networks result",
+  "got_tokens": true
+ },
+ {
+  "event": "scenario",
+  "name": "MFA: five wrong codes"
+ },
+ {
+  "event": "providers",
+  "status": 200,
+  "body": {
+   "providers": [
+    {
+     "name": "Home Assistant Local",
+     "id": null,
+     "type": "homeassistant"
+    },
+    {
+     "name": "Trusted Networks",
+     "id": null,
+     "type": "trusted_networks"
+    }
+   ],
+   "preselect_remember_me": true
+  }
+ },
+ {
+  "event": "flow created",
+  "status": 200,
+  "rendered": {
+   "step_id": "init",
+   "controls": [
+    {
+     "name": "username",
+     "required": true,
+     "control": "text"
+    },
+    {
+     "name": "password",
+     "required": true,
+     "control": "secure text"
+    }
+   ],
+   "errors": {},
+   "placeholders": null
+  }
+ },
+ {
+  "event": "step answered",
+  "status": 200,
+  "sent": [
+   "username",
+   "password"
+  ],
+  "rendered": {
+   "step_id": "mfa",
+   "controls": [
+    {
+     "name": "code",
+     "required": true,
+     "control": "one-time code"
+    }
+   ],
+   "errors": {},
+   "placeholders": {
+    "mfa_module_name": "Time-based One Time Password",
+    "mfa_module_id": "totp"
+   }
+  }
+ },
+ {
+  "event": "step answered",
+  "status": 200,
+  "sent": [
+   "code"
+  ],
+  "rendered": {
+   "step_id": "mfa",
+   "controls": [
+    {
+     "name": "code",
+     "required": true,
+     "control": "one-time code"
+    }
+   ],
+   "errors": {
+    "base": "invalid_code"
+   },
+   "placeholders": {
+    "mfa_module_name": "Time-based One Time Password",
+    "mfa_module_id": "totp"
+   }
+  }
+ },
+ {
+  "event": "step answered",
+  "status": 200,
+  "sent": [
+   "code"
+  ],
+  "rendered": {
+   "step_id": "mfa",
+   "controls": [
+    {
+     "name": "code",
+     "required": true,
+     "control": "one-time code"
+    }
+   ],
+   "errors": {
+    "base": "invalid_code"
+   },
+   "placeholders": {
+    "mfa_module_name": "Time-based One Time Password",
+    "mfa_module_id": "totp"
+   }
+  }
+ },
+ {
+  "event": "step answered",
+  "status": 200,
+  "sent": [
+   "code"
+  ],
+  "rendered": {
+   "step_id": "mfa",
+   "controls": [
+    {
+     "name": "code",
+     "required": true,
+     "control": "one-time code"
+    }
+   ],
+   "errors": {
+    "base": "invalid_code"
+   },
+   "placeholders": {
+    "mfa_module_name": "Time-based One Time Password",
+    "mfa_module_id": "totp"
+   }
+  }
+ },
+ {
+  "event": "step answered",
+  "status": 200,
+  "sent": [
+   "code"
+  ],
+  "rendered": {
+   "step_id": "mfa",
+   "controls": [
+    {
+     "name": "code",
+     "required": true,
+     "control": "one-time code"
+    }
+   ],
+   "errors": {
+    "base": "invalid_code"
+   },
+   "placeholders": {
+    "mfa_module_name": "Time-based One Time Password",
+    "mfa_module_id": "totp"
+   }
+  }
+ },
+ {
+  "event": "step answered",
+  "status": 200,
+  "sent": [
+   "code"
+  ],
+  "rendered": {
+   "type": "abort",
+   "reason": "too_many_retry"
+  }
+ },
+ {
+  "event": "scenario",
+  "name": "client id variants"
+ },
+ {
+  "event": "client id",
+  "client_id": "https://github.com/hazymorning/Eule",
+  "redirect_uri": "eule://signed-in"
+ },
+ {
+  "event": "providers",
+  "status": 200,
+  "body": {
+   "providers": [
+    {
+     "name": "Home Assistant Local",
+     "id": null,
+     "type": "homeassistant"
+    },
+    {
+     "name": "Trusted Networks",
+     "id": null,
+     "type": "trusted_networks"
+    }
+   ],
+   "preselect_remember_me": true
+  }
+ },
+ {
+  "event": "flow created",
+  "status": 200,
+  "rendered": {
+   "step_id": "init",
+   "controls": [
+    {
+     "name": "username",
+     "required": true,
+     "control": "text"
+    },
+    {
+     "name": "password",
+     "required": true,
+     "control": "secure text"
+    }
+   ],
+   "errors": {},
+   "placeholders": null
+  }
+ },
+ {
+  "event": "step answered",
+  "status": 403,
+  "sent": [
+   "username",
+   "password"
+  ],
+  "rendered": {
+   "message": "Invalid redirect URI"
+  }
+ },
+ {
+  "event": "client id",
+  "client_id": "https://github.com/hazymorning/Eule",
+  "redirect_uri": "https://example.org/done"
+ },
+ {
+  "event": "providers",
+  "status": 200,
+  "body": {
+   "providers": [
+    {
+     "name": "Home Assistant Local",
+     "id": null,
+     "type": "homeassistant"
+    },
+    {
+     "name": "Trusted Networks",
+     "id": null,
+     "type": "trusted_networks"
+    }
+   ],
+   "preselect_remember_me": true
+  }
+ },
+ {
+  "event": "flow created",
+  "status": 200,
+  "rendered": {
+   "step_id": "init",
+   "controls": [
+    {
+     "name": "username",
+     "required": true,
+     "control": "text"
+    },
+    {
+     "name": "password",
+     "required": true,
+     "control": "secure text"
+    }
+   ],
+   "errors": {},
+   "placeholders": null
+  }
+ },
+ {
+  "event": "step answered",
+  "status": 403,
+  "sent": [
+   "username",
+   "password"
+  ],
+  "rendered": {
+   "message": "Invalid redirect URI"
+  }
+ },
+ {
+  "event": "client id",
+  "client_id": "http://127.0.0.1/",
+  "redirect_uri": "http://127.0.0.1/"
+ },
+ {
+  "event": "providers",
+  "status": 200,
+  "body": {
+   "providers": [
+    {
+     "name": "Home Assistant Local",
+     "id": null,
+     "type": "homeassistant"
+    },
+    {
+     "name": "Trusted Networks",
+     "id": null,
+     "type": "trusted_networks"
+    }
+   ],
+   "preselect_remember_me": true
+  }
+ },
+ {
+  "event": "flow created",
+  "status": 200,
+  "rendered": {
+   "step_id": "init",
+   "controls": [
+    {
+     "name": "username",
+     "required": true,
+     "control": "text"
+    },
+    {
+     "name": "password",
+     "required": true,
+     "control": "secure text"
+    }
+   ],
+   "errors": {},
+   "placeholders": null
+  }
+ },
+ {
+  "event": "step answered",
+  "status": 200,
+  "sent": [
+   "username",
+   "password"
+  ],
+  "rendered": {
+   "type": "create_entry",
+   "reason": null
+  }
+ },
+ {
+  "event": "code exchanged",
+  "status": 200,
+  "body": {
+   "access_token": "<redacted 183 chars>",
+   "token_type": "Bearer",
+   "refresh_token": "<redacted 128 chars>",
+   "expires_in": 1800,
+   "ha_auth_provider": "homeassistant"
+  },
+  "flow_ms": 358
+ },
+ {
+  "event": "client id",
+  "client_id": "http://127.0.0.1:47123/",
+  "redirect_uri": "http://127.0.0.1:47123/"
+ },
+ {
+  "event": "providers",
+  "status": 200,
+  "body": {
+   "providers": [
+    {
+     "name": "Home Assistant Local",
+     "id": null,
+     "type": "homeassistant"
+    },
+    {
+     "name": "Trusted Networks",
+     "id": null,
+     "type": "trusted_networks"
+    }
+   ],
+   "preselect_remember_me": true
+  }
+ },
+ {
+  "event": "flow created",
+  "status": 200,
+  "rendered": {
+   "step_id": "init",
+   "controls": [
+    {
+     "name": "username",
+     "required": true,
+     "control": "text"
+    },
+    {
+     "name": "password",
+     "required": true,
+     "control": "secure text"
+    }
+   ],
+   "errors": {},
+   "placeholders": null
+  }
+ },
+ {
+  "event": "step answered",
+  "status": 200,
+  "sent": [
+   "username",
+   "password"
+  ],
+  "rendered": {
+   "type": "create_entry",
+   "reason": null
+  }
+ },
+ {
+  "event": "code exchanged",
+  "status": 200,
+  "body": {
+   "access_token": "<redacted 183 chars>",
+   "token_type": "Bearer",
+   "refresh_token": "<redacted 128 chars>",
+   "expires_in": 1800,
+   "ha_auth_provider": "homeassistant"
+  },
+  "flow_ms": 425
+ },
+ {
+  "event": "client id",
+  "client_id": "https://home-assistant.io/android",
+  "redirect_uri": "homeassistant://auth-callback"
+ },
+ {
+  "event": "providers",
+  "status": 200,
+  "body": {
+   "providers": [
+    {
+     "name": "Home Assistant Local",
+     "id": null,
+     "type": "homeassistant"
+    },
+    {
+     "name": "Trusted Networks",
+     "id": null,
+     "type": "trusted_networks"
+    }
+   ],
+   "preselect_remember_me": true
+  }
+ },
+ {
+  "event": "flow created",
+  "status": 200,
+  "rendered": {
+   "step_id": "init",
+   "controls": [
+    {
+     "name": "username",
+     "required": true,
+     "control": "text"
+    },
+    {
+     "name": "password",
+     "required": true,
+     "control": "secure text"
+    }
+   ],
+   "errors": {},
+   "placeholders": null
+  }
+ },
+ {
+  "event": "step answered",
+  "status": 200,
+  "sent": [
+   "username",
+   "password"
+  ],
+  "rendered": {
+   "type": "create_entry",
+   "reason": null
+  }
+ },
+ {
+  "event": "code exchanged",
+  "status": 200,
+  "body": {
+   "access_token": "<redacted 183 chars>",
+   "token_type": "Bearer",
+   "refresh_token": "<redacted 128 chars>",
+   "expires_in": 1800,
+   "ha_auth_provider": "homeassistant"
+  },
+  "flow_ms": 330
+ },
+ {
+  "event": "scenario",
+  "name": "without PKCE"
+ },
+ {
+  "event": "providers",
+  "status": 200,
+  "body": {
+   "providers": [
+    {
+     "name": "Home Assistant Local",
+     "id": null,
+     "type": "homeassistant"
+    },
+    {
+     "name": "Trusted Networks",
+     "id": null,
+     "type": "trusted_networks"
+    }
+   ],
+   "preselect_remember_me": true
+  }
+ },
+ {
+  "event": "flow created",
+  "status": 200,
+  "rendered": {
+   "step_id": "init",
+   "controls": [
+    {
+     "name": "username",
+     "required": true,
+     "control": "text"
+    },
+    {
+     "name": "password",
+     "required": true,
+     "control": "secure text"
+    }
+   ],
+   "errors": {},
+   "placeholders": null
+  }
+ },
+ {
+  "event": "step answered",
+  "status": 200,
+  "sent": [
+   "username",
+   "password"
+  ],
+  "rendered": {
+   "type": "create_entry",
+   "reason": null
+  }
+ },
+ {
+  "event": "code exchanged",
+  "status": 200,
+  "body": {
+   "access_token": "<redacted 183 chars>",
+   "token_type": "Bearer",
+   "refresh_token": "<redacted 128 chars>",
+   "expires_in": 1800,
+   "ha_auth_provider": "homeassistant"
+  },
+  "flow_ms": 314
+ },
+ {
+  "event": "scenario",
+  "name": "wrong access token on the WebSocket"
+ },
+ {
+  "event": "websocket auth",
+  "result": "<redacted 104 chars>",
+  "new_notifications": [
+   "Login attempt failed"
+  ]
+ }
+]

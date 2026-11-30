@@ -1,0 +1,226 @@
+Sources read 2026-11-30 for sign-in option 3. Home Assistant core lines were read from the running image ghcr.io/home-assistant/home-assistant:2026.11.3 (/usr/src/homeassistant/homeassistant/...), which is tag 2026.11.3 on GitHub. Line numbers refer to that tag.
+The prototypes import connection_snapshot.py, a copy of home-assistant-instances/connection.py taken from dev at commit e9639ce (not committed here).
+
+== https://github.com/home-assistant/core/blob/2026.11.3/homeassistant/components/auth/login_flow.py
+  25:Pass in optional parameters 'code_challenge' and 'code_challenge_method' for
+  36:    "code_challenge_method": "S256"
+  149:            "code_challenge_methods_supported": ["S256"],
+  482:            if flow["context"]["ip_address"] != ip_address(request.remote):  # type: ignore[arg-type]
+  483:                return self.json_message("IP address changed", HTTPStatus.BAD_REQUEST)
+  253:        data["data_schema"] = probatio.to_field_list(schema)
+  292:                await process_wrong_login(request)
+  451:                "Flow request already in progress", HTTPStatus.CONFLICT
+  298:        if not await indieauth.verify_redirect_uri(
+  229:        preselect_remember_me = not cloud_connection and is_local(remote_address)
+
+== https://github.com/home-assistant/core/blob/2026.11.3/homeassistant/components/auth/__init__.py
+  200:AUTH_CODE_EXPIRATION = timedelta(minutes=10)
+  235:class RevokeTokenView(HomeAssistantView):
+  459:        if refresh_token.client_id != client_id:
+  368:                        "error": "invalid_grant",
+  389:                {"error": "invalid_grant", "error_description": "Sign in again"},
+  456:                {"error": "invalid_grant"}, status_code=HTTPStatus.BAD_REQUEST
+  361:                        "error_description": "Code verifier required",
+  396:                    "error": "access_denied",
+  411:                {"error": "access_denied", "error_description": str(exc)},
+  469:                    "error": "access_denied",
+  426:                "Cache-Control": "no-store",
+  494:                "Cache-Control": "no-store",
+
+== https://github.com/home-assistant/core/blob/2026.11.3/homeassistant/components/auth/indieauth.py
+  51:        client_id_parts.scheme == redirect_parts.scheme
+  32:    allow_loopback_port_change: bool = False,
+  80:        allow_loopback_port_change
+  75:    redirect_uris = await fetch_redirect_uris(hass, client_id)
+  459:    if address is None or is_local(address):
+
+== https://github.com/home-assistant/core/blob/2026.11.3/homeassistant/auth/const.py
+  5:ACCESS_TOKEN_EXPIRATION = timedelta(minutes=30)
+  6:MFA_SESSION_EXPIRATION = timedelta(minutes=5)
+  7:REFRESH_TOKEN_EXPIRATION = timedelta(days=90).total_seconds()
+
+== https://github.com/home-assistant/core/blob/2026.11.3/homeassistant/auth/__init__.py
+  507:            expire_at = time.time() + REFRESH_TOKEN_EXPIRATION
+  559:    def async_remove_refresh_token(self, refresh_token: models.RefreshToken) -> None:
+  565:            revoke_callback()
+  643:            algorithm="HS256",
+
+== https://github.com/home-assistant/core/blob/2026.11.3/homeassistant/auth/auth_store.py
+  285:                refresh_token.last_used_at.timestamp() + REFRESH_TOKEN_EXPIRATION
+
+== https://github.com/home-assistant/core/blob/2026.11.3/homeassistant/auth/providers/__init__.py
+  236:class MfaLoginFlow[_AuthProviderT: AuthProvider = AuthProvider](
+  321:            expires = self.created_at + MFA_SESSION_EXPIRATION
+  323:                return self.async_abort(reason="login_expired")
+  327:                errors["base"] = "invalid_code"
+  330:                    return self.async_abort(reason="too_many_retry")
+  277:            auth_module = user_input.get("multi_factor_auth_module")
+  290:                {"multi_factor_auth_module": probatio.In(self.available_mfa_modules)}
+
+== https://github.com/home-assistant/core/blob/2026.11.3/homeassistant/auth/providers/homeassistant.py
+  417:                    probatio.Required("username"): str,
+  418:                    probatio.Required("password"): str,
+  407:                errors["base"] = "invalid_auth"
+
+== https://github.com/home-assistant/core/blob/2026.11.3/homeassistant/auth/providers/trusted_networks.py
+  207:    def async_can_start_login(self, context: AuthFlowContext) -> bool:
+  268:                {probatio.Required("user"): probatio.In(self._available_users)}
+  227:        self.async_validate_access(ip_address(remote_ip))
+  255:            return self.async_abort(reason="not_allowed")
+
+== https://github.com/home-assistant/core/blob/2026.11.3/homeassistant/auth/mfa_modules/totp.py
+  78:    MAX_RETRY_TIME = 5
+  93:        return probatio.Schema({probatio.Required(INPUT_FIELD_CODE): str})
+
+== https://github.com/home-assistant/core/blob/2026.11.3/homeassistant/auth/mfa_modules/__init__.py
+  40:    MAX_RETRY_TIME = 3
+
+== https://github.com/home-assistant/core/blob/2026.11.3/homeassistant/components/http/ban.py
+  107:        if resp.status >= HTTPStatus.BAD_REQUEST:
+  152:        hass, notification_msg, "Login attempt failed", NOTIFICATION_ID_LOGIN
+  182:    await app[KEY_BAN_MANAGER].async_add_ban(remote_addr)
+
+== https://github.com/home-assistant/core/blob/2026.11.3/homeassistant/components/http/auth_util.py
+  33:        return "User is local only"
+  43:    return "User cannot authenticate remotely"
+
+== https://github.com/home-assistant/core/blob/2026.11.3/homeassistant/components/websocket_api/auth.py
+  38:AUTH_OK_MESSAGE = json_bytes({"type": TYPE_AUTH_OK, "ha_version": __version__})
+  117:                self._hass.auth.async_register_revoke_token_callback(
+  127:            auth_invalid_message("Invalid access token or password")
+  104:                await process_wrong_login(self._request)
+  129:        await process_wrong_login(self._request)
+
+== https://github.com/home-assistant/core/blob/2026.11.3/homeassistant/components/network/websocket.py
+  71:        probatio.Required("type"): "network/url",
+  92:        cloud_url = get_url(hass, allow_internal=False, require_cloud=True)
+  25:@websocket_api.require_admin
+  44:@websocket_api.require_admin
+  (lines 25 and 44 guard "network" and "network/configure"; "network/url" at line 71 has no require_admin, so any signed-in user may read it)
+
+== https://github.com/home-assistant/core/blob/2026.11.3/homeassistant/components/websocket_api/commands.py
+  714:    if connection.user.local_only:
+  715:        config.pop(CONF_EXTERNAL_URL)
+
+== https://github.com/home-assistant/core/blob/2026.11.3/homeassistant/components/zeroconf/__init__.py
+  260:        "location_name": valid_location_name,
+  261:        "uuid": uuid,
+  274:        params["internal_url"] = get_url(hass, allow_external=False)
+  284:        server=f"{uuid}.local.",
+  283:        name=f"{valid_location_name}.{ZEROCONF_TYPE}",
+
+== https://github.com/home-assistant/core/blob/2026.11.3/homeassistant/helpers/network.py
+  289:    # Fallback to detected local IP
+  342:    if allow_cloud:
+
+== Home Assistant frontend 20261028.8 (the version bundled with 2026.11.3), https://github.com/home-assistant/frontend/blob/20261028.8/
+  src/auth/ha-auth-flow.ts:228:      case "abort":
+  src/auth/ha-auth-flow.ts:232:            `ui.panel.page-authorize.form.providers.${step.handler[0]}.abort.${step.reason}`
+  src/auth/ha-auth-flow.ts:235:      case "form":
+  src/auth/ha-auth-flow.ts:350:      `ui.panel.page-authorize.form.providers.${step.handler[0]}.step.${step.step_id}.description` as const;
+  src/auth/ha-auth-flow.ts:358:        `ui.panel.page-authorize.form.providers.${step.handler[0]}.step.${step.step_id}.data.${schema.name}`
+  src/auth/ha-auth-flow.ts:366:        `ui.panel.page-authorize.form.providers.${step.handler[0]}.error.${error}`
+  src/auth/ha-auth-flow.ts:407:      if (newStep.type === "create_entry") {
+  src/data/auth.ts:34:      case "username":
+  src/data/auth.ts:36:      case "password":
+  src/data/auth.ts:38:      case "code":
+  src/data/auth.ts:39:        return { ...field, autocomplete: "one-time-code", autofocus: true };
+  src/components/ha-form/ha-form-string.ts:16:const MASKED_FIELDS = ["password", "secret", "token"];
+  src/components/ha-form/ha-form-string.ts:110:    return MASKED_FIELDS.some((field) => this.schema.name.includes(field));
+  src/translations/en.json: ui.panel.page-authorize.form.providers.{homeassistant,command_line,trusted_networks,legacy_api_password} hold the labels of username, password, code, user and the errors invalid_auth, invalid_code, the aborts login_expired, not_allowed.
+
+== https://contributors.home-assistant.io/core/internals/auth-api/ (read 2026-11-30)
+  6:Your client ID is the URL of your app's website, like https://www.my-application.io/. The redirect URI you send the user back to must have the same host and port, like https://www.my-application.io/auth_callback.
+  25:code_challenge and code_challenge_method: for PKCE (RFC 7636). The only supported method is S256. Use PKCE whenever you can, and always in a native app.
+  49:A refresh token expires when it has not been used for 90 days.
+  53:This revokes the refresh token and every access token it ever created. The response is always status 200 with an empty body, whether or not the token existed. The older form, posting token and action=revoke to /auth/token, still works but is deprecated.
+  59:For the WebSocket API, send it in the auth message. Over HTTP, an expired or invalid token gets status 401. Over the WebSocket API, you get auth_invalid and the server closes the connection. Either way: refresh the token and try again.
+  It documents only the browser redirect (/auth/authorize); /auth/login_flow is documented in the docstring of components/auth/login_flow.py, not on this page.
+
+== Official Home Assistant Android app (github.com/home-assistant/android, branch main, read 2026-11-30)
+  app/src/main/res/xml/network_security_config.xml: base-config cleartextTrafficPermitted=true, trust anchors system + user
+  app/src/main/kotlin/.../onboarding/serverdiscovery/HomeAssistantSearcher.kt: NsdManager.discoverServices + resolveService, WifiManager.MulticastLock, TXT base_url and version
+  common/src/main/kotlin/.../data/servers/ServerConnectionStateProviderImpl.kt: isInternal() from internalEthernet, internalVpn, internalSsids (needs location permission)
+  app/src/main/kotlin/.../onboarding/connection/ConnectionViewModel.kt: WebView on /auth/authorize, callback host auth-callback
+
+== Android (developer.android.com, read 2026-11-30)
+-- https://developer.android.com/privacy-and-security/local-network-permission (Last updated 2026-11-25)
+  10:Starting in Android 17 (API level 37), local network protections are enforced
+  22:    Making an outgoing TCP connection
+  31:apply to all networking APIs. This includes sockets created in the platform
+  34:that have a .local suffix requires local network permission.
+  87:This path is required for complex use cases like home automation or IoT device
+  90:Android 17 (SDK 37) or higher. If your app targets SDK 36 or lower, local
+  145:IP addresses. Connections to IP addresses obtained this way don't require the
+  193:TCP Connections will typically result in a timeout error.
+-- https://developer.android.com/reference/android/Manifest.permission#ACCESS_LOCAL_NETWORK
+      ACCESS_LOCAL_NETWORK
+      Added in API level 37
+  public static final String ACCESS_LOCAL_NETWORK
+    Required to be able to advertise and connect to local network devices.
+  A local network
+  refers to an IP network that utilizes a broadcast-capable network interface, such as
+  Wi-Fi or Ethernet, but excludes cellular (WWAN) or VPN connections.
+  Protection level: dangerous
+-- https://developer.android.com/reference/android/net/nsd/NsdManager (class overview)
+  53:    have not received the T extensions 7 update): Apps must manually acquire a
+  56:    Starting from T extensions 7: The system automatically manages multicast reception
+  68:    Once the user selects a service, the app is granted permission to communicate
+  73:    This grant persists across reboots.
+  74:    If the Network reconnects or the service changes addresses, apps must
+  75:    use registerServiceInfoCallback(NsdServiceInfo,Executor,ServiceInfoCallback) to
+  76:    obtain up-to-date IP addresses with the grant applied. Apps should avoid storing service
+  80:    To rediscover previously approved services without showing the UI again, apps can use
+-- https://developer.android.com/reference/android/net/nsd/DiscoveryRequest
+  162:    Added in API level 37
+  171:NsdManager.FAILURE_PERMISSION_DENIED.
+  172:If neither FLAG_NO_PICKER nor FLAG_SHOW_PICKER is set, the picker will
+  183:    Added in API level 37
+  191:the request. Manifest.permission.ACCESS_LOCAL_NETWORK permission is *not*
+  197:If neither FLAG_NO_PICKER nor FLAG_SHOW_PICKER is set, the picker will
+  210:    Added in API level 37
+  216:Manifest.permission.ACCESS_LOCAL_NETWORK permission is *not* necessary when
+  288:    Added in API level 37
+  296:    Added in API level 37
+-- https://developer.android.com/training/articles/security-config
+  41:      Note: Certificate transparency verification isn't performed on connections that
+  130:        Starting with Android 17 (API level 37), certificate transparency is enabled by default.
+  191:        Starting with Android 9 (API level 28), cleartext support is disabled by default.
+  225:      insecure configuration should be avoided whenever possible.
+  288:      From Android 17 (API level 37) and higher, if no configuration has been defined for localhost,
+  413:            "user" or inline (i.e., "@raw/cert.pem"), disable the
+-- https://developer.android.com/jetpack/androidx/releases/security
+  266:Deprecated all APIs in favour of existing platform APIs and direct use of Android Keystore.
+-- https://developer.android.com/reference/android/security/keystore/KeyGenParameterSpec
+  148:Example: AES key for encryption/decryption in GCM mode
+  161:Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
+-- https://developer.android.com/identity/data/autobackup
+  128:android:fullBackupContent attribute to the <application> element,
+  226:android:dataExtractionRules attribute to the <application>
+-- https://developer.android.com/develop/ui/compose/text/autofill and https://developer.android.com/reference/kotlin/androidx/compose/ui/autofill/ContentType
+  48:    modifier = Modifier.semantics { contentType = ContentType.Username }
+  60:        contentType = ContentType.Username + ContentType.EmailAddress
+  114:    Button(onClick = { autofillManager?.commit() }) { Text("Reset credentials") }
+  112:                Indicates that the associated component can be autofilled with a password.
+  186:                SmsOtpCode
+-- https://developer.android.com/reference/android/net/Network and .../ConnectivityManager
+  264:public InetAddress[] getAllByName (String host)
+  265-  Operates the same as InetAddress.getAllByName except that host
+  --
+  298:public SocketFactory getSocketFactory ()
+  299-  Returns a SocketFactory bound to this network.  Any Socket created by
+  1408:public void registerDefaultNetworkCallback (ConnectivityManager.NetworkCallback networkCallback)
+  1409-  Registers to receive notifications about changes in the application's default network. This
+
+== OkHttp at tag parent-5.5.1 (https://github.com/square/okhttp/tree/parent-5.5.1)
+  okhttp/src/androidMain/kotlin/okhttp3/internal/platform/Android10Platform.kt:128:  override fun isCleartextTrafficPermitted(hostname: String): Boolean =
+  okhttp/src/androidMain/kotlin/okhttp3/internal/platform/Android10Platform.kt:129:    NetworkSecurityPolicy.getInstance().isCleartextTrafficPermitted(hostname)
+  okhttp/src/commonJvmAndroid/kotlin/okhttp3/internal/connection/RealRoutePlanner.kt:222:      if (!Platform.get().isCleartextTrafficPermitted(host)) {
+  okhttp/src/commonJvmAndroid/kotlin/okhttp3/internal/connection/RealRoutePlanner.kt:224:          "CLEARTEXT communication to $host not permitted by network security policy",
+
+== https://developer.android.com/identity/data/autobackup
+  114:For devices running Android 12 or higher, apps targeting API level 31+ use
+  122:running Android 11 (API level 30) or lower.
+
+== https://github.com/home-assistant/frontend/blob/20261028.8/src/panels/profile/ha-refresh-tokens-card.ts
+  70:    return token.client_name || token.client_id || "";
