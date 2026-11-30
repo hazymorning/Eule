@@ -1,10 +1,11 @@
 name: Check
 
+# The Gradle check runs for pushes that touch anything outside home-assistant-instances/, the
+# instance tooling check for pushes that touch home-assistant-instances/. A push that touches this
+# file runs both.
 on:
   push:
     branches: [dev]
-    paths-ignore:
-      - home-assistant-instances/**
 
 permissions:
   contents: read
@@ -18,7 +19,45 @@ defaults:
     shell: bash
 
 jobs:
-  check:
+  paths:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      gradle: ${{ steps.paths.outputs.gradle }}
+      instance-tooling: ${{ steps.paths.outputs.instance-tooling }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      # A push whose previous commit is not in the history (a new branch, a force push) counts as
+      # touching every path.
+      - name: List the paths the push touches
+        id: paths
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          if git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+            paths="$(git diff --name-only "$BEFORE" HEAD)"
+          else
+            paths="$(git ls-files)"
+          fi
+          {
+            if grep -qv '^home-assistant-instances/' <<< "$paths"; then
+              echo gradle=true
+            else
+              echo gradle=false
+            fi
+            if grep -qE '^(home-assistant-instances/|\.github/workflows/check\.yml$)' <<< "$paths"; then
+              echo instance-tooling=true
+            else
+              echo instance-tooling=false
+            fi
+          } >> "$GITHUB_OUTPUT"
+
+  gradle:
+    needs: paths
+    if: needs.paths.outputs.gradle == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -32,3 +71,16 @@ jobs:
           cache: gradle
       - name: Check and build the release APK
         run: ./gradlew check :app:assembleRelease
+
+  instance-tooling:
+    needs: paths
+    if: needs.paths.outputs.instance-tooling == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The version is the one home-assistant-instances/ruff.toml requires; ruff refuses any other.
+      - name: Check the instance tooling
+        run: pipx run --spec ruff==0.17.6 ruff check --output-format=github home-assistant-instances

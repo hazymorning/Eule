@@ -1,0 +1,41 @@
+# Every rule is active (ALL). Each rule turned off here carries its reason.
+required-version = "==0.17.6"
+line-length = 120
+target-version = "py312"
+
+[lint]
+select = ["ALL"]
+ignore = [
+    # Comments are rare and only state a reason the code cannot show, so docstrings are not required.
+    "D1",
+    # The repository's LICENSE covers every file; per-file headers would be banners.
+    "CPY001",
+    # Home Assistant's JSON and the signatures of its entity methods are untyped; Any says so.
+    "ANN401",
+    # An error carries its message where it is raised; a variable or a class per message adds nothing.
+    "EM101",
+    "EM102",
+    "TRY003",
+]
+
+[lint.per-file-ignores]
+# The device builders take one parameter per attribute they set, so each device stays one call.
+"{catalog,grown,tidy}.py" = ["PLR0913", "PLR0917"]
+# A command-line tool prints its results, and docker runs from PATH with arguments built here.
+"instance*.py" = ["T201", "S603", "S607"]
+# Requests go only to the instances' own http addresses.
+"connection.py" = ["S310"]
+# Home Assistant fixes the signatures of the platform setups and entity methods these modules implement.
+"custom_components/simulated/{binary_sensor,button,camera,climate,config_flow,cover,event,fan,light,lock,media_player,number,select,sensor,switch,update,vacuum,valve,weather}.py" = [
+    "ARG001",
+    "ARG002",
+    "FBT001",
+]
+# Pictures need repeatable, not secure, randomness.
+"custom_components/simulated/pictures.py" = ["S311"]
+
+[lint.pydocstyle]
+convention = "pep257"
+
+[lint.isort]
+combine-as-imports = true

@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import asyncio
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from homeassistant.components.cover import (
     ATTR_POSITION,
@@ -9,14 +9,23 @@ from homeassistant.components.cover import (
     CoverEntity,
     CoverEntityFeature,
 )
-from homeassistant.core import HomeAssistant
 
 from .entity import SimulatedEntity
+
+if TYPE_CHECKING:
+    from homeassistant.core import HomeAssistant
+    from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
+
+    from . import SimulationConfigEntry
 
 STEP = 5
 
 
-async def async_setup_entry(hass: HomeAssistant, entry, async_add_entities) -> None:
+async def async_setup_entry(
+    hass: HomeAssistant,
+    entry: SimulationConfigEntry,
+    async_add_entities: AddConfigEntryEntitiesCallback,
+) -> None:
     entry.runtime_data.add_platform("cover", async_add_entities, SimulatedCover)
 
 
@@ -94,7 +103,7 @@ class SimulatedCover(SimulatedEntity, CoverEntity):
             return
         self.apply(moving="opening" if target > start else "closing")
         self._motion = self.hass.async_create_background_task(
-            self._travel_to(start, target), f"simulated cover {self.entity_id}"
+            self._travel_to(start, target), f"simulated cover {self.entity_id}",
         )
 
     async def _travel_to(self, start: int, target: int) -> None:

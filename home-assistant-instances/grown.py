@@ -1,9 +1,39 @@
 """The grown home: few areas, many entities, inconsistent names, groups, duplicates, dead devices."""
 
+from collections.abc import Callable
+from typing import Any
+
 from catalog import (
-    battery, binary, camera, cover, day, device, energy, event, fan, firmware, humidity, identify,
-    light, linkquality, lock, number, player, power, restart, rssi, select, sensor, switch, temperature,
-    thermostat, vacuum, valve, voltage, weather,
+    Spec,
+    battery,
+    binary,
+    camera,
+    cover,
+    day,
+    device,
+    energy,
+    event,
+    fan,
+    firmware,
+    humidity,
+    identify,
+    light,
+    linkquality,
+    lock,
+    number,
+    player,
+    power,
+    restart,
+    rssi,
+    select,
+    sensor,
+    switch,
+    temperature,
+    thermostat,
+    vacuum,
+    valve,
+    voltage,
+    weather,
 )
 
 LOCATION = {
@@ -28,94 +58,105 @@ AREAS = [
 ]
 
 
-def hue(simulated_id, name, main, area=None, model="Hue color lamp", model_id="LCA001", **fields):
+def hue(simulated_id: str, name: str, main: Spec, area: str | None = None, model: str = "Hue color lamp",
+        model_id: str = "LCA001", **fields: Any) -> Spec:
     return device(simulated_id, name, main, identify(), firmware("1.104.2", "1.122.2"), rssi(-66),
                   manufacturer="Signify Netherlands B.V.", model=model, model_id=model_id, sw_version="1.104.2",
                   via="hue_bridge", area=area, **fields)
 
 
-def z2m(simulated_id, name, *entities, manufacturer, model, model_id=None, lqi=96, **fields):
+def z2m(simulated_id: str, name: str, *entities: Spec, manufacturer: str, model: str, model_id: str | None = None,
+        lqi: int = 96, **fields: Any) -> Spec:
     return device(simulated_id, name, *entities, linkquality(lqi), manufacturer=manufacturer, model=model,
                   model_id=model_id, via="z2m_bridge", **fields)
 
 
-def tradfri(simulated_id, name, main, model="TRADFRI bulb E27 WS opal 980lm", model_id="LED1545G12", **fields):
-    return z2m(simulated_id, name, main, select("power_on_behavior", "Power-on behavior", ["off", "on", "toggle", "previous"],
-                                          category="config"), firmware("2.3.087"),
+def tradfri(simulated_id: str, name: str, main: Spec, model: str = "TRADFRI bulb E27 WS opal 980lm",
+            model_id: str = "LED1545G12", **fields: Any) -> Spec:
+    return z2m(simulated_id, name, main,
+               select("power_on_behavior", "Power-on behavior", ["off", "on", "toggle", "previous"], category="config"),
+               firmware("2.3.087"),
                manufacturer="IKEA", model=model, model_id=model_id, **fields)
 
 
-def aqara(simulated_id, name, temp, hum, level, pressure=None, **fields):
+def aqara(simulated_id: str, name: str, temp: float, hum: float, level: float, pressure: float | None = None,
+          **fields: Any) -> Spec:
     extra = [sensor("pressure", "Pressure", pressure, "atmospheric_pressure", "hPa")] if pressure else []
     return z2m(simulated_id, name, temperature(temp), humidity(hum), *extra, battery(level),
-               voltage(2.9 + level / 1000, enabled=False), manufacturer="Aqara", model="Temperature and humidity sensor",
-               model_id="WSDCGQ11LM", **fields)
+               voltage(2.9 + level / 1000, enabled=False), manufacturer="Aqara",
+               model="Temperature and humidity sensor", model_id="WSDCGQ11LM", **fields)
 
 
-def window(simulated_id, name, device_class="window", open_now=False, level=88, **fields):
-    return z2m(simulated_id, name, binary("main", None, open_now, device_class), battery(level),
+def window(simulated_id: str, name: str, device_class: str = "window", level: float = 88, *, open_now: bool = False,
+           **fields: Any) -> Spec:
+    return z2m(simulated_id, name, binary("main", None, device_class, on=open_now), battery(level),
                voltage(3.0, enabled=False), manufacturer="Aqara", model="Door and window sensor", model_id="MCCGQ11LM",
                **fields)
 
 
-def shelly_plug(simulated_id, name, on=False, watts=0.0, kwh=0.0, **fields):
-    return device(simulated_id, name, switch(on), power(watts), energy(kwh), rssi(-61), restart(), firmware("1.4.4", "1.5.1"),
+def shelly_plug(simulated_id: str, name: str, watts: float = 0.0, kwh: float = 0.0, *, on: bool = False,
+                **fields: Any) -> Spec:
+    return device(simulated_id, name, switch(on=on), power(watts), energy(kwh), rssi(-61), restart(),
+                  firmware("1.4.4", "1.5.1"),
                   manufacturer="Shelly", model="Shelly Plus Plug S", model_id="SNPL-00112EU", **fields)
 
 
 TRACKS = [
     {"title": "Für Elise", "artist": "Ludwig van Beethoven", "album": "Klavierstücke", "duration": 175},
     {"title": "Ein Kompliment", "artist": "Sportfreunde Stiller", "album": "Die gute Seite", "duration": 230},
-    {"title": "Major Tom (Völlig losgelöst)", "artist": "Peter Schilling", "album": "Fehler im System", "duration": 299},
+    {"title": "Major Tom (Völlig losgelöst)", "artist": "Peter Schilling", "album": "Fehler im System",
+     "duration": 299},
 ]
 TV_SOURCES = ["Live TV", "HDMI 1", "HDMI 2", "Netflix", "YouTube", "Prime Video", "Spotify"]
 
 DEVICES = [
     # Hubs come first: other devices name them as their via device.
     device("hue_bridge", "Philips hue", sensor("zigbee", "Zigbee connectivity", "connected", "enum", None, None,
-                                               category="diagnostic", options={"choices": ["connected", "disconnected"]}),
+                                               category="diagnostic",
+                                               options={"choices": ["connected", "disconnected"]}),
            manufacturer="Signify Netherlands B.V.", model="Philips hue bridge 2015", model_id="BSB002",
            sw_version="1.65.1965111030", mac="00:17:88:2b:4c:91"),
     device("z2m_bridge", "Zigbee2MQTT Bridge",
-           binary("connection", "Connection state", True, "connectivity", category="diagnostic"),
+           binary("connection", "Connection state", "connectivity", on=True, category="diagnostic"),
            sensor("version", "Version", "2.6.3", None, None, None, category="diagnostic"), restart(),
            select("log_level", "Log level", ["error", "warning", "info", "debug"], "info", category="config"),
            manufacturer="Zigbee2MQTT", model="Bridge", sw_version="2.6.3"),
     # Hue lights
-    hue("hue_color_1", "Hue color lamp 1", light(("color_temp", "hs"), True, 180, hs=(30, 64)), area="Wohnzimmer"),
-    hue("hue_color_2", "Hue color lamp 2", light(("color_temp", "hs"), False, 254, hs=(240, 90))),
-    hue("hue_color_3", "Hue color lamp 3", light(("color_temp", "hs"), False), available=False),
-    hue("hue_white_1", "Hue white lamp 1", light(("brightness",), False, 200), area="Schlafzimmer",
+    hue("hue_color_1", "Hue color lamp 1", light(("color_temp", "hs"), 180, on=True, hs=(30, 64)), area="Wohnzimmer"),
+    hue("hue_color_2", "Hue color lamp 2", light(("color_temp", "hs"), 254, on=False, hs=(240, 90))),
+    hue("hue_color_3", "Hue color lamp 3", light(("color_temp", "hs"), on=False), available=False),
+    hue("hue_white_1", "Hue white lamp 1", light(("brightness",), 200, on=False), area="Schlafzimmer",
         model="Hue white lamp", model_id="LWB010"),
-    *[hue(f"hue_spot_{n}", f"Hue ambiance spot {n}", light(("color_temp",), n != 4, 220, 3000),
-          model="Hue ambiance spot", model_id="LTG002") for n in range(1, 5)],
-    hue("hue_go", "Hue Go", light(("color_temp", "hs"), False, 120, hs=(15, 85)), model="Hue Go", model_id="LLC020"),
-    hue("hue_strip", "Hue lightstrip plus 1", light(("color_temp", "xy"), True, 90, xy=(0.45, 0.4)), area="Wohnzimmer",
-        model="Hue lightstrip plus", model_id="LST002"),
-    hue("sofa_lamp", "Wohnzimmer Stehlampe neben dem Sofa links", light(("color_temp",), True, 150, 2500),
+    *[hue(f"hue_spot_{n}", f"Hue ambiance spot {n}", light(("color_temp",), 220, 3000, on=on),
+          model="Hue ambiance spot", model_id="LTG002") for n, on in enumerate((True, True, True, False), 1)],
+    hue("hue_go", "Hue Go", light(("color_temp", "hs"), 120, on=False, hs=(15, 85)), model="Hue Go", model_id="LLC020"),
+    hue("hue_strip", "Hue lightstrip plus 1", light(("color_temp", "xy"), 90, on=True, xy=(0.45, 0.4)),
+        area="Wohnzimmer", model="Hue lightstrip plus", model_id="LST002"),
+    hue("sofa_lamp", "Wohnzimmer Stehlampe neben dem Sofa links", light(("color_temp",), 150, 2500, on=True),
         model="Hue white ambiance", model_id="LTA001"),
-    hue("hue_motion", "Hue motion sensor 1", binary("main", None, False, "motion"), model="Hue motion sensor",
+    hue("hue_motion", "Hue motion sensor 1", binary("main", None, "motion", on=False), model="Hue motion sensor",
         model_id="SML001"),
     # IKEA and friends through Zigbee2MQTT
-    tradfri("tradfri_1", "TRADFRI bulb E27 WS opal 980lm", light(("color_temp",), False, 254, 2700)),
-    tradfri("tradfri_2", "TRADFRI bulb E14 W op/ch 400lm", light(("brightness",), False, 100),
+    tradfri("tradfri_1", "TRADFRI bulb E27 WS opal 980lm", light(("color_temp",), 254, 2700, on=False)),
+    tradfri("tradfri_2", "TRADFRI bulb E14 W op/ch 400lm", light(("brightness",), 100, on=False),
             model="TRADFRI bulb E14 W op/ch 400lm", model_id="LED1649C5", rename="Nachtlicht Flur"),
-    tradfri("zb_light_1", "0x84fd27fffe6d1a2e", light(("color_temp",), False, 200, 4000)),
-    tradfri("old_kitchen", "[ALT] Küchenlicht", light(("brightness",), False), disabled=True),
-    tradfri("kids_lamp", "Kidsroom lamp", light(("color_temp", "hs"), False, 180, hs=(300, 50)),
+    tradfri("zb_light_1", "0x84fd27fffe6d1a2e", light(("color_temp",), 200, 4000, on=False)),
+    tradfri("old_kitchen", "[ALT] Küchenlicht", light(("brightness",), on=False), disabled=True),
+    tradfri("kids_lamp", "Kidsroom lamp", light(("color_temp", "hs"), 180, on=False, hs=(300, 50)),
             model="TRADFRI bulb E27 CWS 806lm", model_id="LED1924G9"),
-    tradfri("kids_ceiling", "Deckenleuchte Kinderzimmer mit Sternhimmel", light(("brightness",), False, 230)),
-    tradfri("livng_lamp", "Livng Room Lamp", light(("color_temp",), False, 160)),
-    tradfri("bedrom_ceiling", "Bedrom Ceiling", light(("brightness",), True, 70), area="Schlafzimmer"),
-    tradfri("bath_spot_1", "x_Spot Bad 1", light(("brightness",), False, 255), model="TRADFRI bulb GU10 W 400lm",
+    tradfri("kids_ceiling", "Deckenleuchte Kinderzimmer mit Sternhimmel", light(("brightness",), 230, on=False)),
+    tradfri("livng_lamp", "Livng Room Lamp", light(("color_temp",), 160, on=False)),
+    tradfri("bedrom_ceiling", "Bedrom Ceiling", light(("brightness",), 70, on=True), area="Schlafzimmer"),
+    tradfri("bath_spot_1", "x_Spot Bad 1", light(("brightness",), 255, on=False), model="TRADFRI bulb GU10 W 400lm",
             model_id="LED1837R5"),
-    tradfri("bath_spot_2", "x_Spot Bad 2", light(("brightness",), False, 255), model="TRADFRI bulb GU10 W 400lm",
+    tradfri("bath_spot_2", "x_Spot Bad 2", light(("brightness",), 255, on=False), model="TRADFRI bulb GU10 W 400lm",
             model_id="LED1837R5"),
     # Shelly and Tasmota
-    device("shelly1_ab12cd", "Shelly1-AB12CD", switch(False, "switch"), rssi(-70), firmware("20230913-112003/v1.14.0-gcb84623"),
-           binary("overpowering", "Overpowering", False, "problem", category="diagnostic"),
+    device("shelly1_ab12cd", "Shelly1-AB12CD", switch("switch", on=False), rssi(-70),
+           firmware("20230913-112003/v1.14.0-gcb84623"),
+           binary("overpowering", "Overpowering", "problem", on=False, category="diagnostic"),
            manufacturer="Shelly", model="Shelly 1", model_id="SHSW-1", sw_version="v1.14.0"),
-    device("shelly_1pm", "shellyplus1pm-a8032ab12cd4", switch(True, "switch"), power(11.2), energy(312.04),
+    device("shelly_1pm", "shellyplus1pm-a8032ab12cd4", switch("switch", on=True), power(11.2), energy(312.04),
            voltage(231.4), temperature(46.3, "device_temperature", "Device temperature", category="diagnostic"),
            sensor("uptime", "Uptime", "2026-11-12T06:40:00+00:00", "timestamp", None, None, category="diagnostic"),
            rssi(-63), restart(), firmware("1.4.4", "1.5.1"),
@@ -123,20 +164,20 @@ DEVICES = [
            mac="a8:03:2a:b1:2c:d4"),
     device("shelly_2pm", "shellyplus2pm-c4d8d5a1b2c3", power(48.0), voltage(230.9), rssi(-59), restart(),
            firmware("1.4.4"), manufacturer="Shelly", model="Shelly Plus 2PM", model_id="SNSW-102P16EU"),
-    device("shelly_2pm_0", "Dunstabzug", switch(False, "switch"), parent="shelly_2pm", area="Küche"),
-    device("shelly_2pm_1", "Arbeitsplatte LED", switch(True, "switch"), parent="shelly_2pm"),
-    device("tasmota_5f3a21", "tasmota_5F3A21", switch(False), power(0.0), rssi(-80), available=False,
+    device("shelly_2pm_0", "Dunstabzug", switch("switch", on=False), parent="shelly_2pm", area="Küche"),
+    device("shelly_2pm_1", "Arbeitsplatte LED", switch("switch", on=True), parent="shelly_2pm"),
+    device("tasmota_5f3a21", "tasmota_5F3A21", switch(on=False), power(0.0), rssi(-80), available=False,
            manufacturer="Tasmota", model="Nous A1T", sw_version="13.2.0"),
-    shelly_plug("plug_washer", "Steckdose Waschmaschine", True, 3.1, 214.6),
-    shelly_plug("plug_tv", "Steckdose TV", True, 1.2, 66.0),
-    shelly_plug("plug_coffee", "Kaffeemaschine", False, 0.0, 38.9),
-    shelly_plug("plug_test", "zz_Test Plug", False),
-    shelly_plug("plug_tree", "Steckdose Weihnachtsbaum", True, 18.4, 2.2),
-    shelly_plug("plug_desk", "Steckdose Arbeitszimmer Schreibtisch hinten", True, 74.0, 189.5),
-    shelly_plug("plug_heater", "DO NOT USE - Heizlüfter", False),
+    shelly_plug("plug_washer", "Steckdose Waschmaschine", 3.1, 214.6, on=True),
+    shelly_plug("plug_tv", "Steckdose TV", 1.2, 66.0, on=True),
+    shelly_plug("plug_coffee", "Kaffeemaschine", 0.0, 38.9, on=False),
+    shelly_plug("plug_test", "zz_Test Plug", on=False),
+    shelly_plug("plug_tree", "Steckdose Weihnachtsbaum", 18.4, 2.2, on=True),
+    shelly_plug("plug_desk", "Steckdose Arbeitszimmer Schreibtisch hinten", 74.0, 189.5, on=True),
+    shelly_plug("plug_heater", "DO NOT USE - Heizlüfter", on=False),
     # Climate
     z2m("trv_wz", "Thermostat WZ", thermostat(20.4, 21.5, ("heat", "auto", "off")), battery(64),
-        binary("window_open", "Window open", False, "window"), manufacturer="Eurotronic", model="Spirit Zigbee",
+        binary("window_open", "Window open", "window", on=False), manufacturer="Eurotronic", model="Spirit Zigbee",
         model_id="SPZB0001", area="Wohnzimmer"),
     z2m("trv_bad", "Heizung Bad", thermostat(21.9, 22.0, ("heat", "auto", "off")), battery(41),
         manufacturer="Eurotronic", model="Spirit Zigbee", model_id="SPZB0001"),
@@ -157,7 +198,7 @@ DEVICES = [
     device("awning", "Markise", cover(0, "awning", 20), manufacturer="Somfy", model="Sunea io"),
     # Media
     device("sonos_arc", "Sonos Arc", player("playing", tracks=TRACKS, volume=0.18, values={"track": 1, "position": 40}),
-           switch(False, "switch", key="night_sound", name="Night sound", category="config", disabled=True),
+           switch("switch", on=False, key="night_sound", name="Night sound", category="config", disabled=True),
            manufacturer="Sonos", model="Arc", sw_version="17.2"),
     device("sonos_kueche", "Küche", player("idle", tracks=TRACKS, volume=0.4), manufacturer="Sonos", model="One",
            sw_version="17.2"),
@@ -168,17 +209,20 @@ DEVICES = [
     device("chromecast", "Fernseher", player("idle", "tv", content_type="video", values={"app_name": "YouTube"},
                                              features=["play", "pause", "stop", "volume", "mute", "power"]),
            manufacturer="Google Inc.", model="Chromecast built-in"),
-    device("spotify", "Spotify Jonas", player("playing", tracks=TRACKS, volume=0.18, values={"track": 1, "position": 40},
-                                              hidden=True, features=["play", "pause", "next", "previous", "volume", "shuffle", "source"],
-                                              sources=["Sonos Arc", "Küche", "Pixel 8"]),
+    device("spotify", "Spotify Jonas",
+           player("playing", tracks=TRACKS, volume=0.18, values={"track": 1, "position": 40}, hidden=True,
+                  features=["play", "pause", "next", "previous", "volume", "shuffle", "source"],
+                  sources=["Sonos Arc", "Küche", "Pixel 8"]),
            entry_type="service", manufacturer="Spotify AB", model="Spotify Premium"),
     # Locks and cameras
-    device("nuki", "Nuki Smart Lock 3.0 Pro", lock("locked", True), binary("door", "Door", False, "door"), battery(23),
-           binary("battery_critical", "Battery critical", False, "battery", category="diagnostic"),
+    device("nuki", "Nuki Smart Lock 3.0 Pro", lock("locked", openable=True), binary("door", "Door", "door", on=False),
+           battery(23), binary("battery_critical", "Battery critical", "battery", on=False, category="diagnostic"),
            manufacturer="Nuki", model="Smart Lock 3.0 Pro", sw_version="3.8.4"),
-    device("cam_drive", "Kamera Einfahrt", camera("driveway", "Einfahrt"), binary("motion", "Bewegung", False, "motion"),
-           manufacturer="Reolink", model="RLC-520A", sw_version="v3.0.0.2356"),
-    device("cam_e1", "Reolink E1 Zoom", camera("entrance", "E1"), available=False, manufacturer="Reolink", model="E1 Zoom"),
+    device("cam_drive", "Kamera Einfahrt", camera("driveway", "Einfahrt"),
+           binary("motion", "Bewegung", "motion", on=False), manufacturer="Reolink", model="RLC-520A",
+           sw_version="v3.0.0.2356"),
+    device("cam_e1", "Reolink E1 Zoom", camera("entrance", "E1"), available=False, manufacturer="Reolink",
+           model="E1 Zoom"),
     # Climate sensors
     aqara("temp_bad", "Temperatur Bad", 22.3, 68, 71, 951.2),
     aqara("temp_sz", "Temp Schlafzimmer", 19.1, 52, 88, area="Schlafzimmer"),
@@ -187,7 +231,8 @@ DEVICES = [
     aqara("temp_kids", "Temperatur & Luftfeuchte Kinderzimmer", 20.8, 47, 93),
     aqara("temp_balkon", "Balkon Temp", 3.9, 88, 61),
     device("netatmo_in", "Netatmo Wetterstation", temperature(21.2), humidity(45),
-           sensor("co2", "CO2", 810, "carbon_dioxide", "ppm", area="Wohnzimmer"), sensor("noise", "Lautstärke", 38, "sound_pressure", "dB"),
+           sensor("co2", "CO2", 810, "carbon_dioxide", "ppm", area="Wohnzimmer"),
+           sensor("noise", "Lautstärke", 38, "sound_pressure", "dB"),
            sensor("pressure", "Luftdruck", 1012.6, "atmospheric_pressure", "hPa"),
            manufacturer="Netatmo", model="Smart Home Weather Station", model_id="NAMain"),
     device("netatmo_out", "Netatmo Außenmodul", temperature(4.1), humidity(86), battery(57),
@@ -200,34 +245,38 @@ DEVICES = [
     window("win_cellar", "Kellerfenster", level=0, available=False),
     window("win_wz_l", "Fenster WZ links", area="Wohnzimmer"),
     window("win_wz_r", "Fenster WZ rechts", open_now=True, area="Wohnzimmer"),
-    z2m("motion_stairs", "Bewegungsmelder Treppenhaus Obergeschoss", binary("main", None, False, "occupancy"),
+    z2m("motion_stairs", "Bewegungsmelder Treppenhaus Obergeschoss", binary("main", None, "occupancy", on=False),
         sensor("illuminance", "Illuminance", 34, "illuminance", "lx"), battery(80),
         number("occupancy_timeout", "Occupancy timeout", 90, 0, 600, 10, "s", category="config"),
         manufacturer="Aqara", model="Motion sensor P1", model_id="RTCGQ14LM"),
-    z2m("pir_flur", "PIR Flur", binary("main", None, True, "motion"), battery(55), manufacturer="Aqara",
+    z2m("pir_flur", "PIR Flur", binary("main", None, "motion", on=True), battery(55), manufacturer="Aqara",
         model="Motion sensor", model_id="RTCGQ11LM"),
-    z2m("leak_keller", "Wassermelder Keller", binary("main", None, False, "moisture"), battery(98), manufacturer="Aqara",
-        model="Water leak sensor", model_id="SJCGQ11LM"),
-    z2m("smoke_flur", "Rauchmelder Flur", binary("main", None, False, "smoke"), battery(91),
-        binary("test", "Test", False, "problem", category="diagnostic"), manufacturer="Heiman", model="Smoke detector",
-        model_id="HS1SA"),
+    z2m("leak_keller", "Wassermelder Keller", binary("main", None, "moisture", on=False), battery(98),
+        manufacturer="Aqara", model="Water leak sensor", model_id="SJCGQ11LM"),
+    z2m("smoke_flur", "Rauchmelder Flur", binary("main", None, "smoke", on=False), battery(91),
+        binary("test", "Test", "problem", on=False, category="diagnostic"), manufacturer="Heiman",
+        model="Smoke detector", model_id="HS1SA"),
     # Energy
     device("meter", "Stromzähler", power(1834.5, name="Leistung"), energy(10422.7, name="Verbrauch gesamt"),
            *[power(value, f"power_{phase}", f"Phase {phase.upper()} Leistung") for phase, value in
              (("a", 612.0), ("b", 801.4), ("c", 421.1))],
-           voltage(229.8, "Phase A Spannung"), sensor("frequency", "Frequenz", 50.0, "frequency", "Hz", category="diagnostic"),
+           voltage(229.8, "Phase A Spannung"),
+           sensor("frequency", "Frequenz", 50.0, "frequency", "Hz", category="diagnostic"),
            manufacturer="Shelly", model="Shelly Pro 3EM", model_id="SPEM-003CEBEU"),
     device("pv", "PV Anlage", power(412.0, name="PV Leistung"), energy(3.1, "energy_today", "Ertrag heute"),
            energy(8123.4, "energy_total", "Ertrag gesamt"),
-           sensor("status", "Status", "running", "enum", None, None, options={"choices": ["running", "standby", "error"]}),
+           sensor("status", "Status", "running", "enum", None, None,
+                  options={"choices": ["running", "standby", "error"]}),
            manufacturer="Fronius", model="Symo GEN24 8.0 Plus", sw_version="1.30.7-1"),
     # Network, system and phone
-    device("fritzbox", "FRITZ!Box 7590 AX", binary("connection", "Connection", True, "connectivity", category="diagnostic"),
+    device("fritzbox", "FRITZ!Box 7590 AX",
+           binary("connection", "Connection", "connectivity", on=True, category="diagnostic"),
            sensor("download", "Download throughput", 12.4, "data_rate", "kB/s", category="diagnostic"),
            sensor("upload", "Upload throughput", 3.1, "data_rate", "kB/s", category="diagnostic"),
            sensor("external_ip", "External IP", "203.0.113.42", None, None, None, category="diagnostic"),
-           sensor("uptime", "Connection uptime", "2026-11-25T03:12:00+00:00", "timestamp", None, None, category="diagnostic"),
-           switch(False, "switch", key="guest_wifi", name="Wi-Fi Gastzugang", category="config"),
+           sensor("uptime", "Connection uptime", "2026-11-25T03:12:00+00:00", "timestamp", None, None,
+                  category="diagnostic"),
+           switch("switch", on=False, key="guest_wifi", name="Wi-Fi Gastzugang", category="config"),
            restart("Reboot"), manufacturer="AVM", model="FRITZ!Box 7590 AX", sw_version="8.02"),
     device("sysmon", "System Monitor", sensor("cpu", "Processor use", 7.3, None, "%"),
            sensor("memory", "Memory usage", 41.8, None, "%"), sensor("disk", "Disk usage /", 63.2, None, "%"),
@@ -236,24 +285,27 @@ DEVICES = [
     device("pixel", "Pixel 8", sensor("battery_level", "Battery level", 76, "battery", "%"),
            sensor("battery_state", "Battery state", "discharging", "enum", None, None,
                   options={"choices": ["charging", "discharging", "full", "not_charging"]}),
-           sensor("charger", "Charger type", "none", None, None, None), sensor("steps", "Steps sensor", 4210, None, "steps",
-                                                                              "total_increasing"),
+           sensor("charger", "Charger type", "none", None, None, None),
+           sensor("steps", "Steps sensor", 4210, None, "steps", "total_increasing"),
            manufacturer="Google", model="Pixel 8", sw_version="16"),
     # Generic
-    device("robi", "Robi", vacuum(), battery(100), select("mop", "Mop intensity", ["off", "mild", "moderate", "intense"],
-                                                            category="config"),
+    device("robi", "Robi", vacuum(), battery(100),
+           select("mop", "Mop intensity", ["off", "mild", "moderate", "intense"], category="config"),
            sensor("filter", "Filter time left", 41, "duration", "h", None, category="diagnostic"),
-           switch(False, "switch", key="dnd", name="Do not disturb", category="config"),
+           switch("switch", on=False, key="dnd", name="Do not disturb", category="config"),
            manufacturer="Roborock", model="Roborock S7", sw_version="01.12.44"),
-    device("fan_sz", "Ventilator Schlafzimmer", fan(False, 20, 4, True), manufacturer="Xiaomi", model="Mi Smart Standing Fan 2"),
-    device("purifier", "Luftreiniger", fan(True, 33, 3, False), sensor("pm25", "PM2.5", 6, "pm25", "µg/m³"),
-           manufacturer="IKEA", model="STARKVIND"),
-    device("valve_beet", "Bewässerung Hochbeet", valve(0), battery(85), manufacturer="Gardena", model="Smart Water Control"),
+    device("fan_sz", "Ventilator Schlafzimmer", fan(20, 4, on=False, oscillate=True), manufacturer="Xiaomi",
+           model="Mi Smart Standing Fan 2"),
+    device("purifier", "Luftreiniger", fan(33, 3, on=True, oscillate=False),
+           sensor("pm25", "PM2.5", 6, "pm25", "µg/m³"), manufacturer="IKEA", model="STARKVIND"),
+    device("valve_beet", "Bewässerung Hochbeet", valve(0), battery(85), manufacturer="Gardena",
+           model="Smart Water Control"),
     z2m("dimmer", "Hue dimmer switch 1", event("action", "Action", ["on_press", "off_press", "up_press", "down_press"]),
         battery(65), manufacturer="Philips", model="Hue dimmer switch", model_id="324131092621"),
     z2m("styrbar", "IKEA STYRBAR", event("action", "Action", ["on", "off", "brightness_move_up", "arrow_left_click"]),
         battery(100), manufacturer="IKEA", model="STYRBAR remote control", model_id="E2001/E2002"),
-    device("bell", "Türklingel", event("ring", "Klingel", ["ring"], "doorbell"), manufacturer="Ring", model="Video Doorbell 4"),
+    device("bell", "Türklingel", event("ring", "Klingel", ["ring"], "doorbell"), manufacturer="Ring",
+           model="Video Doorbell 4"),
     # Weather, twice
     device("forecast", "Haus Berger", weather("Vorhersage", "rainy", 5.2, [
         day("rainy", 7.0, 3.5, 5.2, 90, 24.0),
@@ -287,7 +339,7 @@ TEMPLATES = [
             {"name": "Jemand zuhause", "unique_id": "someone_home", "device_class": "occupancy",
              "state": "{{ is_state('person.jonas', 'home') }}"},
         ],
-    }
+    },
 ]
 
 HELPERS = [
@@ -303,8 +355,8 @@ HELPERS = [
 ]
 
 
-def extras(e):
-    """Groups, scenes, scripts and automations; e() turns a simulated unique id into its entity id."""
+def extras(e: Callable[[str], str]) -> dict[str, Any]:
+    """Return the groups, scenes, scripts and automations; e() turns a simulated unique id into its entity id."""
     return {
         "light_groups": [
             {"name": "Küche Spots", "members": [e(f"hue_spot_{n}-main") for n in range(1, 5)], "hide_members": False},
@@ -368,8 +420,10 @@ def extras(e):
     }
 
 
-def automation(automation_id, alias, entity_id, to, action, target, *, sun=None, time=None, below=None,
-               for_minutes=None, data=None, enabled=True):
+def automation(automation_id: str, alias: str, entity_id: str | None, to: str | None, action: str,
+               target: str | list[str] | None, *, sun: str | None = None, time: str | None = None,
+               below: float | None = None, for_minutes: int | None = None, data: dict[str, Any] | None = None,
+               enabled: bool = True) -> Spec:
     if sun:
         trigger = {"trigger": "sun", "event": sun}
     elif time:

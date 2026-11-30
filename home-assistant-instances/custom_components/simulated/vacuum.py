@@ -1,17 +1,26 @@
 from __future__ import annotations
 
 import asyncio
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from homeassistant.components.vacuum import StateVacuumEntity, VacuumActivity, VacuumEntityFeature
-from homeassistant.core import HomeAssistant
 
 from .entity import SimulatedEntity
+
+if TYPE_CHECKING:
+    from homeassistant.core import HomeAssistant
+    from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
+
+    from . import SimulationConfigEntry
 
 DOCKING_SECONDS = 5
 
 
-async def async_setup_entry(hass: HomeAssistant, entry, async_add_entities) -> None:
+async def async_setup_entry(
+    hass: HomeAssistant,
+    entry: SimulationConfigEntry,
+    async_add_entities: AddConfigEntryEntitiesCallback,
+) -> None:
     entry.runtime_data.add_platform("vacuum", async_add_entities, SimulatedVacuum)
 
 

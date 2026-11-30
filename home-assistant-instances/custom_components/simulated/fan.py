@@ -1,14 +1,23 @@
 from __future__ import annotations
 
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from homeassistant.components.fan import FanEntity, FanEntityFeature
-from homeassistant.core import HomeAssistant
 
 from .entity import SimulatedEntity
 
+if TYPE_CHECKING:
+    from homeassistant.core import HomeAssistant
+    from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-async def async_setup_entry(hass: HomeAssistant, entry, async_add_entities) -> None:
+    from . import SimulationConfigEntry
+
+
+async def async_setup_entry(
+    hass: HomeAssistant,
+    entry: SimulationConfigEntry,
+    async_add_entities: AddConfigEntryEntitiesCallback,
+) -> None:
     entry.runtime_data.add_platform("fan", async_add_entities, SimulatedFan)
 
 
@@ -45,7 +54,7 @@ class SimulatedFan(SimulatedEntity, FanEntity):
         return self.values.get("preset_mode") if self.is_on else None
 
     async def async_turn_on(
-        self, percentage: int | None = None, preset_mode: str | None = None, **kwargs: Any
+        self, percentage: int | None = None, preset_mode: str | None = None, **kwargs: Any,
     ) -> None:
         values: dict[str, Any] = {"on": True}
         if percentage is not None:

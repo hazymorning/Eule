@@ -1,14 +1,23 @@
 from __future__ import annotations
 
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from homeassistant.components.binary_sensor import BinarySensorDeviceClass, BinarySensorEntity
-from homeassistant.core import HomeAssistant
 
 from .entity import SimulatedEntity
 
+if TYPE_CHECKING:
+    from homeassistant.core import HomeAssistant
+    from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-async def async_setup_entry(hass: HomeAssistant, entry, async_add_entities) -> None:
+    from . import SimulationConfigEntry
+
+
+async def async_setup_entry(
+    hass: HomeAssistant,
+    entry: SimulationConfigEntry,
+    async_add_entities: AddConfigEntryEntitiesCallback,
+) -> None:
     entry.runtime_data.add_platform("binary_sensor", async_add_entities, SimulatedBinarySensor)
 
 

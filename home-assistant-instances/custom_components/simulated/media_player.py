@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import hashlib
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from homeassistant.components.media_player import (
     MediaPlayerDeviceClass,
@@ -10,11 +10,18 @@ from homeassistant.components.media_player import (
     MediaPlayerState,
     MediaType,
 )
-from homeassistant.core import HomeAssistant
 from homeassistant.util import dt as dt_util
 
 from . import pictures
 from .entity import SimulatedEntity
+
+if TYPE_CHECKING:
+    from datetime import datetime
+
+    from homeassistant.core import HomeAssistant
+    from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
+
+    from . import SimulationConfigEntry
 
 FEATURES = {
     "play": MediaPlayerEntityFeature.PLAY,
@@ -31,7 +38,11 @@ FEATURES = {
 DEFAULT_FEATURES = ["play", "pause", "stop", "next", "previous", "volume", "mute", "power"]
 
 
-async def async_setup_entry(hass: HomeAssistant, entry, async_add_entities) -> None:
+async def async_setup_entry(
+    hass: HomeAssistant,
+    entry: SimulationConfigEntry,
+    async_add_entities: AddConfigEntryEntitiesCallback,
+) -> None:
     entry.runtime_data.add_platform("media_player", async_add_entities, SimulatedMediaPlayer)
 
 
@@ -105,7 +116,7 @@ class SimulatedMediaPlayer(SimulatedEntity, MediaPlayerEntity):
         return self.values.get("position", 0) if self._playing_something else None
 
     @property
-    def media_position_updated_at(self):
+    def media_position_updated_at(self) -> datetime | None:
         if not self._playing_something or "position_at" not in self.values:
             return None
         return dt_util.parse_datetime(self.values["position_at"])
@@ -121,7 +132,7 @@ class SimulatedMediaPlayer(SimulatedEntity, MediaPlayerEntity):
         if not self._track:
             return None, None
         image = await self.hass.async_add_executor_job(
-            pictures.cover_art, self._track.get("title", ""), self._track.get("artist", "")
+            pictures.cover_art, self._track.get("title", ""), self._track.get("artist", ""),
         )
         return image, "image/jpeg"
 

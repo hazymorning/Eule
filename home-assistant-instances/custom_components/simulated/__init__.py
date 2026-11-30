@@ -7,10 +7,10 @@ a restart, and take device-side changes through the simulated.report service.
 from __future__ import annotations
 
 import json
+from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 import probatio
-
 from homeassistant.config_entries import SOURCE_IMPORT, ConfigEntry
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant, ServiceCall, SupportsResponse, callback
@@ -20,12 +20,12 @@ from homeassistant.helpers import (
     device_registry as dr,
     entity_registry as er,
 )
-from homeassistant.helpers.typing import ConfigType
 
 from .const import DOMAIN
 
 if TYPE_CHECKING:
     from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
+    from homeassistant.helpers.typing import ConfigType
 
     from .entity import SimulatedEntity
 
@@ -115,7 +115,7 @@ class Simulation:
                 entry = registry.async_get_or_create_from_info(
                     config_entry_id=self.entry.entry_id,
                     device_info=dr.DeviceInfo(
-                        identifiers=identifiers, name=device["name"], **info
+                        identifiers=identifiers, name=device["name"], **info,
                     ),
                 )
             self.device_ids[device["id"]] = entry.id
@@ -195,7 +195,7 @@ class Simulation:
             if (device_id := self.device_ids.pop(removed_id, None)) is not None:
                 registry.async_remove_device(device_id)
 
-    async def set_available(self, simulated_id: str, available: bool) -> None:
+    async def set_available(self, simulated_id: str, *, available: bool) -> None:
         self.device(simulated_id)["available"] = available
         await self.save()
         for entity in self.entities_of(simulated_id):
@@ -204,23 +204,21 @@ class Simulation:
 
 def _read(path: str) -> dict[str, Any]:
     try:
-        with open(path, encoding="utf-8") as file:
-            return json.load(file)
+        return json.loads(Path(path).read_text(encoding="utf-8"))
     except FileNotFoundError:
         return {}
 
 
 def _write(path: str, text: str) -> None:
-    with open(path, "w", encoding="utf-8") as file:
-        file.write(text)
+    Path(path).write_text(text, encoding="utf-8")
 
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     if DOMAIN in config and not hass.config_entries.async_entries(DOMAIN):
         hass.async_create_task(
             hass.config_entries.flow.async_init(
-                DOMAIN, context={"source": SOURCE_IMPORT}, data={}
-            )
+                DOMAIN, context={"source": SOURCE_IMPORT}, data={},
+            ),
         )
     _register_services(hass)
     return True
@@ -253,7 +251,7 @@ def _register_services(hass: HomeAssistant) -> None:
             simulation.entity(entity_id).report(dict(call.data["values"]))
 
     async def set_available(call: ServiceCall) -> None:
-        await _simulation(hass).set_available(call.data["device"], call.data["available"])
+        await _simulation(hass).set_available(call.data["device"], available=call.data["available"])
 
     async def add_device(call: ServiceCall) -> dict[str, Any]:
         device_id = await _simulation(hass).add_device(dict(call.data["device"]))
@@ -270,7 +268,7 @@ def _register_services(hass: HomeAssistant) -> None:
             {
                 probatio.Required("entity_id"): cv.entity_ids,
                 probatio.Required("values"): dict,
-            }
+            },
         ),
     )
     hass.services.async_register(
@@ -281,7 +279,7 @@ def _register_services(hass: HomeAssistant) -> None:
             {
                 probatio.Required("device"): str,
                 probatio.Required("available"): bool,
-            }
+            },
         ),
     )
     hass.services.async_register(

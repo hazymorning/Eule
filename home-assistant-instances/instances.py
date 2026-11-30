@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Two scripted Home Assistant instances for verification: tidy (port 8123) and grown (port 8124).
 
 Needs Docker and python3 only. Access tokens are written to
@@ -14,7 +13,7 @@ import re
 import sys
 import unicodedata
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import catalog
 import grown
@@ -22,18 +21,23 @@ import tidy
 from connection import HomeAssistantError, WebSocket
 from instance import INSTANCES_DIR, Instance, ensure_docker, log, wait_until
 
+if TYPE_CHECKING:
+    from collections.abc import Callable
+
 INSTANCES = {"tidy": (tidy, 8123), "grown": (grown, 8124)}
 
 NEW_DEVICES = {
-    "light": lambda: [catalog.light(("color_temp", "hs"), False, 200), catalog.identify()],
-    "switch": lambda: [catalog.switch(False), catalog.power(0.0)],
+    "light": lambda: [catalog.light(("color_temp", "hs"), 200, on=False), catalog.identify()],
+    "switch": lambda: [catalog.switch(on=False), catalog.power(0.0)],
     "sensor": lambda: [catalog.temperature(21.5), catalog.humidity(48), catalog.battery(100)],
-    "contact": lambda: [catalog.binary("main", None, False, "door"), catalog.battery(100)],
-    "motion": lambda: [catalog.binary("main", None, False, "motion"), catalog.battery(100)],
+    "contact": lambda: [catalog.binary("main", None, "door", on=False), catalog.battery(100)],
+    "motion": lambda: [catalog.binary("main", None, "motion", on=False), catalog.battery(100)],
     "thermostat": lambda: [catalog.thermostat(20.0, 21.0)],
     "cover": lambda: [catalog.cover(100, "shade", 8)],
     "lock": lambda: [catalog.lock("locked")],
-    "speaker": lambda: [catalog.player("idle", tracks=[{"title": "New Track", "artist": "Simulated", "duration": 200}])],
+    "speaker": lambda: [
+        catalog.player("idle", tracks=[{"title": "New Track", "artist": "Simulated", "duration": 200}]),
+    ],
 }
 
 # The value a bare set-state argument sets, by domain.
@@ -66,24 +70,24 @@ def parse_value(text: str) -> Any:
         return text
 
 
-def command_reset(args) -> None:
+def command_reset(args: argparse.Namespace) -> None:
     for instance in instances(args.instance):
         instance.reset()
 
 
-def command_start(args) -> None:
+def command_start(args: argparse.Namespace) -> None:
     for instance in instances(args.instance):
         instance.start()
         log(f"[{instance.name}] running on {instance.address}")
 
 
-def command_stop(args) -> None:
+def command_stop(args: argparse.Namespace) -> None:
     for instance in instances(args.instance):
         instance.stop()
         log(f"[{instance.name}] stopped")
 
 
-def command_status(args) -> None:
+def command_status(args: argparse.Namespace) -> None:
     ensure_docker()
     for instance in instances(args.instance):
         if not instance.running():
@@ -105,10 +109,11 @@ def command_status(args) -> None:
             f"access token {instance.access_token_path}")
 
 
-def command_add_device(args) -> None:
+def command_add_device(args: argparse.Namespace) -> None:
     instance = instances(args.instance)[0]
     simulated_id = args.id or slug(args.name)
-    spec = catalog.device(simulated_id, args.name, *NEW_DEVICES[args.kind](), manufacturer="Simulated", model=f"New {args.kind}")
+    spec = catalog.device(simulated_id, args.name, *NEW_DEVICES[args.kind](), manufacturer="Simulated",
+                          model=f"New {args.kind}")
     with instance.socket() as socket:
         areas = {area["name"]: area["area_id"] for area in socket.command({"type": "config/area_registry/list"})}
         if args.area and args.area not in areas and args.area not in areas.values():
@@ -123,17 +128,18 @@ def command_add_device(args) -> None:
         entity_ids = wait_until(
             lambda: [e["entity_id"] for e in socket.command({"type": "config/entity_registry/list"})
                      if e["device_id"] == device_id] or None, 30, "the new entities")
-    print(json.dumps({"simulated_id": simulated_id, "device_id": device_id, "area_id": area_id, "entity_ids": entity_ids}, indent=1))
+    print(json.dumps({"simulated_id": simulated_id, "device_id": device_id, "area_id": area_id,
+                      "entity_ids": entity_ids}, indent=1))
 
 
-def command_remove_device(args) -> None:
+def command_remove_device(args: argparse.Namespace) -> None:
     instance = instances(args.instance)[0]
     with instance.socket() as socket:
         socket.call_service("simulated.remove_device", data={"device": args.device})
     log(f"[{instance.name}] removed {args.device}")
 
 
-def command_set_state(args) -> None:
+def command_set_state(args: argparse.Namespace) -> None:
     instance = instances(args.instance)[0]
     values = {}
     if args.value is not None:
@@ -147,7 +153,7 @@ def command_set_state(args) -> None:
     print(json.dumps({"entity_id": state["entity_id"], "state": state["state"]}))
 
 
-def command_set_available(args) -> None:
+def command_set_available(args: argparse.Namespace) -> None:
     instance = instances(args.instance)[0]
     with instance.socket() as socket:
         socket.call_service("simulated.set_available",
@@ -155,7 +161,7 @@ def command_set_available(args) -> None:
     log(f"[{instance.name}] {args.device} {'available' if args.availability == 'on' else 'unavailable'}")
 
 
-def command_call(args) -> None:
+def command_call(args: argparse.Namespace) -> None:
     instance = instances(args.instance)[0]
     with instance.socket() as socket:
         socket.call_service(args.service, args.entity_id, json.loads(args.data or "{}"))
@@ -164,17 +170,18 @@ def command_call(args) -> None:
         print(json.dumps({"entity_id": state["entity_id"], "state": state["state"]}))
 
 
-def command_ws(args) -> None:
+def command_ws(args: argparse.Namespace) -> None:
     instance = instances(args.instance)[0]
     with instance.socket() as socket:
         print(json.dumps(socket.command(json.loads(args.message)), indent=1, ensure_ascii=False))
 
 
 def forecasts(socket: WebSocket, entity_id: str) -> dict[str, list[dict[str, Any]]]:
-    """The first daily and hourly forecast a weather/subscribe_forecast subscription delivers."""
+    """Return the first daily and hourly forecast that a weather/subscribe_forecast subscription delivers."""
     result = {}
     for kind in ("daily", "hourly"):
-        subscription = socket.subscribe({"type": "weather/subscribe_forecast", "entity_id": entity_id, "forecast_type": kind})
+        subscription = socket.subscribe({"type": "weather/subscribe_forecast", "entity_id": entity_id,
+                                         "forecast_type": kind})
         events = socket.events(subscription, 5)
         socket.command({"type": "unsubscribe_events", "subscription": subscription})
         result[kind] = events[0]["forecast"] if events else []
@@ -182,11 +189,11 @@ def forecasts(socket: WebSocket, entity_id: str) -> dict[str, list[dict[str, Any
 
 
 def redact(match: re.Match) -> str:
-    """Rotating camera and media access tokens, replaced so fixtures carry none."""
+    """Replace a rotating camera or media access token, so that fixtures carry none."""
     return f"{match[1]}redacted{match[2]}" if match[1] else f"{match[3]}redacted"
 
 
-def command_export(args) -> None:
+def command_export(args: argparse.Namespace) -> None:
     for instance in instances(args.instance):
         out = Path(args.out or INSTANCES_DIR / "fixtures") / instance.name
         out.mkdir(parents=True, exist_ok=True)
@@ -213,73 +220,60 @@ def command_export(args) -> None:
                 original = area["picture"].rsplit("/", 1)[0] + "/original"
                 (media / f"area-{area['area_id']}-original.jpg").write_bytes(rest.get(original))
         for state in data["get_states"]:
-            if state["entity_id"].startswith(("camera.", "media_player.")) and state["attributes"].get("entity_picture"):
-                if state["state"] != "unavailable":
-                    image = rest.get(state["attributes"]["entity_picture"])
-                    (media / f"{state['entity_id']}.jpg").write_bytes(image)
+            picture = state["attributes"].get("entity_picture")
+            available = state["state"] != "unavailable"
+            if state["entity_id"].startswith(("camera.", "media_player.")) and picture and available:
+                (media / f"{state['entity_id']}.jpg").write_bytes(rest.get(picture))
         log(f"[{instance.name}] exported {', '.join(data)} and {len(list(media.iterdir()))} images to {out}")
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     commands = parser.add_subparsers(dest="command", required=True)
-    choice = {"choices": [*INSTANCES, "all"], "help": "tidy, grown or all"}
-    single = {"choices": list(INSTANCES), "help": "tidy or grown"}
+    every = {"choices": [*INSTANCES, "all"], "help": "tidy, grown or all"}
+    one = {"choices": list(INSTANCES), "help": "tidy or grown"}
 
-    sub = commands.add_parser("reset", help="build an instance from nothing into its scripted state")
-    sub.add_argument("instance", **choice)
-    sub.set_defaults(run=command_reset)
-    sub = commands.add_parser("start", help="start a stopped instance and wait until it runs")
-    sub.add_argument("instance", **choice)
-    sub.set_defaults(run=command_start)
-    sub = commands.add_parser("stop", help="stop an instance, keeping its data")
-    sub.add_argument("instance", **choice)
-    sub.set_defaults(run=command_stop)
-    sub = commands.add_parser("status", help="show whether instances run, with registry and state counts")
-    sub.add_argument("instance", nargs="?", default="all", **choice)
-    sub.set_defaults(run=command_status)
+    def command(name: str, run: Callable[[argparse.Namespace], None], description: str,
+                **instance: Any) -> argparse.ArgumentParser:
+        sub = commands.add_parser(name, help=description)
+        sub.add_argument("instance", **instance)
+        sub.set_defaults(run=run)
+        return sub
 
-    sub = commands.add_parser("add-device", help="create a device on a running instance, in an area")
-    sub.add_argument("instance", **single)
+    command("reset", command_reset, "build an instance from nothing into its scripted state", **every)
+    command("start", command_start, "start a stopped instance and wait until it runs", **every)
+    command("stop", command_stop, "stop an instance, keeping its data", **every)
+    command("status", command_status, "show whether instances run, with registry and state counts",
+            nargs="?", default="all", **every)
+
+    sub = command("add-device", command_add_device, "create a device on a running instance, in an area", **one)
     sub.add_argument("kind", choices=sorted(NEW_DEVICES))
     sub.add_argument("name", help="device name as Home Assistant shows it")
     sub.add_argument("--area", help="area name or id")
     sub.add_argument("--area-when", choices=["after", "created"], default="after",
                      help="assign the area after creation like the frontend (default), or suggest it at creation")
     sub.add_argument("--id", help="simulated device id (default: derived from the name)")
-    sub.set_defaults(run=command_add_device)
-    sub = commands.add_parser("remove-device", help="remove a simulated device and its entities")
-    sub.add_argument("instance", **single)
+    sub = command("remove-device", command_remove_device, "remove a simulated device and its entities", **one)
     sub.add_argument("device", help="simulated device id")
-    sub.set_defaults(run=command_remove_device)
 
-    sub = commands.add_parser("set-state", help="change a simulated entity as if the device itself reported it")
-    sub.add_argument("instance", **single)
+    sub = command("set-state", command_set_state, "change a simulated entity as if the device itself reported it",
+                  **one)
     sub.add_argument("entity_id")
     sub.add_argument("value", nargs="?", help="main value: sensor value, on/off, position, lock state, ...")
     sub.add_argument("--set", action="append", metavar="KEY=VALUE", help="any state key, value as JSON or on/off")
-    sub.set_defaults(run=command_set_state)
-    sub = commands.add_parser("set-available", help="take a simulated device offline or bring it back")
-    sub.add_argument("instance", **single)
+    sub = command("set-available", command_set_available, "take a simulated device offline or bring it back", **one)
     sub.add_argument("device", help="simulated device id")
     sub.add_argument("availability", choices=["on", "off"])
-    sub.set_defaults(run=command_set_available)
-    sub = commands.add_parser("call", help="call a service as the Home Assistant frontend would")
-    sub.add_argument("instance", **single)
+    sub = command("call", command_call, "call a service as the Home Assistant frontend would", **one)
     sub.add_argument("service", help="domain.service, e.g. light.toggle")
     sub.add_argument("entity_id", nargs="?")
     sub.add_argument("--data", help="service data as JSON")
-    sub.set_defaults(run=command_call)
 
-    sub = commands.add_parser("export", help="write registries, states, config, forecasts and images as fixtures, "
-                                             "one JSON file per command, named after it")
-    sub.add_argument("instance", **choice)
+    sub = command("export", command_export, "write registries, states, config, forecasts and images as fixtures, "
+                                            "one JSON file per command, named after it", **every)
     sub.add_argument("--out", help=f"directory, one subdirectory per instance (default {INSTANCES_DIR}/fixtures)")
-    sub.set_defaults(run=command_export)
-    sub = commands.add_parser("ws", help="send one WebSocket command and print the result")
-    sub.add_argument("instance", **single)
+    sub = command("ws", command_ws, "send one WebSocket command and print the result", **one)
     sub.add_argument("message", help='JSON, e.g. \'{"type": "config/area_registry/list"}\'')
-    sub.set_defaults(run=command_ws)
 
     args = parser.parse_args()
     try:

@@ -8,18 +8,23 @@ import shutil
 import subprocess
 import tempfile
 import time
+from functools import partial
 from pathlib import Path
-from typing import Any, Callable
+from typing import TYPE_CHECKING, Any
 
 from connection import HomeAssistantError, Rest, WebSocket
 
+if TYPE_CHECKING:
+    from collections.abc import Callable
+
 IMAGE = "ghcr.io/home-assistant/home-assistant:2026.11.3"
-INSTANCES_DIR = Path(os.environ.get("HOME_ASSISTANT_INSTANCES_DIR", "/tmp/home-assistant-instances"))
+# A fixed default, so that the render harness finds the access tokens without configuration.
+INSTANCES_DIR = Path(os.environ.get("HOME_ASSISTANT_INSTANCES_DIR", "/tmp/home-assistant-instances"))  # noqa: S108
 HERE = Path(__file__).resolve().parent
 
 # Fixed credentials of the test-only owner account in both instances.
 OWNER_USERNAME = "owner"
-OWNER_PASSWORD = "owner-test-password"
+OWNER_PASSWORD = "owner-test-password"  # noqa: S105
 
 CONFIGURATION = """\
 default_config:
@@ -39,8 +44,8 @@ template: !include templates.yaml
 NETWORK_INTEGRATIONS = ("met", "radio_browser")
 
 
-def docker(*args: str, check: bool = True, stdin: bytes | None = None) -> subprocess.CompletedProcess:
-    result = subprocess.run(["docker", *args], input=stdin, capture_output=True, check=False)
+def docker(*args: str, check: bool = True) -> subprocess.CompletedProcess:
+    result = subprocess.run(["docker", *args], capture_output=True, check=False)
     if check and result.returncode != 0:
         raise HomeAssistantError(f"docker {' '.join(args[:2])}: {result.stderr.decode().strip()}")
     return result
@@ -48,14 +53,14 @@ def docker(*args: str, check: bool = True, stdin: bytes | None = None) -> subpro
 
 def ensure_docker() -> None:
     """Start dockerd in the background when it is not running and this process may."""
-    if subprocess.run(["docker", "info"], capture_output=True).returncode == 0:
+    if docker("info", check=False).returncode == 0:
         return
     if os.geteuid() != 0 or shutil.which("dockerd") is None:
         raise HomeAssistantError("Docker is not running")
     INSTANCES_DIR.mkdir(parents=True, exist_ok=True)
-    with open(INSTANCES_DIR / "dockerd.log", "ab") as log:
-        subprocess.Popen(["dockerd"], stdout=log, stderr=log, preexec_fn=os.setsid)
-    wait_until(lambda: subprocess.run(["docker", "info"], capture_output=True).returncode == 0, 60, "dockerd")
+    with (INSTANCES_DIR / "dockerd.log").open("ab") as log:
+        subprocess.Popen(["dockerd"], stdout=log, stderr=log, start_new_session=True)
+    wait_until(lambda: docker("info", check=False).returncode == 0, 60, "dockerd")
 
 
 def wait_until(condition: Callable[[], Any], timeout: float, what: str, interval: float = 1.0) -> Any:
@@ -138,11 +143,13 @@ class Instance:
         wait_until(lambda: Rest(self.address).get("/api/onboarding", timeout=5), 240, f"{self.name} to answer")
         self._onboard()
         self._populate()
-        log(f"[{self.name}] ready in {time.monotonic() - started:.0f}s: {self.address}, access token {self.access_token_path}")
+        log(f"[{self.name}] ready in {time.monotonic() - started:.0f}s: {self.address}, "
+            f"access token {self.access_token_path}")
 
     def _write_config(self, staging: Path) -> None:
         (staging / "configuration.yaml").write_text(CONFIGURATION)
-        for name, empty in (("automations.yaml", "[]"), ("scripts.yaml", "{}"), ("scenes.yaml", "[]"), ("groups.yaml", "{}")):
+        for name, empty in (("automations.yaml", "[]"), ("scripts.yaml", "{}"), ("scenes.yaml", "[]"),
+                            ("groups.yaml", "{}")):
             (staging / name).write_text(empty + "\n")
         (staging / "templates.yaml").write_text(json.dumps(getattr(self.home, "TEMPLATES", []), indent=1) + "\n")
         spec = {"devices": self.home.DEVICES, "entities": getattr(self.home, "ENTITIES", [])}
@@ -157,7 +164,7 @@ class Instance:
             "client_id": self.client_id, "name": self.home.OWNER, "username": OWNER_USERNAME,
             "password": OWNER_PASSWORD, "language": self.home.LANGUAGE,
         })["auth_code"]
-        access_token = anonymous.post("/auth/token", form={
+        access_token = anonymous.post_form("/auth/token", {
             "grant_type": "authorization_code", "code": code, "client_id": self.client_id,
         })["access_token"]
         owner = Rest(self.address, access_token)
@@ -173,104 +180,27 @@ class Instance:
 
     def _populate(self) -> None:
         rest = self.rest()
-        home = self.home
         with self.socket() as socket:
-            expected = sum(len(d["entities"]) for d in home.DEVICES) + len(getattr(home, "ENTITIES", []))
+            expected = sum(len(d["entities"]) for d in self.home.DEVICES) + len(getattr(self.home, "ENTITIES", []))
             wait_until(lambda: len(self._simulated_entries(socket)) >= expected, 120, f"{expected} simulated entities")
             self._drop_network_integrations(rest)
-
             log(f"[{self.name}] floors and areas")
-            floors = {}
-            for floor in getattr(home, "FLOORS", []):
-                floors[floor["name"]] = socket.command({"type": "config/floor_registry/create", **floor})["floor_id"]
+            floors = {floor["name"]: socket.command({"type": "config/floor_registry/create", **floor})["floor_id"]
+                      for floor in getattr(self.home, "FLOORS", [])}
             areas = self._areas(socket, rest, floors)
-
             log(f"[{self.name}] devices and entities")
             entries = self._simulated_entries(socket)
-            devices = {
-                identifier[1]: device["id"]
-                for device in socket.command({"type": "config/device_registry/list"})
-                for identifier in device["identifiers"]
-                if identifier[0] == "simulated"
-            }
-            disabled = False
-            for spec in home.DEVICES:
-                changes: dict[str, Any] = {}
-                if area := spec.get("area"):
-                    changes["area_id"] = areas[area]
-                if spec.get("disabled"):
-                    changes["disabled_by"] = "user"
-                    disabled = True
-                if spec.get("rename"):
-                    changes["name_by_user"] = spec["rename"]
-                if changes:
-                    socket.command({"type": "config/device_registry/update", "device_id": devices[spec["id"]], **changes})
-                for entity in spec["entities"]:
-                    disabled |= self._tweak(socket, entries[f"{spec['id']}-{entity['key']}"]["entity_id"], entity, areas)
-            for entity in getattr(home, "ENTITIES", []):
-                disabled |= self._tweak(socket, entries[entity["key"]]["entity_id"], entity, areas)
-            disabled_at = time.monotonic() if disabled else None
-
+            disabled_at = time.monotonic() if self._tweak_devices(socket, entries, areas) else None
             log(f"[{self.name}] helpers")
-            for helper in getattr(home, "HELPERS", []):
-                fields = {key: value for key, value in helper.items() if key not in ("domain", "area", "hidden", "rename")}
-                created = socket.command({"type": f"{helper['domain']}/create", **fields})
-                entity_id = f"{helper['domain']}.{created['id']}"
-                wait_until(lambda: rest.get(f"/api/states/{entity_id}"), 30, entity_id)
-                self._tweak(socket, entity_id, helper, areas)
-
-            extras = home.extras(lambda unique_id: entries[unique_id]["entity_id"])
+            self._create_helpers(socket, rest, areas)
+            extras = self.home.extras(lambda unique_id: entries[unique_id]["entity_id"])
             log(f"[{self.name}] groups and switch_as_x")
-            for group in extras["light_groups"]:
-                entry = self._flow(rest, "group", [
-                    {"next_step_id": "light"},
-                    {"name": group["name"], "entities": group["members"], "hide_members": group.get("hide_members", False),
-                     "all": False},
-                ])
-                self._tweak(socket, self._entity_of_entry(socket, entry["entry_id"]), group, areas)
-            for wrapped in extras["switch_as_x"]:
-                entry = self._flow(rest, "switch_as_x", [
-                    {"entity_id": wrapped["switch"], "invert": False, "target_domain": wrapped.get("target", "light")},
-                ])
-                self._tweak(socket, self._entity_of_entry(socket, entry["entry_id"]), wrapped, areas)
-
+            self._create_groups(socket, rest, extras, areas)
             log(f"[{self.name}] scenes, scripts, automations")
-            created = []
-            for scene in extras["scenes"]:
-                body = {key: value for key, value in scene.items() if key != "area"}
-                rest.post(f"/api/config/scene/config/{scene['id']}", body)
-                created.append(("homeassistant", scene["id"], scene))
-            for script in extras["scripts"]:
-                body = {key: value for key, value in script.items() if key not in ("id", "area")}
-                rest.post(f"/api/config/script/config/{script['id']}", body)
-                created.append(("script", script["id"], script))
-            for automation in extras["automations"]:
-                body = {key: value for key, value in automation.items() if key not in ("area", "enabled")}
-                rest.post(f"/api/config/automation/config/{automation['id']}", body)
-                created.append(("automation", automation["id"], automation))
-            for platform, unique_id, spec in created:
-                entity_id = wait_until(lambda: self._entity_by_unique_id(socket, platform, unique_id), 30, unique_id)
-                self._tweak(socket, entity_id, spec, areas)
-                if spec.get("enabled") is False:
-                    socket.call_service("automation.turn_off", entity_id)
-
+            self._create_scenes_scripts_automations(socket, rest, extras, areas)
             if extras["legacy_groups"]:
-                with tempfile.TemporaryDirectory() as staging:
-                    path = Path(staging) / "groups.yaml"
-                    path.write_text(json.dumps(extras["legacy_groups"], indent=1, ensure_ascii=False) + "\n")
-                    docker("cp", str(path), f"{self.container}:/config/groups.yaml")
-                socket.call_service("group.reload")
-
-            for spec in getattr(home, "AREAS", []):
-                changes = {key: entries[spec[key]]["entity_id"] for key in ("temperature", "humidity") if key in spec}
-                if changes:
-                    socket.command({"type": "config/area_registry/update", "area_id": areas[spec["name"]],
-                                    **{f"{key}_entity_id": value for key, value in changes.items()}})
-            ordered = [areas[spec["name"]] for spec in getattr(home, "AREAS", [])]
-            others = [area["area_id"] for area in socket.command({"type": "config/area_registry/list"})
-                      if area["area_id"] not in ordered]
-            socket.command({"type": "config/area_registry/reorder", "area_ids": ordered + others})
-
+                self._write_legacy_groups(socket, extras["legacy_groups"])
+            self._finish_areas(socket, entries, areas)
         if disabled_at is not None:
             # Disabling entities makes Home Assistant reload the integration 30 s later; let it pass.
             remaining = disabled_at + 33 - time.monotonic()
@@ -280,6 +210,94 @@ class Instance:
             with self.socket() as socket:
                 wait_until(lambda: self._simulation_loaded(socket), 60, "simulated devices after reload")
         self.wait_running()
+
+    def _tweak_devices(self, socket: WebSocket, entries: dict[str, dict[str, Any]], areas: dict[str, str]) -> bool:
+        """Apply what a user changed on the simulated devices and entities; return whether any was disabled."""
+        devices = {
+            identifier[1]: device["id"]
+            for device in socket.command({"type": "config/device_registry/list"})
+            for identifier in device["identifiers"]
+            if identifier[0] == "simulated"
+        }
+        disabled = False
+        for spec in self.home.DEVICES:
+            fields: dict[str, Any] = {}
+            if area := spec.get("area"):
+                fields["area_id"] = areas[area]
+            if spec.get("disabled"):
+                fields["disabled_by"] = "user"
+                disabled = True
+            if spec.get("rename"):
+                fields["name_by_user"] = spec["rename"]
+            if fields:
+                socket.command({"type": "config/device_registry/update", "device_id": devices[spec["id"]], **fields})
+            for entity in spec["entities"]:
+                disabled |= self._tweak(socket, entries[f"{spec['id']}-{entity['key']}"]["entity_id"], entity, areas)
+        for entity in getattr(self.home, "ENTITIES", []):
+            disabled |= self._tweak(socket, entries[entity["key"]]["entity_id"], entity, areas)
+        return disabled
+
+    def _create_helpers(self, socket: WebSocket, rest: Rest, areas: dict[str, str]) -> None:
+        for helper in getattr(self.home, "HELPERS", []):
+            fields = {key: value for key, value in helper.items() if key not in ("domain", "area", "hidden", "rename")}
+            created = socket.command({"type": f"{helper['domain']}/create", **fields})
+            entity_id = f"{helper['domain']}.{created['id']}"
+            wait_until(partial(rest.get, f"/api/states/{entity_id}"), 30, entity_id)
+            self._tweak(socket, entity_id, helper, areas)
+
+    def _create_groups(self, socket: WebSocket, rest: Rest, extras: dict[str, Any], areas: dict[str, str]) -> None:
+        for group in extras["light_groups"]:
+            entry = self._flow(rest, "group", [
+                {"next_step_id": "light"},
+                {"name": group["name"], "entities": group["members"],
+                 "hide_members": group.get("hide_members", False), "all": False},
+            ])
+            self._tweak(socket, self._entity_of_entry(socket, entry["entry_id"]), group, areas)
+        for wrapped in extras["switch_as_x"]:
+            entry = self._flow(rest, "switch_as_x", [
+                {"entity_id": wrapped["switch"], "invert": False, "target_domain": wrapped.get("target", "light")},
+            ])
+            self._tweak(socket, self._entity_of_entry(socket, entry["entry_id"]), wrapped, areas)
+
+    def _create_scenes_scripts_automations(self, socket: WebSocket, rest: Rest, extras: dict[str, Any],
+                                           areas: dict[str, str]) -> None:
+        created = []
+        for scene in extras["scenes"]:
+            body = {key: value for key, value in scene.items() if key != "area"}
+            rest.post(f"/api/config/scene/config/{scene['id']}", body)
+            created.append(("homeassistant", scene["id"], scene))
+        for script in extras["scripts"]:
+            body = {key: value for key, value in script.items() if key not in ("id", "area")}
+            rest.post(f"/api/config/script/config/{script['id']}", body)
+            created.append(("script", script["id"], script))
+        for automation in extras["automations"]:
+            body = {key: value for key, value in automation.items() if key not in ("area", "enabled")}
+            rest.post(f"/api/config/automation/config/{automation['id']}", body)
+            created.append(("automation", automation["id"], automation))
+        for platform, unique_id, spec in created:
+            entity_id = wait_until(partial(self._entity_by_unique_id, socket, platform, unique_id), 30, unique_id)
+            self._tweak(socket, entity_id, spec, areas)
+            if spec.get("enabled") is False:
+                socket.call_service("automation.turn_off", entity_id)
+
+    def _write_legacy_groups(self, socket: WebSocket, groups: dict[str, Any]) -> None:
+        with tempfile.TemporaryDirectory() as staging:
+            path = Path(staging) / "groups.yaml"
+            path.write_text(json.dumps(groups, indent=1, ensure_ascii=False) + "\n")
+            docker("cp", str(path), f"{self.container}:/config/groups.yaml")
+        socket.call_service("group.reload")
+
+    def _finish_areas(self, socket: WebSocket, entries: dict[str, dict[str, Any]], areas: dict[str, str]) -> None:
+        """Name each area's temperature and humidity sensors and put the areas in the home's order."""
+        for spec in getattr(self.home, "AREAS", []):
+            sensors = {f"{key}_entity_id": entries[spec[key]]["entity_id"] for key in ("temperature", "humidity")
+                       if key in spec}
+            if sensors:
+                socket.command({"type": "config/area_registry/update", "area_id": areas[spec["name"]], **sensors})
+        ordered = [areas[spec["name"]] for spec in getattr(self.home, "AREAS", [])]
+        others = [area["area_id"] for area in socket.command({"type": "config/area_registry/list"})
+                  if area["area_id"] not in ordered]
+        socket.command({"type": "config/area_registry/reorder", "area_ids": ordered + others})
 
     def _simulated_entries(self, socket: WebSocket) -> dict[str, dict[str, Any]]:
         return {
@@ -308,17 +326,17 @@ class Instance:
 
     def _tweak(self, socket: WebSocket, entity_id: str, spec: dict[str, Any], areas: dict[str, str]) -> bool:
         """Apply what a user changed on the entity; return whether it was disabled."""
-        changes: dict[str, Any] = {}
+        fields: dict[str, Any] = {}
         if area := spec.get("area"):
-            changes["area_id"] = areas[area]
+            fields["area_id"] = areas[area]
         if spec.get("hidden"):
-            changes["hidden_by"] = "user"
+            fields["hidden_by"] = "user"
         if spec.get("disabled"):
-            changes["disabled_by"] = "user"
+            fields["disabled_by"] = "user"
         if spec.get("rename"):
-            changes["name"] = spec["rename"]
-        if changes:
-            socket.command({"type": "config/entity_registry/update", "entity_id": entity_id, **changes})
+            fields["name"] = spec["rename"]
+        if fields:
+            socket.command({"type": "config/entity_registry/update", "entity_id": entity_id, **fields})
         return bool(spec.get("disabled"))
 
     def _flow(self, rest: Rest, handler: str, steps: list[dict[str, Any]]) -> dict[str, Any]:
@@ -363,6 +381,7 @@ class Instance:
 
     def _upload_picture(self, rest: Rest, kind: str) -> str:
         """Upload a drawn room picture as the frontend does and return the URL it stores."""
-        data = docker("exec", self.container, "python3", "-I", "/config/custom_components/simulated/pictures.py", kind).stdout
+        data = docker("exec", self.container, "python3", "-I", "/config/custom_components/simulated/pictures.py",
+                      kind).stdout
         image = rest.upload("/api/image/upload", "file", f"{kind}.jpg", data, "image/jpeg")
         return f"/api/image/serve/{image['id']}/512x512"

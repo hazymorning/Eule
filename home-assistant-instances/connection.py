@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import base64
+import contextlib
 import json
 import os
 import socket
@@ -12,7 +13,15 @@ import urllib.error
 import urllib.parse
 import urllib.request
 import uuid
-from typing import Any
+from typing import Any, Self
+
+# RFC 6455: frame opcodes and flags, and the two bytes that start every frame. A length of 126 or 127
+# in the second byte means the real length follows in 2 or 8 bytes.
+TEXT, CLOSE, PING, PONG = 0x1, 0x8, 0x9, 0xA
+FINAL, MASKED = 0x80, 0x80
+START = struct.Struct("!BB")
+LENGTH_16, LENGTH_64 = 126, 127
+EXTENDED_LENGTHS = {LENGTH_16: struct.Struct("!H"), LENGTH_64: struct.Struct("!Q")}
 
 
 class HomeAssistantError(Exception):
@@ -24,32 +33,12 @@ class Rest:
         self.address = address.rstrip("/")
         self.access_token = access_token
 
-    def request(
-        self,
-        method: str,
-        path: str,
-        body: Any = None,
-        *,
-        form: dict[str, str] | None = None,
-        content_type: str | None = None,
-        timeout: float = 30,
-    ) -> Any:
-        headers = {}
-        data = None
+    def request(self, method: str, path: str, data: bytes | None = None, content_type: str | None = None, *,
+                timeout: float = 30) -> Any:
+        headers = {"Content-Type": content_type} if content_type else {}
         if self.access_token:
             headers["Authorization"] = f"Bearer {self.access_token}"
-        if form is not None:
-            data = urllib.parse.urlencode(form).encode()
-            headers["Content-Type"] = "application/x-www-form-urlencoded"
-        elif isinstance(body, bytes):
-            data = body
-            headers["Content-Type"] = content_type or "application/octet-stream"
-        elif body is not None:
-            data = json.dumps(body).encode()
-            headers["Content-Type"] = "application/json"
-        request = urllib.request.Request(
-            self.address + path, data=data, headers=headers, method=method
-        )
+        request = urllib.request.Request(self.address + path, data=data, headers=headers, method=method)
         try:
             with urllib.request.urlopen(request, timeout=timeout) as response:
                 payload = response.read()
@@ -60,11 +49,14 @@ class Rest:
             detail = error.read().decode(errors="replace")
             raise HomeAssistantError(f"{method} {path}: {error.code} {detail}") from None
 
-    def get(self, path: str, **kwargs: Any) -> Any:
-        return self.request("GET", path, **kwargs)
+    def get(self, path: str, *, timeout: float = 30) -> Any:
+        return self.request("GET", path, timeout=timeout)
 
-    def post(self, path: str, body: Any = None, **kwargs: Any) -> Any:
-        return self.request("POST", path, body, **kwargs)
+    def post(self, path: str, body: Any) -> Any:
+        return self.request("POST", path, json.dumps(body).encode(), "application/json")
+
+    def post_form(self, path: str, form: dict[str, str]) -> Any:
+        return self.request("POST", path, urllib.parse.urlencode(form).encode(), "application/x-www-form-urlencoded")
 
     def delete(self, path: str) -> Any:
         return self.request("DELETE", path)
@@ -75,7 +67,7 @@ class Rest:
             f'--{boundary}\r\nContent-Disposition: form-data; name="{field}"; '
             f'filename="{filename}"\r\nContent-Type: {mime}\r\n\r\n'
         ).encode() + data + f"\r\n--{boundary}--\r\n".encode()
-        return self.post(path, body, content_type=f"multipart/form-data; boundary={boundary}")
+        return self.request("POST", path, body, f"multipart/form-data; boundary={boundary}")
 
 
 class WebSocket:
@@ -93,7 +85,7 @@ class WebSocket:
                 f"GET /api/websocket HTTP/1.1\r\nHost: {parts.netloc}\r\n"
                 "Upgrade: websocket\r\nConnection: Upgrade\r\n"
                 f"Sec-WebSocket-Key: {key}\r\nSec-WebSocket-Version: 13\r\n\r\n"
-            ).encode()
+            ).encode(),
         )
         while b"\r\n\r\n" not in self._buffer:
             self._fill()
@@ -107,17 +99,15 @@ class WebSocket:
         if reply["type"] != "auth_ok":
             raise HomeAssistantError(f"WebSocket authentication failed: {reply}")
 
-    def __enter__(self) -> WebSocket:
+    def __enter__(self) -> Self:
         return self
 
-    def __exit__(self, *_: Any) -> None:
+    def __exit__(self, *_: object) -> None:
         self.close()
 
     def close(self) -> None:
-        try:
-            self._send_frame(0x8, b"")
-        except OSError:
-            pass
+        with contextlib.suppress(OSError):
+            self._send_frame(CLOSE, b"")
         self._socket.close()
 
     def _fill(self) -> None:
@@ -128,34 +118,40 @@ class WebSocket:
 
     def _frame(self) -> tuple[int, bytes]:
         """Take one whole frame from the buffer; a timeout leaves the buffer intact."""
-        while True:
-            buffer = self._buffer
-            if len(buffer) >= 2:
-                length, offset = buffer[1] & 0x7F, 2
-                if length == 126:
-                    length, offset = (struct.unpack("!H", buffer[2:4])[0] if len(buffer) >= 4 else None), 4
-                elif length == 127:
-                    length, offset = (struct.unpack("!Q", buffer[2:10])[0] if len(buffer) >= 10 else None), 10
-                if length is not None and len(buffer) >= offset + length:
-                    self._buffer = buffer[offset + length :]
-                    return buffer[0], buffer[offset : offset + length]
+        while (frame := self._whole_frame()) is None:
             self._fill()
+        return frame
+
+    def _whole_frame(self) -> tuple[int, bytes] | None:
+        buffer = self._buffer
+        if len(buffer) < START.size:
+            return None
+        first, second = START.unpack_from(buffer)
+        length, offset = second & ~MASKED, START.size
+        if extended := EXTENDED_LENGTHS.get(length):
+            if len(buffer) < offset + extended.size:
+                return None
+            (length,) = extended.unpack_from(buffer, offset)
+            offset += extended.size
+        if len(buffer) < offset + length:
+            return None
+        self._buffer = buffer[offset + length :]
+        return first, buffer[offset : offset + length]
 
     def _send_frame(self, opcode: int, payload: bytes) -> None:
-        header = bytes([0x80 | opcode])
         length = len(payload)
-        if length < 126:
-            header += bytes([0x80 | length])
+        if length < LENGTH_16:
+            header = START.pack(FINAL | opcode, MASKED | length)
         elif length < 1 << 16:
-            header += bytes([0x80 | 126]) + struct.pack("!H", length)
+            header = START.pack(FINAL | opcode, MASKED | LENGTH_16) + EXTENDED_LENGTHS[LENGTH_16].pack(length)
         else:
-            header += bytes([0x80 | 127]) + struct.pack("!Q", length)
+            header = START.pack(FINAL | opcode, MASKED | LENGTH_64) + EXTENDED_LENGTHS[LENGTH_64].pack(length)
         mask = os.urandom(4)
         masked = bytes(byte ^ mask[index % 4] for index, byte in enumerate(payload))
         self._socket.sendall(header + mask + masked)
 
     def send(self, message: dict[str, Any]) -> None:
-        self._send_frame(0x1, json.dumps(message).encode())
+        self._send_frame(TEXT, json.dumps(message).encode())
 
     def receive(self, timeout: float | None = None) -> dict[str, Any]:
         """Return the next message, or raise TimeoutError."""
@@ -166,15 +162,15 @@ class WebSocket:
         while True:
             first, payload = self._frame()
             opcode = first & 0x0F
-            if opcode == 0x8:
+            if opcode == CLOSE:
                 raise HomeAssistantError("WebSocket closed by Home Assistant")
-            if opcode == 0x9:
-                self._send_frame(0xA, payload)
+            if opcode == PING:
+                self._send_frame(PONG, payload)
                 continue
-            if opcode == 0xA:
+            if opcode == PONG:
                 continue
             message += payload
-            if first & 0x80:
+            if first & FINAL:
                 break
         decoded = json.loads(message)
         if isinstance(decoded, list):

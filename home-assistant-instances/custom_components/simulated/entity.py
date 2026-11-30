@@ -33,7 +33,7 @@ class SimulatedEntity(RestoreEntity):
             identifiers = {(DOMAIN, device["id"])}
             if parent := device.get("parent"):
                 self._attr_device_info = ChildDeviceInfo(
-                    identifiers=identifiers, parent_device_id=simulation.device_ids[parent]
+                    identifiers=identifiers, parent_device_id=simulation.device_ids[parent],
                 )
             else:
                 self._attr_device_info = DeviceInfo(identifiers=identifiers)

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import math
 from datetime import datetime, timedelta
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from homeassistant.components.weather import Forecast, WeatherEntity, WeatherEntityFeature
 from homeassistant.const import UnitOfPrecipitationDepth, UnitOfPressure, UnitOfSpeed, UnitOfTemperature
@@ -12,10 +12,20 @@ from homeassistant.util import dt as dt_util
 
 from .entity import SimulatedEntity
 
+if TYPE_CHECKING:
+    from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
+
+    from . import SimulationConfigEntry
+
 HOURS = 48
+DAYLIGHT = range(7, 17)
 
 
-async def async_setup_entry(hass: HomeAssistant, entry, async_add_entities) -> None:
+async def async_setup_entry(
+    hass: HomeAssistant,
+    entry: SimulationConfigEntry,
+    async_add_entities: AddConfigEntryEntitiesCallback,
+) -> None:
     entry.runtime_data.add_platform("weather", async_add_entities, SimulatedWeather)
 
 
@@ -109,7 +119,7 @@ class SimulatedWeather(SimulatedEntity, WeatherEntity):
             time = hour + timedelta(hours=offset)
             day = days[min((time.date() - today.date()).days, len(days) - 1)]
             rise = (1 - math.cos(2 * math.pi * (time.hour - 4) / 24)) / 2
-            night = time.hour < 7 or time.hour >= 17
+            night = time.hour not in DAYLIGHT
             condition = day["condition"]
             if night and condition in ("sunny", "partlycloudy"):
                 condition = "clear-night"
@@ -121,6 +131,6 @@ class SimulatedWeather(SimulatedEntity, WeatherEntity):
                     native_precipitation=round(day.get("precipitation", 0) / 24, 2),
                     precipitation_probability=day.get("probability", 0),
                     native_wind_speed=day.get("wind_speed"),
-                )
+                ),
             )
         return forecast

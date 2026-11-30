@@ -42,7 +42,7 @@ def _gradient(size: tuple[int, int], top: tuple[int, int, int], bottom: tuple[in
     column = Image.new("RGB", (1, 256))
     for y in range(256):
         t = y / 255
-        column.putpixel((0, y), tuple(round(a + (b - a) * t) for a, b in zip(top, bottom)))
+        column.putpixel((0, y), tuple(round(a + (b - a) * t) for a, b in zip(top, bottom, strict=True)))
     return column.resize(size, Image.Resampling.BICUBIC)
 
 
@@ -55,7 +55,7 @@ def _finish(image: Image.Image, blur: float, seed: str) -> Image.Image:
     image = Image.blend(image, ImageChops.multiply(image, noise), 0.08)
     vignette = Image.new("L", (width, height), 0)
     ImageDraw.Draw(vignette).ellipse(
-        (-width * 0.25, -height * 0.3, width * 1.25, height * 1.3), fill=255
+        (-width * 0.25, -height * 0.3, width * 1.25, height * 1.3), fill=255,
     )
     vignette = vignette.filter(ImageFilter.GaussianBlur(min(width, height) / 5))
     return Image.composite(image, ImageChops.multiply(image, Image.new("RGB", image.size, (150, 140, 135))), vignette)
@@ -164,7 +164,8 @@ def camera_still(scene: str, stamp: str, label: str) -> bytes:
         draw.rectangle((0, 0, width, int(height * 0.7)), fill=(214, 208, 196))
         draw.rectangle((470, int(height * 0.08), 790, int(height * 0.72)), fill=(86, 62, 44))
         draw.ellipse((740, int(height * 0.4), 756, int(height * 0.42)), fill=(210, 190, 120))
-        draw.polygon([(380, height), (900, height), (790, int(height * 0.72)), (470, int(height * 0.72))], fill=(150, 146, 138))
+        draw.polygon([(380, height), (900, height), (790, int(height * 0.72)), (470, int(height * 0.72))],
+                     fill=(150, 146, 138))
         draw.rectangle((0, int(height * 0.7), 380, height), fill=(90, 120, 70))
         draw.rectangle((900, int(height * 0.7), width, height), fill=(90, 120, 70))
         draw.ellipse((960, int(height * 0.4), 1160, int(height * 0.72)), fill=(70, 104, 60))

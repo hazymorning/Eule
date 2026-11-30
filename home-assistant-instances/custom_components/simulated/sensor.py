@@ -1,15 +1,27 @@
 from __future__ import annotations
 
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity, SensorStateClass
-from homeassistant.core import HomeAssistant
 from homeassistant.util import dt as dt_util
 
 from .entity import SimulatedEntity
 
+if TYPE_CHECKING:
+    from datetime import datetime
 
-async def async_setup_entry(hass: HomeAssistant, entry, async_add_entities) -> None:
+    from homeassistant.core import HomeAssistant
+    from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
+    from homeassistant.helpers.typing import StateType
+
+    from . import SimulationConfigEntry
+
+
+async def async_setup_entry(
+    hass: HomeAssistant,
+    entry: SimulationConfigEntry,
+    async_add_entities: AddConfigEntryEntitiesCallback,
+) -> None:
     entry.runtime_data.add_platform("sensor", async_add_entities, SimulatedSensor)
 
 
@@ -28,7 +40,7 @@ class SimulatedSensor(SimulatedEntity, SensorEntity):
             self._attr_options = choices
 
     @property
-    def native_value(self):
+    def native_value(self) -> StateType | datetime:
         value = self.values.get("value")
         if self.device_class == SensorDeviceClass.TIMESTAMP and isinstance(value, str):
             return dt_util.parse_datetime(value)
