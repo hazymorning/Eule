@@ -39,6 +39,17 @@ android {
         checkAllWarnings = true
         checkDependencies = true
     }
+    testOptions {
+        unitTests {
+            isIncludeAndroidResources = true
+            // The render harness is a tool, not a test: only the render task runs it. Without it,
+            // :app has no unit tests.
+            all {
+                it.exclude("io/github/hazymorning/zuhause/render/**")
+                it.failOnNoDiscoveredTests = false
+            }
+        }
+    }
 }
 
 kotlin {
@@ -62,6 +73,29 @@ tasks.check {
     dependsOn("detektDebug", "detektDebugUnitTest")
 }
 
+// Renders screens of the app to PNG files, each fed by a live tidy or grown instance. The
+// render.* properties choose the renders; RenderHarness describes them.
+tasks.register<Test>("render") {
+    group = LifecycleBasePlugin.VERIFICATION_GROUP
+    description = "Renders screens to PNG files, fed by a live tidy or grown instance."
+    val unitTest = tasks.named<Test>("testDebugUnitTest").get()
+    testClassesDirs = unitTest.testClassesDirs
+    classpath = unitTest.classpath
+    useJUnit()
+    val directory = providers.gradleProperty("render.dir").getOrElse("/tmp/zuhause/renders")
+    systemProperty("render.dir", directory)
+    listOf("screen", "state", "instance", "theme", "fontScale", "phone").forEach { key ->
+        providers.gradleProperty("render.$key").orNull?.let { systemProperty("render.$key", it) }
+    }
+    systemProperty("robolectric.pixelCopyRenderMode", "hardware")
+    doNotTrackState("Each render reads the live instance.")
+    testLogging {
+        events("passed", "failed")
+        exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+    }
+    doLast { logger.lifecycle("Renders in $directory") }
+}
+
 dependencies {
     implementation(project(":ha-client"))
     implementation(project(":layout"))
@@ -70,5 +104,10 @@ dependencies {
     implementation(libs.compose.foundation)
     implementation(libs.activity.compose)
     implementation(libs.profileinstaller)
+    testDebugImplementation(libs.junit)
+    testDebugImplementation(libs.robolectric)
+    testDebugImplementation(platform(libs.compose.bom))
+    testDebugImplementation(libs.compose.ui.test.junit4)
+    testDebugImplementation(libs.kotlinx.coroutines.core)
     detektPlugins(libs.detekt.rules.ktlint.wrapper)
 }
