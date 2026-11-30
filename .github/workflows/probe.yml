@@ -10,14 +10,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: KVM
-        run: ls -l /dev/kvm || true; nproc; free -g
-      - name: Dummy file
-        run: echo "delivery probe" > dummy.txt
-      - uses: actions/upload-artifact@v4
-        with:
-          name: probe-artifact
-          path: dummy.txt
-      - name: Release with dummy asset
+        run: ls -l /dev/kvm; grep -c -E 'vmx|svm' /proc/cpuinfo || true
+      - name: Remove probe release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create probe-0 dummy.txt --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title probe-0 --notes probe
+        run: gh release delete probe-0 --repo "$GITHUB_REPOSITORY" --cleanup-tag --yes
