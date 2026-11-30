@@ -1,0 +1,15 @@
+$ /tmp/zuhause/instance-tooling/venv/bin/ruff --version
+ruff 0.17.6
+$ ruff check home-assistant-instances
+All checks passed!
+$ /root/.local/bin/ruff check home-assistant-instances  (0.16.9)
+ruff failed
+  Cause: Failed to load configuration `/home/user/Eule/home-assistant-instances/ruff.toml`
+  Cause: Required version `==0.17.6` does not match the running version `0.16.9`
+$ python3 home-assistant-instances/instances.py status
+tidy: RUNNING Home Assistant 2026.11.3 at http://127.0.0.1:8123, 3 floors, 10 areas, 60 devices, 175 states (0 unavailable), access token /tmp/home-assistant-instances/tidy.access_token
+grown: RUNNING Home Assistant 2026.11.3 at http://127.0.0.1:8124, 0 floors, 3 areas, 89 devices, 329 states (13 unavailable), access token /tmp/home-assistant-instances/grown.access_token
+$ sha256sum of two direct runs and of the stored area picture (tidy, living)
+9b4f8b4431991403e568be048db94ceea8ac28d73e85cb571970922a5b651d5e  -
+9b4f8b4431991403e568be048db94ceea8ac28d73e85cb571970922a5b651d5e  -
+9b4f8b4431991403e568be048db94ceea8ac28d73e85cb571970922a5b651d5e  /tmp/zuhause/instance-tooling/export-c/tidy/images/area-living_room-original.jpg
