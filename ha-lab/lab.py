@@ -187,6 +187,11 @@ def command_ws(args) -> None:
         print(json.dumps(socket.command(json.loads(args.message)), indent=1, ensure_ascii=False))
 
 
+def redact(match: re.Match) -> str:
+    """Rotating camera and media access tokens, replaced so fixtures carry no tokens."""
+    return f"{match[1]}redacted{match[2]}" if match[1] else f"{match[3]}redacted"
+
+
 def command_export(args) -> None:
     for instance in instances(args.instance):
         out = Path(args.out or STATE_DIR / "fixtures") / instance.name
@@ -206,7 +211,9 @@ def command_export(args) -> None:
             weather_ids = [s["entity_id"] for s in data["states"] if s["entity_id"].startswith("weather.")]
             data["forecasts"] = {entity_id: forecasts(socket, entity_id) for entity_id in weather_ids}
         for name, value in data.items():
-            (out / f"{name}.json").write_text(json.dumps(value, indent=1, ensure_ascii=False, sort_keys=True) + "\n")
+            text = json.dumps(value, indent=1, ensure_ascii=False, sort_keys=True)
+            text = re.sub(r'("access_token": ")[0-9a-f]+(")|(token=)[0-9a-f]+', redact, text)
+            (out / f"{name}.json").write_text(text + "\n")
         media = out / "images"
         media.mkdir(exist_ok=True)
         for area in data["areas"]:
