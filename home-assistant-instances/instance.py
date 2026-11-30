@@ -85,8 +85,6 @@ class Instance:
         self.client_id = f"{self.url}/"
         self.token_path = STATE_DIR / f"{name}.token"
 
-    # Access
-
     def token(self) -> str:
         try:
             return self.token_path.read_text().strip()
@@ -107,8 +105,6 @@ class Instance:
         rest = self.rest()
         wait_until(lambda: rest.get("/api/config", timeout=5).get("state") == "RUNNING", timeout,
                    f"{self.name} to run")
-
-    # Lifecycle
 
     def stop(self) -> None:
         docker("stop", "-t", "60", self.container)
@@ -153,8 +149,6 @@ class Instance:
         shutil.copytree(HERE / "custom_components", staging / "custom_components",
                         ignore=shutil.ignore_patterns("__pycache__"))
 
-    # Onboarding
-
     def _onboard(self) -> None:
         log(f"[{self.name}] onboarding owner {OWNER_USERNAME!r}")
         anonymous = Rest(self.url)
@@ -174,8 +168,6 @@ class Instance:
             token = socket.command({"type": "auth/long_lived_access_token", "client_name": "home-assistant-instances", "lifespan": 3650})
         self.token_path.write_text(token + "\n")
         self.token_path.chmod(0o600)
-
-    # Population
 
     def _populate(self) -> None:
         rest = self.rest()

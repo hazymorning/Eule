@@ -15,13 +15,11 @@ import unicodedata
 from pathlib import Path
 from typing import Any
 
-sys.dont_write_bytecode = True
-
-import catalog  # noqa: E402
-import grown  # noqa: E402
-import tidy  # noqa: E402
-from connection import HomeAssistantError, WebSocket  # noqa: E402
-from instance import STATE_DIR, Instance, ensure_docker, log, wait_until  # noqa: E402
+import catalog
+import grown
+import tidy
+from connection import HomeAssistantError, WebSocket
+from instance import STATE_DIR, Instance, ensure_docker, log, wait_until
 
 INSTANCES = {"tidy": (tidy, 8123), "grown": (grown, 8124)}
 
@@ -66,8 +64,6 @@ def parse_value(text: str) -> Any:
     except json.JSONDecodeError:
         return text
 
-
-# Commands
 
 def command_reset(args) -> None:
     for instance in instances(args.instance):
@@ -200,7 +196,6 @@ def command_export(args) -> None:
                 "config/device_registry/list", "config/entity_registry/list",
                 "config/entity_registry/list_for_display", "config/label_registry/list", "get_states",
             ]
-            # Files are named after the command they record, as the glossary names test fixtures.
             data = {command.removeprefix("config/").replace("/", "_"): socket.command({"type": command})
                     for command in commands}
             weather_ids = [s["entity_id"] for s in data["get_states"] if s["entity_id"].startswith("weather.")]
