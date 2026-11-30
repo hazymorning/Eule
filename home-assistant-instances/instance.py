@@ -258,14 +258,14 @@ class Instance:
                 entity_id = wait_until(lambda: self._entity_by_unique_id(socket, platform, unique_id), 30, unique_id)
                 self._tweak(socket, entity_id, spec, areas)
                 if spec.get("enabled") is False:
-                    rest.post("/api/services/automation/turn_off", {"entity_id": entity_id})
+                    socket.call_service("automation.turn_off", entity_id)
 
             if extras["legacy_groups"]:
                 with tempfile.TemporaryDirectory() as staging:
                     path = Path(staging) / "groups.yaml"
                     path.write_text(json.dumps(extras["legacy_groups"], indent=1, ensure_ascii=False) + "\n")
                     docker("cp", str(path), f"{self.container}:/config/groups.yaml")
-                rest.post("/api/services/group/reload", {})
+                socket.call_service("group.reload")
 
             for spec in getattr(home, "AREAS", []):
                 changes = {key: entries[spec[key]]["entity_id"] for key in ("temperature", "humidity") if key in spec}

@@ -1,7 +1,7 @@
 """The grown home: few areas, many entities, inconsistent names, groups, duplicates, dead devices."""
 
 from catalog import (
-    battery, binary, camera, contact, cover, day, device, energy, event, fan, firmware, humidity, identify,
+    battery, binary, camera, cover, day, device, energy, event, fan, firmware, humidity, identify,
     light, linkquality, lock, number, player, power, restart, rssi, select, sensor, switch, temperature,
     thermostat, vacuum, valve, voltage, weather,
 )

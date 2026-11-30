@@ -67,23 +67,6 @@ def parse_value(text: str) -> Any:
         return text
 
 
-def call(instance: Instance, socket, service: str, target: str | None = None, **data: Any) -> Any:
-    domain, name = service.split(".", 1)
-    message = {"type": "call_service", "domain": domain, "service": name, "service_data": data}
-    if target:
-        message["target"] = {"entity_id": target}
-    return socket.command(message)
-
-
-def simulated_device_ids(socket) -> dict[str, str]:
-    return {
-        identifier[1]: device["id"]
-        for device in socket.command({"type": "config/device_registry/list"})
-        for identifier in device["identifiers"]
-        if identifier[0] == "simulated"
-    }
-
-
 # Commands
 
 def command_reset(args) -> None:
@@ -136,8 +119,7 @@ def command_add_device(args) -> None:
         area_id = areas.get(args.area, args.area)
         if args.area and args.area_when == "created":
             spec["suggested_area"] = next(name for name, value in areas.items() if value == area_id)
-        result = socket.command({"type": "call_service", "domain": "simulated", "service": "add_device",
-                                 "service_data": {"device": spec}, "return_response": True})
+        result = socket.call_service("simulated.add_device", data={"device": spec}, return_response=True)
         device_id = result["response"]["device_id"]
         if args.area and args.area_when == "after":
             socket.command({"type": "config/device_registry/update", "device_id": device_id, "area_id": area_id})
@@ -150,7 +132,7 @@ def command_add_device(args) -> None:
 def command_remove_device(args) -> None:
     instance = instances(args.instance)[0]
     with instance.socket() as socket:
-        call(instance, socket, "simulated.remove_device", device=args.device)
+        socket.call_service("simulated.remove_device", data={"device": args.device})
     log(f"[{instance.name}] removed {args.device}")
 
 
@@ -163,7 +145,7 @@ def command_set_state(args) -> None:
         key, _, value = pair.partition("=")
         values[key] = parse_value(value)
     with instance.socket() as socket:
-        call(instance, socket, "simulated.report", args.entity_id, values=values)
+        socket.call_service("simulated.report", args.entity_id, {"values": values})
     state = instance.rest().get(f"/api/states/{args.entity_id}")
     print(json.dumps({"entity_id": state["entity_id"], "state": state["state"]}))
 
@@ -171,14 +153,15 @@ def command_set_state(args) -> None:
 def command_set_available(args) -> None:
     instance = instances(args.instance)[0]
     with instance.socket() as socket:
-        call(instance, socket, "simulated.set_available", device=args.device, available=args.availability == "on")
+        socket.call_service("simulated.set_available",
+                            data={"device": args.device, "available": args.availability == "on"})
     log(f"[{instance.name}] {args.device} {'available' if args.availability == 'on' else 'unavailable'}")
 
 
 def command_call(args) -> None:
     instance = instances(args.instance)[0]
     with instance.socket() as socket:
-        call(instance, socket, args.service, args.entity_id, **json.loads(args.data or "{}"))
+        socket.call_service(args.service, args.entity_id, json.loads(args.data or "{}"))
     if args.entity_id:
         state = instance.rest().get(f"/api/states/{args.entity_id}")
         print(json.dumps({"entity_id": state["entity_id"], "state": state["state"]}))

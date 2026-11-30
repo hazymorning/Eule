@@ -105,7 +105,6 @@ class WebSocket:
         reply = self.receive()
         if reply["type"] != "auth_ok":
             raise HomeAssistantError(f"WebSocket authentication failed: {reply}")
-        self.ha_version = reply.get("ha_version")
 
     def __enter__(self) -> WebSocket:
         return self
@@ -199,6 +198,17 @@ class WebSocket:
                 held.append(reply)
         finally:
             self._pending = held + self._pending
+
+    def call_service(self, service: str, entity_id: str | None = None, data: dict[str, Any] | None = None,
+                     *, return_response: bool = False) -> Any:
+        """Call a service as the frontend does, with the entity as its target."""
+        domain, name = service.split(".", 1)
+        message = {"type": "call_service", "domain": domain, "service": name, "service_data": data or {}}
+        if entity_id:
+            message["target"] = {"entity_id": entity_id}
+        if return_response:
+            message["return_response"] = True
+        return self.command(message)
 
     def subscribe(self, message: dict[str, Any]) -> int:
         """Start a subscription and return the id its events carry."""
