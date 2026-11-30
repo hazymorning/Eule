@@ -54,5 +54,5 @@ ok   reset of the room restores its generated order
        Keller: Thermometer, Kellerfenster, Wassermelder
        More: Steckdose Arbeitszimmer Schreibtisch hinten, Temp, Kamera, Garagen-Tor, Terrassentür, Bewegungsmelder Treppenhaus Obergeschoss, <Light>, Bedrom Ceiling, Hue color lamp 2, Hue color lamp 3, Hue Go, Hue white lamp 1, Livng Room Lamp, Steckdose Weihnachtsbaum, TRADFRI bulb E27 WS opal 980lm, Netatmo Außenmodul, Netatmo Wetterstation, Temperature, Bewässerung Hochbeet, Markise, Fernseher, LG webOS TV OLED55C1, Sonos Arc, Haustür, Hue motion sensor 1, Jemand zuhause, Nuki Smart Lock 3.0 Pro, Reolink E1 Zoom, Alles aus, Gute Nacht, Kaffee kochen, <outlet>, <switch>, Arbeitsplatte LED, Dunstabzug, Gäste da, Kaffeemaschine, Luftreiniger, Robi, Steckdose TV, Steckdose Waschmaschine, Urlaubsmodus
 ok   without areas: 7 rooms proposed; after confirming, 30 of 72 cards sit in proposed rooms, 42 in More
-ok   generation is deterministic (same input, same output); 12.8 ms per run in CPython
+ok   generation is deterministic (same input, same output); 10.8 ms per run in CPython
      stored changes: 7 entries, 974 bytes as JSON

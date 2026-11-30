@@ -70,5 +70,5 @@ ok   reset of the room restores its generated order
        Patio: Wall Light, Door
        More: Climate Sensor, Bedside Lamp Left, Bedside Lamp Right, Desk Lamp, Floor Lamp, Night Light, TV Backlight, Under Cabinet Lights, Outdoor Sensor, Irrigation, Front Door Camera, Front Door Lock, Water Leak Sensor, Bedtime Story, Dinner, Good Morning, Good Night, Movie Night, Relax, Coffee Machine, Desk Plug, Guest Mode, Robot Vacuum, Towel Warmer
 ok   without areas: 10 rooms proposed; after confirming, 37 of 61 cards sit in proposed rooms, 24 in More
-ok   generation is deterministic (same input, same output); 2.6 ms per run in CPython
+ok   generation is deterministic (same input, same output); 2.4 ms per run in CPython
      stored changes: 7 entries, 960 bytes as JSON

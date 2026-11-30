@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Prototype of layout option 1: a deterministic rule pipeline with a fixed precedence table.
 
-Reads registry fixtures exported from a Home Assistant instance (config, floors, areas, devices,
-entities-display, states as JSON) and prints the generated layout. With --scenarios it also runs the
+Reads registry fixtures exported from a Home Assistant instance (get_config, floor_registry_list,
+area_registry_list, device_registry_list, entity_registry_list_for_display, get_states as JSON) and prints the generated layout. With --scenarios it also runs the
 change-model checks (generated layout plus changes; new devices appear in place, removed ones vanish).
 
 Stage A mirrors what :ha-client's HomeMapping.kt would do (Home Assistant terms end there).
@@ -96,11 +96,14 @@ def rank(control: Control) -> tuple:
 
 
 def classify(directory: Path) -> Home:
-    def load(name):
-        return json.loads((directory / f"{name}.json").read_text())
+    def load(name, older_name):  # fixtures are named after the command that recorded them
+        path = directory / f"{name}.json"
+        return json.loads((path if path.exists() else directory / f"{older_name}.json").read_text())
 
-    config, floors, areas = load("config"), load("floors"), load("areas")
-    devices_json, display, states = load("devices"), load("entities-display")["entities"], load("states")
+    config, floors = load("get_config", "config"), load("floor_registry_list", "floors")
+    areas, devices_json = load("area_registry_list", "areas"), load("device_registry_list", "devices")
+    display = load("entity_registry_list_for_display", "entities-display")["entities"]
+    states = load("get_states", "states")
     registry = {e["ei"]: e for e in display}
     floor_position = {f["floor_id"]: i for i, f in enumerate(floors)}
     rooms = tuple(Room(a["area_id"], a["name"], floor_position.get(a["floor_id"]), i, tuple(a.get("aliases", [])),

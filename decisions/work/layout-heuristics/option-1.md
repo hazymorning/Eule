@@ -32,7 +32,7 @@ Home Assistant (one WebSocket)
 
 - **When it recomputes:** on a structural change of `Home` (a registry list, or a structural attribute such as group members, supported features, colour modes, device class or `restored`), on every stored change, and when the use snapshot is refreshed. Never on an ordinary state change. That keeps cards still while lights switch, and matches the architecture options, which already pass only structure to `:layout` (architecture option 1, §3.4).
 - **Why a change in Home Assistant shows up by itself:** registry update events are on Home Assistant's subscribe allowlist for non-admin users (`auth/permissions/events.py` lines 30–50). On an event `:ha-client` re-reads that registry, `Home` changes structurally, and the layout recomputes. A device created in Home Assistant with an area therefore appears in that room with nothing stored (acceptance item 7). Home Assistant's own Home dashboard works the same way: `shouldRegenerate` compares the registry objects and regenerates (`home-overview-view-strategy.ts` lines 129–140).
-- **Cost of one run:** the Python prototype needs 2.7 ms (tidy, 175 states) and 10–17 ms (grown, 329 states) per full run in CPython on this sandbox. Kotlin on ART should be faster, but that is not measured. It runs on `Dispatchers.Default` either way.
+- **Cost of one run:** the Python prototype needs 2.4–3.3 ms (tidy, 175 states) and 10–17 ms (grown, 329 states) per full run in CPython on this sandbox. Kotlin on ART should be faster, but that is not measured. It runs on `Dispatchers.Default` either way.
 
 ### 1.1 What `:ha-client` reads, and from where
 
@@ -240,7 +240,7 @@ An `Unpin` of a card that was not pinned keeps it out of 2 to 4 (see 4.1).
 
 When `home.rooms` is empty and no `ConfirmProposal` is stored, `HomeLayout.proposal` lists every room word found in the names of at least two cards, most cards first. `RoomProposalScreen` shows it once, and the user can confirm it, unticking rooms, or skip it. Either answer is stored as one `ConfirmProposal(rooms)` change, empty when skipped. Confirmed rooms (`RoomId` `proposed:<key>`) then behave like areas for assigning: a device added later whose name contains "Bad" lands in the proposed Bad room with nothing stored. As soon as Home Assistant has areas, rooms come from the areas again and the proposed rooms stop being generated.
 
-On the grown home with its three areas removed, the proposal is Bad (5), Kinderzimmer (5), Wohnzimmer (5), Flur (4), Schlafzimmer (4), Keller (3), Küche (2). After confirming, 29 of 72 cards are in proposed rooms. The tidy home without areas yields ten rooms holding 39 of 61 cards.
+On the grown home with its three areas removed, the proposal is Bad (5), Kinderzimmer (5), Wohnzimmer (5), Flur (4), Schlafzimmer (4), Keller (3), Küche (2). After confirming, 30 of 72 cards are in proposed rooms. The tidy home without areas yields ten rooms holding 37 of 61 cards.
 
 ## 4. The change model
 
@@ -366,7 +366,7 @@ Storage is exactly as the architecture decision lays out persistence: `LayoutCha
 
 ### 9.1 Prototype on the real lab fixtures
 
-`prototype/selfsetup.py` (Python standard library) implements stages A and B and the change model as described above, against the fixtures exported from both lab instances (`evidence/ha-lab/fixtures/`, Home Assistant 2026.11.3). It runs without Gradle: `python3 -I selfsetup.py <fixture dir> --scenarios`. Full output: `run-tidy.log`, `run-grown.log`.
+`prototype/selfsetup.py` (Python standard library) implements stages A and B and the change model as described above, against the fixtures exported from both lab instances (`evidence/ha-lab/fixtures/<instance>/`, files named after their commands, Home Assistant 2026.11.3). It runs without Gradle: `python3 -I selfsetup.py <fixture dir> --scenarios`. Full output: `run-tidy.log`, `run-grown.log`.
 
 **Tidy** (175 states, 60 devices, 10 areas on 3 floors): ten rooms in floor order (Ground Floor, then First Floor, then Garden without a floor). The Utility Room is generated hidden because it holds only a leak sensor. Living Room has 11 cards: lights Ceiling, Floor Lamp, TV Backlight; Thermostat; Blinds; Speaker, TV; Patio Door, Window; Movie Night, Relax. More has 3 cards: two scenes that span rooms and the guest-mode switch. 76 categorised and 11 off-table controls stay out.
 
@@ -404,8 +404,9 @@ Change scenarios, all passing on both instances (`ok` lines in the logs):
 - A removed device vanishes, and its changes lie inert.
 - A device given an area in Home Assistant leaves the app's room for its area.
 - Reset of the room restores its generated order.
-- Without areas, rooms are proposed (grown: 7, tidy: 10), and confirming places 29 of 72 and 39 of 61 cards in them.
-- Generation is deterministic: same input, same output, 2.7 ms (tidy) and 10–17 ms (grown) per run in CPython.
+- Without areas, rooms are proposed (grown: 7, tidy: 10), and confirming places 30 of 72 and 37 of 61 cards in them.
+- Generation is deterministic: same input, same output, 2.4–3.3 ms (tidy) and 10–17 ms (grown) per run in CPython.
+- It does not depend on registry ids: two exports of each home, rebuilt from nothing and so with different device and entity ids, give identical layouts.
 
 **Not exercised by the fixtures:** neither lab home has linked devices (no two devices share an identifier or connection), so §2.4's merge of linked devices is untested here. The prototype only approximates it, dropping the later device's card instead of merging its controls.
 
