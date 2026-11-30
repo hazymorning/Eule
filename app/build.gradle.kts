@@ -1,8 +1,15 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.baselineprofile)
     alias(libs.plugins.detekt)
+}
+
+// The version has a file of its own because a change to it starts the emulator run and the release.
+val appVersion = Properties().apply {
+    load(providers.fileContents(layout.projectDirectory.file("version.properties")).asText.get().reader())
 }
 
 android {
@@ -16,8 +23,8 @@ android {
         applicationId = "io.github.hazymorning.zuhause"
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = appVersion.getProperty("versionCode").toInt()
+        versionName = appVersion.getProperty("versionName")
     }
     androidResources {
         generateLocaleConfig = true
