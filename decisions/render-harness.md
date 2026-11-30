@@ -21,7 +21,7 @@ cd /home/user/Eule && flock /tmp/zuhause-gradle.lock ./gradlew :app:render [-Pre
 - Each property takes a comma-separated list, and the task renders every combination. With no properties it renders everything registered: today that is 16 PNGs in about 12 s with a warm daemon.
 - Files are named `<screen>-<state>-<instance>-<theme>-<fontScale>-<phone>.png`, for example `home-connected-grown-dark-2.0-small.png`. Gradle prints one line per render and the output directory at the end.
 - An unknown value fails before anything renders and lists the known ones ("Unknown phone medium. Known: small, large"; "No requested screen has the state offline"). A rejected access token fails that render with the server's message. A missing token file names the reset command.
-- Access tokens are read from `$HOME_ASSISTANT_INSTANCES_DIR/<instance>.token` (default `/tmp/zuhause/ha`), the same place `instances.py` writes them. Addresses: tidy `http://127.0.0.1:8123`, grown `http://127.0.0.1:8124`.
+- Access tokens are read from `$HOME_ASSISTANT_INSTANCES_DIR/<instance>.access_token` (default `/tmp/home-assistant-instances`), the same place `instances.py` writes them (renamed in `0306fd9`, see `instance-tooling.md`). Addresses: tidy `http://127.0.0.1:8123`, grown `http://127.0.0.1:8124`.
 - The task never counts as up to date and is never cached (`doNotTrackState`), because each run reads the live instance.
 
 ## 2. How it is built
