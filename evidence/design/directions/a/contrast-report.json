@@ -1,0 +1,226 @@
+[
+ {
+  "screen": "01-home-light",
+  "checked": 53,
+  "worstText": 5.83,
+  "worstIcon": 8.92,
+  "fails": []
+ },
+ {
+  "screen": "02-home-dark",
+  "checked": 53,
+  "worstText": 7.47,
+  "worstIcon": 4.82,
+  "fails": []
+ },
+ {
+  "screen": "03-home-photo",
+  "checked": 53,
+  "worstText": 4.6,
+  "worstIcon": 8.92,
+  "fails": []
+ },
+ {
+  "screen": "04-home-grown",
+  "checked": 51,
+  "worstText": 5.83,
+  "worstIcon": 5.33,
+  "fails": []
+ },
+ {
+  "screen": "05-all-rooms",
+  "checked": 42,
+  "worstText": 6.19,
+  "worstIcon": 8.92,
+  "fails": []
+ },
+ {
+  "screen": "06-room-light",
+  "checked": 31,
+  "worstText": 6.22,
+  "worstIcon": 7.13,
+  "fails": []
+ },
+ {
+  "screen": "07-room-dark-photo",
+  "checked": 27,
+  "worstText": 5.94,
+  "worstIcon": 4.82,
+  "fails": []
+ },
+ {
+  "screen": "08-cards-large-light-1",
+  "checked": 279,
+  "worstText": 5.56,
+  "worstIcon": 5.56,
+  "fails": []
+ },
+ {
+  "screen": "08-cards-large-light-2",
+  "checked": 189,
+  "worstText": 4.92,
+  "worstIcon": 4.92,
+  "fails": []
+ },
+ {
+  "screen": "08-cards-small-dark",
+  "checked": 475,
+  "worstText": 4.99,
+  "worstIcon": 4.82,
+  "fails": []
+ },
+ {
+  "screen": "08-cards-small-light",
+  "checked": 475,
+  "worstText": 4.92,
+  "worstIcon": 4.92,
+  "fails": []
+ },
+ {
+  "screen": "08-cards-wide-dark",
+  "checked": 458,
+  "worstText": 4.99,
+  "worstIcon": 3.24,
+  "fails": []
+ },
+ {
+  "screen": "08-cards-wide-light",
+  "checked": 458,
+  "worstText": 4.92,
+  "worstIcon": 4.92,
+  "fails": []
+ },
+ {
+  "screen": "09-light-sheet",
+  "checked": 15,
+  "worstText": 6.75,
+  "worstIcon": 8.92,
+  "fails": []
+ },
+ {
+  "screen": "10-sheet-climate",
+  "checked": 20,
+  "worstText": 6.75,
+  "worstIcon": 8.92,
+  "fails": []
+ },
+ {
+  "screen": "10-sheet-cover",
+  "checked": 10,
+  "worstText": 6.75,
+  "worstIcon": 13.59,
+  "fails": []
+ },
+ {
+  "screen": "10-sheet-media",
+  "checked": 12,
+  "worstText": 6.75,
+  "worstIcon": 8.92,
+  "fails": []
+ },
+ {
+  "screen": "11-edit-home",
+  "checked": 46,
+  "worstText": 5.83,
+  "worstIcon": 6.59,
+  "fails": []
+ },
+ {
+  "screen": "12-edit-card-name-icon-image",
+  "checked": 27,
+  "worstText": 6.75,
+  "worstIcon": 8.92,
+  "fails": []
+ },
+ {
+  "screen": "12-edit-room",
+  "checked": 42,
+  "worstText": 5.78,
+  "worstIcon": 5.78,
+  "fails": []
+ },
+ {
+  "screen": "12-edit-room-backdrop-accent",
+  "checked": 23,
+  "worstText": 6.75,
+  "worstIcon": 13.59,
+  "fails": []
+ },
+ {
+  "screen": "13-add-card",
+  "checked": 34,
+  "worstText": 6.75,
+  "worstIcon": 13.59,
+  "fails": []
+ },
+ {
+  "screen": "14-transition/14-frame-1",
+  "checked": 53,
+  "worstText": 5.83,
+  "worstIcon": 8.92,
+  "fails": []
+ },
+ {
+  "screen": "14-transition/14-frame-4",
+  "checked": 31,
+  "worstText": 6.22,
+  "worstIcon": 7.13,
+  "fails": []
+ },
+ {
+  "screen": "15-states/15-empty-room",
+  "checked": 10,
+  "worstText": 8.92,
+  "worstIcon": 8.92,
+  "fails": []
+ },
+ {
+  "screen": "15-states/15-error",
+  "checked": 32,
+  "worstText": 6.13,
+  "worstIcon": 6.13,
+  "fails": []
+ },
+ {
+  "screen": "15-states/15-first-start",
+  "checked": 52,
+  "worstText": 5.83,
+  "worstIcon": 8.92,
+  "fails": []
+ },
+ {
+  "screen": "15-states/15-offline",
+  "checked": 51,
+  "worstText": 5.59,
+  "worstIcon": 5.59,
+  "fails": []
+ },
+ {
+  "screen": "15-states/15-reconnecting",
+  "checked": 50,
+  "worstText": 5.59,
+  "worstIcon": 5.59,
+  "fails": []
+ },
+ {
+  "screen": "15-states/15-unavailable",
+  "checked": 7,
+  "worstText": 6.77,
+  "worstIcon": 13.61,
+  "fails": []
+ },
+ {
+  "screen": "16-home-font-200",
+  "checked": 24,
+  "worstText": 5.83,
+  "worstIcon": 8.92,
+  "fails": []
+ },
+ {
+  "screen": "17-lock-hold",
+  "checked": 49,
+  "worstText": 5.83,
+  "worstIcon": 7.13,
+  "fails": []
+ }
+]

@@ -1,0 +1,9 @@
+# Fonts, icons and photos are fetched by src/fetch-assets.sh into /tmp/zuhause/design-a/.
+# Nothing third-party is kept in this folder; these patterns guard against accidents.
+*.ttf
+*.woff
+*.woff2
+*.jpg
+*.jpeg
+*.webp
+src/build/
