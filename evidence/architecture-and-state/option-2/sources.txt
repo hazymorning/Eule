@@ -408,3 +408,29 @@ https://maven-central.storage-download.googleapis.com/maven2/org/jetbrains/kotli
 290	                        mSplashScreenViewProvider?.let(::dispatchOnExitAnimation)
 291	                        return true
 292	                    }
+
+== https://github.com/home-assistant/core/blob/2026.11.3/homeassistant/components/scene/entity.py (a scene's state is its last activation time)
+13	class BaseScene(RestoreEntity):
+14	    """Base type for scenes."""
+15	
+16	    _attr_should_poll = False
+17	    __last_activated: str | None = None
+18	
+19	    @property
+20	    @final
+21	    @override
+22	    def state(self) -> str | None:
+23	        """Return the state of the scene."""
+24	        if self.__last_activated is None:
+25	            return None
+26	        return self.__last_activated
+27	
+28	    @final
+29	    def _record_activation(self) -> None:
+30	        run_callback_threadsafe(self.hass.loop, self._async_record_activation).result()
+31	
+32	    @final
+33	    @callback
+34	    def _async_record_activation(self) -> None:
+35	        """Update the activation timestamp."""
+36	        self.__last_activated = dt_util.utcnow().isoformat()

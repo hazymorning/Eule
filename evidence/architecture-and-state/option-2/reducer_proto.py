@@ -25,12 +25,13 @@ class ControlState:
     brightness: int | None = None   # percent
     position: int | None = None
     activity: str | None = None     # opening, closing, locking ... (transient states)
+    last_run: str | None = None     # a scene's state is the time it was last activated
     unavailable: bool = False
 
 
 @dataclass(frozen=True)
 class Command:
-    verb: str                        # turn_on, turn_off, set_brightness, open
+    verb: str                        # turn_on, turn_off, set_brightness, open, run
     controls: tuple[str, ...]
     value: int | None = None
 
@@ -44,9 +45,11 @@ class Command:
             return replace(s, on=self.value > 0, brightness=self.value)
         if self.verb == "open":
             return replace(s, activity="opening")
+        if self.verb == "run":
+            return s
         raise ValueError(self.verb)
 
-    def is_reflected_in(self, s: ControlState) -> bool:
+    def is_reflected_in(self, s: ControlState, before: ControlState) -> bool:
         """True once the real state shows the command took effect."""
         if self.verb == "turn_on":
             return s.on is True
@@ -56,6 +59,8 @@ class Command:
             return s.brightness is not None and abs(s.brightness - self.value) <= 1
         if self.verb == "open":
             return s.activity == "opening" or s.position == 100
+        if self.verb == "run":
+            return s != before                       # no lasting state: any change confirms
         raise ValueError(self.verb)
 
 
@@ -72,6 +77,7 @@ class Pending:
     command: Command
     seq: int
     sent_at: int
+    before: ControlState
 
 
 @dataclass(frozen=True)
@@ -97,7 +103,7 @@ def reconciled(state: AppState) -> AppState:
     keep = {}
     for cid, p in state.pending.items():
         real = state.home.states.get(cid)
-        if real is None or real.unavailable or p.command.is_reflected_in(real):
+        if real is None or real.unavailable or p.command.is_reflected_in(real, p.before):
             continue
         keep[cid] = p
     return replace(state, pending=keep)
@@ -134,7 +140,7 @@ def sent(state: AppState, command: Command, now: int) -> AppState:
         return replace(state, uses=uses, errors=errors)
     pending = dict(state.pending)
     for cid in command.controls:
-        pending[cid] = Pending(command, state.next_seq, now)   # a newer command supersedes
+        pending[cid] = Pending(command, state.next_seq, now, state.home.states[cid])  # newer supersedes
     return replace(state, uses=uses, errors=errors, pending=pending, next_seq=state.next_seq + 1)
 
 
@@ -331,6 +337,13 @@ r = Run(connection_changed(connected(off_home("hall")), "Offline"))
 r.tap(0, Command("turn_on", ("hall",)))
 scenario("O2 tap while offline: says why at once", r, "hall", 1_000,
          lambda tr, st: tr[0] == (0, "hall", (ControlState(on=False, brightness=0), False, "NotConnected")))
+
+# N: scene run; HA writes the activation time as its state (scene/entity.py)
+r = Run(connected(off_home(scene=ControlState(last_run="2026-11-30T01:00:00"))))
+r.tap(0, Command("run", ("scene",)))
+r.at(15, lambda s, n: states_changed(s, {"scene": ControlState(last_run="2026-11-30T02:00:00")}))
+scenario("N scene run confirmed by its new activation time", r, "scene", 10_000,
+         lambda tr, st: not st.pending and not st.errors and tr[-1][2][1] is False)
 
 # X: entity removed while away: the snapshot replaces, it does not merge
 st = connected(off_home("a", "b"))

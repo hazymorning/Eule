@@ -56,7 +56,7 @@ data class AppState(
     val update: UpdateState? = null,                 // owned by the update decision
 )
 
-data class PendingCommand(val command: Command, val seq: Int, val sentAt: Long)
+data class PendingCommand(val command: Command, val seq: Int, val sentAt: Long, val before: ControlState)
 data class ShownError(val error: CommandError, val since: Long)
 ```
 
@@ -71,7 +71,7 @@ public class HomeAssistantClient(signIn: SignIn /*, WebSocket and HTTP deps */) 
     public suspend fun connect()                  // runs the socket, reconnects by itself; returns only
                                                   // when Home Assistant rejects the refresh token
     public suspend fun run(command: Command): CommandError?  // null: accepted. Waits while Reconnecting.
-    public fun retryNow()                         // the phone regained a network
+    public fun networkChanged(isAvailable: Boolean)  // from the phone; Offline while false, retry at once on true
 }
 
 public sealed interface CommandError {
@@ -82,7 +82,7 @@ public sealed interface CommandError {
 
 // Pure command semantics, next to Command and ControlState:
 public fun Command.appliedTo(state: ControlState): ControlState     // the optimistic projection
-public fun Command.isReflectedIn(state: ControlState): Boolean      // the real state shows it took effect
+public fun Command.isReflectedIn(state: ControlState, before: ControlState): Boolean  // the real state shows it took effect
 ```
 
 Requirements on `Home` that this option relies on. All are cheap for `:ha-client` and are listed so its owner can agree or object:
@@ -91,6 +91,7 @@ Requirements on `Home` that this option relies on. All are cheap for `:ha-client
 - **`@Serializable`.** The last known state is the `Home` itself, so there is no second record type.
 - **Replace on reconnect.** The first `subscribe_entities` event after a (re)connect is a full snapshot. `:ha-client` replaces its map with it, as Home Assistant's own client library does (`processEvent(store, ev, replace)` with `replace = true` after `ready`, `lib/states.ts` lines 47–53 and 134–154).
 - **Connected after load.** `connection` becomes `Connected` only after the registries have been refetched and the snapshot applied. "Connected" then means "the home on screen is live".
+- **One writer of `connection`.** `:ha-client` alone sets it: `Reconnecting` whenever the socket is not up, including after `connect()` was cancelled, and `Offline` while `networkChanged(false)` holds. `App` never writes it, so it is never stale on return from background.
 
 ## 3. Mechanism per concern
 
@@ -98,7 +99,7 @@ Requirements on `Home` that this option relies on. All are cheap for `:ha-client
 
 - **Lifecycle.** The socket is open while `MainActivity` is started. `onStart` calls `App.start()`. `onStop` calls `App.stop()` unless `isChangingConfigurations`, which the Activity reference describes as "often used in onStop() to determine whether the state needs to be cleaned up". Rotation therefore never closes the socket. I considered `ProcessLifecycleOwner` and rejected it: it adds `lifecycle-process` and an App Startup provider, and does the same job (its 700 ms delayed `ON_STOP` exists to survive configuration changes) for a single-activity app.
 - **Connect sequence (inside `:ha-client`, verified against 2026.11.3):** `auth`; `supported_features {coalesce_messages: 1}`, so Home Assistant batches frames (`FEATURE_COALESCE_MESSAGES` in `websocket_api/const.py`, used by the writer in `http.py`); the four registry lists; `subscribe_events` for `area_registry_updated`, `floor_registry_updated`, `device_registry_updated` and `entity_registry_updated`; `subscribe_entities`; `weather/subscribe_forecast` per weather control (`daily` and `hourly`). All four registry events are in `SUBSCRIBE_ALLOWLIST`, so non-admin users can subscribe too (`auth/permissions/events.py`). On a registry event, refetch that list after a 500 ms debounce. That is exactly what the frontend does (`ws-entity_registry_display.ts`). The frontend also subscribes to these same four registries plus `subscribeEntities` on connect (`connection-mixin.ts` lines 269–332).
-- **Liveness.** Send a `ping` every 30 s and reconnect if no `pong` arrives within 15 s, as the frontend does (`connection-mixin.ts` lines 372–385; `handle_ping` in `commands.py` line 779). Reconnect with backoff (1, 2, 4 … 30 s). `App` registers `ConnectivityManager.registerDefaultNetworkCallback`: losing the network sets `Connection.Offline`, and regaining it calls `client.retryNow()`.
+- **Liveness.** Send a `ping` every 30 s and reconnect if no `pong` arrives within 15 s, as the frontend does (`connection-mixin.ts` lines 372–385; `handle_ping` in `commands.py` line 779). Reconnect with backoff (1, 2, 4 … 30 s). `App` registers `ConnectivityManager.registerDefaultNetworkCallback` and forwards it as `client.networkChanged(…)`. `:ha-client` then reports `Offline` and retries at once when the network returns.
 - **Backlog.** Home Assistant drops a client that reads too slowly: more than 4096 queued messages, or more than 1024 for 10 s (`websocket_api/const.py`). Reducing takes microseconds on the main thread, and `:ha-client` decodes on its own dispatcher, so the reader never waits for the UI.
 - **Sign-in lost.** `client.connect()` returns when Home Assistant rejects the refresh token. `App` then clears the sign-in, `isSignedIn` becomes false, and navigation goes to Connect (3.6). The refresh grant returns only `access_token`, `expires_in` and `token_type`; the probe confirms it (`auth/__init__.py` lines 484–492). The stored refresh token therefore never changes and only the sign-in step writes `sign_in.json`.
 
@@ -121,7 +122,7 @@ The app's own reducer for live data is a single function, because the protocol k
 private fun reduce(f: (AppState) -> AppState) {
     val old = mutableState.value
     var new = f(old)
-    if (new.home.structure !== old.home.structure || new.changes !== old.changes ||
+    if (new.home?.structure !== old.home?.structure || new.changes !== old.changes ||
         new.useCountsAtStart !== old.useCountsAtStart
     ) new = new.copy(layout = new.home?.let { SelfSetup.layout(it, new.changes, new.useCountsAtStart) })
     mutableState.value = new
@@ -143,11 +144,13 @@ The rules, all pure reducers in `AppState.kt`:
 
 | When | Reducer | Effect |
 |---|---|---|
-| Tap | `sent(command, now)` | Counts a use and clears that control's error. If `connection == Offline`: no flip, error `NotConnected` at once. Otherwise a `PendingCommand` for every target control; a newer command on the same control replaces the older one. |
-| Any new `Home` | `live(home)` then `reconciled()` | A pending command ends silently once `isReflectedIn(real)`, or when the control turns `Unavailable` (the card then says so itself). Any other state change leaves it pending, so the card never flips back mid-flight. |
+| Tap | `sent(command, now)` | Counts a use and clears that control's error. If `connection == Offline`: no flip, error `NotConnected` at once. Otherwise a `PendingCommand` (with the real state `before`) for every target control; a newer command on the same control replaces the older one. |
+| Any new `Home` | `live(home)` then `reconciled()` | A pending command ends silently once `isReflectedIn(real, before)`, or when the control turns `Unavailable` (the card then says so itself). Any other state change leaves it pending, so the card never flips back mid-flight. |
 | `run` returns `Refused` | `refused(seq, reason, now)` | Pending ends and the error shows. The card shows the real state again with the reason. |
 | `PendingTimeout` (5 s) after sending | `expired(seq, now)` | No-op if already reconciled. Otherwise pending ends with `NoEffect` (connected) or `NotConnected` (not connected). |
 | `ErrorShown` after the oldest error | `errorsShownBefore(cutoff)` | Clears errors older than the display time (a `:design` duration token). |
+
+Scenes and scripts have no lasting state. A scene's state is the time of its last activation (`scene/entity.py` lines 22–36), so for them `isReflectedIn` is "any change from `before`", and the projection shows the card as just run.
 
 What a card shows is derived, never stored: `pending[id]?.command?.appliedTo(real) ?: real`. The status line counts from the same shown states, so "4 lights on" moves with the tap.
 
@@ -192,7 +195,7 @@ Why these rules, from the probe on a private Home Assistant 2026.11.3 (`evidence
 
 The source agrees: `call_service` runs with `blocking=True` and answers `{"context": …}` only after the handler returns (`commands.py` lines 326–344). `subscribe_entities` starts listening before it sends the snapshot, so nothing is missed (lines 502–504).
 
-Prototype (`reducer_proto.py`, Python standing in for Kotlin, same shapes): 16 of 16 scenarios pass. They cover cases A to E from the probe, a slider burst (ten values 50 ms apart, echoed 120 ms later: the shown value never moves backwards), rounding (49 reported for a requested 50, within ±1), an unrelated event mid-flight, loss with the snapshot confirming, loss without reconnect, a tap while reconnecting (shown at once, delivered after reconnect, confirmed), a tap while offline, a control removed while away, and unavailable mid-flight.
+Prototype (`reducer_proto.py`, Python standing in for Kotlin, same shapes): 17 of 17 scenarios pass. They cover cases A to E from the probe, a slider burst (ten values 50 ms apart, echoed 120 ms later: the shown value never moves backwards), rounding (49 reported for a requested 50, within ±1), an unrelated event mid-flight, loss with the snapshot confirming, loss without reconnect, a tap while reconnecting (shown at once, delivered after reconnect, confirmed), a tap while offline, a scene run, a control removed while away, and unavailable mid-flight.
 
 ### 3.5 Persistence and the first frame
 
@@ -227,7 +230,7 @@ private fun <T : Any> persist(store: Store<T>, every: Duration, slice: (AppState
 }
 ```
 
-`stop()` flushes `home` and `useCounts` once more in a `NonCancellable` launch. Android kills a process for memory only once its activity has stopped, and `onStop` has flushed by then, so process death loses no data. Only in-flight pending flags and transient errors are lost, and after restart the real state shows.
+`stop()` flushes `home` and `useCounts` once more in a `NonCancellable` launch. Android normally kills a process for memory only in the background, after `onStop`, and `stop()` has started the flush by then. Process death therefore loses no data. Only in-flight pending flags and transient errors are lost, and after restart the real state shows.
 
 `LayoutChange` must survive app updates. It is the one store that may never be lost, so:
 
@@ -236,6 +239,8 @@ private fun <T : Any> persist(store: Store<T>, every: Duration, slice: (AppState
 - The file carries the server's id, so signing into another server starts clean.
 
 `Home` may change shape between versions. If decoding fails, the app starts once without a last known state.
+
+Only serializers generated by the plugin are used, never hand-written ones. kotlinx.serialization omits a property only when it equals its default and restores the same default, so encoding then decoding gives back the same value. The prototype's hand-written encoder broke exactly this, by dropping `false` and `0`.
 
 **Cold start.** `App.onCreate` launches the restore: `Store.read` on IO for all four files, then one `reduce { it.restored(…) }`, which also runs self-setup. `MainActivity` holds the first frame until `state.value.isRestored` with a `ViewTreeObserver.OnPreDrawListener` returning false ("Return true to proceed with the current drawing pass, or false to cancel"). This is exactly how `core-splashscreen` implements `setKeepOnScreenCondition` (its `SplashScreen.kt` lines 278–292), so it needs no extra dependency. On API 31+ the system splash stays until then. On API 29–30 the window background shows, and the window theme must match the generated backdrop. `AppNavigation` composes nothing until restored, so the start key is chosen from real data. The first frame drawn is the home as last seen, never a spinner and never an empty frame. Reading and decoding run in parallel with Activity creation and the first composition. If the decode is fast enough (to be measured, see 7), no wait is added.
 
@@ -271,7 +276,11 @@ fun AppNavigation(app: App) {
     if (!isRestored) return
     val backStack = rememberNavBackStack(startKey(app.state.value))
     val isSignedIn by app.collectUiState { it.isSignedIn }
-    LaunchedEffect(isSignedIn) { if (!isSignedIn) backStack.setAll(ConnectKey) }
+    LaunchedEffect(isSignedIn) {                       // the only state-driven navigation
+        val top = backStack.last()
+        if (!isSignedIn && top != ConnectKey) backStack.setAll(ConnectKey)
+        if (isSignedIn && top == ConnectKey) backStack.setAll(HomeKey)
+    }                                                  // RoomProposalKey alike, from layout once loaded
     NavDisplay(
         backStack = backStack,
         entryProvider = entryProvider {
@@ -282,9 +291,9 @@ fun AppNavigation(app: App) {
                     onOpenSettings = { backStack.add(SettingsKey) })
             }
             entry<RoomKey> { key ->
-                val ui by app.collectUiState { roomUiState(it, key.roomId) }
-                ui?.let { RoomScreen(it, onRun = app::run, onChange = app::change, onReset = app::reset) }
-                    ?: LaunchedEffect(Unit) { backStack.removeLastOrNull() }     // the room vanished
+                val ui = app.collectUiState { roomUiState(it, key.roomId) }.value
+                if (ui == null) LaunchedEffect(Unit) { backStack.removeLastOrNull() }   // the room vanished
+                else RoomScreen(ui, onRun = app::run, onChange = app::change, onReset = app::reset)
             }
             // ConnectKey, RoomProposalKey, AllRoomsKey, SettingsKey alike
         },
@@ -327,7 +336,7 @@ class App : Application() {
     private var connection: Job? = null
 
     override fun onCreate() { super.onCreate(); /* build stores; restore(); persist(…) ×3; watch network; error timer */ }
-    fun start() { /* useCountsAtStart = useCounts; Reconnecting; launch connect + the two collectors once restored */ }
+    fun start() { /* useCountsAtStart = useCounts; once restored, launch connect() and the two collectors */ }
     fun stop()  { /* cancel the connection job; flush home and use counts */ }
     fun run(command: Command) { … }      fun change(change: LayoutChange) { … }   fun reset(room: RoomId?) { … }
     suspend fun discover() { … }         suspend fun signIn(address: Address) { … } fun signOut() { … }
@@ -354,7 +363,7 @@ This is the manual DI pattern from the Android docs ("placed in a common place a
 | "Lightweight. Home Assistant is the source of truth and executes. The app shows and triggers; it holds no automation, schedules or rules." | `AppState.home` is always the server's last word. Pending is only a projection that ends on the server's state or with an error. The only timers are UI timeouts (pending, error display) and liveness. |
 | "Cold start shows the last known state at once. On connection loss the screen stays, a discreet note appears, the app reconnects by itself. Actions fail visibly and kindly." | `home.json` restored before the first frame (3.5). Loss changes only `connection`: the home stays, the notice shows after a grace delay, and `:ha-client` reconnects with backoff, a ping watchdog and a network callback. Taps while reconnecting show at once and are delivered on reconnect. Offline or unconfirmed taps return with a reason (3.4). |
 | "No wait between tapping the icon and a usable home. The first screen is never a spinner." | The restore overlaps Activity creation; the first drawn frame is the restored home. After a first-ever sign-in, Home shows its designed loading state until the snapshot arrives. |
-| "Every tap shows effect within 100 ms. Real state reconciles afterwards; on failure the card returns and says why." | `sent` runs synchronously in the click handler, and the next frame shows `appliedTo(real)`. Reconciliation as in 3.4, checked against measured message orders and 16 prototype scenarios. |
+| "Every tap shows effect within 100 ms. Real state reconciles afterwards; on failure the card returns and says why." | `sent` runs synchronously in the click handler, and the next frame shows `appliedTo(real)`. Reconciliation as in 3.4, checked against measured message orders and 17 prototype scenarios. |
 | "Rotation, process death and return from background lose nothing. No crash." | Rotation: the state lives in `App` and the socket stays open (`isChangingConfigurations`). Process death: four files plus the saveable back stack plus per-entry `rememberSaveable`; only in-flight flags are lost. Background: socket closed at `stop()` and reopened at `start()`, with the last state on screen in between. |
 | "One pattern per concern: state, navigation, errors, persistence, wiring." | The table under Summary. |
 | "Stack: current stable Kotlin and Jetpack Compose, an own design system on Material 3 foundations, Navigation 3, coroutines and Flow, kotlinx.serialization. No database and no DI framework while it works without." | Navigation 3 1.2.2 (stable, 18 Nov 2026), coroutines 1.11.0 and Flow, kotlinx.serialization 1.13.0 for both stores and back stack keys. No database and no DI framework. |
@@ -396,7 +405,7 @@ About 650–900 lines in total, for roughly two to three days of work once `:ha-
 
 | Failure | Behaviour |
 |---|---|
-| Home Assistant stops or the Wi-Fi drops | The screen stays and `connection` goes to Reconnecting. The notice shows after a grace delay. The app retries with backoff and the network callback. Taps are pending, then delivered or returned with `NotConnected` after 5 s. |
+| Home Assistant stops or the Wi-Fi drops | The screen stays and `connection` goes to Reconnecting (or Offline). The notice shows after a grace delay. `:ha-client` retries with backoff, and at once when the network returns. Taps are pending, then delivered or returned with `NotConnected` after 5 s. |
 | Half-open socket | No `pong` within 15 s, then a reconnect. |
 | Slow reader | Home Assistant would drop the socket (4096/1024 limits). The result is a reconnect and a fresh snapshot, which is correct, only slower. |
 | Device accepts but never reports | `NoEffect` after 5 s, and the card returns to the real state. |
@@ -425,16 +434,16 @@ About 650–900 lines in total, for roughly two to three days of work once `:ha-
 All files are under `evidence/architecture-and-state/option-2/`:
 
 - `probe.py`, `probe.log`, `probe-configuration.yaml`: a private Home Assistant 2026.11.3 container (`ghcr.io/home-assistant/home-assistant:2026.11.3`, port 8198, removed afterwards). It was onboarded by script, and its template lights simulate a slow device and a late-confirming device. It measured message order and timing for cases A to H, the registry event, and the refresh grant's keys. The probe uses a copy of the lab's stdlib WebSocket client (`ha-lab/connection.py`).
-- `reducer_proto.py`, `reducer_proto.log`: 16/16 scenarios pass. It found two defects in my first draft, both fixed above:
+- `reducer_proto.py`, `reducer_proto.log`: 17/17 scenarios pass. It found two defects in my first draft, both fixed above:
   - The error-clear timer was armed at the tap instead of when the error appears.
-  - An encoder that drops false and 0 values silently changed the restored state, which is why section 3.5 keeps defaults symmetric.
+  - An encoder that drops false and 0 values silently changed the restored state, which is why section 3.5 allows only generated serializers.
   - Also measured: one reducer step on 300 controls takes 10 µs in CPython. This is only an indication.
 - `sources.txt`: exact lines from the sources below.
 
 Sources read, all on 2026-11-30:
-- Home Assistant core 2026.11.3: `components/websocket_api/commands.py` (call_service, subscribe_entities, subscribe_events, ping, supported_features), `messages.py` (diff format), `const.py` (backlog limits), `http.py` (coalescing), `auth/permissions/events.py` (SUBSCRIBE_ALLOWLIST), `components/weather/websocket_api.py`, `components/auth/__init__.py` (refresh grant), and `helpers/{area,device,entity,floor}_registry.py` (event names). https://github.com/home-assistant/core/tree/2026.11.3
+- Home Assistant core 2026.11.3: `components/websocket_api/commands.py` (call_service, subscribe_entities, subscribe_events, ping, supported_features), `messages.py` (diff format), `const.py` (backlog limits), `http.py` (coalescing), `auth/permissions/events.py` (SUBSCRIBE_ALLOWLIST), `components/weather/websocket_api.py`, `components/auth/__init__.py` (refresh grant), `components/scene/entity.py` (scene state), and `helpers/{area,device,entity,floor}_registry.py` (event names). https://github.com/home-assistant/core/tree/2026.11.3
 - The frontend and its client library: https://github.com/home-assistant/home-assistant-js-websocket/blob/master/lib/states.ts, https://github.com/home-assistant/frontend/blob/dev/src/state/connection-mixin.ts, …/src/data/ws-entity_registry_display.ts, and …/src/state/hass-base-mixin.ts. The last shows that the frontend itself keeps one immutable `hass` object, replaced on every update (`this.hass = { ...this.hass, ...obj }`), from which every card derives: the same shape as this option.
-- AndroidX sources jars at https://dl.google.com/android/maven2/androidx/: navigation3-runtime-android and navigation3-ui-android 1.2.2 (`rememberNavBackStack`, `NavKeySerializer`, the `NavDisplay` signature and defaults); lifecycle-runtime-compose-android 2.11.1 (`collectAsStateWithLifecycle`); lifecycle-process 2.11.1 (considered, not used). Release notes: https://developer.android.com/jetpack/androidx/releases/navigation3 and …/lifecycle.
+- AndroidX sources jars at https://dl.google.com/android/maven2/androidx/: navigation3-runtime-android and navigation3-ui-android 1.2.2 (`rememberNavBackStack`, `NavKeySerializer`, the `NavDisplay` signature and defaults); lifecycle-runtime-compose-android 2.11.1 (`collectAsStateWithLifecycle`); lifecycle-process 2.11.1 (considered, not used); core-splashscreen 1.2.0 (`setKeepOnScreenCondition` is an `OnPreDrawListener`); the activity-compose 1.13.0 POM (it depends on lifecycle-runtime-compose). Release notes: https://developer.android.com/jetpack/androidx/releases/navigation3 and …/lifecycle.
 - Android docs: https://developer.android.com/topic/libraries/architecture/saving-states, https://developer.android.com/guide/navigation/navigation-3/save-state, https://developer.android.com/develop/ui/compose/performance/stability and …/strongskipping, https://developer.android.com/topic/architecture/ui-layer/stateholders, https://developer.android.com/training/dependency-injection/manual, https://developer.android.com/reference/android/app/Activity#isChangingConfigurations(), https://developer.android.com/reference/android/view/ViewTreeObserver.OnPreDrawListener, https://developer.android.com/develop/ui/views/launch/splash-screen, https://developer.android.com/reference/android/util/AtomicFile, and https://developer.android.com/reference/android/net/ConnectivityManager
 - Kotlin: https://github.com/Kotlin/kotlinx.coroutines/blob/master/kotlinx-coroutines-core/common/src/flow/StateFlow.kt (`update`, conflation) and https://github.com/Kotlin/kotlinx.serialization/blob/v1.13.0/formats/json/commonMain/src/kotlinx/serialization/json/Json.kt (`ignoreUnknownKeys`, `encodeDefaults`, `coerceInputValues`). Versions from Maven metadata: coroutines 1.11.0, serialization 1.13.0.
 

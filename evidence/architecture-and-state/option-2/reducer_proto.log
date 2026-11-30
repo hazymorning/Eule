@@ -33,12 +33,15 @@ PASS  O tap while reconnecting: effect at once, confirmed after reconnect
        900 ms  on=True brightness=100 activity=None pending=False error=None
 PASS  O2 tap while offline: says why at once
          0 ms  on=False brightness=0 activity=None pending=False error=NotConnected
+PASS  N scene run confirmed by its new activation time
+         0 ms  on=None brightness=None activity=None pending=True error=None
+        15 ms  on=None brightness=None activity=None pending=False error=None
 PASS  X snapshot after reconnect drops controls removed meanwhile
 PASS  U unavailable while pending
          0 ms  on=True brightness=0 activity=None pending=True error=None
         40 ms  on=None brightness=None activity=None pending=False error=None
 PASS  P cold start from the stored home shows the same cards (150 controls, 19 KiB, CPython decode 0.3 ms)
-PASS  P cold start from the stored home shows the same cards (300 controls, 38 KiB, CPython decode 0.5 ms)
-INFO  one states_changed step on 300 controls: 10 us in CPython (copy of the map)
+PASS  P cold start from the stored home shows the same cards (300 controls, 38 KiB, CPython decode 0.7 ms)
+INFO  one states_changed step on 300 controls: 9 us in CPython (copy of the map)
 
-16/16 checks passed
+17/17 checks passed
