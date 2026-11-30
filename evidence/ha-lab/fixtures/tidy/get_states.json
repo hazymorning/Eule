@@ -5,14 +5,14 @@
    "supported_features": 1
   },
   "context": {
-   "id": "01M8N4D651HCMKT39Y27G0X55W",
+   "id": "01M8N4QZWZD5W8W6CFMKZS4FSP",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "conversation.home_assistant",
-  "last_changed": "2026-11-30T02:26:39.393087+00:00",
-  "last_reported": "2026-11-30T02:26:39.393087+00:00",
-  "last_updated": "2026-11-30T02:26:39.393087+00:00",
+  "last_changed": "2026-11-30T02:32:33.439578+00:00",
+  "last_reported": "2026-11-30T02:32:33.439578+00:00",
+  "last_updated": "2026-11-30T02:32:33.439578+00:00",
   "state": "unknown"
  },
  {
@@ -28,14 +28,14 @@
    "radius": 100
   },
   "context": {
-   "id": "01M8N4D6J5H5C8A62MQW280219",
+   "id": "01M8N4R0F9EG569Y8PV57XMMPJ",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "zone.home",
-  "last_changed": "2026-11-30T02:26:39.772240+00:00",
-  "last_reported": "2026-11-30T02:26:39.813384+00:00",
-  "last_updated": "2026-11-30T02:26:39.813384+00:00",
+  "last_changed": "2026-11-30T02:32:33.991182+00:00",
+  "last_reported": "2026-11-30T02:32:34.025407+00:00",
+  "last_updated": "2026-11-30T02:32:34.025407+00:00",
   "state": "0"
  },
  {
@@ -45,23 +45,23 @@
    "friendly_name": "Alex",
    "id": "alex",
    "in_zones": [],
-   "user_id": "aa778c753f554e3ea5f2a2a1900992d0"
+   "user_id": "b90910c8d1c0410dbf454b8d40fbff4a"
   },
   "context": {
-   "id": "01M8N4D6H5FF2TXACA3RDAYX4B",
+   "id": "01M8N4R0EH6RD7HMFCAPE8T46A",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "person.alex",
-  "last_changed": "2026-11-30T02:26:39.781271+00:00",
-  "last_reported": "2026-11-30T02:26:39.781271+00:00",
-  "last_updated": "2026-11-30T02:26:39.781271+00:00",
+  "last_changed": "2026-11-30T02:32:34.001094+00:00",
+  "last_reported": "2026-11-30T02:32:34.001094+00:00",
+  "last_updated": "2026-11-30T02:32:34.001094+00:00",
   "state": "unknown"
  },
  {
   "attributes": {
-   "azimuth": 73.43,
-   "elevation": -39.31,
+   "azimuth": 74.81,
+   "elevation": -38.44,
    "friendly_name": "Sun",
    "next_dawn": "2026-11-30T06:11:00.398076+00:00",
    "next_dusk": "2026-11-30T15:38:51.982355+00:00",
@@ -72,14 +72,14 @@
    "rising": true
   },
   "context": {
-   "id": "01M8N4D6P1ZZ4A3FR51WKV8Q45",
+   "id": "01M8N4R0PM63NDWRHYH80PWJ44",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "sun.sun",
-  "last_changed": "2026-11-30T02:26:39.937314+00:00",
-  "last_reported": "2026-11-30T02:27:24.941092+00:00",
-  "last_updated": "2026-11-30T02:26:39.937314+00:00",
+  "last_changed": "2026-11-30T02:32:34.260173+00:00",
+  "last_reported": "2026-11-30T02:33:34.274212+00:00",
+  "last_updated": "2026-11-30T02:32:34.260173+00:00",
   "state": "below_horizon"
  },
  {
@@ -88,14 +88,14 @@
    "friendly_name": "Sun Next dawn"
   },
   "context": {
-   "id": "01M8N4D6P3HZN6BPBSS1NPSW7C",
+   "id": "01M8N4R0PNQQRGKYPGCBMFRDMT",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "sensor.sun_next_dawn",
-  "last_changed": "2026-11-30T02:26:39.939142+00:00",
-  "last_reported": "2026-11-30T02:26:44.450676+00:00",
-  "last_updated": "2026-11-30T02:26:39.939142+00:00",
+  "last_changed": "2026-11-30T02:32:34.261990+00:00",
+  "last_reported": "2026-11-30T02:32:45.093073+00:00",
+  "last_updated": "2026-11-30T02:32:34.261990+00:00",
   "state": "2026-11-30T06:11:00+00:00"
  },
  {
@@ -104,14 +104,14 @@
    "friendly_name": "Sun Next dusk"
   },
   "context": {
-   "id": "01M8N4D6P3GVKVF05TGPB3YF9B",
+   "id": "01M8N4R0PPJXTQD954Z65H6GEM",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "sensor.sun_next_dusk",
-  "last_changed": "2026-11-30T02:26:39.939390+00:00",
-  "last_reported": "2026-11-30T02:26:44.450735+00:00",
-  "last_updated": "2026-11-30T02:26:39.939390+00:00",
+  "last_changed": "2026-11-30T02:32:34.262301+00:00",
+  "last_reported": "2026-11-30T02:32:45.093130+00:00",
+  "last_updated": "2026-11-30T02:32:34.262301+00:00",
   "state": "2026-11-30T15:38:51+00:00"
  },
  {
@@ -120,14 +120,14 @@
    "friendly_name": "Sun Next midnight"
   },
   "context": {
-   "id": "01M8N4D6P37WBBMPCVZSZYX6N5",
+   "id": "01M8N4R0PPNK83ZDC12S1T5EHB",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "sensor.sun_next_midnight",
-  "last_changed": "2026-11-30T02:26:39.939592+00:00",
-  "last_reported": "2026-11-30T02:26:44.450778+00:00",
-  "last_updated": "2026-11-30T02:26:39.939592+00:00",
+  "last_changed": "2026-11-30T02:32:34.262510+00:00",
+  "last_reported": "2026-11-30T02:32:45.093173+00:00",
+  "last_updated": "2026-11-30T02:32:34.262510+00:00",
   "state": "2026-11-30T22:55:31+00:00"
  },
  {
@@ -136,14 +136,14 @@
    "friendly_name": "Sun Next noon"
   },
   "context": {
-   "id": "01M8N4D6P3282CY26V271T1C3T",
+   "id": "01M8N4R0PPKDBXYV3C1YBTHHXE",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "sensor.sun_next_noon",
-  "last_changed": "2026-11-30T02:26:39.939777+00:00",
-  "last_reported": "2026-11-30T02:26:44.450816+00:00",
-  "last_updated": "2026-11-30T02:26:39.939777+00:00",
+  "last_changed": "2026-11-30T02:32:34.262703+00:00",
+  "last_reported": "2026-11-30T02:32:45.093241+00:00",
+  "last_updated": "2026-11-30T02:32:34.262703+00:00",
   "state": "2026-11-30T10:54:57+00:00"
  },
  {
@@ -152,14 +152,14 @@
    "friendly_name": "Sun Next rising"
   },
   "context": {
-   "id": "01M8N4D6P4929KPT22DDR4FRCG",
+   "id": "01M8N4R0PPSV3PH671DTA82N37",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "sensor.sun_next_rising",
-  "last_changed": "2026-11-30T02:26:39.940022+00:00",
-  "last_reported": "2026-11-30T02:26:44.450853+00:00",
-  "last_updated": "2026-11-30T02:26:39.940022+00:00",
+  "last_changed": "2026-11-30T02:32:34.262878+00:00",
+  "last_reported": "2026-11-30T02:32:45.093294+00:00",
+  "last_updated": "2026-11-30T02:32:34.262878+00:00",
   "state": "2026-11-30T06:51:32+00:00"
  },
  {
@@ -168,14 +168,14 @@
    "friendly_name": "Sun Next setting"
   },
   "context": {
-   "id": "01M8N4D6P4VCS0R697RNQMNQ8T",
+   "id": "01M8N4R0PQSJS1JG2Y59Q87CFD",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "sensor.sun_next_setting",
-  "last_changed": "2026-11-30T02:26:39.940235+00:00",
-  "last_reported": "2026-11-30T02:26:44.450902+00:00",
-  "last_updated": "2026-11-30T02:26:39.940235+00:00",
+  "last_changed": "2026-11-30T02:32:34.263056+00:00",
+  "last_reported": "2026-11-30T02:32:45.093339+00:00",
+  "last_updated": "2026-11-30T02:32:34.263056+00:00",
   "state": "2026-11-30T14:58:21+00:00"
  },
  {
@@ -184,14 +184,14 @@
    "friendly_name": "Living Room Window"
   },
   "context": {
-   "id": "01M8N4D73Q8GKJ3HCWPB6ABVER",
+   "id": "01M8N4R12K28Z3NXREQD1VVF7N",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "binary_sensor.living_room_window",
-  "last_changed": "2026-11-30T02:26:40.375204+00:00",
-  "last_reported": "2026-11-30T02:26:40.375204+00:00",
-  "last_updated": "2026-11-30T02:26:40.375204+00:00",
+  "last_changed": "2026-11-30T02:32:34.643685+00:00",
+  "last_reported": "2026-11-30T02:32:34.643685+00:00",
+  "last_updated": "2026-11-30T02:32:34.643685+00:00",
   "state": "off"
  },
  {
@@ -200,14 +200,14 @@
    "friendly_name": "Patio Door"
   },
   "context": {
-   "id": "01M8N4D73QYQW4M187JHPFGKB8",
+   "id": "01M8N4R12KRVVBX3Z6PNEBNH1A",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "binary_sensor.patio_door",
-  "last_changed": "2026-11-30T02:26:40.375409+00:00",
-  "last_reported": "2026-11-30T02:26:40.375409+00:00",
-  "last_updated": "2026-11-30T02:26:40.375409+00:00",
+  "last_changed": "2026-11-30T02:32:34.643989+00:00",
+  "last_reported": "2026-11-30T02:32:34.643989+00:00",
+  "last_updated": "2026-11-30T02:32:34.643989+00:00",
   "state": "on"
  },
  {
@@ -216,14 +216,14 @@
    "friendly_name": "Kitchen Window"
   },
   "context": {
-   "id": "01M8N4D73QCNMVNQCXM4G7EKBZ",
+   "id": "01M8N4R12M2MKK5R829HV0WETY",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "binary_sensor.kitchen_window",
-  "last_changed": "2026-11-30T02:26:40.375562+00:00",
-  "last_reported": "2026-11-30T02:26:40.375562+00:00",
-  "last_updated": "2026-11-30T02:26:40.375562+00:00",
+  "last_changed": "2026-11-30T02:32:34.644316+00:00",
+  "last_reported": "2026-11-30T02:32:34.644316+00:00",
+  "last_updated": "2026-11-30T02:32:34.644316+00:00",
   "state": "off"
  },
  {
@@ -232,14 +232,14 @@
    "friendly_name": "Front Door Lock Door"
   },
   "context": {
-   "id": "01M8N4D73QGZSEHWK43TJWK4JW",
+   "id": "01M8N4R12MSYY604RKGRVQTNCX",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "binary_sensor.front_door_lock_door",
-  "last_changed": "2026-11-30T02:26:40.375713+00:00",
-  "last_reported": "2026-11-30T02:26:40.375713+00:00",
-  "last_updated": "2026-11-30T02:26:40.375713+00:00",
+  "last_changed": "2026-11-30T02:32:34.644561+00:00",
+  "last_reported": "2026-11-30T02:32:34.644561+00:00",
+  "last_updated": "2026-11-30T02:32:34.644561+00:00",
   "state": "off"
  },
  {
@@ -248,14 +248,14 @@
    "friendly_name": "Hallway Motion"
   },
   "context": {
-   "id": "01M8N4D73Q17ZKBTN8N0DAV4EH",
+   "id": "01M8N4R12MPW28GWABGETNHVFN",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "binary_sensor.hallway_motion",
-  "last_changed": "2026-11-30T02:26:40.375866+00:00",
-  "last_reported": "2026-11-30T02:26:40.375866+00:00",
-  "last_updated": "2026-11-30T02:26:40.375866+00:00",
+  "last_changed": "2026-11-30T02:32:34.644785+00:00",
+  "last_reported": "2026-11-30T02:32:34.644785+00:00",
+  "last_updated": "2026-11-30T02:32:34.644785+00:00",
   "state": "off"
  },
  {
@@ -264,14 +264,14 @@
    "friendly_name": "Front Door Camera Person"
   },
   "context": {
-   "id": "01M8N4D73R44JZA0Y8CPXCCTVV",
+   "id": "01M8N4R12NRJBYAAYX6MVYA057",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "binary_sensor.front_door_camera_person",
-  "last_changed": "2026-11-30T02:26:40.376013+00:00",
-  "last_reported": "2026-11-30T02:26:40.376013+00:00",
-  "last_updated": "2026-11-30T02:26:40.376013+00:00",
+  "last_changed": "2026-11-30T02:32:34.645001+00:00",
+  "last_reported": "2026-11-30T02:32:34.645001+00:00",
+  "last_updated": "2026-11-30T02:32:34.645001+00:00",
   "state": "off"
  },
  {
@@ -280,14 +280,14 @@
    "friendly_name": "Bathroom Window"
   },
   "context": {
-   "id": "01M8N4D73RZ4BCQ1R6VQXB9G1R",
+   "id": "01M8N4R12NVHE9T66T4K01A02H",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "binary_sensor.bathroom_window",
-  "last_changed": "2026-11-30T02:26:40.376189+00:00",
-  "last_reported": "2026-11-30T02:26:40.376189+00:00",
-  "last_updated": "2026-11-30T02:26:40.376189+00:00",
+  "last_changed": "2026-11-30T02:32:34.645197+00:00",
+  "last_reported": "2026-11-30T02:32:34.645197+00:00",
+  "last_updated": "2026-11-30T02:32:34.645197+00:00",
   "state": "off"
  },
  {
@@ -296,14 +296,14 @@
    "friendly_name": "Water Leak Sensor"
   },
   "context": {
-   "id": "01M8N4D73RMXVWHMWZPAM5WKEG",
+   "id": "01M8N4R12NPV48X0ADTK609QQ8",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "binary_sensor.water_leak_sensor",
-  "last_changed": "2026-11-30T02:26:40.376340+00:00",
-  "last_reported": "2026-11-30T02:26:40.376340+00:00",
-  "last_updated": "2026-11-30T02:26:40.376340+00:00",
+  "last_changed": "2026-11-30T02:32:34.645450+00:00",
+  "last_reported": "2026-11-30T02:32:34.645450+00:00",
+  "last_updated": "2026-11-30T02:32:34.645450+00:00",
   "state": "off"
  },
  {
@@ -312,14 +312,14 @@
    "friendly_name": "Garden Camera Motion"
   },
   "context": {
-   "id": "01M8N4D73R3PP4M0D3JCKEBBXT",
+   "id": "01M8N4R12N2YQ9G76V9H2YFQ84",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "binary_sensor.garden_camera_motion",
-  "last_changed": "2026-11-30T02:26:40.376475+00:00",
-  "last_reported": "2026-11-30T02:26:40.376475+00:00",
-  "last_updated": "2026-11-30T02:26:40.376475+00:00",
+  "last_changed": "2026-11-30T02:32:34.645673+00:00",
+  "last_reported": "2026-11-30T02:32:34.645673+00:00",
+  "last_updated": "2026-11-30T02:32:34.645673+00:00",
   "state": "off"
  },
  {
@@ -328,14 +328,14 @@
    "friendly_name": "Living Room Ceiling Identify"
   },
   "context": {
-   "id": "01M8N4D73R2FZ3T6CTRCEEYMMD",
+   "id": "01M8N4R12PV2QP7P453NJXJSXC",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "button.living_room_ceiling_identify",
-  "last_changed": "2026-11-30T02:26:40.376957+00:00",
-  "last_reported": "2026-11-30T02:26:40.376957+00:00",
-  "last_updated": "2026-11-30T02:26:40.376957+00:00",
+  "last_changed": "2026-11-30T02:32:34.646632+00:00",
+  "last_reported": "2026-11-30T02:32:34.646632+00:00",
+  "last_updated": "2026-11-30T02:32:34.646632+00:00",
   "state": "unknown"
  },
  {
@@ -344,14 +344,14 @@
    "friendly_name": "Floor Lamp Identify"
   },
   "context": {
-   "id": "01M8N4D73S3QG2PN19NK5921XH",
+   "id": "01M8N4R12P1F07EFB5KCTHFB0F",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "button.floor_lamp_identify",
-  "last_changed": "2026-11-30T02:26:40.377129+00:00",
-  "last_reported": "2026-11-30T02:26:40.377129+00:00",
-  "last_updated": "2026-11-30T02:26:40.377129+00:00",
+  "last_changed": "2026-11-30T02:32:34.646888+00:00",
+  "last_reported": "2026-11-30T02:32:34.646888+00:00",
+  "last_updated": "2026-11-30T02:32:34.646888+00:00",
   "state": "unknown"
  },
  {
@@ -360,14 +360,14 @@
    "friendly_name": "TV Backlight Identify"
   },
   "context": {
-   "id": "01M8N4D73S9MZ3ZESSX55J2ERJ",
+   "id": "01M8N4R12QXBNVSBTGQKT7R9MP",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "button.tv_backlight_identify",
-  "last_changed": "2026-11-30T02:26:40.377288+00:00",
-  "last_reported": "2026-11-30T02:26:40.377288+00:00",
-  "last_updated": "2026-11-30T02:26:40.377288+00:00",
+  "last_changed": "2026-11-30T02:32:34.647115+00:00",
+  "last_reported": "2026-11-30T02:32:34.647115+00:00",
+  "last_updated": "2026-11-30T02:32:34.647115+00:00",
   "state": "unknown"
  },
  {
@@ -376,14 +376,14 @@
    "friendly_name": "Kitchen Ceiling Identify"
   },
   "context": {
-   "id": "01M8N4D73SXTZ3VTMR9HV7GDRC",
+   "id": "01M8N4R12QTM287PDE1R9VRSAN",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "button.kitchen_ceiling_identify",
-  "last_changed": "2026-11-30T02:26:40.377425+00:00",
-  "last_reported": "2026-11-30T02:26:40.377425+00:00",
-  "last_updated": "2026-11-30T02:26:40.377425+00:00",
+  "last_changed": "2026-11-30T02:32:34.647369+00:00",
+  "last_reported": "2026-11-30T02:32:34.647369+00:00",
+  "last_updated": "2026-11-30T02:32:34.647369+00:00",
   "state": "unknown"
  },
  {
@@ -392,14 +392,14 @@
    "friendly_name": "Dining Pendant Identify"
   },
   "context": {
-   "id": "01M8N4D73SSHKHAEAWH91BHVP7",
+   "id": "01M8N4R12Q1M5Z55RZZQDBPKYG",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "button.dining_pendant_identify",
-  "last_changed": "2026-11-30T02:26:40.377561+00:00",
-  "last_reported": "2026-11-30T02:26:40.377561+00:00",
-  "last_updated": "2026-11-30T02:26:40.377561+00:00",
+  "last_changed": "2026-11-30T02:32:34.647590+00:00",
+  "last_reported": "2026-11-30T02:32:34.647590+00:00",
+  "last_updated": "2026-11-30T02:32:34.647590+00:00",
   "state": "unknown"
  },
  {
@@ -408,14 +408,14 @@
    "friendly_name": "Hallway Ceiling Identify"
   },
   "context": {
-   "id": "01M8N4D73SW7TP6HK6VQ4R8KGA",
+   "id": "01M8N4R12RHV6TM8G9FW82A369",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "button.hallway_ceiling_identify",
-  "last_changed": "2026-11-30T02:26:40.377685+00:00",
-  "last_reported": "2026-11-30T02:26:40.377685+00:00",
-  "last_updated": "2026-11-30T02:26:40.377685+00:00",
+  "last_changed": "2026-11-30T02:32:34.648033+00:00",
+  "last_reported": "2026-11-30T02:32:34.648033+00:00",
+  "last_updated": "2026-11-30T02:32:34.648033+00:00",
   "state": "unknown"
  },
  {
@@ -424,14 +424,14 @@
    "friendly_name": "Front Door Camera Restart"
   },
   "context": {
-   "id": "01M8N4D73S560N5P4JNEBJHM3E",
+   "id": "01M8N4R12RN6QE9TPVDKQ42SQC",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "button.front_door_camera_restart",
-  "last_changed": "2026-11-30T02:26:40.377874+00:00",
-  "last_reported": "2026-11-30T02:26:40.377874+00:00",
-  "last_updated": "2026-11-30T02:26:40.377874+00:00",
+  "last_changed": "2026-11-30T02:32:34.648398+00:00",
+  "last_reported": "2026-11-30T02:32:34.648398+00:00",
+  "last_updated": "2026-11-30T02:32:34.648398+00:00",
   "state": "unknown"
  },
  {
@@ -440,14 +440,14 @@
    "friendly_name": "Bedroom Ceiling Identify"
   },
   "context": {
-   "id": "01M8N4D73T4ACNFYWA5EJQ4WBE",
+   "id": "01M8N4R12R3CW7E4TQ7TP03HK0",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "button.bedroom_ceiling_identify",
-  "last_changed": "2026-11-30T02:26:40.378012+00:00",
-  "last_reported": "2026-11-30T02:26:40.378012+00:00",
-  "last_updated": "2026-11-30T02:26:40.378012+00:00",
+  "last_changed": "2026-11-30T02:32:34.648655+00:00",
+  "last_reported": "2026-11-30T02:32:34.648655+00:00",
+  "last_updated": "2026-11-30T02:32:34.648655+00:00",
   "state": "unknown"
  },
  {
@@ -456,14 +456,14 @@
    "friendly_name": "Bedside Lamp Left Identify"
   },
   "context": {
-   "id": "01M8N4D73TTFYCM010562DAQ1K",
+   "id": "01M8N4R12RC17FWG2P5CED7QRT",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "button.bedside_lamp_left_identify",
-  "last_changed": "2026-11-30T02:26:40.378169+00:00",
-  "last_reported": "2026-11-30T02:26:40.378169+00:00",
-  "last_updated": "2026-11-30T02:26:40.378169+00:00",
+  "last_changed": "2026-11-30T02:32:34.648872+00:00",
+  "last_reported": "2026-11-30T02:32:34.648872+00:00",
+  "last_updated": "2026-11-30T02:32:34.648872+00:00",
   "state": "unknown"
  },
  {
@@ -472,14 +472,14 @@
    "friendly_name": "Bedside Lamp Right Identify"
   },
   "context": {
-   "id": "01M8N4D73T3182B4H9235JAMNZ",
+   "id": "01M8N4R12SB6ZQ0ZMSQ6NNGJ0A",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "button.bedside_lamp_right_identify",
-  "last_changed": "2026-11-30T02:26:40.378304+00:00",
-  "last_reported": "2026-11-30T02:26:40.378304+00:00",
-  "last_updated": "2026-11-30T02:26:40.378304+00:00",
+  "last_changed": "2026-11-30T02:32:34.649115+00:00",
+  "last_reported": "2026-11-30T02:32:34.649115+00:00",
+  "last_updated": "2026-11-30T02:32:34.649115+00:00",
   "state": "unknown"
  },
  {
@@ -488,14 +488,14 @@
    "friendly_name": "Kids Room Ceiling Identify"
   },
   "context": {
-   "id": "01M8N4D73TR6SRMCNV5H8ZZB47",
+   "id": "01M8N4R12SEZX58V1TF9N7QGYM",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "button.kids_room_ceiling_identify",
-  "last_changed": "2026-11-30T02:26:40.378437+00:00",
-  "last_reported": "2026-11-30T02:26:40.378437+00:00",
-  "last_updated": "2026-11-30T02:26:40.378437+00:00",
+  "last_changed": "2026-11-30T02:32:34.649366+00:00",
+  "last_reported": "2026-11-30T02:32:34.649366+00:00",
+  "last_updated": "2026-11-30T02:32:34.649366+00:00",
   "state": "unknown"
  },
  {
@@ -504,14 +504,14 @@
    "friendly_name": "Night Light Identify"
   },
   "context": {
-   "id": "01M8N4D73TFJATCEYBK7YJ1A50",
+   "id": "01M8N4R12STKFAWMJ3RM0D40PT",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "button.night_light_identify",
-  "last_changed": "2026-11-30T02:26:40.378577+00:00",
-  "last_reported": "2026-11-30T02:26:40.378577+00:00",
-  "last_updated": "2026-11-30T02:26:40.378577+00:00",
+  "last_changed": "2026-11-30T02:32:34.649626+00:00",
+  "last_reported": "2026-11-30T02:32:34.649626+00:00",
+  "last_updated": "2026-11-30T02:32:34.649626+00:00",
   "state": "unknown"
  },
  {
@@ -520,14 +520,14 @@
    "friendly_name": "Bathroom Ceiling Identify"
   },
   "context": {
-   "id": "01M8N4D73THG9REHE0NWG9WAYN",
+   "id": "01M8N4R12SHA8B874T87168RK6",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "button.bathroom_ceiling_identify",
-  "last_changed": "2026-11-30T02:26:40.378719+00:00",
-  "last_reported": "2026-11-30T02:26:40.378719+00:00",
-  "last_updated": "2026-11-30T02:26:40.378719+00:00",
+  "last_changed": "2026-11-30T02:32:34.649907+00:00",
+  "last_reported": "2026-11-30T02:32:34.649907+00:00",
+  "last_updated": "2026-11-30T02:32:34.649907+00:00",
   "state": "unknown"
  },
  {
@@ -536,14 +536,14 @@
    "friendly_name": "Desk Lamp Identify"
   },
   "context": {
-   "id": "01M8N4D73TQ7QBE1763MJT9HTJ",
+   "id": "01M8N4R12TVVKTBRQW8XYY5K1F",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "button.desk_lamp_identify",
-  "last_changed": "2026-11-30T02:26:40.378861+00:00",
-  "last_reported": "2026-11-30T02:26:40.378861+00:00",
-  "last_updated": "2026-11-30T02:26:40.378861+00:00",
+  "last_changed": "2026-11-30T02:32:34.650129+00:00",
+  "last_reported": "2026-11-30T02:32:34.650129+00:00",
+  "last_updated": "2026-11-30T02:32:34.650129+00:00",
   "state": "unknown"
  },
  {
@@ -552,14 +552,14 @@
    "friendly_name": "Office Ceiling Identify"
   },
   "context": {
-   "id": "01M8N4D73V0JHR771YRW5373ZD",
+   "id": "01M8N4R12T0T4G5KBDC85Q7F8M",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "button.office_ceiling_identify",
-  "last_changed": "2026-11-30T02:26:40.379000+00:00",
-  "last_reported": "2026-11-30T02:26:40.379000+00:00",
-  "last_updated": "2026-11-30T02:26:40.379000+00:00",
+  "last_changed": "2026-11-30T02:32:34.650368+00:00",
+  "last_reported": "2026-11-30T02:32:34.650368+00:00",
+  "last_updated": "2026-11-30T02:32:34.650368+00:00",
   "state": "unknown"
  },
  {
@@ -568,14 +568,14 @@
    "friendly_name": "Patio Wall Light Identify"
   },
   "context": {
-   "id": "01M8N4D73V5ETSSCVN4GKTCG4X",
+   "id": "01M8N4R12TH9S0E0GXTZ2T0MZD",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "button.patio_wall_light_identify",
-  "last_changed": "2026-11-30T02:26:40.379155+00:00",
-  "last_reported": "2026-11-30T02:26:40.379155+00:00",
-  "last_updated": "2026-11-30T02:26:40.379155+00:00",
+  "last_changed": "2026-11-30T02:32:34.650635+00:00",
+  "last_reported": "2026-11-30T02:32:34.650635+00:00",
+  "last_updated": "2026-11-30T02:32:34.650635+00:00",
   "state": "unknown"
  },
  {
@@ -586,14 +586,14 @@
    "supported_features": 0
   },
   "context": {
-   "id": "01M8N4D73VM76NTCYJ4MGVP49V",
+   "id": "01M8N4R12VHE5BTQCWWVF2WYJF",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "camera.front_door_camera",
-  "last_changed": "2026-11-30T02:26:40.379651+00:00",
-  "last_reported": "2026-11-30T02:26:40.379651+00:00",
-  "last_updated": "2026-11-30T02:26:40.379651+00:00",
+  "last_changed": "2026-11-30T02:32:34.651451+00:00",
+  "last_reported": "2026-11-30T02:32:34.651451+00:00",
+  "last_updated": "2026-11-30T02:32:34.651451+00:00",
   "state": "idle"
  },
  {
@@ -604,14 +604,14 @@
    "supported_features": 0
   },
   "context": {
-   "id": "01M8N4D73VF3RZ340906XKMJMB",
+   "id": "01M8N4R12VPDYZX1FQ7NA5K86F",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "camera.garden_camera",
-  "last_changed": "2026-11-30T02:26:40.379874+00:00",
-  "last_reported": "2026-11-30T02:26:40.379874+00:00",
-  "last_updated": "2026-11-30T02:26:40.379874+00:00",
+  "last_changed": "2026-11-30T02:32:34.651804+00:00",
+  "last_reported": "2026-11-30T02:32:34.651804+00:00",
+  "last_updated": "2026-11-30T02:32:34.651804+00:00",
   "state": "idle"
  },
  {
@@ -637,14 +637,14 @@
    "temperature_unit": "°C"
   },
   "context": {
-   "id": "01M8N4D73WRZ46CKN5376NQ80H",
+   "id": "01M8N4R12WKH1WGP0BWQ96FD68",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "climate.living_room_thermostat",
-  "last_changed": "2026-11-30T02:26:40.380484+00:00",
-  "last_reported": "2026-11-30T02:26:40.380484+00:00",
-  "last_updated": "2026-11-30T02:26:40.380484+00:00",
+  "last_changed": "2026-11-30T02:32:34.652742+00:00",
+  "last_reported": "2026-11-30T02:32:34.652742+00:00",
+  "last_updated": "2026-11-30T02:32:34.652742+00:00",
   "state": "heat"
  },
  {
@@ -670,14 +670,14 @@
    "temperature_unit": "°C"
   },
   "context": {
-   "id": "01M8N4D73W2DAHHKB6GPKQHN5A",
+   "id": "01M8N4R12X43VX6DHR71F7A8H7",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "climate.bedroom_thermostat",
-  "last_changed": "2026-11-30T02:26:40.380974+00:00",
-  "last_reported": "2026-11-30T02:26:40.380974+00:00",
-  "last_updated": "2026-11-30T02:26:40.380974+00:00",
+  "last_changed": "2026-11-30T02:32:34.653087+00:00",
+  "last_reported": "2026-11-30T02:32:34.653087+00:00",
+  "last_updated": "2026-11-30T02:32:34.653087+00:00",
   "state": "heat"
  },
  {
@@ -703,14 +703,14 @@
    "temperature_unit": "°C"
   },
   "context": {
-   "id": "01M8N4D73XZFVYHSMJDH0D1G2H",
+   "id": "01M8N4R12X6N019JNV8PWBC44G",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "climate.kids_room_thermostat",
-  "last_changed": "2026-11-30T02:26:40.381246+00:00",
-  "last_reported": "2026-11-30T02:26:40.381246+00:00",
-  "last_updated": "2026-11-30T02:26:40.381246+00:00",
+  "last_changed": "2026-11-30T02:32:34.653434+00:00",
+  "last_reported": "2026-11-30T02:32:34.653434+00:00",
+  "last_updated": "2026-11-30T02:32:34.653434+00:00",
   "state": "heat"
  },
  {
@@ -736,14 +736,14 @@
    "temperature_unit": "°C"
   },
   "context": {
-   "id": "01M8N4D73X8W8ZQKKNKD19CB1E",
+   "id": "01M8N4R12X0YS08YA86Z88ZX6E",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "climate.bathroom_thermostat",
-  "last_changed": "2026-11-30T02:26:40.381452+00:00",
-  "last_reported": "2026-11-30T02:26:40.381452+00:00",
-  "last_updated": "2026-11-30T02:26:40.381452+00:00",
+  "last_changed": "2026-11-30T02:32:34.653730+00:00",
+  "last_reported": "2026-11-30T02:32:34.653730+00:00",
+  "last_updated": "2026-11-30T02:32:34.653730+00:00",
   "state": "heat"
  },
  {
@@ -755,14 +755,14 @@
    "supported_features": 15
   },
   "context": {
-   "id": "01M8N4D73XR1TQ556QSV7CFYTW",
+   "id": "01M8N4R12YCD0SE9X6XG1KVST4",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "cover.living_room_blinds",
-  "last_changed": "2026-11-30T02:26:40.381977+00:00",
-  "last_reported": "2026-11-30T02:26:40.381977+00:00",
-  "last_updated": "2026-11-30T02:26:40.381977+00:00",
+  "last_changed": "2026-11-30T02:32:34.654477+00:00",
+  "last_reported": "2026-11-30T02:32:34.654477+00:00",
+  "last_updated": "2026-11-30T02:32:34.654477+00:00",
   "state": "open"
  },
  {
@@ -774,14 +774,14 @@
    "supported_features": 15
   },
   "context": {
-   "id": "01M8N4D73Y4Q14VA876RAK7A7P",
+   "id": "01M8N4R12Y3JFDJ8005HX0FYF8",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "cover.bedroom_shutter",
-  "last_changed": "2026-11-30T02:26:40.382188+00:00",
-  "last_reported": "2026-11-30T02:26:40.382188+00:00",
-  "last_updated": "2026-11-30T02:26:40.382188+00:00",
+  "last_changed": "2026-11-30T02:32:34.654760+00:00",
+  "last_reported": "2026-11-30T02:32:34.654760+00:00",
+  "last_updated": "2026-11-30T02:32:34.654760+00:00",
   "state": "open"
  },
  {
@@ -793,14 +793,14 @@
    "supported_features": 15
   },
   "context": {
-   "id": "01M8N4D73Y24J1D38F6TS6BHHE",
+   "id": "01M8N4R12YKSM8Z8KA7JR1SWAN",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "cover.office_blind",
-  "last_changed": "2026-11-30T02:26:40.382367+00:00",
-  "last_reported": "2026-11-30T02:26:40.382367+00:00",
-  "last_updated": "2026-11-30T02:26:40.382367+00:00",
+  "last_changed": "2026-11-30T02:32:34.654993+00:00",
+  "last_reported": "2026-11-30T02:32:34.654993+00:00",
+  "last_updated": "2026-11-30T02:32:34.654993+00:00",
   "state": "open"
  },
  {
@@ -811,14 +811,14 @@
    "supported_features": 11
   },
   "context": {
-   "id": "01M8N4D73Y585891ZCVAFGBRST",
+   "id": "01M8N4R12ZE5N557GBRZVYJ6N9",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "cover.garden_gate",
-  "last_changed": "2026-11-30T02:26:40.382522+00:00",
-  "last_reported": "2026-11-30T02:26:40.382522+00:00",
-  "last_updated": "2026-11-30T02:26:40.382522+00:00",
+  "last_changed": "2026-11-30T02:32:34.655231+00:00",
+  "last_reported": "2026-11-30T02:32:34.655231+00:00",
+  "last_updated": "2026-11-30T02:32:34.655231+00:00",
   "state": "closed"
  },
  {
@@ -831,14 +831,14 @@
    "friendly_name": "Front Door Camera Ring"
   },
   "context": {
-   "id": "01M8N4D73Y3T7ERTEEEVQTD4C4",
+   "id": "01M8N4R12ZHG5C9VQ6AW9Z5HN2",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "event.front_door_camera_ring",
-  "last_changed": "2026-11-30T02:26:40.382901+00:00",
-  "last_reported": "2026-11-30T02:26:40.382901+00:00",
-  "last_updated": "2026-11-30T02:26:40.382901+00:00",
+  "last_changed": "2026-11-30T02:32:34.655786+00:00",
+  "last_reported": "2026-11-30T02:32:34.655786+00:00",
+  "last_updated": "2026-11-30T02:32:34.655786+00:00",
   "state": "unknown"
  },
  {
@@ -852,14 +852,14 @@
    "supported_features": 51
   },
   "context": {
-   "id": "01M8N4D73ZTJJG6KR50FWSNXJW",
+   "id": "01M8N4R138YRDKMSJYVQ1CFTMR",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "fan.bedroom_fan",
-  "last_changed": "2026-11-30T02:26:40.383311+00:00",
-  "last_reported": "2026-11-30T02:26:40.383311+00:00",
-  "last_updated": "2026-11-30T02:26:40.383311+00:00",
+  "last_changed": "2026-11-30T02:32:34.664300+00:00",
+  "last_reported": "2026-11-30T02:32:34.664300+00:00",
+  "last_updated": "2026-11-30T02:32:34.664300+00:00",
   "state": "off"
  },
  {
@@ -889,14 +889,14 @@
    ]
   },
   "context": {
-   "id": "01M8N4D73ZW64FCW0WC8EYX16V",
+   "id": "01M8N4R139TMCEQARP8H28VB25",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "light.living_room_ceiling",
-  "last_changed": "2026-11-30T02:26:40.383891+00:00",
-  "last_reported": "2026-11-30T02:26:40.383891+00:00",
-  "last_updated": "2026-11-30T02:26:40.383891+00:00",
+  "last_changed": "2026-11-30T02:32:34.665305+00:00",
+  "last_reported": "2026-11-30T02:32:34.665305+00:00",
+  "last_updated": "2026-11-30T02:32:34.665305+00:00",
   "state": "on"
  },
  {
@@ -917,14 +917,14 @@
    "xy_color": null
   },
   "context": {
-   "id": "01M8N4D74011HTCJ1W9QSQ0MKY",
+   "id": "01M8N4R139PV2J88MJNY5B2GMY",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "light.floor_lamp",
-  "last_changed": "2026-11-30T02:26:40.384095+00:00",
-  "last_reported": "2026-11-30T02:26:40.384095+00:00",
-  "last_updated": "2026-11-30T02:26:40.384095+00:00",
+  "last_changed": "2026-11-30T02:32:34.665654+00:00",
+  "last_reported": "2026-11-30T02:32:34.665654+00:00",
+  "last_updated": "2026-11-30T02:32:34.665654+00:00",
   "state": "off"
  },
  {
@@ -952,14 +952,14 @@
    "xy_color": null
   },
   "context": {
-   "id": "01M8N4D74000AWR1NZEKV3T9BS",
+   "id": "01M8N4R139A5ZSFXV590SZ2CRS",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "light.tv_backlight",
-  "last_changed": "2026-11-30T02:26:40.384309+00:00",
-  "last_reported": "2026-11-30T02:26:40.384309+00:00",
-  "last_updated": "2026-11-30T02:26:40.384309+00:00",
+  "last_changed": "2026-11-30T02:32:34.665973+00:00",
+  "last_reported": "2026-11-30T02:32:34.665973+00:00",
+  "last_updated": "2026-11-30T02:32:34.665973+00:00",
   "state": "off"
  },
  {
@@ -973,14 +973,14 @@
    "supported_features": 0
   },
   "context": {
-   "id": "01M8N4D740BHQDDNEBFMEBP5W5",
+   "id": "01M8N4R13AT2T4NANHBVW689VJ",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "light.kitchen_ceiling",
-  "last_changed": "2026-11-30T02:26:40.384480+00:00",
-  "last_reported": "2026-11-30T02:26:40.384480+00:00",
-  "last_updated": "2026-11-30T02:26:40.384480+00:00",
+  "last_changed": "2026-11-30T02:32:34.666264+00:00",
+  "last_reported": "2026-11-30T02:32:34.666264+00:00",
+  "last_updated": "2026-11-30T02:32:34.666264+00:00",
   "state": "on"
  },
  {
@@ -993,14 +993,14 @@
    "supported_features": 0
   },
   "context": {
-   "id": "01M8N4D740606YZ9MXCX2ATSMH",
+   "id": "01M8N4R13AJMPKR8K3XARWZPF3",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "light.under_cabinet_lights",
-  "last_changed": "2026-11-30T02:26:40.384806+00:00",
-  "last_reported": "2026-11-30T02:26:40.384806+00:00",
-  "last_updated": "2026-11-30T02:26:40.384806+00:00",
+  "last_changed": "2026-11-30T02:32:34.666537+00:00",
+  "last_reported": "2026-11-30T02:32:34.666537+00:00",
+  "last_updated": "2026-11-30T02:32:34.666537+00:00",
   "state": "off"
  },
  {
@@ -1020,14 +1020,14 @@
    "xy_color": null
   },
   "context": {
-   "id": "01M8N4D7416DF1XV0P928S0C4N",
+   "id": "01M8N4R13A09FPP2YEY4P4QEEB",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "light.dining_pendant",
-  "last_changed": "2026-11-30T02:26:40.385020+00:00",
-  "last_reported": "2026-11-30T02:26:40.385020+00:00",
-  "last_updated": "2026-11-30T02:26:40.385020+00:00",
+  "last_changed": "2026-11-30T02:32:34.666796+00:00",
+  "last_reported": "2026-11-30T02:32:34.666796+00:00",
+  "last_updated": "2026-11-30T02:32:34.666796+00:00",
   "state": "off"
  },
  {
@@ -1041,14 +1041,14 @@
    "supported_features": 0
   },
   "context": {
-   "id": "01M8N4D741N0CGC13D13D2PH6V",
+   "id": "01M8N4R13BEP9SJR8T0B6QYN9W",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "light.hallway_ceiling",
-  "last_changed": "2026-11-30T02:26:40.385222+00:00",
-  "last_reported": "2026-11-30T02:26:40.385222+00:00",
-  "last_updated": "2026-11-30T02:26:40.385222+00:00",
+  "last_changed": "2026-11-30T02:32:34.667043+00:00",
+  "last_reported": "2026-11-30T02:32:34.667043+00:00",
+  "last_updated": "2026-11-30T02:32:34.667043+00:00",
   "state": "off"
  },
  {
@@ -1068,14 +1068,14 @@
    "xy_color": null
   },
   "context": {
-   "id": "01M8N4D741C36BJCP23SAAHW82",
+   "id": "01M8N4R13BWWP91WCZRQ82QAQD",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "light.bedroom_ceiling",
-  "last_changed": "2026-11-30T02:26:40.385376+00:00",
-  "last_reported": "2026-11-30T02:26:40.385376+00:00",
-  "last_updated": "2026-11-30T02:26:40.385376+00:00",
+  "last_changed": "2026-11-30T02:32:34.667326+00:00",
+  "last_reported": "2026-11-30T02:32:34.667326+00:00",
+  "last_updated": "2026-11-30T02:32:34.667326+00:00",
   "state": "off"
  },
  {
@@ -1096,14 +1096,14 @@
    "xy_color": null
   },
   "context": {
-   "id": "01M8N4D741CVMWYDBSN0MX1BNN",
+   "id": "01M8N4R13B5TA7JETGKZESTRFT",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "light.bedside_lamp_left",
-  "last_changed": "2026-11-30T02:26:40.385544+00:00",
-  "last_reported": "2026-11-30T02:26:40.385544+00:00",
-  "last_updated": "2026-11-30T02:26:40.385544+00:00",
+  "last_changed": "2026-11-30T02:32:34.667572+00:00",
+  "last_reported": "2026-11-30T02:32:34.667572+00:00",
+  "last_updated": "2026-11-30T02:32:34.667572+00:00",
   "state": "off"
  },
  {
@@ -1124,14 +1124,14 @@
    "xy_color": null
   },
   "context": {
-   "id": "01M8N4D741F6WBY7W6KF33X7XP",
+   "id": "01M8N4R13B4N2QJ7KN1NJ025DW",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "light.bedside_lamp_right",
-  "last_changed": "2026-11-30T02:26:40.385715+00:00",
-  "last_reported": "2026-11-30T02:26:40.385715+00:00",
-  "last_updated": "2026-11-30T02:26:40.385715+00:00",
+  "last_changed": "2026-11-30T02:32:34.667798+00:00",
+  "last_reported": "2026-11-30T02:32:34.667798+00:00",
+  "last_updated": "2026-11-30T02:32:34.667798+00:00",
   "state": "off"
  },
  {
@@ -1152,14 +1152,14 @@
    "xy_color": null
   },
   "context": {
-   "id": "01M8N4D741KB19T4KZM857E086",
+   "id": "01M8N4R13C58VGSVEYKKVNDC2W",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "light.kids_room_ceiling",
-  "last_changed": "2026-11-30T02:26:40.385949+00:00",
-  "last_reported": "2026-11-30T02:26:40.385949+00:00",
-  "last_updated": "2026-11-30T02:26:40.385949+00:00",
+  "last_changed": "2026-11-30T02:32:34.668041+00:00",
+  "last_reported": "2026-11-30T02:32:34.668041+00:00",
+  "last_updated": "2026-11-30T02:32:34.668041+00:00",
   "state": "off"
  },
  {
@@ -1186,14 +1186,14 @@
    ]
   },
   "context": {
-   "id": "01M8N4D742S7PYHG228QE0SNEK",
+   "id": "01M8N4R13CY3F9MFJG1FQ59WZZ",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "light.night_light",
-  "last_changed": "2026-11-30T02:26:40.386185+00:00",
-  "last_reported": "2026-11-30T02:26:40.386185+00:00",
-  "last_updated": "2026-11-30T02:26:40.386185+00:00",
+  "last_changed": "2026-11-30T02:32:34.668357+00:00",
+  "last_reported": "2026-11-30T02:32:34.668357+00:00",
+  "last_updated": "2026-11-30T02:32:34.668357+00:00",
   "state": "on"
  },
  {
@@ -1206,14 +1206,14 @@
    "supported_features": 0
   },
   "context": {
-   "id": "01M8N4D742GGVFSN149PPVCVG6",
+   "id": "01M8N4R13CTHHYJH5P632PNVZ5",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "light.bathroom_mirror_light",
-  "last_changed": "2026-11-30T02:26:40.386363+00:00",
-  "last_reported": "2026-11-30T02:26:40.386363+00:00",
-  "last_updated": "2026-11-30T02:26:40.386363+00:00",
+  "last_changed": "2026-11-30T02:32:34.668611+00:00",
+  "last_reported": "2026-11-30T02:32:34.668611+00:00",
+  "last_updated": "2026-11-30T02:32:34.668611+00:00",
   "state": "off"
  },
  {
@@ -1227,14 +1227,14 @@
    "supported_features": 0
   },
   "context": {
-   "id": "01M8N4D742H8X5C768RSHQWZM7",
+   "id": "01M8N4R13CCN0PTFVRQJ6WTA9T",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "light.bathroom_ceiling",
-  "last_changed": "2026-11-30T02:26:40.386543+00:00",
-  "last_reported": "2026-11-30T02:26:40.386543+00:00",
-  "last_updated": "2026-11-30T02:26:40.386543+00:00",
+  "last_changed": "2026-11-30T02:32:34.668843+00:00",
+  "last_reported": "2026-11-30T02:32:34.668843+00:00",
+  "last_updated": "2026-11-30T02:32:34.668843+00:00",
   "state": "off"
  },
  {
@@ -1264,14 +1264,14 @@
    ]
   },
   "context": {
-   "id": "01M8N4D742NW5XTTQ75Q5YQ9V0",
+   "id": "01M8N4R13DA4W0HJPGCTA23S2B",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "light.desk_lamp",
-  "last_changed": "2026-11-30T02:26:40.386734+00:00",
-  "last_reported": "2026-11-30T02:26:40.386734+00:00",
-  "last_updated": "2026-11-30T02:26:40.386734+00:00",
+  "last_changed": "2026-11-30T02:32:34.669402+00:00",
+  "last_reported": "2026-11-30T02:32:34.669402+00:00",
+  "last_updated": "2026-11-30T02:32:34.669402+00:00",
   "state": "on"
  },
  {
@@ -1285,14 +1285,14 @@
    "supported_features": 0
   },
   "context": {
-   "id": "01M8N4D742Y3TTX15D8MSFCXY2",
+   "id": "01M8N4R13D7WV72NFQWQ9KX5QW",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "light.office_ceiling",
-  "last_changed": "2026-11-30T02:26:40.386893+00:00",
-  "last_reported": "2026-11-30T02:26:40.386893+00:00",
-  "last_updated": "2026-11-30T02:26:40.386893+00:00",
+  "last_changed": "2026-11-30T02:32:34.669754+00:00",
+  "last_reported": "2026-11-30T02:32:34.669754+00:00",
+  "last_updated": "2026-11-30T02:32:34.669754+00:00",
   "state": "off"
  },
  {
@@ -1305,14 +1305,14 @@
    "supported_features": 0
   },
   "context": {
-   "id": "01M8N4D7438825PE5CFCG338N9",
+   "id": "01M8N4R13EWXDYMMNMV30VESRJ",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "light.garden_path_lights",
-  "last_changed": "2026-11-30T02:26:40.387041+00:00",
-  "last_reported": "2026-11-30T02:26:40.387041+00:00",
-  "last_updated": "2026-11-30T02:26:40.387041+00:00",
+  "last_changed": "2026-11-30T02:32:34.670088+00:00",
+  "last_reported": "2026-11-30T02:32:34.670088+00:00",
+  "last_updated": "2026-11-30T02:32:34.670088+00:00",
   "state": "off"
  },
  {
@@ -1326,14 +1326,14 @@
    "supported_features": 0
   },
   "context": {
-   "id": "01M8N4D743Y8RJRSQ4V040K2J6",
+   "id": "01M8N4R13E51Y6FDCKPD485ZMF",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "light.patio_wall_light",
-  "last_changed": "2026-11-30T02:26:40.387253+00:00",
-  "last_reported": "2026-11-30T02:26:40.387253+00:00",
-  "last_updated": "2026-11-30T02:26:40.387253+00:00",
+  "last_changed": "2026-11-30T02:32:34.670362+00:00",
+  "last_reported": "2026-11-30T02:32:34.670362+00:00",
+  "last_updated": "2026-11-30T02:32:34.670362+00:00",
   "state": "off"
  },
  {
@@ -1342,14 +1342,14 @@
    "supported_features": 1
   },
   "context": {
-   "id": "01M8N4D7439MTVJQA4QF2641HJ",
+   "id": "01M8N4R13EXKW40MECM25KS7QT",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "lock.front_door_lock",
-  "last_changed": "2026-11-30T02:26:40.387667+00:00",
-  "last_reported": "2026-11-30T02:26:40.387667+00:00",
-  "last_updated": "2026-11-30T02:26:40.387667+00:00",
+  "last_changed": "2026-11-30T02:32:34.670967+00:00",
+  "last_reported": "2026-11-30T02:32:34.670967+00:00",
+  "last_updated": "2026-11-30T02:32:34.670967+00:00",
   "state": "locked"
  },
  {
@@ -1372,14 +1372,14 @@
    "volume_level": 0.3
   },
   "context": {
-   "id": "01M8N4D744SGCECBHGGXAG13BX",
+   "id": "01M8N4R13FJEJ357NV0DMMT17T",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "media_player.living_room_tv",
-  "last_changed": "2026-11-30T02:26:40.388302+00:00",
-  "last_reported": "2026-11-30T02:26:40.388302+00:00",
-  "last_updated": "2026-11-30T02:26:40.388302+00:00",
+  "last_changed": "2026-11-30T02:32:34.671935+00:00",
+  "last_reported": "2026-11-30T02:32:34.671935+00:00",
+  "last_updated": "2026-11-30T02:32:34.671935+00:00",
   "state": "on"
  },
  {
@@ -1399,14 +1399,14 @@
    "volume_level": 0.25
   },
   "context": {
-   "id": "01M8N4D744CK7E9ZMR5TBSMPS8",
+   "id": "01M8N4R13GRA8DNTKX4MHSYQVD",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "media_player.living_room_speaker",
-  "last_changed": "2026-11-30T02:26:40.388574+00:00",
-  "last_reported": "2026-11-30T02:26:40.388574+00:00",
-  "last_updated": "2026-11-30T02:26:40.388574+00:00",
+  "last_changed": "2026-11-30T02:32:34.672371+00:00",
+  "last_reported": "2026-11-30T02:32:34.672371+00:00",
+  "last_updated": "2026-11-30T02:32:34.672371+00:00",
   "state": "playing"
  },
  {
@@ -1420,14 +1420,14 @@
    "volume_level": 0.35
   },
   "context": {
-   "id": "01M8N4D744XT3HJNTVCRFSFYMC",
+   "id": "01M8N4R13GN0BXHVT650WD9RVQ",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "media_player.kitchen_speaker",
-  "last_changed": "2026-11-30T02:26:40.388784+00:00",
-  "last_reported": "2026-11-30T02:26:40.388784+00:00",
-  "last_updated": "2026-11-30T02:26:40.388784+00:00",
+  "last_changed": "2026-11-30T02:32:34.672735+00:00",
+  "last_reported": "2026-11-30T02:32:34.672735+00:00",
+  "last_updated": "2026-11-30T02:32:34.672735+00:00",
   "state": "idle"
  },
  {
@@ -1447,14 +1447,14 @@
    "volume_level": 0.2
   },
   "context": {
-   "id": "01M8N4D745X3S8YQA4CW25PTSX",
+   "id": "01M8N4R13HB7ZPGKFYV0DAC5NK",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "media_player.office_speaker",
-  "last_changed": "2026-11-30T02:26:40.389013+00:00",
-  "last_reported": "2026-11-30T02:26:40.389013+00:00",
-  "last_updated": "2026-11-30T02:26:40.389013+00:00",
+  "last_changed": "2026-11-30T02:32:34.673084+00:00",
+  "last_reported": "2026-11-30T02:32:34.673084+00:00",
+  "last_updated": "2026-11-30T02:32:34.673084+00:00",
   "state": "paused"
  },
  {
@@ -1466,14 +1466,14 @@
    ]
   },
   "context": {
-   "id": "01M8N4D7454ZSYQM3TC9VNGBVA",
+   "id": "01M8N4R13H5TYCR8NDVK2MQ76E",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "select.living_room_speaker_audio_mode",
-  "last_changed": "2026-11-30T02:26:40.389736+00:00",
-  "last_reported": "2026-11-30T02:26:40.389736+00:00",
-  "last_updated": "2026-11-30T02:26:40.389736+00:00",
+  "last_changed": "2026-11-30T02:32:34.673930+00:00",
+  "last_reported": "2026-11-30T02:32:34.673930+00:00",
+  "last_updated": "2026-11-30T02:32:34.673930+00:00",
   "state": "Standard"
  },
  {
@@ -1486,14 +1486,14 @@
    ]
   },
   "context": {
-   "id": "01M8N4D745QH2E4GYYE8VZQ9B1",
+   "id": "01M8N4R13JGPGNN6PWPRGBK0DB",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "select.coffee_machine_led_indicator",
-  "last_changed": "2026-11-30T02:26:40.389986+00:00",
-  "last_reported": "2026-11-30T02:26:40.389986+00:00",
-  "last_updated": "2026-11-30T02:26:40.389986+00:00",
+  "last_changed": "2026-11-30T02:32:34.674232+00:00",
+  "last_reported": "2026-11-30T02:32:34.674232+00:00",
+  "last_updated": "2026-11-30T02:32:34.674232+00:00",
   "state": "power"
  },
  {
@@ -1505,14 +1505,14 @@
    ]
   },
   "context": {
-   "id": "01M8N4D746NXKCM0QJ22CNFSEN",
+   "id": "01M8N4R13JE5A9PPR5PDP764H4",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "select.kitchen_speaker_audio_mode",
-  "last_changed": "2026-11-30T02:26:40.390177+00:00",
-  "last_reported": "2026-11-30T02:26:40.390177+00:00",
-  "last_updated": "2026-11-30T02:26:40.390177+00:00",
+  "last_changed": "2026-11-30T02:32:34.674488+00:00",
+  "last_reported": "2026-11-30T02:32:34.674488+00:00",
+  "last_updated": "2026-11-30T02:32:34.674488+00:00",
   "state": "Standard"
  },
  {
@@ -1526,14 +1526,14 @@
    ]
   },
   "context": {
-   "id": "01M8N4D7465JC0T58G5CN83KM5",
+   "id": "01M8N4R13JAAYRQ37QFF86Y7P1",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "select.robot_vacuum_mop_intensity",
-  "last_changed": "2026-11-30T02:26:40.390343+00:00",
-  "last_reported": "2026-11-30T02:26:40.390343+00:00",
-  "last_updated": "2026-11-30T02:26:40.390343+00:00",
+  "last_changed": "2026-11-30T02:32:34.674717+00:00",
+  "last_reported": "2026-11-30T02:32:34.674717+00:00",
+  "last_updated": "2026-11-30T02:32:34.674717+00:00",
   "state": "off"
  },
  {
@@ -1546,14 +1546,14 @@
    ]
   },
   "context": {
-   "id": "01M8N4D7469FB4ZQG574ZWXA3B",
+   "id": "01M8N4R13J94YKW82ER1A93KFX",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "select.desk_plug_led_indicator",
-  "last_changed": "2026-11-30T02:26:40.390488+00:00",
-  "last_reported": "2026-11-30T02:26:40.390488+00:00",
-  "last_updated": "2026-11-30T02:26:40.390488+00:00",
+  "last_changed": "2026-11-30T02:32:34.674938+00:00",
+  "last_reported": "2026-11-30T02:32:34.674938+00:00",
+  "last_updated": "2026-11-30T02:32:34.674938+00:00",
   "state": "power"
  },
  {
@@ -1565,14 +1565,14 @@
    ]
   },
   "context": {
-   "id": "01M8N4D746SRWPX5BZ52SNHF5N",
+   "id": "01M8N4R13KZ2NGPDC5HHBNH2CN",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "select.office_speaker_audio_mode",
-  "last_changed": "2026-11-30T02:26:40.390628+00:00",
-  "last_reported": "2026-11-30T02:26:40.390628+00:00",
-  "last_updated": "2026-11-30T02:26:40.390628+00:00",
+  "last_changed": "2026-11-30T02:32:34.675157+00:00",
+  "last_reported": "2026-11-30T02:32:34.675157+00:00",
+  "last_updated": "2026-11-30T02:32:34.675157+00:00",
   "state": "Standard"
  },
  {
@@ -1580,14 +1580,14 @@
    "friendly_name": "Hue Bridge Zigbee channel"
   },
   "context": {
-   "id": "01M8N4D7476QVRS6HT0ZPHP6WY",
+   "id": "01M8N4R13NS9A0V3N159EERXZ2",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "sensor.hue_bridge_zigbee_channel",
-  "last_changed": "2026-11-30T02:26:40.391702+00:00",
-  "last_reported": "2026-11-30T02:26:40.391702+00:00",
-  "last_updated": "2026-11-30T02:26:40.391702+00:00",
+  "last_changed": "2026-11-30T02:32:34.677256+00:00",
+  "last_reported": "2026-11-30T02:32:34.677256+00:00",
+  "last_updated": "2026-11-30T02:32:34.677256+00:00",
   "state": "25"
  },
  {
@@ -1600,14 +1600,14 @@
    ]
   },
   "context": {
-   "id": "01M8N4D74819BVFWCHRQ2PF4SW",
+   "id": "01M8N4R13PQYAS91TNV1YRS7NQ",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "sensor.living_room_thermostat_battery_state",
-  "last_changed": "2026-11-30T02:26:40.392285+00:00",
-  "last_reported": "2026-11-30T02:26:40.392285+00:00",
-  "last_updated": "2026-11-30T02:26:40.392285+00:00",
+  "last_changed": "2026-11-30T02:32:34.678176+00:00",
+  "last_reported": "2026-11-30T02:32:34.678176+00:00",
+  "last_updated": "2026-11-30T02:32:34.678176+00:00",
   "state": "normal"
  },
  {
@@ -1618,14 +1618,14 @@
    "unit_of_measurement": "°C"
   },
   "context": {
-   "id": "01M8N4D748X3VVEQHQVYKKQDPZ",
+   "id": "01M8N4R13PVCKWV5XXATED4JCH",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "sensor.living_room_climate_sensor_temperature",
-  "last_changed": "2026-11-30T02:26:40.392616+00:00",
-  "last_reported": "2026-11-30T02:26:40.392616+00:00",
-  "last_updated": "2026-11-30T02:26:40.392616+00:00",
+  "last_changed": "2026-11-30T02:32:34.678955+00:00",
+  "last_reported": "2026-11-30T02:32:34.678955+00:00",
+  "last_updated": "2026-11-30T02:32:34.678955+00:00",
   "state": "21.3"
  },
  {
@@ -1636,14 +1636,14 @@
    "unit_of_measurement": "%"
   },
   "context": {
-   "id": "01M8N4D7488Y6GR9ZEAWJVZB6K",
+   "id": "01M8N4R13QRKEG71TZW7M7CQVJ",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "sensor.living_room_climate_sensor_humidity",
-  "last_changed": "2026-11-30T02:26:40.392813+00:00",
-  "last_reported": "2026-11-30T02:26:40.392813+00:00",
-  "last_updated": "2026-11-30T02:26:40.392813+00:00",
+  "last_changed": "2026-11-30T02:32:34.679311+00:00",
+  "last_reported": "2026-11-30T02:32:34.679311+00:00",
+  "last_updated": "2026-11-30T02:32:34.679311+00:00",
   "state": "46"
  },
  {
@@ -1654,14 +1654,14 @@
    "unit_of_measurement": "%"
   },
   "context": {
-   "id": "01M8N4D748A9F3G67SAK7H9MZ7",
+   "id": "01M8N4R13QCPVH0N2RAKVHDM8Y",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "sensor.living_room_climate_sensor_battery",
-  "last_changed": "2026-11-30T02:26:40.392992+00:00",
-  "last_reported": "2026-11-30T02:26:40.392992+00:00",
-  "last_updated": "2026-11-30T02:26:40.392992+00:00",
+  "last_changed": "2026-11-30T02:32:34.679619+00:00",
+  "last_reported": "2026-11-30T02:32:34.679619+00:00",
+  "last_updated": "2026-11-30T02:32:34.679619+00:00",
   "state": "87"
  },
  {
@@ -1672,14 +1672,14 @@
    "unit_of_measurement": "%"
   },
   "context": {
-   "id": "01M8N4D7499MP07710J2R3JHB8",
+   "id": "01M8N4R13R09HK4RYGVX9VVSNA",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "sensor.living_room_blinds_battery",
-  "last_changed": "2026-11-30T02:26:40.393293+00:00",
-  "last_reported": "2026-11-30T02:26:40.393293+00:00",
-  "last_updated": "2026-11-30T02:26:40.393293+00:00",
+  "last_changed": "2026-11-30T02:32:34.680061+00:00",
+  "last_reported": "2026-11-30T02:32:34.680061+00:00",
+  "last_updated": "2026-11-30T02:32:34.680061+00:00",
   "state": "74"
  },
  {
@@ -1690,14 +1690,14 @@
    "unit_of_measurement": "%"
   },
   "context": {
-   "id": "01M8N4D749R3KTHT2X1KGZH1TJ",
+   "id": "01M8N4R13R0WJ78AV6T5CT1PX9",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "sensor.living_room_window_battery",
-  "last_changed": "2026-11-30T02:26:40.393460+00:00",
-  "last_reported": "2026-11-30T02:26:40.393460+00:00",
-  "last_updated": "2026-11-30T02:26:40.393460+00:00",
+  "last_changed": "2026-11-30T02:32:34.680374+00:00",
+  "last_reported": "2026-11-30T02:32:34.680374+00:00",
+  "last_updated": "2026-11-30T02:32:34.680374+00:00",
   "state": "90"
  },
  {
@@ -1708,14 +1708,14 @@
    "unit_of_measurement": "%"
   },
   "context": {
-   "id": "01M8N4D749KK66QW2WRVVF7KAB",
+   "id": "01M8N4R13R4391BDGKJB4AH1X2",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "sensor.patio_door_battery",
-  "last_changed": "2026-11-30T02:26:40.393721+00:00",
-  "last_reported": "2026-11-30T02:26:40.393721+00:00",
-  "last_updated": "2026-11-30T02:26:40.393721+00:00",
+  "last_changed": "2026-11-30T02:32:34.680842+00:00",
+  "last_reported": "2026-11-30T02:32:34.680842+00:00",
+  "last_updated": "2026-11-30T02:32:34.680842+00:00",
   "state": "64"
  },
  {
@@ -1726,14 +1726,14 @@
    "unit_of_measurement": "W"
   },
   "context": {
-   "id": "01M8N4D74A4SHTQKCX88XBKQB9",
+   "id": "01M8N4R13SNS63X78T12RYXTM6",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "sensor.coffee_machine_power",
-  "last_changed": "2026-11-30T02:26:40.394416+00:00",
-  "last_reported": "2026-11-30T02:26:40.394416+00:00",
-  "last_updated": "2026-11-30T02:26:40.394416+00:00",
+  "last_changed": "2026-11-30T02:32:34.681740+00:00",
+  "last_reported": "2026-11-30T02:32:34.681740+00:00",
+  "last_updated": "2026-11-30T02:32:34.681740+00:00",
   "state": "0.4"
  },
  {
@@ -1744,14 +1744,14 @@
    "unit_of_measurement": "kWh"
   },
   "context": {
-   "id": "01M8N4D74A7BSSMV094FDKG4KK",
+   "id": "01M8N4R13T6GS8M9WW1H03C3XR",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "sensor.coffee_machine_energy",
-  "last_changed": "2026-11-30T02:26:40.394682+00:00",
-  "last_reported": "2026-11-30T02:26:40.394682+00:00",
-  "last_updated": "2026-11-30T02:26:40.394682+00:00",
+  "last_changed": "2026-11-30T02:32:34.682251+00:00",
+  "last_reported": "2026-11-30T02:32:34.682251+00:00",
+  "last_updated": "2026-11-30T02:32:34.682251+00:00",
   "state": "41.7"
  },
  {
@@ -1762,14 +1762,14 @@
    "unit_of_measurement": "°C"
   },
   "context": {
-   "id": "01M8N4D74B98YFGVRX5R6AW7Z1",
+   "id": "01M8N4R13TYH88K37HP8HP8BK1",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "sensor.kitchen_climate_sensor_temperature",
-  "last_changed": "2026-11-30T02:26:40.395064+00:00",
-  "last_reported": "2026-11-30T02:26:40.395064+00:00",
-  "last_updated": "2026-11-30T02:26:40.395064+00:00",
+  "last_changed": "2026-11-30T02:32:34.682852+00:00",
+  "last_reported": "2026-11-30T02:32:34.682852+00:00",
+  "last_updated": "2026-11-30T02:32:34.682852+00:00",
   "state": "22.1"
  },
  {
@@ -1780,14 +1780,14 @@
    "unit_of_measurement": "%"
   },
   "context": {
-   "id": "01M8N4D74B6SA020QSAEJK150W",
+   "id": "01M8N4R13VEP3SK8D8JZJF62FG",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "sensor.kitchen_climate_sensor_humidity",
-  "last_changed": "2026-11-30T02:26:40.395257+00:00",
-  "last_reported": "2026-11-30T02:26:40.395257+00:00",
-  "last_updated": "2026-11-30T02:26:40.395257+00:00",
+  "last_changed": "2026-11-30T02:32:34.683118+00:00",
+  "last_reported": "2026-11-30T02:32:34.683118+00:00",
+  "last_updated": "2026-11-30T02:32:34.683118+00:00",
   "state": "52"
  },
  {
@@ -1798,14 +1798,14 @@
    "unit_of_measurement": "%"
   },
   "context": {
-   "id": "01M8N4D74B64G1SX7Y0J9AAQW0",
+   "id": "01M8N4R13VW35AVBCTQ2PN19VJ",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "sensor.kitchen_climate_sensor_battery",
-  "last_changed": "2026-11-30T02:26:40.395554+00:00",
-  "last_reported": "2026-11-30T02:26:40.395554+00:00",
-  "last_updated": "2026-11-30T02:26:40.395554+00:00",
+  "last_changed": "2026-11-30T02:32:34.683526+00:00",
+  "last_reported": "2026-11-30T02:32:34.683526+00:00",
+  "last_updated": "2026-11-30T02:32:34.683526+00:00",
   "state": "91"
  },
  {
@@ -1816,14 +1816,14 @@
    "unit_of_measurement": "%"
   },
   "context": {
-   "id": "01M8N4D74BZJH49DDZEMVTFCJ0",
+   "id": "01M8N4R13WGEZ7F8QX5QYFB0CE",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "sensor.kitchen_window_battery",
-  "last_changed": "2026-11-30T02:26:40.395891+00:00",
-  "last_reported": "2026-11-30T02:26:40.395891+00:00",
-  "last_updated": "2026-11-30T02:26:40.395891+00:00",
+  "last_changed": "2026-11-30T02:32:34.684094+00:00",
+  "last_reported": "2026-11-30T02:32:34.684094+00:00",
+  "last_updated": "2026-11-30T02:32:34.684094+00:00",
   "state": "58"
  },
  {
@@ -1834,14 +1834,14 @@
    "unit_of_measurement": "°C"
   },
   "context": {
-   "id": "01M8N4D74JNH0DK9P60T5C0988",
+   "id": "01M8N4R13WSEHWFQ0WWENTAWE7",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "sensor.dining_room_climate_sensor_temperature",
-  "last_changed": "2026-11-30T02:26:40.402132+00:00",
-  "last_reported": "2026-11-30T02:26:40.402132+00:00",
-  "last_updated": "2026-11-30T02:26:40.402132+00:00",
+  "last_changed": "2026-11-30T02:32:34.684827+00:00",
+  "last_reported": "2026-11-30T02:32:34.684827+00:00",
+  "last_updated": "2026-11-30T02:32:34.684827+00:00",
   "state": "21.0"
  },
  {
@@ -1852,14 +1852,14 @@
    "unit_of_measurement": "%"
   },
   "context": {
-   "id": "01M8N4D74JCWEYVSEK4DGNRN9T",
+   "id": "01M8N4R13X225S6N6ZVF1SF48F",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "sensor.dining_room_climate_sensor_humidity",
-  "last_changed": "2026-11-30T02:26:40.402450+00:00",
-  "last_reported": "2026-11-30T02:26:40.402450+00:00",
-  "last_updated": "2026-11-30T02:26:40.402450+00:00",
+  "last_changed": "2026-11-30T02:32:34.685087+00:00",
+  "last_reported": "2026-11-30T02:32:34.685087+00:00",
+  "last_updated": "2026-11-30T02:32:34.685087+00:00",
   "state": "45"
  },
  {
@@ -1870,14 +1870,14 @@
    "unit_of_measurement": "%"
   },
   "context": {
-   "id": "01M8N4D74JRX6126DCNVWBWG03",
+   "id": "01M8N4R13XMX612KRB98SNHGY6",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "sensor.dining_room_climate_sensor_battery",
-  "last_changed": "2026-11-30T02:26:40.402654+00:00",
-  "last_reported": "2026-11-30T02:26:40.402654+00:00",
-  "last_updated": "2026-11-30T02:26:40.402654+00:00",
+  "last_changed": "2026-11-30T02:32:34.685366+00:00",
+  "last_reported": "2026-11-30T02:32:34.685366+00:00",
+  "last_updated": "2026-11-30T02:32:34.685366+00:00",
   "state": "95"
  },
  {
@@ -1888,14 +1888,14 @@
    "unit_of_measurement": "%"
   },
   "context": {
-   "id": "01M8N4D74K23PHHD9AZD1VT83K",
+   "id": "01M8N4R13YMVETVA236PH7KH2J",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "sensor.front_door_lock_battery",
-  "last_changed": "2026-11-30T02:26:40.403073+00:00",
-  "last_reported": "2026-11-30T02:26:40.403073+00:00",
-  "last_updated": "2026-11-30T02:26:40.403073+00:00",
+  "last_changed": "2026-11-30T02:32:34.686003+00:00",
+  "last_reported": "2026-11-30T02:32:34.686003+00:00",
+  "last_updated": "2026-11-30T02:32:34.686003+00:00",
   "state": "81"
  },
  {
@@ -1906,14 +1906,14 @@
    "unit_of_measurement": "lx"
   },
   "context": {
-   "id": "01M8N4D74K92VMBE0TGPJ81JC0",
+   "id": "01M8N4R13Y5WHYSSF5TACKKRM2",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "sensor.hallway_motion_illuminance",
-  "last_changed": "2026-11-30T02:26:40.403302+00:00",
-  "last_reported": "2026-11-30T02:26:40.403302+00:00",
-  "last_updated": "2026-11-30T02:26:40.403302+00:00",
+  "last_changed": "2026-11-30T02:32:34.686340+00:00",
+  "last_reported": "2026-11-30T02:32:34.686340+00:00",
+  "last_updated": "2026-11-30T02:32:34.686340+00:00",
   "state": "112"
  },
  {
@@ -1924,14 +1924,14 @@
    "unit_of_measurement": "°C"
   },
   "context": {
-   "id": "01M8N4D74KT5MKPKBVJFTH771B",
+   "id": "01M8N4R13Y9E4DTNDF1KX6F3D8",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "sensor.hallway_motion_temperature",
-  "last_changed": "2026-11-30T02:26:40.403571+00:00",
-  "last_reported": "2026-11-30T02:26:40.403571+00:00",
-  "last_updated": "2026-11-30T02:26:40.403571+00:00",
+  "last_changed": "2026-11-30T02:32:34.686726+00:00",
+  "last_reported": "2026-11-30T02:32:34.686726+00:00",
+  "last_updated": "2026-11-30T02:32:34.686726+00:00",
   "state": "19.8"
  },
  {
@@ -1942,14 +1942,14 @@
    "unit_of_measurement": "%"
   },
   "context": {
-   "id": "01M8N4D74KDBEAAJ8M6QCTS302",
+   "id": "01M8N4R13YGWFY6A63RVD510YE",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "sensor.hallway_motion_battery",
-  "last_changed": "2026-11-30T02:26:40.403741+00:00",
-  "last_reported": "2026-11-30T02:26:40.403741+00:00",
-  "last_updated": "2026-11-30T02:26:40.403741+00:00",
+  "last_changed": "2026-11-30T02:32:34.686974+00:00",
+  "last_reported": "2026-11-30T02:32:34.686974+00:00",
+  "last_updated": "2026-11-30T02:32:34.686974+00:00",
   "state": "100"
  },
  {
@@ -1960,14 +1960,14 @@
    "unit_of_measurement": "%"
   },
   "context": {
-   "id": "01M8N4D74K48B3E6C03P27AKSW",
+   "id": "01M8N4R13ZN46YFFEAJEBYWZA5",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "sensor.robot_vacuum_battery",
-  "last_changed": "2026-11-30T02:26:40.403916+00:00",
-  "last_reported": "2026-11-30T02:26:40.403916+00:00",
-  "last_updated": "2026-11-30T02:26:40.403916+00:00",
+  "last_changed": "2026-11-30T02:32:34.687201+00:00",
+  "last_reported": "2026-11-30T02:32:34.687201+00:00",
+  "last_updated": "2026-11-30T02:32:34.687201+00:00",
   "state": "100"
  },
  {
@@ -1977,14 +1977,14 @@
    "unit_of_measurement": "h"
   },
   "context": {
-   "id": "01M8N4D74M8HB4HY4WVQGMKMDQ",
+   "id": "01M8N4R13ZW4KVRDAGP403TG7Y",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "sensor.robot_vacuum_filter_time_left",
-  "last_changed": "2026-11-30T02:26:40.404175+00:00",
-  "last_reported": "2026-11-30T02:26:40.404175+00:00",
-  "last_updated": "2026-11-30T02:26:40.404175+00:00",
+  "last_changed": "2026-11-30T02:32:34.687911+00:00",
+  "last_reported": "2026-11-30T02:32:34.687911+00:00",
+  "last_updated": "2026-11-30T02:32:34.687911+00:00",
   "state": "112"
  },
  {
@@ -1997,14 +1997,14 @@
    ]
   },
   "context": {
-   "id": "01M8N4D74MEACYNJD10249XTPD",
+   "id": "01M8N4R140FNQKZ4EW6CJZMS1F",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "sensor.bedroom_thermostat_battery_state",
-  "last_changed": "2026-11-30T02:26:40.404653+00:00",
-  "last_reported": "2026-11-30T02:26:40.404653+00:00",
-  "last_updated": "2026-11-30T02:26:40.404653+00:00",
+  "last_changed": "2026-11-30T02:32:34.688741+00:00",
+  "last_reported": "2026-11-30T02:32:34.688741+00:00",
+  "last_updated": "2026-11-30T02:32:34.688741+00:00",
   "state": "normal"
  },
  {
@@ -2015,14 +2015,14 @@
    "unit_of_measurement": "°C"
   },
   "context": {
-   "id": "01M8N4D74MVN88ZR332VGE6Y9Z",
+   "id": "01M8N4R143621Q2RC8EE25SBRR",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "sensor.bedroom_climate_sensor_temperature",
-  "last_changed": "2026-11-30T02:26:40.404910+00:00",
-  "last_reported": "2026-11-30T02:26:40.404910+00:00",
-  "last_updated": "2026-11-30T02:26:40.404910+00:00",
+  "last_changed": "2026-11-30T02:32:34.691628+00:00",
+  "last_reported": "2026-11-30T02:32:34.691628+00:00",
+  "last_updated": "2026-11-30T02:32:34.691628+00:00",
   "state": "18.4"
  },
  {
@@ -2033,14 +2033,14 @@
    "unit_of_measurement": "%"
   },
   "context": {
-   "id": "01M8N4D74NYXQS77SWA9KS9FX7",
+   "id": "01M8N4R14391AJ275B31AN1W0R",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "sensor.bedroom_climate_sensor_humidity",
-  "last_changed": "2026-11-30T02:26:40.405074+00:00",
-  "last_reported": "2026-11-30T02:26:40.405074+00:00",
-  "last_updated": "2026-11-30T02:26:40.405074+00:00",
+  "last_changed": "2026-11-30T02:32:34.691942+00:00",
+  "last_reported": "2026-11-30T02:32:34.691942+00:00",
+  "last_updated": "2026-11-30T02:32:34.691942+00:00",
   "state": "51"
  },
  {
@@ -2051,14 +2051,14 @@
    "unit_of_measurement": "%"
   },
   "context": {
-   "id": "01M8N4D74NCFKGD1TP3NDD784S",
+   "id": "01M8N4R144AVQK2R0K06GGCJ4C",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "sensor.bedroom_climate_sensor_battery",
-  "last_changed": "2026-11-30T02:26:40.405264+00:00",
-  "last_reported": "2026-11-30T02:26:40.405264+00:00",
-  "last_updated": "2026-11-30T02:26:40.405264+00:00",
+  "last_changed": "2026-11-30T02:32:34.692232+00:00",
+  "last_reported": "2026-11-30T02:32:34.692232+00:00",
+  "last_updated": "2026-11-30T02:32:34.692232+00:00",
   "state": "77"
  },
  {
@@ -2071,14 +2071,14 @@
    ]
   },
   "context": {
-   "id": "01M8N4D74NQSGAK6X8ZGCRPTXQ",
+   "id": "01M8N4R145CMYVDDXKSV04V50H",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "sensor.kids_room_thermostat_battery_state",
-  "last_changed": "2026-11-30T02:26:40.405880+00:00",
-  "last_reported": "2026-11-30T02:26:40.405880+00:00",
-  "last_updated": "2026-11-30T02:26:40.405880+00:00",
+  "last_changed": "2026-11-30T02:32:34.693088+00:00",
+  "last_reported": "2026-11-30T02:32:34.693088+00:00",
+  "last_updated": "2026-11-30T02:32:34.693088+00:00",
   "state": "normal"
  },
  {
@@ -2089,14 +2089,14 @@
    "unit_of_measurement": "°C"
   },
   "context": {
-   "id": "01M8N4D74PG3KKWY58HQ6MRBKC",
+   "id": "01M8N4R1454V8SET1NV33VH3WF",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "sensor.kids_room_climate_sensor_temperature",
-  "last_changed": "2026-11-30T02:26:40.406159+00:00",
-  "last_reported": "2026-11-30T02:26:40.406159+00:00",
-  "last_updated": "2026-11-30T02:26:40.406159+00:00",
+  "last_changed": "2026-11-30T02:32:34.693525+00:00",
+  "last_reported": "2026-11-30T02:32:34.693525+00:00",
+  "last_updated": "2026-11-30T02:32:34.693525+00:00",
   "state": "20.3"
  },
  {
@@ -2107,14 +2107,14 @@
    "unit_of_measurement": "%"
   },
   "context": {
-   "id": "01M8N4D74PZAKYQQQPNS39JKHA",
+   "id": "01M8N4R1453V436ZX0736RQ9Y4",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "sensor.kids_room_climate_sensor_humidity",
-  "last_changed": "2026-11-30T02:26:40.406332+00:00",
-  "last_reported": "2026-11-30T02:26:40.406332+00:00",
-  "last_updated": "2026-11-30T02:26:40.406332+00:00",
+  "last_changed": "2026-11-30T02:32:34.693857+00:00",
+  "last_reported": "2026-11-30T02:32:34.693857+00:00",
+  "last_updated": "2026-11-30T02:32:34.693857+00:00",
   "state": "49"
  },
  {
@@ -2125,14 +2125,14 @@
    "unit_of_measurement": "%"
   },
   "context": {
-   "id": "01M8N4D74PVMK5F7QJ24DGXSYT",
+   "id": "01M8N4R146S5YNK19KW2Y36P70",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "sensor.kids_room_climate_sensor_battery",
-  "last_changed": "2026-11-30T02:26:40.406490+00:00",
-  "last_reported": "2026-11-30T02:26:40.406490+00:00",
-  "last_updated": "2026-11-30T02:26:40.406490+00:00",
+  "last_changed": "2026-11-30T02:32:34.694131+00:00",
+  "last_reported": "2026-11-30T02:32:34.694131+00:00",
+  "last_updated": "2026-11-30T02:32:34.694131+00:00",
   "state": "68"
  },
  {
@@ -2145,14 +2145,14 @@
    ]
   },
   "context": {
-   "id": "01M8N4D74PVPDSY4V7YD27QZ8T",
+   "id": "01M8N4R146RWDXM1FS31X3J8NX",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "sensor.bathroom_thermostat_battery_state",
-  "last_changed": "2026-11-30T02:26:40.406924+00:00",
-  "last_reported": "2026-11-30T02:26:40.406924+00:00",
-  "last_updated": "2026-11-30T02:26:40.406924+00:00",
+  "last_changed": "2026-11-30T02:32:34.694891+00:00",
+  "last_reported": "2026-11-30T02:32:34.694891+00:00",
+  "last_updated": "2026-11-30T02:32:34.694891+00:00",
   "state": "normal"
  },
  {
@@ -2163,14 +2163,14 @@
    "unit_of_measurement": "°C"
   },
   "context": {
-   "id": "01M8N4D74QJW7DHWC7KKBACHQY",
+   "id": "01M8N4R147BPJYTBJFWY25S0AF",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "sensor.bathroom_climate_sensor_temperature",
-  "last_changed": "2026-11-30T02:26:40.407235+00:00",
-  "last_reported": "2026-11-30T02:26:40.407235+00:00",
-  "last_updated": "2026-11-30T02:26:40.407235+00:00",
+  "last_changed": "2026-11-30T02:32:34.695318+00:00",
+  "last_reported": "2026-11-30T02:32:34.695318+00:00",
+  "last_updated": "2026-11-30T02:32:34.695318+00:00",
   "state": "21.6"
  },
  {
@@ -2181,14 +2181,14 @@
    "unit_of_measurement": "%"
   },
   "context": {
-   "id": "01M8N4D74QHWTZG7183NMDD2HQ",
+   "id": "01M8N4R147F68Z6H2R65QNV6KQ",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "sensor.bathroom_climate_sensor_humidity",
-  "last_changed": "2026-11-30T02:26:40.407435+00:00",
-  "last_reported": "2026-11-30T02:26:40.407435+00:00",
-  "last_updated": "2026-11-30T02:26:40.407435+00:00",
+  "last_changed": "2026-11-30T02:32:34.695602+00:00",
+  "last_reported": "2026-11-30T02:32:34.695602+00:00",
+  "last_updated": "2026-11-30T02:32:34.695602+00:00",
   "state": "63"
  },
  {
@@ -2199,14 +2199,14 @@
    "unit_of_measurement": "%"
   },
   "context": {
-   "id": "01M8N4D74QQSYFYK9AZ0FYGQER",
+   "id": "01M8N4R147S96TQ5KGF1RG6AB5",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "sensor.bathroom_climate_sensor_battery",
-  "last_changed": "2026-11-30T02:26:40.407613+00:00",
-  "last_reported": "2026-11-30T02:26:40.407613+00:00",
-  "last_updated": "2026-11-30T02:26:40.407613+00:00",
+  "last_changed": "2026-11-30T02:32:34.695853+00:00",
+  "last_reported": "2026-11-30T02:32:34.695853+00:00",
+  "last_updated": "2026-11-30T02:32:34.695853+00:00",
   "state": "83"
  },
  {
@@ -2217,14 +2217,14 @@
    "unit_of_measurement": "%"
   },
   "context": {
-   "id": "01M8N4D74Q82ST1CCA3T5TWBAB",
+   "id": "01M8N4R1481E32X7CMGYCTASP4",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "sensor.bathroom_window_battery",
-  "last_changed": "2026-11-30T02:26:40.407879+00:00",
-  "last_reported": "2026-11-30T02:26:40.407879+00:00",
-  "last_updated": "2026-11-30T02:26:40.407879+00:00",
+  "last_changed": "2026-11-30T02:32:34.696381+00:00",
+  "last_reported": "2026-11-30T02:32:34.696381+00:00",
+  "last_updated": "2026-11-30T02:32:34.696381+00:00",
   "state": "71"
  },
  {
@@ -2235,14 +2235,14 @@
    "unit_of_measurement": "W"
   },
   "context": {
-   "id": "01M8N4D74RNC3SS10CX32KK3DY",
+   "id": "01M8N4R148X0ZR14KY8AHERS7Y",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "sensor.towel_warmer_power",
-  "last_changed": "2026-11-30T02:26:40.408224+00:00",
-  "last_reported": "2026-11-30T02:26:40.408224+00:00",
-  "last_updated": "2026-11-30T02:26:40.408224+00:00",
+  "last_changed": "2026-11-30T02:32:34.696987+00:00",
+  "last_reported": "2026-11-30T02:32:34.696987+00:00",
+  "last_updated": "2026-11-30T02:32:34.696987+00:00",
   "state": "0.0"
  },
  {
@@ -2253,14 +2253,14 @@
    "unit_of_measurement": "W"
   },
   "context": {
-   "id": "01M8N4D74RQMKKVEE2VFV2QX42",
+   "id": "01M8N4R1499MFDPFQCNNFWZFM6",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "sensor.desk_plug_power",
-  "last_changed": "2026-11-30T02:26:40.408751+00:00",
-  "last_reported": "2026-11-30T02:26:40.408751+00:00",
-  "last_updated": "2026-11-30T02:26:40.408751+00:00",
+  "last_changed": "2026-11-30T02:32:34.697927+00:00",
+  "last_reported": "2026-11-30T02:32:34.697927+00:00",
+  "last_updated": "2026-11-30T02:32:34.697927+00:00",
   "state": "62.5"
  },
  {
@@ -2271,14 +2271,14 @@
    "unit_of_measurement": "kWh"
   },
   "context": {
-   "id": "01M8N4D74R2M4NRF5K1KRC2CBM",
+   "id": "01M8N4R14A76MC2N991GJQXJP1",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "sensor.desk_plug_energy",
-  "last_changed": "2026-11-30T02:26:40.408987+00:00",
-  "last_reported": "2026-11-30T02:26:40.408987+00:00",
-  "last_updated": "2026-11-30T02:26:40.408987+00:00",
+  "last_changed": "2026-11-30T02:32:34.698372+00:00",
+  "last_reported": "2026-11-30T02:32:34.698372+00:00",
+  "last_updated": "2026-11-30T02:32:34.698372+00:00",
   "state": "128.3"
  },
  {
@@ -2289,14 +2289,14 @@
    "unit_of_measurement": "%"
   },
   "context": {
-   "id": "01M8N4D74SSAXG8SNGX0KGKMPH",
+   "id": "01M8N4R14A0QRVXA56XN12V5D2",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "sensor.office_blind_battery",
-  "last_changed": "2026-11-30T02:26:40.409273+00:00",
-  "last_reported": "2026-11-30T02:26:40.409273+00:00",
-  "last_updated": "2026-11-30T02:26:40.409273+00:00",
+  "last_changed": "2026-11-30T02:32:34.698858+00:00",
+  "last_reported": "2026-11-30T02:32:34.698858+00:00",
+  "last_updated": "2026-11-30T02:32:34.698858+00:00",
   "state": "55"
  },
  {
@@ -2307,14 +2307,14 @@
    "unit_of_measurement": "°C"
   },
   "context": {
-   "id": "01M8N4D74S9NNB6XMKVXMMW92C",
+   "id": "01M8N4R14BVPD6DDE8NQ4PZ0PF",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "sensor.office_climate_sensor_temperature",
-  "last_changed": "2026-11-30T02:26:40.409500+00:00",
-  "last_reported": "2026-11-30T02:26:40.409500+00:00",
-  "last_updated": "2026-11-30T02:26:40.409500+00:00",
+  "last_changed": "2026-11-30T02:32:34.699253+00:00",
+  "last_reported": "2026-11-30T02:32:34.699253+00:00",
+  "last_updated": "2026-11-30T02:32:34.699253+00:00",
   "state": "21.8"
  },
  {
@@ -2325,14 +2325,14 @@
    "unit_of_measurement": "%"
   },
   "context": {
-   "id": "01M8N4D74SJ57RNDAKS1Y51QXX",
+   "id": "01M8N4R14B6VBRECC2Z0SGGSJH",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "sensor.office_climate_sensor_humidity",
-  "last_changed": "2026-11-30T02:26:40.409681+00:00",
-  "last_reported": "2026-11-30T02:26:40.409681+00:00",
-  "last_updated": "2026-11-30T02:26:40.409681+00:00",
+  "last_changed": "2026-11-30T02:32:34.699542+00:00",
+  "last_reported": "2026-11-30T02:32:34.699542+00:00",
+  "last_updated": "2026-11-30T02:32:34.699542+00:00",
   "state": "44"
  },
  {
@@ -2343,14 +2343,14 @@
    "unit_of_measurement": "%"
   },
   "context": {
-   "id": "01M8N4D74SADY37KX660ZND9VJ",
+   "id": "01M8N4R14BHN0V0JSP40304MTD",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "sensor.office_climate_sensor_battery",
-  "last_changed": "2026-11-30T02:26:40.409911+00:00",
-  "last_reported": "2026-11-30T02:26:40.409911+00:00",
-  "last_updated": "2026-11-30T02:26:40.409911+00:00",
+  "last_changed": "2026-11-30T02:32:34.699796+00:00",
+  "last_reported": "2026-11-30T02:32:34.699796+00:00",
+  "last_updated": "2026-11-30T02:32:34.699796+00:00",
   "state": "92"
  },
  {
@@ -2361,14 +2361,14 @@
    "unit_of_measurement": "ppm"
   },
   "context": {
-   "id": "01M8N4D74TZB53V256SJ4561K5",
+   "id": "01M8N4R14CVYD755QP89FRF1RV",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "sensor.office_climate_sensor_carbon_dioxide",
-  "last_changed": "2026-11-30T02:26:40.410217+00:00",
-  "last_reported": "2026-11-30T02:26:40.410217+00:00",
-  "last_updated": "2026-11-30T02:26:40.410217+00:00",
+  "last_changed": "2026-11-30T02:32:34.700294+00:00",
+  "last_reported": "2026-11-30T02:32:34.700294+00:00",
+  "last_updated": "2026-11-30T02:32:34.700294+00:00",
   "state": "640"
  },
  {
@@ -2379,14 +2379,14 @@
    "unit_of_measurement": "°C"
   },
   "context": {
-   "id": "01M8N4D74T8AHJV7TY96NZJFP3",
+   "id": "01M8N4R14CRMSECJCYHMBJZBAY",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "sensor.utility_room_climate_sensor_temperature",
-  "last_changed": "2026-11-30T02:26:40.410447+00:00",
-  "last_reported": "2026-11-30T02:26:40.410447+00:00",
-  "last_updated": "2026-11-30T02:26:40.410447+00:00",
+  "last_changed": "2026-11-30T02:32:34.700705+00:00",
+  "last_reported": "2026-11-30T02:32:34.700705+00:00",
+  "last_updated": "2026-11-30T02:32:34.700705+00:00",
   "state": "17.2"
  },
  {
@@ -2397,14 +2397,14 @@
    "unit_of_measurement": "%"
   },
   "context": {
-   "id": "01M8N4D74TE9SRPWQZ9MNVP5PR",
+   "id": "01M8N4R14DH336377BEVEZ9P4P",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "sensor.utility_room_climate_sensor_humidity",
-  "last_changed": "2026-11-30T02:26:40.410604+00:00",
-  "last_reported": "2026-11-30T02:26:40.410604+00:00",
-  "last_updated": "2026-11-30T02:26:40.410604+00:00",
+  "last_changed": "2026-11-30T02:32:34.701023+00:00",
+  "last_reported": "2026-11-30T02:32:34.701023+00:00",
+  "last_updated": "2026-11-30T02:32:34.701023+00:00",
   "state": "58"
  },
  {
@@ -2415,14 +2415,14 @@
    "unit_of_measurement": "%"
   },
   "context": {
-   "id": "01M8N4D74TGK7XWCFYTW9PS1AP",
+   "id": "01M8N4R14D6E59HY3BEBXDR3V8",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "sensor.utility_room_climate_sensor_battery",
-  "last_changed": "2026-11-30T02:26:40.410946+00:00",
-  "last_reported": "2026-11-30T02:26:40.410946+00:00",
-  "last_updated": "2026-11-30T02:26:40.410946+00:00",
+  "last_changed": "2026-11-30T02:32:34.701307+00:00",
+  "last_reported": "2026-11-30T02:32:34.701307+00:00",
+  "last_updated": "2026-11-30T02:32:34.701307+00:00",
   "state": "88"
  },
  {
@@ -2433,14 +2433,14 @@
    "unit_of_measurement": "%"
   },
   "context": {
-   "id": "01M8N4D74V1SKFQ1GZ4SZSNFP8",
+   "id": "01M8N4R14E3Y4YR42ZPE05WXRP",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "sensor.water_leak_sensor_battery",
-  "last_changed": "2026-11-30T02:26:40.411270+00:00",
-  "last_reported": "2026-11-30T02:26:40.411270+00:00",
-  "last_updated": "2026-11-30T02:26:40.411270+00:00",
+  "last_changed": "2026-11-30T02:32:34.702031+00:00",
+  "last_reported": "2026-11-30T02:32:34.702031+00:00",
+  "last_updated": "2026-11-30T02:32:34.702031+00:00",
   "state": "97"
  },
  {
@@ -2456,14 +2456,14 @@
    ]
   },
   "context": {
-   "id": "01M8N4D74V05TKH56E0FDJY85D",
+   "id": "01M8N4R14EP670B3E3S7TGHS9D",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "sensor.washing_machine_program_phase",
-  "last_changed": "2026-11-30T02:26:40.411445+00:00",
-  "last_reported": "2026-11-30T02:26:40.411445+00:00",
-  "last_updated": "2026-11-30T02:26:40.411445+00:00",
+  "last_changed": "2026-11-30T02:32:34.702656+00:00",
+  "last_reported": "2026-11-30T02:32:34.702656+00:00",
+  "last_updated": "2026-11-30T02:32:34.702656+00:00",
   "state": "finished"
  },
  {
@@ -2473,14 +2473,14 @@
    "unit_of_measurement": "min"
   },
   "context": {
-   "id": "01M8N4D74VJCBGZDV3K7TSYRPA",
+   "id": "01M8N4R14FV1QYDJHTAWKXH5PH",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "sensor.washing_machine_remaining_time",
-  "last_changed": "2026-11-30T02:26:40.411682+00:00",
-  "last_reported": "2026-11-30T02:26:40.411682+00:00",
-  "last_updated": "2026-11-30T02:26:40.411682+00:00",
+  "last_changed": "2026-11-30T02:32:34.703048+00:00",
+  "last_reported": "2026-11-30T02:32:34.703048+00:00",
+  "last_updated": "2026-11-30T02:32:34.703048+00:00",
   "state": "0"
  },
  {
@@ -2491,14 +2491,14 @@
    "unit_of_measurement": "%"
   },
   "context": {
-   "id": "01M8N4D74W63BT2XAPT3AW3563",
+   "id": "01M8N4R14FAN7GG52M860K6807",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "sensor.irrigation_battery",
-  "last_changed": "2026-11-30T02:26:40.412049+00:00",
-  "last_reported": "2026-11-30T02:26:40.412049+00:00",
-  "last_updated": "2026-11-30T02:26:40.412049+00:00",
+  "last_changed": "2026-11-30T02:32:34.703740+00:00",
+  "last_reported": "2026-11-30T02:32:34.703740+00:00",
+  "last_updated": "2026-11-30T02:32:34.703740+00:00",
   "state": "66"
  },
  {
@@ -2509,14 +2509,14 @@
    "unit_of_measurement": "lqi"
   },
   "context": {
-   "id": "01M8N4D74WKTBZ3M2Q21MG59SX",
+   "id": "01M8N4R14G32NG46REP6SCMNQ3",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "sensor.irrigation_linkquality",
-  "last_changed": "2026-11-30T02:26:40.412236+00:00",
-  "last_reported": "2026-11-30T02:26:40.412236+00:00",
-  "last_updated": "2026-11-30T02:26:40.412236+00:00",
+  "last_changed": "2026-11-30T02:32:34.704020+00:00",
+  "last_reported": "2026-11-30T02:32:34.704020+00:00",
+  "last_updated": "2026-11-30T02:32:34.704020+00:00",
   "state": "120"
  },
  {
@@ -2527,14 +2527,14 @@
    "unit_of_measurement": "°C"
   },
   "context": {
-   "id": "01M8N4D74WTGJANCE8SENNGBTB",
+   "id": "01M8N4R14GQ519YCANE1XTBKKA",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "sensor.outdoor_sensor_temperature",
-  "last_changed": "2026-11-30T02:26:40.412557+00:00",
-  "last_reported": "2026-11-30T02:26:40.412557+00:00",
-  "last_updated": "2026-11-30T02:26:40.412557+00:00",
+  "last_changed": "2026-11-30T02:32:34.704425+00:00",
+  "last_reported": "2026-11-30T02:32:34.704425+00:00",
+  "last_updated": "2026-11-30T02:32:34.704425+00:00",
   "state": "4.6"
  },
  {
@@ -2545,14 +2545,14 @@
    "unit_of_measurement": "%"
   },
   "context": {
-   "id": "01M8N4D74WP65NYTHJNYPGECEX",
+   "id": "01M8N4R14G1E47NN7BMT2A2H6Q",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "sensor.outdoor_sensor_humidity",
-  "last_changed": "2026-11-30T02:26:40.412733+00:00",
-  "last_reported": "2026-11-30T02:26:40.412733+00:00",
-  "last_updated": "2026-11-30T02:26:40.412733+00:00",
+  "last_changed": "2026-11-30T02:32:34.704704+00:00",
+  "last_reported": "2026-11-30T02:32:34.704704+00:00",
+  "last_updated": "2026-11-30T02:32:34.704704+00:00",
   "state": "83"
  },
  {
@@ -2563,14 +2563,14 @@
    "unit_of_measurement": "%"
   },
   "context": {
-   "id": "01M8N4D74WVSWPVWV0HX95AQNP",
+   "id": "01M8N4R14GSKN01XW1DSZEJ5C2",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "sensor.outdoor_sensor_battery",
-  "last_changed": "2026-11-30T02:26:40.412895+00:00",
-  "last_reported": "2026-11-30T02:26:40.412895+00:00",
-  "last_updated": "2026-11-30T02:26:40.412895+00:00",
+  "last_changed": "2026-11-30T02:32:34.704944+00:00",
+  "last_reported": "2026-11-30T02:32:34.704944+00:00",
+  "last_updated": "2026-11-30T02:32:34.704944+00:00",
   "state": "52"
  },
  {
@@ -2579,14 +2579,14 @@
    "friendly_name": "Coffee Machine"
   },
   "context": {
-   "id": "01M8N4D74XK4D16AJH505KK13B",
+   "id": "01M8N4R14HBWV395WKDS1ND3J6",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "switch.coffee_machine",
-  "last_changed": "2026-11-30T02:26:40.413375+00:00",
-  "last_reported": "2026-11-30T02:26:40.413375+00:00",
-  "last_updated": "2026-11-30T02:26:40.413375+00:00",
+  "last_changed": "2026-11-30T02:32:34.705716+00:00",
+  "last_reported": "2026-11-30T02:32:34.705716+00:00",
+  "last_updated": "2026-11-30T02:32:34.705716+00:00",
   "state": "off"
  },
  {
@@ -2595,14 +2595,14 @@
    "friendly_name": "Towel Warmer"
   },
   "context": {
-   "id": "01M8N4D74XDY4WWKXPQX7D3F2V",
+   "id": "01M8N4R14JG5RY1C39VTH4FRA6",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "switch.towel_warmer",
-  "last_changed": "2026-11-30T02:26:40.413538+00:00",
-  "last_reported": "2026-11-30T02:26:40.413538+00:00",
-  "last_updated": "2026-11-30T02:26:40.413538+00:00",
+  "last_changed": "2026-11-30T02:32:34.706025+00:00",
+  "last_reported": "2026-11-30T02:32:34.706025+00:00",
+  "last_updated": "2026-11-30T02:32:34.706025+00:00",
   "state": "off"
  },
  {
@@ -2611,14 +2611,14 @@
    "friendly_name": "Desk Plug"
   },
   "context": {
-   "id": "01M8N4D74X24VSVP21MDW56JTG",
+   "id": "01M8N4R14JRTRNHYXZX53DTBPF",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "switch.desk_plug",
-  "last_changed": "2026-11-30T02:26:40.413695+00:00",
-  "last_reported": "2026-11-30T02:26:40.413695+00:00",
-  "last_updated": "2026-11-30T02:26:40.413695+00:00",
+  "last_changed": "2026-11-30T02:32:34.706279+00:00",
+  "last_reported": "2026-11-30T02:32:34.706279+00:00",
+  "last_updated": "2026-11-30T02:32:34.706279+00:00",
   "state": "on"
  },
  {
@@ -2638,14 +2638,14 @@
    "update_percentage": null
   },
   "context": {
-   "id": "01M8N4D74YZGXXZ6C0EJY8Z6M8",
+   "id": "01M8N4R14KTSZHN6TPHWY425WT",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "update.living_room_ceiling_firmware",
-  "last_changed": "2026-11-30T02:26:40.414345+00:00",
-  "last_reported": "2026-11-30T02:26:40.414345+00:00",
-  "last_updated": "2026-11-30T02:26:40.414345+00:00",
+  "last_changed": "2026-11-30T02:32:34.707066+00:00",
+  "last_reported": "2026-11-30T02:32:34.707066+00:00",
+  "last_updated": "2026-11-30T02:32:34.707066+00:00",
   "state": "off"
  },
  {
@@ -2665,14 +2665,14 @@
    "update_percentage": null
   },
   "context": {
-   "id": "01M8N4D74YK4SXHZ69CE9FT3HV",
+   "id": "01M8N4R14KBBM9VHFFTGP3HD5G",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "update.floor_lamp_firmware",
-  "last_changed": "2026-11-30T02:26:40.414558+00:00",
-  "last_reported": "2026-11-30T02:26:40.414558+00:00",
-  "last_updated": "2026-11-30T02:26:40.414558+00:00",
+  "last_changed": "2026-11-30T02:32:34.707374+00:00",
+  "last_reported": "2026-11-30T02:32:34.707374+00:00",
+  "last_updated": "2026-11-30T02:32:34.707374+00:00",
   "state": "off"
  },
  {
@@ -2692,14 +2692,14 @@
    "update_percentage": null
   },
   "context": {
-   "id": "01M8N4D74YJKQFV0WGGBKAHM08",
+   "id": "01M8N4R14KHFBVDSXG7WAX6KFR",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "update.tv_backlight_firmware",
-  "last_changed": "2026-11-30T02:26:40.414721+00:00",
-  "last_reported": "2026-11-30T02:26:40.414721+00:00",
-  "last_updated": "2026-11-30T02:26:40.414721+00:00",
+  "last_changed": "2026-11-30T02:32:34.707632+00:00",
+  "last_reported": "2026-11-30T02:32:34.707632+00:00",
+  "last_updated": "2026-11-30T02:32:34.707632+00:00",
   "state": "off"
  },
  {
@@ -2719,14 +2719,14 @@
    "update_percentage": null
   },
   "context": {
-   "id": "01M8N4D74Y3H7B92HYWF50HWFA",
+   "id": "01M8N4R14K6ZHDP4002FV3Z1EM",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "update.living_room_speaker_firmware",
-  "last_changed": "2026-11-30T02:26:40.414896+00:00",
-  "last_reported": "2026-11-30T02:26:40.414896+00:00",
-  "last_updated": "2026-11-30T02:26:40.414896+00:00",
+  "last_changed": "2026-11-30T02:32:34.707856+00:00",
+  "last_reported": "2026-11-30T02:32:34.707856+00:00",
+  "last_updated": "2026-11-30T02:32:34.707856+00:00",
   "state": "off"
  },
  {
@@ -2746,14 +2746,14 @@
    "update_percentage": null
   },
   "context": {
-   "id": "01M8N4D74ZP3Z9Y7WMAXHSM3Z6",
+   "id": "01M8N4R14MZ5NHVRG6NQBJ1V53",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "update.kitchen_ceiling_firmware",
-  "last_changed": "2026-11-30T02:26:40.415147+00:00",
-  "last_reported": "2026-11-30T02:26:40.415147+00:00",
-  "last_updated": "2026-11-30T02:26:40.415147+00:00",
+  "last_changed": "2026-11-30T02:32:34.708083+00:00",
+  "last_reported": "2026-11-30T02:32:34.708083+00:00",
+  "last_updated": "2026-11-30T02:32:34.708083+00:00",
   "state": "off"
  },
  {
@@ -2773,14 +2773,14 @@
    "update_percentage": null
   },
   "context": {
-   "id": "01M8N4D74ZCA2EFDGQE9T723Y6",
+   "id": "01M8N4R14MGFTWWSJPJT3S23H1",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "update.coffee_machine_firmware",
-  "last_changed": "2026-11-30T02:26:40.415347+00:00",
-  "last_reported": "2026-11-30T02:26:40.415347+00:00",
-  "last_updated": "2026-11-30T02:26:40.415347+00:00",
+  "last_changed": "2026-11-30T02:32:34.708345+00:00",
+  "last_reported": "2026-11-30T02:32:34.708345+00:00",
+  "last_updated": "2026-11-30T02:32:34.708345+00:00",
   "state": "off"
  },
  {
@@ -2800,14 +2800,14 @@
    "update_percentage": null
   },
   "context": {
-   "id": "01M8N4D74ZS03V8F5MS2Q7PDSE",
+   "id": "01M8N4R14MZ52N2TDR5FRF2BWE",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "update.kitchen_speaker_firmware",
-  "last_changed": "2026-11-30T02:26:40.415501+00:00",
-  "last_reported": "2026-11-30T02:26:40.415501+00:00",
-  "last_updated": "2026-11-30T02:26:40.415501+00:00",
+  "last_changed": "2026-11-30T02:32:34.708573+00:00",
+  "last_reported": "2026-11-30T02:32:34.708573+00:00",
+  "last_updated": "2026-11-30T02:32:34.708573+00:00",
   "state": "off"
  },
  {
@@ -2827,14 +2827,14 @@
    "update_percentage": null
   },
   "context": {
-   "id": "01M8N4D74ZPJ948D4YMBZ2PGXD",
+   "id": "01M8N4R14M2JQERZF61FJAJ5Y9",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "update.dining_pendant_firmware",
-  "last_changed": "2026-11-30T02:26:40.415644+00:00",
-  "last_reported": "2026-11-30T02:26:40.415644+00:00",
-  "last_updated": "2026-11-30T02:26:40.415644+00:00",
+  "last_changed": "2026-11-30T02:32:34.708777+00:00",
+  "last_reported": "2026-11-30T02:32:34.708777+00:00",
+  "last_updated": "2026-11-30T02:32:34.708777+00:00",
   "state": "off"
  },
  {
@@ -2854,14 +2854,14 @@
    "update_percentage": null
   },
   "context": {
-   "id": "01M8N4D74ZKN8W8VFGS3FBC5J8",
+   "id": "01M8N4R14MY0F7J4QKGHDQ2FMR",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "update.hallway_ceiling_firmware",
-  "last_changed": "2026-11-30T02:26:40.415781+00:00",
-  "last_reported": "2026-11-30T02:26:40.415781+00:00",
-  "last_updated": "2026-11-30T02:26:40.415781+00:00",
+  "last_changed": "2026-11-30T02:32:34.708975+00:00",
+  "last_reported": "2026-11-30T02:32:34.708975+00:00",
+  "last_updated": "2026-11-30T02:32:34.708975+00:00",
   "state": "off"
  },
  {
@@ -2881,14 +2881,14 @@
    "update_percentage": null
   },
   "context": {
-   "id": "01M8N4D74ZEYPEVCXDN870RHK8",
+   "id": "01M8N4R14NE26Y0JBQ3RZ48HXT",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "update.front_door_lock_firmware",
-  "last_changed": "2026-11-30T02:26:40.415931+00:00",
-  "last_reported": "2026-11-30T02:26:40.415931+00:00",
-  "last_updated": "2026-11-30T02:26:40.415931+00:00",
+  "last_changed": "2026-11-30T02:32:34.709168+00:00",
+  "last_reported": "2026-11-30T02:32:34.709168+00:00",
+  "last_updated": "2026-11-30T02:32:34.709168+00:00",
   "state": "off"
  },
  {
@@ -2908,14 +2908,14 @@
    "update_percentage": null
   },
   "context": {
-   "id": "01M8N4D750DBQ6D9CY5TET5GMJ",
+   "id": "01M8N4R14NEH9NCEEBZXKPVZ1G",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "update.bedroom_ceiling_firmware",
-  "last_changed": "2026-11-30T02:26:40.416073+00:00",
-  "last_reported": "2026-11-30T02:26:40.416073+00:00",
-  "last_updated": "2026-11-30T02:26:40.416073+00:00",
+  "last_changed": "2026-11-30T02:32:34.709422+00:00",
+  "last_reported": "2026-11-30T02:32:34.709422+00:00",
+  "last_updated": "2026-11-30T02:32:34.709422+00:00",
   "state": "off"
  },
  {
@@ -2935,14 +2935,14 @@
    "update_percentage": null
   },
   "context": {
-   "id": "01M8N4D750ZNSYQDZB2P1AGKCG",
+   "id": "01M8N4R14N6HYSSKHEGZ7X1D98",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "update.bedside_lamp_left_firmware",
-  "last_changed": "2026-11-30T02:26:40.416295+00:00",
-  "last_reported": "2026-11-30T02:26:40.416295+00:00",
-  "last_updated": "2026-11-30T02:26:40.416295+00:00",
+  "last_changed": "2026-11-30T02:32:34.709651+00:00",
+  "last_reported": "2026-11-30T02:32:34.709651+00:00",
+  "last_updated": "2026-11-30T02:32:34.709651+00:00",
   "state": "off"
  },
  {
@@ -2962,14 +2962,14 @@
    "update_percentage": null
   },
   "context": {
-   "id": "01M8N4D7504BVY1X21YQF2QV80",
+   "id": "01M8N4R14N8Y208X9GHXNVHNQV",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "update.bedside_lamp_right_firmware",
-  "last_changed": "2026-11-30T02:26:40.416462+00:00",
-  "last_reported": "2026-11-30T02:26:40.416462+00:00",
-  "last_updated": "2026-11-30T02:26:40.416462+00:00",
+  "last_changed": "2026-11-30T02:32:34.709901+00:00",
+  "last_reported": "2026-11-30T02:32:34.709901+00:00",
+  "last_updated": "2026-11-30T02:32:34.709901+00:00",
   "state": "off"
  },
  {
@@ -2989,14 +2989,14 @@
    "update_percentage": null
   },
   "context": {
-   "id": "01M8N4D750RDQ4FACQDTAXH1ZG",
+   "id": "01M8N4R14PEPKW2PWHVKYMDKNY",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "update.kids_room_ceiling_firmware",
-  "last_changed": "2026-11-30T02:26:40.416608+00:00",
-  "last_reported": "2026-11-30T02:26:40.416608+00:00",
-  "last_updated": "2026-11-30T02:26:40.416608+00:00",
+  "last_changed": "2026-11-30T02:32:34.710113+00:00",
+  "last_reported": "2026-11-30T02:32:34.710113+00:00",
+  "last_updated": "2026-11-30T02:32:34.710113+00:00",
   "state": "off"
  },
  {
@@ -3016,14 +3016,14 @@
    "update_percentage": null
   },
   "context": {
-   "id": "01M8N4D750ZG2D0QB0AD3SF3DJ",
+   "id": "01M8N4R14P7H8DJXKJJE2T8QG6",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "update.night_light_firmware",
-  "last_changed": "2026-11-30T02:26:40.416769+00:00",
-  "last_reported": "2026-11-30T02:26:40.416769+00:00",
-  "last_updated": "2026-11-30T02:26:40.416769+00:00",
+  "last_changed": "2026-11-30T02:32:34.710346+00:00",
+  "last_reported": "2026-11-30T02:32:34.710346+00:00",
+  "last_updated": "2026-11-30T02:32:34.710346+00:00",
   "state": "off"
  },
  {
@@ -3043,14 +3043,14 @@
    "update_percentage": null
   },
   "context": {
-   "id": "01M8N4D750HTQW9HDMQ55VRHKB",
+   "id": "01M8N4R14P1JAXJ26F928SF8RW",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "update.bathroom_ceiling_firmware",
-  "last_changed": "2026-11-30T02:26:40.416960+00:00",
-  "last_reported": "2026-11-30T02:26:40.416960+00:00",
-  "last_updated": "2026-11-30T02:26:40.416960+00:00",
+  "last_changed": "2026-11-30T02:32:34.710576+00:00",
+  "last_reported": "2026-11-30T02:32:34.710576+00:00",
+  "last_updated": "2026-11-30T02:32:34.710576+00:00",
   "state": "off"
  },
  {
@@ -3070,14 +3070,14 @@
    "update_percentage": null
   },
   "context": {
-   "id": "01M8N4D751BW9RAW2ECSTFT5G2",
+   "id": "01M8N4R14PGRN8E7HJE3CKZYH0",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "update.desk_lamp_firmware",
-  "last_changed": "2026-11-30T02:26:40.417141+00:00",
-  "last_reported": "2026-11-30T02:26:40.417141+00:00",
-  "last_updated": "2026-11-30T02:26:40.417141+00:00",
+  "last_changed": "2026-11-30T02:32:34.710797+00:00",
+  "last_reported": "2026-11-30T02:32:34.710797+00:00",
+  "last_updated": "2026-11-30T02:32:34.710797+00:00",
   "state": "off"
  },
  {
@@ -3097,14 +3097,14 @@
    "update_percentage": null
   },
   "context": {
-   "id": "01M8N4D751BBT5X9DAZAHFYF38",
+   "id": "01M8N4R14QKFNP80E3WDXPGD4G",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "update.office_ceiling_firmware",
-  "last_changed": "2026-11-30T02:26:40.417313+00:00",
-  "last_reported": "2026-11-30T02:26:40.417313+00:00",
-  "last_updated": "2026-11-30T02:26:40.417313+00:00",
+  "last_changed": "2026-11-30T02:32:34.711038+00:00",
+  "last_reported": "2026-11-30T02:32:34.711038+00:00",
+  "last_updated": "2026-11-30T02:32:34.711038+00:00",
   "state": "off"
  },
  {
@@ -3124,14 +3124,14 @@
    "update_percentage": null
   },
   "context": {
-   "id": "01M8N4D7516RKT5F3VTNRM17T2",
+   "id": "01M8N4R14QRJ02YKBTJ6XZMR5W",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "update.desk_plug_firmware",
-  "last_changed": "2026-11-30T02:26:40.417463+00:00",
-  "last_reported": "2026-11-30T02:26:40.417463+00:00",
-  "last_updated": "2026-11-30T02:26:40.417463+00:00",
+  "last_changed": "2026-11-30T02:32:34.711269+00:00",
+  "last_reported": "2026-11-30T02:32:34.711269+00:00",
+  "last_updated": "2026-11-30T02:32:34.711269+00:00",
   "state": "off"
  },
  {
@@ -3151,14 +3151,14 @@
    "update_percentage": null
   },
   "context": {
-   "id": "01M8N4D7510DNDM88BCHS1SVAT",
+   "id": "01M8N4R14QERY1NKMF37GH830F",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "update.office_speaker_firmware",
-  "last_changed": "2026-11-30T02:26:40.417608+00:00",
-  "last_reported": "2026-11-30T02:26:40.417608+00:00",
-  "last_updated": "2026-11-30T02:26:40.417608+00:00",
+  "last_changed": "2026-11-30T02:32:34.711494+00:00",
+  "last_reported": "2026-11-30T02:32:34.711494+00:00",
+  "last_updated": "2026-11-30T02:32:34.711494+00:00",
   "state": "off"
  },
  {
@@ -3178,14 +3178,14 @@
    "update_percentage": null
   },
   "context": {
-   "id": "01M8N4D75183FK8ACQ9MZRDBCJ",
+   "id": "01M8N4R14Q687V9GXRMK62RPCR",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "update.patio_wall_light_firmware",
-  "last_changed": "2026-11-30T02:26:40.417863+00:00",
-  "last_reported": "2026-11-30T02:26:40.417863+00:00",
-  "last_updated": "2026-11-30T02:26:40.417863+00:00",
+  "last_changed": "2026-11-30T02:32:34.711706+00:00",
+  "last_reported": "2026-11-30T02:32:34.711706+00:00",
+  "last_updated": "2026-11-30T02:32:34.711706+00:00",
   "state": "off"
  },
  {
@@ -3201,14 +3201,14 @@
    "supported_features": 12348
   },
   "context": {
-   "id": "01M8N4D752S6TTZ988QWY0EPXF",
+   "id": "01M8N4R14S8TM4BE0WDPTJB4XZ",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "vacuum.robot_vacuum",
-  "last_changed": "2026-11-30T02:26:40.418391+00:00",
-  "last_reported": "2026-11-30T02:26:40.418391+00:00",
-  "last_updated": "2026-11-30T02:26:40.418391+00:00",
+  "last_changed": "2026-11-30T02:32:34.713020+00:00",
+  "last_reported": "2026-11-30T02:32:34.713020+00:00",
+  "last_updated": "2026-11-30T02:32:34.713020+00:00",
   "state": "docked"
  },
  {
@@ -3219,14 +3219,14 @@
    "supported_features": 3
   },
   "context": {
-   "id": "01M8N4D752EDG0Y41QDDYWP7KF",
+   "id": "01M8N4R14S0R0GD7WPTTNP88PA",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "valve.irrigation",
-  "last_changed": "2026-11-30T02:26:40.418840+00:00",
-  "last_reported": "2026-11-30T02:26:40.418840+00:00",
-  "last_updated": "2026-11-30T02:26:40.418840+00:00",
+  "last_changed": "2026-11-30T02:32:34.713655+00:00",
+  "last_reported": "2026-11-30T02:32:34.713655+00:00",
+  "last_updated": "2026-11-30T02:32:34.713655+00:00",
   "state": "closed"
  },
  {
@@ -3248,14 +3248,14 @@
    "wind_speed_unit": "km/h"
   },
   "context": {
-   "id": "01M8N4D75359X60MYBHHDVR2EH",
+   "id": "01M8N4R14TB3MVN86FBFPAP27Z",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "weather.home_forecast",
-  "last_changed": "2026-11-30T02:26:40.419441+00:00",
-  "last_reported": "2026-11-30T02:26:40.419441+00:00",
-  "last_updated": "2026-11-30T02:26:40.419441+00:00",
+  "last_changed": "2026-11-30T02:32:34.714496+00:00",
+  "last_reported": "2026-11-30T02:32:34.714496+00:00",
+  "last_updated": "2026-11-30T02:32:34.714496+00:00",
   "state": "cloudy"
  },
  {
@@ -3264,14 +3264,14 @@
    "supported_features": 15
   },
   "context": {
-   "id": "01M8N4D75YT2BQDW1HRF7WHMQ2",
+   "id": "01M8N4R15EF1AKK16AKTPFYQR0",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "todo.shopping_list",
-  "last_changed": "2026-11-30T02:26:40.446249+00:00",
-  "last_reported": "2026-11-30T02:26:44.457355+00:00",
-  "last_updated": "2026-11-30T02:26:40.446249+00:00",
+  "last_changed": "2026-11-30T02:32:34.734636+00:00",
+  "last_reported": "2026-11-30T02:32:45.099782+00:00",
+  "last_updated": "2026-11-30T02:32:34.734636+00:00",
   "state": "0"
  },
  {
@@ -3279,14 +3279,14 @@
    "friendly_name": "Google Translate en com"
   },
   "context": {
-   "id": "01M8N4D76DCNRDYNDX732Q1NEP",
+   "id": "01M8N4R16MCJQW5J8GJWS4MKHT",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "tts.google_translate_en_com",
-  "last_changed": "2026-11-30T02:26:40.461666+00:00",
-  "last_reported": "2026-11-30T02:26:40.461666+00:00",
-  "last_updated": "2026-11-30T02:26:40.461666+00:00",
+  "last_changed": "2026-11-30T02:32:34.772020+00:00",
+  "last_reported": "2026-11-30T02:32:34.772020+00:00",
+  "last_updated": "2026-11-30T02:32:34.772020+00:00",
   "state": "unknown"
  },
  {
@@ -3300,14 +3300,14 @@
    "friendly_name": "Backup Automatic backup"
   },
   "context": {
-   "id": "01M8N4DB49YJWK3DWMK9N8621G",
+   "id": "01M8N4RBA11B77ASZHT2XBH00G",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "event.backup_automatic_backup",
-  "last_changed": "2026-11-30T02:26:44.489862+00:00",
-  "last_reported": "2026-11-30T02:26:44.490018+00:00",
-  "last_updated": "2026-11-30T02:26:44.489862+00:00",
+  "last_changed": "2026-11-30T02:32:45.121532+00:00",
+  "last_reported": "2026-11-30T02:32:45.121661+00:00",
+  "last_updated": "2026-11-30T02:32:45.121532+00:00",
   "state": "unknown"
  },
  {
@@ -3323,14 +3323,14 @@
    ]
   },
   "context": {
-   "id": "01M8N4DB4AC2ANJYST2VYW2EMW",
+   "id": "01M8N4RBA2H2V2P5DN00NGX14Z",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "sensor.backup_backup_manager_state",
-  "last_changed": "2026-11-30T02:26:44.490514+00:00",
-  "last_reported": "2026-11-30T02:26:44.490608+00:00",
-  "last_updated": "2026-11-30T02:26:44.490514+00:00",
+  "last_changed": "2026-11-30T02:32:45.122261+00:00",
+  "last_reported": "2026-11-30T02:32:45.122381+00:00",
+  "last_updated": "2026-11-30T02:32:45.122261+00:00",
   "state": "idle"
  },
  {
@@ -3339,14 +3339,14 @@
    "friendly_name": "Backup Next scheduled automatic backup"
   },
   "context": {
-   "id": "01M8N4DB4A6D383XJDQ4MDV99Q",
+   "id": "01M8N4RBA2SR1KBZK71CR9M7NR",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "sensor.backup_next_scheduled_automatic_backup",
-  "last_changed": "2026-11-30T02:26:44.490814+00:00",
-  "last_reported": "2026-11-30T02:26:44.490891+00:00",
-  "last_updated": "2026-11-30T02:26:44.490814+00:00",
+  "last_changed": "2026-11-30T02:32:45.122617+00:00",
+  "last_reported": "2026-11-30T02:32:45.122700+00:00",
+  "last_updated": "2026-11-30T02:32:45.122617+00:00",
   "state": "unknown"
  },
  {
@@ -3355,14 +3355,14 @@
    "friendly_name": "Backup Last successful automatic backup"
   },
   "context": {
-   "id": "01M8N4DB4B03J67KPT361CCTH9",
+   "id": "01M8N4RBA21HA4RKZ5YJP8RBCQ",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "sensor.backup_last_successful_automatic_backup",
-  "last_changed": "2026-11-30T02:26:44.491092+00:00",
-  "last_reported": "2026-11-30T02:26:44.491196+00:00",
-  "last_updated": "2026-11-30T02:26:44.491092+00:00",
+  "last_changed": "2026-11-30T02:32:45.122893+00:00",
+  "last_reported": "2026-11-30T02:32:45.122969+00:00",
+  "last_updated": "2026-11-30T02:32:45.122893+00:00",
   "state": "unknown"
  },
  {
@@ -3371,14 +3371,14 @@
    "friendly_name": "Backup Last attempted automatic backup"
   },
   "context": {
-   "id": "01M8N4DB4B7D8MP2SGTS9K5X0N",
+   "id": "01M8N4RBA3H03JEMTEDFFJATHG",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "sensor.backup_last_attempted_automatic_backup",
-  "last_changed": "2026-11-30T02:26:44.491398+00:00",
-  "last_reported": "2026-11-30T02:26:44.491475+00:00",
-  "last_updated": "2026-11-30T02:26:44.491398+00:00",
+  "last_changed": "2026-11-30T02:32:45.123164+00:00",
+  "last_reported": "2026-11-30T02:32:45.123267+00:00",
+  "last_updated": "2026-11-30T02:32:45.123164+00:00",
   "state": "unknown"
  },
  {
@@ -3389,14 +3389,14 @@
    "unit_of_measurement": "MiB"
   },
   "context": {
-   "id": "01M8N4DB4B4BF1RQR67WEVQ3DW",
+   "id": "01M8N4RBA3ZTHYX0ECX11PNMP0",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "sensor.backup_last_successful_automatic_backup_size",
-  "last_changed": "2026-11-30T02:26:44.491735+00:00",
-  "last_reported": "2026-11-30T02:26:44.491812+00:00",
-  "last_updated": "2026-11-30T02:26:44.491735+00:00",
+  "last_changed": "2026-11-30T02:32:45.123550+00:00",
+  "last_reported": "2026-11-30T02:32:45.123628+00:00",
+  "last_updated": "2026-11-30T02:32:45.123550+00:00",
   "state": "unknown"
  },
  {
@@ -3406,14 +3406,14 @@
    "icon": "mdi:account-multiple"
   },
   "context": {
-   "id": "01M8N4DD2M872P0W09AR1XZKV6",
+   "id": "01M8N4RDREA82EFAQ6ER7HCX5B",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "input_boolean.guest_mode",
-  "last_changed": "2026-11-30T02:26:46.484228+00:00",
-  "last_reported": "2026-11-30T02:26:46.484353+00:00",
-  "last_updated": "2026-11-30T02:26:46.484228+00:00",
+  "last_changed": "2026-11-30T02:32:47.630156+00:00",
+  "last_reported": "2026-11-30T02:32:47.630346+00:00",
+  "last_updated": "2026-11-30T02:32:47.630156+00:00",
   "state": "off"
  },
  {
@@ -3429,14 +3429,14 @@
    "id": "movie_night"
   },
   "context": {
-   "id": "01M8N4DD3P3N0BM4K4FD4HG1ZC",
+   "id": "01M8N4RDSR1PNVCMF1YYK4Q1YN",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "scene.movie_night",
-  "last_changed": "2026-11-30T02:26:46.518660+00:00",
-  "last_reported": "2026-11-30T02:26:46.553937+00:00",
-  "last_updated": "2026-11-30T02:26:46.518660+00:00",
+  "last_changed": "2026-11-30T02:32:47.672764+00:00",
+  "last_reported": "2026-11-30T02:32:47.726284+00:00",
+  "last_updated": "2026-11-30T02:32:47.672764+00:00",
   "state": "unknown"
  },
  {
@@ -3450,14 +3450,14 @@
    "id": "relax"
   },
   "context": {
-   "id": "01M8N4DD3PFG87PPT4YV01NSJA",
+   "id": "01M8N4RDSRG1D537XF382B5EQ6",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "scene.relax",
-  "last_changed": "2026-11-30T02:26:46.518759+00:00",
-  "last_reported": "2026-11-30T02:26:46.556885+00:00",
-  "last_updated": "2026-11-30T02:26:46.518759+00:00",
+  "last_changed": "2026-11-30T02:32:47.672941+00:00",
+  "last_reported": "2026-11-30T02:32:47.728946+00:00",
+  "last_updated": "2026-11-30T02:32:47.672941+00:00",
   "state": "unknown"
  },
  {
@@ -3471,14 +3471,14 @@
    "id": "dinner"
   },
   "context": {
-   "id": "01M8N4DD3P77WS0JG6VJV4S4GP",
+   "id": "01M8N4RDSSDVRV9KK8W2R3Z15A",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "scene.dinner",
-  "last_changed": "2026-11-30T02:26:46.518849+00:00",
-  "last_reported": "2026-11-30T02:26:46.558969+00:00",
-  "last_updated": "2026-11-30T02:26:46.518849+00:00",
+  "last_changed": "2026-11-30T02:32:47.673041+00:00",
+  "last_reported": "2026-11-30T02:32:47.731529+00:00",
+  "last_updated": "2026-11-30T02:32:47.673041+00:00",
   "state": "unknown"
  },
  {
@@ -3493,14 +3493,14 @@
    "id": "good_morning"
   },
   "context": {
-   "id": "01M8N4DD3Q7KKNJDHC294J6E4W",
+   "id": "01M8N4RDSS088FS7WF33PCKQD8",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "scene.good_morning",
-  "last_changed": "2026-11-30T02:26:46.519023+00:00",
-  "last_reported": "2026-11-30T02:26:46.519165+00:00",
-  "last_updated": "2026-11-30T02:26:46.519023+00:00",
+  "last_changed": "2026-11-30T02:32:47.673276+00:00",
+  "last_reported": "2026-11-30T02:32:47.673394+00:00",
+  "last_updated": "2026-11-30T02:32:47.673276+00:00",
   "state": "unknown"
  },
  {
@@ -3512,14 +3512,14 @@
    "mode": "single"
   },
   "context": {
-   "id": "01M8N4DD3Z92ZHE51ETZ313FXX",
+   "id": "01M8N4RDT41Z6CE58CYP4ETK3F",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "script.good_night",
-  "last_changed": "2026-11-30T02:26:46.527801+00:00",
-  "last_reported": "2026-11-30T02:26:46.527905+00:00",
-  "last_updated": "2026-11-30T02:26:46.527801+00:00",
+  "last_changed": "2026-11-30T02:32:47.684706+00:00",
+  "last_reported": "2026-11-30T02:32:47.684819+00:00",
+  "last_updated": "2026-11-30T02:32:47.684706+00:00",
   "state": "off"
  },
  {
@@ -3531,14 +3531,14 @@
    "mode": "restart"
   },
   "context": {
-   "id": "01M8N4DD46Z4VYNGD0T5RQPF3M",
+   "id": "01M8N4RDTF0Q22ZN20VVTW1683",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "script.bedtime_story",
-  "last_changed": "2026-11-30T02:26:46.534729+00:00",
-  "last_reported": "2026-11-30T02:26:46.563472+00:00",
-  "last_updated": "2026-11-30T02:26:46.534729+00:00",
+  "last_changed": "2026-11-30T02:32:47.695311+00:00",
+  "last_reported": "2026-11-30T02:32:47.736607+00:00",
+  "last_updated": "2026-11-30T02:32:47.695311+00:00",
   "state": "off"
  },
  {
@@ -3550,14 +3550,14 @@
    "mode": "restart"
   },
   "context": {
-   "id": "01M8N4DD4F24MVFEKEG3M8177T",
+   "id": "01M8N4RDV2JNXFMV8186A6QF4F",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "automation.hallway_light_on_motion",
-  "last_changed": "2026-11-30T02:26:46.543871+00:00",
-  "last_reported": "2026-11-30T02:26:46.543990+00:00",
-  "last_updated": "2026-11-30T02:26:46.543871+00:00",
+  "last_changed": "2026-11-30T02:32:47.714776+00:00",
+  "last_reported": "2026-11-30T02:32:47.714900+00:00",
+  "last_updated": "2026-11-30T02:32:47.714776+00:00",
   "state": "on"
  },
  {
@@ -3569,14 +3569,14 @@
    "mode": "single"
   },
   "context": {
-   "id": "01M8N4DD4SYZ259BYGNPRY4B95",
+   "id": "01M8N4RDVADCXAPFPHKTH9SBRH",
    "parent_id": null,
    "user_id": null
   },
   "entity_id": "automation.close_blinds_at_sunset",
-  "last_changed": "2026-11-30T02:26:46.553146+00:00",
-  "last_reported": "2026-11-30T02:26:46.553277+00:00",
-  "last_updated": "2026-11-30T02:26:46.553146+00:00",
+  "last_changed": "2026-11-30T02:32:47.722019+00:00",
+  "last_reported": "2026-11-30T02:32:47.722134+00:00",
+  "last_updated": "2026-11-30T02:32:47.722019+00:00",
   "state": "on"
  }
 ]

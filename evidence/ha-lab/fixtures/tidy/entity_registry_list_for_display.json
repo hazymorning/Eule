@@ -7,7 +7,7 @@
    "pl": "person"
   },
   {
-   "di": "8f171f19ff7dd202dd2778b43f41cc4b",
+   "di": "0b20b5cf263f7995504f31f400eff433",
    "ec": 1,
    "ei": "sensor.sun_next_dawn",
    "en": "Next dawn",
@@ -17,7 +17,7 @@
    "tk": "next_dawn"
   },
   {
-   "di": "8f171f19ff7dd202dd2778b43f41cc4b",
+   "di": "0b20b5cf263f7995504f31f400eff433",
    "ec": 1,
    "ei": "sensor.sun_next_dusk",
    "en": "Next dusk",
@@ -27,7 +27,7 @@
    "tk": "next_dusk"
   },
   {
-   "di": "8f171f19ff7dd202dd2778b43f41cc4b",
+   "di": "0b20b5cf263f7995504f31f400eff433",
    "ec": 1,
    "ei": "sensor.sun_next_midnight",
    "en": "Next midnight",
@@ -37,7 +37,7 @@
    "tk": "next_midnight"
   },
   {
-   "di": "8f171f19ff7dd202dd2778b43f41cc4b",
+   "di": "0b20b5cf263f7995504f31f400eff433",
    "ec": 1,
    "ei": "sensor.sun_next_noon",
    "en": "Next noon",
@@ -47,7 +47,7 @@
    "tk": "next_noon"
   },
   {
-   "di": "8f171f19ff7dd202dd2778b43f41cc4b",
+   "di": "0b20b5cf263f7995504f31f400eff433",
    "ec": 1,
    "ei": "sensor.sun_next_rising",
    "en": "Next rising",
@@ -57,7 +57,7 @@
    "tk": "next_rising"
   },
   {
-   "di": "8f171f19ff7dd202dd2778b43f41cc4b",
+   "di": "0b20b5cf263f7995504f31f400eff433",
    "ec": 1,
    "ei": "sensor.sun_next_setting",
    "en": "Next setting",
@@ -67,28 +67,28 @@
    "tk": "next_setting"
   },
   {
-   "di": "b3a923fe6675b17b7939c5a54c0217da",
+   "di": "2c67257ac37e7b17b00f532746dd27ac",
    "ei": "binary_sensor.living_room_window",
    "lb": [],
    "np": "device",
    "pl": "simulated"
   },
   {
-   "di": "99bb56a8f20c821dd0e22eb1e06f282e",
+   "di": "79c0b559557adc5219db16ec8437ab7a",
    "ei": "binary_sensor.patio_door",
    "lb": [],
    "np": "device",
    "pl": "simulated"
   },
   {
-   "di": "a56aece9ea119dcb10b60837e7bf43ac",
+   "di": "fa6ffaf6716a94c6d78fb67cc161f625",
    "ei": "binary_sensor.kitchen_window",
    "lb": [],
    "np": "device",
    "pl": "simulated"
   },
   {
-   "di": "4aa35613359df715840c2893cea016a7",
+   "di": "50fb92d2a327fd71c817c222ec28f9b1",
    "ei": "binary_sensor.front_door_lock_door",
    "en": "Door",
    "lb": [],
@@ -96,14 +96,14 @@
    "pl": "simulated"
   },
   {
-   "di": "f94c9ec9ccbdafbac95afa71fdbd4b37",
+   "di": "1b005553540d299d85425febdd015538",
    "ei": "binary_sensor.hallway_motion",
    "lb": [],
    "np": "device",
    "pl": "simulated"
   },
   {
-   "di": "19d7d254d81af510fbb58b39df4c0094",
+   "di": "edef110b1e8f38963d3efaeeb104da9f",
    "ei": "binary_sensor.front_door_camera_person",
    "en": "Person",
    "lb": [],
@@ -111,21 +111,21 @@
    "pl": "simulated"
   },
   {
-   "di": "4ea29118aa7b1aefcc36944772d919e8",
+   "di": "9c66b0a2ad69d8f0989c244bdf56b11c",
    "ei": "binary_sensor.bathroom_window",
    "lb": [],
    "np": "device",
    "pl": "simulated"
   },
   {
-   "di": "732472a44593c364bb2c4c2553c6b8cb",
+   "di": "d183b832a51686191e2c801da10a1fa7",
    "ei": "binary_sensor.water_leak_sensor",
    "lb": [],
    "np": "device",
    "pl": "simulated"
   },
   {
-   "di": "4fcf32eee66e7ce87d7f38ea9b3ada0d",
+   "di": "0ea5da0aa783e79e873b2678af7b13bf",
    "ei": "binary_sensor.garden_camera_motion",
    "en": "Motion",
    "lb": [],
@@ -133,7 +133,7 @@
    "pl": "simulated"
   },
   {
-   "di": "f967791d0688b34fa27b188bb2e1e730",
+   "di": "538402f3124cd9fa6ce290d0bedcf19e",
    "ec": 0,
    "ei": "button.living_room_ceiling_identify",
    "en": "Identify",
@@ -142,7 +142,7 @@
    "pl": "simulated"
   },
   {
-   "di": "82a4669511f396d4abb50256378ffb99",
+   "di": "ce56a07079766b0f0fd63f224d62974c",
    "ec": 0,
    "ei": "button.floor_lamp_identify",
    "en": "Identify",
@@ -151,7 +151,7 @@
    "pl": "simulated"
   },
   {
-   "di": "704aae465e95e3060117c0d57dfe5db6",
+   "di": "df736aabd7892e1527c714d4b14ae839",
    "ec": 0,
    "ei": "button.tv_backlight_identify",
    "en": "Identify",
@@ -160,7 +160,7 @@
    "pl": "simulated"
   },
   {
-   "di": "dd58f04787c381bae24f812b6194ed2e",
+   "di": "bb50d9e6edf6d34bef38521e7375a6ea",
    "ec": 0,
    "ei": "button.kitchen_ceiling_identify",
    "en": "Identify",
@@ -169,7 +169,7 @@
    "pl": "simulated"
   },
   {
-   "di": "21c083a4f37ae763558db51c40a7f6f2",
+   "di": "606a2f6d29ae7874327f8d244fb8aff9",
    "ec": 0,
    "ei": "button.dining_pendant_identify",
    "en": "Identify",
@@ -178,7 +178,7 @@
    "pl": "simulated"
   },
   {
-   "di": "40e1f1648d387eba99aa9b4cfc3b5f6e",
+   "di": "2506d9dc28cb743913643cc412dc197d",
    "ec": 0,
    "ei": "button.hallway_ceiling_identify",
    "en": "Identify",
@@ -187,7 +187,7 @@
    "pl": "simulated"
   },
   {
-   "di": "19d7d254d81af510fbb58b39df4c0094",
+   "di": "edef110b1e8f38963d3efaeeb104da9f",
    "ec": 0,
    "ei": "button.front_door_camera_restart",
    "en": "Restart",
@@ -196,7 +196,7 @@
    "pl": "simulated"
   },
   {
-   "di": "9e4728d3be7e3514da2845f2da5672f6",
+   "di": "3cd8932c624209be111d21b7cb31da69",
    "ec": 0,
    "ei": "button.bedroom_ceiling_identify",
    "en": "Identify",
@@ -205,7 +205,7 @@
    "pl": "simulated"
   },
   {
-   "di": "6e6e299efda02b78c40895a4ee1c33b5",
+   "di": "e0bc82273d121fa1e6d8d52a5f81a7fa",
    "ec": 0,
    "ei": "button.bedside_lamp_left_identify",
    "en": "Identify",
@@ -214,7 +214,7 @@
    "pl": "simulated"
   },
   {
-   "di": "210aa5f97717cfc1f23201ba2205bf2f",
+   "di": "fde82d9ed349e28095c6690292939fad",
    "ec": 0,
    "ei": "button.bedside_lamp_right_identify",
    "en": "Identify",
@@ -223,7 +223,7 @@
    "pl": "simulated"
   },
   {
-   "di": "13facddbc02e0e09f377b3fdda54c06d",
+   "di": "90cedca1964f7078f0939cb4a2bf8309",
    "ec": 0,
    "ei": "button.kids_room_ceiling_identify",
    "en": "Identify",
@@ -232,7 +232,7 @@
    "pl": "simulated"
   },
   {
-   "di": "c04261f5115ef232c70bce2686b60127",
+   "di": "e523574f0ddb6ef500c54966b17cd7e3",
    "ec": 0,
    "ei": "button.night_light_identify",
    "en": "Identify",
@@ -241,7 +241,7 @@
    "pl": "simulated"
   },
   {
-   "di": "e90c0cd56d1506d9a0f2984c4d30a15a",
+   "di": "85807b527c97e43ce829e0dba329a1cc",
    "ec": 0,
    "ei": "button.bathroom_ceiling_identify",
    "en": "Identify",
@@ -250,7 +250,7 @@
    "pl": "simulated"
   },
   {
-   "di": "315f4ce6ce9535fdf2b65ccf49901795",
+   "di": "35636d84c1aef9a0bda9d6518a992a1c",
    "ec": 0,
    "ei": "button.desk_lamp_identify",
    "en": "Identify",
@@ -259,7 +259,7 @@
    "pl": "simulated"
   },
   {
-   "di": "4723521a0d21b48570b30949b63cb985",
+   "di": "ddc2cda4b2e66b78413e1210eb6d3c0a",
    "ec": 0,
    "ei": "button.office_ceiling_identify",
    "en": "Identify",
@@ -268,7 +268,7 @@
    "pl": "simulated"
   },
   {
-   "di": "29bdd7e39463d109fba130b076c85dac",
+   "di": "da43691731740e8dab01d81aa59e939b",
    "ec": 0,
    "ei": "button.patio_wall_light_identify",
    "en": "Identify",
@@ -277,77 +277,77 @@
    "pl": "simulated"
   },
   {
-   "di": "19d7d254d81af510fbb58b39df4c0094",
+   "di": "edef110b1e8f38963d3efaeeb104da9f",
    "ei": "camera.front_door_camera",
    "lb": [],
    "np": "device",
    "pl": "simulated"
   },
   {
-   "di": "4fcf32eee66e7ce87d7f38ea9b3ada0d",
+   "di": "0ea5da0aa783e79e873b2678af7b13bf",
    "ei": "camera.garden_camera",
    "lb": [],
    "np": "device",
    "pl": "simulated"
   },
   {
-   "di": "2faa60ed23dd0697811adc7828d3895d",
+   "di": "2c73815f7a3edfa00365acabbf1fc711",
    "ei": "climate.living_room_thermostat",
    "lb": [],
    "np": "device",
    "pl": "simulated"
   },
   {
-   "di": "edbc82f52fac4d32027978e67444e57d",
+   "di": "d5c0149c0579436b6bb6916fabd3d7bc",
    "ei": "climate.bedroom_thermostat",
    "lb": [],
    "np": "device",
    "pl": "simulated"
   },
   {
-   "di": "5b0d0aabea7e00417ce5a501f97ab730",
+   "di": "29d0b2fe01a354e4001322b2968f72d8",
    "ei": "climate.kids_room_thermostat",
    "lb": [],
    "np": "device",
    "pl": "simulated"
   },
   {
-   "di": "30fa102ddab9fe5947d8bd3c3b81bd52",
+   "di": "57568ffe6dcdb48e71d50d8cc838dce9",
    "ei": "climate.bathroom_thermostat",
    "lb": [],
    "np": "device",
    "pl": "simulated"
   },
   {
-   "di": "9eefdfc70efcad8925b2443ea531e418",
+   "di": "d93b51ea729bf584eeccad6b1cb47285",
    "ei": "cover.living_room_blinds",
    "lb": [],
    "np": "device",
    "pl": "simulated"
   },
   {
-   "di": "4eaac36df78cace399239929b09701ff",
+   "di": "fc0b6651b22380ddf78ee8e680d5a50d",
    "ei": "cover.bedroom_shutter",
    "lb": [],
    "np": "device",
    "pl": "simulated"
   },
   {
-   "di": "916066e13e420a8e2f94c23dd173d3ef",
+   "di": "b28ff7e982fd900f6375904ba900b736",
    "ei": "cover.office_blind",
    "lb": [],
    "np": "device",
    "pl": "simulated"
   },
   {
-   "di": "0e623c3be88861398610b6fafb072cc2",
+   "di": "ff5441387afccbdfed1b315c312cc27a",
    "ei": "cover.garden_gate",
    "lb": [],
    "np": "device",
    "pl": "simulated"
   },
   {
-   "di": "19d7d254d81af510fbb58b39df4c0094",
+   "di": "edef110b1e8f38963d3efaeeb104da9f",
    "ei": "event.front_door_camera_ring",
    "en": "Ring",
    "lb": [],
@@ -355,175 +355,175 @@
    "pl": "simulated"
   },
   {
-   "di": "129d12f910902413b26580e7d556ef06",
+   "di": "36af213366413d50e748b1361a275ed6",
    "ei": "fan.bedroom_fan",
    "lb": [],
    "np": "device",
    "pl": "simulated"
   },
   {
-   "di": "f967791d0688b34fa27b188bb2e1e730",
+   "di": "538402f3124cd9fa6ce290d0bedcf19e",
    "ei": "light.living_room_ceiling",
    "lb": [],
    "np": "device",
    "pl": "simulated"
   },
   {
-   "di": "82a4669511f396d4abb50256378ffb99",
+   "di": "ce56a07079766b0f0fd63f224d62974c",
    "ei": "light.floor_lamp",
    "lb": [],
    "np": "device",
    "pl": "simulated"
   },
   {
-   "di": "704aae465e95e3060117c0d57dfe5db6",
+   "di": "df736aabd7892e1527c714d4b14ae839",
    "ei": "light.tv_backlight",
    "lb": [],
    "np": "device",
    "pl": "simulated"
   },
   {
-   "di": "dd58f04787c381bae24f812b6194ed2e",
+   "di": "bb50d9e6edf6d34bef38521e7375a6ea",
    "ei": "light.kitchen_ceiling",
    "lb": [],
    "np": "device",
    "pl": "simulated"
   },
   {
-   "di": "10da96dddde9f51049503a2dd3c8babe",
+   "di": "e28e5a4da32bc82e4b55e95475d25fab",
    "ei": "light.under_cabinet_lights",
    "lb": [],
    "np": "device",
    "pl": "simulated"
   },
   {
-   "di": "21c083a4f37ae763558db51c40a7f6f2",
+   "di": "606a2f6d29ae7874327f8d244fb8aff9",
    "ei": "light.dining_pendant",
    "lb": [],
    "np": "device",
    "pl": "simulated"
   },
   {
-   "di": "40e1f1648d387eba99aa9b4cfc3b5f6e",
+   "di": "2506d9dc28cb743913643cc412dc197d",
    "ei": "light.hallway_ceiling",
    "lb": [],
    "np": "device",
    "pl": "simulated"
   },
   {
-   "di": "9e4728d3be7e3514da2845f2da5672f6",
+   "di": "3cd8932c624209be111d21b7cb31da69",
    "ei": "light.bedroom_ceiling",
    "lb": [],
    "np": "device",
    "pl": "simulated"
   },
   {
-   "di": "6e6e299efda02b78c40895a4ee1c33b5",
+   "di": "e0bc82273d121fa1e6d8d52a5f81a7fa",
    "ei": "light.bedside_lamp_left",
    "lb": [],
    "np": "device",
    "pl": "simulated"
   },
   {
-   "di": "210aa5f97717cfc1f23201ba2205bf2f",
+   "di": "fde82d9ed349e28095c6690292939fad",
    "ei": "light.bedside_lamp_right",
    "lb": [],
    "np": "device",
    "pl": "simulated"
   },
   {
-   "di": "13facddbc02e0e09f377b3fdda54c06d",
+   "di": "90cedca1964f7078f0939cb4a2bf8309",
    "ei": "light.kids_room_ceiling",
    "lb": [],
    "np": "device",
    "pl": "simulated"
   },
   {
-   "di": "c04261f5115ef232c70bce2686b60127",
+   "di": "e523574f0ddb6ef500c54966b17cd7e3",
    "ei": "light.night_light",
    "lb": [],
    "np": "device",
    "pl": "simulated"
   },
   {
-   "di": "c0c7119ab5e5a6247bb22f056330ec72",
+   "di": "de713239c3f41eb86f1c1a709d202bc7",
    "ei": "light.bathroom_mirror_light",
    "lb": [],
    "np": "device",
    "pl": "simulated"
   },
   {
-   "di": "e90c0cd56d1506d9a0f2984c4d30a15a",
+   "di": "85807b527c97e43ce829e0dba329a1cc",
    "ei": "light.bathroom_ceiling",
    "lb": [],
    "np": "device",
    "pl": "simulated"
   },
   {
-   "di": "315f4ce6ce9535fdf2b65ccf49901795",
+   "di": "35636d84c1aef9a0bda9d6518a992a1c",
    "ei": "light.desk_lamp",
    "lb": [],
    "np": "device",
    "pl": "simulated"
   },
   {
-   "di": "4723521a0d21b48570b30949b63cb985",
+   "di": "ddc2cda4b2e66b78413e1210eb6d3c0a",
    "ei": "light.office_ceiling",
    "lb": [],
    "np": "device",
    "pl": "simulated"
   },
   {
-   "di": "3c4c45f0c71a6091625accb8f128fcd3",
+   "di": "d6af469b28ae80f21e6f53716096d51a",
    "ei": "light.garden_path_lights",
    "lb": [],
    "np": "device",
    "pl": "simulated"
   },
   {
-   "di": "29bdd7e39463d109fba130b076c85dac",
+   "di": "da43691731740e8dab01d81aa59e939b",
    "ei": "light.patio_wall_light",
    "lb": [],
    "np": "device",
    "pl": "simulated"
   },
   {
-   "di": "4aa35613359df715840c2893cea016a7",
+   "di": "50fb92d2a327fd71c817c222ec28f9b1",
    "ei": "lock.front_door_lock",
    "lb": [],
    "np": "device",
    "pl": "simulated"
   },
   {
-   "di": "4420bd7f84bdb2bd27cb80d25c5a8631",
+   "di": "152bd3f02f220ee639fe23c066edb2de",
    "ei": "media_player.living_room_tv",
    "lb": [],
    "np": "device",
    "pl": "simulated"
   },
   {
-   "di": "8b9b675b89326f51a6f24b5d31b9c5d4",
+   "di": "f86c8bb5f8ad7493cf4e5445ac5928cd",
    "ei": "media_player.living_room_speaker",
    "lb": [],
    "np": "device",
    "pl": "simulated"
   },
   {
-   "di": "3d7fc46b9a6505b47ffa48f9bf6a21e5",
+   "di": "65d558b880a90ae0d2ab1ab75ea200c9",
    "ei": "media_player.kitchen_speaker",
    "lb": [],
    "np": "device",
    "pl": "simulated"
   },
   {
-   "di": "a5bc1c4e4ad8e4c4f80c805e050c6ca0",
+   "di": "2aab2d0416fb07fa20caea7b50969417",
    "ei": "media_player.office_speaker",
    "lb": [],
    "np": "device",
    "pl": "simulated"
   },
   {
-   "di": "8b9b675b89326f51a6f24b5d31b9c5d4",
+   "di": "f86c8bb5f8ad7493cf4e5445ac5928cd",
    "ec": 0,
    "ei": "select.living_room_speaker_audio_mode",
    "en": "Audio mode",
@@ -532,7 +532,7 @@
    "pl": "simulated"
   },
   {
-   "di": "1dd24d9ef3d7720876a9629324584c74",
+   "di": "7d69542b153e745de551d3a830115470",
    "ec": 0,
    "ei": "select.coffee_machine_led_indicator",
    "en": "LED indicator",
@@ -541,7 +541,7 @@
    "pl": "simulated"
   },
   {
-   "di": "3d7fc46b9a6505b47ffa48f9bf6a21e5",
+   "di": "65d558b880a90ae0d2ab1ab75ea200c9",
    "ec": 0,
    "ei": "select.kitchen_speaker_audio_mode",
    "en": "Audio mode",
@@ -550,7 +550,7 @@
    "pl": "simulated"
   },
   {
-   "di": "1db12fd32f545db1d313712ca66e8702",
+   "di": "0e073ca420fce9b9e68781ee0f7583b9",
    "ec": 0,
    "ei": "select.robot_vacuum_mop_intensity",
    "en": "Mop intensity",
@@ -559,7 +559,7 @@
    "pl": "simulated"
   },
   {
-   "di": "7d661a62bc426d942f22ef4cebb8bae8",
+   "di": "0b9635baac2df4e1bec8beaab9207ef1",
    "ec": 0,
    "ei": "select.desk_plug_led_indicator",
    "en": "LED indicator",
@@ -568,7 +568,7 @@
    "pl": "simulated"
   },
   {
-   "di": "a5bc1c4e4ad8e4c4f80c805e050c6ca0",
+   "di": "2aab2d0416fb07fa20caea7b50969417",
    "ec": 0,
    "ei": "select.office_speaker_audio_mode",
    "en": "Audio mode",
@@ -577,7 +577,7 @@
    "pl": "simulated"
   },
   {
-   "di": "1c9decf92844ed39a825262ad9da07c5",
+   "di": "4913bb55a697e516a479db8d6ecd3dd7",
    "ec": 1,
    "ei": "sensor.hue_bridge_zigbee_channel",
    "en": "Zigbee channel",
@@ -586,7 +586,7 @@
    "pl": "simulated"
   },
   {
-   "di": "2faa60ed23dd0697811adc7828d3895d",
+   "di": "2c73815f7a3edfa00365acabbf1fc711",
    "ec": 1,
    "ei": "sensor.living_room_thermostat_battery_state",
    "en": "Battery state",
@@ -595,7 +595,7 @@
    "pl": "simulated"
   },
   {
-   "di": "039489b8a746d7b83c461d4b9ff46516",
+   "di": "969695054f3ae2717213273650f48f07",
    "dp": 1,
    "ei": "sensor.living_room_climate_sensor_temperature",
    "en": "Temperature",
@@ -604,7 +604,7 @@
    "pl": "simulated"
   },
   {
-   "di": "039489b8a746d7b83c461d4b9ff46516",
+   "di": "969695054f3ae2717213273650f48f07",
    "ei": "sensor.living_room_climate_sensor_humidity",
    "en": "Humidity",
    "lb": [],
@@ -612,7 +612,7 @@
    "pl": "simulated"
   },
   {
-   "di": "039489b8a746d7b83c461d4b9ff46516",
+   "di": "969695054f3ae2717213273650f48f07",
    "ec": 1,
    "ei": "sensor.living_room_climate_sensor_battery",
    "en": "Battery",
@@ -621,7 +621,7 @@
    "pl": "simulated"
   },
   {
-   "di": "9eefdfc70efcad8925b2443ea531e418",
+   "di": "d93b51ea729bf584eeccad6b1cb47285",
    "ec": 1,
    "ei": "sensor.living_room_blinds_battery",
    "en": "Battery",
@@ -630,7 +630,7 @@
    "pl": "simulated"
   },
   {
-   "di": "b3a923fe6675b17b7939c5a54c0217da",
+   "di": "2c67257ac37e7b17b00f532746dd27ac",
    "ec": 1,
    "ei": "sensor.living_room_window_battery",
    "en": "Battery",
@@ -639,7 +639,7 @@
    "pl": "simulated"
   },
   {
-   "di": "99bb56a8f20c821dd0e22eb1e06f282e",
+   "di": "79c0b559557adc5219db16ec8437ab7a",
    "ec": 1,
    "ei": "sensor.patio_door_battery",
    "en": "Battery",
@@ -648,7 +648,7 @@
    "pl": "simulated"
   },
   {
-   "di": "1dd24d9ef3d7720876a9629324584c74",
+   "di": "7d69542b153e745de551d3a830115470",
    "dp": 0,
    "ei": "sensor.coffee_machine_power",
    "en": "Power",
@@ -657,7 +657,7 @@
    "pl": "simulated"
   },
   {
-   "di": "1dd24d9ef3d7720876a9629324584c74",
+   "di": "7d69542b153e745de551d3a830115470",
    "dp": 2,
    "ei": "sensor.coffee_machine_energy",
    "en": "Energy",
@@ -666,7 +666,7 @@
    "pl": "simulated"
   },
   {
-   "di": "1b7110e8b4f4704132af8a9ca8dfab7d",
+   "di": "6f4800fdac31fbbd44377f1a16d461fe",
    "dp": 1,
    "ei": "sensor.kitchen_climate_sensor_temperature",
    "en": "Temperature",
@@ -675,7 +675,7 @@
    "pl": "simulated"
   },
   {
-   "di": "1b7110e8b4f4704132af8a9ca8dfab7d",
+   "di": "6f4800fdac31fbbd44377f1a16d461fe",
    "ei": "sensor.kitchen_climate_sensor_humidity",
    "en": "Humidity",
    "lb": [],
@@ -683,7 +683,7 @@
    "pl": "simulated"
   },
   {
-   "di": "1b7110e8b4f4704132af8a9ca8dfab7d",
+   "di": "6f4800fdac31fbbd44377f1a16d461fe",
    "ec": 1,
    "ei": "sensor.kitchen_climate_sensor_battery",
    "en": "Battery",
@@ -692,7 +692,7 @@
    "pl": "simulated"
   },
   {
-   "di": "a56aece9ea119dcb10b60837e7bf43ac",
+   "di": "fa6ffaf6716a94c6d78fb67cc161f625",
    "ec": 1,
    "ei": "sensor.kitchen_window_battery",
    "en": "Battery",
@@ -701,7 +701,7 @@
    "pl": "simulated"
   },
   {
-   "di": "db90ecb899a1d2b42ef5c0c0d5992d2e",
+   "di": "f30dc66581f76f5beb12e4dd37f8d641",
    "dp": 1,
    "ei": "sensor.dining_room_climate_sensor_temperature",
    "en": "Temperature",
@@ -710,7 +710,7 @@
    "pl": "simulated"
   },
   {
-   "di": "db90ecb899a1d2b42ef5c0c0d5992d2e",
+   "di": "f30dc66581f76f5beb12e4dd37f8d641",
    "ei": "sensor.dining_room_climate_sensor_humidity",
    "en": "Humidity",
    "lb": [],
@@ -718,7 +718,7 @@
    "pl": "simulated"
   },
   {
-   "di": "db90ecb899a1d2b42ef5c0c0d5992d2e",
+   "di": "f30dc66581f76f5beb12e4dd37f8d641",
    "ec": 1,
    "ei": "sensor.dining_room_climate_sensor_battery",
    "en": "Battery",
@@ -727,7 +727,7 @@
    "pl": "simulated"
   },
   {
-   "di": "4aa35613359df715840c2893cea016a7",
+   "di": "50fb92d2a327fd71c817c222ec28f9b1",
    "ec": 1,
    "ei": "sensor.front_door_lock_battery",
    "en": "Battery",
@@ -736,7 +736,7 @@
    "pl": "simulated"
   },
   {
-   "di": "f94c9ec9ccbdafbac95afa71fdbd4b37",
+   "di": "1b005553540d299d85425febdd015538",
    "ei": "sensor.hallway_motion_illuminance",
    "en": "Illuminance",
    "lb": [],
@@ -744,7 +744,7 @@
    "pl": "simulated"
   },
   {
-   "di": "f94c9ec9ccbdafbac95afa71fdbd4b37",
+   "di": "1b005553540d299d85425febdd015538",
    "dp": 1,
    "ei": "sensor.hallway_motion_temperature",
    "en": "Temperature",
@@ -753,7 +753,7 @@
    "pl": "simulated"
   },
   {
-   "di": "f94c9ec9ccbdafbac95afa71fdbd4b37",
+   "di": "1b005553540d299d85425febdd015538",
    "ec": 1,
    "ei": "sensor.hallway_motion_battery",
    "en": "Battery",
@@ -762,7 +762,7 @@
    "pl": "simulated"
   },
   {
-   "di": "1db12fd32f545db1d313712ca66e8702",
+   "di": "0e073ca420fce9b9e68781ee0f7583b9",
    "ec": 1,
    "ei": "sensor.robot_vacuum_battery",
    "en": "Battery",
@@ -771,7 +771,7 @@
    "pl": "simulated"
   },
   {
-   "di": "1db12fd32f545db1d313712ca66e8702",
+   "di": "0e073ca420fce9b9e68781ee0f7583b9",
    "dp": 2,
    "ec": 1,
    "ei": "sensor.robot_vacuum_filter_time_left",
@@ -781,7 +781,7 @@
    "pl": "simulated"
   },
   {
-   "di": "edbc82f52fac4d32027978e67444e57d",
+   "di": "d5c0149c0579436b6bb6916fabd3d7bc",
    "ec": 1,
    "ei": "sensor.bedroom_thermostat_battery_state",
    "en": "Battery state",
@@ -790,7 +790,7 @@
    "pl": "simulated"
   },
   {
-   "di": "f89624d368d858f6e899a3c61078093f",
+   "di": "c626304f30fdff812bc3b44e9db62499",
    "dp": 1,
    "ei": "sensor.bedroom_climate_sensor_temperature",
    "en": "Temperature",
@@ -799,7 +799,7 @@
    "pl": "simulated"
   },
   {
-   "di": "f89624d368d858f6e899a3c61078093f",
+   "di": "c626304f30fdff812bc3b44e9db62499",
    "ei": "sensor.bedroom_climate_sensor_humidity",
    "en": "Humidity",
    "lb": [],
@@ -807,7 +807,7 @@
    "pl": "simulated"
   },
   {
-   "di": "f89624d368d858f6e899a3c61078093f",
+   "di": "c626304f30fdff812bc3b44e9db62499",
    "ec": 1,
    "ei": "sensor.bedroom_climate_sensor_battery",
    "en": "Battery",
@@ -816,7 +816,7 @@
    "pl": "simulated"
   },
   {
-   "di": "5b0d0aabea7e00417ce5a501f97ab730",
+   "di": "29d0b2fe01a354e4001322b2968f72d8",
    "ec": 1,
    "ei": "sensor.kids_room_thermostat_battery_state",
    "en": "Battery state",
@@ -825,7 +825,7 @@
    "pl": "simulated"
   },
   {
-   "di": "1c63dfb96ee5f89476ec7d21b10f2024",
+   "di": "63dae002410d7bf9001fdefc00b984be",
    "dp": 1,
    "ei": "sensor.kids_room_climate_sensor_temperature",
    "en": "Temperature",
@@ -834,7 +834,7 @@
    "pl": "simulated"
   },
   {
-   "di": "1c63dfb96ee5f89476ec7d21b10f2024",
+   "di": "63dae002410d7bf9001fdefc00b984be",
    "ei": "sensor.kids_room_climate_sensor_humidity",
    "en": "Humidity",
    "lb": [],
@@ -842,7 +842,7 @@
    "pl": "simulated"
   },
   {
-   "di": "1c63dfb96ee5f89476ec7d21b10f2024",
+   "di": "63dae002410d7bf9001fdefc00b984be",
    "ec": 1,
    "ei": "sensor.kids_room_climate_sensor_battery",
    "en": "Battery",
@@ -851,7 +851,7 @@
    "pl": "simulated"
   },
   {
-   "di": "30fa102ddab9fe5947d8bd3c3b81bd52",
+   "di": "57568ffe6dcdb48e71d50d8cc838dce9",
    "ec": 1,
    "ei": "sensor.bathroom_thermostat_battery_state",
    "en": "Battery state",
@@ -860,7 +860,7 @@
    "pl": "simulated"
   },
   {
-   "di": "a66f3eb6d5f1f41ad1b45ef59f759b74",
+   "di": "1b27df5b39ea38bc119b9828bf9dec93",
    "dp": 1,
    "ei": "sensor.bathroom_climate_sensor_temperature",
    "en": "Temperature",
@@ -869,7 +869,7 @@
    "pl": "simulated"
   },
   {
-   "di": "a66f3eb6d5f1f41ad1b45ef59f759b74",
+   "di": "1b27df5b39ea38bc119b9828bf9dec93",
    "ei": "sensor.bathroom_climate_sensor_humidity",
    "en": "Humidity",
    "lb": [],
@@ -877,7 +877,7 @@
    "pl": "simulated"
   },
   {
-   "di": "a66f3eb6d5f1f41ad1b45ef59f759b74",
+   "di": "1b27df5b39ea38bc119b9828bf9dec93",
    "ec": 1,
    "ei": "sensor.bathroom_climate_sensor_battery",
    "en": "Battery",
@@ -886,7 +886,7 @@
    "pl": "simulated"
   },
   {
-   "di": "4ea29118aa7b1aefcc36944772d919e8",
+   "di": "9c66b0a2ad69d8f0989c244bdf56b11c",
    "ec": 1,
    "ei": "sensor.bathroom_window_battery",
    "en": "Battery",
@@ -895,7 +895,7 @@
    "pl": "simulated"
   },
   {
-   "di": "11624038f77263b6a5ab3e8fbcd65117",
+   "di": "154a6f148072bafa16d93f9615a3915f",
    "dp": 0,
    "ei": "sensor.towel_warmer_power",
    "en": "Power",
@@ -904,7 +904,7 @@
    "pl": "simulated"
   },
   {
-   "di": "7d661a62bc426d942f22ef4cebb8bae8",
+   "di": "0b9635baac2df4e1bec8beaab9207ef1",
    "dp": 0,
    "ei": "sensor.desk_plug_power",
    "en": "Power",
@@ -913,7 +913,7 @@
    "pl": "simulated"
   },
   {
-   "di": "7d661a62bc426d942f22ef4cebb8bae8",
+   "di": "0b9635baac2df4e1bec8beaab9207ef1",
    "dp": 2,
    "ei": "sensor.desk_plug_energy",
    "en": "Energy",
@@ -922,7 +922,7 @@
    "pl": "simulated"
   },
   {
-   "di": "916066e13e420a8e2f94c23dd173d3ef",
+   "di": "b28ff7e982fd900f6375904ba900b736",
    "ec": 1,
    "ei": "sensor.office_blind_battery",
    "en": "Battery",
@@ -931,7 +931,7 @@
    "pl": "simulated"
   },
   {
-   "di": "83da5130128a6d3a95f214033cc2787a",
+   "di": "4dfc4220791c5e447dec9993fd96deed",
    "dp": 1,
    "ei": "sensor.office_climate_sensor_temperature",
    "en": "Temperature",
@@ -940,7 +940,7 @@
    "pl": "simulated"
   },
   {
-   "di": "83da5130128a6d3a95f214033cc2787a",
+   "di": "4dfc4220791c5e447dec9993fd96deed",
    "ei": "sensor.office_climate_sensor_humidity",
    "en": "Humidity",
    "lb": [],
@@ -948,7 +948,7 @@
    "pl": "simulated"
   },
   {
-   "di": "83da5130128a6d3a95f214033cc2787a",
+   "di": "4dfc4220791c5e447dec9993fd96deed",
    "ec": 1,
    "ei": "sensor.office_climate_sensor_battery",
    "en": "Battery",
@@ -957,7 +957,7 @@
    "pl": "simulated"
   },
   {
-   "di": "83da5130128a6d3a95f214033cc2787a",
+   "di": "4dfc4220791c5e447dec9993fd96deed",
    "ei": "sensor.office_climate_sensor_carbon_dioxide",
    "en": "Carbon dioxide",
    "lb": [],
@@ -965,7 +965,7 @@
    "pl": "simulated"
   },
   {
-   "di": "090bb3de28ac8a3aa3200db0576bb706",
+   "di": "44fa5da694551870ea6334ab3dd4c140",
    "dp": 1,
    "ei": "sensor.utility_room_climate_sensor_temperature",
    "en": "Temperature",
@@ -974,7 +974,7 @@
    "pl": "simulated"
   },
   {
-   "di": "090bb3de28ac8a3aa3200db0576bb706",
+   "di": "44fa5da694551870ea6334ab3dd4c140",
    "ei": "sensor.utility_room_climate_sensor_humidity",
    "en": "Humidity",
    "lb": [],
@@ -982,7 +982,7 @@
    "pl": "simulated"
   },
   {
-   "di": "090bb3de28ac8a3aa3200db0576bb706",
+   "di": "44fa5da694551870ea6334ab3dd4c140",
    "ec": 1,
    "ei": "sensor.utility_room_climate_sensor_battery",
    "en": "Battery",
@@ -991,7 +991,7 @@
    "pl": "simulated"
   },
   {
-   "di": "732472a44593c364bb2c4c2553c6b8cb",
+   "di": "d183b832a51686191e2c801da10a1fa7",
    "ec": 1,
    "ei": "sensor.water_leak_sensor_battery",
    "en": "Battery",
@@ -1000,7 +1000,7 @@
    "pl": "simulated"
   },
   {
-   "di": "8b44f8f9eaeb832620114fcf4c0648b7",
+   "di": "4c1bb1efb6e09685b622f3cf8f3f784e",
    "ei": "sensor.washing_machine_program_phase",
    "en": "Program phase",
    "lb": [],
@@ -1008,7 +1008,7 @@
    "pl": "simulated"
   },
   {
-   "di": "8b44f8f9eaeb832620114fcf4c0648b7",
+   "di": "4c1bb1efb6e09685b622f3cf8f3f784e",
    "dp": 2,
    "ei": "sensor.washing_machine_remaining_time",
    "en": "Remaining time",
@@ -1017,7 +1017,7 @@
    "pl": "simulated"
   },
   {
-   "di": "beffe51e4cdbd40b70f565f542d9bfd4",
+   "di": "d6eb33f6340317dc7f61bf5cc9e1d8f2",
    "ec": 1,
    "ei": "sensor.irrigation_battery",
    "en": "Battery",
@@ -1026,7 +1026,7 @@
    "pl": "simulated"
   },
   {
-   "di": "beffe51e4cdbd40b70f565f542d9bfd4",
+   "di": "d6eb33f6340317dc7f61bf5cc9e1d8f2",
    "ec": 1,
    "ei": "sensor.irrigation_linkquality",
    "en": "Linkquality",
@@ -1035,7 +1035,7 @@
    "pl": "simulated"
   },
   {
-   "di": "5f00277ca7533abee3c2bc1e31d75a17",
+   "di": "263bf9f5f9cc362ed1bf604a0c5931cb",
    "dp": 1,
    "ei": "sensor.outdoor_sensor_temperature",
    "en": "Temperature",
@@ -1044,7 +1044,7 @@
    "pl": "simulated"
   },
   {
-   "di": "5f00277ca7533abee3c2bc1e31d75a17",
+   "di": "263bf9f5f9cc362ed1bf604a0c5931cb",
    "ei": "sensor.outdoor_sensor_humidity",
    "en": "Humidity",
    "lb": [],
@@ -1052,7 +1052,7 @@
    "pl": "simulated"
   },
   {
-   "di": "5f00277ca7533abee3c2bc1e31d75a17",
+   "di": "263bf9f5f9cc362ed1bf604a0c5931cb",
    "ec": 1,
    "ei": "sensor.outdoor_sensor_battery",
    "en": "Battery",
@@ -1061,28 +1061,28 @@
    "pl": "simulated"
   },
   {
-   "di": "1dd24d9ef3d7720876a9629324584c74",
+   "di": "7d69542b153e745de551d3a830115470",
    "ei": "switch.coffee_machine",
    "lb": [],
    "np": "device",
    "pl": "simulated"
   },
   {
-   "di": "11624038f77263b6a5ab3e8fbcd65117",
+   "di": "154a6f148072bafa16d93f9615a3915f",
    "ei": "switch.towel_warmer",
    "lb": [],
    "np": "device",
    "pl": "simulated"
   },
   {
-   "di": "7d661a62bc426d942f22ef4cebb8bae8",
+   "di": "0b9635baac2df4e1bec8beaab9207ef1",
    "ei": "switch.desk_plug",
    "lb": [],
    "np": "device",
    "pl": "simulated"
   },
   {
-   "di": "f967791d0688b34fa27b188bb2e1e730",
+   "di": "538402f3124cd9fa6ce290d0bedcf19e",
    "ec": 0,
    "ei": "update.living_room_ceiling_firmware",
    "en": "Firmware",
@@ -1091,7 +1091,7 @@
    "pl": "simulated"
   },
   {
-   "di": "82a4669511f396d4abb50256378ffb99",
+   "di": "ce56a07079766b0f0fd63f224d62974c",
    "ec": 0,
    "ei": "update.floor_lamp_firmware",
    "en": "Firmware",
@@ -1100,7 +1100,7 @@
    "pl": "simulated"
   },
   {
-   "di": "704aae465e95e3060117c0d57dfe5db6",
+   "di": "df736aabd7892e1527c714d4b14ae839",
    "ec": 0,
    "ei": "update.tv_backlight_firmware",
    "en": "Firmware",
@@ -1109,7 +1109,7 @@
    "pl": "simulated"
   },
   {
-   "di": "8b9b675b89326f51a6f24b5d31b9c5d4",
+   "di": "f86c8bb5f8ad7493cf4e5445ac5928cd",
    "ec": 0,
    "ei": "update.living_room_speaker_firmware",
    "en": "Firmware",
@@ -1118,7 +1118,7 @@
    "pl": "simulated"
   },
   {
-   "di": "dd58f04787c381bae24f812b6194ed2e",
+   "di": "bb50d9e6edf6d34bef38521e7375a6ea",
    "ec": 0,
    "ei": "update.kitchen_ceiling_firmware",
    "en": "Firmware",
@@ -1127,7 +1127,7 @@
    "pl": "simulated"
   },
   {
-   "di": "1dd24d9ef3d7720876a9629324584c74",
+   "di": "7d69542b153e745de551d3a830115470",
    "ec": 0,
    "ei": "update.coffee_machine_firmware",
    "en": "Firmware",
@@ -1136,7 +1136,7 @@
    "pl": "simulated"
   },
   {
-   "di": "3d7fc46b9a6505b47ffa48f9bf6a21e5",
+   "di": "65d558b880a90ae0d2ab1ab75ea200c9",
    "ec": 0,
    "ei": "update.kitchen_speaker_firmware",
    "en": "Firmware",
@@ -1145,7 +1145,7 @@
    "pl": "simulated"
   },
   {
-   "di": "21c083a4f37ae763558db51c40a7f6f2",
+   "di": "606a2f6d29ae7874327f8d244fb8aff9",
    "ec": 0,
    "ei": "update.dining_pendant_firmware",
    "en": "Firmware",
@@ -1154,7 +1154,7 @@
    "pl": "simulated"
   },
   {
-   "di": "40e1f1648d387eba99aa9b4cfc3b5f6e",
+   "di": "2506d9dc28cb743913643cc412dc197d",
    "ec": 0,
    "ei": "update.hallway_ceiling_firmware",
    "en": "Firmware",
@@ -1163,7 +1163,7 @@
    "pl": "simulated"
   },
   {
-   "di": "4aa35613359df715840c2893cea016a7",
+   "di": "50fb92d2a327fd71c817c222ec28f9b1",
    "ec": 0,
    "ei": "update.front_door_lock_firmware",
    "en": "Firmware",
@@ -1172,7 +1172,7 @@
    "pl": "simulated"
   },
   {
-   "di": "9e4728d3be7e3514da2845f2da5672f6",
+   "di": "3cd8932c624209be111d21b7cb31da69",
    "ec": 0,
    "ei": "update.bedroom_ceiling_firmware",
    "en": "Firmware",
@@ -1181,7 +1181,7 @@
    "pl": "simulated"
   },
   {
-   "di": "6e6e299efda02b78c40895a4ee1c33b5",
+   "di": "e0bc82273d121fa1e6d8d52a5f81a7fa",
    "ec": 0,
    "ei": "update.bedside_lamp_left_firmware",
    "en": "Firmware",
@@ -1190,7 +1190,7 @@
    "pl": "simulated"
   },
   {
-   "di": "210aa5f97717cfc1f23201ba2205bf2f",
+   "di": "fde82d9ed349e28095c6690292939fad",
    "ec": 0,
    "ei": "update.bedside_lamp_right_firmware",
    "en": "Firmware",
@@ -1199,7 +1199,7 @@
    "pl": "simulated"
   },
   {
-   "di": "13facddbc02e0e09f377b3fdda54c06d",
+   "di": "90cedca1964f7078f0939cb4a2bf8309",
    "ec": 0,
    "ei": "update.kids_room_ceiling_firmware",
    "en": "Firmware",
@@ -1208,7 +1208,7 @@
    "pl": "simulated"
   },
   {
-   "di": "c04261f5115ef232c70bce2686b60127",
+   "di": "e523574f0ddb6ef500c54966b17cd7e3",
    "ec": 0,
    "ei": "update.night_light_firmware",
    "en": "Firmware",
@@ -1217,7 +1217,7 @@
    "pl": "simulated"
   },
   {
-   "di": "e90c0cd56d1506d9a0f2984c4d30a15a",
+   "di": "85807b527c97e43ce829e0dba329a1cc",
    "ec": 0,
    "ei": "update.bathroom_ceiling_firmware",
    "en": "Firmware",
@@ -1226,7 +1226,7 @@
    "pl": "simulated"
   },
   {
-   "di": "315f4ce6ce9535fdf2b65ccf49901795",
+   "di": "35636d84c1aef9a0bda9d6518a992a1c",
    "ec": 0,
    "ei": "update.desk_lamp_firmware",
    "en": "Firmware",
@@ -1235,7 +1235,7 @@
    "pl": "simulated"
   },
   {
-   "di": "4723521a0d21b48570b30949b63cb985",
+   "di": "ddc2cda4b2e66b78413e1210eb6d3c0a",
    "ec": 0,
    "ei": "update.office_ceiling_firmware",
    "en": "Firmware",
@@ -1244,7 +1244,7 @@
    "pl": "simulated"
   },
   {
-   "di": "7d661a62bc426d942f22ef4cebb8bae8",
+   "di": "0b9635baac2df4e1bec8beaab9207ef1",
    "ec": 0,
    "ei": "update.desk_plug_firmware",
    "en": "Firmware",
@@ -1253,7 +1253,7 @@
    "pl": "simulated"
   },
   {
-   "di": "a5bc1c4e4ad8e4c4f80c805e050c6ca0",
+   "di": "2aab2d0416fb07fa20caea7b50969417",
    "ec": 0,
    "ei": "update.office_speaker_firmware",
    "en": "Firmware",
@@ -1262,7 +1262,7 @@
    "pl": "simulated"
   },
   {
-   "di": "29bdd7e39463d109fba130b076c85dac",
+   "di": "da43691731740e8dab01d81aa59e939b",
    "ec": 0,
    "ei": "update.patio_wall_light_firmware",
    "en": "Firmware",
@@ -1271,21 +1271,21 @@
    "pl": "simulated"
   },
   {
-   "di": "1db12fd32f545db1d313712ca66e8702",
+   "di": "0e073ca420fce9b9e68781ee0f7583b9",
    "ei": "vacuum.robot_vacuum",
    "lb": [],
    "np": "device",
    "pl": "simulated"
   },
   {
-   "di": "beffe51e4cdbd40b70f565f542d9bfd4",
+   "di": "d6eb33f6340317dc7f61bf5cc9e1d8f2",
    "ei": "valve.irrigation",
    "lb": [],
    "np": "device",
    "pl": "simulated"
   },
   {
-   "di": "ec2d4d06435c1834dff66606591b51ff",
+   "di": "633a2f56c17cb4583ca2276fcc8dde01",
    "ei": "weather.home_forecast",
    "en": "Forecast",
    "lb": [],
@@ -1300,14 +1300,14 @@
    "tk": "shopping_list"
   },
   {
-   "di": "ca24efb00268295f2d5f5beeab04da24",
+   "di": "8092697d620fee6af2978a3f79b7c43d",
    "ei": "tts.google_translate_en_com",
    "lb": [],
    "np": "device",
    "pl": "google_translate"
   },
   {
-   "di": "ec4a5a8df03397389d6bf2de0c53fa50",
+   "di": "6bd389c30128697d65b3c18d15715879",
    "ei": "event.backup_automatic_backup",
    "en": "Automatic backup",
    "lb": [],
@@ -1316,7 +1316,7 @@
    "tk": "automatic_backup_event"
   },
   {
-   "di": "ec4a5a8df03397389d6bf2de0c53fa50",
+   "di": "6bd389c30128697d65b3c18d15715879",
    "ei": "sensor.backup_backup_manager_state",
    "en": "Backup Manager state",
    "lb": [],
@@ -1325,7 +1325,7 @@
    "tk": "backup_manager_state"
   },
   {
-   "di": "ec4a5a8df03397389d6bf2de0c53fa50",
+   "di": "6bd389c30128697d65b3c18d15715879",
    "ei": "sensor.backup_next_scheduled_automatic_backup",
    "en": "Next scheduled automatic backup",
    "lb": [],
@@ -1334,7 +1334,7 @@
    "tk": "next_scheduled_automatic_backup"
   },
   {
-   "di": "ec4a5a8df03397389d6bf2de0c53fa50",
+   "di": "6bd389c30128697d65b3c18d15715879",
    "ei": "sensor.backup_last_successful_automatic_backup",
    "en": "Last successful automatic backup",
    "lb": [],
@@ -1343,7 +1343,7 @@
    "tk": "last_successful_automatic_backup"
   },
   {
-   "di": "ec4a5a8df03397389d6bf2de0c53fa50",
+   "di": "6bd389c30128697d65b3c18d15715879",
    "ei": "sensor.backup_last_attempted_automatic_backup",
    "en": "Last attempted automatic backup",
    "lb": [],
@@ -1352,7 +1352,7 @@
    "tk": "last_attempted_automatic_backup"
   },
   {
-   "di": "ec4a5a8df03397389d6bf2de0c53fa50",
+   "di": "6bd389c30128697d65b3c18d15715879",
    "dp": 0,
    "ei": "sensor.backup_last_successful_automatic_backup_size",
    "en": "Last successful automatic backup size",
