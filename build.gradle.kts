@@ -43,9 +43,13 @@ val tokenCheck = tasks.register("tokenCheck") {
                     """\((?:[^()]++|\((?:[^()]++|\([^()]*+\))*+\))*+\))*+\)""",
             ),
         )
+        // A hash after an ampersand starts a character reference such as &#160;, not a colour.
         val xmlRules = mapOf(
-            "raw colour" to Regex("""#[0-9A-Fa-f]{3,8}\b"""),
-            "raw dimension" to Regex("""\b\d+(?:\.\d+)?(?:dp|dip|sp|px)\b"""),
+            "raw colour" to Regex("""(?<!&)#[0-9A-Fa-f]{3,8}\b|@(?:android:)?color/|<color\b|\btextColor"""),
+            "raw dimension" to Regex("""\b\d+(?:\.\d+)?(?:dp|dip|sp|px|pt|mm|in)\b|@(?:android:)?dimen/|<dimen\b"""),
+            "raw text style" to Regex(
+                """<style\b|\b(?:textSize|textStyle|textAppearance|fontFamily|typeface|letterSpacing|lineHeight)\b""",
+            ),
         )
         // In :app every number other than 0 and 1, which mean none and all, is a design value. The
         // render harness is a tool, not UI code: its numbers are ports, timeouts and image settings.
