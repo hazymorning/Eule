@@ -55,9 +55,6 @@ naming:
     ignoreAnnotated: ['Composable']
 
 style:
-  # A number bound to a named property is named; that is what a token is.
-  MagicNumber:
-    ignorePropertyDeclaration: true
   # Explicit API mode requires the modifier in library modules, and detekt's Android variant
   # tasks are not told about explicit API mode.
   RedundantVisibilityModifier:
