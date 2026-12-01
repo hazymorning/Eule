@@ -85,7 +85,7 @@ private fun Source.with(fetched: HomeInput.Fetched): Source =
 
 private fun Home.forecastReceived(input: HomeInput.ForecastReceived): Home {
     val newSource = source.copy(forecasts = source.forecasts + (input.type to input.forecast))
-    val newWeather = newSource.toWeather(weatherCandidates.firstOrNull(), weather)
+    val newWeather = newSource.toWeather(weatherControls.firstOrNull(), weather)
     return Home(
         structure = structure,
         reported = reported,
@@ -107,7 +107,7 @@ private fun Home.loaded(newSource: Source): Home {
         Home(
             structure = newStructure,
             reported = newReported,
-            weather = newSource.toWeather(newStructure.weatherCandidates.firstOrNull(), weather),
+            weather = newSource.toWeather(newStructure.weatherControls.firstOrNull(), weather),
             source = newSource,
             commands = commands,
         )
@@ -134,7 +134,7 @@ private fun Home.statesChanged(changes: EntityChangesJson): Home {
     if (isStructural || removed.isNotEmpty()) return loaded(newSource)
     val changed = (changes.a.keys + changes.c.keys).filter { it in states }.map(::ControlId)
     val newReported = reported + changed.associateWith { states.getValue(it.value).toControlState() }
-    val weatherControl = weatherCandidates.firstOrNull()
+    val weatherControl = weatherControls.firstOrNull()
     val home =
         Home(
             structure = structure,

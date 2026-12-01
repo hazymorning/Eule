@@ -58,7 +58,7 @@ internal fun Source.toStructure(): Structure {
         rooms = areas.map { it.toRoom() },
         devices = devices.filter { it.disabledBy == null }.map { it.toDevice(devices, controls) },
         controls = controls.associateBy { it.id },
-        weatherCandidates = weather.sortedBy { it.value },
+        weatherControls = weather.sortedBy { it.value },
     )
 }
 

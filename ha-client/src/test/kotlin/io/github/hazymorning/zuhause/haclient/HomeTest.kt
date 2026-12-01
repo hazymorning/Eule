@@ -37,7 +37,7 @@ class HomeTest {
         assertTrue(light.capabilities.canSetBrightness && light.capabilities.canSetColourTemperature)
         assertEquals(RoomId("living_room"), home.devices.single { it.id == light.device }.room)
         assertEquals(ControlState.Light(isOn = false), home.states[CEILING])
-        assertEquals(listOf(ControlId("weather.home_forecast")), home.weatherCandidates)
+        assertEquals(listOf(ControlId("weather.home_forecast")), home.weatherControls)
     }
 
     @Test

@@ -8,7 +8,7 @@ internal data class Structure(
     val rooms: List<Room> = emptyList(),
     val devices: List<Device> = emptyList(),
     val controls: Map<ControlId, Control> = emptyMap(),
-    val weatherCandidates: List<ControlId> = emptyList(),
+    val weatherControls: List<ControlId> = emptyList(),
 )
 
 /** This structure with everything of [newer] added or replaced, and nothing removed. */
@@ -20,7 +20,7 @@ internal fun Structure.mergedWith(newer: Structure): Structure =
         rooms = rooms.mergedWith(newer.rooms) { it.id },
         devices = devices.mergedWith(newer.devices) { it.id },
         controls = controls + newer.controls,
-        weatherCandidates = (weatherCandidates + newer.weatherCandidates).distinct().sortedBy { it.value },
+        weatherControls = (weatherControls + newer.weatherControls).distinct().sortedBy { it.value },
     )
 
 private fun <T, K> List<T>.mergedWith(newer: List<T>, key: (T) -> K): List<T> {

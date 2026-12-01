@@ -83,7 +83,7 @@ internal class ConnectionPass(private val socket: Socket, private val state: Cli
 
     private fun subscribeForecasts() {
         val home = state.home.value ?: return
-        val control = home.weatherCandidates.firstOrNull() ?: return
+        val control = home.weatherControls.firstOrNull() ?: return
         for (kind in listOf(DAILY, HOURLY)) {
             val entity = control.value
             forecasts += socket.send { WeatherSubscribeForecastMessage(it, entityId = entity, forecastType = kind) }

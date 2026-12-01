@@ -23,7 +23,7 @@ public class Home internal constructor(
     public val controls: Map<ControlId, Control> get() = structure.controls
 
     /** The weather controls a weather can come from, in the server's order; the first one feeds [weather]. */
-    public val weatherCandidates: List<ControlId> get() = structure.weatherCandidates
+    public val weatherControls: List<ControlId> get() = structure.weatherControls
 
     /** The server's prediction of the controls used most at this time of day, most likely first. */
     public val prior: List<ControlId> by lazy { source.prior.map(::ControlId) }

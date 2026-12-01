@@ -13,7 +13,7 @@ public data class HomeRecord internal constructor(
     internal val rooms: List<Room>,
     internal val devices: List<Device>,
     internal val controls: List<Control>,
-    internal val weatherCandidates: List<ControlId>,
+    internal val weatherControls: List<ControlId>,
     internal val states: Map<ControlId, ControlState>,
     internal val weather: Weather?,
     /** Wall-clock time of the record, in epoch milliseconds. */
@@ -28,7 +28,7 @@ public data class HomeRecord internal constructor(
                 rooms = rooms,
                 devices = devices,
                 controls = controls.associateBy { it.id },
-                weatherCandidates = weatherCandidates,
+                weatherControls = weatherControls,
             )
         return if (version == RECORD_VERSION) {
             Home(
@@ -51,7 +51,7 @@ internal fun Home.toRecord(savedAt: Long): HomeRecord =
         rooms = rooms,
         devices = devices,
         controls = controls.values.toList(),
-        weatherCandidates = weatherCandidates,
+        weatherControls = weatherControls,
         states = reported,
         weather = weather,
         savedAt = savedAt,

@@ -70,7 +70,7 @@ private fun describe(home: Home) {
         val level = home.levels.find { it.id == room.level }?.name ?: "-"
         report("  room '${room.name}' on '$level': ${devices.size} devices, such as ${devices.take(2).map { it.name }}")
     }
-    report("prior: ${home.prior.map { it.value }}; weather candidates: ${home.weatherCandidates.map { it.value }}")
+    report("prior: ${home.prior.map { it.value }}; weather controls: ${home.weatherControls.map { it.value }}")
 }
 
 private suspend fun toggle(client: HomeAssistantClient, light: ControlId) {
