@@ -5,6 +5,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.unit.Constraints
 import java.text.BreakIterator
 import kotlin.math.ceil
@@ -30,7 +31,9 @@ internal fun rememberNameInFormat(
 ): String {
     val measurer = rememberTextMeasurer()
     return remember(name, format, style, maxWidth, maxLines, reserve, measurer) {
-        val fit = Fit(measurer = measurer, style = style, maxWidth = maxWidth, maxLines = maxLines, reserve = reserve)
+        // Measured without hyphenation, so the fitted text never breaks inside a word.
+        val plain = style.copy(hyphens = Hyphens.None)
+        val fit = Fit(measurer = measurer, style = plain, maxWidth = maxWidth, maxLines = maxLines, reserve = reserve)
         fitName(fit = fit, name = name, format = format)
     }
 }
