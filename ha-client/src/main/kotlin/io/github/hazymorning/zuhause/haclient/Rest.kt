@@ -10,6 +10,7 @@ import okhttp3.Call
 import okhttp3.Callback
 import okhttp3.ConnectionSpec
 import okhttp3.FormBody
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.Response
@@ -104,9 +105,9 @@ internal suspend fun OkHttpClient.revoke(address: Address, refreshToken: String)
     }
 }
 
-/** An image the server serves at [path], or null when it cannot be fetched. */
+/** An image the server serves at [path], or null when it cannot be fetched or the two make no URL. */
 internal suspend fun OkHttpClient.image(address: Address, path: String, accessToken: String): ByteArray? {
-    val url = "${address.origin}/${path.removePrefix("/")}"
+    val url = "${address.origin}/${path.removePrefix("/")}".toHttpUrlOrNull() ?: return null
     val request =
         Request
             .Builder()
