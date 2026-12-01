@@ -35,7 +35,7 @@ internal class TextStyleSpec(
             platformStyle = PlatformTextStyle(includeFontPadding = false),
             localeList = locales,
             lineBreak = LineBreak.Paragraph,
-            hyphens = Hyphens.Auto,
+            hyphens = Hyphens.None,
         )
     }
 }
