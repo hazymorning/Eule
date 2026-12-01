@@ -8,6 +8,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import io.github.hazymorning.zuhause.design.FixedColours
 import io.github.hazymorning.zuhause.design.R
 import io.github.hazymorning.zuhause.design.Sizes
@@ -124,7 +125,8 @@ private fun Brightness(
         onChange = {},
         onChangeFinished = {},
         condition = condition,
-        errorText = "Ceiling didn’t respond",
+        errorText = stringResource(R.string.sheet_error, "Ceiling"),
+        offText = stringResource(R.string.card_off),
         drag = dragged?.let { remember { ValueDragState(scope = scope, initialDragged = it) } },
     )
 }
@@ -143,7 +145,7 @@ private fun Volume(percent: Int, isOn: Boolean, dragged: Float? = null) {
         onChange = {},
         onChangeFinished = {},
         condition = CardCondition(),
-        errorText = "Speaker didn’t respond",
+        errorText = stringResource(R.string.sheet_error, "Speaker"),
         drag = dragged?.let { remember { ValueDragState(scope = scope, initialDragged = it) } },
     )
 }
@@ -214,6 +216,26 @@ internal val coverSlab =
                                 position = 60,
                                 onPositionChange = {},
                                 condition = CardCondition(isDisabled = true),
+                            )
+                        },
+                    )
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.s4)) {
+                    Specimens(
+                        "pending · to 30%" to @Composable {
+                            CoverSlab(
+                                position = 30,
+                                onPositionChange = {},
+                                condition = CardCondition(isPending = true),
+                            )
+                        },
+                    )
+                    Specimens(
+                        ERROR to @Composable {
+                            CoverSlab(
+                                position = 60,
+                                onPositionChange = {},
+                                condition = CardCondition(isError = true),
                             )
                         },
                     )
@@ -531,8 +553,12 @@ internal val accentChoice =
         IN_SHEET to @Composable {
             SheetFrame {
                 Specimens(
-                    "Lamp selected" to @Composable { AccentChoice(selected = Accent.Lamp, onChoose = {}) },
-                    "Graphite selected" to @Composable { AccentChoice(selected = Accent.Graphite, onChoose = {}) },
+                    "Lamp selected" to @Composable {
+                        InAccent(Accent.Lamp) { AccentChoice(selected = Accent.Lamp, onChoose = {}) }
+                    },
+                    "Graphite selected" to @Composable {
+                        InAccent(Accent.Graphite) { AccentChoice(selected = Accent.Graphite, onChoose = {}) }
+                    },
                 )
             }
         },
