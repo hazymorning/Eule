@@ -29,6 +29,8 @@ internal fun RadiusSet() {
             "artLarge" to Radii.artLarge,
             "artSheet" to Radii.artSheet,
             "silhouette" to Radii.silhouette,
+            "button" to Radii.button,
+            "buttonLarge" to Radii.buttonLarge,
         ).map { (name, radius) -> Triple(name, RoundedCornerShape(radius), radius.notation()) } +
             Triple("full", RoundedCornerShape(Radii.full), "50 %")
     val surface = AppTheme.palette.surface
