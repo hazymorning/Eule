@@ -240,7 +240,7 @@ private val Command.name: String get() = if (this is Command.TurnOn) "TurnOn" el
 private val Long?.asTime: String get() = this?.let { Instant.ofEpochMilli(it).toString() } ?: "never"
 
 // Runs the main looper, its clock kept with the real one, until [condition] holds.
-private fun awaitMain(what: String, timeout: Duration = WAIT_TIMEOUT, condition: () -> Boolean) {
+internal fun awaitMain(what: String, timeout: Duration = WAIT_TIMEOUT, condition: () -> Boolean) {
     val start = TimeSource.Monotonic.markNow()
     var last = start
     while (!condition()) {
@@ -252,12 +252,12 @@ private fun awaitMain(what: String, timeout: Duration = WAIT_TIMEOUT, condition:
     }
 }
 
-private fun idle(duration: Duration) {
+internal fun idle(duration: Duration) {
     val start = TimeSource.Monotonic.markNow()
     awaitMain("nothing", duration + WAIT_TIMEOUT) { start.elapsedNow() >= duration }
 }
 
-private fun report(line: String) = System.out.println(line)
+internal fun report(line: String) = System.out.println(line)
 
 private const val USERNAME = "owner"
 private const val PASSWORD = "owner-test-password"

@@ -114,12 +114,15 @@ tasks.register<Test>("render") {
 
 tasks.register<Test>("liveCheck") {
     group = LifecycleBasePlugin.VERIFICATION_GROUP
-    description = "Runs the app core against the tidy and grown instances and prints what it measured."
+    description = "Runs the app core against the tidy and grown instances, and the update against a local " +
+        "server, and prints what it measured."
     val unitTest = tasks.named<Test>("testDebugUnitTest").get()
     testClassesDirs = unitTest.testClassesDirs
     classpath = unitTest.classpath
     useJUnit()
     include("io/github/hazymorning/zuhause/live/**")
+    // The directory the update's local server serves: update.json, the APKs and the manifests that must fail.
+    providers.gradleProperty("update.served").orNull?.let { systemProperty("update.served", it) }
     doNotTrackState("Each run reads the live instances.")
     testLogging {
         events("passed", "failed")
