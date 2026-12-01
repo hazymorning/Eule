@@ -79,3 +79,14 @@ The owner judged the design standard low for the effort spent and asked not to w
 
 ## 2026-12-01: A way into Settings for draft 1
 Settings is reached through the edit bar, the update notice or the error screen, and edit mode comes in a later draft, so the owner could not sign out or see the version. Decision: Home's header ends the greeting row with a settings button (`HomeHeader(onOpenSettings)`, icon_settings, edit_settings as its TalkBack name) until edit mode exists; then it goes, or the owner's feedback keeps it. Also for draft 1: the climate card's Warmer and Cooler share the sheet's debounced steps (card/ClimateSteps.kt).
+
+## 2026-12-01: The owner's design reference replaces the earlier screens
+The owner tested draft 1, found the design weak, and supplied their own reference (evidence/design/reference/zuhause-spec/, ignored: spec.md, spec.html, spec.css, PNGs; INDEX.md lists them). Done is when the app is better than that reference in every respect and the owner notices it on the phone. Decisions:
+- The reference binds everything visual and the navigation: palette (light, dark, four accents), Plus Jakarta Sans and DM Sans (bundled under the OFL with their licence files in the APK; no font provider, which would talk to Google), sizes, radii, card anatomy and states, the five-tab icon-only bottom navigation (Home, Music, Remote, Lights, Favourites), the floating player, sticky headers, the sheets. The earlier spec/ files no longer bind visuals; the brief's product and quality rules still bind.
+- Better than the reference means: exact geometry and type, equally finished dark mode, real data with optimistic taps, pending and error states, consistent outline icons (the reference's navigation glyphs are placeholders), spring motion for the room and sheets, haptics on sliders and holds, font scale up to 2.0 without clipping, TalkBack names for every icon-only control, 48 dp touch targets.
+- All rooms becomes the grid view of Home's rooms carousel ("Alle Räume" switches it). Edit mode is dropped. Favourites: self-setup's favourites plus pins; a star in every detail sheet pins or unpins.
+- Settings: the reference's rows plus an accent choice (the four accents of the reference), stored on the phone.
+- Remote: the D-pad drives the remote entity on the TV's device (remote.send_command with the key names of its integration) or webostv.button for LG; without either, the Remote tab shows playback, volume and sources only.
+- Music grouping uses media_player.join and unjoin where the player reports the grouping feature.
+- The briefing line comes from live states only: the next calendar event today (calendar entities' message and start_time), open doors and windows, lights on.
+- The test instances gain what the new screens need through the simulated integration (TV with remote and sources, grouped speakers, a calendar event, weather details).
