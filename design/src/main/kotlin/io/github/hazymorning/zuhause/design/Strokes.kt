@@ -21,6 +21,7 @@ public object Strokes {
     public val coverEdge: Dp = 2.dp
     public val coverEdgeSheet: Dp = 3.dp
     public val hold: Dp = 4.dp
+    public val holdTick: Dp = 2.dp
     public val fieldFocus: Dp = 2.dp
     public val imageRing: Dp = 1.dp
 }
