@@ -82,6 +82,12 @@ public class HomeAssistantClient(
         scope.launch { loop.run() }
         scope.launch { loop.followRoutes { retryRevocations() } }
         scope.launch { loop.followAnnouncements { retryRevocations() } }
+        scope.launch {
+            announcements.collect { announced ->
+                val ids = state.revocations.value.mapNotNull { it.serverId?.value }
+                if (announced.any { it.text("uuid") in ids }) retryRevocations()
+            }
+        }
     }
 
     /** Shows the command's expectation at once, and writes it when the socket is ready (5.2.4 R1 to R4). */
@@ -194,6 +200,8 @@ public class HomeAssistantClient(
                 internalAddress = signIn.server.internalAddress,
                 externalAddresses = signIn.server.externalAddresses,
                 lastUsedAt = signIn.lastUsedAt,
+                serverId = signIn.server.id,
+                isHomeOnly = signIn.isHomeOnly,
             )
         state.revocations.update { it + revocation }
         state.forget()
@@ -211,9 +219,12 @@ public class HomeAssistantClient(
     /** A camera's current still. */
     public suspend fun still(control: ControlId): ByteArray? = image("/api/camera_proxy/${control.value}")
 
-    // Tries each revocation once; a revocation 90 days past its last use has lapsed on the server too.
+    // Tries each revocation once, after the server has had its time to announce itself, so that its home address
+    // is proven before the refresh token goes there; a revocation 90 days past its last use has lapsed on the server
+    // too.
     private suspend fun retryRevocations() {
         revoking.withLock {
+            loop.awaitDiscoveryWindow()
             val lapsedBefore = System.currentTimeMillis() - REVOCATION_LIFETIME.inWholeMilliseconds
             val (due, lapsed) = state.revocations.value.partition { it.lastUsedAt > lapsedBefore }
             val done = lapsed + due.filter { state.revoke(it) }
@@ -231,20 +242,20 @@ private suspend fun ClientState.probe(address: Address): CheckResult {
     }
 }
 
-private suspend fun ClientState.revoke(revocation: Revocation): Boolean {
-    val current = routes.value
-    val internal = revocation.internalAddress
-    val homeRoute = internal?.let(current::routeFor)
-    val internet = current.internet
-    val attempts =
-        buildList {
-            if (internal != null && homeRoute != null) add(internal to homeRoute)
-            if (internet != null) revocation.externalAddresses.forEach { add(it to internet) }
-        }
-    return attempts.any { (address, route) ->
-        http.routed(route, address, REVOKE_TIMEOUT).revoke(address, revocation.refreshToken)
+// In the order a connection would try the addresses, so the refresh token goes over cleartext only to a proven or
+// assumed home address, never to whatever holds the home IP on a foreign network.
+private suspend fun ClientState.revoke(revocation: Revocation): Boolean =
+    candidates(
+        server = revocation.server,
+        isHomeOnly = revocation.isHomeOnly,
+        routes = routes.value,
+        announcements = announcements.value,
+        localNetworkAllowed = localNetworkAllowed.value,
+        discoveryWindowOver = true,
+    ).any { candidate ->
+        val client = http.routed(candidate.route, candidate.address, REVOKE_TIMEOUT)
+        client.revoke(candidate.address, revocation.refreshToken)
     }
-}
 
 // Local hosts go on the local route, else a VPN; others on the internet route (S4).
 private fun Routes.routeFor(address: Address): Route? =

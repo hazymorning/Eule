@@ -13,11 +13,29 @@ internal fun candidates(
     announcements: List<Announcement>,
     localNetworkAllowed: Boolean,
     discoveryWindowOver: Boolean,
+): List<AddressCandidate> =
+    candidates(
+        server = signIn.server,
+        isHomeOnly = signIn.isHomeOnly,
+        routes = routes,
+        announcements = announcements,
+        localNetworkAllowed = localNetworkAllowed,
+        discoveryWindowOver = discoveryWindowOver,
+    )
+
+/** The addresses to try for [server], as for a sign-in; a revocation, which has no sign-in, uses this. */
+@Suppress("LongParameterList") // The inputs of the ranking, all of them.
+internal fun candidates(
+    server: Server,
+    isHomeOnly: Boolean,
+    routes: Routes,
+    announcements: List<Announcement>,
+    localNetworkAllowed: Boolean,
+    discoveryWindowOver: Boolean,
 ): List<AddressCandidate> {
-    val server = signIn.server
     val local = routes.local?.takeIf { localNetworkAllowed }
     val internet = routes.internet
-    val isExternalAllowed = !signIn.isHomeOnly
+    val isExternalAllowed = !isHomeOnly
     val external =
         if (internet == null || !isExternalAllowed) {
             emptyList()
@@ -32,7 +50,7 @@ internal fun candidates(
         announcement != null -> announced(announcement, local) + external
         server.id == null -> listOfNotNull(assumed) + external
         !discoveryWindowOver -> emptyList()
-        else -> unannounced(signIn, local, external)
+        else -> unannounced(server = server, isHomeOnly = isHomeOnly, local = local, external = external)
     }
 }
 
@@ -77,10 +95,15 @@ private fun viaVpn(server: Server, vpn: Route?): List<AddressCandidate> {
 }
 
 // At home, but the server has not announced itself: a plain-http home address may be a foreign network's (S9.2).
-private fun unannounced(signIn: SignIn, local: Route, external: List<AddressCandidate>): List<AddressCandidate> {
-    val internal = signIn.server.internalAddress
+private fun unannounced(
+    server: Server,
+    isHomeOnly: Boolean,
+    local: Route,
+    external: List<AddressCandidate>,
+): List<AddressCandidate> {
+    val internal = server.internalAddress
     val https = internal?.takeIf { it.isHttps }?.via(local, AddressProof.Proven, isInternal = true)
-    val isHttpAllowed = external.isEmpty() || signIn.isHomeOnly
+    val isHttpAllowed = external.isEmpty() || isHomeOnly
     val http = internal?.takeIf { !it.isHttps && isHttpAllowed }?.via(local, AddressProof.Unproven, isInternal = true)
     return listOfNotNull(https) + external + listOfNotNull(http)
 }

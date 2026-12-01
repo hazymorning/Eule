@@ -75,6 +75,21 @@ class AddressTest {
         assertEquals(listOf("$INTERNAL Assumed", "$AWAY Proven"), candidates(HOME.copy(id = null), routes))
     }
 
+    @Test
+    fun `a revocation goes to the home address only once the server has announced itself there`() {
+        val routes = Routes(local = route(1, RouteKind.Local), internet = route(2, RouteKind.Cellular))
+        val revocation =
+            Revocation(
+                refreshToken = "refresh",
+                clientId = "client",
+                internalAddress = HOME.internalAddress,
+                externalAddresses = HOME.externalAddresses,
+                lastUsedAt = 0,
+                serverId = HOME.id,
+            )
+        assertEquals(listOf("$AWAY Proven"), candidates(revocation.server, routes))
+    }
+
     private fun candidates(
         server: Server,
         routes: Routes,
