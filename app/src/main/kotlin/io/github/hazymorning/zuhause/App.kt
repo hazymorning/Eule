@@ -200,19 +200,21 @@ class App : Application() {
                 val use = async { useStore.read() }
                 val signedIn = async(Dispatchers.IO) { signInStore.exists() }
                 val backdrops = async { backdropImages.restore() }
-                val setupWords = withContext(Dispatchers.IO) { setupWords() }
-                words = setupWords
+                val setupWords = withContext(Dispatchers.IO) { setupWords() }.also { words = it }
+                // Building the client sets up TLS, which loads the certificate stores.
                 client =
-                    HomeAssistantClient(
-                        lastKnown = record.await(),
-                        routes = routes,
-                        announcements = announcements,
-                        localNetworkAllowed = localNetworkAllowed,
-                        isStarted = isStarted,
-                        packageName = packageName,
-                        errorDuration = Timing.errorDwell,
-                        scope = scope + Dispatchers.Default,
-                    )
+                    withContext(Dispatchers.Default) {
+                        HomeAssistantClient(
+                            lastKnown = record.await(),
+                            routes = routes,
+                            announcements = announcements,
+                            localNetworkAllowed = localNetworkAllowed,
+                            isStarted = isStarted,
+                            packageName = packageName,
+                            errorDuration = Timing.errorDwell,
+                            scope = scope + Dispatchers.Default,
+                        )
+                    }
                 val restored =
                     AppState().restored(
                         home = client.home.value,
@@ -230,9 +232,6 @@ class App : Application() {
                 reduce { it.copy(isRestored = true) }
             }
             follow()
-            scope.persist(state, layoutChangeStore) { it.changes }
-            scope.persist(state, useStore) { it.use }
-            scope.persistHome(state, homeStore, client::lastKnown)
             restoreSignIn(decrypted.await())
         }
 
@@ -253,9 +252,12 @@ class App : Application() {
         )
     }
 
-    // Each collector reduces on the main thread; the backdrop images are prepared for the rooms of the home shown,
-    // and again once it is live, because a picture can be fetched only then.
+    // The writers, and the collectors, each reducing on the main thread. The backdrop images are prepared for the rooms
+    // of the home shown, and again once it is live, because a picture can be fetched only then.
     private fun follow() {
+        scope.persist(state, layoutChangeStore) { it.changes }
+        scope.persist(state, useStore) { it.use }
+        scope.persistHome(state, homeStore, client::lastKnown)
         scope.launch {
             backdropImages.state.map { it.records }.distinctUntilChanged().collect { records ->
                 reduce { it.copy(backdrops = records) }
