@@ -59,6 +59,14 @@
     <string name="card_camera_still">Standbild · %1$s</string>
     <string name="card_camera_refreshing">Wird aktualisiert</string>
     <string name="card_camera_not_loaded">Standbild nicht geladen</string>
+    <string name="card_generic_idle">Bereit</string>
+    <string name="card_generic_paused">Pausiert</string>
+    <string name="card_generic_running">Läuft</string>
+    <string name="card_generic_cleaning">Saugt</string>
+    <string name="card_generic_docked">In der Station</string>
+    <string name="card_generic_returning">Fährt zurück</string>
+    <string name="card_generic_needs_help">Braucht Hilfe</string>
+    <string name="card_generic_standby">Standby</string>
     <string name="card_description">%1$s, %2$s</string>
     <string name="card_description_room">%1$s, %2$s, %3$s</string>
     <string name="card_degrees_description">%1$s Grad</string>

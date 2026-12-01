@@ -6,44 +6,53 @@ import io.github.hazymorning.zuhause.design.R
 import io.github.hazymorning.zuhause.design.component.CardSize
 import io.github.hazymorning.zuhause.design.component.GenericCard
 
-// The specification has no section for the generic card: its name says so until it does.
+// Both variants of components 3.16: a fan that toggles, and a vacuum or siren that opens its sheet.
 internal val genericCard =
     cardEntry(
-        name = "genericCardUnresolved",
+        name = "genericCard",
         sizes = listOf(CardSize.Small, CardSize.Wide),
         specimens =
         listOf(
-            CardSpecimen("off · can toggle") { size -> Generic(size = size, isOn = false, name = "Fan") },
-            CardSpecimen("on · can toggle") { size -> Generic(size = size, isOn = true, name = "Fan") },
-            CardSpecimen("state · cannot toggle") { size -> Generic(size = size, isOn = null, state = "Docked") },
+            CardSpecimen("toggles · off") { size -> Generic(size = size, isOn = false, name = FAN) },
+            CardSpecimen("toggles · on") { size -> Generic(size = size, isOn = true, name = FAN) },
             CardSpecimen(
-                "pressed · on",
-            ) { size -> Generic(size = size, isOn = true, name = "Fan", interactionSource = rememberPressed()) },
+                "toggles · pressed",
+            ) { size -> Generic(size = size, isOn = true, name = FAN, interactionSource = rememberPressed()) },
             CardSpecimen(
-                "pressed · state",
+                "toggles · pending",
+            ) { size -> Generic(size = size, isOn = true, name = FAN, isPending = true) },
+            CardSpecimen(
+                "toggles · error",
+            ) { size -> Generic(size = size, isOn = false, name = FAN, isError = true) },
+            CardSpecimen(
+                "toggles · disabled",
+            ) { size -> Generic(size = size, isOn = true, name = FAN, isDisabled = true) },
+            CardSpecimen(
+                "toggles · favourite",
+            ) { size -> Generic(size = size, isOn = true, name = FAN, room = ROOM) },
+            CardSpecimen("opens · docked") { size -> Generic(size = size, isOn = null, state = DOCKED) },
+            CardSpecimen("opens · on") { size -> Generic(size = size, isOn = null, name = "Siren", state = "on") },
+            CardSpecimen(
+                "opens · as sent",
+            ) { size -> Generic(size = size, isOn = null, name = "Lawn Mower", state = "mowing") },
+            CardSpecimen(
+                "opens · pressed",
             ) { size ->
                 Generic(
                     size = size,
                     isOn = null,
-                    state = "Docked",
+                    state = DOCKED,
                     interactionSource = rememberPressed(),
                 )
             },
             CardSpecimen(
-                "disabled · on",
-            ) { size -> Generic(size = size, isOn = true, name = "Fan", isDisabled = true) },
+                "opens · disabled",
+            ) { size -> Generic(size = size, isOn = null, state = "cleaning", isDisabled = true) },
+            CardSpecimen("opens · unavailable") { size -> Generic(size = size, isOn = null, isUnavailable = true) },
+            CardSpecimen("opens · unknown") { size -> Generic(size = size, isOn = null) },
             CardSpecimen(
-                "disabled · state",
-            ) { size -> Generic(size = size, isOn = null, state = "Cleaning", isDisabled = true) },
-            CardSpecimen("unavailable") { size -> Generic(size = size, isOn = null, isUnavailable = true) },
-            CardSpecimen("unknown") { size -> Generic(size = size, isOn = null) },
-            CardSpecimen(
-                "pending · on",
-            ) { size -> Generic(size = size, isOn = true, name = "Fan", isPending = true) },
-            CardSpecimen("error") { size -> Generic(size = size, isOn = false, name = "Fan", isError = true) },
-            CardSpecimen(
-                "favourite",
-            ) { size -> Generic(size = size, isOn = null, state = "Returning", room = ROOM) },
+                "opens · favourite",
+            ) { size -> Generic(size = size, isOn = null, state = "returning", room = ROOM) },
             CardSpecimen(
                 "42 characters",
             ) { size -> Generic(size = size, isOn = false, name = LONG_NAME_GERMAN, room = ROOM) },
@@ -81,3 +90,6 @@ private fun Generic(
         interactionSource = interactionSource,
     )
 }
+
+private const val FAN = "Fan"
+private const val DOCKED = "docked"

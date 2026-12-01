@@ -59,6 +59,14 @@
     <string name="card_camera_still">Still · %1$s</string>
     <string name="card_camera_refreshing">Refreshing</string>
     <string name="card_camera_not_loaded">Still not loaded</string>
+    <string name="card_generic_idle">Idle</string>
+    <string name="card_generic_paused">Paused</string>
+    <string name="card_generic_running">Running</string>
+    <string name="card_generic_cleaning">Cleaning</string>
+    <string name="card_generic_docked">Docked</string>
+    <string name="card_generic_returning">Returning</string>
+    <string name="card_generic_needs_help">Needs help</string>
+    <string name="card_generic_standby">Standby</string>
     <string name="card_description">%1$s, %2$s</string>
     <string name="card_description_room">%1$s, %2$s, %3$s</string>
     <string name="card_degrees_description">%1$s degrees</string>
