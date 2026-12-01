@@ -81,6 +81,7 @@ private fun Screens(app: App) {
         transitions.isRestoring = false
     }
     FollowSignIn(app, backStack)
+    LeaveEffect(isSafe = backStack.lastOrNull().isLeaveSafe(), onLeave = app.update::leave)
     CompositionLocalProvider(
         LocalRoomTransitions provides transitions,
         LocalBackdropImages provides app.backdropImages,
