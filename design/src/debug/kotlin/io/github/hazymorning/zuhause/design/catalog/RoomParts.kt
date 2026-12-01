@@ -1,0 +1,118 @@
+package io.github.hazymorning.zuhause.design.catalog
+
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import io.github.hazymorning.zuhause.design.R
+import io.github.hazymorning.zuhause.design.component.GroupHeading
+import io.github.hazymorning.zuhause.design.component.RoomCard
+import io.github.hazymorning.zuhause.design.component.RoomLight
+import io.github.hazymorning.zuhause.design.component.RoomLightBarContent
+import io.github.hazymorning.zuhause.design.component.RoomRow
+import io.github.hazymorning.zuhause.design.component.ValueDragState
+import io.github.hazymorning.zuhause.design.component.rememberCardMessage
+import io.github.hazymorning.zuhause.design.component.roomLightCondition
+
+internal val roomLightBar =
+    pagedEntry(
+        name = "roomLightBar",
+        states =
+        listOf(
+            LabelledState("off") { Bar(lightsOff) },
+            LabelledState("on · 1 of 3 · 75%") { Bar(oneLightOn) },
+            LabelledState("on · 3 of 3 · 100%") { Bar(allLightsOn) },
+            LabelledState("on · 1%") { Bar(RoomLight(on = 2, count = 3, brightness = 1)) },
+            LabelledState("on · cannot set brightness") { Bar(RoomLight(on = 1, count = 2)) },
+            LabelledState("one light · off") { Bar(singleLightOff) },
+            LabelledState("pressed · off") { Bar(lightsOff, isPressed = true) },
+            LabelledState("pressed · on") { Bar(oneLightOn, isPressed = true) },
+            LabelledState("pending · on") { Bar(oneLightOn, isPending = true) },
+            LabelledState("pending · off") { Bar(lightsOff, isPending = true) },
+            LabelledState("error · off") { Bar(lightsOff, isError = true) },
+            LabelledState("error · on") { Bar(oneLightOn, isError = true) },
+            LabelledState("unavailable") { Bar(lightsUnavailable) },
+            LabelledState("disabled · off") { Bar(lightsOff, isDisabled = true) },
+            LabelledState("disabled · on") { Bar(oneLightOn, isDisabled = true) },
+            LabelledState("disabled · tapped") { Bar(oneLightOn, isDisabled = true, isTapped = true) },
+            LabelledState("dragging40") { Bar(oneLightOn, dragged = 0.4f) },
+            LabelledState("draggingFromOff") { Bar(lightsOff, dragged = 0.12f) },
+            LabelledState("edit mode") { Bar(oneLightOn, isEditing = true) },
+        ),
+        perPage = 10,
+    )
+
+@Suppress("LongParameterList") // One flag per state of components 4.6.
+@Composable
+private fun Bar(
+    light: RoomLight,
+    isPressed: Boolean = false,
+    isPending: Boolean = false,
+    isError: Boolean = false,
+    isDisabled: Boolean = false,
+    isTapped: Boolean = false,
+    isEditing: Boolean = false,
+    dragged: Float? = null,
+) {
+    val scope = rememberCoroutineScope()
+    val condition = roomLightCondition(light = light, isPending = isPending, isError = isError, isDisabled = isDisabled)
+    RoomLightBarContent(
+        light = light,
+        condition = condition,
+        drag = remember { ValueDragState(scope = scope, initialDragged = dragged) },
+        message = rememberCardMessage(initial = if (isTapped) stringResource(R.string.card_not_connected) else null),
+        onToggle = {},
+        onBrightnessChangeFinished = {},
+        onEdit = {},
+        isEditing = isEditing,
+        interactionSource = if (isPressed) rememberPressed() else remember { MutableInteractionSource() },
+    )
+}
+
+internal val roomRow =
+    pagedEntry(
+        name = "roomRow",
+        states =
+        listOf(
+            LabelledState("one room") { Row(count = 1) },
+            LabelledState("three rooms: the next card shows 80 dp") { Row(count = 3) },
+            LabelledState("thirty rooms, at the start") { Row(count = 30) },
+        ),
+        perPage = 3,
+    )
+
+// A row of rooms in distinct generated hues; the first room takes the page's backdrop.
+@Composable
+private fun Row(count: Int) {
+    val first = rememberRoomBackdrop()
+    val rooms = List(count) { it }
+    RoomRow(rooms = rooms, key = { it }, modifier = Modifier.fullBleed()) { index ->
+        RoomCard(
+            name = sampleRooms[index % sampleRooms.size],
+            backdrop = if (index == 0) first else generatedRoom(index),
+            temperature = ROOM_TEMPERATURE - index,
+            light = if (index % 2 == 0) oneLightOn else lightsOff,
+            onOpen = {},
+            onToggleLight = {},
+            onEdit = {},
+        )
+    }
+}
+
+internal val groupHeading =
+    pagedEntry(
+        name = "groupHeading",
+        states =
+        listOf(
+            LabelledState("rest") { GroupHeading(name = "Lights") },
+            LabelledState("two lines") { GroupHeading(name = LONG_NAME_GERMAN + " und Flur") },
+            LabelledState("edit mode") { GroupHeading(name = "Music and TV", isEditing = true) },
+            LabelledState("edit mode · two lines") { GroupHeading(name = LONG_NAME_ENGLISH, isEditing = true) },
+        ),
+        perPage = 4,
+    )
+
+internal val sampleRooms =
+    listOf("Living Room", "Kitchen", "Dining Room", "Bathroom", "Bedroom", "Office", "Kids Room", "Hallway")
