@@ -171,12 +171,14 @@ class Update(
             when {
                 code == PackageInstaller.STATUS_PENDING_USER_ACTION -> {
                     // Android wants the user. Only a tap while the app is in front opens its dialog; otherwise this
-                    // version waits for "Install" in Settings, and the notice says so.
+                    // version waits for "Install" in Settings, and the notice says so, from a fresh session: the one
+                    // that waits for the user would hold its copy of the APK until it expires.
                     val dialog = IntentCompat.getParcelableExtra(status, Intent.EXTRA_INTENT, Intent::class.java)
                     if (wasTapped && isStarted.value && dialog != null) {
                         dialog.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_USER_ACTION)
                         context.startActivity(dialog)
                     } else {
+                        installer.abandonIfOpen(status.getIntExtra(PackageInstaller.EXTRA_SESSION_ID, -1))
                         forcedDialog = file?.versionCode
                         val path = installPath
                         mutableState.update { it.withPath(path).withNotice(isDue = true) }
@@ -316,12 +318,13 @@ class Update(
         try {
             installer.openSession(id).use { it.commit(status.intentSender) }
         } catch (_: IOException) {
+            installer.abandonIfOpen(id)
             stage()
         }
     }
 
     private fun forget() {
-        stagedSession?.let(installer::abandonSession)
+        stagedSession?.let(installer::abandonIfOpen)
         stagedSession = null
         file = null
         origin = null

@@ -124,6 +124,11 @@ internal fun PackageManager.verify(file: File, manifest: UpdateManifest, package
 internal fun PackageManager.archiveOf(file: File): PackageInfo? =
     getPackageArchiveInfo(file.path, PackageManager.GET_SIGNING_CERTIFICATES)
 
+/** Abandons the session [id] unless it has ended or expired, when abandoning it would throw. */
+internal fun PackageInstaller.abandonIfOpen(id: Int) {
+    if (getSessionInfo(id) != null) abandonSession(id)
+}
+
 /** A session that holds [file], for this app, ready to commit; null when it cannot be written. */
 internal fun PackageInstaller.stage(file: File, packageName: String, origin: String?): Int? {
     val originUri = origin?.let(Uri::parse)
