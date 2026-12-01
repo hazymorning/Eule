@@ -1,0 +1,105 @@
+package io.github.hazymorning.zuhause.layout
+
+/** The latest change of each slot, keyed by the merged card where linked devices made one, looked up by subject. */
+internal class ChangeIndex(changes: List<LayoutChange>, aliases: Map<CardKey, CardKey>) {
+    val latest: List<LayoutChange> =
+        changes.map { it.merged(aliases) }.let { all ->
+            val last = all.withIndex().associate { it.value.slot to it.index }
+            all.filterIndexed { index, change -> last[change.slot] == index }
+        }
+    val moves: List<LayoutChange.Move> = latest.filterIsInstance<LayoutChange.Move>()
+    private val hides = latest.filterIsInstance<LayoutChange.Hide>().groupBy({ it.fromFavouritesOnly }, { it.subject })
+    val hidden: Set<LayoutKey> = hides[false].orEmpty().toSet()
+    val hiddenFromFavourites: Set<LayoutKey> = hides[true].orEmpty().toSet()
+    val shown: Set<LayoutKey> = latest.filterIsInstance<LayoutChange.Show>().mapTo(mutableSetOf()) { it.subject }
+    private val renames = latest.filterIsInstance<LayoutChange.Rename>().filter { it.name.isNotBlank() }
+    val names: Map<LayoutKey, String> = renames.associate { it.subject to it.name }
+    val icons: Map<CardKey, String> = latest.filterIsInstance<LayoutChange.SetIcon>().associate { it.card to it.icon }
+    val images: Map<CardKey, String> =
+        latest.filterIsInstance<LayoutChange.SetImage>().associate {
+            it.card to it.image
+        }
+    val sizes: Map<CardKey, CardSize> = latest.filterIsInstance<LayoutChange.Resize>().associate { it.card to it.size }
+    val pins: List<CardKey> = latest.filterIsInstance<LayoutChange.Pin>().map { it.card }
+    val added: List<LayoutChange.AddCard> = latest.filterIsInstance<LayoutChange.AddCard>()
+    val createdGroups: List<LayoutChange.CreateGroup> = latest.filterIsInstance<LayoutChange.CreateGroup>()
+
+    fun moveInto(container: Container): LayoutChange.Move? = moves.lastOrNull { it.into == container }
+}
+
+// Of the changes that set the same thing, only the latest counts.
+private val LayoutChange.slot: Pair<String, Any?>
+    get() =
+        when (this) {
+            is LayoutChange.Move -> "move" to into
+            is LayoutChange.Resize -> "resize" to card
+            is LayoutChange.Hide -> (if (fromFavouritesOnly) "favourites" else "visibility") to subject
+            is LayoutChange.Show -> "visibility" to subject
+            is LayoutChange.Rename -> "rename" to subject
+            is LayoutChange.SetIcon -> "icon" to card
+            is LayoutChange.SetImage -> "image" to card
+            is LayoutChange.AddCard -> "add" to control
+            is LayoutChange.CreateRoom -> "room" to room
+            is LayoutChange.CreateGroup -> "group" to group
+            is LayoutChange.Pin -> "pin" to card
+            is LayoutChange.Unpin -> "pin" to card
+            is LayoutChange.SetBackdrop -> "backdrop" to room
+            is LayoutChange.SetAccent -> "accent" to null
+        }
+
+// A change written for a linked device applies to the card the linked devices make together.
+private fun LayoutChange.merged(aliases: Map<CardKey, CardKey>): LayoutChange =
+    when (this) {
+        is LayoutChange.Move -> {
+            copy(
+                order = order.map { it.merged(aliases) },
+                moved = moved.map { it.merged(aliases) },
+                placed = placed.mapKeys { it.key.merged(aliases) },
+            )
+        }
+
+        is LayoutChange.Resize -> {
+            copy(card = card.merged(aliases))
+        }
+
+        is LayoutChange.Hide -> {
+            copy(subject = subject.merged(aliases))
+        }
+
+        is LayoutChange.Show -> {
+            copy(subject = subject.merged(aliases))
+        }
+
+        is LayoutChange.Rename -> {
+            copy(subject = subject.merged(aliases))
+        }
+
+        is LayoutChange.SetIcon -> {
+            copy(card = card.merged(aliases))
+        }
+
+        is LayoutChange.SetImage -> {
+            copy(card = card.merged(aliases))
+        }
+
+        is LayoutChange.Pin -> {
+            copy(card = card.merged(aliases))
+        }
+
+        is LayoutChange.Unpin -> {
+            copy(card = card.merged(aliases))
+        }
+
+        is LayoutChange.AddCard, is LayoutChange.CreateRoom, is LayoutChange.CreateGroup -> {
+            this
+        }
+
+        is LayoutChange.SetBackdrop, is LayoutChange.SetAccent -> {
+            this
+        }
+    }
+
+private fun LayoutKey.merged(aliases: Map<CardKey, CardKey>): LayoutKey =
+    if (this is LayoutKey.Card) LayoutKey.Card(card.merged(aliases)) else this
+
+private fun CardKey.merged(aliases: Map<CardKey, CardKey>): CardKey = aliases[this] ?: this

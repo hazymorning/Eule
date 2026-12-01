@@ -1,0 +1,3445 @@
+[
+ {
+  "area_id": null,
+  "config_entries": [
+   "01M8NC3P03ZK44JWAK6JNA9PV3"
+  ],
+  "config_entries_subentries": {
+   "01M8NC3P03ZK44JWAK6JNA9PV3": [
+    null
+   ]
+  },
+  "config_entry_id": "01M8NC3P03ZK44JWAK6JNA9PV3",
+  "config_subentry_id": null,
+  "configuration_url": null,
+  "connections": [],
+  "created_at": 1796013676.560677,
+  "disabled_by": null,
+  "entry_type": "service",
+  "hw_version": null,
+  "id": "d8ec5fa17b59f1df3bf60734b52675c2",
+  "identifiers": [
+   [
+    "sun",
+    "01M8NC3P03ZK44JWAK6JNA9PV3"
+   ]
+  ],
+  "labels": [],
+  "manufacturer": null,
+  "model": null,
+  "model_id": null,
+  "modified_at": 1796013676.560742,
+  "name": "Sun",
+  "name_by_user": null,
+  "next_name_part": null,
+  "parent_device_id": null,
+  "primary_config_entry": "01M8NC3P03ZK44JWAK6JNA9PV3",
+  "serial_number": null,
+  "sw_version": null,
+  "via_device_id": null
+ },
+ {
+  "area_id": null,
+  "config_entries": [
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG"
+  ],
+  "config_entries_subentries": {
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG": [
+    null
+   ]
+  },
+  "config_entry_id": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "config_subentry_id": null,
+  "configuration_url": null,
+  "connections": [
+   [
+    "mac",
+    "00:17:88:2b:4c:91"
+   ]
+  ],
+  "created_at": 1796013676.569005,
+  "disabled_by": null,
+  "entry_type": null,
+  "hw_version": null,
+  "id": "a5861d3657b68c461195e757335865e9",
+  "identifiers": [
+   [
+    "simulated",
+    "hue_bridge"
+   ]
+  ],
+  "labels": [],
+  "manufacturer": "Signify Netherlands B.V.",
+  "model": "Philips hue bridge 2015",
+  "model_id": "BSB002",
+  "modified_at": 1796013676.569079,
+  "name": "Philips hue",
+  "name_by_user": null,
+  "next_name_part": null,
+  "parent_device_id": null,
+  "primary_config_entry": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "serial_number": null,
+  "sw_version": "1.65.1965111030",
+  "via_device_id": null
+ },
+ {
+  "area_id": null,
+  "config_entries": [
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG"
+  ],
+  "config_entries_subentries": {
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG": [
+    null
+   ]
+  },
+  "config_entry_id": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "config_subentry_id": null,
+  "configuration_url": null,
+  "connections": [],
+  "created_at": 1796013676.56919,
+  "disabled_by": null,
+  "entry_type": null,
+  "hw_version": null,
+  "id": "9d56a73c5f8e0dc5b6e449eae3ce17df",
+  "identifiers": [
+   [
+    "simulated",
+    "z2m_bridge"
+   ]
+  ],
+  "labels": [],
+  "manufacturer": "Zigbee2MQTT",
+  "model": "Bridge",
+  "model_id": null,
+  "modified_at": 1796013676.569222,
+  "name": "Zigbee2MQTT Bridge",
+  "name_by_user": null,
+  "next_name_part": null,
+  "parent_device_id": null,
+  "primary_config_entry": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "serial_number": null,
+  "sw_version": "2.6.3",
+  "via_device_id": null
+ },
+ {
+  "area_id": "wohnzimmer",
+  "config_entries": [
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG"
+  ],
+  "config_entries_subentries": {
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG": [
+    null
+   ]
+  },
+  "config_entry_id": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "config_subentry_id": null,
+  "configuration_url": null,
+  "connections": [],
+  "created_at": 1796013676.569297,
+  "disabled_by": null,
+  "entry_type": null,
+  "hw_version": null,
+  "id": "0223c5382dcd3a611b6060283910de95",
+  "identifiers": [
+   [
+    "simulated",
+    "hue_color_1"
+   ]
+  ],
+  "labels": [],
+  "manufacturer": "Signify Netherlands B.V.",
+  "model": "Hue color lamp",
+  "model_id": "LCA001",
+  "modified_at": 1796013686.086819,
+  "name": "Hue color lamp 1",
+  "name_by_user": null,
+  "next_name_part": "area",
+  "parent_device_id": null,
+  "primary_config_entry": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "serial_number": null,
+  "sw_version": "1.104.2",
+  "via_device_id": "a5861d3657b68c461195e757335865e9"
+ },
+ {
+  "area_id": null,
+  "config_entries": [
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG"
+  ],
+  "config_entries_subentries": {
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG": [
+    null
+   ]
+  },
+  "config_entry_id": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "config_subentry_id": null,
+  "configuration_url": null,
+  "connections": [],
+  "created_at": 1796013676.569396,
+  "disabled_by": null,
+  "entry_type": null,
+  "hw_version": null,
+  "id": "309406f0614e7fad014fcff3a67e52de",
+  "identifiers": [
+   [
+    "simulated",
+    "hue_color_2"
+   ]
+  ],
+  "labels": [],
+  "manufacturer": "Signify Netherlands B.V.",
+  "model": "Hue color lamp",
+  "model_id": "LCA001",
+  "modified_at": 1796013676.569424,
+  "name": "Hue color lamp 2",
+  "name_by_user": null,
+  "next_name_part": null,
+  "parent_device_id": null,
+  "primary_config_entry": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "serial_number": null,
+  "sw_version": "1.104.2",
+  "via_device_id": "a5861d3657b68c461195e757335865e9"
+ },
+ {
+  "area_id": null,
+  "config_entries": [
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG"
+  ],
+  "config_entries_subentries": {
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG": [
+    null
+   ]
+  },
+  "config_entry_id": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "config_subentry_id": null,
+  "configuration_url": null,
+  "connections": [],
+  "created_at": 1796013676.569485,
+  "disabled_by": null,
+  "entry_type": null,
+  "hw_version": null,
+  "id": "e7aac7661fb1151d80dab58d07458ec2",
+  "identifiers": [
+   [
+    "simulated",
+    "hue_color_3"
+   ]
+  ],
+  "labels": [],
+  "manufacturer": "Signify Netherlands B.V.",
+  "model": "Hue color lamp",
+  "model_id": "LCA001",
+  "modified_at": 1796013676.569511,
+  "name": "Hue color lamp 3",
+  "name_by_user": null,
+  "next_name_part": null,
+  "parent_device_id": null,
+  "primary_config_entry": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "serial_number": null,
+  "sw_version": "1.104.2",
+  "via_device_id": "a5861d3657b68c461195e757335865e9"
+ },
+ {
+  "area_id": "schlafzimmer",
+  "config_entries": [
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG"
+  ],
+  "config_entries_subentries": {
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG": [
+    null
+   ]
+  },
+  "config_entry_id": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "config_subentry_id": null,
+  "configuration_url": null,
+  "connections": [],
+  "created_at": 1796013676.569577,
+  "disabled_by": null,
+  "entry_type": null,
+  "hw_version": null,
+  "id": "d333fd981fc4dd1571368fe97c7427ca",
+  "identifiers": [
+   [
+    "simulated",
+    "hue_white_1"
+   ]
+  ],
+  "labels": [],
+  "manufacturer": "Signify Netherlands B.V.",
+  "model": "Hue white lamp",
+  "model_id": "LWB010",
+  "modified_at": 1796013686.090815,
+  "name": "Hue white lamp 1",
+  "name_by_user": null,
+  "next_name_part": "area",
+  "parent_device_id": null,
+  "primary_config_entry": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "serial_number": null,
+  "sw_version": "1.104.2",
+  "via_device_id": "a5861d3657b68c461195e757335865e9"
+ },
+ {
+  "area_id": null,
+  "config_entries": [
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG"
+  ],
+  "config_entries_subentries": {
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG": [
+    null
+   ]
+  },
+  "config_entry_id": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "config_subentry_id": null,
+  "configuration_url": null,
+  "connections": [],
+  "created_at": 1796013676.569659,
+  "disabled_by": null,
+  "entry_type": null,
+  "hw_version": null,
+  "id": "2f505c4164c0b9f77959f55c84d836e2",
+  "identifiers": [
+   [
+    "simulated",
+    "hue_spot_1"
+   ]
+  ],
+  "labels": [],
+  "manufacturer": "Signify Netherlands B.V.",
+  "model": "Hue ambiance spot",
+  "model_id": "LTG002",
+  "modified_at": 1796013676.569684,
+  "name": "Hue ambiance spot 1",
+  "name_by_user": null,
+  "next_name_part": null,
+  "parent_device_id": null,
+  "primary_config_entry": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "serial_number": null,
+  "sw_version": "1.104.2",
+  "via_device_id": "a5861d3657b68c461195e757335865e9"
+ },
+ {
+  "area_id": null,
+  "config_entries": [
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG"
+  ],
+  "config_entries_subentries": {
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG": [
+    null
+   ]
+  },
+  "config_entry_id": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "config_subentry_id": null,
+  "configuration_url": null,
+  "connections": [],
+  "created_at": 1796013676.569733,
+  "disabled_by": null,
+  "entry_type": null,
+  "hw_version": null,
+  "id": "c633160736159ac3a0fb515558f3760b",
+  "identifiers": [
+   [
+    "simulated",
+    "hue_spot_2"
+   ]
+  ],
+  "labels": [],
+  "manufacturer": "Signify Netherlands B.V.",
+  "model": "Hue ambiance spot",
+  "model_id": "LTG002",
+  "modified_at": 1796013676.569814,
+  "name": "Hue ambiance spot 2",
+  "name_by_user": null,
+  "next_name_part": null,
+  "parent_device_id": null,
+  "primary_config_entry": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "serial_number": null,
+  "sw_version": "1.104.2",
+  "via_device_id": "a5861d3657b68c461195e757335865e9"
+ },
+ {
+  "area_id": null,
+  "config_entries": [
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG"
+  ],
+  "config_entries_subentries": {
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG": [
+    null
+   ]
+  },
+  "config_entry_id": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "config_subentry_id": null,
+  "configuration_url": null,
+  "connections": [],
+  "created_at": 1796013676.569909,
+  "disabled_by": null,
+  "entry_type": null,
+  "hw_version": null,
+  "id": "05da8ac7469b0c9da327fec312f2306e",
+  "identifiers": [
+   [
+    "simulated",
+    "hue_spot_3"
+   ]
+  ],
+  "labels": [],
+  "manufacturer": "Signify Netherlands B.V.",
+  "model": "Hue ambiance spot",
+  "model_id": "LTG002",
+  "modified_at": 1796013676.569937,
+  "name": "Hue ambiance spot 3",
+  "name_by_user": null,
+  "next_name_part": null,
+  "parent_device_id": null,
+  "primary_config_entry": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "serial_number": null,
+  "sw_version": "1.104.2",
+  "via_device_id": "a5861d3657b68c461195e757335865e9"
+ },
+ {
+  "area_id": null,
+  "config_entries": [
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG"
+  ],
+  "config_entries_subentries": {
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG": [
+    null
+   ]
+  },
+  "config_entry_id": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "config_subentry_id": null,
+  "configuration_url": null,
+  "connections": [],
+  "created_at": 1796013676.56999,
+  "disabled_by": null,
+  "entry_type": null,
+  "hw_version": null,
+  "id": "67fb9639f72a990870eb9c9fa0655c56",
+  "identifiers": [
+   [
+    "simulated",
+    "hue_spot_4"
+   ]
+  ],
+  "labels": [],
+  "manufacturer": "Signify Netherlands B.V.",
+  "model": "Hue ambiance spot",
+  "model_id": "LTG002",
+  "modified_at": 1796013676.570014,
+  "name": "Hue ambiance spot 4",
+  "name_by_user": null,
+  "next_name_part": null,
+  "parent_device_id": null,
+  "primary_config_entry": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "serial_number": null,
+  "sw_version": "1.104.2",
+  "via_device_id": "a5861d3657b68c461195e757335865e9"
+ },
+ {
+  "area_id": null,
+  "config_entries": [
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG"
+  ],
+  "config_entries_subentries": {
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG": [
+    null
+   ]
+  },
+  "config_entry_id": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "config_subentry_id": null,
+  "configuration_url": null,
+  "connections": [],
+  "created_at": 1796013676.570064,
+  "disabled_by": null,
+  "entry_type": null,
+  "hw_version": null,
+  "id": "cb6fd423dd3b6c68a5686c33eb0b93f6",
+  "identifiers": [
+   [
+    "simulated",
+    "hue_go"
+   ]
+  ],
+  "labels": [],
+  "manufacturer": "Signify Netherlands B.V.",
+  "model": "Hue Go",
+  "model_id": "LLC020",
+  "modified_at": 1796013676.570089,
+  "name": "Hue Go",
+  "name_by_user": null,
+  "next_name_part": null,
+  "parent_device_id": null,
+  "primary_config_entry": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "serial_number": null,
+  "sw_version": "1.104.2",
+  "via_device_id": "a5861d3657b68c461195e757335865e9"
+ },
+ {
+  "area_id": "wohnzimmer",
+  "config_entries": [
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG"
+  ],
+  "config_entries_subentries": {
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG": [
+    null
+   ]
+  },
+  "config_entry_id": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "config_subentry_id": null,
+  "configuration_url": null,
+  "connections": [],
+  "created_at": 1796013676.570139,
+  "disabled_by": null,
+  "entry_type": null,
+  "hw_version": null,
+  "id": "3f93cc41e205c47bbb7d6a2ef26480af",
+  "identifiers": [
+   [
+    "simulated",
+    "hue_strip"
+   ]
+  ],
+  "labels": [],
+  "manufacturer": "Signify Netherlands B.V.",
+  "model": "Hue lightstrip plus",
+  "model_id": "LST002",
+  "modified_at": 1796013686.095432,
+  "name": "Hue lightstrip plus 1",
+  "name_by_user": null,
+  "next_name_part": "area",
+  "parent_device_id": null,
+  "primary_config_entry": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "serial_number": null,
+  "sw_version": "1.104.2",
+  "via_device_id": "a5861d3657b68c461195e757335865e9"
+ },
+ {
+  "area_id": null,
+  "config_entries": [
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG"
+  ],
+  "config_entries_subentries": {
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG": [
+    null
+   ]
+  },
+  "config_entry_id": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "config_subentry_id": null,
+  "configuration_url": null,
+  "connections": [],
+  "created_at": 1796013676.570211,
+  "disabled_by": null,
+  "entry_type": null,
+  "hw_version": null,
+  "id": "2f849d2d2800475c46dfdffee1e2c4f6",
+  "identifiers": [
+   [
+    "simulated",
+    "sofa_lamp"
+   ]
+  ],
+  "labels": [],
+  "manufacturer": "Signify Netherlands B.V.",
+  "model": "Hue white ambiance",
+  "model_id": "LTA001",
+  "modified_at": 1796013676.570236,
+  "name": "Wohnzimmer Stehlampe neben dem Sofa links",
+  "name_by_user": null,
+  "next_name_part": null,
+  "parent_device_id": null,
+  "primary_config_entry": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "serial_number": null,
+  "sw_version": "1.104.2",
+  "via_device_id": "a5861d3657b68c461195e757335865e9"
+ },
+ {
+  "area_id": null,
+  "config_entries": [
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG"
+  ],
+  "config_entries_subentries": {
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG": [
+    null
+   ]
+  },
+  "config_entry_id": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "config_subentry_id": null,
+  "configuration_url": null,
+  "connections": [],
+  "created_at": 1796013676.570282,
+  "disabled_by": null,
+  "entry_type": null,
+  "hw_version": null,
+  "id": "b34c41713a3c448874f1607cc7f89c7b",
+  "identifiers": [
+   [
+    "simulated",
+    "hue_motion"
+   ]
+  ],
+  "labels": [],
+  "manufacturer": "Signify Netherlands B.V.",
+  "model": "Hue motion sensor",
+  "model_id": "SML001",
+  "modified_at": 1796013676.570306,
+  "name": "Hue motion sensor 1",
+  "name_by_user": null,
+  "next_name_part": null,
+  "parent_device_id": null,
+  "primary_config_entry": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "serial_number": null,
+  "sw_version": "1.104.2",
+  "via_device_id": "a5861d3657b68c461195e757335865e9"
+ },
+ {
+  "area_id": null,
+  "config_entries": [
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG"
+  ],
+  "config_entries_subentries": {
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG": [
+    null
+   ]
+  },
+  "config_entry_id": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "config_subentry_id": null,
+  "configuration_url": null,
+  "connections": [],
+  "created_at": 1796013676.570359,
+  "disabled_by": null,
+  "entry_type": null,
+  "hw_version": null,
+  "id": "36127ca7e46f486bf4af1a5e4f039748",
+  "identifiers": [
+   [
+    "simulated",
+    "tradfri_1"
+   ]
+  ],
+  "labels": [],
+  "manufacturer": "IKEA",
+  "model": "TRADFRI bulb E27 WS opal 980lm",
+  "model_id": "LED1545G12",
+  "modified_at": 1796013676.570382,
+  "name": "TRADFRI bulb E27 WS opal 980lm",
+  "name_by_user": null,
+  "next_name_part": null,
+  "parent_device_id": null,
+  "primary_config_entry": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "serial_number": null,
+  "sw_version": null,
+  "via_device_id": "9d56a73c5f8e0dc5b6e449eae3ce17df"
+ },
+ {
+  "area_id": null,
+  "config_entries": [
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG"
+  ],
+  "config_entries_subentries": {
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG": [
+    null
+   ]
+  },
+  "config_entry_id": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "config_subentry_id": null,
+  "configuration_url": null,
+  "connections": [],
+  "created_at": 1796013676.570431,
+  "disabled_by": null,
+  "entry_type": null,
+  "hw_version": null,
+  "id": "e93565a4d59ff303a9bf9552dc6362ad",
+  "identifiers": [
+   [
+    "simulated",
+    "tradfri_2"
+   ]
+  ],
+  "labels": [],
+  "manufacturer": "IKEA",
+  "model": "TRADFRI bulb E14 W op/ch 400lm",
+  "model_id": "LED1649C5",
+  "modified_at": 1796013686.105821,
+  "name": "TRADFRI bulb E14 W op/ch 400lm",
+  "name_by_user": "Nachtlicht Flur",
+  "next_name_part": null,
+  "parent_device_id": null,
+  "primary_config_entry": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "serial_number": null,
+  "sw_version": null,
+  "via_device_id": "9d56a73c5f8e0dc5b6e449eae3ce17df"
+ },
+ {
+  "area_id": null,
+  "config_entries": [
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG"
+  ],
+  "config_entries_subentries": {
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG": [
+    null
+   ]
+  },
+  "config_entry_id": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "config_subentry_id": null,
+  "configuration_url": null,
+  "connections": [],
+  "created_at": 1796013676.570507,
+  "disabled_by": null,
+  "entry_type": null,
+  "hw_version": null,
+  "id": "1f8845c04051df81cfe40282968a940e",
+  "identifiers": [
+   [
+    "simulated",
+    "zb_light_1"
+   ]
+  ],
+  "labels": [],
+  "manufacturer": "IKEA",
+  "model": "TRADFRI bulb E27 WS opal 980lm",
+  "model_id": "LED1545G12",
+  "modified_at": 1796013676.570529,
+  "name": "0x84fd27fffe6d1a2e",
+  "name_by_user": null,
+  "next_name_part": null,
+  "parent_device_id": null,
+  "primary_config_entry": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "serial_number": null,
+  "sw_version": null,
+  "via_device_id": "9d56a73c5f8e0dc5b6e449eae3ce17df"
+ },
+ {
+  "area_id": null,
+  "config_entries": [
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG"
+  ],
+  "config_entries_subentries": {
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG": [
+    null
+   ]
+  },
+  "config_entry_id": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "config_subentry_id": null,
+  "configuration_url": null,
+  "connections": [],
+  "created_at": 1796013676.570589,
+  "disabled_by": "user",
+  "entry_type": null,
+  "hw_version": null,
+  "id": "ca6894b8e79102d25bcf092b83066f43",
+  "identifiers": [
+   [
+    "simulated",
+    "old_kitchen"
+   ]
+  ],
+  "labels": [],
+  "manufacturer": "IKEA",
+  "model": "TRADFRI bulb E27 WS opal 980lm",
+  "model_id": "LED1545G12",
+  "modified_at": 1796013686.11888,
+  "name": "[ALT] Küchenlicht",
+  "name_by_user": null,
+  "next_name_part": null,
+  "parent_device_id": null,
+  "primary_config_entry": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "serial_number": null,
+  "sw_version": null,
+  "via_device_id": "9d56a73c5f8e0dc5b6e449eae3ce17df"
+ },
+ {
+  "area_id": null,
+  "config_entries": [
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG"
+  ],
+  "config_entries_subentries": {
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG": [
+    null
+   ]
+  },
+  "config_entry_id": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "config_subentry_id": null,
+  "configuration_url": null,
+  "connections": [],
+  "created_at": 1796013676.570664,
+  "disabled_by": null,
+  "entry_type": null,
+  "hw_version": null,
+  "id": "c5e98f64157ba6b59bd1a9a32f38d086",
+  "identifiers": [
+   [
+    "simulated",
+    "kids_lamp"
+   ]
+  ],
+  "labels": [],
+  "manufacturer": "IKEA",
+  "model": "TRADFRI bulb E27 CWS 806lm",
+  "model_id": "LED1924G9",
+  "modified_at": 1796013676.570687,
+  "name": "Kidsroom lamp",
+  "name_by_user": null,
+  "next_name_part": null,
+  "parent_device_id": null,
+  "primary_config_entry": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "serial_number": null,
+  "sw_version": null,
+  "via_device_id": "9d56a73c5f8e0dc5b6e449eae3ce17df"
+ },
+ {
+  "area_id": null,
+  "config_entries": [
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG"
+  ],
+  "config_entries_subentries": {
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG": [
+    null
+   ]
+  },
+  "config_entry_id": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "config_subentry_id": null,
+  "configuration_url": null,
+  "connections": [],
+  "created_at": 1796013676.570742,
+  "disabled_by": null,
+  "entry_type": null,
+  "hw_version": null,
+  "id": "9b4326559066e430fa5ea0e7c4bbe254",
+  "identifiers": [
+   [
+    "simulated",
+    "kids_ceiling"
+   ]
+  ],
+  "labels": [],
+  "manufacturer": "IKEA",
+  "model": "TRADFRI bulb E27 WS opal 980lm",
+  "model_id": "LED1545G12",
+  "modified_at": 1796013676.570765,
+  "name": "Deckenleuchte Kinderzimmer mit Sternhimmel",
+  "name_by_user": null,
+  "next_name_part": null,
+  "parent_device_id": null,
+  "primary_config_entry": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "serial_number": null,
+  "sw_version": null,
+  "via_device_id": "9d56a73c5f8e0dc5b6e449eae3ce17df"
+ },
+ {
+  "area_id": null,
+  "config_entries": [
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG"
+  ],
+  "config_entries_subentries": {
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG": [
+    null
+   ]
+  },
+  "config_entry_id": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "config_subentry_id": null,
+  "configuration_url": null,
+  "connections": [],
+  "created_at": 1796013676.570812,
+  "disabled_by": null,
+  "entry_type": null,
+  "hw_version": null,
+  "id": "f87b07a5034cf8829d7bb19906baf740",
+  "identifiers": [
+   [
+    "simulated",
+    "livng_lamp"
+   ]
+  ],
+  "labels": [],
+  "manufacturer": "IKEA",
+  "model": "TRADFRI bulb E27 WS opal 980lm",
+  "model_id": "LED1545G12",
+  "modified_at": 1796013676.570869,
+  "name": "Livng Room Lamp",
+  "name_by_user": null,
+  "next_name_part": null,
+  "parent_device_id": null,
+  "primary_config_entry": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "serial_number": null,
+  "sw_version": null,
+  "via_device_id": "9d56a73c5f8e0dc5b6e449eae3ce17df"
+ },
+ {
+  "area_id": "schlafzimmer",
+  "config_entries": [
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG"
+  ],
+  "config_entries_subentries": {
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG": [
+    null
+   ]
+  },
+  "config_entry_id": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "config_subentry_id": null,
+  "configuration_url": null,
+  "connections": [],
+  "created_at": 1796013676.57093,
+  "disabled_by": null,
+  "entry_type": null,
+  "hw_version": null,
+  "id": "eb6180c03461e01b5a74a2c17dbc6271",
+  "identifiers": [
+   [
+    "simulated",
+    "bedrom_ceiling"
+   ]
+  ],
+  "labels": [],
+  "manufacturer": "IKEA",
+  "model": "TRADFRI bulb E27 WS opal 980lm",
+  "model_id": "LED1545G12",
+  "modified_at": 1796013686.128861,
+  "name": "Bedrom Ceiling",
+  "name_by_user": null,
+  "next_name_part": "area",
+  "parent_device_id": null,
+  "primary_config_entry": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "serial_number": null,
+  "sw_version": null,
+  "via_device_id": "9d56a73c5f8e0dc5b6e449eae3ce17df"
+ },
+ {
+  "area_id": null,
+  "config_entries": [
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG"
+  ],
+  "config_entries_subentries": {
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG": [
+    null
+   ]
+  },
+  "config_entry_id": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "config_subentry_id": null,
+  "configuration_url": null,
+  "connections": [],
+  "created_at": 1796013676.571008,
+  "disabled_by": null,
+  "entry_type": null,
+  "hw_version": null,
+  "id": "ace53e0bf44ef813d2ea0a15f815dcb2",
+  "identifiers": [
+   [
+    "simulated",
+    "bath_spot_1"
+   ]
+  ],
+  "labels": [],
+  "manufacturer": "IKEA",
+  "model": "TRADFRI bulb GU10 W 400lm",
+  "model_id": "LED1837R5",
+  "modified_at": 1796013676.571035,
+  "name": "x_Spot Bad 1",
+  "name_by_user": null,
+  "next_name_part": null,
+  "parent_device_id": null,
+  "primary_config_entry": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "serial_number": null,
+  "sw_version": null,
+  "via_device_id": "9d56a73c5f8e0dc5b6e449eae3ce17df"
+ },
+ {
+  "area_id": null,
+  "config_entries": [
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG"
+  ],
+  "config_entries_subentries": {
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG": [
+    null
+   ]
+  },
+  "config_entry_id": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "config_subentry_id": null,
+  "configuration_url": null,
+  "connections": [],
+  "created_at": 1796013676.571084,
+  "disabled_by": null,
+  "entry_type": null,
+  "hw_version": null,
+  "id": "f500ba52421c717a56e2709a4ad8e448",
+  "identifiers": [
+   [
+    "simulated",
+    "bath_spot_2"
+   ]
+  ],
+  "labels": [],
+  "manufacturer": "IKEA",
+  "model": "TRADFRI bulb GU10 W 400lm",
+  "model_id": "LED1837R5",
+  "modified_at": 1796013676.571107,
+  "name": "x_Spot Bad 2",
+  "name_by_user": null,
+  "next_name_part": null,
+  "parent_device_id": null,
+  "primary_config_entry": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "serial_number": null,
+  "sw_version": null,
+  "via_device_id": "9d56a73c5f8e0dc5b6e449eae3ce17df"
+ },
+ {
+  "area_id": null,
+  "config_entries": [
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG"
+  ],
+  "config_entries_subentries": {
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG": [
+    null
+   ]
+  },
+  "config_entry_id": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "config_subentry_id": null,
+  "configuration_url": null,
+  "connections": [],
+  "created_at": 1796013676.571156,
+  "disabled_by": null,
+  "entry_type": null,
+  "hw_version": null,
+  "id": "272e8d162a33ca64686ed99442e915b4",
+  "identifiers": [
+   [
+    "simulated",
+    "shelly1_ab12cd"
+   ]
+  ],
+  "labels": [],
+  "manufacturer": "Shelly",
+  "model": "Shelly 1",
+  "model_id": "SHSW-1",
+  "modified_at": 1796013676.571178,
+  "name": "Shelly1-AB12CD",
+  "name_by_user": null,
+  "next_name_part": null,
+  "parent_device_id": null,
+  "primary_config_entry": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "serial_number": null,
+  "sw_version": "v1.14.0",
+  "via_device_id": null
+ },
+ {
+  "area_id": null,
+  "config_entries": [
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG"
+  ],
+  "config_entries_subentries": {
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG": [
+    null
+   ]
+  },
+  "config_entry_id": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "config_subentry_id": null,
+  "configuration_url": null,
+  "connections": [
+   [
+    "mac",
+    "a8:03:2a:b1:2c:d4"
+   ]
+  ],
+  "created_at": 1796013676.571237,
+  "disabled_by": null,
+  "entry_type": null,
+  "hw_version": null,
+  "id": "b5b63119db0be7ea7846fedac0508f6e",
+  "identifiers": [
+   [
+    "simulated",
+    "shelly_1pm"
+   ]
+  ],
+  "labels": [],
+  "manufacturer": "Shelly",
+  "model": "Shelly Plus 1PM",
+  "model_id": "SNSW-001P16EU",
+  "modified_at": 1796013676.571267,
+  "name": "shellyplus1pm-a8032ab12cd4",
+  "name_by_user": null,
+  "next_name_part": null,
+  "parent_device_id": null,
+  "primary_config_entry": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "serial_number": null,
+  "sw_version": "1.4.4",
+  "via_device_id": null
+ },
+ {
+  "area_id": null,
+  "config_entries": [
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG"
+  ],
+  "config_entries_subentries": {
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG": [
+    null
+   ]
+  },
+  "config_entry_id": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "config_subentry_id": null,
+  "configuration_url": null,
+  "connections": [],
+  "created_at": 1796013676.571321,
+  "disabled_by": null,
+  "entry_type": null,
+  "hw_version": null,
+  "id": "c5f15533125d1e313493f4b865a55511",
+  "identifiers": [
+   [
+    "simulated",
+    "shelly_2pm"
+   ]
+  ],
+  "labels": [],
+  "manufacturer": "Shelly",
+  "model": "Shelly Plus 2PM",
+  "model_id": "SNSW-102P16EU",
+  "modified_at": 1796013676.571343,
+  "name": "shellyplus2pm-c4d8d5a1b2c3",
+  "name_by_user": null,
+  "next_name_part": null,
+  "parent_device_id": null,
+  "primary_config_entry": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "serial_number": null,
+  "sw_version": null,
+  "via_device_id": null
+ },
+ {
+  "area_id": null,
+  "config_entries": [
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG"
+  ],
+  "config_entries_subentries": {
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG": [
+    null
+   ]
+  },
+  "config_entry_id": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "config_subentry_id": null,
+  "configuration_url": null,
+  "connections": [],
+  "created_at": 1796013676.571593,
+  "disabled_by": null,
+  "entry_type": null,
+  "hw_version": null,
+  "id": "5defe7d1142aea791cdc32db35de369b",
+  "identifiers": [
+   [
+    "simulated",
+    "tasmota_5f3a21"
+   ]
+  ],
+  "labels": [],
+  "manufacturer": "Tasmota",
+  "model": "Nous A1T",
+  "model_id": null,
+  "modified_at": 1796013676.571618,
+  "name": "tasmota_5F3A21",
+  "name_by_user": null,
+  "next_name_part": null,
+  "parent_device_id": null,
+  "primary_config_entry": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "serial_number": null,
+  "sw_version": "13.2.0",
+  "via_device_id": null
+ },
+ {
+  "area_id": null,
+  "config_entries": [
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG"
+  ],
+  "config_entries_subentries": {
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG": [
+    null
+   ]
+  },
+  "config_entry_id": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "config_subentry_id": null,
+  "configuration_url": null,
+  "connections": [],
+  "created_at": 1796013676.571669,
+  "disabled_by": null,
+  "entry_type": null,
+  "hw_version": null,
+  "id": "ddb1ae75ff6b3d68ff9072f38c745254",
+  "identifiers": [
+   [
+    "simulated",
+    "plug_washer"
+   ]
+  ],
+  "labels": [],
+  "manufacturer": "Shelly",
+  "model": "Shelly Plus Plug S",
+  "model_id": "SNPL-00112EU",
+  "modified_at": 1796013676.571692,
+  "name": "Steckdose Waschmaschine",
+  "name_by_user": null,
+  "next_name_part": null,
+  "parent_device_id": null,
+  "primary_config_entry": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "serial_number": null,
+  "sw_version": null,
+  "via_device_id": null
+ },
+ {
+  "area_id": null,
+  "config_entries": [
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG"
+  ],
+  "config_entries_subentries": {
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG": [
+    null
+   ]
+  },
+  "config_entry_id": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "config_subentry_id": null,
+  "configuration_url": null,
+  "connections": [],
+  "created_at": 1796013676.57174,
+  "disabled_by": null,
+  "entry_type": null,
+  "hw_version": null,
+  "id": "c6b5ddeda616b4fd7e11713452376d03",
+  "identifiers": [
+   [
+    "simulated",
+    "plug_tv"
+   ]
+  ],
+  "labels": [],
+  "manufacturer": "Shelly",
+  "model": "Shelly Plus Plug S",
+  "model_id": "SNPL-00112EU",
+  "modified_at": 1796013676.571761,
+  "name": "Steckdose TV",
+  "name_by_user": null,
+  "next_name_part": null,
+  "parent_device_id": null,
+  "primary_config_entry": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "serial_number": null,
+  "sw_version": null,
+  "via_device_id": null
+ },
+ {
+  "area_id": null,
+  "config_entries": [
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG"
+  ],
+  "config_entries_subentries": {
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG": [
+    null
+   ]
+  },
+  "config_entry_id": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "config_subentry_id": null,
+  "configuration_url": null,
+  "connections": [],
+  "created_at": 1796013676.571805,
+  "disabled_by": null,
+  "entry_type": null,
+  "hw_version": null,
+  "id": "e56a7c146e22fef268c5486864045bb7",
+  "identifiers": [
+   [
+    "simulated",
+    "plug_coffee"
+   ]
+  ],
+  "labels": [],
+  "manufacturer": "Shelly",
+  "model": "Shelly Plus Plug S",
+  "model_id": "SNPL-00112EU",
+  "modified_at": 1796013676.571827,
+  "name": "Kaffeemaschine",
+  "name_by_user": null,
+  "next_name_part": null,
+  "parent_device_id": null,
+  "primary_config_entry": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "serial_number": null,
+  "sw_version": null,
+  "via_device_id": null
+ },
+ {
+  "area_id": null,
+  "config_entries": [
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG"
+  ],
+  "config_entries_subentries": {
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG": [
+    null
+   ]
+  },
+  "config_entry_id": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "config_subentry_id": null,
+  "configuration_url": null,
+  "connections": [],
+  "created_at": 1796013676.571919,
+  "disabled_by": null,
+  "entry_type": null,
+  "hw_version": null,
+  "id": "643cb28c239c774bc199fcc34440f5ee",
+  "identifiers": [
+   [
+    "simulated",
+    "plug_test"
+   ]
+  ],
+  "labels": [],
+  "manufacturer": "Shelly",
+  "model": "Shelly Plus Plug S",
+  "model_id": "SNPL-00112EU",
+  "modified_at": 1796013676.571943,
+  "name": "zz_Test Plug",
+  "name_by_user": null,
+  "next_name_part": null,
+  "parent_device_id": null,
+  "primary_config_entry": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "serial_number": null,
+  "sw_version": null,
+  "via_device_id": null
+ },
+ {
+  "area_id": null,
+  "config_entries": [
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG"
+  ],
+  "config_entries_subentries": {
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG": [
+    null
+   ]
+  },
+  "config_entry_id": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "config_subentry_id": null,
+  "configuration_url": null,
+  "connections": [],
+  "created_at": 1796013676.571989,
+  "disabled_by": null,
+  "entry_type": null,
+  "hw_version": null,
+  "id": "fd5c98161801ebc5c9c21fc8c8684fdf",
+  "identifiers": [
+   [
+    "simulated",
+    "plug_tree"
+   ]
+  ],
+  "labels": [],
+  "manufacturer": "Shelly",
+  "model": "Shelly Plus Plug S",
+  "model_id": "SNPL-00112EU",
+  "modified_at": 1796013676.572011,
+  "name": "Steckdose Weihnachtsbaum",
+  "name_by_user": null,
+  "next_name_part": null,
+  "parent_device_id": null,
+  "primary_config_entry": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "serial_number": null,
+  "sw_version": null,
+  "via_device_id": null
+ },
+ {
+  "area_id": null,
+  "config_entries": [
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG"
+  ],
+  "config_entries_subentries": {
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG": [
+    null
+   ]
+  },
+  "config_entry_id": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "config_subentry_id": null,
+  "configuration_url": null,
+  "connections": [],
+  "created_at": 1796013676.572056,
+  "disabled_by": null,
+  "entry_type": null,
+  "hw_version": null,
+  "id": "2f5ca9172e7935ef22698fcf0dd7c0b6",
+  "identifiers": [
+   [
+    "simulated",
+    "plug_desk"
+   ]
+  ],
+  "labels": [],
+  "manufacturer": "Shelly",
+  "model": "Shelly Plus Plug S",
+  "model_id": "SNPL-00112EU",
+  "modified_at": 1796013676.572078,
+  "name": "Steckdose Arbeitszimmer Schreibtisch hinten",
+  "name_by_user": null,
+  "next_name_part": null,
+  "parent_device_id": null,
+  "primary_config_entry": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "serial_number": null,
+  "sw_version": null,
+  "via_device_id": null
+ },
+ {
+  "area_id": null,
+  "config_entries": [
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG"
+  ],
+  "config_entries_subentries": {
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG": [
+    null
+   ]
+  },
+  "config_entry_id": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "config_subentry_id": null,
+  "configuration_url": null,
+  "connections": [],
+  "created_at": 1796013676.572122,
+  "disabled_by": null,
+  "entry_type": null,
+  "hw_version": null,
+  "id": "155a9645d56ae388e0f78f230997b71b",
+  "identifiers": [
+   [
+    "simulated",
+    "plug_heater"
+   ]
+  ],
+  "labels": [],
+  "manufacturer": "Shelly",
+  "model": "Shelly Plus Plug S",
+  "model_id": "SNPL-00112EU",
+  "modified_at": 1796013676.572143,
+  "name": "DO NOT USE - Heizlüfter",
+  "name_by_user": null,
+  "next_name_part": null,
+  "parent_device_id": null,
+  "primary_config_entry": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "serial_number": null,
+  "sw_version": null,
+  "via_device_id": null
+ },
+ {
+  "area_id": "wohnzimmer",
+  "config_entries": [
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG"
+  ],
+  "config_entries_subentries": {
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG": [
+    null
+   ]
+  },
+  "config_entry_id": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "config_subentry_id": null,
+  "configuration_url": null,
+  "connections": [],
+  "created_at": 1796013676.572189,
+  "disabled_by": null,
+  "entry_type": null,
+  "hw_version": null,
+  "id": "9d5556d7f9cc44c1b3d1e77864650b86",
+  "identifiers": [
+   [
+    "simulated",
+    "trv_wz"
+   ]
+  ],
+  "labels": [],
+  "manufacturer": "Eurotronic",
+  "model": "Spirit Zigbee",
+  "model_id": "SPZB0001",
+  "modified_at": 1796013686.13348,
+  "name": "Thermostat WZ",
+  "name_by_user": null,
+  "next_name_part": "area",
+  "parent_device_id": null,
+  "primary_config_entry": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "serial_number": null,
+  "sw_version": null,
+  "via_device_id": "9d56a73c5f8e0dc5b6e449eae3ce17df"
+ },
+ {
+  "area_id": null,
+  "config_entries": [
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG"
+  ],
+  "config_entries_subentries": {
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG": [
+    null
+   ]
+  },
+  "config_entry_id": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "config_subentry_id": null,
+  "configuration_url": null,
+  "connections": [],
+  "created_at": 1796013676.572259,
+  "disabled_by": null,
+  "entry_type": null,
+  "hw_version": null,
+  "id": "091036da03d62d8db2f9bdf7f80b2ede",
+  "identifiers": [
+   [
+    "simulated",
+    "trv_bad"
+   ]
+  ],
+  "labels": [],
+  "manufacturer": "Eurotronic",
+  "model": "Spirit Zigbee",
+  "model_id": "SPZB0001",
+  "modified_at": 1796013676.572283,
+  "name": "Heizung Bad",
+  "name_by_user": null,
+  "next_name_part": null,
+  "parent_device_id": null,
+  "primary_config_entry": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "serial_number": null,
+  "sw_version": null,
+  "via_device_id": "9d56a73c5f8e0dc5b6e449eae3ce17df"
+ },
+ {
+  "area_id": null,
+  "config_entries": [
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG"
+  ],
+  "config_entries_subentries": {
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG": [
+    null
+   ]
+  },
+  "config_entry_id": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "config_subentry_id": null,
+  "configuration_url": null,
+  "connections": [],
+  "created_at": 1796013676.572329,
+  "disabled_by": null,
+  "entry_type": null,
+  "hw_version": null,
+  "id": "27238dbb05504afe786926c330b0f227",
+  "identifiers": [
+   [
+    "simulated",
+    "trv_kids"
+   ]
+  ],
+  "labels": [],
+  "manufacturer": "Danfoss",
+  "model": "Ally thermostat",
+  "model_id": "eTRV0100",
+  "modified_at": 1796013676.572353,
+  "name": "TRV Kinderzimmer",
+  "name_by_user": null,
+  "next_name_part": null,
+  "parent_device_id": null,
+  "primary_config_entry": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "serial_number": null,
+  "sw_version": null,
+  "via_device_id": "9d56a73c5f8e0dc5b6e449eae3ce17df"
+ },
+ {
+  "area_id": "schlafzimmer",
+  "config_entries": [
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG"
+  ],
+  "config_entries_subentries": {
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG": [
+    null
+   ]
+  },
+  "config_entry_id": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "config_subentry_id": null,
+  "configuration_url": null,
+  "connections": [],
+  "created_at": 1796013676.5724,
+  "disabled_by": null,
+  "entry_type": null,
+  "hw_version": null,
+  "id": "f7958f362c2b829f17fbff1d6557f0a3",
+  "identifiers": [
+   [
+    "simulated",
+    "aircon"
+   ]
+  ],
+  "labels": [],
+  "manufacturer": "Daikin",
+  "model": "FTXM25R",
+  "model_id": null,
+  "modified_at": 1796013686.134632,
+  "name": "Klimaanlage Schlafzimmer",
+  "name_by_user": null,
+  "next_name_part": "area",
+  "parent_device_id": null,
+  "primary_config_entry": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "serial_number": null,
+  "sw_version": null,
+  "via_device_id": null
+ },
+ {
+  "area_id": "wohnzimmer",
+  "config_entries": [
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG"
+  ],
+  "config_entries_subentries": {
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG": [
+    null
+   ]
+  },
+  "config_entry_id": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "config_subentry_id": null,
+  "configuration_url": null,
+  "connections": [],
+  "created_at": 1796013676.57247,
+  "disabled_by": null,
+  "entry_type": null,
+  "hw_version": null,
+  "id": "96d34d0bc871f2f2835bc821dd29c257",
+  "identifiers": [
+   [
+    "simulated",
+    "shutter_wz"
+   ]
+  ],
+  "labels": [],
+  "manufacturer": "Shelly",
+  "model": "Shelly Plus 2PM",
+  "model_id": "SNSW-102P16EU",
+  "modified_at": 1796013686.137941,
+  "name": "Rollladen Wohnzimmer",
+  "name_by_user": null,
+  "next_name_part": "area",
+  "parent_device_id": null,
+  "primary_config_entry": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "serial_number": null,
+  "sw_version": null,
+  "via_device_id": null
+ },
+ {
+  "area_id": null,
+  "config_entries": [
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG"
+  ],
+  "config_entries_subentries": {
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG": [
+    null
+   ]
+  },
+  "config_entry_id": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "config_subentry_id": null,
+  "configuration_url": null,
+  "connections": [],
+  "created_at": 1796013676.572553,
+  "disabled_by": null,
+  "entry_type": null,
+  "hw_version": null,
+  "id": "bd4e5901ae60b263e129bb10f7f07bec",
+  "identifiers": [
+   [
+    "simulated",
+    "blind_sz"
+   ]
+  ],
+  "labels": [],
+  "manufacturer": "IKEA",
+  "model": "KADRILJ roller blind",
+  "model_id": "E1926",
+  "modified_at": 1796013676.572577,
+  "name": "Schlafzimmer Rollo",
+  "name_by_user": null,
+  "next_name_part": null,
+  "parent_device_id": null,
+  "primary_config_entry": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "serial_number": null,
+  "sw_version": null,
+  "via_device_id": "9d56a73c5f8e0dc5b6e449eae3ce17df"
+ },
+ {
+  "area_id": null,
+  "config_entries": [
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG"
+  ],
+  "config_entries_subentries": {
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG": [
+    null
+   ]
+  },
+  "config_entry_id": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "config_subentry_id": null,
+  "configuration_url": null,
+  "connections": [],
+  "created_at": 1796013676.572628,
+  "disabled_by": null,
+  "entry_type": null,
+  "hw_version": null,
+  "id": "1c5aa3b521fb30bcd4fe0c90497ea902",
+  "identifiers": [
+   [
+    "simulated",
+    "garage"
+   ]
+  ],
+  "labels": [],
+  "manufacturer": "Shelly",
+  "model": "Shelly 1",
+  "model_id": "SHSW-1",
+  "modified_at": 1796013676.57265,
+  "name": "Garagen-Tor",
+  "name_by_user": null,
+  "next_name_part": null,
+  "parent_device_id": null,
+  "primary_config_entry": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "serial_number": null,
+  "sw_version": null,
+  "via_device_id": null
+ },
+ {
+  "area_id": null,
+  "config_entries": [
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG"
+  ],
+  "config_entries_subentries": {
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG": [
+    null
+   ]
+  },
+  "config_entry_id": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "config_subentry_id": null,
+  "configuration_url": null,
+  "connections": [],
+  "created_at": 1796013676.572696,
+  "disabled_by": null,
+  "entry_type": null,
+  "hw_version": null,
+  "id": "60b0973e8d56e20e06bf122810fb61be",
+  "identifiers": [
+   [
+    "simulated",
+    "awning"
+   ]
+  ],
+  "labels": [],
+  "manufacturer": "Somfy",
+  "model": "Sunea io",
+  "model_id": null,
+  "modified_at": 1796013676.572718,
+  "name": "Markise",
+  "name_by_user": null,
+  "next_name_part": null,
+  "parent_device_id": null,
+  "primary_config_entry": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "serial_number": null,
+  "sw_version": null,
+  "via_device_id": null
+ },
+ {
+  "area_id": null,
+  "config_entries": [
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG"
+  ],
+  "config_entries_subentries": {
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG": [
+    null
+   ]
+  },
+  "config_entry_id": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "config_subentry_id": null,
+  "configuration_url": null,
+  "connections": [],
+  "created_at": 1796013676.572769,
+  "disabled_by": null,
+  "entry_type": null,
+  "hw_version": null,
+  "id": "400bf23c32496b6e690d24a4f510cf36",
+  "identifiers": [
+   [
+    "simulated",
+    "sonos_arc"
+   ]
+  ],
+  "labels": [],
+  "manufacturer": "Sonos",
+  "model": "Arc",
+  "model_id": null,
+  "modified_at": 1796013676.57279,
+  "name": "Sonos Arc",
+  "name_by_user": null,
+  "next_name_part": null,
+  "parent_device_id": null,
+  "primary_config_entry": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "serial_number": null,
+  "sw_version": "17.2",
+  "via_device_id": null
+ },
+ {
+  "area_id": null,
+  "config_entries": [
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG"
+  ],
+  "config_entries_subentries": {
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG": [
+    null
+   ]
+  },
+  "config_entry_id": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "config_subentry_id": null,
+  "configuration_url": null,
+  "connections": [],
+  "created_at": 1796013676.572873,
+  "disabled_by": null,
+  "entry_type": null,
+  "hw_version": null,
+  "id": "3430580ed22bb213c20f0bfafc12e114",
+  "identifiers": [
+   [
+    "simulated",
+    "sonos_kueche"
+   ]
+  ],
+  "labels": [],
+  "manufacturer": "Sonos",
+  "model": "One",
+  "model_id": null,
+  "modified_at": 1796013676.572902,
+  "name": "Küche",
+  "name_by_user": null,
+  "next_name_part": null,
+  "parent_device_id": null,
+  "primary_config_entry": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "serial_number": null,
+  "sw_version": "17.2",
+  "via_device_id": null
+ },
+ {
+  "area_id": null,
+  "config_entries": [
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG"
+  ],
+  "config_entries_subentries": {
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG": [
+    null
+   ]
+  },
+  "config_entry_id": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "config_subentry_id": null,
+  "configuration_url": null,
+  "connections": [],
+  "created_at": 1796013676.572962,
+  "disabled_by": null,
+  "entry_type": null,
+  "hw_version": null,
+  "id": "89103168585e19483c5238214b1244c7",
+  "identifiers": [
+   [
+    "simulated",
+    "webos"
+   ]
+  ],
+  "labels": [],
+  "manufacturer": "LG",
+  "model": "OLED55C1",
+  "model_id": null,
+  "modified_at": 1796013676.572986,
+  "name": "LG webOS TV OLED55C1",
+  "name_by_user": null,
+  "next_name_part": null,
+  "parent_device_id": null,
+  "primary_config_entry": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "serial_number": null,
+  "sw_version": "03.33.85",
+  "via_device_id": null
+ },
+ {
+  "area_id": null,
+  "config_entries": [
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG"
+  ],
+  "config_entries_subentries": {
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG": [
+    null
+   ]
+  },
+  "config_entry_id": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "config_subentry_id": null,
+  "configuration_url": null,
+  "connections": [],
+  "created_at": 1796013676.573036,
+  "disabled_by": null,
+  "entry_type": null,
+  "hw_version": null,
+  "id": "8cbec75afee9602e678351552df941f9",
+  "identifiers": [
+   [
+    "simulated",
+    "chromecast"
+   ]
+  ],
+  "labels": [],
+  "manufacturer": "Google Inc.",
+  "model": "Chromecast built-in",
+  "model_id": null,
+  "modified_at": 1796013676.573059,
+  "name": "Fernseher",
+  "name_by_user": null,
+  "next_name_part": null,
+  "parent_device_id": null,
+  "primary_config_entry": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "serial_number": null,
+  "sw_version": null,
+  "via_device_id": null
+ },
+ {
+  "area_id": null,
+  "config_entries": [
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG"
+  ],
+  "config_entries_subentries": {
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG": [
+    null
+   ]
+  },
+  "config_entry_id": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "config_subentry_id": null,
+  "configuration_url": null,
+  "connections": [],
+  "created_at": 1796013676.573113,
+  "disabled_by": null,
+  "entry_type": "service",
+  "hw_version": null,
+  "id": "b39a80b8d050ff0af784f1ac17986e53",
+  "identifiers": [
+   [
+    "simulated",
+    "spotify"
+   ]
+  ],
+  "labels": [],
+  "manufacturer": "Spotify AB",
+  "model": "Spotify Premium",
+  "model_id": null,
+  "modified_at": 1796013676.573134,
+  "name": "Spotify Jonas",
+  "name_by_user": null,
+  "next_name_part": null,
+  "parent_device_id": null,
+  "primary_config_entry": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "serial_number": null,
+  "sw_version": null,
+  "via_device_id": null
+ },
+ {
+  "area_id": null,
+  "config_entries": [
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG"
+  ],
+  "config_entries_subentries": {
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG": [
+    null
+   ]
+  },
+  "config_entry_id": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "config_subentry_id": null,
+  "configuration_url": null,
+  "connections": [],
+  "created_at": 1796013676.573191,
+  "disabled_by": null,
+  "entry_type": null,
+  "hw_version": null,
+  "id": "7d45a72e40bf2b75e533dfa1a86e8b45",
+  "identifiers": [
+   [
+    "simulated",
+    "nuki"
+   ]
+  ],
+  "labels": [],
+  "manufacturer": "Nuki",
+  "model": "Smart Lock 3.0 Pro",
+  "model_id": null,
+  "modified_at": 1796013676.573213,
+  "name": "Nuki Smart Lock 3.0 Pro",
+  "name_by_user": null,
+  "next_name_part": null,
+  "parent_device_id": null,
+  "primary_config_entry": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "serial_number": null,
+  "sw_version": "3.8.4",
+  "via_device_id": null
+ },
+ {
+  "area_id": null,
+  "config_entries": [
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG"
+  ],
+  "config_entries_subentries": {
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG": [
+    null
+   ]
+  },
+  "config_entry_id": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "config_subentry_id": null,
+  "configuration_url": null,
+  "connections": [],
+  "created_at": 1796013676.573256,
+  "disabled_by": null,
+  "entry_type": null,
+  "hw_version": null,
+  "id": "0b2f079118f4651895432ba1a4d19cb6",
+  "identifiers": [
+   [
+    "simulated",
+    "cam_drive"
+   ]
+  ],
+  "labels": [],
+  "manufacturer": "Reolink",
+  "model": "RLC-520A",
+  "model_id": null,
+  "modified_at": 1796013676.573277,
+  "name": "Kamera Einfahrt",
+  "name_by_user": null,
+  "next_name_part": null,
+  "parent_device_id": null,
+  "primary_config_entry": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "serial_number": null,
+  "sw_version": "v3.0.0.2356",
+  "via_device_id": null
+ },
+ {
+  "area_id": null,
+  "config_entries": [
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG"
+  ],
+  "config_entries_subentries": {
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG": [
+    null
+   ]
+  },
+  "config_entry_id": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "config_subentry_id": null,
+  "configuration_url": null,
+  "connections": [],
+  "created_at": 1796013676.573322,
+  "disabled_by": null,
+  "entry_type": null,
+  "hw_version": null,
+  "id": "65a571318a9eed3d4a237c2c0b6d62db",
+  "identifiers": [
+   [
+    "simulated",
+    "cam_e1"
+   ]
+  ],
+  "labels": [],
+  "manufacturer": "Reolink",
+  "model": "E1 Zoom",
+  "model_id": null,
+  "modified_at": 1796013676.573343,
+  "name": "Reolink E1 Zoom",
+  "name_by_user": null,
+  "next_name_part": null,
+  "parent_device_id": null,
+  "primary_config_entry": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "serial_number": null,
+  "sw_version": null,
+  "via_device_id": null
+ },
+ {
+  "area_id": null,
+  "config_entries": [
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG"
+  ],
+  "config_entries_subentries": {
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG": [
+    null
+   ]
+  },
+  "config_entry_id": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "config_subentry_id": null,
+  "configuration_url": null,
+  "connections": [],
+  "created_at": 1796013676.573391,
+  "disabled_by": null,
+  "entry_type": null,
+  "hw_version": null,
+  "id": "16036422656d2b1554a17a8cea55bdcc",
+  "identifiers": [
+   [
+    "simulated",
+    "temp_bad"
+   ]
+  ],
+  "labels": [],
+  "manufacturer": "Aqara",
+  "model": "Temperature and humidity sensor",
+  "model_id": "WSDCGQ11LM",
+  "modified_at": 1796013676.573414,
+  "name": "Temperatur Bad",
+  "name_by_user": null,
+  "next_name_part": null,
+  "parent_device_id": null,
+  "primary_config_entry": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "serial_number": null,
+  "sw_version": null,
+  "via_device_id": "9d56a73c5f8e0dc5b6e449eae3ce17df"
+ },
+ {
+  "area_id": "schlafzimmer",
+  "config_entries": [
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG"
+  ],
+  "config_entries_subentries": {
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG": [
+    null
+   ]
+  },
+  "config_entry_id": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "config_subentry_id": null,
+  "configuration_url": null,
+  "connections": [],
+  "created_at": 1796013676.573461,
+  "disabled_by": null,
+  "entry_type": null,
+  "hw_version": null,
+  "id": "2379a29b8042002a88207761b1215f94",
+  "identifiers": [
+   [
+    "simulated",
+    "temp_sz"
+   ]
+  ],
+  "labels": [],
+  "manufacturer": "Aqara",
+  "model": "Temperature and humidity sensor",
+  "model_id": "WSDCGQ11LM",
+  "modified_at": 1796013686.140747,
+  "name": "Temp Schlafzimmer",
+  "name_by_user": null,
+  "next_name_part": "area",
+  "parent_device_id": null,
+  "primary_config_entry": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "serial_number": null,
+  "sw_version": null,
+  "via_device_id": "9d56a73c5f8e0dc5b6e449eae3ce17df"
+ },
+ {
+  "area_id": null,
+  "config_entries": [
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG"
+  ],
+  "config_entries_subentries": {
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG": [
+    null
+   ]
+  },
+  "config_entry_id": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "config_subentry_id": null,
+  "configuration_url": null,
+  "connections": [],
+  "created_at": 1796013676.573554,
+  "disabled_by": null,
+  "entry_type": null,
+  "hw_version": null,
+  "id": "5c547c1884e9105999a383a220888da1",
+  "identifiers": [
+   [
+    "simulated",
+    "temp_keller"
+   ]
+  ],
+  "labels": [],
+  "manufacturer": "Aqara",
+  "model": "Temperature and humidity sensor",
+  "model_id": "WSDCGQ11LM",
+  "modified_at": 1796013676.573578,
+  "name": "Thermometer Keller",
+  "name_by_user": null,
+  "next_name_part": null,
+  "parent_device_id": null,
+  "primary_config_entry": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "serial_number": null,
+  "sw_version": null,
+  "via_device_id": "9d56a73c5f8e0dc5b6e449eae3ce17df"
+ },
+ {
+  "area_id": null,
+  "config_entries": [
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG"
+  ],
+  "config_entries_subentries": {
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG": [
+    null
+   ]
+  },
+  "config_entry_id": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "config_subentry_id": null,
+  "configuration_url": null,
+  "connections": [],
+  "created_at": 1796013676.573625,
+  "disabled_by": null,
+  "entry_type": null,
+  "hw_version": null,
+  "id": "a4e7e4074d61d3f69902144562628803",
+  "identifiers": [
+   [
+    "simulated",
+    "temp_dead"
+   ]
+  ],
+  "labels": [],
+  "manufacturer": "Aqara",
+  "model": "Temperature and humidity sensor",
+  "model_id": "WSDCGQ11LM",
+  "modified_at": 1796013676.573647,
+  "name": "0x00158d0001a2b3c4",
+  "name_by_user": null,
+  "next_name_part": null,
+  "parent_device_id": null,
+  "primary_config_entry": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "serial_number": null,
+  "sw_version": null,
+  "via_device_id": "9d56a73c5f8e0dc5b6e449eae3ce17df"
+ },
+ {
+  "area_id": null,
+  "config_entries": [
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG"
+  ],
+  "config_entries_subentries": {
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG": [
+    null
+   ]
+  },
+  "config_entry_id": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "config_subentry_id": null,
+  "configuration_url": null,
+  "connections": [],
+  "created_at": 1796013676.573693,
+  "disabled_by": null,
+  "entry_type": null,
+  "hw_version": null,
+  "id": "1570fb229ad92d7c8fedad8bc2d97f80",
+  "identifiers": [
+   [
+    "simulated",
+    "temp_kids"
+   ]
+  ],
+  "labels": [],
+  "manufacturer": "Aqara",
+  "model": "Temperature and humidity sensor",
+  "model_id": "WSDCGQ11LM",
+  "modified_at": 1796013676.573715,
+  "name": "Temperatur & Luftfeuchte Kinderzimmer",
+  "name_by_user": null,
+  "next_name_part": null,
+  "parent_device_id": null,
+  "primary_config_entry": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "serial_number": null,
+  "sw_version": null,
+  "via_device_id": "9d56a73c5f8e0dc5b6e449eae3ce17df"
+ },
+ {
+  "area_id": null,
+  "config_entries": [
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG"
+  ],
+  "config_entries_subentries": {
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG": [
+    null
+   ]
+  },
+  "config_entry_id": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "config_subentry_id": null,
+  "configuration_url": null,
+  "connections": [],
+  "created_at": 1796013676.573812,
+  "disabled_by": null,
+  "entry_type": null,
+  "hw_version": null,
+  "id": "4d66e6c12ec1bfdf2a382b4feb493494",
+  "identifiers": [
+   [
+    "simulated",
+    "temp_balkon"
+   ]
+  ],
+  "labels": [],
+  "manufacturer": "Aqara",
+  "model": "Temperature and humidity sensor",
+  "model_id": "WSDCGQ11LM",
+  "modified_at": 1796013676.57387,
+  "name": "Balkon Temp",
+  "name_by_user": null,
+  "next_name_part": null,
+  "parent_device_id": null,
+  "primary_config_entry": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "serial_number": null,
+  "sw_version": null,
+  "via_device_id": "9d56a73c5f8e0dc5b6e449eae3ce17df"
+ },
+ {
+  "area_id": null,
+  "config_entries": [
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG"
+  ],
+  "config_entries_subentries": {
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG": [
+    null
+   ]
+  },
+  "config_entry_id": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "config_subentry_id": null,
+  "configuration_url": null,
+  "connections": [],
+  "created_at": 1796013676.573931,
+  "disabled_by": null,
+  "entry_type": null,
+  "hw_version": null,
+  "id": "e3f35e703a333995c36e5de16744ecdf",
+  "identifiers": [
+   [
+    "simulated",
+    "netatmo_in"
+   ]
+  ],
+  "labels": [],
+  "manufacturer": "Netatmo",
+  "model": "Smart Home Weather Station",
+  "model_id": "NAMain",
+  "modified_at": 1796013676.573955,
+  "name": "Netatmo Wetterstation",
+  "name_by_user": null,
+  "next_name_part": null,
+  "parent_device_id": null,
+  "primary_config_entry": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "serial_number": null,
+  "sw_version": null,
+  "via_device_id": null
+ },
+ {
+  "area_id": null,
+  "config_entries": [
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG"
+  ],
+  "config_entries_subentries": {
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG": [
+    null
+   ]
+  },
+  "config_entry_id": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "config_subentry_id": null,
+  "configuration_url": null,
+  "connections": [],
+  "created_at": 1796013676.574024,
+  "disabled_by": null,
+  "entry_type": null,
+  "hw_version": null,
+  "id": "57d45c8e74a2ac1c78a39b6e61476b27",
+  "identifiers": [
+   [
+    "simulated",
+    "netatmo_out"
+   ]
+  ],
+  "labels": [],
+  "manufacturer": "Netatmo",
+  "model": "Outdoor Module",
+  "model_id": "NAModule1",
+  "modified_at": 1796013676.574047,
+  "name": "Netatmo Außenmodul",
+  "name_by_user": null,
+  "next_name_part": null,
+  "parent_device_id": null,
+  "primary_config_entry": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "serial_number": null,
+  "sw_version": null,
+  "via_device_id": "e3f35e703a333995c36e5de16744ecdf"
+ },
+ {
+  "area_id": null,
+  "config_entries": [
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG"
+  ],
+  "config_entries_subentries": {
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG": [
+    null
+   ]
+  },
+  "config_entry_id": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "config_subentry_id": null,
+  "configuration_url": null,
+  "connections": [],
+  "created_at": 1796013676.574095,
+  "disabled_by": null,
+  "entry_type": null,
+  "hw_version": null,
+  "id": "36f0fc6ed8dd7237df66a4afd2f16c4b",
+  "identifiers": [
+   [
+    "simulated",
+    "win_bad"
+   ]
+  ],
+  "labels": [],
+  "manufacturer": "Aqara",
+  "model": "Door and window sensor",
+  "model_id": "MCCGQ11LM",
+  "modified_at": 1796013676.574122,
+  "name": "Fenster Bad",
+  "name_by_user": null,
+  "next_name_part": null,
+  "parent_device_id": null,
+  "primary_config_entry": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "serial_number": null,
+  "sw_version": null,
+  "via_device_id": "9d56a73c5f8e0dc5b6e449eae3ce17df"
+ },
+ {
+  "area_id": null,
+  "config_entries": [
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG"
+  ],
+  "config_entries_subentries": {
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG": [
+    null
+   ]
+  },
+  "config_entry_id": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "config_subentry_id": null,
+  "configuration_url": null,
+  "connections": [],
+  "created_at": 1796013676.574162,
+  "disabled_by": null,
+  "entry_type": null,
+  "hw_version": null,
+  "id": "5c555568cee04f1924d1c5e92dcc5d1f",
+  "identifiers": [
+   [
+    "simulated",
+    "door_front"
+   ]
+  ],
+  "labels": [],
+  "manufacturer": "Aqara",
+  "model": "Door and window sensor",
+  "model_id": "MCCGQ11LM",
+  "modified_at": 1796013676.574181,
+  "name": "Haustür",
+  "name_by_user": null,
+  "next_name_part": null,
+  "parent_device_id": null,
+  "primary_config_entry": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "serial_number": null,
+  "sw_version": null,
+  "via_device_id": "9d56a73c5f8e0dc5b6e449eae3ce17df"
+ },
+ {
+  "area_id": null,
+  "config_entries": [
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG"
+  ],
+  "config_entries_subentries": {
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG": [
+    null
+   ]
+  },
+  "config_entry_id": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "config_subentry_id": null,
+  "configuration_url": null,
+  "connections": [],
+  "created_at": 1796013676.574222,
+  "disabled_by": null,
+  "entry_type": null,
+  "hw_version": null,
+  "id": "ac1253040f9ae2c4a026659018481ce0",
+  "identifiers": [
+   [
+    "simulated",
+    "door_terrace"
+   ]
+  ],
+  "labels": [],
+  "manufacturer": "Aqara",
+  "model": "Door and window sensor",
+  "model_id": "MCCGQ11LM",
+  "modified_at": 1796013676.574243,
+  "name": "Terrassentür",
+  "name_by_user": null,
+  "next_name_part": null,
+  "parent_device_id": null,
+  "primary_config_entry": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "serial_number": null,
+  "sw_version": null,
+  "via_device_id": "9d56a73c5f8e0dc5b6e449eae3ce17df"
+ },
+ {
+  "area_id": null,
+  "config_entries": [
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG"
+  ],
+  "config_entries_subentries": {
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG": [
+    null
+   ]
+  },
+  "config_entry_id": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "config_subentry_id": null,
+  "configuration_url": null,
+  "connections": [],
+  "created_at": 1796013676.57429,
+  "disabled_by": null,
+  "entry_type": null,
+  "hw_version": null,
+  "id": "38bfa4d97f6ba8d81dbe69021414c6c6",
+  "identifiers": [
+   [
+    "simulated",
+    "win_kids"
+   ]
+  ],
+  "labels": [],
+  "manufacturer": "Aqara",
+  "model": "Door and window sensor",
+  "model_id": "MCCGQ11LM",
+  "modified_at": 1796013676.574311,
+  "name": "Fenster Kinderzimmer",
+  "name_by_user": null,
+  "next_name_part": null,
+  "parent_device_id": null,
+  "primary_config_entry": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "serial_number": null,
+  "sw_version": null,
+  "via_device_id": "9d56a73c5f8e0dc5b6e449eae3ce17df"
+ },
+ {
+  "area_id": null,
+  "config_entries": [
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG"
+  ],
+  "config_entries_subentries": {
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG": [
+    null
+   ]
+  },
+  "config_entry_id": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "config_subentry_id": null,
+  "configuration_url": null,
+  "connections": [],
+  "created_at": 1796013676.574354,
+  "disabled_by": null,
+  "entry_type": null,
+  "hw_version": null,
+  "id": "40a7134e7d9023923fd6a61dcde0b3ea",
+  "identifiers": [
+   [
+    "simulated",
+    "win_cellar"
+   ]
+  ],
+  "labels": [],
+  "manufacturer": "Aqara",
+  "model": "Door and window sensor",
+  "model_id": "MCCGQ11LM",
+  "modified_at": 1796013676.574375,
+  "name": "Kellerfenster",
+  "name_by_user": null,
+  "next_name_part": null,
+  "parent_device_id": null,
+  "primary_config_entry": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "serial_number": null,
+  "sw_version": null,
+  "via_device_id": "9d56a73c5f8e0dc5b6e449eae3ce17df"
+ },
+ {
+  "area_id": "wohnzimmer",
+  "config_entries": [
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG"
+  ],
+  "config_entries_subentries": {
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG": [
+    null
+   ]
+  },
+  "config_entry_id": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "config_subentry_id": null,
+  "configuration_url": null,
+  "connections": [],
+  "created_at": 1796013676.574422,
+  "disabled_by": null,
+  "entry_type": null,
+  "hw_version": null,
+  "id": "4b7d80fd4cb908b0dc8e27297ee7519a",
+  "identifiers": [
+   [
+    "simulated",
+    "win_wz_l"
+   ]
+  ],
+  "labels": [],
+  "manufacturer": "Aqara",
+  "model": "Door and window sensor",
+  "model_id": "MCCGQ11LM",
+  "modified_at": 1796013686.14247,
+  "name": "Fenster WZ links",
+  "name_by_user": null,
+  "next_name_part": "area",
+  "parent_device_id": null,
+  "primary_config_entry": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "serial_number": null,
+  "sw_version": null,
+  "via_device_id": "9d56a73c5f8e0dc5b6e449eae3ce17df"
+ },
+ {
+  "area_id": "wohnzimmer",
+  "config_entries": [
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG"
+  ],
+  "config_entries_subentries": {
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG": [
+    null
+   ]
+  },
+  "config_entry_id": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "config_subentry_id": null,
+  "configuration_url": null,
+  "connections": [],
+  "created_at": 1796013676.574494,
+  "disabled_by": null,
+  "entry_type": null,
+  "hw_version": null,
+  "id": "3e1bd0ce616f47484176e7b1d99f9ee8",
+  "identifiers": [
+   [
+    "simulated",
+    "win_wz_r"
+   ]
+  ],
+  "labels": [],
+  "manufacturer": "Aqara",
+  "model": "Door and window sensor",
+  "model_id": "MCCGQ11LM",
+  "modified_at": 1796013686.143055,
+  "name": "Fenster WZ rechts",
+  "name_by_user": null,
+  "next_name_part": "area",
+  "parent_device_id": null,
+  "primary_config_entry": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "serial_number": null,
+  "sw_version": null,
+  "via_device_id": "9d56a73c5f8e0dc5b6e449eae3ce17df"
+ },
+ {
+  "area_id": null,
+  "config_entries": [
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG"
+  ],
+  "config_entries_subentries": {
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG": [
+    null
+   ]
+  },
+  "config_entry_id": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "config_subentry_id": null,
+  "configuration_url": null,
+  "connections": [],
+  "created_at": 1796013676.574574,
+  "disabled_by": null,
+  "entry_type": null,
+  "hw_version": null,
+  "id": "cd4e278fbaa40d44a3fe5c9a8ef869a9",
+  "identifiers": [
+   [
+    "simulated",
+    "motion_stairs"
+   ]
+  ],
+  "labels": [],
+  "manufacturer": "Aqara",
+  "model": "Motion sensor P1",
+  "model_id": "RTCGQ14LM",
+  "modified_at": 1796013676.574597,
+  "name": "Bewegungsmelder Treppenhaus Obergeschoss",
+  "name_by_user": null,
+  "next_name_part": null,
+  "parent_device_id": null,
+  "primary_config_entry": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "serial_number": null,
+  "sw_version": null,
+  "via_device_id": "9d56a73c5f8e0dc5b6e449eae3ce17df"
+ },
+ {
+  "area_id": null,
+  "config_entries": [
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG"
+  ],
+  "config_entries_subentries": {
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG": [
+    null
+   ]
+  },
+  "config_entry_id": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "config_subentry_id": null,
+  "configuration_url": null,
+  "connections": [],
+  "created_at": 1796013676.574641,
+  "disabled_by": null,
+  "entry_type": null,
+  "hw_version": null,
+  "id": "eb5e2bbe8f045b9fa86ff79a667f9d81",
+  "identifiers": [
+   [
+    "simulated",
+    "pir_flur"
+   ]
+  ],
+  "labels": [],
+  "manufacturer": "Aqara",
+  "model": "Motion sensor",
+  "model_id": "RTCGQ11LM",
+  "modified_at": 1796013676.574664,
+  "name": "PIR Flur",
+  "name_by_user": null,
+  "next_name_part": null,
+  "parent_device_id": null,
+  "primary_config_entry": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "serial_number": null,
+  "sw_version": null,
+  "via_device_id": "9d56a73c5f8e0dc5b6e449eae3ce17df"
+ },
+ {
+  "area_id": null,
+  "config_entries": [
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG"
+  ],
+  "config_entries_subentries": {
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG": [
+    null
+   ]
+  },
+  "config_entry_id": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "config_subentry_id": null,
+  "configuration_url": null,
+  "connections": [],
+  "created_at": 1796013676.57471,
+  "disabled_by": null,
+  "entry_type": null,
+  "hw_version": null,
+  "id": "3a233ea4e3c1b5f551bdb1b32440a48f",
+  "identifiers": [
+   [
+    "simulated",
+    "leak_keller"
+   ]
+  ],
+  "labels": [],
+  "manufacturer": "Aqara",
+  "model": "Water leak sensor",
+  "model_id": "SJCGQ11LM",
+  "modified_at": 1796013676.574732,
+  "name": "Wassermelder Keller",
+  "name_by_user": null,
+  "next_name_part": null,
+  "parent_device_id": null,
+  "primary_config_entry": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "serial_number": null,
+  "sw_version": null,
+  "via_device_id": "9d56a73c5f8e0dc5b6e449eae3ce17df"
+ },
+ {
+  "area_id": null,
+  "config_entries": [
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG"
+  ],
+  "config_entries_subentries": {
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG": [
+    null
+   ]
+  },
+  "config_entry_id": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "config_subentry_id": null,
+  "configuration_url": null,
+  "connections": [],
+  "created_at": 1796013676.574776,
+  "disabled_by": null,
+  "entry_type": null,
+  "hw_version": null,
+  "id": "d65d0f382e2059a8fabec36f7af494b7",
+  "identifiers": [
+   [
+    "simulated",
+    "smoke_flur"
+   ]
+  ],
+  "labels": [],
+  "manufacturer": "Heiman",
+  "model": "Smoke detector",
+  "model_id": "HS1SA",
+  "modified_at": 1796013676.574796,
+  "name": "Rauchmelder Flur",
+  "name_by_user": null,
+  "next_name_part": null,
+  "parent_device_id": null,
+  "primary_config_entry": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "serial_number": null,
+  "sw_version": null,
+  "via_device_id": "9d56a73c5f8e0dc5b6e449eae3ce17df"
+ },
+ {
+  "area_id": null,
+  "config_entries": [
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG"
+  ],
+  "config_entries_subentries": {
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG": [
+    null
+   ]
+  },
+  "config_entry_id": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "config_subentry_id": null,
+  "configuration_url": null,
+  "connections": [],
+  "created_at": 1796013676.574873,
+  "disabled_by": null,
+  "entry_type": null,
+  "hw_version": null,
+  "id": "f38f5667e020939480a28de80cb80961",
+  "identifiers": [
+   [
+    "simulated",
+    "meter"
+   ]
+  ],
+  "labels": [],
+  "manufacturer": "Shelly",
+  "model": "Shelly Pro 3EM",
+  "model_id": "SPEM-003CEBEU",
+  "modified_at": 1796013676.574898,
+  "name": "Stromzähler",
+  "name_by_user": null,
+  "next_name_part": null,
+  "parent_device_id": null,
+  "primary_config_entry": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "serial_number": null,
+  "sw_version": null,
+  "via_device_id": null
+ },
+ {
+  "area_id": null,
+  "config_entries": [
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG"
+  ],
+  "config_entries_subentries": {
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG": [
+    null
+   ]
+  },
+  "config_entry_id": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "config_subentry_id": null,
+  "configuration_url": null,
+  "connections": [],
+  "created_at": 1796013676.574951,
+  "disabled_by": null,
+  "entry_type": null,
+  "hw_version": null,
+  "id": "7a0f67dba0e4a3dddc1a8e5e7a9a603a",
+  "identifiers": [
+   [
+    "simulated",
+    "pv"
+   ]
+  ],
+  "labels": [],
+  "manufacturer": "Fronius",
+  "model": "Symo GEN24 8.0 Plus",
+  "model_id": null,
+  "modified_at": 1796013676.574975,
+  "name": "PV Anlage",
+  "name_by_user": null,
+  "next_name_part": null,
+  "parent_device_id": null,
+  "primary_config_entry": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "serial_number": null,
+  "sw_version": "1.30.7-1",
+  "via_device_id": null
+ },
+ {
+  "area_id": null,
+  "config_entries": [
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG"
+  ],
+  "config_entries_subentries": {
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG": [
+    null
+   ]
+  },
+  "config_entry_id": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "config_subentry_id": null,
+  "configuration_url": null,
+  "connections": [],
+  "created_at": 1796013676.575025,
+  "disabled_by": null,
+  "entry_type": null,
+  "hw_version": null,
+  "id": "bdec9665d1fa7ef7de2cb68282e3ca46",
+  "identifiers": [
+   [
+    "simulated",
+    "fritzbox"
+   ]
+  ],
+  "labels": [],
+  "manufacturer": "AVM",
+  "model": "FRITZ!Box 7590 AX",
+  "model_id": null,
+  "modified_at": 1796013676.575046,
+  "name": "FRITZ!Box 7590 AX",
+  "name_by_user": null,
+  "next_name_part": null,
+  "parent_device_id": null,
+  "primary_config_entry": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "serial_number": null,
+  "sw_version": "8.02",
+  "via_device_id": null
+ },
+ {
+  "area_id": null,
+  "config_entries": [
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG"
+  ],
+  "config_entries_subentries": {
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG": [
+    null
+   ]
+  },
+  "config_entry_id": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "config_subentry_id": null,
+  "configuration_url": null,
+  "connections": [],
+  "created_at": 1796013676.575097,
+  "disabled_by": null,
+  "entry_type": "service",
+  "hw_version": null,
+  "id": "8de6905a2a35c9f606a67c3fc1dc046e",
+  "identifiers": [
+   [
+    "simulated",
+    "sysmon"
+   ]
+  ],
+  "labels": [],
+  "manufacturer": "System Monitor",
+  "model": null,
+  "model_id": null,
+  "modified_at": 1796013676.575118,
+  "name": "System Monitor",
+  "name_by_user": null,
+  "next_name_part": null,
+  "parent_device_id": null,
+  "primary_config_entry": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "serial_number": null,
+  "sw_version": null,
+  "via_device_id": null
+ },
+ {
+  "area_id": null,
+  "config_entries": [
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG"
+  ],
+  "config_entries_subentries": {
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG": [
+    null
+   ]
+  },
+  "config_entry_id": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "config_subentry_id": null,
+  "configuration_url": null,
+  "connections": [],
+  "created_at": 1796013676.575163,
+  "disabled_by": null,
+  "entry_type": null,
+  "hw_version": null,
+  "id": "51be97bcfec681a4d4503472c6b3363f",
+  "identifiers": [
+   [
+    "simulated",
+    "pixel"
+   ]
+  ],
+  "labels": [],
+  "manufacturer": "Google",
+  "model": "Pixel 8",
+  "model_id": null,
+  "modified_at": 1796013676.575187,
+  "name": "Pixel 8",
+  "name_by_user": null,
+  "next_name_part": null,
+  "parent_device_id": null,
+  "primary_config_entry": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "serial_number": null,
+  "sw_version": "16",
+  "via_device_id": null
+ },
+ {
+  "area_id": null,
+  "config_entries": [
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG"
+  ],
+  "config_entries_subentries": {
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG": [
+    null
+   ]
+  },
+  "config_entry_id": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "config_subentry_id": null,
+  "configuration_url": null,
+  "connections": [],
+  "created_at": 1796013676.57524,
+  "disabled_by": null,
+  "entry_type": null,
+  "hw_version": null,
+  "id": "176c1734d16ffb52ec83d41e3f0f15f0",
+  "identifiers": [
+   [
+    "simulated",
+    "robi"
+   ]
+  ],
+  "labels": [],
+  "manufacturer": "Roborock",
+  "model": "Roborock S7",
+  "model_id": null,
+  "modified_at": 1796013676.57526,
+  "name": "Robi",
+  "name_by_user": null,
+  "next_name_part": null,
+  "parent_device_id": null,
+  "primary_config_entry": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "serial_number": null,
+  "sw_version": "01.12.44",
+  "via_device_id": null
+ },
+ {
+  "area_id": null,
+  "config_entries": [
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG"
+  ],
+  "config_entries_subentries": {
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG": [
+    null
+   ]
+  },
+  "config_entry_id": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "config_subentry_id": null,
+  "configuration_url": null,
+  "connections": [],
+  "created_at": 1796013676.575303,
+  "disabled_by": null,
+  "entry_type": null,
+  "hw_version": null,
+  "id": "64c9eab26823d78fbdfdb3d2459b5d05",
+  "identifiers": [
+   [
+    "simulated",
+    "fan_sz"
+   ]
+  ],
+  "labels": [],
+  "manufacturer": "Xiaomi",
+  "model": "Mi Smart Standing Fan 2",
+  "model_id": null,
+  "modified_at": 1796013676.575322,
+  "name": "Ventilator Schlafzimmer",
+  "name_by_user": null,
+  "next_name_part": null,
+  "parent_device_id": null,
+  "primary_config_entry": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "serial_number": null,
+  "sw_version": null,
+  "via_device_id": null
+ },
+ {
+  "area_id": null,
+  "config_entries": [
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG"
+  ],
+  "config_entries_subentries": {
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG": [
+    null
+   ]
+  },
+  "config_entry_id": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "config_subentry_id": null,
+  "configuration_url": null,
+  "connections": [],
+  "created_at": 1796013676.57537,
+  "disabled_by": null,
+  "entry_type": null,
+  "hw_version": null,
+  "id": "b9a2ff4a9eafd8032210d1e890dd5cf7",
+  "identifiers": [
+   [
+    "simulated",
+    "purifier"
+   ]
+  ],
+  "labels": [],
+  "manufacturer": "IKEA",
+  "model": "STARKVIND",
+  "model_id": null,
+  "modified_at": 1796013676.57539,
+  "name": "Luftreiniger",
+  "name_by_user": null,
+  "next_name_part": null,
+  "parent_device_id": null,
+  "primary_config_entry": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "serial_number": null,
+  "sw_version": null,
+  "via_device_id": null
+ },
+ {
+  "area_id": null,
+  "config_entries": [
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG"
+  ],
+  "config_entries_subentries": {
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG": [
+    null
+   ]
+  },
+  "config_entry_id": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "config_subentry_id": null,
+  "configuration_url": null,
+  "connections": [],
+  "created_at": 1796013676.575433,
+  "disabled_by": null,
+  "entry_type": null,
+  "hw_version": null,
+  "id": "075a85394a81ad6ca0994eccf526ff45",
+  "identifiers": [
+   [
+    "simulated",
+    "valve_beet"
+   ]
+  ],
+  "labels": [],
+  "manufacturer": "Gardena",
+  "model": "Smart Water Control",
+  "model_id": null,
+  "modified_at": 1796013676.575452,
+  "name": "Bewässerung Hochbeet",
+  "name_by_user": null,
+  "next_name_part": null,
+  "parent_device_id": null,
+  "primary_config_entry": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "serial_number": null,
+  "sw_version": null,
+  "via_device_id": null
+ },
+ {
+  "area_id": null,
+  "config_entries": [
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG"
+  ],
+  "config_entries_subentries": {
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG": [
+    null
+   ]
+  },
+  "config_entry_id": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "config_subentry_id": null,
+  "configuration_url": null,
+  "connections": [],
+  "created_at": 1796013676.575497,
+  "disabled_by": null,
+  "entry_type": null,
+  "hw_version": null,
+  "id": "21e0f7dd8354806460d78538a5fd630f",
+  "identifiers": [
+   [
+    "simulated",
+    "dimmer"
+   ]
+  ],
+  "labels": [],
+  "manufacturer": "Philips",
+  "model": "Hue dimmer switch",
+  "model_id": "324131092621",
+  "modified_at": 1796013676.575518,
+  "name": "Hue dimmer switch 1",
+  "name_by_user": null,
+  "next_name_part": null,
+  "parent_device_id": null,
+  "primary_config_entry": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "serial_number": null,
+  "sw_version": null,
+  "via_device_id": "9d56a73c5f8e0dc5b6e449eae3ce17df"
+ },
+ {
+  "area_id": null,
+  "config_entries": [
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG"
+  ],
+  "config_entries_subentries": {
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG": [
+    null
+   ]
+  },
+  "config_entry_id": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "config_subentry_id": null,
+  "configuration_url": null,
+  "connections": [],
+  "created_at": 1796013676.575598,
+  "disabled_by": null,
+  "entry_type": null,
+  "hw_version": null,
+  "id": "7e43b8d88acfa43082e48a3ec842a5bd",
+  "identifiers": [
+   [
+    "simulated",
+    "styrbar"
+   ]
+  ],
+  "labels": [],
+  "manufacturer": "IKEA",
+  "model": "STYRBAR remote control",
+  "model_id": "E2001/E2002",
+  "modified_at": 1796013676.57562,
+  "name": "IKEA STYRBAR",
+  "name_by_user": null,
+  "next_name_part": null,
+  "parent_device_id": null,
+  "primary_config_entry": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "serial_number": null,
+  "sw_version": null,
+  "via_device_id": "9d56a73c5f8e0dc5b6e449eae3ce17df"
+ },
+ {
+  "area_id": null,
+  "config_entries": [
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG"
+  ],
+  "config_entries_subentries": {
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG": [
+    null
+   ]
+  },
+  "config_entry_id": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "config_subentry_id": null,
+  "configuration_url": null,
+  "connections": [],
+  "created_at": 1796013676.575663,
+  "disabled_by": null,
+  "entry_type": null,
+  "hw_version": null,
+  "id": "ec7dc0a3582678ea0f7a5fc5237a6c43",
+  "identifiers": [
+   [
+    "simulated",
+    "bell"
+   ]
+  ],
+  "labels": [],
+  "manufacturer": "Ring",
+  "model": "Video Doorbell 4",
+  "model_id": null,
+  "modified_at": 1796013676.575682,
+  "name": "Türklingel",
+  "name_by_user": null,
+  "next_name_part": null,
+  "parent_device_id": null,
+  "primary_config_entry": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "serial_number": null,
+  "sw_version": null,
+  "via_device_id": null
+ },
+ {
+  "area_id": null,
+  "config_entries": [
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG"
+  ],
+  "config_entries_subentries": {
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG": [
+    null
+   ]
+  },
+  "config_entry_id": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "config_subentry_id": null,
+  "configuration_url": null,
+  "connections": [],
+  "created_at": 1796013676.575723,
+  "disabled_by": null,
+  "entry_type": "service",
+  "hw_version": null,
+  "id": "e59dab302095fed84a97e822e12e3b23",
+  "identifiers": [
+   [
+    "simulated",
+    "forecast"
+   ]
+  ],
+  "labels": [],
+  "manufacturer": "Simulated weather service",
+  "model": "Forecast",
+  "model_id": null,
+  "modified_at": 1796013676.575741,
+  "name": "Haus Berger",
+  "name_by_user": null,
+  "next_name_part": null,
+  "parent_device_id": null,
+  "primary_config_entry": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "serial_number": null,
+  "sw_version": null,
+  "via_device_id": null
+ },
+ {
+  "area_id": null,
+  "config_entries": [
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG"
+  ],
+  "config_entries_subentries": {
+   "01M8NC3P0NKTJBVFNZ7VN6AYWG": [
+    null
+   ]
+  },
+  "config_entry_id": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "config_subentry_id": null,
+  "configuration_url": null,
+  "connections": [],
+  "created_at": 1796013676.575781,
+  "disabled_by": null,
+  "entry_type": "service",
+  "hw_version": null,
+  "id": "67baeee1cdd2d5ec807a852c15c6e673",
+  "identifiers": [
+   [
+    "simulated",
+    "owm"
+   ]
+  ],
+  "labels": [],
+  "manufacturer": "OpenWeather",
+  "model": "Onecall 3.0",
+  "model_id": null,
+  "modified_at": 1796013676.575798,
+  "name": "OpenWeatherMap",
+  "name_by_user": null,
+  "next_name_part": null,
+  "parent_device_id": null,
+  "primary_config_entry": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "serial_number": null,
+  "sw_version": null,
+  "via_device_id": null
+ },
+ {
+  "area_id": null,
+  "config_entries": [
+   "01M8NC3P5WNC92JHXM8X40J43A"
+  ],
+  "config_entries_subentries": {
+   "01M8NC3P5WNC92JHXM8X40J43A": [
+    null
+   ]
+  },
+  "config_entry_id": "01M8NC3P5WNC92JHXM8X40J43A",
+  "config_subentry_id": null,
+  "configuration_url": null,
+  "connections": [],
+  "created_at": 1796013677.074353,
+  "disabled_by": null,
+  "entry_type": "service",
+  "hw_version": null,
+  "id": "e981f8419c9c7d33b72dba29c91368ee",
+  "identifiers": [
+   [
+    "google_translate",
+    "01M8NC3P5WNC92JHXM8X40J43A"
+   ]
+  ],
+  "labels": [],
+  "manufacturer": "Google",
+  "model": "Google Translate TTS",
+  "model_id": null,
+  "modified_at": 1796013677.074397,
+  "name": "Google Übersetzer en com",
+  "name_by_user": null,
+  "next_name_part": null,
+  "parent_device_id": null,
+  "primary_config_entry": "01M8NC3P5WNC92JHXM8X40J43A",
+  "serial_number": null,
+  "sw_version": null,
+  "via_device_id": null
+ },
+ {
+  "area_id": null,
+  "config_entries": [
+   "01M8NC3ZA0F5MZ1524081RDXT7"
+  ],
+  "config_entries_subentries": {
+   "01M8NC3ZA0F5MZ1524081RDXT7": [
+    null
+   ]
+  },
+  "config_entry_id": "01M8NC3ZA0F5MZ1524081RDXT7",
+  "config_subentry_id": null,
+  "configuration_url": "homeassistant://config/backup",
+  "connections": [],
+  "created_at": 1796013686.111135,
+  "disabled_by": null,
+  "entry_type": "service",
+  "hw_version": null,
+  "id": "d5ef06208fbb514496206c821f31c053",
+  "identifiers": [
+   [
+    "backup",
+    "backup_manager"
+   ]
+  ],
+  "labels": [],
+  "manufacturer": "Home Assistant",
+  "model": "Home Assistant Backup",
+  "model_id": null,
+  "modified_at": 1796013686.111176,
+  "name": "Backup",
+  "name_by_user": null,
+  "next_name_part": null,
+  "parent_device_id": null,
+  "primary_config_entry": "01M8NC3ZA0F5MZ1524081RDXT7",
+  "serial_number": null,
+  "sw_version": "2026.11.3",
+  "via_device_id": null
+ },
+ {
+  "area_id": "kuche",
+  "config_entry_id": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "config_subentry_id": null,
+  "created_at": 1796013676.571408,
+  "disabled_by": null,
+  "id": "629284c695e8e9d33467b4cda75aa7eb",
+  "identifiers": [
+   [
+    "simulated",
+    "shelly_2pm_0"
+   ]
+  ],
+  "labels": [],
+  "modified_at": 1796013686.132238,
+  "name": "Dunstabzug",
+  "name_by_user": null,
+  "next_name_part": "area",
+  "parent_device_id": "c5f15533125d1e313493f4b865a55511"
+ },
+ {
+  "area_id": null,
+  "config_entry_id": "01M8NC3P0NKTJBVFNZ7VN6AYWG",
+  "config_subentry_id": null,
+  "created_at": 1796013676.571511,
+  "disabled_by": null,
+  "id": "e10137c7b92837f417e105a45046ae87",
+  "identifiers": [
+   [
+    "simulated",
+    "shelly_2pm_1"
+   ]
+  ],
+  "labels": [],
+  "modified_at": 1796013676.571533,
+  "name": "Arbeitsplatte LED",
+  "name_by_user": null,
+  "next_name_part": "parent_device",
+  "parent_device_id": "c5f15533125d1e313493f4b865a55511"
+ }
+]

@@ -1,0 +1,101 @@
+package io.github.hazymorning.zuhause.layout
+
+import io.github.hazymorning.zuhause.haclient.ControlId
+import io.github.hazymorning.zuhause.haclient.RoomId
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+
+/** One stored user edit, one subtype per edit verb. */
+@Serializable
+public sealed interface LayoutChange {
+    /**
+     * [into] as the user left it: [order] holds every item, [moved] the items the user has ever dragged there, and
+     * [placed] the items generated in another container, each with the room of that container at the drop.
+     */
+    @Serializable
+    @SerialName("move")
+    public data class Move(
+        public val into: Container,
+        public val order: List<LayoutKey>,
+        public val moved: List<LayoutKey>,
+        public val placed: Map<LayoutKey, RoomId>,
+    ) : LayoutChange
+
+    @Serializable
+    @SerialName("resize")
+    public data class Resize(public val card: CardKey, public val size: CardSize) : LayoutChange
+
+    @Serializable
+    @SerialName("hide")
+    public data class Hide(public val subject: LayoutKey, public val fromFavouritesOnly: Boolean = false) : LayoutChange
+
+    @Serializable
+    @SerialName("show")
+    public data class Show(public val subject: LayoutKey) : LayoutChange
+
+    @Serializable
+    @SerialName("rename")
+    public data class Rename(public val subject: LayoutKey, public val name: String) : LayoutChange
+
+    /** [icon] names an `icon_<name>` drawable. */
+    @Serializable
+    @SerialName("set_icon")
+    public data class SetIcon(public val card: CardKey, public val icon: String) : LayoutChange
+
+    /** [image] names a file in the app's storage. */
+    @Serializable
+    @SerialName("set_image")
+    public data class SetImage(public val card: CardKey, public val image: String) : LayoutChange
+
+    /** A card of its own for [control], at the end of [into]: a group, or the favourites as a pinned card. */
+    @Serializable
+    @SerialName("add_card")
+    public data class AddCard(public val control: ControlId, public val into: Container) : LayoutChange
+
+    @Serializable
+    @SerialName("create_room")
+    public data class CreateRoom(public val room: RoomId, public val name: String, public val words: List<String>) :
+        LayoutChange
+
+    @Serializable
+    @SerialName("create_group")
+    public data class CreateGroup(public val group: GroupId, public val room: RoomId, public val name: String) :
+        LayoutChange
+
+    @Serializable
+    @SerialName("pin")
+    public data class Pin(public val card: CardKey) : LayoutChange
+
+    @Serializable
+    @SerialName("unpin")
+    public data class Unpin(public val card: CardKey) : LayoutChange
+
+    /** [room] null is Home; [image] names a file in the app's storage. */
+    @Serializable
+    @SerialName("set_backdrop")
+    public data class SetBackdrop(public val room: RoomId?, public val image: String) : LayoutChange
+
+    /** [accent] is the name of one of the design system's accents. */
+    @Serializable
+    @SerialName("set_accent")
+    public data class SetAccent(public val accent: String) : LayoutChange
+}
+
+/** What a change sets something of; a move sets the order of its container only. */
+internal val LayoutChange.subjects: Set<LayoutKey>
+    get() =
+        when (this) {
+            is LayoutChange.Resize -> setOf(LayoutKey.Card(card))
+            is LayoutChange.SetIcon -> setOf(LayoutKey.Card(card))
+            is LayoutChange.SetImage -> setOf(LayoutKey.Card(card))
+            is LayoutChange.Pin -> setOf(LayoutKey.Card(card))
+            is LayoutChange.Unpin -> setOf(LayoutKey.Card(card))
+            is LayoutChange.Hide -> setOf(subject)
+            is LayoutChange.Show -> setOf(subject)
+            is LayoutChange.Rename -> setOf(subject)
+            is LayoutChange.AddCard -> setOf(LayoutKey.Card(CardKey.OfControl(control)))
+            is LayoutChange.CreateRoom -> setOf(LayoutKey.Room(room))
+            is LayoutChange.CreateGroup -> setOf(LayoutKey.Group(group), LayoutKey.Room(room))
+            is LayoutChange.SetBackdrop -> setOfNotNull(room?.let(LayoutKey::Room))
+            is LayoutChange.Move, is LayoutChange.SetAccent -> emptySet()
+        }

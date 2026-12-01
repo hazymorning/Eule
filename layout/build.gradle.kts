@@ -2,6 +2,7 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
     alias(libs.plugins.kotlin.jvm)
+    alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.android.lint)
     alias(libs.plugins.detekt)
 }
@@ -36,7 +37,16 @@ tasks.check {
     dependsOn(tasks.detektMain, tasks.detektTest)
 }
 
+// The tests read the room words and left-out words from the app's string resources, the one place they are written.
+tasks.test {
+    inputs.files(rootProject.fileTree("app/src/main/res") { include("values*/room_words.xml") })
+    systemProperty("resources", rootProject.file("app/src/main/res").path)
+}
+
 dependencies {
     api(project(":ha-client"))
+    // The changes are stored as JSON, and one unreadable change must not cost the others.
+    implementation(libs.kotlinx.serialization.json)
+    testImplementation(libs.junit)
     detektPlugins(libs.detekt.rules.ktlint.wrapper)
 }

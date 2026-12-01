@@ -1,0 +1,81 @@
+package io.github.hazymorning.zuhause.layout
+
+import io.github.hazymorning.zuhause.haclient.RoomId
+
+/**
+ * These changes with only the latest of each slot, without those that set what generation yields anyway, without
+ * placements that lapsed, and with the oldest dormant ones dropped beyond [DORMANT_CAP].
+ */
+public fun List<LayoutChange>.compact(generated: GeneratedLayout): List<LayoutChange> {
+    val base = Arrangement(generated, emptyList())
+    val current = Arrangement(generated, this)
+    val needed = current.index.latest.filterNot(base::isGenerated)
+    val kept = needed.map { change -> if (change is LayoutChange.Move) current.withoutLapsed(change) else change }
+    val compacted = kept.filterNot { it is LayoutChange.Move && it.placed.isEmpty() && it.order == base.order(it.into) }
+    val excess = (compacted.size - DORMANT_CAP).coerceAtLeast(0)
+    val dropped = compacted.filter(current::isDormant).take(excess).toSet()
+    return compacted.filterNot { it in dropped }
+}
+
+// Whether [change] sets what generation yields anyway; this arrangement holds no changes.
+private fun Arrangement.isGenerated(change: LayoutChange): Boolean =
+    when (change) {
+        is LayoutChange.Resize -> cardLayouts[change.card]?.generatedSize == change.size
+        is LayoutChange.Rename -> change.name.isBlank() || change.name == generatedName(change.subject)
+        is LayoutChange.Show -> isGeneratedShown(change.subject)
+        is LayoutChange.Unpin -> true
+        is LayoutChange.Move, is LayoutChange.Hide, is LayoutChange.SetIcon, is LayoutChange.SetImage -> false
+        is LayoutChange.AddCard, is LayoutChange.CreateRoom, is LayoutChange.CreateGroup, is LayoutChange.Pin -> false
+        is LayoutChange.SetBackdrop, is LayoutChange.SetAccent -> false
+    }
+
+private fun Arrangement.generatedName(subject: LayoutKey): String? =
+    when (subject) {
+        is LayoutKey.Card -> cardLayouts[subject.card]?.generatedName
+        is LayoutKey.Group -> groups[subject.group]?.run { first.name }
+        is LayoutKey.Room -> rooms[subject.room]?.name
+    }
+
+private fun Arrangement.isGeneratedShown(subject: LayoutKey): Boolean =
+    when (subject) {
+        is LayoutKey.Card -> cards[subject.card]?.isVisible == true
+        is LayoutKey.Group -> subject.group in groups
+        is LayoutKey.Room -> roomLayouts.any { it.id == subject.room && it.leftOut == null }
+    }
+
+// A placement lapses when the server moved the item's device to another room since the drop.
+private fun Arrangement.withoutLapsed(move: LayoutChange.Move): LayoutChange.Move {
+    val lapsed = move.placed.filter { (item, room) -> generatedRoomOf(item).let { it != null && it != room } }.keys
+    return move.copy(order = move.order - lapsed, moved = move.moved - lapsed, placed = move.placed - lapsed)
+}
+
+private fun Arrangement.generatedRoomOf(item: LayoutKey): RoomId? = generatedContainer(item)?.let(::roomOf)
+
+// A change is dormant while its subject or its container is not in the generated layout.
+private fun Arrangement.isDormant(change: LayoutChange): Boolean {
+    val isMissing = change.subjects.any { subject -> !exists(subject) }
+    return when (change) {
+        is LayoutChange.Move -> !exists(change.into)
+        is LayoutChange.Resize -> isMissing || change.size !in cardLayouts.getValue(change.card).allowedSizes
+        is LayoutChange.Hide, is LayoutChange.Show, is LayoutChange.Rename, is LayoutChange.SetIcon -> isMissing
+        is LayoutChange.SetImage, is LayoutChange.AddCard, is LayoutChange.CreateRoom -> isMissing
+        is LayoutChange.CreateGroup, is LayoutChange.Pin, is LayoutChange.Unpin -> isMissing
+        is LayoutChange.SetBackdrop, is LayoutChange.SetAccent -> isMissing
+    }
+}
+
+private fun Arrangement.exists(subject: LayoutKey): Boolean =
+    when (subject) {
+        is LayoutKey.Card -> isPresent(subject.card)
+        is LayoutKey.Group -> subject.group in groups
+        is LayoutKey.Room -> subject.room in rooms
+    }
+
+private fun Arrangement.exists(container: Container): Boolean =
+    when (container) {
+        Container.Home, Container.Favourites -> true
+        is Container.InRoom -> container.room in rooms
+        is Container.InGroup -> container.group in groups
+    }
+
+private const val DORMANT_CAP = 1000
