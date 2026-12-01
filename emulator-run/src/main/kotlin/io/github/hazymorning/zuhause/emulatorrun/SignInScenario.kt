@@ -37,7 +37,8 @@ class SignInScenario {
         type(fields[0], USERNAME)
         type(fields[1], PASSWORD)
         shot("sign-in")
-        await(By.text("Log in")).click()
+        // The keyboard covers the Log in button; Enter in the password field sends the form.
+        device.pressEnter()
 
         await(By.text(ROOM), HOME_WAIT)
         shot("home")
