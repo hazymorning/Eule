@@ -31,8 +31,8 @@ import io.github.hazymorning.zuhause.design.palette.paletteOf
  * Provides the palette of [backdrop] in the current theme with [accent], the text styles scaled for
  * the phone's font scale and a density whose font scale is 1, so that only the text styles scale
  * text (foundations 2.4). Presses show as [PressIndication], never as a ripple (foundations 1.3).
- * Material 3 runs underneath, filled from the palette, for what the platform draws. Nested around
- * a room, it gives the room its own palette and keeps the accent.
+ * Material 3 runs underneath, filled from the palette and moving with [AppMotionScheme], for what
+ * the platform draws. Nested around a room, it gives the room its own palette and keeps the accent.
  */
 @Composable
 public fun AppTheme(
@@ -50,7 +50,7 @@ public fun AppTheme(
     val fontScale = LocalConfiguration.current.fontScale
     val textStyles = remember(fontScale) { ScaledTextStyles(fontScale = fontScale) }
     val sheetScrim = if (theme == Theme.Dark) Scrims.sheetDark else Scrims.sheetLight
-    MaterialTheme(colorScheme = palette.colorScheme(theme, sheetScrim)) {
+    MaterialTheme(colorScheme = palette.colorScheme(theme, sheetScrim), motionScheme = AppMotionScheme) {
         CompositionLocalProvider(
             LocalTheme provides theme,
             LocalAccent provides accent,
