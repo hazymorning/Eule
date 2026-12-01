@@ -43,6 +43,9 @@ template: !include templates.yaml
 # Integrations onboarding adds that need the internet; removed to keep instances repeatable.
 NETWORK_INTEGRATIONS = ("met", "radio_browser")
 
+# Seconds between attempts to pull the image; the attempt after the last pause is the last one.
+PULL_PAUSES = (10, 30, 60)
+
 
 def docker(*args: str, check: bool = True) -> subprocess.CompletedProcess:
     result = subprocess.run(["docker", *args], capture_output=True, check=False)
@@ -61,6 +64,19 @@ def ensure_docker() -> None:
     with (INSTANCES_DIR / "dockerd.log").open("ab") as log:
         subprocess.Popen(["dockerd"], stdout=log, stderr=log, start_new_session=True)
     wait_until(lambda: docker("info", check=False).returncode == 0, 60, "dockerd")
+
+
+def pull_image() -> None:
+    """Pull the image unless it is here. A registry drops a download now and then; Docker keeps the finished layers."""
+    if docker("image", "inspect", IMAGE, check=False).returncode == 0:
+        return
+    for pause in PULL_PAUSES:
+        result = docker("pull", IMAGE, check=False)
+        if result.returncode == 0:
+            return
+        log(f"pulling {IMAGE} failed, trying again in {pause} s: {result.stderr.decode().strip()}")
+        time.sleep(pause)
+    docker("pull", IMAGE)
 
 
 def wait_until(condition: Callable[[], Any], timeout: float, what: str, interval: float = 1.0) -> Any:
@@ -132,6 +148,7 @@ class Instance:
         log(f"[{self.name}] removing old container and data")
         self.remove()
         INSTANCES_DIR.mkdir(parents=True, exist_ok=True)
+        pull_image()
         docker("volume", "create", self.volume)
         docker("create", "--name", self.container, "--restart", "unless-stopped", "--stop-timeout", "60",
                "-p", f"127.0.0.1:{self.port}:8123", "-e", "TZ=Europe/Berlin", "-v", f"{self.volume}:/config", IMAGE)
