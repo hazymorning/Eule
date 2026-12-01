@@ -27,7 +27,9 @@ public fun GeneratedLayout.move(
     val at = rest.indexOf(before).takeIf { it >= 0 } ?: rest.size
     val order = rest.take(at) + item + rest.drop(at)
     if (from == into && order == shown) return emptyList()
-    val generatedRoom = arrangement.generatedContainer(item)?.takeIf { it != into }?.let(arrangement::roomOf)
+    // The favourites place nothing, so a card dragged there keeps its own container.
+    val isPlaced = into != Container.Favourites && arrangement.generatedContainer(item) != into
+    val generatedRoom = arrangement.generatedContainer(item)?.takeIf { isPlaced }?.let(arrangement::roomOf)
     val kept = arrangement.moveOf(into, order)
     val destination =
         kept.copy(
