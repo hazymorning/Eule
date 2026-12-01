@@ -49,6 +49,7 @@ internal class ConnectionPass(private val socket: Socket, private val state: Cli
     private val commands = mutableMapOf<Int, Long>()
     private val events = mutableMapOf<Int, String>()
     private val forecasts = mutableSetOf<Int>()
+    private var forecastControl: ControlId? = null
     private val refetches = mutableMapOf<String, Job>()
     private val changesWhileLoading = mutableListOf<EntityChangesJson>()
     private var isLoading = true
@@ -77,15 +78,20 @@ internal class ConnectionPass(private val socket: Socket, private val state: Cli
             for (type in EVENT_TYPES) events[socket.send { SubscribeEventsMessage(it, type) }] = type
             val config = load()
             state.learn(config, request { NetworkUrlMessage(it) }?.let { decode(it) }, generation)
-            subscribeForecasts()
             awaitCancellation()
         }
 
-    private fun subscribeForecasts() {
-        val home = state.home.value ?: return
-        val control = home.weatherControls.firstOrNull() ?: return
+    // Forecasts come from the first weather control. After a load the subscription is made again, because one made
+    // while the server started may have gone to a weather control that was not loaded yet; otherwise only when the
+    // weather control changed.
+    private fun followForecasts(isAfterLoad: Boolean) {
+        val control = state.home.value?.run { weatherControls.firstOrNull() }
+        if (!isAfterLoad && control == forecastControl) return
+        for (old in forecasts) socket.send { UnsubscribeEventsMessage(id = it, subscription = old) }
+        forecasts.clear()
+        forecastControl = control
+        val entity = control?.value ?: return
         for (kind in listOf(DAILY, HOURLY)) {
-            val entity = control.value
             forecasts += socket.send { WeatherSubscribeForecastMessage(it, entityId = entity, forecastType = kind) }
         }
     }
@@ -128,6 +134,7 @@ internal class ConnectionPass(private val socket: Socket, private val state: Cli
             changesWhileLoading.clear()
             isLoading = false
             state.loaded(isRunning = source.isRunning, generation = generation)
+            followForecasts(isAfterLoad = true)
             config.await()
         }
 
@@ -188,6 +195,7 @@ internal class ConnectionPass(private val socket: Socket, private val state: Cli
             isLoading -> changesWhileLoading += changes
             else -> state.update(HomeInput.StatesChanged(changes), generation)
         }
+        if (!isLoading) followForecasts(isAfterLoad = false)
     }
 
     // A registry or the config changed: fetch it again 500 ms after the last event, as the frontend does.
@@ -206,6 +214,7 @@ internal class ConnectionPass(private val socket: Socket, private val state: Cli
                         else -> configFetched(request { GetConfigMessage(it) }.required())
                     }
                 if (input != null) state.update(input, generation)
+                followForecasts(isAfterLoad = false)
             }
     }
 
