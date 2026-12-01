@@ -22,12 +22,15 @@ internal class StateLine(
 
     /**
      * On Home the room comes first ("Living Room · 75%"); a wide or large favourite whose aside
-     * shows the value shows only the room.
+     * shows the value, and a card with no state line (a scene at rest), shows only the room.
      */
     fun inRoom(room: String?, hasAside: Boolean): StateLine =
         when {
             room == null -> this
-            hasAside && isPlain -> StateLine(text = room, isName = true)
+
+            // A scene at rest has no state line: its room alone is the line (screens 1.4).
+            (hasAside || text.isEmpty()) && isPlain -> StateLine(text = room, isName = true)
+
             else -> StateLine(text = text, lead = room, isPending = isPending, isError = isError, isName = isName)
         }
 }
