@@ -63,7 +63,19 @@ public object Scrims {
     /** The name's text zone is its line box plus this on every side. */
     public val nameVeilPadding: Dp = 4.dp
     public val cropOutside: Color = Color(0xFF000000).copy(alpha = 0.55f)
+
+    /** The alpha the room transition's scrim reaches at progress 0.5. */
+    public val roomTransitionAlpha: Float = 0.72f
+
+    /**
+     * The scrim over the scene beneath a room at the room transition's [progress]: the room
+     * palette's [backdropTop], reaching [roomTransitionAlpha] at progress 0.5 (foundations 12.4.3).
+     */
+    public fun roomTransition(backdropTop: Color, progress: Float): Color =
+        backdropTop.copy(alpha = roomTransitionAlpha * roomTransitionRamp.valueAt(progress))
 }
+
+private val roomTransitionRamp = ProgressRamp(start = 0f, end = 0.5f, easing = Easings.linear)
 
 // Clear over the top 30 % of the card, then deepening to strength at the bottom (foundations 8.6).
 internal fun roomCardScrim(strength: Float): Brush {
