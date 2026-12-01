@@ -18,6 +18,7 @@ import androidx.compose.ui.unit.Dp
 import io.github.hazymorning.zuhause.design.Alphas
 import io.github.hazymorning.zuhause.design.Haptic
 import io.github.hazymorning.zuhause.design.IconSizes
+import io.github.hazymorning.zuhause.design.Radii
 import io.github.hazymorning.zuhause.design.Sizes
 import io.github.hazymorning.zuhause.design.Spacing
 import io.github.hazymorning.zuhause.design.TextStyles
@@ -46,8 +47,8 @@ internal fun ButtonFrame(
     val interactionSource = rememberInteractionSource()
     val pressed = rememberPressFraction(interactionSource)
     val alpha = if (isEnabled || !dimsWhenDisabled) 1f else Alphas.disabledControl
-    // A pill at one line; a button whose text wraps keeps the pill's end radius, not a disc's.
-    val shape = RoundedCornerShape((if (isLarge) Sizes.buttonHeightLarge else Sizes.buttonHeight) / 2)
+    // A pill at one line; a button whose text wraps keeps the pill's corners, not a disc's.
+    val shape = RoundedCornerShape(if (isLarge) Radii.buttonLarge else Radii.button)
     val content = roles.content.copy(alpha = roles.content.alpha * alpha)
     val pressedFill = roles.pressedFill ?: roles.fill
     val surface =
