@@ -279,7 +279,7 @@ internal val mediaSheet =
             }
         },
         ERROR to @Composable { SheetFrame { Media(playback = Playback.Playing, hasArt = true, isError = true) } },
-        "volume error · volume 0" to @Composable {
+        "volumeError" to @Composable {
             SheetFrame { Media(playback = Playback.Playing, hasArt = true, volume = 0, isVolumeError = true) }
         },
         DISABLED to @Composable {
@@ -381,7 +381,7 @@ internal val cameraSheet =
                 )
             }
         },
-        "error without still" to @Composable {
+        "errorNoStill" to @Composable {
             SheetFrame {
                 CameraSheet(name = FRONT_DOOR, room = HALL, still = null, stillTime = null, isError = true)
             }
