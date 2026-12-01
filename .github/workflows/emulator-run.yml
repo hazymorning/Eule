@@ -52,31 +52,44 @@ jobs:
           sudo udevadm settle
           ls -l /dev/kvm
 
-      # -accel-check fails the step unless the runner user can use KVM. -no-metrics answers the
-      # metrics question that, by the emulator's own warning, a later version asks before starting,
-      # and sdkmanager always installs the latest emulator. avdmanager puts the AVD
-      # under $XDG_CONFIG_HOME/.android when that exists (the image sets XDG_CONFIG_HOME), where the
-      # emulator never looks; both look in ANDROID_AVD_HOME first. The adb server starts before the
-      # emulator, so the emulator registers with it as it starts.
+      # sdkmanager always installs the latest emulator; a failed download is tried again. avdmanager puts the AVD
+      # under $XDG_CONFIG_HOME/.android when that exists (the image sets XDG_CONFIG_HOME), where the emulator
+      # never looks; both look in ANDROID_AVD_HOME first, and -list-avds proves the emulator finds it.
+      # -accel-check fails the step unless the runner user can use KVM. -no-metrics answers the metrics question
+      # that, by the emulator's own warning, a later version asks before starting. The adb server starts before
+      # the emulator, so the emulator registers with it as it starts. The boot wait starts it again by the same
+      # script when it exits or hangs.
       - name: Start the emulator
-        timeout-minutes: 10
+        timeout-minutes: 6
         run: |
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          export ANDROID_AVD_HOME="$HOME/.android/avd"
+          echo "ANDROID_AVD_HOME=$ANDROID_AVD_HOME" >> "$GITHUB_ENV"
           tools="$ANDROID_HOME/cmdline-tools/latest/bin"
           emulator="$ANDROID_HOME/emulator/emulator"
-          export ANDROID_AVD_HOME="$HOME/.android/avd"
-          mkdir -p "$ANDROID_AVD_HOME"
-          "$tools/sdkmanager" --install emulator "$SYSTEM_IMAGE" > /dev/null
+          for attempt in 1 2 3; do
+            "$tools/sdkmanager" --install emulator "$SYSTEM_IMAGE" > /dev/null && break
+            ((attempt < 3)) || exit 1
+            echo "::warning::sdkmanager failed; trying again in $((attempt * 20)) s."
+            sleep $((attempt * 20))
+          done
           grep Pkg.Revision "$ANDROID_HOME/emulator/source.properties" "$ANDROID_HOME/${SYSTEM_IMAGE//;//}/source.properties"
           "$emulator" -accel-check
+          mkdir -p "$ANDROID_AVD_HOME"
           echo no | "$tools/avdmanager" create avd --name run --package "$SYSTEM_IMAGE" --device pixel_7
+          "$emulator" -list-avds | grep -qx run
           df -h /
           free -m
           mkdir -p "$RESULTS"
-          "$ANDROID_HOME/platform-tools/adb" start-server
+          cat > "$RUNNER_TEMP/start-emulator" <<'EOF'
+          #!/bin/bash
           date +%s > "$RUNNER_TEMP/emulator.started"
-          nohup "$emulator" -avd run -port 5554 -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics \
-            -gpu swiftshader_indirect -memory 4096 > "$RESULTS/emulator.log" 2>&1 &
+          nohup "$ANDROID_HOME/emulator/emulator" -avd run -port 5554 -no-window -no-audio -no-boot-anim -no-snapshot \
+            -no-metrics -gpu swiftshader_indirect -memory 4096 "$@" >> "$RESULTS/emulator.log" 2>&1 &
+          EOF
+          chmod +x "$RUNNER_TEMP/start-emulator"
+          "$ANDROID_HOME/platform-tools/adb" start-server
+          "$RUNNER_TEMP/start-emulator"
 
       - name: Start the tidy and grown instances
         timeout-minutes: 10
@@ -97,13 +110,13 @@ jobs:
             --ks "$RUNNER_TEMP/run.p12" --ks-pass "file:$RUNNER_TEMP/run.password" \
             --out "$RUNNER_TEMP/app-release.apk" app/build/outputs/apk/release/app-release-unsigned.apk
 
-      # adb waits without end for an emulator that is missing, offline or unauthorized, so every
-      # call in the loop is bounded. The boot is timed from the emulator's start.
+      # adb waits without end for an emulator that is missing, offline or unauthorized, so every call in the loop is
+      # bounded. The boot is timed from the emulator's start; measured boots took at most 170 s. An emulator that
+      # exits, or has not booted 300 s after its start, is started again with wiped data, at most twice.
       - name: Wait for the emulator
         id: boot
-        timeout-minutes: 15
+        timeout-minutes: 17
         run: |
-          started="$(< "$RUNNER_TEMP/emulator.started")"
           describe() {
             echo "::group::Emulator state"
             pgrep -a -f qemu-system || true
@@ -117,18 +130,30 @@ jobs:
             tail -n 100 "$RESULTS/emulator.log"
             echo "::endgroup::"
           }
+          attempt=1
           report=0
           until [ "$(timeout 10 adb shell getprop sys.boot_completed 2> /dev/null | tr -d '\r')" = 1 ]; do
-            elapsed=$(($(date +%s) - started))
+            elapsed=$(($(date +%s) - $(< "$RUNNER_TEMP/emulator.started")))
+            failure=""
             if ! pgrep -f qemu-system > /dev/null; then
-              echo "::error::The emulator exited ${elapsed} s after its start, before it booted."
-              describe
-              exit 1
+              failure="exited ${elapsed} s after its start, before it booted"
+            elif ((elapsed > 300)); then
+              failure="did not boot within 300 s of its start"
             fi
-            if ((elapsed > 720)); then
-              echo "::error::The emulator did not boot within 12 minutes of its start."
+            if [ -n "$failure" ]; then
               describe
-              exit 1
+              if ((attempt == 3)); then
+                echo "::error::The emulator $failure, on the third start."
+                exit 1
+              fi
+              echo "::warning::The emulator $failure; starting it again with wiped data."
+              pkill -f qemu-system || true
+              timeout 30 adb kill-server || true
+              adb start-server
+              attempt=$((attempt + 1))
+              report=0
+              "$RUNNER_TEMP/start-emulator" -wipe-data
+              continue
             fi
             if ((elapsed >= report)); then
               echo "${elapsed} s: adb $(timeout 10 adb get-state 2>&1 | tr -d '\r'), $(free -m | awk '/^Mem:/ { print $7 }') MB available"
@@ -136,7 +161,7 @@ jobs:
             fi
             sleep 2
           done
-          echo "The emulator booted $(($(date +%s) - started)) s after its start."
+          echo "The emulator booted on start ${attempt}, $(($(date +%s) - $(< "$RUNNER_TEMP/emulator.started"))) s after it."
           adb shell wm dismiss-keyguard
           adb shell svc power stayon true
           adb shell getprop ro.build.fingerprint
