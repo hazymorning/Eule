@@ -27,7 +27,9 @@ internal val switchCard =
             CardSpecimen("unavailable") { size -> Switch(size = size, isOn = null, isUnavailable = true) },
             CardSpecimen("unknown") { size -> Switch(size = size, isOn = null) },
             CardSpecimen("pending · on") { size -> Switch(size = size, isOn = true, isPending = true) },
+            CardSpecimen("pending · off") { size -> Switch(size = size, isOn = false, isPending = true) },
             CardSpecimen("error · off") { size -> Switch(size = size, isOn = false, isError = true) },
+            CardSpecimen("error · on") { size -> Switch(size = size, isOn = true, isError = true) },
             CardSpecimen("favourite") { size -> Switch(size = size, isOn = true, watts = 62.5, room = ROOM) },
             CardSpecimen("40 characters") { size -> Switch(size = size, isOn = false, name = LONG_NAME_ENGLISH) },
             CardSpecimen(
@@ -45,6 +47,8 @@ internal val switchCard =
             "on",
             "pressed · on",
             "disabled · on",
+            "pending · on",
+            "error · on",
         ),
     )
 

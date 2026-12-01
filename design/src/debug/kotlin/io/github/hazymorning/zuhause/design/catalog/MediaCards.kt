@@ -43,6 +43,9 @@ internal val mediaCard =
                 "unavailable",
             ) { size -> Media(size = size, playback = Playback.Paused, art = sampleArt(), isUnavailable = true) },
             CardSpecimen(
+                "pending · starting",
+            ) { size -> Media(size = size, playback = Playback.Playing, art = sampleArt(), isPending = true) },
+            CardSpecimen(
                 "pending · pausing",
             ) { size -> Media(size = size, playback = Playback.Paused, art = sampleArt(), isPending = true) },
             CardSpecimen(
@@ -51,6 +54,9 @@ internal val mediaCard =
             CardSpecimen(
                 "error · playing",
             ) { size -> Media(size = size, playback = Playback.Playing, art = sampleArt(), isError = true) },
+            CardSpecimen(
+                "error · paused",
+            ) { size -> Media(size = size, playback = Playback.Paused, art = sampleArt(), isError = true) },
             CardSpecimen(
                 "favourite",
             ) { size -> Media(size = size, playback = Playback.Paused, art = sampleArt(), room = ROOM) },

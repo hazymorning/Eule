@@ -19,11 +19,17 @@ internal val genericCard =
                 "toggles · pressed",
             ) { size -> Generic(size = size, isOn = true, name = FAN, interactionSource = rememberPressed()) },
             CardSpecimen(
-                "toggles · pending",
+                "toggles · pending · on",
             ) { size -> Generic(size = size, isOn = true, name = FAN, isPending = true) },
             CardSpecimen(
-                "toggles · error",
+                "toggles · pending · off",
+            ) { size -> Generic(size = size, isOn = false, name = FAN, isPending = true) },
+            CardSpecimen(
+                "toggles · error · off",
             ) { size -> Generic(size = size, isOn = false, name = FAN, isError = true) },
+            CardSpecimen(
+                "toggles · error · on",
+            ) { size -> Generic(size = size, isOn = true, name = FAN, isError = true) },
             CardSpecimen(
                 "toggles · disabled",
             ) { size -> Generic(size = size, isOn = true, name = FAN, isDisabled = true) },
@@ -68,6 +74,8 @@ internal val genericCard =
             "toggles · on",
             "toggles · pressed",
             "toggles · disabled",
+            "toggles · pending · on",
+            "toggles · error · on",
             "opens · on",
         ),
     )
