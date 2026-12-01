@@ -76,7 +76,7 @@ internal fun generatedRoom(slot: Int): Backdrop {
     return Backdrop.Generated(Seed(hue = hue, chroma = minOf(a = Seeds.generatedChroma, b = Seeds.chromaCap(hue))))
 }
 
-private const val PHONE_ASPECT = 2.2f
+internal const val PHONE_ASPECT = 2.2f
 
 internal val lightsOff = RoomLight(on = 0, count = 3, dimmable = 2)
 internal val oneLightOn = RoomLight(on = 1, count = 3, brightness = 75)
