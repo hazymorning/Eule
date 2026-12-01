@@ -8,6 +8,8 @@ public val catalog: List<CatalogEntry> =
         radiusSet,
         iconSet,
         colourRoles,
+        accents,
+        backdrops,
         backdropSet,
         lightCard,
         switchCard,

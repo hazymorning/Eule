@@ -11,4 +11,6 @@ public data class CatalogEntry(
     public val name: String,
     public val states: Map<String, @Composable () -> Unit>,
     public val backdrops: List<CatalogBackdrop> = CatalogBackdrop.entries,
+    /** Also on the photo backdrops the render harness is given, which the palette entries need. */
+    public val photos: Boolean = false,
 )

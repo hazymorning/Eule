@@ -89,7 +89,7 @@ tasks.register<Test>("render") {
     useJUnit()
     val directory = providers.gradleProperty("render.dir").getOrElse("/tmp/renders")
     systemProperty("render.dir", directory)
-    listOf("specimen", "state", "instance", "theme", "fontScale", "phone").forEach { key ->
+    listOf("specimen", "state", "instance", "theme", "fontScale", "phone", "photos").forEach { key ->
         providers.gradleProperty("render.$key").orNull?.let { systemProperty("render.$key", it) }
     }
     systemProperty("robolectric.pixelCopyRenderMode", "hardware")

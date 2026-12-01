@@ -51,6 +51,7 @@ data class Render(
          * left out means every value: every specimen and state, both instances, themes and phones, and
          * the font scales 1.0 and 2.0. A specimen value also names every specimen under it: `catalog`
          * names `catalog.typeRamp` and the rest. A specimen that needs no home renders without an instance.
+         * `render.photos` names a directory of area pictures that the palette's catalog entries also show.
          */
         fun requested(): List<Render> {
             val specimenStates =

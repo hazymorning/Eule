@@ -1,6 +1,10 @@
 package io.github.hazymorning.zuhause.design.catalog
 
 import androidx.compose.runtime.Composable
+import io.github.hazymorning.zuhause.design.AppTheme
+import io.github.hazymorning.zuhause.design.palette.Accent
+import io.github.hazymorning.zuhause.design.palette.Backdrop
+import io.github.hazymorning.zuhause.design.palette.Seed
 
 // Foundations show tokens, which do not change with the backdrop: one backdrop is enough.
 private val foundationBackdrop = listOf(CatalogBackdrop.GeneratedNeutral)
@@ -36,13 +40,46 @@ internal val iconSet =
 internal val colourRoles =
     CatalogEntry(
         name = "colourRoles",
-        states = mapOf("roles" to @Composable { ColourRoleList() }),
-        backdrops = foundationBackdrop,
+        states =
+        mapOf(
+            "backdropRoles" to @Composable { BackdropRoleList() },
+            "accentRoles" to @Composable { AccentRoleList() },
+            "warningRoles" to @Composable { WarningRoleList() },
+        ),
+        photos = true,
+    )
+
+// The accent roles barely depend on the backdrop: Home's own backdrop shows every accent.
+internal val accents =
+    CatalogEntry(
+        name = "accents",
+        states =
+        Accent.entries.associate { accent ->
+            accent.name.lowercase() to
+                @Composable {
+                    val backdrop = LocalPageBackdrop.current.prepared?.backdrop ?: Backdrop.Generated(Seed.Home)
+                    AppTheme(backdrop = backdrop, accent = accent) { AccentRoleList() }
+                }
+        },
+        backdrops = listOf(CatalogBackdrop.GeneratedHome),
+    )
+
+internal val backdrops =
+    CatalogEntry(
+        name = "backdrops",
+        states =
+        mapOf(
+            "home" to @Composable { HomeFrame() },
+            "room" to @Composable { RoomFrame("Living Room") },
+            "roomLongName" to @Composable { RoomFrame("Living Room Floor Lamp by the Bookshelf X") },
+            "roomFace" to @Composable { RoomFaceFrame() },
+        ),
+        photos = true,
     )
 
 internal val backdropSet =
     CatalogEntry(
-        name = "backdrops",
+        name = "backdropSet",
         states = mapOf("set" to @Composable { BackdropGrid() }),
         backdrops = foundationBackdrop,
     )
