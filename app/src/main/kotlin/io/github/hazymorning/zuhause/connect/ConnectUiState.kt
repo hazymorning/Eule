@@ -11,9 +11,9 @@ import io.github.hazymorning.zuhause.haclient.SignInRequest
 data class ConnectUiState(
     val step: ConnectStep,
     val title: String?,
-    val search: Search,
+    val discovery: ConnectDiscovery,
     val servers: List<Server>,
-    val canSearch: Boolean,
+    val canDiscover: Boolean,
     val request: SignInRequest?,
     val signInName: String,
     val isPending: Boolean,
@@ -27,12 +27,12 @@ data class ConnectUiState(
 fun connectUiState(state: AppState, connect: ConnectState, signedOut: Server?): ConnectUiState {
     val isSignedOutFound = signedOut != null && connect.servers.any { it.id != null && it.id == signedOut.id }
     val servers = connect.servers + listOfNotNull(signedOut.takeUnless { isSignedOutFound })
-    val search =
+    val discovery =
         when {
-            !connect.isLocalNetworkAllowed -> Search.NeedsPermission
-            servers.isNotEmpty() -> Search.Found
-            !connect.hasNetwork -> Search.NoNetwork
-            else -> Search.Looking
+            !connect.isLocalNetworkAllowed -> ConnectDiscovery.NeedsPermission
+            servers.isNotEmpty() -> ConnectDiscovery.Found
+            !connect.hasNetwork -> ConnectDiscovery.NoNetwork
+            else -> ConnectDiscovery.Looking
         }
     val firstLoadDone =
         when {
@@ -43,15 +43,15 @@ fun connectUiState(state: AppState, connect: ConnectState, signedOut: Server?): 
     return ConnectUiState(
         step = connect.step,
         title = state.server?.homeName.takeIf { connect.step == ConnectStep.FirstLoad },
-        search = search,
+        discovery = discovery,
         servers = servers.sortedByDescending { it == signedOut },
-        canSearch = connect.isLocalNetworkAllowed || !connect.isLocalNetworkDenied,
+        canDiscover = connect.isLocalNetworkAllowed || !connect.isLocalNetworkDenied,
         request = connect.request,
         signInName = connect.server?.homeName ?: connect.address?.host.orEmpty(),
         isPending = connect.isPending,
         error = if (connect.isWebViewMissing) R.string.connect_error_no_web_view else connect.error?.text,
         isLocalNetworkDenied = connect.isLocalNetworkDenied && !connect.isLocalNetworkAllowed,
-        isSignInAgain = signedOut != null && connect.step == ConnectStep.Search,
+        isSignInAgain = signedOut != null && connect.step == ConnectStep.Discovery,
         firstLoadDone = firstLoadDone,
     )
 }

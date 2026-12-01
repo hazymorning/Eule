@@ -10,7 +10,7 @@ import io.github.hazymorning.zuhause.haclient.SignInRequest
  * [ConnectStep.SignIn]. [isLocalNetworkDenied] is the permission answered no.
  */
 data class ConnectState(
-    val step: ConnectStep = ConnectStep.Search,
+    val step: ConnectStep = ConnectStep.Discovery,
     val servers: List<Server> = emptyList(),
     val hasNetwork: Boolean = true,
     val isLocalNetworkAllowed: Boolean = true,

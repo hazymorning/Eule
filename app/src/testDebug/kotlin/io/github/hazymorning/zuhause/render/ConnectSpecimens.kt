@@ -4,10 +4,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
 import io.github.hazymorning.zuhause.AppState
 import io.github.hazymorning.zuhause.R
+import io.github.hazymorning.zuhause.connect.ConnectDiscovery
 import io.github.hazymorning.zuhause.connect.ConnectScreen
 import io.github.hazymorning.zuhause.connect.ConnectStep
 import io.github.hazymorning.zuhause.connect.ConnectUiState
-import io.github.hazymorning.zuhause.connect.Search
 import io.github.hazymorning.zuhause.haclient.Address
 import io.github.hazymorning.zuhause.haclient.Home
 import io.github.hazymorning.zuhause.haclient.ParsedAddress
@@ -32,8 +32,8 @@ val connectSpecimens: List<Specimen> =
 
 private fun connectStates(): Map<String, @Composable (Home?) -> Unit> =
     mapOf(
-        "permission" to connectState { it.copy(search = Search.NeedsPermission) },
-        "looking" to connectState { it.copy(search = Search.Looking) },
+        "permission" to connectState { it.copy(discovery = ConnectDiscovery.NeedsPermission) },
+        "looking" to connectState { it.copy(discovery = ConnectDiscovery.Looking) },
         "found" to connectState { it },
         "address" to connectState { it.copy(step = ConnectStep.Address, error = NOT_FOUND) },
         "firstLoad" to connectState { it.copy(step = ConnectStep.FirstLoad, title = it.signInName, firstLoadDone = 1) },
@@ -48,7 +48,7 @@ private fun connectState(change: (ConnectUiState) -> ConnectUiState): @Composabl
 private fun Connect(state: ConnectUiState) {
     ConnectScreen(
         state = state,
-        onSearch = {},
+        onAskLocalNetwork = {},
         onShow = {},
         onChoose = {},
         onEnter = {},
@@ -62,11 +62,11 @@ private fun connect(home: Home?): ConnectUiState {
     val name = home?.name ?: "Home"
     val server = Server(id = null, homeName = name, internalAddress = address, externalAddresses = emptyList())
     return ConnectUiState(
-        step = ConnectStep.Search,
+        step = ConnectStep.Discovery,
         title = null,
-        search = Search.Found,
+        discovery = ConnectDiscovery.Found,
         servers = listOf(server),
-        canSearch = true,
+        canDiscover = true,
         request = null,
         signInName = name,
         isPending = false,

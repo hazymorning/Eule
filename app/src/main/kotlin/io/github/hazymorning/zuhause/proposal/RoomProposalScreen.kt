@@ -107,7 +107,7 @@ fun RoomProposalScreen(
 
 // "6 devices: Deckenlampe, Stehlampe and 4 more"; More says only how many fit no room.
 @Composable
-private fun devicesLine(room: ProposedRoom): String {
+private fun devicesLine(room: ProposalRoomCards): String {
     if (room.name == null) {
         return pluralStringResource(id = R.plurals.proposal_more_room, count = room.count, room.count)
     }

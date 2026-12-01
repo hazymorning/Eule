@@ -60,7 +60,7 @@ import io.github.hazymorning.zuhause.design.R as DesignR
 @Composable
 fun ConnectScreen(
     state: ConnectUiState,
-    onSearch: () -> Unit,
+    onAskLocalNetwork: () -> Unit,
     onShow: (ConnectStep) -> Unit,
     onChoose: (Server) -> Unit,
     onEnter: (String) -> Unit,
@@ -76,8 +76,13 @@ fun ConnectScreen(
         } else {
             Blocks(state = state, modifier = modifier) {
                 when (state.step) {
-                    ConnectStep.Search -> {
-                        SearchBlock(state = state, onSearch = onSearch, onShow = onShow, onChoose = onChoose)
+                    ConnectStep.Discovery -> {
+                        DiscoveryBlock(
+                            state = state,
+                            onAskLocalNetwork = onAskLocalNetwork,
+                            onShow = onShow,
+                            onChoose = onChoose,
+                        )
                     }
 
                     ConnectStep.Address, ConnectStep.SignIn -> {
@@ -124,9 +129,9 @@ private fun Blocks(state: ConnectUiState, modifier: Modifier, content: @Composab
 }
 
 @Composable
-private fun SearchBlock(
+private fun DiscoveryBlock(
     state: ConnectUiState,
-    onSearch: () -> Unit,
+    onAskLocalNetwork: () -> Unit,
     onShow: (ConnectStep) -> Unit,
     onChoose: (Server) -> Unit,
 ) {
@@ -137,17 +142,17 @@ private fun SearchBlock(
     }
     val enterAddress = { onShow(ConnectStep.Address) }
     when {
-        state.search == Search.NeedsPermission -> {
-            WideButton(text = stringResource(R.string.connect_search), onTap = onSearch)
+        state.discovery == ConnectDiscovery.NeedsPermission -> {
+            WideButton(text = stringResource(R.string.connect_search), onTap = onAskLocalNetwork)
             EnterAddressLink(onTap = enterAddress)
         }
 
-        state.search == Search.Found -> {
+        state.discovery == ConnectDiscovery.Found -> {
             Found(state = state, onChoose = onChoose)
             EnterAddressLink(onTap = enterAddress)
         }
 
-        state.search == Search.NoNetwork -> {
+        state.discovery == ConnectDiscovery.NoNetwork -> {
             SectionHeading(text = stringResource(R.string.connect_no_network))
             AppText(
                 text = stringResource(R.string.connect_no_network_body),
@@ -253,10 +258,10 @@ private fun AddressBlock(state: ConnectUiState, onShow: (ConnectStep) -> Unit, o
         isPending = state.isPending,
         modifier = Modifier.fillMaxWidth(),
     )
-    if (state.canSearch) {
+    if (state.canDiscover) {
         QuietButton(
             text = stringResource(R.string.connect_back_to_search),
-            onTap = { onShow(ConnectStep.Search) },
+            onTap = { onShow(ConnectStep.Discovery) },
             fill = false,
             modifier = Modifier.fillMaxWidth(),
         )

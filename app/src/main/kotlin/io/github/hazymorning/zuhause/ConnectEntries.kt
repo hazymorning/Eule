@@ -35,7 +35,7 @@ fun ConnectEntry(app: App, server: Server?) {
         }
     ConnectScreen(
         state = connectUiState(appState, connectState, server),
-        onSearch = {
+        onAskLocalNetwork = {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.CINNAMON_BUN) {
                 permission.launch(Manifest.permission.ACCESS_LOCAL_NETWORK)
             }

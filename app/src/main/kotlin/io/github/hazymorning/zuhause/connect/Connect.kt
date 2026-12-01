@@ -112,7 +112,7 @@ class Connect(
         }
     }
 
-    /** Shows the search or the address field. */
+    /** Shows discovery or the address field. */
     fun show(step: ConnectStep) {
         own.update { it.copy(step = step, error = null, isWebViewMissing = false) }
     }
@@ -120,7 +120,7 @@ class Connect(
     /** Leaves the sign-in page: the user went back, the page failed with [error], or there is no web view. */
     fun leave(error: SignInError?, isWebViewMissing: Boolean = false) {
         own.update { current ->
-            val step = if (current.address != null) ConnectStep.Address else ConnectStep.Search
+            val step = if (current.address != null) ConnectStep.Address else ConnectStep.Discovery
             current.copy(
                 step = step,
                 request = null,
