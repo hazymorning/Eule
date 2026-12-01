@@ -61,9 +61,13 @@ private fun cardOrder(words: WordSet, collator: Collator): Comparator<GeneratedC
     val names = naturalOrder(collator)
     val byType = compareBy<GeneratedCard> { typeOrder.indexOf(it.unit.main.cardType) }
     val byName = compareBy<GeneratedCard, String>(names) { it.nameIn(words).orEmpty() }
-    val groupCardsFirst = byType.thenBy { card -> card.includedControls.isEmpty() }
+    val groupCardsFirst = byType.thenBy { !it.isGroupCard }
     return groupCardsFirst.then(byName).thenBy { it.key.text }
 }
+
+// A scene's members only place it, so only a light, switch or cover card with members counts as a group card.
+private val GeneratedCard.isGroupCard: Boolean
+    get() = includedControls.isNotEmpty() && unit.main.cardType in groupTypes
 
 // Names compared by the collator, with digit runs compared as numbers ("Spot 2" before "Spot 10").
 private fun naturalOrder(collator: Collator): Comparator<String> =

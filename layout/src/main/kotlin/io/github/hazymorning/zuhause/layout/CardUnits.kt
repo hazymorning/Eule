@@ -89,4 +89,4 @@ private fun absorbed(units: List<CardUnit>): List<CardUnit> {
     return units.mapNotNull { result[it.key] }
 }
 
-private val groupTypes = setOf(CardType.Light, CardType.Switch, CardType.Cover)
+internal val groupTypes: Set<CardType> = setOf(CardType.Light, CardType.Switch, CardType.Cover)
