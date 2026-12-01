@@ -51,7 +51,9 @@ jobs:
           sudo udevadm settle
           ls -l /dev/kvm
 
-      # -accel-check fails the step unless the runner user can use KVM. avdmanager puts the AVD
+      # -accel-check fails the step unless the runner user can use KVM. -no-metrics answers the
+      # metrics question that, by the emulator's own warning, a later version asks before starting,
+      # and sdkmanager always installs the latest emulator. avdmanager puts the AVD
       # under $XDG_CONFIG_HOME/.android when that exists (the image sets XDG_CONFIG_HOME), where the
       # emulator never looks; both look in ANDROID_AVD_HOME first. The adb server starts before the
       # emulator, so the emulator registers with it as it starts.
@@ -72,7 +74,7 @@ jobs:
           mkdir -p "$RESULTS"
           "$ANDROID_HOME/platform-tools/adb" start-server
           date +%s > "$RUNNER_TEMP/emulator.started"
-          nohup "$emulator" -avd run -port 5554 -no-window -no-audio -no-boot-anim -no-snapshot \
+          nohup "$emulator" -avd run -port 5554 -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics \
             -gpu swiftshader_indirect -memory 4096 > "$RESULTS/emulator.log" 2>&1 &
 
       - name: Start the tidy and grown instances
