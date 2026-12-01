@@ -11,6 +11,9 @@ public data class Seed(public val hue: Float, public val chroma: Float) {
     public companion object {
         /** Home's generated backdrop, outside the generated rooms' slots. */
         public val Home: Seed = Seed(hue = 75f, chroma = Seeds.generatedChroma)
+
+        /** Connect and the room proposal, until a home exists: the generated hue slot 45° (screens 7). */
+        public val Connect: Seed = Seed(hue = 45f, chroma = Seeds.generatedChroma)
     }
 }
 

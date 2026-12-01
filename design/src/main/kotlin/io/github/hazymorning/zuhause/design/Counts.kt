@@ -19,4 +19,7 @@ public object Counts {
 
     /** Most forecast days in the weather block. */
     public val forecastDays: Int = 5
+
+    /** Device names a proposed room's line shows before it counts the rest (screens 8). */
+    public val proposalNames: Int = 2
 }
