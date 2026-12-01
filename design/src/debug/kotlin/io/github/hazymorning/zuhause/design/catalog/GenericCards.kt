@@ -39,8 +39,22 @@ internal val genericCard =
             CardSpecimen("opens · docked") { size -> Generic(size = size, isOn = null, state = DOCKED) },
             CardSpecimen("opens · on") { size -> Generic(size = size, isOn = null, name = "Siren", state = "on") },
             CardSpecimen(
-                "opens · as sent",
+                "opens · mowing",
             ) { size -> Generic(size = size, isOn = null, name = "Lawn Mower", state = "mowing") },
+            CardSpecimen(
+                "opens · armed away",
+            ) { size -> Generic(size = size, isOn = null, name = "Alarm", state = "armed_away") },
+            CardSpecimen(
+                "opens · as sent",
+            ) { size -> Generic(size = size, isOn = null, name = "Lawn Mower", state = "edgecut") },
+            CardSpecimen(
+                "opens · user data",
+            ) { size ->
+                Generic(size = size, isOn = null, name = "Washer programme", state = "eco", isUserData = true)
+            },
+            CardSpecimen("opens · button") { size ->
+                Generic(size = size, isOn = null, name = "Doorbell", state = "")
+            },
             CardSpecimen(
                 "opens · pressed",
             ) { size ->
@@ -87,6 +101,7 @@ private fun Generic(
     name: String = "Vacuum",
     state: String? = null,
     room: String? = null,
+    isUserData: Boolean = false,
     isPending: Boolean = false,
     isError: Boolean = false,
     isUnavailable: Boolean = false,
@@ -106,6 +121,7 @@ private fun Generic(
         onOpenUnavailable = {},
         onEdit = {},
         room = room,
+        isUserData = isUserData,
         isPending = isPending,
         isError = isError,
         isUnavailable = isUnavailable,
