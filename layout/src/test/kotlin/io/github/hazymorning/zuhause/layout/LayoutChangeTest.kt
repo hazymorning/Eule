@@ -2,7 +2,12 @@ package io.github.hazymorning.zuhause.layout
 
 import io.github.hazymorning.zuhause.haclient.ControlId
 import io.github.hazymorning.zuhause.haclient.Home
+import io.github.hazymorning.zuhause.haclient.Rewrite
 import io.github.hazymorning.zuhause.haclient.RoomId
+import io.github.hazymorning.zuhause.haclient.deviceMoved
+import io.github.hazymorning.zuhause.haclient.recordedHome
+import io.github.hazymorning.zuhause.haclient.then
+import io.github.hazymorning.zuhause.haclient.withoutDevice
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -11,23 +16,23 @@ import java.time.Instant
 class LayoutChangeTest {
     @Test
     fun `new device lands after its generated predecessor in a user order`() {
-        val before = generated(recorded("grown", withoutDevice("grown", name = "Klimaanlage Schlafzimmer")))
+        val before = generated(recordedHome("grown", withoutDevice("grown", name = "Klimaanlage Schlafzimmer")))
         val changes = before.moved(FAN, into = BEDROOM, before = CEILING)
-        val names = generated(recorded("grown")).with(changes).group(BEDROOM).map { it.name }
+        val names = generated(recordedHome("grown")).with(changes).group(BEDROOM).map { it.name }
         assertEquals(listOf("Ventilator", "Bedrom Ceiling", "Hue white lamp 1", "Klimaanlage", "Rollo", "Temp"), names)
     }
 
     @Test
     fun `removing a device leaves the user order of the others`() {
-        val changes = generated(recorded("grown")).moved(FAN, into = BEDROOM, before = CEILING)
-        val without = generated(recorded("grown", withoutDevice("grown", name = "Schlafzimmer Rollo")))
+        val changes = generated(recordedHome("grown")).moved(FAN, into = BEDROOM, before = CEILING)
+        val without = generated(recordedHome("grown", withoutDevice("grown", name = "Schlafzimmer Rollo")))
         val names = without.with(changes).group(BEDROOM).map { it.name }
         assertEquals(listOf("Ventilator", "Bedrom Ceiling", "Hue white lamp 1", "Klimaanlage", "Temp"), names)
     }
 
     @Test
     fun `room row keeps following use after one drag`() {
-        val home = recorded("grown")
+        val home = recordedHome("grown")
         val first = generated(home)
         val bedroom = LayoutKey.Room(RoomId("schlafzimmer"))
         val livingRoom = LayoutKey.Room(RoomId("wohnzimmer"))
@@ -40,11 +45,11 @@ class LayoutChangeTest {
     }
 
     @Test
-    fun `area change in Home Assistant lapses a placement`() {
-        val generated = generated(recorded("grown"))
+    fun `room change in the server lapses a placement`() {
+        val generated = generated(recordedHome("grown"))
         val record = LayoutChangeRecord().with(generated.moved(AIR_CONDITIONER, into = LIVING_CLIMATE), generated)
         assertEquals(RoomId("wohnzimmer"), generated.with(record.changes).cardOf(AIR_CONDITIONER).room)
-        val moved = generated(recorded("grown", deviceMoved("Klimaanlage Schlafzimmer", area = "kuche")))
+        val moved = generated(recordedHome("grown", deviceMoved("Klimaanlage Schlafzimmer", room = "kuche")))
         assertEquals(RoomId("kuche"), moved.with(record.changes).cardOf(AIR_CONDITIONER).room)
         val moves = record.changes.compact(moved).filterIsInstance<LayoutChange.Move>()
         assertTrue(moves.all { it.placed.isEmpty() })
@@ -52,7 +57,7 @@ class LayoutChangeTest {
 
     @Test
     fun `room reset brings a moved card home`() {
-        val generated = generated(recorded("grown"))
+        val generated = generated(recordedHome("grown"))
         val record = LayoutChangeRecord().with(generated.moved(AIR_CONDITIONER, into = LIVING_CLIMATE), generated)
         val reset = record.reset(ResetScope.Room(RoomId("schlafzimmer")), generated)
         assertEquals(RoomId("schlafzimmer"), generated.with(reset.changes).cardOf(AIR_CONDITIONER).room)
@@ -61,7 +66,7 @@ class LayoutChangeTest {
 
     @Test
     fun `add card on a left out device shows that card instead of a second one`() {
-        val generated = generated(recorded("grown"))
+        val generated = generated(recordedHome("grown"))
         val plug = ControlId("switch.zz_test_plug")
         val step = generated.addCard(emptyList(), plug, Container.InGroup(BEDROOM))
         val layout = generated.with(LayoutChangeRecord().with(step, generated).changes)
@@ -71,12 +76,12 @@ class LayoutChangeTest {
 
     @Test
     fun `cards placed or added in a group the threshold dissolves stay in that room`() {
-        val home = recorded("grown")
+        val home = recordedHome("grown")
         val auxiliary = home.controls.values.first { it.isAuxiliary }
         val added = LayoutChange.AddCard(auxiliary.id, Container.InGroup(KITCHEN))
         val changes = generated(home).moved(AIR_CONDITIONER, into = KITCHEN) + added
         val toKitchen = listOf("Kaffeemaschine", "Fernseher", "Markise", "Arbeitsplatte LED").map(::intoKitchen)
-        val grouped = generated(recorded("grown", toKitchen.reduce { a, b -> a then b })).with(changes)
+        val grouped = generated(recordedHome("grown", toKitchen.reduce { a, b -> a then b })).with(changes)
         val kitchen = grouped.rooms.single { it.id == RoomId("kuche") }.groups
         val controls = kitchen.flatMap { group -> group.cards.map { it.mainControl } }
         assertTrue(controls.containsAll(listOf(ControlId(AIR_CONDITIONER), auxiliary.id)))
@@ -84,7 +89,7 @@ class LayoutChangeTest {
 
     @Test
     fun `rename of a moved card is judged against the room it is shown in`() {
-        val generated = generated(recorded("grown"))
+        val generated = generated(recordedHome("grown"))
         val moved = LayoutChangeRecord().with(generated.moved(AIR_CONDITIONER, into = LIVING_CLIMATE), generated)
         val card = LayoutKey.Card(generated.with(moved.changes).cardOf(AIR_CONDITIONER).key)
         val renamed = moved.with(LayoutChange.Rename(card, "Klimaanlage"), generated)
@@ -93,7 +98,7 @@ class LayoutChangeTest {
 
     @Test
     fun `add card on Home brings back a card hidden from the favourites`() {
-        val generated = generated(recorded("grown"))
+        val generated = generated(recordedHome("grown"))
         val spots = generated.with(emptyList()).cardOf(SPOTS).key
         val hide = LayoutChange.Hide(LayoutKey.Card(spots), fromFavouritesOnly = true)
         val hidden = LayoutChangeRecord().with(hide, generated)
@@ -103,7 +108,7 @@ class LayoutChangeTest {
 
     @Test
     fun `use between re-ranks moves no favourite`() {
-        val home = recorded("grown")
+        val home = recordedHome("grown")
         val now = Instant.parse("2026-12-01T18:00:00Z")
         val ranked = UseRecord().rerank(generated(home), emptySet(), now)
         val used = ranked.counted(listOf(LayoutKey.Card(generated(home).with(emptyList()).cardOf(FAN).key)), now)
@@ -111,7 +116,7 @@ class LayoutChangeTest {
         assertEquals(names(ranked), names(used))
     }
 
-    private fun intoKitchen(device: String): RecordEdit = deviceMoved(device, area = "kuche")
+    private fun intoKitchen(device: String): Rewrite = deviceMoved(device, room = "kuche")
 
     private fun generated(home: Home, use: UseRecord = UseRecord()): GeneratedLayout =
         SelfSetup.generate(home, inputFor(home, use))

@@ -48,5 +48,7 @@ dependencies {
     // The changes are stored as JSON, and one unreadable change must not cost the others.
     implementation(libs.kotlinx.serialization.json)
     testImplementation(libs.junit)
+    // The recorded homes, and what a test changes in them, said in the app's terms.
+    testImplementation(testFixtures(project(":ha-client")))
     detektPlugins(libs.detekt.rules.ktlint.wrapper)
 }

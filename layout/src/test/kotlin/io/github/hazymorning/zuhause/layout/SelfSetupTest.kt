@@ -5,6 +5,10 @@ import io.github.hazymorning.zuhause.haclient.ControlId
 import io.github.hazymorning.zuhause.haclient.ControlState
 import io.github.hazymorning.zuhause.haclient.Home
 import io.github.hazymorning.zuhause.haclient.RoomId
+import io.github.hazymorning.zuhause.haclient.deviceMoved
+import io.github.hazymorning.zuhause.haclient.recordedHome
+import io.github.hazymorning.zuhause.haclient.then
+import io.github.hazymorning.zuhause.haclient.withoutRooms
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -14,7 +18,7 @@ import java.time.Instant
 class SelfSetupTest {
     @Test
     fun `tidy instance orders rooms from the ground floor up`() {
-        val rooms = layoutOf(recorded("tidy")).rooms.map { it.id.value }
+        val rooms = layoutOf(recordedHome("tidy")).rooms.map { it.id.value }
         val ground = listOf("living_room", "kitchen", "dining_room", "hallway")
         val first = listOf("bedroom", "kids_room", "bathroom", "office")
         assertEquals(ground + first + listOf("utility_room", "garden", RoomId.More.value), rooms)
@@ -22,7 +26,7 @@ class SelfSetupTest {
 
     @Test
     fun `tidy instance leaves out the utility room`() {
-        val leftOut = layoutOf(recorded("tidy")).rooms.filter { it.leftOut != null }
+        val leftOut = layoutOf(recordedHome("tidy")).rooms.filter { it.leftOut != null }
         assertEquals(
             listOf(RoomId("utility_room") to LeftOutReason.NoControllableCard),
             leftOut.map { it.id to it.leftOut },
@@ -30,14 +34,14 @@ class SelfSetupTest {
     }
 
     @Test
-    fun `grown instance shows no room proposal while areas hold devices`() {
-        val home = recorded("grown")
+    fun `grown instance shows no room proposal while the server's rooms hold devices`() {
+        val home = recordedHome("grown")
         assertNull(SelfSetup.generate(home, inputFor(home)).proposal)
     }
 
     @Test
-    fun `grown instance without areas proposes six rooms`() {
-        val home = recorded("grown", withoutAreas)
+    fun `grown instance without rooms proposes six rooms`() {
+        val home = recordedHome("grown", withoutRooms)
         val proposal = SelfSetup.generate(home, inputFor(home)).proposal.orEmpty()
         assertEquals(
             listOf("Wohnzimmer", "Küche", "Schlafzimmer", "Kinderzimmer", "Bad", "Flur"),
@@ -47,7 +51,7 @@ class SelfSetupTest {
 
     @Test
     fun `grown instance groups More by room word`() {
-        val more = layoutOf(recorded("grown")).rooms.single { it.id == RoomId.More }
+        val more = layoutOf(recordedHome("grown")).rooms.single { it.id == RoomId.More }
         val shownCards = { group: GroupLayout -> group.cards.count { it.leftOut == null } }
         val words = more.groups.filter { it.topic == null }.map { group -> group.name to shownCards(group) }
         assertEquals(listOf("Kinderzimmer" to 3, "Bad" to 3, "Flur" to 2), words)
@@ -55,17 +59,17 @@ class SelfSetupTest {
     }
 
     @Test
-    fun `user named main entity keeps its name and room`() {
+    fun `user named main control keeps its name and room`() {
         val light = ControlId("light.shelly1_ab12cd")
-        val groups = layoutOf(recorded("grown")).rooms.flatMap { it.groups }
+        val groups = layoutOf(recordedHome("grown")).rooms.flatMap { it.groups }
         val group = groups.single { group -> group.cards.any { it.mainControl == light } }
         assertEquals("Licht Flur", group.cards.single { it.mainControl == light }.name)
         assertEquals(GroupId("${RoomId.More.value}/word/hallway"), group.id)
     }
 
     @Test
-    fun `light group without area absorbs its spots and lands in the kitchen`() {
-        val layout = layoutOf(recorded("grown"))
+    fun `light group without a room absorbs its spots and lands in the kitchen`() {
+        val layout = layoutOf(recordedHome("grown"))
         val spots = layout.statusCards.single { it.mainControl == ControlId("light.kuche_spots") }
         assertEquals(RoomId("kuche") to "Spots", spots.room to spots.name)
         assertEquals(4, spots.includes.size)
@@ -75,9 +79,9 @@ class SelfSetupTest {
 
     @Test
     fun `office printer is not assigned to the office`() {
-        val printer = deviceMoved("Desk Plug", area = null, newName = "Officejet Pro")
-        val lamp = deviceMoved("Desk Lamp", area = null, newName = "Bürolampe")
-        val home = recorded("tidy", printer then lamp)
+        val printer = deviceMoved("Desk Plug", room = null, newName = "Officejet Pro")
+        val lamp = deviceMoved("Desk Lamp", room = null, newName = "Bürolampe")
+        val home = recordedHome("tidy", printer then lamp)
         val rooms = layoutOf(home).statusCards.associate { it.name to it.room }
         assertEquals(RoomId.More, rooms["Officejet Pro"])
         assertEquals(RoomId("office"), rooms["Bürolampe"])
@@ -85,7 +89,7 @@ class SelfSetupTest {
 
     @Test
     fun `favourites before any use are two scenes and two lights on grown`() {
-        val home = recorded("grown")
+        val home = recordedHome("grown")
         val unavailable = home.states.filterValues { it == ControlState.Unavailable }.keys
         val generated = SelfSetup.generate(home, inputFor(home))
         val use = UseRecord().rerank(generated, unavailable, Instant.parse("2026-12-01T18:00:00Z"))
@@ -95,14 +99,14 @@ class SelfSetupTest {
 
     @Test
     fun `favourites fill every slot when one room holds every card`() {
-        val home = recorded("grown", withoutAreas)
+        val home = recordedHome("grown", withoutRooms)
         val skipped = SelfSetup.generate(home, inputFor(home).copy(proposal = ProposalAnswer.Skipped))
         assertEquals(4, skipped.with(emptyList()).favourites.size)
     }
 
     @Test
     fun `a room word followed by a number stays in the name`() {
-        val home = recorded("grown", withoutAreas)
+        val home = recordedHome("grown", withoutRooms)
         val proposal = SelfSetup.generate(home, inputFor(home)).proposal.orEmpty()
         val confirmed = SelfSetup.generate(home, inputFor(home).copy(proposal = ProposalAnswer.Confirmed(proposal)))
         val bath = confirmed.with(emptyList()).rooms.single { it.id == RoomId("proposal/bath") }
