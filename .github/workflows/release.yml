@@ -4,7 +4,8 @@ name: Release
 # code and builds the unsigned release APK. The signing job signs it with the release keystore,
 # which it makes before the first release, and uploads the signed APK as a workflow artifact. It
 # publishes the release v<versionName> only when versionName is a plain MAJOR.MINOR.PATCH (0.2.0)
-# with no release yet. A versionName with a suffix (0.1.0-gate0) is never published.
+# with no release yet, with the update manifest update.json beside the APK. A versionName with a
+# suffix (0.1.0-gate0) is never published.
 on:
   push:
     branches: [dev]
@@ -152,8 +153,36 @@ jobs:
           elif found="$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/v$NAME" --jq .html_url 2>&1)"; then
             echo "v$NAME is published already: $found"
           elif [[ "$found" == *"HTTP 404"* ]]; then
+            aapt2="$ANDROID_HOME/build-tools/37.0.0/aapt2"
+            badging="$("$aapt2" dump badging "$APK")"
+            code="$(sed -n "s/^package: .* versionCode='\([0-9]*\)'.*/\1/p" <<<"$badging")"
+            name="$(sed -n "s/^package: .* versionName='\([^']*\)'.*/\1/p" <<<"$badging")"
+            if [[ -z "$code" || "$name" != "$NAME" ]]; then
+              echo "::error::The signed APK says versionCode '$code', versionName '$name', not $NAME."
+              exit 1
+            fi
+            latest="$RUNNER_TEMP/latest-update.json"
+            status="$(curl -sSL -o "$latest" -w '%{http_code}' "https://github.com/$GITHUB_REPOSITORY/releases/latest/download/update.json")"
+            if [[ "$status" == 200 ]]; then
+              if (( code <= $(jq -r .versionCode "$latest") )); then
+                echo "::error::versionCode $code is not above the latest release's."
+                exit 1
+              fi
+            elif [[ "$status" != 404 ]]; then
+              echo "::error::Could not read the latest update manifest (HTTP $status)."
+              exit 1
+            fi
+            jq -n \
+              --argjson versionCode "$code" \
+              --arg versionName "$name" \
+              --arg apk "https://github.com/$GITHUB_REPOSITORY/releases/download/v$NAME/$(basename "$APK")" \
+              --argjson size "$(stat -c %s "$APK")" \
+              --arg sha256 "$(sha256sum "$APK" | cut -d ' ' -f 1)" \
+              '{versionCode: $versionCode, versionName: $versionName, apk: $apk, size: $size, sha256: $sha256}' \
+              > "$RUNNER_TEMP/update.json"
+            # One call with both files, so the latest release never lacks its update manifest.
             gh release create "v$NAME" --target "$GITHUB_SHA" --title "$NAME" \
-              --notes "Signing certificate SHA-256: $CERTIFICATE" "$APK"
+              --notes "Signing certificate SHA-256: $CERTIFICATE" "$APK" "$RUNNER_TEMP/update.json"
           else
             echo "$found" >&2
             exit 1
