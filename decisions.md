@@ -46,3 +46,12 @@ Each was decided after three independent options, a comparison on stated criteri
 - `decisions/room-transition.md`: room as a Navigation 3 overlay scene over a still-composed Home, one progress value driven by a spring and by predictive back; "Remove animations" makes it a cut.
 - `decisions/brightness-and-edit-mode.md`: tap acts, sideways drag sets brightness, long press only enters edit mode; lock, garage door and gate are hold-only; edit mode in place with up to 20 persisted undo steps.
 - `decisions/update-mechanism.md`: update.json beside every release APK; check at most every 12 h; download on Wi-Fi, verify size, SHA-256, package, version and signer; silent install on Android 12+ after the one-time grant, only when the user leaves the app.
+
+## 2026-12-01: Renders stay out of git
+The :design builds committed about 3,400 catalog renders (over 900 MB) to the notes branch, 600 MB of them already pushed. Renders are reproducible from the code, so they are now ignored: the 2,038 renders in unpushed commits were dropped from those commits before pushing (local history only, no force push), and the tracked ones were untracked. The pushed 600 MB stay in the branch's history, which the owner deletes at handover. Rule added to rules-for-agents.md.
+
+## 2026-12-01: How the design critique runs
+- Round 0 closes the 63 known gaps the builders reported (evidence/design/critique/known-issues.md) before any critic looks, so critics spend their attention on what nobody has seen yet.
+- Each round has three fresh critics, one per area (foundations, palette and cards; Home and room; sheets, edit mode and forms), all of whom see only the renders, the specification and brief sections 3 to 5. Three critics covering a third each give each page a full reading; one critic for 3,400 renders could not read them at a legible size.
+- Critics read contact sheets (evidence/design/tools/contact.py): light and dark at font 1.0 at half size and font 2.0 at quarter size, so all text is legible; other backdrops and the large phone at quarter size as an overview; originals on demand.
+- A round is clean when the spec owner accepts none of its findings. Rejections need a reason (a misreading, or a preference no clause supports) and are recorded in round-<n>.md; the lead reads them before passing the gate. At least three rounds; at most six before the lead steps in.
