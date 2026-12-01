@@ -63,6 +63,14 @@ internal val coverCard =
                 Cover(size = size, position = 0, isEditing = true, isHidden = true)
             },
         ),
+        lit =
+        listOf(
+            "60% open",
+            "pressed · 60%",
+            "disabled · 60%",
+            "error · 60%",
+            "garage · open, holding",
+        ),
     )
 
 @Composable

@@ -87,6 +87,13 @@ internal val lightCard =
                 Light(size = size, isOn = false, brightness = 75, isEditing = true, isHidden = true)
             },
         ),
+        lit =
+        listOf(
+            "on · 75%",
+            "pressed · on",
+            "disabled · on",
+            "error · on",
+        ),
     )
 
 @Composable

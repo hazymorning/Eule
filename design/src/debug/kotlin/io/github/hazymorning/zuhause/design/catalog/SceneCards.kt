@@ -28,6 +28,11 @@ internal val sceneCard =
             CardSpecimen("edit mode") { size -> Scene(size = size, isEditing = true) },
             CardSpecimen("edit · hidden") { size -> Scene(size = size, isEditing = true, isHidden = true) },
         ),
+        lit =
+        listOf(
+            "on · done",
+            "on · running",
+        ),
     )
 
 @Composable

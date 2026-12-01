@@ -76,6 +76,13 @@ internal val mediaCard =
                 Media(size = size, playback = Playback.Paused, isEditing = true, isHidden = true)
             },
         ),
+        lit =
+        listOf(
+            "playing",
+            "pressed · playing",
+            "disabled · playing",
+            "error · playing",
+        ),
     )
 
 @Composable

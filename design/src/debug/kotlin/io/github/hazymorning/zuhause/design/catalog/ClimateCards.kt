@@ -85,6 +85,13 @@ internal val climateCard =
                 Climate(size = size, activity = ClimateActivity.Heating, isEditing = true, isHidden = true)
             },
         ),
+        lit =
+        listOf(
+            "heating",
+            "cooling",
+            "pressed · heating",
+            "disabled · heating",
+        ),
     )
 
 @Composable

@@ -40,6 +40,12 @@ internal val switchCard =
                 Switch(size = size, isOn = false, isEditing = true, isHidden = true)
             },
         ),
+        lit =
+        listOf(
+            "on",
+            "pressed · on",
+            "disabled · on",
+        ),
     )
 
 @Composable

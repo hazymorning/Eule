@@ -110,6 +110,12 @@ internal val detectorCard =
                 Detector(size = size, kind = DetectorKind.Door, isDetected = false, isEditing = true, isHidden = true)
             },
         ),
+        lit =
+        listOf(
+            "door · open",
+            "pressed · open",
+            "disabled · open",
+        ),
     )
 
 @Composable

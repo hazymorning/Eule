@@ -88,6 +88,12 @@ internal val lockCard =
                 Lock(size = size, position = LockPosition.Locked, isEditing = true, isHidden = true)
             },
         ),
+        lit =
+        listOf(
+            "unlocked",
+            "hold50 · unlocked",
+            "disabled · unlocked",
+        ),
     )
 
 @Composable

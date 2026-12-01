@@ -63,6 +63,13 @@ internal val genericCard =
                 Generic(size = size, isOn = null, state = DOCKED, isEditing = true, isHidden = true)
             },
         ),
+        lit =
+        listOf(
+            "toggles · on",
+            "toggles · pressed",
+            "toggles · disabled",
+            "opens · on",
+        ),
     )
 
 @Composable

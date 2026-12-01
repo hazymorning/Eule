@@ -12,16 +12,26 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import io.github.hazymorning.zuhause.design.AppTheme
 import io.github.hazymorning.zuhause.design.Spacing
 import io.github.hazymorning.zuhause.design.TextStyles
 import io.github.hazymorning.zuhause.design.component.CardSize
 import io.github.hazymorning.zuhause.design.component.LocalShowsTouchTargets
+import io.github.hazymorning.zuhause.design.palette.Accent
+import io.github.hazymorning.zuhause.design.palette.Backdrop
+import io.github.hazymorning.zuhause.design.palette.Seed
 
 /**
  * A card's catalog entry: pages per allowed size, together showing every state with its touch
- * targets outlined. Small cards stand in pairs, as in a grid, until the grid has one column.
+ * targets outlined. Small cards stand in pairs, as in a grid, until the grid has one column. The
+ * specimens named in [lit] are shown again once per accent, every size on one page (components 9).
  */
-internal fun cardEntry(name: String, sizes: List<CardSize>, specimens: List<CardSpecimen>): CatalogEntry {
+internal fun cardEntry(
+    name: String,
+    sizes: List<CardSize>,
+    specimens: List<CardSpecimen>,
+    lit: List<String> = emptyList(),
+): CatalogEntry {
     val pages = specimens.chunked(PAGE)
     val states =
         sizes.flatMap { size ->
@@ -34,7 +44,28 @@ internal fun cardEntry(name: String, sizes: List<CardSize>, specimens: List<Card
                 }
             }
         }
-    return CatalogEntry(name = name, states = states.toMap())
+    val litSpecimens = specimens.filter { it.label in lit }
+    val accents =
+        if (litSpecimens.isEmpty()) {
+            emptyList()
+        } else {
+            Accent.entries.map { accent ->
+                "accent$accent" to @Composable { AccentStates(accent, sizes, litSpecimens) }
+            }
+        }
+    return CatalogEntry(name = name, states = (states + accents).toMap())
+}
+
+// The lit states in [accent], in the page's own backdrop.
+@Composable
+private fun AccentStates(accent: Accent, sizes: List<CardSize>, specimens: List<CardSpecimen>) {
+    val backdrop = LocalPageBackdrop.current.prepared?.backdrop ?: Backdrop.Generated(Seed.Home)
+    AppTheme(backdrop = backdrop, accent = accent) {
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.s4)) {
+            Note("accent · $accent")
+            sizes.forEach { size -> CardStates(size, specimens) }
+        }
+    }
 }
 
 // States per page, so that a page of large cards at font scale 2 fits the render.
