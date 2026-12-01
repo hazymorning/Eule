@@ -144,14 +144,16 @@ internal val backdropSheet =
             }
         },
         "homeChosen" to @Composable {
-            SheetFrame {
-                BackdropSheet(
-                    seed = Seed.Home,
-                    chosenImage = sampleStill(),
-                    backdrop = BackdropOrigin.Chosen,
-                    onBackdropChange = {},
-                    accent = Accent.Lagoon,
-                )
+            InAccent(Accent.Lagoon) {
+                SheetFrame {
+                    BackdropSheet(
+                        seed = Seed.Home,
+                        chosenImage = sampleStill(),
+                        backdrop = BackdropOrigin.Chosen,
+                        onBackdropChange = {},
+                        accent = Accent.Lagoon,
+                    )
+                }
             }
         },
         "room" to @Composable {
