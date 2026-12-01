@@ -17,6 +17,7 @@ val specimens: List<Specimen> =
         ),
     ) +
         backdropSpecimens +
+        connectSpecimens +
         catalogSpecimens()
 
 // Each catalog entry is the specimen catalog.<entry>, with a state per entry state and backdrop.

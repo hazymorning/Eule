@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="connect_tagline">Dein Zuhause aus Home Assistant.</string>
+    <string name="connect_search">Suchen</string>
+    <string name="connect_looking">Suche nach Home Assistant</string>
+    <string name="connect_found">In diesem Netz gefunden</string>
+    <string name="connect_found_none">Kein Home Assistant in diesem Netz gefunden</string>
+    <string name="connect_no_network">Kein Netz</string>
+    <string name="connect_no_network_body">Verbinde das Handy mit deinem Heimnetz oder gib eine Adresse ein.</string>
+    <string name="connect_to_home">Mit %1$s verbinden</string>
+    <string name="connect_enter_address">Adresse eingeben</string>
+    <string name="connect_address">Adresse</string>
+    <string name="connect_connect">Verbinden</string>
+    <string name="connect_back_to_search">Zurück zur Suche</string>
+    <string name="connect_local_network_reason">Ohne Zugriff auf dein lokales Netz gehen nur Adressen außerhalb davon.</string>
+    <string name="connect_cleartext">Unverschlüsselt. Nur in deinem Heimnetz erlaubt.</string>
+    <string name="connect_sign_in_heading">Bei %1$s anmelden</string>
+    <string name="connect_sign_in_again">Melde dich wieder an, um weiterzumachen.</string>
+    <string name="connect_step_rooms">Räume werden gelesen</string>
+    <string name="connect_step_devices">Geräte werden gelesen</string>
+    <string name="connect_step_arranging">Zuhause wird eingerichtet</string>
+    <string name="connect_error_not_found">Unter dieser Adresse antwortet nichts.</string>
+    <string name="connect_error_not_home_assistant">Das ist kein Home Assistant.</string>
+    <string name="connect_error_not_set_up">Dieser Home Assistant ist noch nicht eingerichtet. Schließ zuerst die Einrichtung ab.</string>
+    <string name="connect_error_needs_https">Für Adressen außerhalb deines Heimnetzes brauchst du https.</string>
+    <string name="connect_error_certificate_not_trusted">Das Zertifikat dieser Adresse ist ungültig.</string>
+    <string name="connect_error_needs_local_network">Erlaube den Zugriff auf dein lokales Netz, um diese Adresse zu erreichen.</string>
+    <string name="connect_error_refused">Die Anmeldung ist nicht fertig geworden. Versuch es noch einmal.</string>
+    <string name="connect_error_page_failed">Die Anmeldeseite hat nicht geladen. Versuch es noch einmal.</string>
+    <string name="connect_error_no_web_view">Zum Anmelden braucht es Android System WebView. Schalte es ein oder installiere es und versuch es dann noch einmal.</string>
+</resources>

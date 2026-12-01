@@ -5,6 +5,7 @@ import android.os.SystemClock
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntSize
 import io.github.hazymorning.zuhause.backdrop.BackdropImages
+import io.github.hazymorning.zuhause.connect.Connect
 import io.github.hazymorning.zuhause.connect.announcements
 import io.github.hazymorning.zuhause.connect.isLocalNetworkAllowed
 import io.github.hazymorning.zuhause.connect.routes
@@ -34,6 +35,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterNotNull
@@ -61,6 +63,13 @@ class App : Application() {
     private val isStarted = MutableStateFlow(false)
     private val localNetworkAllowed = MutableStateFlow(false)
     private val discoveryDue = MutableStateFlow(false)
+
+    @Suppress("NonBooleanPropertyPrefixedWithIs") // Named after the input it is, like isStarted.
+    private val isConnectShown = MutableStateFlow(false)
+
+    private val routes by lazy {
+        routes().stateIn(scope, SharingStarted.Eagerly, Routes(local = null, internet = null))
+    }
     private val generationDue = MutableStateFlow<Pair<Home, SetupInput>?>(null)
     private val encryption = Encryption()
     private val homeStore by lazy { homeStoreIn(filesDir) }
@@ -86,6 +95,21 @@ class App : Application() {
         )
     }
 
+    /** Sign-in and connection; read only once the state is restored. */
+    val connect: Connect by lazy {
+        Connect(
+            servers = client.servers,
+            routes = routes,
+            localNetworkAllowed = localNetworkAllowed,
+            shown = isConnectShown,
+            check = client::check,
+            requestFor = { server -> client.signInRequest(server) },
+            requestAt = { address -> client.signInRequest(address) },
+            completeSignIn = client::completeSignIn,
+            scope = scope,
+        )
+    }
+
     private var words: SetupWords? = null
     private var stoppedAt: Long? = null
     private var isRerankDue = false
@@ -94,10 +118,9 @@ class App : Application() {
         super.onCreate()
         update
         localNetworkAllowed.value = isLocalNetworkAllowed()
-        val routes = routes().stateIn(scope, SharingStarted.Eagerly, Routes(local = null, internet = null))
         val announcements = announcements(due = discoveryDue, scope = scope)
         scope.launch { generateWhenDue() }
-        scope.launch { restore(routes, announcements) }
+        scope.launch { restore(announcements) }
     }
 
     /** MainActivity is started: the client connects, and after a long absence the use is re-ranked. */
@@ -176,7 +199,7 @@ class App : Application() {
 
     // The unencrypted files and the layout they give come first and release the first frame; the sign-in is
     // decrypted meanwhile and handed to the client after. Nothing reduces before this does.
-    private suspend fun restore(routes: StateFlow<Routes>, announcements: StateFlow<List<Announcement>>) =
+    private suspend fun restore(announcements: StateFlow<List<Announcement>>) =
         coroutineScope {
             val decrypted =
                 async {
@@ -264,6 +287,12 @@ class App : Application() {
                 .collect { (rooms, changes) -> if (rooms != null) backdropImages.prepare(rooms, changes) }
         }
         scope.collectClient(client, ::reduce)
-        scope.launch { client.discoveryDue.collect { discoveryDue.value = it } }
+        // Connect shows the servers on the network, never without the permission to look for them.
+        val connectLooks = combine(flow = isConnectShown, flow2 = localNetworkAllowed, transform = Boolean::and)
+        scope.launch {
+            combine(flow = client.discoveryDue, flow2 = connectLooks, transform = Boolean::or).collect {
+                discoveryDue.value = it
+            }
+        }
     }
 }

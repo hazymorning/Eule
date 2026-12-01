@@ -1,4 +1,33 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name" translatable="false">Zuhause</string>
+    <string name="connect_tagline">Your home, from Home Assistant.</string>
+    <string name="connect_search">Search</string>
+    <string name="connect_looking">Looking for Home Assistant</string>
+    <string name="connect_found">Found on this network</string>
+    <string name="connect_found_none">No Home Assistant found on this network</string>
+    <string name="connect_no_network">No network</string>
+    <string name="connect_no_network_body">Connect the phone to your home network or enter an address.</string>
+    <string name="connect_to_home">Connect to %1$s</string>
+    <string name="connect_enter_address">Enter an address</string>
+    <string name="connect_address">Address</string>
+    <string name="connect_connect">Connect</string>
+    <string name="connect_back_to_search">Back to search</string>
+    <string name="connect_local_network_reason">Without access to your local network, only addresses outside it work.</string>
+    <string name="connect_cleartext">Unencrypted. Allowed on your home network only.</string>
+    <string name="connect_sign_in_heading">Sign in to %1$s</string>
+    <string name="connect_sign_in_again">Sign in again to continue.</string>
+    <string name="connect_step_rooms">Reading rooms</string>
+    <string name="connect_step_devices">Reading devices</string>
+    <string name="connect_step_arranging">Arranging Home</string>
+    <string name="connect_error_not_found">Nothing answers at this address.</string>
+    <string name="connect_error_not_home_assistant">This is not a Home Assistant.</string>
+    <string name="connect_error_not_set_up">This Home Assistant is not set up yet. Finish its setup first.</string>
+    <string name="connect_error_needs_https">Use https for addresses outside your home network.</string>
+    <string name="connect_error_certificate_not_trusted">The certificate of this address is not valid.</string>
+    <string name="connect_error_needs_local_network">Allow access to your local network to reach this address.</string>
+    <string name="connect_error_refused">Sign-in did not finish. Try again.</string>
+    <string name="connect_error_page_failed">The sign-in page did not load. Try again.</string>
+    <string name="connect_error_no_web_view">Signing in needs Android System WebView. Turn it on or install it, then try again.</string>
+    <string name="connect_address_placeholder" translatable="false">homeassistant.local:8123</string>
 </resources>
