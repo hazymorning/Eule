@@ -51,14 +51,18 @@ jobs:
           sudo udevadm settle
           ls -l /dev/kvm
 
-      # -accel-check fails the step unless the runner user can use KVM. The adb server starts
-      # before the emulator, so the emulator registers with it as it starts.
+      # -accel-check fails the step unless the runner user can use KVM. avdmanager puts the AVD
+      # under $XDG_CONFIG_HOME/.android when that exists (the image sets XDG_CONFIG_HOME), where the
+      # emulator never looks; both look in ANDROID_AVD_HOME first. The adb server starts before the
+      # emulator, so the emulator registers with it as it starts.
       - name: Start the emulator
         timeout-minutes: 10
         run: |
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
           tools="$ANDROID_HOME/cmdline-tools/latest/bin"
           emulator="$ANDROID_HOME/emulator/emulator"
+          export ANDROID_AVD_HOME="$HOME/.android/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
           "$tools/sdkmanager" --install emulator "$SYSTEM_IMAGE" > /dev/null
           grep Pkg.Revision "$ANDROID_HOME/emulator/source.properties" "$ANDROID_HOME/${SYSTEM_IMAGE//;//}/source.properties"
           "$emulator" -accel-check
