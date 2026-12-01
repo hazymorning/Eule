@@ -10,6 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import io.github.hazymorning.zuhause.design.AppTheme
@@ -91,11 +92,17 @@ private fun CardStates(size: CardSize, specimens: List<CardSpecimen>) {
     }
 }
 
-/** An interaction source held pressed, for the pressed state. */
+/**
+ * An interaction source held pressed, for the pressed state: pressed after the first frame, once
+ * the scale and the pressed surface both follow it, so the render shows the press settled.
+ */
 @Composable
 internal fun rememberPressed(): MutableInteractionSource {
     val source = remember { MutableInteractionSource() }
-    LaunchedEffect(source) { source.emit(PressInteraction.Press(Offset.Zero)) }
+    LaunchedEffect(source) {
+        withFrameNanos {}
+        source.emit(PressInteraction.Press(Offset.Zero))
+    }
     return source
 }
 
