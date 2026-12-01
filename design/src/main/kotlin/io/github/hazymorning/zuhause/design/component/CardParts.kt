@@ -140,7 +140,7 @@ internal fun CardArt(art: ImageBitmap, size: Dp, isUnavailable: Boolean) {
 @Composable
 internal fun CardName(name: String, size: CardSize, colours: CardColours) {
     val style = if (size == CardSize.Large) TextStyles.headingS else TextStyles.strong
-    AppText(text = name, style = style, colour = { colours.name }, maxLines = 2)
+    AppText(text = name, style = style, colour = { colours.name }, maxLines = 2, nameLocale = AppTheme.nameLocale)
 }
 
 /**

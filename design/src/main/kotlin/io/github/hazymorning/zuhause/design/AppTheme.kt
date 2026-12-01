@@ -27,6 +27,7 @@ import io.github.hazymorning.zuhause.design.palette.Palette
 import io.github.hazymorning.zuhause.design.palette.Seed
 import io.github.hazymorning.zuhause.design.palette.Theme
 import io.github.hazymorning.zuhause.design.palette.paletteOf
+import java.util.Locale
 
 /**
  * Provides the palette of [backdrop] in the current theme with [accent], the text styles scaled for
@@ -34,11 +35,14 @@ import io.github.hazymorning.zuhause.design.palette.paletteOf
  * text (foundations 2.4). Presses show as [PressIndication], never as a ripple (foundations 1.3).
  * Material 3 runs underneath, filled from the palette and moving with [AppMotionScheme], for what
  * the platform draws. Nested around a room, it gives the room its own palette and keeps the accent.
+ * [nameLocale] is the language names are hyphenated in (foundations 2.3): the home's language when
+ * it is English or German, else null for the app locale; nested calls inherit it.
  */
 @Composable
 public fun AppTheme(
     backdrop: Backdrop = Backdrop.Generated(Seed.Home),
     accent: Accent = LocalAccent.current,
+    nameLocale: Locale? = LocalNameLocale.current,
     content: @Composable () -> Unit,
 ) {
     val theme = if (isSystemInDarkTheme()) Theme.Dark else Theme.Light
@@ -57,6 +61,7 @@ public fun AppTheme(
         CompositionLocalProvider(
             LocalTheme provides theme,
             LocalAccent provides accent,
+            LocalNameLocale provides nameLocale,
             LocalIndication provides PressIndication,
             LocalRippleConfiguration provides null,
             LocalPalette provides palette,
@@ -76,6 +81,11 @@ public object AppTheme {
     public val palette: Palette
         @Composable @ReadOnlyComposable
         get() = LocalPalette.current
+
+    /** The language names are hyphenated in, for `AppText`'s `nameLocale`; null for the app locale. */
+    public val nameLocale: Locale?
+        @Composable @ReadOnlyComposable
+        get() = LocalNameLocale.current
 }
 
 private fun Palette.colorScheme(theme: Theme, scrim: Color): ColorScheme {
@@ -105,6 +115,8 @@ private val LocalPalette = staticCompositionLocalOf<Palette> { error("AppTheme i
 internal val LocalTheme = staticCompositionLocalOf { Theme.Light }
 
 private val LocalAccent = staticCompositionLocalOf { Accent.Lamp }
+
+private val LocalNameLocale = staticCompositionLocalOf<Locale?> { null }
 
 /** The value of the current theme. */
 @Composable
