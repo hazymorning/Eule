@@ -16,6 +16,13 @@ These apply in addition to the brief (`instructions.md` binds; `memory.md` descr
 - Small commits that keep `dev` building. Do not rewrite history that another agent may have built on. Do not push; the lead pushes.
 - Before committing to `/home/user/Eule`, run the build check named in `state.md` (once it exists) for the modules you touched.
 
+## Working copy for code changes
+- Several engineers change code at the same time, so nobody edits `/home/user/Eule` directly any more. Work in your own worktree on a local branch:
+  `git -C /home/user/Eule worktree add /tmp/zuhause/wt/<topic> -b local/<topic> dev`
+  Build, check and commit there (Gradle through the lock, as always).
+- Integrate when a piece is done and checked: `git -C /tmp/zuhause/wt/<topic> rebase dev`, run the check again, then `git -C /home/user/Eule merge --ff-only local/<topic>`. If dev moved meanwhile, repeat. Integrate in small steps rather than one big merge at the end.
+- When finished: `git -C /home/user/Eule worktree remove /tmp/zuhause/wt/<topic>` and `git -C /home/user/Eule branch -d local/<topic>`. Local branches are never pushed; the lead pushes dev.
+
 ## Builds
 - Never run two Gradle builds at once in this sandbox. Every Gradle invocation goes through the lock:
   `flock /tmp/zuhause-gradle.lock ./gradlew <tasks>`
