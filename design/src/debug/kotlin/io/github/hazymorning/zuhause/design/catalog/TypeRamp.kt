@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import io.github.hazymorning.zuhause.design.AppTheme
 import io.github.hazymorning.zuhause.design.TextStyles
 
@@ -33,7 +34,25 @@ internal fun TypeRamp() {
             Note("$name · ${style.notation()}")
         }
     }
+    Note("With bold text: fontWeightAdjustment $BOLD_TEXT_ADJUSTMENT")
+    styles.forEach { (name, style, sample) ->
+        val bold = style.boldText()
+        Column {
+            BasicText(text = sample, style = bold, color = { onSurface })
+            Note("$name · ${bold.notation()}")
+        }
+    }
 }
+
+// The style as Android's bold text setting draws it: the platform's font resolver adds the
+// configuration's fontWeightAdjustment to every weight, up to the heaviest weight there is.
+private fun TextStyle.boldText(): TextStyle {
+    val weight = (fontWeight ?: FontWeight.Normal).weight + BOLD_TEXT_ADJUSTMENT
+    return copy(fontWeight = FontWeight(weight.coerceAtMost(FontWeight.Black.weight)))
+}
+
+// The fontWeightAdjustment Android sets while bold text is on.
+private const val BOLD_TEXT_ADJUSTMENT = 300
 
 private fun TextStyle.notation(): String {
     val figures = if (fontFeatureSettings == "tnum") " · tnum" else ""
