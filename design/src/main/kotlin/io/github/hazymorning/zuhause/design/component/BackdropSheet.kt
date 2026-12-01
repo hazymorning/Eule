@@ -37,6 +37,7 @@ public fun BackdropSheet(
             icon = R.drawable.icon_backdrop,
             name = stringResource(if (room == null) R.string.edit_backdrop_and_accent else R.string.edit_backdrop),
             subLine = room ?: stringResource(R.string.edit_home),
+            isSubLineName = room != null,
         )
         BackdropChoice(
             seed = seed,

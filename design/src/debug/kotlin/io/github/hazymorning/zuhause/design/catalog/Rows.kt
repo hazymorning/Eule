@@ -22,7 +22,8 @@ internal val sectionHeading =
                     SectionHeading(text = "Rooms", link = "All rooms")
                 },
                 "pending" to @Composable { SectionHeading(text = "Looking for Home Assistant", isPending = true) },
-                FORTY_TWO to @Composable { SectionHeading(text = LONG_NAME_GERMAN) },
+                FORTY_TWO to @Composable { SectionHeading(text = LONG_NAME_GERMAN, isName = true) },
+                "fixed copy wraps" to @Composable { SectionHeading(text = "No Home Assistant found on this network") },
             )
         },
     )

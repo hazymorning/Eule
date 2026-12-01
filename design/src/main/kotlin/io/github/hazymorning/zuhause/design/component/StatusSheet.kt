@@ -24,7 +24,7 @@ public fun StatusSheet(
     Column(modifier.fillMaxWidth()) {
         SheetHead(icon = null, name = name, subLine = null)
         rooms.forEachIndexed { index, (room, cards) ->
-            if (index == 0) SectionHeading(text = room) else SheetSection(text = room)
+            if (index == 0) SectionHeading(text = room, isName = true) else SheetSection(text = room, isName = true)
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.cardGap)) {
                 cards.chunked(columns).forEach { row ->
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.cardGap)) {

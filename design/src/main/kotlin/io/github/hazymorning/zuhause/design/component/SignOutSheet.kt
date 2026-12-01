@@ -18,8 +18,9 @@ public fun SignOutSheet(homeName: String, onSignOut: () -> Unit, onCancel: () ->
     Column(modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         SheetHead(
             icon = R.drawable.icon_sign_out,
-            name = stringResource(R.string.settings_sign_out_heading, homeName),
+            name = homeName,
             subLine = null,
+            format = stringResource(R.string.settings_sign_out_heading, NAME_SLOT),
         )
         AppText(
             text = stringResource(R.string.settings_sign_out_body),

@@ -52,7 +52,9 @@ public fun LightSheet(
     Column(modifier.fillMaxWidth()) {
         DetailsSheetContent(
             isDisabled = isDisabled && !isUnavailable,
-            head = { message -> SheetHead(icon = icon, name = name, subLine = message ?: room) },
+            head = { message ->
+                SheetHead(icon = icon, name = name, subLine = message ?: room, isSubLineName = message == null)
+            },
         ) {
             if (isUnavailable) {
                 UnavailableText(hasBattery = hasBattery)

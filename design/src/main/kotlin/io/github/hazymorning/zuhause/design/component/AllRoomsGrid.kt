@@ -108,7 +108,9 @@ private fun <T : Any> LazyGridScope.level(
     tile: @Composable (T) -> Unit,
 ) {
     if (name != null) {
-        wide(LEVEL_KEY + index) { SectionHeading(text = name, modifier = Modifier.padding(top = Spacing.s3)) }
+        wide(LEVEL_KEY + index) {
+            SectionHeading(text = name, modifier = Modifier.padding(top = Spacing.s3), isName = true)
+        }
     }
     itemsIndexed(rooms, key = { _, room -> key(room) }) { position, room ->
         // A heading ends with its own gap to the tiles; other rows stand a card gap apart.

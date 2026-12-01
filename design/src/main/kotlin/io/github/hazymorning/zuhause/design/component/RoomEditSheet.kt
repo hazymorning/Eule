@@ -35,7 +35,12 @@ public fun RoomEditSheet(
     modifier: Modifier = Modifier,
 ) {
     Column(modifier.fillMaxWidth()) {
-        SheetHead(icon = R.drawable.icon_backdrop, name = name, subLine = stringResource(R.string.edit_room))
+        SheetHead(
+            icon = R.drawable.icon_backdrop,
+            name = name,
+            subLine = stringResource(R.string.edit_room),
+            isSubLineName = false,
+        )
         QuietButton(
             text = stringResource(R.string.edit_open_room),
             onTap = onOpenRoom,

@@ -37,6 +37,7 @@ public fun ResetSheet(
             icon = R.drawable.icon_reset,
             name = stringResource(R.string.edit_reset_heading),
             subLine = stringResource(R.string.edit_reset_sub),
+            isSubLineName = false,
         )
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.s3)) {
             ResetRow(

@@ -66,7 +66,7 @@ public fun ColumnScope.AddCardSheet(
         LazyColumn(Modifier.fillMaxWidth().weight(1f)) {
             itemsIndexed(results, key = { _, result -> result.key }) { index, result ->
                 val startsRoom = !isSearching && (index == 0 || results[index - 1].room != result.room)
-                if (startsRoom) SectionHeading(text = result.room)
+                if (startsRoom) SectionHeading(text = result.room, isName = true)
                 ResultRow(
                     icon = result.icon,
                     name = result.name,

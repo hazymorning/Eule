@@ -19,9 +19,10 @@ import io.github.hazymorning.zuhause.design.TouchTargets
 
 /**
  * A heading over a section (components 5.4): "Favourites", "Rooms", a level, a section of a sheet.
- * One line in `section`, muted, at the bottom of a 40 dp row with `Spacing.headingToContent` under
- * it. A [link] ("All rooms ›", or "New room" after [linkIcon]) sits at the end and makes the row
- * 48 dp high. While [isPending] a ring stands before the text ("Looking for Home Assistant").
+ * `section`, muted, at the bottom of a 40 dp row with `Spacing.headingToContent` under it. Fixed
+ * copy wraps and is never cut; a heading that [isName] (a level, a room) takes at most two lines.
+ * A [link] ("All rooms ›", or "New room" after [linkIcon]) sits at the end and makes the row 48 dp
+ * high. While [isPending] a ring stands before the text ("Looking for Home Assistant").
  */
 @Composable
 public fun SectionHeading(
@@ -31,6 +32,7 @@ public fun SectionHeading(
     link: String? = null,
     onLink: () -> Unit = {},
     @DrawableRes linkIcon: Int? = null,
+    isName: Boolean = false,
 ) {
     val muted = AppTheme.palette.onSurfaceMuted
     Row(
@@ -49,7 +51,12 @@ public fun SectionHeading(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (isPending) PendingRing(colour = { muted })
-            AppText(text = text, style = TextStyles.section, colour = muted, maxLines = 1)
+            AppText(
+                text = text,
+                style = TextStyles.section,
+                colour = muted,
+                maxLines = if (isName) 2 else Int.MAX_VALUE,
+            )
         }
         if (link != null) TextLink(text = link, onTap = onLink, leadingIcon = linkIcon)
     }

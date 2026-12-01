@@ -18,7 +18,12 @@ import io.github.hazymorning.zuhause.design.TextStyles
 @Composable
 public fun UnavailableSheet(name: String, hasBattery: Boolean, onClose: () -> Unit, modifier: Modifier = Modifier) {
     Column(modifier.fillMaxWidth()) {
-        SheetHead(icon = R.drawable.icon_unavailable, name = name, subLine = stringResource(R.string.card_unavailable))
+        SheetHead(
+            icon = R.drawable.icon_unavailable,
+            name = name,
+            subLine = stringResource(R.string.card_unavailable),
+            isSubLineName = false,
+        )
         UnavailableText(hasBattery = hasBattery)
         MainButton(
             text = stringResource(R.string.app_ok),
