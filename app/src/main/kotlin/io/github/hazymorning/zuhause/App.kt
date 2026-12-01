@@ -14,7 +14,9 @@ import io.github.hazymorning.zuhause.haclient.Command
 import io.github.hazymorning.zuhause.haclient.Connection
 import io.github.hazymorning.zuhause.haclient.Home
 import io.github.hazymorning.zuhause.haclient.HomeAssistantClient
+import io.github.hazymorning.zuhause.haclient.Revocation
 import io.github.hazymorning.zuhause.haclient.Routes
+import io.github.hazymorning.zuhause.haclient.SignIn
 import io.github.hazymorning.zuhause.haclient.hasSameStructure
 import io.github.hazymorning.zuhause.layout.LayoutKey
 import io.github.hazymorning.zuhause.layout.RERANK_BACKGROUND_MINUTES
@@ -172,7 +174,15 @@ class App : Application() {
     // decrypted meanwhile and handed to the client after. Nothing reduces before this does.
     private suspend fun restore(routes: StateFlow<Routes>, announcements: StateFlow<List<Announcement>>) =
         coroutineScope {
-            val decrypted = async { readSignIn(signInStore, revocationStore, encryption) }
+            val decrypted =
+                async {
+                    readSignIn(
+                        signInStore = signInStore,
+                        revocationStore = revocationStore,
+                        encryption = encryption,
+                        isStarted = isStarted,
+                    )
+                }
             try {
                 val record = async { homeStore.read() }
                 val changes = async { layoutChangeStore.read() }
@@ -212,21 +222,24 @@ class App : Application() {
             scope.persist(state, layoutChangeStore) { it.changes }
             scope.persist(state, useStore) { it.use }
             scope.persistHome(state, homeStore, client::lastKnown)
-            val (signIn, revocations) = decrypted.await()
-            client.restore(signIn, revocations)
-            scope.launch {
-                client.signIn.collect { signIn ->
-                    reduce { it.withSignIn(signIn).withHome(client.home.value) }
-                    if (signIn != null && state.value.generated == null) isRerankDue = true
-                }
-            }
-            scope.persistSignIn(
-                client = client,
-                signInStore = signInStore,
-                revocationStore = revocationStore,
-                encryption = encryption,
-            )
+            restoreSignIn(decrypted.await())
         }
+
+    private fun restoreSignIn(restored: Pair<SignIn?, List<Revocation>>) {
+        client.restore(signIn = restored.first, revocations = restored.second)
+        scope.launch {
+            client.signIn.collect { signIn ->
+                reduce { it.withSignIn(signIn).withHome(client.home.value) }
+                if (signIn != null && state.value.generated == null) isRerankDue = true
+            }
+        }
+        scope.persistSignIn(
+            client = client,
+            signInStore = signInStore,
+            revocationStore = revocationStore,
+            encryption = encryption,
+        )
+    }
 
     // Each collector reduces on the main thread; the backdrop images are prepared for the rooms of the home shown,
     // and again once it is live, because a picture can be fetched only then.

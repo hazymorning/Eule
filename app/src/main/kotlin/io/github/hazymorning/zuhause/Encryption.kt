@@ -1,6 +1,7 @@
 package io.github.hazymorning.zuhause
 
 import android.security.keystore.KeyGenParameterSpec
+import android.security.keystore.KeyPermanentlyInvalidatedException
 import android.security.keystore.KeyProperties
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
@@ -9,10 +10,14 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.put
+import java.io.IOException
 import java.security.GeneralSecurityException
+import java.security.InvalidAlgorithmParameterException
 import java.security.KeyStore
 import java.security.ProviderException
+import java.security.UnrecoverableKeyException
 import java.util.Base64
+import javax.crypto.AEADBadTagException
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
@@ -38,9 +43,12 @@ class Encryption {
             envelope.toString().encodeToByteArray()
         }
 
-    /** What [seal] sealed; null for anything else: another version, another key, a missing key, tampered bytes. */
+    /**
+     * What [seal] sealed; null for anything else: another version, another key, a missing key, tampered bytes. Any
+     * other Keystore failure may pass, such as a busy Keystore, and is thrown as an [IOException].
+     */
     fun open(bytes: ByteArray): ByteArray? =
-        keystoreOrNull {
+        openedOrNull {
             val envelope = Json.parseToJsonElement(bytes.decodeToString()).jsonObject
             val version = (envelope[VERSION] as? JsonPrimitive)?.intOrNull
             val iv = (envelope[IV] as? JsonPrimitive)?.content
@@ -78,8 +86,8 @@ class Encryption {
     private fun keyStore(): KeyStore = KeyStore.getInstance(KEYSTORE).apply { load(null) }
 }
 
-// The Keystore reports its failures as checked security exceptions or as ProviderException; the envelope's as
-// serialization or argument errors. Each means the same here: no result.
+// The Keystore reports its failures as checked security exceptions, as ProviderException or, while it loads, as
+// IOException; the envelope's as serialization or argument errors. Each means the same here: no result.
 private inline fun <T> keystoreOrNull(block: () -> T): T? =
     try {
         block()
@@ -87,10 +95,35 @@ private inline fun <T> keystoreOrNull(block: () -> T): T? =
         null
     } catch (_: ProviderException) {
         null
+    } catch (_: IOException) {
+        null
     } catch (_: SerializationException) {
         null
     } catch (_: IllegalArgumentException) {
         null
+    }
+
+// The read failures that mean the file can never be opened (sign-in decision S6) give null: tampered bytes, a key the
+// Keystore invalidated or cannot recover, a malformed envelope. Every other failure may pass by the next attempt.
+private inline fun openedOrNull(block: () -> ByteArray?): ByteArray? =
+    try {
+        block()
+    } catch (_: AEADBadTagException) {
+        null
+    } catch (_: KeyPermanentlyInvalidatedException) {
+        null
+    } catch (_: UnrecoverableKeyException) {
+        null
+    } catch (_: InvalidAlgorithmParameterException) {
+        null
+    } catch (_: SerializationException) {
+        null
+    } catch (_: IllegalArgumentException) {
+        null
+    } catch (failure: GeneralSecurityException) {
+        throw IOException(failure)
+    } catch (failure: ProviderException) {
+        throw IOException(failure)
     }
 
 private const val KEYSTORE = "AndroidKeyStore"

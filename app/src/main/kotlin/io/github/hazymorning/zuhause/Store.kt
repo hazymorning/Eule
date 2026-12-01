@@ -14,7 +14,7 @@ import java.io.IOException
 
 /**
  * One stored value in one file, written whole or not at all. An unreadable file is set aside and read as missing; an
- * encrypted one is not set aside, because unreadable means signed out there.
+ * encrypted one is not set aside, because unreadable means signed out there, and one that cannot be read now throws.
  */
 @Suppress("InjectDispatcher") // File I/O belongs on the IO dispatcher wherever a store is called from.
 class Store<T : Any>(
@@ -35,7 +35,10 @@ class Store<T : Any>(
 
     fun exists(): Boolean = atomicFile.baseFile.exists()
 
-    /** The stored value; null when the file is missing or unreadable. */
+    /**
+     * The stored value; null when the file is missing or unreadable. An encrypted file that may be readable at the
+     * next attempt, after a read error or a Keystore failure, throws an [IOException].
+     */
     suspend fun read(): T? =
         lock.withLock {
             withContext(Dispatchers.IO) {
@@ -64,7 +67,8 @@ class Store<T : Any>(
                 atomicFile.readFully()
             } catch (_: FileNotFoundException) {
                 return null
-            } catch (_: IOException) {
+            } catch (failure: IOException) {
+                if (encryption != null) throw failure
                 null
             }
         val plain = if (encryption == null) bytes else bytes?.let(encryption::open)

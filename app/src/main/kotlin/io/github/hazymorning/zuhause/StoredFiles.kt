@@ -17,10 +17,12 @@ import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.io.IOException
 
 // The stored files (architecture decision 5.6.2). The sign-in files are encrypted and kept where no backup reaches.
 fun homeStoreIn(files: File): Store<HomeRecord> = Store(File(files, "home.json"), HomeRecord.serializer())
@@ -111,22 +113,46 @@ fun CoroutineScope.persistSignIn(
     }
 }
 
-/** The stored sign-in and revocations. A file that exists but cannot be read means signed out: both go, and the key. */
-@Suppress("InjectDispatcher") // The Keystore is slow and is called on IO only.
+/**
+ * The stored sign-in and revocations. A file that exists but can never be read means signed out: both go, and the
+ * key. One that cannot be read now, such as while the Keystore is busy, is read again at the next return to the
+ * foreground, when [isStarted] turns true.
+ */
 suspend fun readSignIn(
     signInStore: Store<SignIn>,
     revocationStore: Store<List<Revocation>>,
     encryption: Encryption,
-): Pair<SignIn?, List<Revocation>> =
+    isStarted: Flow<Boolean>,
+): Pair<SignIn?, List<Revocation>> {
+    var read = readSignInOrNull(signInStore, revocationStore, encryption)
+    while (read == null) {
+        isStarted.first { !it }
+        isStarted.first { it }
+        read = readSignInOrNull(signInStore, revocationStore, encryption)
+    }
+    return read
+}
+
+// Null when a file cannot be read now.
+@Suppress("InjectDispatcher") // The Keystore is slow and is called on IO only.
+private suspend fun readSignInOrNull(
+    signInStore: Store<SignIn>,
+    revocationStore: Store<List<Revocation>>,
+    encryption: Encryption,
+): Pair<SignIn?, List<Revocation>>? =
     withContext(Dispatchers.IO) {
         val hasSignIn = signInStore.exists()
         val hasRevocations = revocationStore.exists()
-        val signIn = signInStore.read()
-        val revocations = revocationStore.read()
-        val isSignInReadable = !hasSignIn || signIn != null
-        val areRevocationsReadable = !hasRevocations || revocations != null
-        if (isSignInReadable && areRevocationsReadable) {
-            signIn to revocations.orEmpty()
+        val read =
+            try {
+                signInStore.read() to revocationStore.read()
+            } catch (_: IOException) {
+                null
+            }
+        val isReadable =
+            read != null && (!hasSignIn || read.first != null) && (!hasRevocations || read.second != null)
+        if (read == null || isReadable) {
+            read?.let { (signIn, revocations) -> signIn to revocations.orEmpty() }
         } else {
             signInStore.delete()
             revocationStore.delete()
