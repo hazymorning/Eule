@@ -147,6 +147,9 @@ jobs:
           output="/sdcard/Android/media/$TEST_PACKAGE/additional_test_output"
           adb install -r "$RUNNER_TEMP/app-release.apk"
           adb install -r emulator-run/build/outputs/apk/benchmarkRelease/emulator-run-benchmarkRelease.apk
+          # Android 17 blocks an app that targets it from the local network, the instances at
+          # 10.0.2.2 included, until it holds this runtime permission.
+          adb shell pm grant "$TEST_PACKAGE" android.permission.ACCESS_LOCAL_NETWORK
           adb shell mkdir -p "$output"
           mkdir -p "$RESULTS/scenarios"
           adb shell am instrument -w -r \
