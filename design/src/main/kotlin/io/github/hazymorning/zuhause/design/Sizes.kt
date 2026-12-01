@@ -71,6 +71,15 @@ public object Sizes {
     /** The greeting slot while it holds the update notice: the touch target. */
     public val updateNoticeHeight: Dp = 48.dp
 
+    /** The inner edge band of the room row that turns it by one card during a move. */
+    public val rowTurnZone: Dp = 48.dp
+
+    /** The band at the top and bottom of a vertical list that scrolls it during a move. */
+    public val dragScrollZone: Dp = 64.dp
+
+    /** How far a vertical list scrolls per second during a move at the full depth of its band; linear in depth. */
+    public val dragScrollSpeed: Dp = 1200.dp
+
     /** The crop sheet's largest zoom, a factor. */
     public val cropMaxZoom: Float = 4f
 

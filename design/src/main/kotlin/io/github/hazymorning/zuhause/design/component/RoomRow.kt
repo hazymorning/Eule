@@ -19,6 +19,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import io.github.hazymorning.zuhause.design.Motion
+import io.github.hazymorning.zuhause.design.Radii
 import io.github.hazymorning.zuhause.design.Sizes
 import io.github.hazymorning.zuhause.design.Spacing
 
@@ -26,7 +27,8 @@ import io.github.hazymorning.zuhause.design.Spacing
  * Home's row of room cards (components 4.3): it slides sideways and snaps each card's start to the
  * margin, the last card's end to the other margin, and shows `Spacing.roomCardPeek` of the next
  * card. Each [card] is drawn as wide as a room card for the window; one room leaves the peek empty.
- * The row is lazy and takes only sideways drags.
+ * The row is lazy and takes only sideways drags. With [move], a card picked up in edit mode moves
+ * along the row, which turns by one card at its edges.
  */
 @Composable
 public fun <T> RoomRow(
@@ -34,6 +36,8 @@ public fun <T> RoomRow(
     key: (T) -> Any,
     modifier: Modifier = Modifier,
     state: LazyListState = rememberLazyListState(),
+    move: MoveState? = null,
+    isEditing: Boolean = false,
     card: @Composable (T) -> Unit,
 ) {
     val decay = rememberSplineBasedDecay<Float>()
@@ -52,8 +56,17 @@ public fun <T> RoomRow(
             contentPadding = PaddingValues(horizontal = Spacing.screenMargin),
             horizontalArrangement = Arrangement.spacedBy(Spacing.cardGap),
             flingBehavior = fling,
+            modifier = if (move == null) Modifier else Modifier.move(move, isEditing),
         ) {
-            items(rooms, key = key) { room -> Box(Modifier.width(width)) { card(room) } }
+            items(move?.shown(rooms, key) ?: rooms, key = key) { room ->
+                val moving =
+                    if (move == null) {
+                        Modifier
+                    } else {
+                        Modifier.moving(state = move, key = key(room), radius = Radii.roomCard, scope = this)
+                    }
+                Box(moving.width(width)) { card(room) }
+            }
         }
     }
 }

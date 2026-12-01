@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
+import androidx.core.graphics.createBitmap
 import io.github.hazymorning.zuhause.design.palette.Backdrop
 import io.github.hazymorning.zuhause.design.palette.BackdropPlace
 import io.github.hazymorning.zuhause.design.palette.Seed
@@ -126,7 +127,7 @@ internal fun photoBitmap(file: File, size: IntSize): Bitmap {
     val cropHeight = (height / scale).roundToInt()
     val left = (source.width - cropWidth) / 2
     val top = (source.height - cropHeight) / 2
-    val target = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+    val target = createBitmap(width = width, height = height)
     android.graphics.Canvas(target).drawBitmap(
         source,
         Rect(left, top, left + cropWidth, top + cropHeight),
