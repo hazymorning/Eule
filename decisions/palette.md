@@ -35,7 +35,7 @@ All colour work happens in OKLab/OKLCH, with Direction E's role table as the ton
 - **Legibility is solved at the soft layer's worst pixel with two levers:**
   1. First, `onSurfaceMuted` moves away from the backdrop, bounded at L 0.34 (light) / 0.88 (dark).
   2. Then α\* rises.
-- The room top keeps E's geometry. The title is in the theme ink on E's tone ramp, and the ramp's end alpha is solved the same way.
+- The room top keeps E's geometry. The room name is in the theme ink on E's wash ramp, and the ramp's end alpha is solved the same way.
 - **Fixed overlays, proven against pure white instead of solved per image:**
   - the room card keeps E's fixed scrim;
   - the status-bar strip gets a fixed 0.43 scrim.
@@ -65,13 +65,13 @@ The challenge (`challenge.md`) argued against the comparison's favourite. Each p
 
 | Challenge point | Verdict | Why |
 |---|---|---|
-| 1. The room top must follow E's geometry, with the title in the theme ink on the tone ramp and no title scrim | **Accepted** | Confirmed: `onSurface` holds 7.45–10.3:1 in the title zone with no scrim. The challenge measured only `onSurface`, though. With E's tones, `onSurfaceMuted` (the meta line) lands at 4.45–4.6:1 on three photos. So after the muted lever, the ramp's end alpha is solved: 0.76 → at most 0.77 in light, 0.80 → at most 0.81 in dark. |
+| 1. The room top must follow E's geometry, with the title in the theme ink on the wash ramp and no title scrim | **Accepted** | Confirmed: `onSurface` holds 7.45–10.3:1 in the title zone with no scrim. The challenge measured only `onSurface`, though. With E's wash alphas, `onSurfaceMuted` (the meta line) lands at 4.45–4.6:1 on three photos. So after the muted lever, the ramp's end alpha is solved: 0.76 → at most 0.77 in light, 0.80 → at most 0.81 in dark. |
 | 2. Draw the generated backdrop live; a dither at /8 is no dither | **Accepted, and its open question closed** | Compose's paint is created as `Paint(7)` = anti-alias + filter-bitmap + **dither** (javap of `ui-graphics-android` 1.13.0, which BOM 2026.11.01 resolves; source `AndroidPaint.android.kt` 160–165). Every Compose gradient therefore asks the platform to dither. Whether HWUI on API 29–33 honours the flag on the GPU remains a phone check; the pre-dithered strip stays as the fallback. |
 | 3. Travelling name: a hard polarity switch at about 4.15:1 | **Aim accepted, mechanism rejected** | 4.15:1 holds only over a uniform background. On real photos the better of the two colours fell to **1.81–2.67:1 on 12 of 13 photos** mid-transition (`name-transition.json`). Replaced by a per-frame veil in the chosen polarity: at most 0.22 alpha was needed on any photo, and 0.43 holds against pure white (§6.7). |
 | 4. Resolve generated-hue collisions over all areas, not only shown rooms | **Accepted** | Hiding or emptying a room must not repaint another. |
 | 5. One hue-dependent chroma cap for all seeds instead of deleting slots 285° and 315° | **Accepted** | Rendered (`generated-slots.png`): 285° at C 0.023 reads as a greyed lavender and 315° at C 0.026 as a greyed mauve. Both are calm, and E's 12 slots and step 5 stay. It also covers violet photo seeds. |
 | 6. Solve before the HARDWARE copy; name the window-resize behaviour | **Accepted** | `getPixels` throws on `HARDWARE` (Bitmap reference). Also added: decode to sRGB, so the measured pixels are the drawn ones. |
-| 7. "The soft-layer solve never runs" | **Refuted in part** | True for `onSurface`, false for `onSurfaceMuted`. With E's tones alone, E's room floor fails the 4.6:1 for `onSurfaceMuted` on 3 of 13 photos in light and 1 of 13 in dark. Home's floor (0.60–0.70) fails on 13 of 13 in both themes (`report-ink2-fixed.json`). With the muted lever first, rooms never need an uplift, and Home needs one on 5 of 13 photos in light (α\* at most 0.72) and 10 of 13 in dark (at most 0.75) (`report.json`). |
+| 7. "The soft-layer solve never runs" | **Refuted in part** | True for `onSurface`, false for `onSurfaceMuted`. With E's wash alphas alone, E's room floor fails the 4.6:1 for `onSurfaceMuted` on 3 of 13 photos in light and 1 of 13 in dark. Home's floor (0.60–0.70) fails on 13 of 13 in both themes (`report-ink2-fixed.json`). With the muted lever first, rooms never need an uplift, and Home needs one on 5 of 13 photos in light (α\* at most 0.72) and 10 of 13 in dark (at most 0.75) (`report.json`). |
 | §6 "The card-zone solve is nearly constant" | **Taken further** | Under the specification's scrim shape and with `onImageMuted` (white at 0.94), the solved strength is the white-proof 0.699 on 9 of 13 photos (`zones.json`). E's fixed 0.78 is above that bound. So the card keeps E's scrim with no runtime solve, and the test proves it against pure white. |
 
 The challenge also found a gap the comparison missed: E's `ink2` was never checked on photo backdrops.
@@ -80,13 +80,13 @@ The challenge also found a gap the comparison missed: E's `ink2` was never check
 
 | Alternative | Why not |
 |---|---|
-| **Option 1:** HCT/CAM16 with Celebi and Score, the toned soft layer baked per theme | About 2,000 ported lines plus an Apache-2.0 notice file, which brief §7 ("no prose files") makes doubtful. E is specified in OKLCH, and Compose's `lerp` works in Oklab. Its solved overlay survives here as α\*. |
+| **Option 1:** HCT/CAM16 with Celebi and Score, the washed soft layer baked per theme | About 2,000 ported lines plus an Apache-2.0 notice file, which brief §7 ("no prose files") makes doubtful. E is specified in OKLCH, and Compose's `lerp` works in Oklab. Its solved overlay survives here as α\*. |
 | **Option 2 as written:** its own lightness band for the soft layer, a stepped image scrim, 8 hues with a light pool and hue drift | The band throws away the photo's structure (spread of 5–9 tones whatever the photo). The pool and the 12° drift are what the jury rejected in C. It drops E's slate and blue slots. Its base (OKLab, a pure `paletteOf`, one `HARDWARE` bitmap) is kept. |
 | **Option 3:** an L\* tone band, gain plus knee, polarity per zone | It over-guarantees (≥ 9.4:1 where 4.6 is needed) and flattens the photo. The knee's one measured advantage was a geometry E does not have (challenge §1). It needs extra baked bitmaps per theme, a recompute on font-scale change and seven glossary terms. |
 | **The comparison's favourite unchanged** | It has four defects (challenge §1, 2, 4, 5). It also has the gap above (§2.1, point 7). |
 | **Live blur** (`Modifier.blur`, `RenderEffect`) | "Only supported on Android 12 and above … ignored" on older versions; progressive radii need API 33 (`Blur.kt` 92–93, 167–169). That gives two looks across minSdk 29–37, plus a GPU pass per invalidation for a still image. |
 | **RenderScript or its replacement toolkit** | Deprecated; the toolkit is a native module that is not on Maven. Option 1 §4.3 has the details. |
-| **Baking the toned soft layer per theme**, as in options 1 and 2 and the specification's pass 1 | Two bitmaps per image, a rebake on theme change, and a wash colour that cannot follow the palette mix during the room transition. Drawing the wash live costs one gradient rect. |
+| **Baking the washed soft layer per theme**, as in options 1 and 2 and the specification's pass 1 | Two bitmaps per image, a rebake on theme change, and a wash colour that cannot follow the palette mix during the room transition. Drawing the wash live costs one gradient rect. |
 | **A per-image solve for the room-card scrim** | It lands on the white-proof value almost always (§2.1). A fixed value proven against pure white is the same guarantee with no code. |
 | **Persisting assigned generated hues** | It stores generated state, against 3.3 ("Only changes are stored"). |
 | **WebP (quality 90) for the soft layer**, as in pass 1 §8.2 | It is lossy, so the stored pixels would no longer be the pixels the solve measured. PNG is lossless, and the file is about 30–60 KB. |
@@ -107,7 +107,7 @@ The challenge also found a gap the comparison missed: E's `ink2` was never check
 | Script | What it shows | Result |
 |---|---|---|
 | `proto.py` (shared maths in `colour.py`) | E's seed and roles with the hue cap. The soft layer at 4 dp, σ 30/22 dp. The two-lever solve. The room top in E's geometry at device resolution. Renders in `local/<photo>.jpg`: Home light, room light, Home dark, room dark, room card | Rooms: no uplift needed. Home: uplift on 5/13 light (≤ 0.72) and 10/13 dark (≤ 0.75). Worst `onSurface` 6.05:1. Worst `onSurfaceMuted` exactly at its 4.6 target after the solve. A ×5 bilinear upscale of the stored bitmap has the same worst value to two decimals. Room top: `onSurface` ≥ 7.45; ramp end solved to ≤ 0.77 / 0.81 |
-| `proto.py` without the lever (`report-ink2-fixed.json`) | E's tones unchanged on photos | Home floor insufficient on 13/13 photos in both themes (`onSurfaceMuted` down to 2.37:1 at the floor) |
+| `proto.py` without the lever (`report-ink2-fixed.json`) | E's wash alphas unchanged on photos | Home floor insufficient on 13/13 photos in both themes (`onSurfaceMuted` down to 2.37:1 at the floor) |
 | `generated-slots.png` | All 12 slots, light and dark, drawn with an output-resolution dither: wash, room face, surface and text bars | Calm. 285° and 315° are greyed and not violet. Worst over 33 sRGB-lerp samples of the wash: `onSurface` 13.35, `onSurfaceMuted` 6.65, `outline` 3.37. Room face: `onSurface` ≥ 7.32 |
 | `sweep.py` (`sweep.json`) | The role rules of §6.4 against every "must meet" of spec §9.1–9.4: 72 hues × 6 seed chromas × 6 accents × 2 themes | 334,368 pairs, **0 failures**. This needed three changes from E (§5, items 1–3) |
 | `zones.py` (`zones.json`) | The room-card scrim in the specification's shape, the warning text on the image, the status-bar strip | White-proof strengths: card 0.699 (E has 0.78), card with warning text 0.84, status bar 0.426. Per photo the card needs 0.18–0.699 |
@@ -123,7 +123,7 @@ Kept from E:
 - six accents and warning hue 27°;
 - blur 30 / 22 dp and saturation 0.85 / 0.95;
 - wash floors 0.76–0.82 (Home 0.60–0.70);
-- the room-top geometry (360 dp, mask from 0.42, tone ramp 0.28–0.62);
+- the room-top geometry (360 dp, mask from 0.42, wash ramp 0.28–0.62);
 - the room-card scrim;
 - opaque controls;
 - the Oklab palette mix in the transition.
@@ -160,7 +160,7 @@ Module `:design`, package `io.github.hazymorning.zuhause.design.palette`. Pure K
 | `Contrast.kt` (internal) | `luminance(argb)`, `contrast(a, b)`, `solveLightness(start, chroma, hue, backgrounds, target, step, bound)` | WCAG luminance (threshold 0.04045). The role solver moves L by ±0.005 from `start` until every background reaches `target`, and stops at `bound` |
 | `Seed.kt` | `data class Seed(hue: Float, chroma: Float)`, `seedOf(pixels, width, height): Seed`, `generatedSeeds(keys: List<String>): Map<String, Seed>`, `Seed.Home` | §6.2 and §6.3 |
 | `Palette.kt` | `@Immutable class Palette` (every role of spec §9.1–9.5), `enum class Accent { Lamp, Moss, Lagoon, Delft, Heather, Graphite }`, `enum class Theme { Light, Dark }`, `paletteOf(seed, theme, accent, imageRange: LuminanceRange?)`, `lerp(start: Palette, stop: Palette, fraction)` | §6.4. Pure and cheap (about 30 role evaluations), so it may run on the main thread. `imageRange` is null for a generated backdrop |
-| `BackdropImage.kt` | `class BackdropImage` (seed, soft `ImageBitmap`, sharp `ImageBitmap`, `fit: Map<Theme, ImageFit>`, `bounds: LuminanceBounds`), `data class ImageFit(washAlpha, roomTopToneEnd, imageRange)`, `prepareBackdropImage(pixels, width, height, window: DpSize, place: BackdropPlace): PreparedImage` (pure), `enum class BackdropPlace { Home, Room }` | §6.5 and §6.6. The pure part computes the seed, the soft pixels, the fits and the bounds from an `IntArray`. A thin Android part decodes, creates the bitmaps and copies to `HARDWARE` |
+| `BackdropImage.kt` | `class BackdropImage` (seed, soft `ImageBitmap`, sharp `ImageBitmap`, `fit: Map<Theme, ImageFit>`, `bounds: LuminanceBounds`), `data class ImageFit(washAlpha, roomTopRampEnd, imageRange)`, `prepareBackdropImage(pixels, width, height, window: DpSize, place: BackdropPlace): PreparedImage` (pure), `enum class BackdropPlace { Home, Room }` | §6.5 and §6.6. The pure part computes the seed, the soft pixels, the fits and the bounds from an `IntArray`. A thin Android part decodes, creates the bitmaps and copies to `HARDWARE` |
 | `LuminanceBounds.kt` | `class LuminanceBounds` (per 8 dp cell of the sharp image: minimum and maximum of each sRGB channel, 6 bytes), `worstFor(rect, layers): ClosedFloatingPointRange<Float>` | §6.7 (travelling name) |
 | `….design.component` | `GeneratedBackdrop`, `HomeBackdrop`, `RoomBackdrop` | Drawing only (§6.6). They read the palette in the draw phase |
 | `:app`, `….home`/`….room` wiring | `BackdropStore`, `BackdropRecord` | Files and record (§6.8) |
@@ -302,22 +302,22 @@ Input: the stored, cropped file (§6.8), the window size in dp, the density, and
    - The wash colour is `backdropTop` → `backdropBottom`, interpolated in encoded sRGB as the GPU does.
    - Compositing is source-over in encoded sRGB, rounded to 8-bit.
 5. **Per theme, the solves:**
-   1. **Text zone:** for a room, compute the room-top text zone composite at device px over the full window width minus the screen margins. The zone runs from `Scrims.roomTopToneEnd` (0.62) to 1.0 of `Scrims.roomTopHeight` (360 dp).
+   1. **Text zone:** for a room, compute the room-top text zone composite at device px over the full window width minus the screen margins. The zone runs from `Washes.roomTopRampEnd` (0.62) to 1.0 of `Scrims.roomTopHeight` (360 dp).
       - Composite = mask · (sharp·(1−ramp) + `backdropTop`·ramp) + (1−mask) · (soft under wash).
       - mask: 1 down to 0.42, then linear to 0 at 1.0.
-      - ramp: 0 down to 0.28, then linear to `toneEnd` at 0.62, flat after.
-      - Start with `toneEnd` at the wash floor's top value.
+      - ramp: 0 down to 0.28, then linear to `rampEnd` at 0.62, flat after.
+      - Start with `rampEnd` at the wash floor's top value.
       - Home has no such zone.
    2. **`imageRange`:** the min and max luminance over the soft layer under the floor, and over the text zone.
    3. **Lever 1:** run `paletteOf(seed, theme, accent, imageRange)`, which moves `onSurfaceMuted` up to its bound (§6.4).
    4. **Lever 2, `washAlpha` α\*:** the smallest α in [0, 1] such that, with α(y) = max(floor(y), α\*), `onSurface` and `onSurfaceMuted` hold 4.6 at every soft pixel. Found by 12 bisection steps, or 0 if the floor holds.
-   5. **`roomTopToneEnd`:** the smallest value ≥ the floor's top value, in steps of 0.01, at which `onSurface` and `onSurfaceMuted` hold 4.6 at every pixel of the text zone, with the soft layer under α\*.
-   6. **No failure path:** α\* = 1 is the plain wash, and `toneEnd` = 1 hides the sharp image in the zone. Both are proven by the sweep.
+   5. **`roomTopRampEnd`:** the smallest value ≥ the floor's top value, in steps of 0.01, at which `onSurface` and `onSurfaceMuted` hold 4.6 at every pixel of the text zone, with the soft layer under α\*.
+   6. **No failure path:** α\* = 1 is the plain wash, and `rampEnd` = 1 hides the sharp image in the zone. Both are proven by the sweep.
 6. **Luminance bounds** for the transition (§6.7): per 8 dp cell of the sharp pixels, the minimum and maximum of R, G and B.
 7. **Sharp:** `copy(Bitmap.Config.HARDWARE, false)`, `prepareToDraw()`, then release the software bitmap. `getPixels` throws on `HARDWARE`, so every step above runs before this copy.
 
 **Cost:**
-- Decode plus about 23,600 soft pixels × 6 passes, plus one pass over the text zone (about 1080 × 670 px) per `toneEnd` step.
+- Decode plus about 23,600 soft pixels × 6 passes, plus one pass over the text zone (about 1080 × 670 px) per `rampEnd` step.
 - Budget: under 150 ms per image on the emulator, measured by the emulator run.
 - Images are prepared one at a time. The generated backdrop shows until an image is ready, then the backdrop cross-fades over the state-change duration (E: 160 ms). The first screen is never a spinner.
 
@@ -339,7 +339,7 @@ Input: the stored, cropped file (§6.8), the window size in dp, the density, and
 
    ```
    CompositeShader(
-     dst = CompositeShader(dst = ImageShader(sharp) with local matrix, src = LinearGradientShader(backdropTop, alpha ramp 0→0 at 0.28→toneEnd at 0.62), SrcOver),
+     dst = CompositeShader(dst = ImageShader(sharp) with local matrix, src = LinearGradientShader(backdropTop, alpha ramp 0→0 at 0.28→rampEnd at 0.62), SrcOver),
      src = LinearGradientShader(alpha mask 1 at 0.42 → 0 at 1.0), DstIn)
    ```
 
@@ -365,7 +365,7 @@ Input: the stored, cropped file (§6.8), the window size in dp, the density, and
 - **Palette:** `lerp(homePalette, roomPalette, progress)`. Soft layers and washes cross-fade by progress. Text that fades (meta line, Home header, room groups) is exempt while it fades, and both ends hold.
 - **The travelling name**, image backdrops only:
   - Each frame, map the name's text zone (its line box at the current size, plus 4 dp) into image coordinates.
-  - Read the luminance bounds of the cells it covers. Combine them with the layers at that progress (card scrim, tone ramp, mask, soft layer and wash) into the zone's minimum and maximum luminance. This is conservative, because channels are bounded separately.
+  - Read the luminance bounds of the cells it covers. Combine them with the layers at that progress (card scrim, wash ramp, mask, soft layer and wash) into the zone's minimum and maximum luminance. This is conservative, because channels are bounded separately.
   - Compute two veils for 3.1:1 (large text; the name is ≥ 24 sp at every frame):
     - `onImage` over a dark veil (`#0C0A08`);
     - `onSurface` over a light veil (`backdropTop`).
@@ -386,7 +386,7 @@ Input: the stored, cropped file (§6.8), the window size in dp, the density, and
 - `backdrops.json`, with one `BackdropRecord` each:
   - key, source (`Picked`, `HomeAssistant`), file names;
   - seed hue and chroma;
-  - `ImageFit` per theme (`washAlpha`, `roomTopToneEnd`, `imageRange`);
+  - `ImageFit` per theme (`washAlpha`, `roomTopRampEnd`, `imageRange`);
   - window size in dp;
   - `algorithm` (an int; a bump re-prepares).
 
@@ -401,7 +401,7 @@ Input: the stored, cropped file (§6.8), the window size in dp, the density, and
 - **Theme or accent change:** recompute the palette only. The soft layer is theme-independent.
 - **Window size change:**
   - The soft layer is drawn aspect-cover. α\* stays valid, because a crop's worst pixel is never worse than the whole bitmap's.
-  - The room-top fit is re-solved in the background from the JPEG. Until then `toneEnd` = 1.0, which hides the sharp image in the zone and is safe by construction.
+  - The room-top fit is re-solved in the background from the JPEG. Until then `rampEnd` = 1.0, which hides the sharp image in the zone and is safe by construction.
 - **Decode or fetch failure, or removal:** the generated backdrop for that key (acceptance item 5). The record is deleted.
 
 ### 6.9 Edge cases
@@ -410,12 +410,12 @@ Input: the stored, cropped file (§6.8), the window size in dp, the density, and
 |---|---|
 | Grey photo, or a seed cluster too dark or light | Neutral seed C 0.01 at the most populous cluster's hue: near-neutral surfaces |
 | Saturated or violet photo | Capped at 0.05, or 0.018 at 290–310° |
-| All-white or all-black photo | α\* rises up to 1 (the plain wash) and `toneEnd` up to 1. Legible, and looks like the generated backdrop |
+| All-white or all-black photo | α\* rises up to 1 (the plain wash) and `rampEnd` up to 1. Legible, and looks like the generated backdrop |
 | 30 rooms | Each slot is used at most 3 times, spread by the least-used rule |
 | Area renamed in Home Assistant | No repaint (the key is the id) |
 | Area deleted in Home Assistant | Rooms created after it may repaint |
 | Home Assistant before 1.7 (all `created_at` = 0) | Order by area id |
-| 200 % font | The room header must stay inside the text zone (0.62–1.0 of 360 dp). If the specification needs it higher, `Scrims.roomTopToneEnd` moves up with it. The rest of the screen is covered by the whole-window α\* |
+| 200 % font | The room header must stay inside the text zone (0.62–1.0 of 360 dp). If the specification needs it higher, `Washes.roomTopRampEnd` moves up with it. The rest of the screen is covered by the whole-window α\* |
 | Wide-gamut photo | Decoded to sRGB, so the measured pixels are the drawn ones |
 | Graphite accent (C 0) | All accent roles are neutral. `accentOnLitDisabled` cannot differ in hue from `onSurfaceMuted`; on and off are carried by lightness and the state text |
 
@@ -463,6 +463,8 @@ A real defect adds one regression case here.
 | Spec requirements that cannot be met (hold track in dark, `warningSurface` against `lit` in dark) | Reported in §6.4 for spec pass 2 to relax. The sweep encodes what is met |
 
 ## Glossary additions proposed
+
+Accepted into `glossary.md` on 2026-12-01 (Seed, Wash with its wash ramp, Soft layer, Text zone and luminance bounds); the specification's tone tokens are renamed to `Washes.*` there.
 
 | Term | Meaning | Not |
 |---|---|---|

@@ -5,7 +5,7 @@ Pass 1. Layout uses the tokens in `foundations.md` and the components in `compon
 ## 0. Structure
 
 ### 0.1 Destinations
-Exactly six screens (glossary): `ConnectScreen`, `RoomProposalScreen`, `HomeScreen`, `RoomScreen`, `AllRoomsScreen`, `SettingsScreen`. Everything else is a sheet over one of them (components 7). Edit mode is a mode of `HomeScreen` and `RoomScreen`.
+Exactly six screens (glossary): `ConnectScreen`, `RoomProposalScreen`, `HomeScreen`, `RoomScreen`, `AllRoomsScreen`, `SettingsScreen`. Everything else is a sheet over one of them (components 7). Edit mode is a mode of `HomeScreen` and `RoomScreen` (the brightness and edit-mode decision adds `AllRoomsScreen`; pass 2).
 
 | From | To | How |
 |---|---|---|
@@ -13,9 +13,9 @@ Exactly six screens (glossary): `ConnectScreen`, `RoomProposalScreen`, `HomeScre
 | app icon, not signed in | Connect | at once |
 | Connect | Room proposal | after the first load, only if the server has no areas |
 | Connect, Room proposal | Home | after the first load / Use these rooms / Skip |
-| Home | Room | tap on a room card or tile (room transition, pass 2) |
+| Home | Room | tap on a room card or room tile (room transition, pass 2) |
 | Home | All rooms | "All rooms ›" |
-| All rooms | Room | tap on a tile |
+| All rooms | Room | tap on a room tile |
 | Home (edit), update row, error screen | Settings | edit bar Settings; update row; error screen "Settings" |
 | any | Connect | sign-out, or the sign-in is gone |
 
@@ -136,12 +136,12 @@ Greeting or notice → status parts in order → first-start hint → "Favourite
 
 Backdrop:
 - Generated: the room's wash `backdropTop` → `backdropBottom`, fixed behind the content.
-- Image: the soft layer (`Blurs.room`, `Scrims.roomTone*`) fixed behind the content, and the sharp region (`Scrims.roomTopHeight`, mask and tone stops, `Scrims.systemBar`) attached to the top of the content, so it scrolls away with the header.
+- Image: the soft layer (`Blurs.room`, `Washes.roomTop`, `Washes.roomBottom`) fixed behind the content, and the sharp region (`Scrims.roomTopHeight`, mask and wash ramp stops, `Scrims.systemBar`) attached to the top of the content, so it scrolls away with the header.
 
 ### 3.2 Groups and their order
 Generated groups (the user can rename, reorder, create and fill groups in edit mode). Order and titles:
 
-| # | Group | Card types and kinds | Title (EN / DE) |
+| # | Group | Card types and kinds | Name (EN / DE) |
 |---|---|---|---|
 | 1 | lights | Light | Lights / Licht |
 | 2 | scenes | Scene | Scenes / Szenen |
@@ -154,7 +154,7 @@ Generated groups (the user can rename, reorder, create and fill groups in edit m
 | 9 | cameras | Camera | Cameras / Kameras |
 
 - Inside a group, cards keep `:layout`'s order.
-- Merging (E's open point, given a number here): a generated group with exactly 1 card merges into the next non-empty group in this order if that group has at most 3 cards. The merged title is "<first> and <second, inner form>" ("Heating and blinds", „Heizung und Rollos“). A merged group does not merge again. A last group with 1 card merges into the previous one under the same rule.
+- Merging (E's open point, given a number here): a generated group with exactly 1 card merges into the next non-empty group in this order if that group has at most 3 cards. The merged name is "<first> and <second, inner form>" ("Heating and blinds", „Heizung und Rollos“). A merged group does not merge again. A last group with 1 card merges into the previous one under the same rule.
 - A room whose cards all end up in one group shows no group heading.
 - User groups keep their own name and position; generated groups that the user renamed keep the new name.
 
@@ -166,8 +166,8 @@ A room with no visible cards (a new room, or one whose cards are all hidden):
 - Header as usual, without the room-light bar.
 - Centred under it, `Spacing.s24` 96 below the header: `icon_rooms` at `IconSizes.empty` in muted; `Spacing.s3` 12; "No cards yet" in `headingS`; `Spacing.s2` 8; `body` muted, at most 280 dp wide: "Add the lights and devices that belong in this room."; `Spacing.s5` 20; `MainButton` large "Add card" with `icon_add`, which opens edit mode with `AddCardSheet` for this room.
 
-## 4. Details sheets
-Opened from a card (its details handle, or the whole card where components 3.1 says so). One at a time, over the room or over Home for favourites.
+## 4. Details sheets and other sheets outside edit mode
+A details sheet is `<CardType>Sheet` (glossary, Sheet). Opened from a card (its details handle, or the whole card where components 3.1 says so). One at a time, over the room or over Home for favourites.
 
 | Card type | Sheet | Spec |
 |---|---|---|
@@ -180,7 +180,7 @@ Opened from a card (its details handle, or the whole card where components 3.1 s
 | Generic (cannot toggle) | `GenericSheet` | 7.10 |
 | any unavailable card | `UnavailableSheet` | 7.12 |
 | status part over several rooms | `StatusSheet` | 7.11 |
-| lock, garage door, gate (TalkBack action) | `LockConfirmSheet` | 7.13 |
+| lock, garage door, gate (TalkBack action) | `HoldConfirmSheet` | 7.13 |
 
 A sheet updates live with the control's state. When the connection is lost, controls inside the sheet become disabled (components 0.1) and the sheet stays.
 
@@ -205,12 +205,12 @@ Entry gesture: pass 2. Leaving: "Done", or the back gesture (which acts as Done)
 - Cards in edit appearance; drag moves within and between groups; hidden cards as ghosts; tap opens `CardEditSheet`. Empty groups show as an empty drop slot.
 - Edit bar: Add card, New group, Backdrop, Reset room.
 
-### 5.3 Sub-sheets
+### 5.3 Edit sheets
 
 | Sheet | From | Spec |
 |---|---|---|
 | `CardEditSheet` | tap on a card | components 7.14: name, icon, image, size, pin, room, hide/show, reset card |
-| `RoomPickerSheet` | Room row in the card sheet | 7.19 |
+| `RoomPickerSheet` | Room row in the card edit sheet | 7.19 |
 | `RoomEditSheet` | tap on a room card (Edit Home) | 7.15 |
 | `WeatherEditSheet` | tap on weather (Edit Home) | 7.20 |
 | `BackdropSheet` | edit bar Backdrop | 7.16: Home with accent; room without |

@@ -53,7 +53,7 @@ undone.
 
 | Finding | Verdict | What changed |
 |---|---|---|
-| **F1** TalkBack says "double-tap and hold to edit" on a lock, and that gesture unlocks it | **Right.** Re-checked: TalkBack performs double-tap-and-hold as an injected touch, `controller.performLongClickAndStartDrag()` (`TouchInteractionMonitor.java` l. 937). It speaks the long-click label with `template_custom_hint_for_long_clickable_actions` ("%1$s and hold to %2$s", `strings_compositor.xml` l. 371) | **A1 adopted.** The lock's long-click label is "Unlock" / "Lock" (garage door and gate: "Open" / "Close"). "Edit" is a custom action. If an accessibility service performs `ACTION_LONG_CLICK` itself (Switch Access, Voice Access), it opens `LockConfirmSheet`, never the command directly (§7.9) |
+| **F1** TalkBack says "double-tap and hold to edit" on a lock, and that gesture unlocks it | **Right.** Re-checked: TalkBack performs double-tap-and-hold as an injected touch, `controller.performLongClickAndStartDrag()` (`TouchInteractionMonitor.java` l. 937). It speaks the long-click label with `template_custom_hint_for_long_clickable_actions` ("%1$s and hold to %2$s", `strings_compositor.xml` l. 371) | **A1 adopted.** The lock's long-click label is "Unlock" / "Lock" (garage door and gate: "Open" / "Close"). "Edit" is a custom action. If an accessibility service performs `ACTION_LONG_CLICK` itself (Switch Access, Voice Access), it opens `HoldConfirmSheet`, never the command directly (§7.9) |
 | **F2** The hint "anywhere" teaches the unlock gesture | **Right** | **A2 adopted in a different form.** The hint teaches a spot that is never a control: the hint row itself, "Touch and hold here to change things." The challenge proposed "the title", but Home has no title outside edit mode. A long press on the hint row is a long press on the screen root, so the hint demonstrates itself. Long press still works anywhere |
 | **F3** A long press that carries on into a move turns "touch, pause, scroll" into a stored move | **Right.** Device Controls and Quick Settings do not continue into a move. Only launchers do, and their home screens do not scroll vertically | **A3 adopted.** Outside edit mode, a long press only opens edit mode. Picking up needs a new still touch in edit mode |
 | **F4** Undo cleared on Done, plus reset without confirmation: three taps lose everything | **Right.** The favourite took one half each of two consistent pairs | **A4 adopted.** Undo steps survive Done and restarts. Undo sits in the edit header, so it can be reached after edit mode is re-entered. Image files are deleted only when neither the changes nor any undo step refers to them |
@@ -64,10 +64,10 @@ undone.
 | **F8b** "Track at touch-down" flashes on every scroll that starts on a lock | **Right** | The track appears at `Timing.holdReveal` (100 ms). That is the platform's tap timeout, the same delay Compose gives every pressed state in a scrolling page. The challenge's other option, drawing ticks on the card at rest, is not taken: it would make a resting lock a decorated card, against spec 3.13 "a locked lock at rest looks like an unlit card with a lock icon" |
 
 The favourite also had one part that this decision turns back: **item 8, group reordering.** The comparison dropped
-E's grip and made the group title itself the drag target. The grip stays. The jury removed badges *on cards* because
+E's grip and made the group name itself the drag target. The grip stays. The jury removed badges *on cards* because
 they were under 48 dp and overlapped neighbours (fix 1). A grip in the heading row has a 48 dp target, overlaps
-nothing, and is drawn by E (e/12-edit-room) and by spec 4.7. A tap on the title already renames it in place
-(spec 4.7). Making the same title also a drag target would put two gestures on one small text.
+nothing, and is drawn by E (e/12-edit-room) and by spec 4.7. A tap on the name already renames it in place
+(spec 4.7). Making the same name also a drag target would put two gestures on one small text.
 
 ## 4. Alternatives and why not
 
@@ -180,7 +180,7 @@ Follows E and the jury in:
 - the room card carries only its switch;
 - the whole-card lock hold with three ticks, drain-back and reject haptic (verdict §1, e/17);
 - the lock's own progress form (fix 12, as spec 3.13 draws it);
-- in-place edit mode, with no overlay control on cards; the whole card is the drag target; a tap opens the card sheet
+- in-place edit mode, with no overlay control on cards; the whole card is the drag target; a tap opens the card edit sheet
   (§2.4, fix 1);
 - dashed ghosts for hidden cards;
 - E's edit bars, New room, New group, group grip and rename;
@@ -323,7 +323,7 @@ public fun Modifier.hold(
     enabled: Boolean,                          // false in edit mode, while pending, unavailable, disabled
     holdMillis: Long,                          // longPressTimeoutMillis + Timing.(un)lockHoldMargin
     onExplain: () -> Unit,                     // a tap, or a release before completion
-    onComplete: () -> Unit,                    // the command (or LockConfirmSheet when a code is needed)
+    onComplete: () -> Unit,                    // the command (or HoldConfirmSheet when a code is needed)
 ): Modifier
 // Chain, as option 1's prototype measured it (`lock.log`): the no-op sideways draggable, then
 // clickable(onClick = onExplain), then the hold detector: awaitFirstDown(requireUnconsumed = false); the clock
@@ -340,7 +340,7 @@ public fun Modifier.hold(
 }
 @Composable public fun rememberMoveState(
     list: LazyGridState /* or LazyListState for the room row */,
-    canMove: (key: Any) -> Boolean,            // cards, room cards, room entries in All rooms
+    canMove: (key: Any) -> Boolean,            // cards, room cards, room tiles in All rooms
     slotAt: (key: Any, centre: Offset) -> Int?, // §7.7.4, computed by :app from the layout being shown
     onDrop: (key: Any, slot: Int) -> Unit,
 ): MoveState
@@ -474,7 +474,7 @@ The relative drag works from every other point of the card.
 | locking, unlocking, opening (pending or reported) | hold disabled | nothing new; the state line already says it |
 | unavailable | hold disabled | opens `UnavailableSheet` |
 | disabled (not Connected) | hold disabled | "Not connected", `Haptics.notConnected` |
-| `needsCode` | opens `LockConfirmSheet` with a code field instead of sending | as above |
+| `needsCode` | opens `HoldConfirmSheet` with a code field instead of sending | as above |
 
 | Garage door / gate state | Hold completes with | Tap |
 |---|---|---|
@@ -489,10 +489,10 @@ The relative drag works from every other point of the card.
 - **300 / 600 / 900 ms**: the progress passes each tick, with `Haptics.holdTick`.
 - **1,200 ms**: the progress is full. `Haptics.holdDone` plays, `onComplete` sends `Unlock`, and the card shows
   pending (spec 3.13: target state's fill, ring, "Unlocking"). The rest of the touch is consumed.
-- **Released before 100 ms**: this is a tap. "Hold to unlock" shows for `Timing.hintDwell`, with
+- **Released before 100 ms**: this is a tap. "Hold to unlock" shows for `Timing.stateLineDwell`, with
   `Haptics.holdTick` (E: "a short tap shows how it works, with one tick").
 - **Released, moved past slop or scrolled between 100 ms and completion**: the progress drains to 0 over
-  `Motion.holdDrain`, with `Haptics.holdCancel`. A release also shows "Hold to unlock" for `Timing.hintDwell`.
+  `Motion.holdDrain`, with `Haptics.holdCancel`. A release also shows "Hold to unlock" for `Timing.stateLineDwell`.
   Nothing is sent.
 - **The card's fill never changes during a hold** (spec 3.13). Only the track draws. A held lock never looks like a
   lit light card (jury fix 12).
@@ -544,7 +544,7 @@ true. Opening a room while editing keeps it true. The architecture's glossary ro
 | Favourite on Home | `CardEditSheet` without Size | picks it up; a drop writes `Move(Favourites, …)` plus `Pin` if it was not pinned (layout §8.7) | as above |
 | Hidden card (ghost) | its sheet, which offers Show | picks it up | as above |
 | Room card in the room row | opens `RoomEditSheet` (spec 7.15) | picks it up; the row is the list | the row slides / page scrolls |
-| Room entry in All rooms | `RoomEditSheet` | picks it up in two dimensions | page scrolls |
+| Room tile in All rooms | `RoomEditSheet` | picks it up in two dimensions | page scrolls |
 | Room-light bar, room-light disc | not operable | part of their room card or the room header | – |
 | Group heading | the name turns into a field (spec 4.7) | nothing | – |
 | Group grip (48 dp) | nothing | – | moves the group at slop (`groupGrip`) |
@@ -604,7 +604,7 @@ and opens the room through the room transition, still editing. Everything else i
 - **New room, new group:** spec 7.18 and 5.5.
 - **Pin:** the sheet's toggle row, or dragging a favourite.
 - **Backdrop and accent:** `BackdropSheet` (spec 7.16). The accent applies app-wide at once. Each choice is one step.
-- **Reset:** `ResetSheet` (spec 7.17) for Home or Everything, or for one room; Reset card in the card sheet.
+- **Reset:** `ResetSheet` (spec 7.17) for Home or Everything, or for one room; Reset card in the card edit sheet.
   - Choosing a row applies the reset at once as one undo step. There is no dialog.
   - The sheet's note becomes "Undo brings it back." (`edit_reset_note`).
 
@@ -642,8 +642,8 @@ the two rows above. No haptic plays for a caught sideways drag or for scrolling.
 |---|---|---|---|---|
 | Light card, room-light bar (spec 3.5, 4.6) | Switch; "on, 75 percent" | toggles | "Edit" (`edit_enter_action`) → edit mode | Brighter, Dimmer (±`Steps.brightness`; Brighter on an off light turns it on at 10 %), Details |
 | Every other card outside a sheet | as spec 3.x | its action | "Edit" | as spec 3.x |
-| Lock card | Button; "Front Door Lock, locked" | **no label** (TalkBack says "double-tap to activate"); activating explains, and the hint text is a polite live region | **"Unlock" / "Lock"** (`card_unlock_action`, `card_lock_action`). TalkBack's double-tap-and-hold runs the real hold. A service's `ACTION_LONG_CLICK` opens `LockConfirmSheet` | "Unlock" / "Lock" → `LockConfirmSheet`; **"Edit"** → edit mode |
-| Garage door, gate | as lock, with "Open" / "Close" | as lock | "Open" / "Close" | "Open" / "Close" → `LockConfirmSheet`; "Edit" |
+| Lock card | Button; "Front Door Lock, locked" | **no label** (TalkBack says "double-tap to activate"); activating explains, and the hint text is a polite live region | **"Unlock" / "Lock"** (`card_unlock_action`, `card_lock_action`). TalkBack's double-tap-and-hold runs the real hold. A service's `ACTION_LONG_CLICK` opens `HoldConfirmSheet` | "Unlock" / "Lock" → `HoldConfirmSheet`; **"Edit"** → edit mode |
+| Garage door, gate | as lock, with "Open" / "Close" | as lock | "Open" / "Close" | "Open" / "Close" → `HoldConfirmSheet`; "Edit" |
 | Cards inside sheets | as above | as above | none | as above, without "Edit" |
 | First-start hint | its text | – | "Edit" → edit mode | "Dismiss" |
 | Card in edit mode | Button; "<name>, <size>, hidden" | "Change" → `CardEditSheet` | none (TalkBack's double-tap-and-hold picks it up, and TalkBack delegates the drag) | spec 3.15: Move earlier, Move later, sizes, Hide/Show, Pin/Unpin |
@@ -767,6 +767,8 @@ unlock" while the double-tap only explains.
 
 ## 10. Glossary additions proposed
 
+Accepted into `glossary.md` on 2026-12-01, merged into fewer rows, with the changes to existing rows. `EditState` holds the open **edit sheet**, the glossary's term for any sheet opened in edit mode. `LockConfirmSheet` became `HoldConfirmSheet`, because it also serves garage doors and gates (Cover cards), and `Timing.hintDwell` became `Timing.stateLineDwell`, because "hint" names only the first-start hint.
+
 The glossary is not edited here. Each row below is proposed for a workspace commit "Add <term> to glossary" before
 code uses it.
 
@@ -774,7 +776,7 @@ code uses it.
 |---|---|---|---|
 | **Hold surface** (`Modifier.hold`, `HoldState`) | A card that is operated only by hold: lock, garage door, gate. A long press there runs the hold and never opens edit mode | – | lock zone, safe card |
 | **Hold track** (`holdTrack`, `holdProgress` roles; `Timing.holdReveal`) | The outline along a held hold surface that shows the hold's progress with three ticks. It is never a fill | – | ring (for this), progress bar, fill (for this) |
-| **Pick up** (`onPickUp`; `MoveState`, `Modifier.move`, `Modifier.moving`) | In edit mode, a still touch that lifts a card, room card or room entry to move it. A group is picked up by its grip | – | grab, lift (in code), drag start (except the haptic constant) |
+| **Pick up** (`onPickUp`; `MoveState`, `Modifier.move`, `Modifier.moving`) | In edit mode, a still touch that lifts a card, room card or room tile to move it. A group is picked up by its grip | – | grab, lift (in code), drag start (except the haptic constant) |
 | **Drop slot** (`MoveState.slot`, `Timing.dropSlotDwell`) | Where a picked-up item will land, drawn as an empty outline of its size | – | placeholder, target, gap, hole (for this) |
 | **Grip** (`groupGrip`) | The 48 dp handle at the end of a group heading in edit mode that moves the group | – | handle (for this), drag handle |
 | **Edit header** | The top row in edit mode: the screen's edit name, Undo and Done | – | toolbar, action bar |

@@ -19,6 +19,7 @@ All tokens are Kotlin values in `:design`, package `io.github.hazymorning.zuhaus
 | `Elevations` | the one elevation | `Elevations.kt` |
 | `Blurs` | blur radii and image treatment | `Blurs.kt` |
 | `Scrims` | scrim colours and alpha stops | `Scrims.kt` |
+| `Washes` | wash alphas over a backdrop image and the wash ramp at the room top | `Washes.kt` |
 | `Alphas` | opacity values | `Alphas.kt` |
 | `Palette` | colour roles, one instance per backdrop and theme, provided through `LocalPalette` | `palette/Palette.kt` |
 | `FixedColours` | colours that are never derived (light swatches, image text) | `FixedColours.kt` |
@@ -85,7 +86,7 @@ The italic file is not bundled; no style is italic. The OFL text ships in the AP
 | `TextStyles.headingM` | 30 | 36 | 600 | −0.012 | no | 1.4 | status line, room-name field in edit mode |
 | `TextStyles.headingS` | 24 | 30 | 600 | −0.010 | no | 1.6 | room card name, sheet head name, large card name, edit header, empty-state line |
 | `TextStyles.numeralM` | 28 | 32 | 500 | −0.010 | yes | 1.5 | sensor value on a card, small/wide card aside value (temperature, percentage) |
-| `TextStyles.strong` | 17 | 22 | 600 | 0 | no | 2.0 | card name, button text, row name, room-light bar name, All rooms tile name |
+| `TextStyles.strong` | 17 | 22 | 600 | 0 | no | 2.0 | card name, button text, row name, room-light bar name, room tile name |
 | `TextStyles.body` | 16 | 22 | 400 | 0 | no | 2.0 | greeting, room meta line, notice, field text, sheet prose |
 | `TextStyles.support` | 15 | 20 | 400 | 0.005 | yes | 2.0 | card state line, row sub-line, sheet sub-line |
 | `TextStyles.supportStrong` | 15 | 20 | 600 | 0.005 | yes | 2.0 | error text in a card's state line or a bar ("Didn't respond", "Jammed") |
@@ -389,14 +390,14 @@ There is one elevation, and it has one function: it shows that a card or room ca
 
 The soft layer is computed once per image, off the main thread, when the image is chosen (or when the area picture first arrives), and stored as WebP (quality 90) next to the cropped image. Drawing it is a bitmap draw; it costs no frame time. `RenderEffect` is not used.
 
-### 8.3 Tone over images (per theme)
+### 8.3 Wash over images (per theme)
 
 | Token | Light | Dark | Applied to |
 |---|---|---|---|
-| `Scrims.roomToneTop` | 0.76 | 0.80 | alpha of `backdropTop` over the top of a room's soft layer |
-| `Scrims.roomToneBottom` | 0.82 | 0.82 | alpha of `backdropBottom` over the bottom of a room's soft layer (linear between) |
-| `Scrims.homeToneTop` | 0.60 | 0.62 | alpha of `backdropTop` over the top of Home's soft layer |
-| `Scrims.homeToneBottom` | 0.70 | 0.70 | alpha of `backdropBottom` over the bottom of Home's soft layer |
+| `Washes.roomTop` | 0.76 | 0.80 | alpha of `backdropTop` over the top of a room's soft layer |
+| `Washes.roomBottom` | 0.82 | 0.82 | alpha of `backdropBottom` over the bottom of a room's soft layer (linear between) |
+| `Washes.homeTop` | 0.60 | 0.62 | alpha of `backdropTop` over the top of Home's soft layer |
+| `Washes.homeBottom` | 0.70 | 0.70 | alpha of `backdropBottom` over the bottom of Home's soft layer |
 
 These are the starting values from E, where they passed the contrast measurement on every render. The palette pass (9.6) may raise them per image when the contrast guarantee needs it; it never lowers them.
 
@@ -410,8 +411,8 @@ These are the starting values from E, where they passed the contrast measurement
 | `Scrims.systemBar` | vertical gradient of `#000000` from alpha 0.34 at the top of the screen to 0 at 72 dp, only over a sharp image at the top of a room, so the status bar stays readable |
 | `Scrims.roomTopHeight` | 360 dp: height of the sharp image region at the top of a room |
 | `Scrims.roomTopMaskStart` | 0.42: the sharp image is fully visible down to 42 % of the region, then its alpha falls linearly to 0 at 100 % |
-| `Scrims.roomTopToneStart` | 0.28: a `backdropTop` tone at alpha `Scrims.roomToneTop` fades in over the sharp image from 28 % … |
-| `Scrims.roomTopToneEnd` | 0.62: … to full at 62 %, so the sharp top melts into the soft layer without a seam |
+| `Washes.roomTopRampStart` | 0.28: the wash ramp, `backdropTop` at alpha `Washes.roomTop` fades in over the sharp image from 28 % … |
+| `Washes.roomTopRampEnd` | 0.62: … to full at 62 %, so the sharp top melts into the soft layer without a seam |
 | `Scrims.cropOutside` | `#000000` at 0.55 outside the crop frame |
 
 ## 9. Colour roles
@@ -425,9 +426,9 @@ Contrast is WCAG 2 relative-luminance contrast. "Text" needs 4.5:1. "Large text"
 
 | Role | Meaning | Used by | Must meet |
 |---|---|---|---|
-| `backdropTop` | Top colour of the generated backdrop wash; tone over images (8.3) | screen backdrop, top | – |
+| `backdropTop` | Top colour of the wash; wash over images (8.3) | screen backdrop, top | – |
 | `backdropBottom` | Bottom colour of the wash | screen backdrop, bottom; window background behind the app before first frame | – |
-| `roomFaceStart` | Start of the room card's diagonal ramp (160°, same hue) | room card face, All rooms tile, Automatic backdrop choice | – |
+| `roomFaceStart` | Start of the room card's diagonal ramp (160°, same hue) | room card face, room tile, Automatic backdrop choice | – |
 | `roomFaceEnd` | End of that ramp | as above | – |
 | `surface` | An unlit card: tone on tone with the wall | cards off/rest, weather block, room-light bar off, room-light disc off, back button disc, quiet buttons, the first-start hint | separation from `backdropTop` and `backdropBottom` ≥ 1.15:1 |
 | `surfacePressed` | `surface` while pressed: deeper, same hue | pressed unlit cards, pressed quiet buttons | separation from `surface` ≥ 1.1:1; never equal to or closer to the accent than `surface` (jury 13) |
@@ -509,16 +510,16 @@ Placeholder. `decisions/palette.md` decides, and pass 2 writes here, with number
 - how a generated backdrop gets its seed (E: 12 hue slots 30° apart, FNV-1a of the room name, neighbour stepping, chroma 0.032) and how a backdrop image does (E: 64 × 48, k-means k = 6 in OKLab, population and lightness filters, neutral fallback);
 - the chroma cap (E: 0.05);
 - every role in 9.1 to 9.4 as an OKLCH lightness and chroma rule or a solver ("move lightness until the requirement holds"), including the diagonal ramp of the room face (E: ΔL about 0.05 at constant hue) and the per-room shift of surfaces and neutrals;
-- the six accents, each mapped to every accent role, light and dark, and checked at 3:1 against every generated room tone;
+- the six accents, each mapped to every accent role, light and dark, and checked at 3:1 against every generated backdrop;
 - the dark-theme lit container, which must not read as a near-white slab at night (jury: E's cream in e/02, e/07);
 - the disabled roles under the requirements of 9.3;
 - the palette mix used by the room transition (OKLab, by progress);
-- whether 8.3's tone alphas rise per image to keep the contrast guarantee, and by which rule.
+- whether 8.3's wash alphas rise per image to keep the contrast guarantee, and by which rule.
 
 ### 9.7 The contrast guarantee in code
 Pass 1 fixes what is checked; pass 2 fixes how the palette meets it.
 - `:design` has `src/test/kotlin/…/palette/ContrastTest.kt` (glossary: Tests). For every catalog backdrop (15), both themes and all six accents, it computes each palette and asserts every "Must meet" in 9.1 to 9.4.
-- For image backdrops the test renders the toned soft layer (8.2, 8.3) and the room card image region with `Scrims.roomCardImage`, and measures text roles against the worst pixel of the area where text sits: the status line, greeting and section heading areas on Home; the room name and meta area on the room card; the room header area on a room.
+- For image backdrops the test renders the soft layer under its wash (8.2, 8.3) and the room card image region with `Scrims.roomCardImage`, and measures text roles against the worst pixel of the area where text sits: the status line, greeting and section heading areas on Home; the room name and meta area on the room card; the room header area on a room.
 - At runtime the same check runs once per new image when its soft layer is computed. If a requirement fails, the palette pass rule (9.6) applies; the app never shows a combination that fails.
 
 ## 10. Numbers, units and time

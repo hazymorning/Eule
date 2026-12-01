@@ -37,7 +37,7 @@ Behaviour timings are tokens in `:design`, object `Timing` (file `Timing.kt`), b
 | `Timing.commandTimeout` | 5 s | pending → error |
 | `Timing.errorDwell` | 8 s | how long an error stays |
 | `Timing.sceneDoneDwell` | 3 s | how long a scene card stays lit with "Done" |
-| `Timing.hintDwell` | 2 s | a short line that replaces a state line (lock "Hold to unlock", "Not connected") |
+| `Timing.stateLineDwell` | 2 s | a short line that replaces a state line (lock "Hold to unlock", "Not connected") |
 | `Timing.undoDwell` | 8 s | how long Undo stays offered after a reset, hide or create |
 | `Timing.stillRefresh` | 10 s | camera still refresh while visible |
 | `Timing.stillStale` | 30 s | a still older than this shows "Refreshing" while it loads |
@@ -206,7 +206,7 @@ Type sections (3.5 to 3.14) give the content per state; this table gives the sur
 | error (off) | `surface` | `onSurface` | `TextStyles.supportStrong` in `warning` | `onSurface` | `Strokes.error` in `warning`, inside the shape; `WarningMark` at the top-right in place of the handle, unless the card has an aside value (then outline and text only) |
 | error (on) | `lit` | `onLit` | `supportStrong` in `warningOnLit` | `accentOnLit` | outline and mark in `warningOnLit` |
 
-A tap on a disabled card sends nothing, plays `Haptics.notConnected`, and replaces the state line with "Not connected" (`card_not_connected`) for `Timing.hintDwell`.
+A tap on a disabled card sends nothing, plays `Haptics.notConnected`, and replaces the state line with "Not connected" (`card_not_connected`) for `Timing.stateLineDwell`.
 
 A tap on an unavailable card opens `UnavailableSheet` (7.12).
 
@@ -362,7 +362,7 @@ Operated by hold only (brief 3.4). A tap only explains. The hold's timing, ticks
 | locked (rest) | `surface` | `icon_lock_closed` | "Locked" |
 | unlocked (on) | `lit` | `icon_lock_open` | "Unlocked" |
 | open (the lock reports open) | `lit` | `icon_lock_open` | "Open" |
-| tap (short) | unchanged | unchanged | "Hold to unlock" (locked) / "Hold to lock" (unlocked) for `Timing.hintDwell` |
+| tap (short) | unchanged | unchanged | "Hold to unlock" (locked) / "Hold to lock" (unlocked) for `Timing.stateLineDwell` |
 | holding | unchanged (no lit, no fill) | unchanged | "Keep holding" |
 | locking / unlocking (pending or reported) | the target state's fill | target icon | ring + "Locking" / "Unlocking" |
 | jammed | `surface` | `icon_lock_closed` | "Jammed" in `supportStrong` `warning`; `Strokes.error` outline and `WarningMark`; stays while Home Assistant reports jammed |
@@ -376,7 +376,7 @@ Operated by hold only (brief 3.4). A tap only explains. The hold's timing, ticks
 - The card's fill never changes during the hold, so a held lock never looks like a lit light card, and a locked lock at rest looks like an unlit card with a lock icon.
 - Released early: the progress returns to 0 (pass 2 timing) and nothing is sent.
 
-TalkBack: "Front Door Lock, locked". Role Button with the action label "Unlock" (or "Lock"). Double-tap does what a tap does (explains). TalkBack's double-tap-and-hold performs the hold. A custom action "Unlock"/"Lock" opens `LockConfirmSheet` (7.13), the non-gesture path. The same applies to garage door and gate covers (3.8) with "Open"/"Close".
+TalkBack: "Front Door Lock, locked". Role Button with the action label "Unlock" (or "Lock"). Double-tap does what a tap does (explains). TalkBack's double-tap-and-hold performs the hold. A custom action "Unlock"/"Lock" opens `HoldConfirmSheet` (7.13), the non-gesture path. The same applies to garage door and gate covers (3.8) with "Open"/"Close".
 
 ### 3.14 `CameraCard`
 Tap opens `CameraSheet`. Not operable.
@@ -454,7 +454,7 @@ The room-light switch on a room card. All of the room's lights together (glossar
 | pending | the new state; a `PendingRing`-style arc of `Strokes.ring` drawn as a circle of diameter 68 (2 dp outside the disc), in `onSurface` (image: `onImage`) | same |
 | error | the real state; `Strokes.error` outline in `warning` (image: `warningOnImage`) inside the disc edge | same |
 | unavailable (every light in the room unavailable) | no fill; `Strokes.unavailable` in `outline`; icon muted; not operable (tap opens the room) | outline and icon in `onImageMuted` |
-| disabled | `surfaceDisabled` / `litDisabled`; icon muted / `accentOnLitDisabled`; tap: `Haptics.notConnected`, meta says "Not connected" for `Timing.hintDwell` | `imageControl` / `litDisabled` |
+| disabled | `surfaceDisabled` / `litDisabled`; icon muted / `accentOnLitDisabled`; tap: `Haptics.notConnected`, meta says "Not connected" for `Timing.stateLineDwell` | `imageControl` / `litDisabled` |
 
 TalkBack: "Lights in Living Room, 1 of 3 on". Role Switch.
 
@@ -463,7 +463,7 @@ Home's row of room cards (glossary).
 - `LazyRow`, content padding start and end `Spacing.screenMargin`, item spacing `Spacing.cardGap`.
 - Snap: `rememberSnapFlingBehavior` with `SnapPosition.Start`: each card snaps with its start at `Spacing.screenMargin`; at the end, the last card snaps with its end at W − `Spacing.screenMargin`. The next card shows `Spacing.roomCardPeek` (80 dp) minus nothing: on 412 the next card shows 80 dp, on 360 80 dp, on 448 80 dp.
 - One room: a single card, width as 4.1 (the peek area stays empty backdrop, so the card does not change size with the room count).
-- Thirty rooms: the row is lazy; All rooms (screens 2) offers the overview.
+- Thirty rooms: the row is lazy; All rooms (screens 2) shows every room.
 - Vertical scroll of Home is never captured by the row: the row takes only horizontal drags.
 
 ### 4.4 `RoomTile`
@@ -591,7 +591,7 @@ Not operable; no role. TalkBack: "Weather, 5 degrees, cloudy. Tuesday 8 to 3 deg
 ## 7. Sheets
 
 ### 7.1 `Sheet`
-Every sheet (details, edit, status, unavailable). Built on Material's `ModalBottomSheet` with `skipPartiallyExpanded = true`, restyled:
+Every sheet (glossary, Sheet: details sheets, edit sheets and the rest). Built on Material's `ModalBottomSheet` with `skipPartiallyExpanded = true`, restyled:
 - container `surfaceSheet`; shape: top corners `Radii.sheet` 28; tonal and shadow elevation 0;
 - scrim `Scrims.sheet`;
 - grip area: height 28, grip `Sizes.sheetGrip` 40 × 4, `Radii.full`, muted at `Alphas.grip`;
@@ -652,16 +652,16 @@ Opened by a status part that concerns more than one room (screens 1.3). Head: th
 ### 7.12 `UnavailableSheet`
 From A (a/15, panel 4). Opened by a tap on any unavailable card.
 - Head: `icon_unavailable`, the card's name, sub-line "Not reachable".
-- Text `body` `onSurface`, up to 6 lines: "Home Assistant has no contact with this device right now." plus one hint:
+- Text `body` `onSurface`, up to 6 lines: "Home Assistant has no contact with this device right now." plus one piece of advice:
   - the device has a battery control: "A new battery or a shorter radio path usually helps." / „Meist hilft eine neue Batterie oder ein kürzerer Funkweg.“
   - otherwise: "Check that it has power and is in range." / „Prüf, ob es Strom hat und in Reichweite ist.“
 - One `MainButton` "OK", full width, `Spacing.s6` 24 below. Closes the sheet.
 
-### 7.13 `LockConfirmSheet`
+### 7.13 `HoldConfirmSheet`
 The TalkBack path to a lock, garage door or gate (3.13). Head: the card's icon, name, room. Text `body`: "Unlock Front Door Lock?" One `MainButton` "Unlock" (or "Lock", "Open", "Close"), full width; `QuietButton(fill = false)` "Cancel" under it.
 
 ### 7.14 `CardEditSheet`
-Edit mode, tap on a card (E's card sheet with A's rows, jury 4 and 18). Every change applies at once and is a `LayoutChange`; there is no Save or Cancel.
+Edit mode, tap on a card (E's card edit sheet with A's rows, jury 4 and 18). Every change applies at once and is a `LayoutChange`; there is no Save or Cancel.
 1. Head: the card's icon, its name, sub-line: card type and room ("Light · Living Room").
 2. **Name**: `SectionHeading` "Name" with, at its end, `support` muted "Automatic: Floor Lamp" (1 line, "…"). A `Field` (8.9) with the current name and a clear button; clearing it and leaving the field returns to the automatic name. The name is stored when the field loses focus or the sheet closes.
 3. **Icon**: heading "Icon" + "Automatic: floor lamp" (`edit_automatic_value` with the icon's spoken name `edit_icon_<name>`). `IconChoice` (8.7).

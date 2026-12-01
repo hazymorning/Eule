@@ -95,7 +95,7 @@ Departures, each with its reason:
 | The hysteresis parameters come from one synthetic household | They are named parameters. The emulator run's acceptance scenarios and the first-time-user review watch for a room row that moves. Pins and Move are the user's remedy |
 | The frozen prior reflects the hour of first sign-in | It fades after 30 local uses. Pins override it, and plausibility fills any gap |
 | The stem list misses some names ("Badheizkörper", "Kinderlampe") | Precision over recall: More is safe, a wrong room is not. One Move fixes a miss for good, and the stem lists are data |
-| A room crossing the grouping threshold (7) changes its group ids (`…/all` to themes) | A card placed into a group that no longer exists stays in that room, in its theme's group (§8.7 apply step 3). Only that container's order snapshot goes dormant |
+| A room crossing the grouping threshold (7) changes its group ids (`…/all` to topics) | A card placed into a group that no longer exists stays in that room, in its topic's group (§8.7 apply step 3). Only that container's order snapshot goes dormant |
 | Alarm panels (`alarm_control_panel`) become Generic cards | The card specification must keep Generic cards for alarm panels from sending a state-changing command on a tap (3.1.3). Flagged to the card-set owner |
 | Home Assistant's 2026.8 split gave composite devices new ids; a future migration may do it again | Changes keyed by the old id go dormant (no crash, generated layout shows). Acceptable under "removed ones vanish" |
 | A damaged `layout_changes.json` entry | Each change is decoded on its own and an unknown type is skipped. `AtomicFile` prevents torn writes |
@@ -252,14 +252,14 @@ The best score wins. On a tie, the leftmost token wins. On a further tie, the ro
 
 **S11 Groups and card order.**
 - **Rooms other than More:**
-  - **Below the threshold:** fewer than `GROUPING_MIN_CARDS` visible cards make one untitled group, `GroupId("<roomId>/all")`.
-  - **From the threshold:** one group per `GroupTheme`, in this order: Light, Scene, Climate, Cover, Media, Other (Switch, Generic, Sensor), Safety (Lock, Camera, Detector). The id is `GroupId("<roomId>/<theme in lower case>")`. Empty themes produce no group.
+  - **Below the threshold:** fewer than `GROUPING_MIN_CARDS` visible cards make one unnamed group, `GroupId("<roomId>/all")`.
+  - **From the threshold:** one group per `GroupTopic`, in this order: Light, Scene, Climate, Cover, Media, Other (Switch, Generic, Sensor), Safety (Lock, Camera, Detector). The id is `GroupId("<roomId>/<topic in lower case>")`. Empty topics produce no group.
 - **More:**
-  - **Below the threshold:** one untitled group, as in other rooms.
-  - **From the threshold:** room-word groups come first, then theme groups. A room-word group is one word class with at least 2 visible cards, at least 1 of them controllable (`GroupId("more/word/<classId>")`). Room-word groups come in lexicon class order and are titled with the class name as in S8. On grown: Bad 3, Flur 2, Kinderzimmer 3.
+  - **Below the threshold:** one unnamed group, as in other rooms.
+  - **From the threshold:** room-word groups come first, then topic groups. A room-word group is one word class with at least 2 visible cards, at least 1 of them controllable (`GroupId("more/word/<classId>")`). Room-word groups come in lexicon class order and are named with the class name as in S8. On grown: Bad 3, Flur 2, Kinderzimmer 3.
 - **Created groups** follow the generated groups in creation order. The group order within a room is that room's container.
 - **Card order within a group:**
-  1. sub-order by card type, as listed in the theme;
+  1. sub-order by card type, as listed in the topic;
   2. cards with `includes` first;
   3. natural name order: `java.text.Collator` for the server language at `SECONDARY` strength, with digit runs compared as numbers ("Spot 2" before "Spot 10");
   4. on equal names, the lower `CardKey`.
@@ -432,7 +432,7 @@ A drag across containers writes two `Move`s in one edit step: the source contain
 | Area room | `area_id` |
 | Created room or created group | A random UUID, written by `:app` |
 | Proposal room | `proposal/<classId>` |
-| Generated group | `<roomId>/<theme>`, `<roomId>/all`, `more/word/<classId>` |
+| Generated group | `<roomId>/<topic>`, `<roomId>/all`, `more/word/<classId>` |
 
 **Slots and compaction.** `compact(changes, generated)` runs on every record. The latest change per slot wins.
 
@@ -461,7 +461,7 @@ Dormant changes are kept. Beyond `DORMANT_CAP`, the oldest dormant ones go first
 1. **Created rooms, groups and cards.** Generation already received the created rooms and the proposal answer (§8.8), so they are generated rooms. Created groups follow the generated groups of their room. `AddCard` cards (keyed `OfControl`) go at the end of their container.
 2. **Placement.** Item `X`'s container is the `into` of the latest `Move` whose `order` contains `X`. If that container is not `X`'s generated container, the placement is live unless:
    - it has lapsed;
-   - the destination is gone. A destination group that is gone while its room exists means `X`'s theme group in that room. A destination room that is gone means the generated place.
+   - the destination is gone. A destination group that is gone while its room exists means `X`'s topic group in that room. A destination room that is gone means the generated place.
 3. **Visibility.** Shown means not hidden by `Hide`, and either not left out or brought back by `Show`. A `Show` on an absorbed card makes it a card of its own again, while the group card still lists it. A hidden room hides its cards.
 4. **Order of each container** with a live `Move` (A2):
    1. Take the members of `order` that are still in the container, in that order.
@@ -477,7 +477,7 @@ Dormant changes are kept. Beyond `DORMANT_CAP`, the oldest dormant ones go first
 | Edit | Writes |
 |---|---|
 | Drag within a container | `Move(into, order, moved + item, placed)` |
-| Drag across containers, or the Room row of the card sheet | A `Move` for the source and one for the destination |
+| Drag across containers, or the Room row of the card edit sheet | A `Move` for the source and one for the destination |
 | Drag a favourite | `Move(Favourites, …)`, plus `Pin(card)` if it was not pinned |
 | Add card for a control that is the main control of a generated card (shown, hidden, left out or absorbed) | `Show(card)` if not shown, plus a `Move` into the target container if it lives elsewhere. On Home: `Pin(card)` instead of the Move |
 | Add card for any other control (a further control, an auxiliary or device-less control) | `AddCard(control, into)`. On Home `into = Favourites`, which makes a pinned card without a room |
@@ -529,7 +529,7 @@ public class HomeLayout(rooms: List<RoomLayout>, favourites: List<CardLayout>, w
                         statusCards: List<CardLayout>)   // statusCards: every generated card, hidden and left out included
 public class RoomLayout(id, name, generatedName, isCreated, leftOut: LeftOutReason?, isHidden, groups: List<GroupLayout>,
                         roomLight: List<ControlId>, temperatureSources: List<ControlId>, humiditySources: List<ControlId>)
-public class GroupLayout(id, theme: GroupTheme?, title: String?, isHidden, cards: List<CardLayout>)
+public class GroupLayout(id, topic: GroupTopic?, name: String?, isHidden, cards: List<CardLayout>)
 public class CardLayout(key: CardKey, cardType, mainControl: ControlId, controls: List<ControlId>, includes: List<CardKey>,
                         room: RoomId, generatedRoom: RoomId, name: String?, generatedName: String?, icon: String?,
                         image: String?, size: CardSize, generatedSize: CardSize, allowedSizes: Set<CardSize>,
@@ -591,6 +591,8 @@ public class CardLayout(key: CardKey, cardType, mainControl: ControlId, controls
 
 ## 10. Glossary additions proposed
 
+Accepted into `glossary.md` on 2026-12-01, merged into fewer rows; Group theme became **Group topic**.
+
 New rows:
 
 | Term (code form) | Meaning | Forbidden |
@@ -606,7 +608,7 @@ New rows:
 | **Proposal answer** (`ProposalAnswer`: Confirmed, Skipped), **proposal room** (`ProposalRoom`) | The user's answer to the room proposal and the rooms it confirmed. It is stored beside the changes and never reset | – |
 | **Linked** (`Device.linked`) | Devices Home Assistant knows as the same unit through two integrations. They make one card | duplicate (for this meaning), twin, alias |
 | **Main rank** (`Control.mainRank`) | An opaque order computed in `:ha-client`: how strongly a control stands for its device | priority, weight |
-| **Group theme** (`GroupTheme`: Light, Scene, Climate, Cover, Media, Other, Safety) | The kind of a generated group | category, section type |
+| **Group topic** (`GroupTopic`: Light, Scene, Climate, Cover, Media, Other, Safety) | The kind of a generated group (accepted as "topic": "theme" means light or dark) | category, section type, theme |
 | **Generated layout** (`GeneratedLayout`); **room layout**, **group layout**, **card layout** (`RoomLayout`, `GroupLayout`, `CardLayout`) | The code forms of the generated layout and of the parts of `HomeLayout` | – |
 | **Use record** (`UseRecord`), **re-rank** (`rerank`) | The use counts, prior and room order as of the last re-rank moment (cold start, or a return after 30 minutes) | usage stats, refresh |
 | **Prior** (`prior`) | Home Assistant's usage prediction, fetched once at the first connection and fading with local use | prediction (outside `:ha-client`), suggestions |

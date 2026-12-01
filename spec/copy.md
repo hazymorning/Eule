@@ -294,8 +294,8 @@ TalkBack:
 | `sheet_last_changed` | Last changed %1$s | Zuletzt geändert %1$s |
 | `sheet_state` | State | Zustand |
 | `sheet_unavailable_body` | Home Assistant has no contact with this device right now. | Home Assistant hat gerade keinen Kontakt zu diesem Gerät. |
-| `sheet_unavailable_hint_battery` | A new battery or a shorter radio path usually helps. | Meist hilft eine neue Batterie oder ein kürzerer Funkweg. |
-| `sheet_unavailable_hint_power` | Check that it has power and is in range. | Prüf, ob es Strom hat und in Reichweite ist. |
+| `sheet_unavailable_advice_battery` | A new battery or a shorter radio path usually helps. | Meist hilft eine neue Batterie oder ein kürzerer Funkweg. |
+| `sheet_unavailable_advice_power` | Check that it has power and is in range. | Prüf, ob es Strom hat und in Reichweite ist. |
 | `sheet_confirm_unlock` | Unlock %1$s? | %1$s aufschließen? |
 | `sheet_confirm_lock` | Lock %1$s? | %1$s abschließen? |
 | `sheet_confirm_open` | Open %1$s? | %1$s öffnen? |

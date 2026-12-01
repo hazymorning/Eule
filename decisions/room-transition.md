@@ -33,7 +33,7 @@ This is the comparison's favourite (option 3, amended). The challenge's amendmen
   - On 1.2.2, `NavDisplay` finishes a committed predictive back with `tween(remainingDuration)` and no velocity.
   - On the 1.3 line (1.3.0-alpha01 onwards, `DeferredAnimatedContent`), the scene's transition no longer seeks during the gesture at all. Option 2's `p` would then stop following the finger.
   - Our `Animatable` takes `snapTo(1 − progress)` while the finger moves and the release velocity at the end. It can also run the jury's spring unchanged in both directions.
-- **It is the jury's motion.** In the chosen direction (E with B's numbers), the room card's colour field or image becomes the backdrop, the name travels to the title, the room-light disc widens into the room-light bar, the room's opaque cards rise 24 dp and fade in over the last 45 %, and Home recedes to 98 % and dims. Each of these is one channel of `p`.
+- **It is the jury's motion.** In the chosen direction (E with B's numbers), the room card's colour field or image becomes the backdrop, the name travels to the room header, the room-light disc widens into the room-light bar, the room's opaque cards rise 24 dp and fade in over the last 45 %, and Home recedes to 98 % and dims. Each of these is one channel of `p`.
 - **One pattern per concern holds.** Navigation stays one Navigation 3 back stack, and the room transition is the only custom animation of a destination. Feature code sees only modifiers and two small state types.
 
 ## 3. The challenge, weighed
@@ -193,7 +193,7 @@ Helpers: `ramp(a, b, p) = ((p − a)/(b − a)).coerceIn(0, 1)` and `smoothstep(
 
 **The palette shift in the same movement** is the sum of channels that all read the one `p`:
 - the colour field (generated) or the settling picture (image);
-- the room-toned scrim over Home;
+- the scrim in the room's colour over Home;
 - the name's colour;
 - the room light's container colour;
 - the status bar.
@@ -387,7 +387,7 @@ Platform sources:
 | Jury (verdict §1, B's numbers) | This decision | Why |
 |---|---|---|
 | "With 'Remove animations' the room cross-fades in 150 ms" | **A cut** | The brief names the Android setting "Remove animations". That setting writes 0 to the animator duration scale, and Compose finishes every animation in the next frame. A 150 ms fade would need the app to override the user's scale with its own `MotionDurationScale`. WCAG 2.3.3 does treat opacity as non-motion, so a fade is a recognised reduced-motion pattern and not a mistake. But here it would ignore the setting the brief tells us to respect. If critique rules otherwise, the change is one token plus a context override for this transition |
-| "The palette mix in OKLCH", and all palette roles interpolating | **Oklab lerp of the stops and colours that are visible; Home is dimmed with a room-toned scrim, not retinted** | Compose's `lerp` is Oklab. For E's low-chroma tones (C ≈ 0.03) Oklab stays near the hue and never swings through other hues. Interpolating every role through composition recomposes the room every frame (measured). Both jury renders dim Home rather than retint it |
+| "The palette mix in OKLCH", and all palette roles interpolating | **Oklab lerp of the stops and colours that are visible; Home is dimmed with a scrim in the room's colour, not retinted** | Compose's `lerp` is Oklab. For E's low-chroma tones (C ≈ 0.03) Oklab stays near the hue and never swings through other hues. Interpolating every role through composition recomposes the room every frame (measured). Both jury renders dim Home rather than retint it |
 | E's (and the jury's) colour field "becomes the backdrop" | **Kept, literally** (A1) | – |
 | "Releasing beyond 35 % completes" (E) | **The system decides commit or cancel** | On API 34+, `onBackInvoked` or `onBackCancelled` is the platform's decision. The 35 % value is dropped |
 | "The back gesture runs the same progress in reverse under the finger" | **Under the finger on API 34+, played on API 29–33** | No progress events exist below API 34 |
@@ -398,8 +398,10 @@ Nothing of B's translucent cards is taken (jury §4 row 17). The room's cards ar
 
 ## Glossary additions proposed
 
+Accepted into `glossary.md` on 2026-12-01: progress and the room outline in the Room transition row, the card foreground in the Room card row, the soft layer as the palette decision defines it, and the profile path in the Startup profile row.
+
 1. **Progress** (`progress`): how far a room is between its card (0) and the room (1). It is the one value the room transition is drawn from. Forbidden: fraction, amount, t.
 2. **Outline** (`roomOutline`): the rounded rectangle a room is drawn in while it transitions, from the card's bounds to the window. It is ours, distinct from Compose's `Outline` only as an API name. Forbidden: mask, frame, bounds (for this concept).
 3. **Card foreground** (`RoomCardForeground`): what a room card shows over its face besides the name and the room-light disc, namely the meta line. It is used as a copy during the room transition. Forbidden: overlay, chrome.
-4. **Soft layer**: the prepared, blurred and toned bitmap of a backdrop image, drawn behind controls (`spec/foundations.md` §8 already uses the word). This is needed only if the palette decision does not add it first.
+4. **Soft layer**: the prepared, blurred bitmap of a backdrop image, drawn behind controls (`spec/foundations.md` §8 already uses the word). This is needed only if the palette decision does not add it first.
 5. **Profile path** (`RoomProfileGenerator`): a scripted path in the emulator run whose profile rules are compiled ahead of time without being put first in the DEX, unlike the startup profile. The first one is "open a room, back". This is needed because the glossary allows "baseline profile" only in plugin, task and file names.
