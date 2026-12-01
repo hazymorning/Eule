@@ -25,7 +25,6 @@ import io.github.hazymorning.zuhause.layout.SetupInput
 import io.github.hazymorning.zuhause.layout.counted
 import io.github.hazymorning.zuhause.layout.with
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
@@ -51,7 +50,6 @@ import kotlin.time.Duration.Companion.minutes
  * The one holder of what more than one screen reads, and the one reader of the client. Every change of [state] runs
  * through [reduce] on the main thread; self-setup runs off it and comes back through the same funnel.
  */
-@OptIn(ExperimentalCoroutinesApi::class)
 @Suppress("InjectDispatcher") // The application is where work is put on its dispatcher.
 class App : Application() {
     private val mutableState = MutableStateFlow(AppState())
