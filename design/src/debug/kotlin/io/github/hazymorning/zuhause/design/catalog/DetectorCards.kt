@@ -120,6 +120,18 @@ internal val detectorCard =
             ) { size ->
                 Detector(size = size, kind = DetectorKind.Door, isDetected = false, isEditing = true, isHidden = true)
             },
+            CardSpecimen("edit · hidden · open") { size ->
+                Detector(size = size, kind = DetectorKind.Door, isDetected = true, isEditing = true, isHidden = true)
+            },
+            CardSpecimen("edit · hidden · water") { size ->
+                Detector(
+                    size = size,
+                    kind = DetectorKind.Moisture,
+                    isDetected = true,
+                    isEditing = true,
+                    isHidden = true,
+                )
+            },
         ),
         lit =
         listOf(
