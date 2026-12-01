@@ -34,12 +34,7 @@ internal val lockCard =
                 "holdDone · locked",
             ) { size -> LockHeld(size = size, position = LockPosition.Locked, progress = 1f) },
             CardSpecimen("drain · locked") { size ->
-                LockHeld(
-                    size = size,
-                    position = LockPosition.Locked,
-                    progress = DRAINING,
-                    isHolding = false,
-                )
+                LockTapped(size = size, position = LockPosition.Locked, drained = DRAINING)
             },
             CardSpecimen(
                 "holdReveal · unlocked",
@@ -51,12 +46,7 @@ internal val lockCard =
                 "holdDone · unlocked",
             ) { size -> LockHeld(size = size, position = LockPosition.Unlocked, progress = 1f) },
             CardSpecimen("drain · unlocked") { size ->
-                LockHeld(
-                    size = size,
-                    position = LockPosition.Unlocked,
-                    progress = DRAINING,
-                    isHolding = false,
-                )
+                LockTapped(size = size, position = LockPosition.Unlocked, drained = DRAINING)
             },
             CardSpecimen(
                 "pressed · locked",
@@ -129,9 +119,9 @@ private fun Lock(
     )
 }
 
-// A hold at the named progress: the track appears with its ticks, fills, and drains after an early release.
+// A hold at the named progress: the track appears with its ticks and fills.
 @Composable
-private fun LockHeld(size: CardSize, position: LockPosition, progress: Float, isHolding: Boolean = progress < 1f) {
+private fun LockHeld(size: CardSize, position: LockPosition, progress: Float) {
     LockCard(
         name = LOCK_NAME,
         size = size,
@@ -142,28 +132,26 @@ private fun LockHeld(size: CardSize, position: LockPosition, progress: Float, is
         onOpenHoldConfirm = {},
         onOpenUnavailable = {},
         onEdit = {},
-        holdState = remember { HoldState(progress = progress, trackAlpha = 1f, isHolding = isHolding) },
+        holdState = remember { HoldState(progress = progress, trackAlpha = 1f, isHolding = progress < 1f) },
     )
 }
 
-// Just after a tap, which explains the hold.
+// Just after a tap, which explains the hold; or just after a release before completion, while the
+// progress [drained] runs back and the line explains (components 3.13, the release case).
 @Composable
-private fun LockTapped(size: CardSize, position: LockPosition) {
+private fun LockTapped(size: CardSize, position: LockPosition, drained: Float = 0f) {
     val explanation =
-        if (position ==
-            LockPosition.Locked
-        ) {
-            R.string.card_lock_hold_unlock
-        } else {
-            R.string.card_lock_hold_lock
-        }
+        if (position == LockPosition.Locked) R.string.card_lock_hold_unlock else R.string.card_lock_hold_lock
     LockCardContent(
         name = LOCK_NAME,
         size = size,
         position = position,
         condition = CardCondition(),
         message = rememberCardMessage(initial = stringResource(explanation)),
-        holdState = remember { HoldState() },
+        holdState =
+        remember {
+            if (drained > 0f) HoldState(progress = drained, trackAlpha = 1f, isHolding = false) else HoldState()
+        },
         onComplete = {},
         onOpenHoldConfirm = {},
         onOpenUnavailable = {},
