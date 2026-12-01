@@ -83,9 +83,9 @@ private fun Screens(app: App) {
                     entry<HomeKey> { HomeScreen(homeName = null) }
                     entry<AllRoomsKey> {}
                     entry<RoomKey>(metadata = { roomMetadata(it.roomId) }) {}
-                    // Built by the Settings, Connect and room proposal screens; until then they show nothing.
+                    // Built by the Settings and room proposal screens; until then they show nothing.
                     entry<SettingsKey> {}
-                    entry<ConnectKey> {}
+                    entry<ConnectKey> { key -> ConnectEntry(app, key.server) }
                     entry<RoomProposalKey> {}
                 },
             )
