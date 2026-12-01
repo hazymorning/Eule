@@ -85,11 +85,6 @@
     <string name="card_unit_ugm3_description">Mikrogramm pro Kubikmeter</string>
     <string name="card_unit_hpa_description">Hektopascal</string>
     <string name="edit_enter_action">Bearbeiten</string>
-    <string name="edit_move_down_action">Nach unten</string>
-    <string name="edit_move_up_action">Nach oben</string>
-    <string name="edit_move_later_action">Nach hinten</string>
-    <string name="edit_move_earlier_action">Nach vorn</string>
-    <string name="edit_group_description">%1$s, Gruppe</string>
     <string name="app_dismiss_action">Schließen</string>
     <string name="home_greeting_morning">Guten Morgen</string>
     <string name="home_greeting_afternoon">Guten Tag</string>
@@ -169,7 +164,6 @@
     <string name="room_empty_heading">Noch keine Kacheln</string>
     <string name="room_empty_body">Füge die Lampen und Geräte hinzu, die in diesen Raum gehören.</string>
     <string name="room_card_description">%1$s, %2$s. Öffnet den Raum.</string>
-    <string name="room_card_description_name_only">%1$s. Öffnet den Raum.</string>
     <string name="room_light_description">Licht in %1$s, %2$s</string>
     <string name="weather_unavailable">Wetter nicht verfügbar</string>
     <string name="weather_description">Wetter, %1$s, %2$s</string>
@@ -379,5 +373,4 @@
     <string name="settings_sign_out">Abmelden</string>
     <string name="settings_sign_out_heading">Von %1$s abmelden?</string>
     <string name="settings_sign_out_body">Die App vergisst dieses Zuhause und den Zugang. Home Assistant bleibt, wie es ist.</string>
-    <string name="connect_step_done_description">%1$s, erledigt</string>
 </resources>
