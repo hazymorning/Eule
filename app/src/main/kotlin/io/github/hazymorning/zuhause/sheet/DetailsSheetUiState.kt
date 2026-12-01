@@ -16,42 +16,42 @@ import io.github.hazymorning.zuhause.design.component.CardSize as DesignCardSize
 
 /**
  * What a sheet about one card shows (screens 4): the card with its room's name, the controls it includes (a light
- * group's lights) and the readings of its device (the main control first, then its other sensors and detectors).
+ * group's lights) and the controls of its device (the main control first, then its other sensors and detectors).
  */
-data class CardSheetUiState(
+data class DetailsSheetUiState(
     val card: CardUiState,
-    val included: List<Reading>,
-    val readings: List<Reading>,
+    val included: List<ListedControl>,
+    val deviceControls: List<ListedControl>,
     val isDisabled: Boolean,
 )
 
 /** The sheet of the card [key]; null when the card is gone. */
-fun cardSheetUiState(state: AppState, key: CardKey): CardSheetUiState? {
+fun detailsSheetUiState(state: AppState, key: CardKey): DetailsSheetUiState? {
     val home = state.home
     val card = state.layout?.run { allCards().firstOrNull { it.key == key } }
     if (home == null || card == null) return null
     val main = home.controls[card.mainControl]
-    val readings = home.controls.values.filter { it.id == card.mainControl || it.isReadingOf(main) }
-    val included = main?.run { includes.mapNotNull { home.reading(it) }.sortedBy { it.name } }
+    val deviceControls = home.controls.values.filter { it.id == card.mainControl || it.isOnDeviceOf(main) }
+    val included = main?.run { includes.mapNotNull { home.listedControl(it) }.sortedBy { it.name } }
     val roomName = state.layout.roomName(card)
-    return CardSheetUiState(
+    return DetailsSheetUiState(
         card = cardUiState(card = card, home = home, size = DesignCardSize.Small, roomName = roomName),
         included = included.orEmpty(),
-        readings = readings.sortedBy { it.mainRank }.mapNotNull { home.reading(it.id) },
+        deviceControls = deviceControls.sortedBy { it.mainRank }.mapNotNull { home.listedControl(it.id) },
         isDisabled = state.areControlsDisabled,
     )
 }
 
 // A sensor or detector of the main control's device.
-private fun Control.isReadingOf(main: Control?): Boolean =
-    main?.device != null && device == main.device && cardType in readingTypes
+private fun Control.isOnDeviceOf(main: Control?): Boolean =
+    main?.device != null && device == main.device && cardType in deviceControlTypes
 
-private val readingTypes = setOf(CardType.Sensor, CardType.Detector)
+private val deviceControlTypes = setOf(CardType.Sensor, CardType.Detector)
 
-private fun Home.reading(id: ControlId): Reading? =
+private fun Home.listedControl(id: ControlId): ListedControl? =
     controls[id]?.let { control ->
         val name = control.name.ifEmpty { devices.firstOrNull { it.id == control.device }?.name.orEmpty() }
-        Reading(id = id, name = name, control = control, state = states[id] ?: ControlState.Unknown)
+        ListedControl(id = id, name = name, control = control, state = states[id] ?: ControlState.Unknown)
     }
 
 private fun HomeLayout.allCards(): Sequence<CardLayout> =

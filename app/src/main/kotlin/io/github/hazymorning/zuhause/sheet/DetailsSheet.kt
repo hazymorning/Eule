@@ -38,7 +38,11 @@ import kotlinx.coroutines.delay
  * command is a use of its own; [still] fetches a camera's still. Switches, scenes and locks have none.
  */
 @Composable
-fun CardSheet(state: CardSheetUiState, send: (Command, Boolean) -> Unit, still: suspend (ControlId) -> ByteArray?) {
+fun DetailsSheet(
+    state: DetailsSheetUiState,
+    send: (Command, Boolean) -> Unit,
+    still: suspend (ControlId) -> ByteArray?,
+) {
     val card = state.card
     when (card.type) {
         CardType.Light -> {
@@ -66,7 +70,7 @@ fun CardSheet(state: CardSheetUiState, send: (Command, Boolean) -> Unit, still: 
                 name = card.name,
                 room = card.roomName,
                 icon = cardIcon(card),
-                readings = readings(state),
+                readings = deviceRows(state),
                 lastChanged = null,
             )
         }
@@ -76,7 +80,7 @@ fun CardSheet(state: CardSheetUiState, send: (Command, Boolean) -> Unit, still: 
                 name = card.name,
                 room = card.roomName,
                 icon = cardIcon(card),
-                readings = readings(state),
+                readings = deviceRows(state),
                 lastChanged = null,
             )
         }
@@ -96,19 +100,19 @@ fun CardSheet(state: CardSheetUiState, send: (Command, Boolean) -> Unit, still: 
 }
 
 @Composable
-private fun LightDetails(state: CardSheetUiState, send: (Command, Boolean) -> Unit) {
+private fun LightDetails(state: DetailsSheetUiState, send: (Command, Boolean) -> Unit) {
     val card = state.card
     val light = card.state as? ControlState.Light
     val capabilities = card.capabilities
     val lights =
-        state.included.map { reading ->
-            val included = reading.state as? ControlState.Light
+        state.included.map { listed ->
+            val included = listed.state as? ControlState.Light
             IncludedLight(
-                name = reading.name,
+                name = listed.name,
                 icon = cardIcon(card),
                 isOn = included?.isOn,
                 brightness = included?.brightness,
-                isUnavailable = reading.state == ControlState.Unavailable,
+                isUnavailable = listed.state == ControlState.Unavailable,
             )
         }
     LightSheet(
@@ -134,8 +138,8 @@ private fun LightDetails(state: CardSheetUiState, send: (Command, Boolean) -> Un
         },
         includedLights = lights,
         onToggleIncluded = { shown ->
-            val reading = state.included[lights.indexOf(shown)]
-            send(toggle(shown.isOn, listOf(reading.id)), true)
+            val listed = state.included[lights.indexOf(shown)]
+            send(toggle(shown.isOn, listOf(listed.id)), true)
         },
         isPending = card.isPending,
         isError = card.isError,
@@ -150,7 +154,7 @@ private fun toggle(isOn: Boolean?, controls: List<ControlId>): Command =
 
 // A step moves the shown target at once; the command goes out `Timing.climateDebounce` after the last tap.
 @Composable
-private fun ClimateDetails(state: CardSheetUiState, send: (Command, Boolean) -> Unit) {
+private fun ClimateDetails(state: DetailsSheetUiState, send: (Command, Boolean) -> Unit) {
     val card = state.card
     val climate = card.state as? ControlState.Climate
     var stepped by remember { mutableStateOf<Double?>(null) }
@@ -184,7 +188,7 @@ private fun ClimateDetails(state: CardSheetUiState, send: (Command, Boolean) -> 
 }
 
 @Composable
-private fun CoverDetails(state: CardSheetUiState, send: (Command, Boolean) -> Unit) {
+private fun CoverDetails(state: DetailsSheetUiState, send: (Command, Boolean) -> Unit) {
     val card = state.card
     CoverSheet(
         name = card.name,
@@ -203,7 +207,7 @@ private fun CoverDetails(state: CardSheetUiState, send: (Command, Boolean) -> Un
 }
 
 @Composable
-private fun MediaDetails(state: CardSheetUiState, send: (Command, Boolean) -> Unit) {
+private fun MediaDetails(state: DetailsSheetUiState, send: (Command, Boolean) -> Unit) {
     val card = state.card
     val media = card.state as? ControlState.Media
     MediaSheet(
@@ -235,24 +239,24 @@ private fun MediaDetails(state: CardSheetUiState, send: (Command, Boolean) -> Un
 }
 
 @Composable
-private fun readings(state: CardSheetUiState): List<Pair<String, String>> =
-    state.readings.map { reading -> reading.name to readingText(reading) }
+private fun deviceRows(state: DetailsSheetUiState): List<Pair<String, String>> =
+    state.deviceControls.map { listed -> listed.name to controlText(listed) }
 
 @Composable
-private fun readingText(reading: Reading): String {
+private fun controlText(listed: ListedControl): String {
     val locale = LocalConfiguration.current.locales[0]
-    return when (val value = reading.state) {
+    return when (val value = listed.state) {
         is ControlState.Value -> {
             val number = value.number
             if (number == null) {
                 value.text
             } else {
-                Formats.valueWithUnit(value = number, unit = reading.control.unit, precision = null, locale = locale)
+                Formats.valueWithUnit(value = number, unit = listed.control.unit, precision = null, locale = locale)
             }
         }
 
         is ControlState.Detector -> {
-            stringResource(detectorText(detectorKind(reading.control.kind), value.isDetected))
+            stringResource(detectorText(detectorKind(listed.control.kind), value.isDetected))
         }
 
         ControlState.Unavailable, ControlState.Unknown, is ControlState.Switch, is ControlState.Light,

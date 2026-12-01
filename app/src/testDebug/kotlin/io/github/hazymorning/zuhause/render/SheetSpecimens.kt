@@ -21,10 +21,10 @@ import io.github.hazymorning.zuhause.haclient.CardType
 import io.github.hazymorning.zuhause.haclient.ControlState
 import io.github.hazymorning.zuhause.haclient.Home
 import io.github.hazymorning.zuhause.home.StatusKind
-import io.github.hazymorning.zuhause.sheet.CardSheet
-import io.github.hazymorning.zuhause.sheet.CardSheetUiState
+import io.github.hazymorning.zuhause.sheet.DetailsSheet
+import io.github.hazymorning.zuhause.sheet.DetailsSheetUiState
 import io.github.hazymorning.zuhause.sheet.HoldConfirm
-import io.github.hazymorning.zuhause.sheet.cardSheetUiState
+import io.github.hazymorning.zuhause.sheet.detailsSheetUiState
 import io.github.hazymorning.zuhause.sheet.statusSheetUiState
 
 // The sheets outside edit mode on the live home, each for the first card of its type (the one with the most included
@@ -63,14 +63,14 @@ private fun Frame(content: @Composable () -> Unit) {
     ) { content() }
 }
 
-private fun AppState.sheets(): List<CardSheetUiState> =
-    checkNotNull(layout).statusCards.mapNotNull { cardSheetUiState(this, it.key) }
+private fun AppState.sheets(): List<DetailsSheetUiState> =
+    checkNotNull(layout).statusCards.mapNotNull { detailsSheetUiState(this, it.key) }
 
 @Composable
 private fun Details(state: AppState, type: CardType) {
     val sheets = state.sheets().filter { it.card.type == type && it.card.state != ControlState.Unavailable }
-    val sheet = sheets.maxByOrNull { it.included.size } ?: return
-    Frame { CardSheet(sheet, send = { _, _ -> }, still = { null }) }
+    val sheet = sheets.maxBy { it.included.size }
+    Frame { DetailsSheet(state = sheet, send = { _, _ -> }, still = { null }) }
 }
 
 @Composable

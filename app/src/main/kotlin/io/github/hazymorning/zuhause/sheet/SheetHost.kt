@@ -37,27 +37,27 @@ fun SheetHost(app: App, sheets: Sheets) {
         Sheet(shown = shown, onDismiss = sheets::close) { key ->
             when (key) {
                 is SheetKey.Details -> {
-                    CardEntry(
+                    SheetForCard(
                         app,
                         sheets,
                         key.card,
-                    ) { state, send -> CardSheet(state, send, app.still) }
+                    ) { state, send -> DetailsSheet(state, send, app.still) }
                 }
 
                 is SheetKey.Unavailable -> {
-                    CardEntry(app, sheets, key.card) { state, _ ->
+                    SheetForCard(app, sheets, key.card) { state, _ ->
                         UnavailableSheet(name = state.card.name, hasBattery = false, onClose = sheets::close)
                     }
                 }
 
                 is SheetKey.HoldConfirm -> {
-                    CardEntry(app, sheets, key.card) { state, send ->
+                    SheetForCard(app, sheets, key.card) { state, send ->
                         HoldConfirm(card = state.card, send = { send(it, true) }, onClose = sheets::close)
                     }
                 }
 
                 is SheetKey.Status -> {
-                    StatusEntry(app, sheets, key)
+                    SheetForStatus(app, sheets, key)
                 }
             }
         }
@@ -65,13 +65,13 @@ fun SheetHost(app: App, sheets: Sheets) {
 }
 
 @Composable
-private fun CardEntry(
+private fun SheetForCard(
     app: App,
     sheets: Sheets,
     key: CardKey,
-    content: @Composable (CardSheetUiState, (Command, Boolean) -> Unit) -> Unit,
+    content: @Composable (DetailsSheetUiState, (Command, Boolean) -> Unit) -> Unit,
 ) {
-    val state by app.state.collectUiState { cardSheetUiState(it, key) }
+    val state by app.state.collectUiState { detailsSheetUiState(it, key) }
     val shown = state
     if (shown == null) {
         LaunchedEffect(key) { sheets.close() }
@@ -81,7 +81,7 @@ private fun CardEntry(
 }
 
 @Composable
-private fun StatusEntry(app: App, sheets: Sheets, key: SheetKey.Status) {
+private fun SheetForStatus(app: App, sheets: Sheets, key: SheetKey.Status) {
     val state by app.state.collectUiState { statusSheetUiState(it, key.kinds) }
     val shown = state
     if (shown == null) {
