@@ -27,6 +27,9 @@ public object Sizes {
     public val swatchColumn: Dp = 60.dp
     public val weatherHeight: Dp = 96.dp
     public val forecastDay: Dp = 48.dp
+
+    /** Least width of the weather block's temperature and condition column. */
+    public val weatherNowText: Dp = 76.dp
     public val editBarEntry: Dp = 64.dp
     public val imageThumb: Dp = 40.dp
     public val imageThumbLarge: Dp = 64.dp
