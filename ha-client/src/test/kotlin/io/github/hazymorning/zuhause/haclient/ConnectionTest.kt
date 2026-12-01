@@ -79,6 +79,21 @@ class ConnectionTest {
             assertEquals("http://127.0.0.1:8123", literal?.run { origin.origin })
         }
 
+    @Test
+    fun `a sign-in reads the home name on its own socket and keeps serving that socket`() =
+        runBlocking {
+            server.tokenAnswer =
+                MockResponse
+                    .Builder()
+                    .body("""{"access_token":"$FRESH","refresh_token":"r","token_type":"Bearer","expires_in":1800}""")
+                    .build()
+            val request = checkNotNull(client.signInRequest(server.home.internalAddress!!))
+            val error = withTimeout(TIMEOUT) { client.completeSignIn(request, RedirectMatch.Code("code")) }
+            assertNull(error)
+            assertEquals("Maple House", client.signIn.value?.run { server.homeName })
+            assertEquals(1, server.sockets.size)
+        }
+
     private fun connected(signIn: SignIn, block: suspend () -> Unit) =
         runBlocking {
             client.restore(signIn, emptyList())

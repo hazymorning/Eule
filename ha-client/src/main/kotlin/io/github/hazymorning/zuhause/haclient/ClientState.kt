@@ -13,6 +13,7 @@ import kotlinx.serialization.json.JsonObject
 import okhttp3.OkHttpClient
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicReference
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days
 
@@ -31,6 +32,9 @@ internal class ClientState(
     val revocations = MutableStateFlow<List<Revocation>>(emptyList())
     val activeAddress = MutableStateFlow<ActiveAddress?>(null)
     val homeOnlyAway = MutableStateFlow(false)
+
+    /** The socket the sign-in opened, signed in and waiting for the loop to serve it first. */
+    val firstSocket = AtomicReference<Pair<AddressCandidate, Socket>?>(null)
     val http: OkHttpClient =
         OkHttpClient
             .Builder()
@@ -123,6 +127,7 @@ internal class ClientState(
         home.value = null
         activeAddress.value = null
         homeOnlyAway.value = false
+        firstSocket.getAndSet(null)?.run { second.close() }
     }
 }
 

@@ -1,5 +1,6 @@
 package io.github.hazymorning.zuhause.haclient
 
+import io.github.hazymorning.zuhause.haclient.protocol.TokenJson
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -180,7 +181,8 @@ public class HomeAssistantClient(
     }
 
     /**
-     * Exchanges the code (once: any attempt uses it up), then waits for the first complete home. Returns the error
+     * Exchanges the code (once: any attempt uses it up), signs a socket in on the same address and reads the
+     * server's name and addresses there, then waits for the first complete home on that socket. Returns the error
      * to show, or null when signed in.
      */
     public suspend fun completeSignIn(request: SignInRequest, code: RedirectMatch.Code): SignInError? {
@@ -192,27 +194,18 @@ public class HomeAssistantClient(
                 "code_verifier" to request.verifier,
             )
         val route = state.routes.value.routeFor(request.origin)
-        val http = route?.let { state.http.routed(it, request.origin, EXCHANGE_TIMEOUT) }
-        val answer = http?.requestTokens(request.origin, form)
+        val exchange = route?.let { state.http.routed(it, request.origin, EXCHANGE_TIMEOUT) }
+        val answer = exchange?.requestTokens(request.origin, form)
         val tokens = answer?.tokens
         val refreshToken = tokens?.refreshToken
-        val failure = if (answer?.status == null) SignInError.NotFound else SignInError.Refused
-        if (tokens == null || refreshToken == null) return failure
-        val now = System.currentTimeMillis()
-        state.isPriorDue.set(true)
-        state.signIn.value =
-            SignIn(
-                server = request.server ?: request.origin.toServer(),
-                clientId = request.clientId,
-                method = tokens.haAuthProvider,
-                isLocalOnly = false,
-                refreshToken = refreshToken,
-                accessToken = tokens.accessToken,
-                accessTokenExpiresAt = now + tokens.expiresIn.seconds.inWholeMilliseconds,
-                lastUsedAt = now,
-            )
-        home.first { it?.isRunning == true }
-        return null
+        val error =
+            when {
+                route == null || answer?.status == null -> SignInError.NotFound
+                tokens == null || refreshToken == null -> SignInError.Refused
+                else -> state.signInFirst(request, route, tokens to refreshToken)
+            }
+        if (error == null) home.first { it?.isRunning == true }
+        return error
     }
 
     /** Forgets the server at once and revokes the tokens in the background, now or later (S8). */
@@ -309,6 +302,59 @@ private suspend fun resolve(route: Route, host: String): List<InetAddress> =
             emptyList()
         }
     }
+
+// Signs a socket in on the address the sign-in used and reads the server's name and addresses there, and only then
+// emits the sign-in, with that socket waiting for the loop.
+private suspend fun ClientState.signInFirst(
+    request: SignInRequest,
+    route: Route,
+    exchanged: Pair<TokenJson, String>,
+): SignInError? {
+    val (tokens, refreshToken) = exchanged
+    val socket = Socket.open(http.routed(route, request.origin, route.timeout), request.origin, route.timeout)
+    val answers = socket?.firstAnswers(tokens.accessToken, EXCHANGE_TIMEOUT)
+    if (socket == null || answers == null) {
+        socket?.close()
+        return SignInError.NotFound
+    }
+    val now = System.currentTimeMillis()
+    val isAnnounced = request.bindsToHome && request.server?.id != null
+    val isProven = request.origin.isHttps || isAnnounced
+    val candidate =
+        AddressCandidate(
+            address = request.origin,
+            route = route,
+            proof = if (isProven) AddressProof.Proven else AddressProof.Assumed,
+            isInternal = request.bindsToHome,
+        )
+    firstSocket.getAndSet(candidate to socket)?.run { second.close() }
+    isPriorDue.set(true)
+    signIn.value =
+        SignIn(
+            server = request.firstServer(answers),
+            clientId = request.clientId,
+            method = tokens.haAuthProvider,
+            isLocalOnly = isLocalOnly(answers.config),
+            refreshToken = refreshToken,
+            accessToken = tokens.accessToken,
+            accessTokenExpiresAt = now + tokens.expiresIn.seconds.inWholeMilliseconds,
+            lastUsedAt = now,
+        )
+    return null
+}
+
+// The server as the first socket describes it: its home name, and its addresses from `network/url`, keeping the
+// address signed in on when the server names none of that kind.
+private fun SignInRequest.firstServer(answers: FirstAnswers): Server {
+    val base = server ?: origin.toServer()
+    val (internal, external) = answers.urls?.toAddresses() ?: Pair(null, emptyList())
+    val config = answers.config.toConfig()
+    return base.copy(
+        homeName = config.locationName.ifEmpty { base.homeName },
+        internalAddress = base.internalAddress ?: internal,
+        externalAddresses = external.ifEmpty { base.externalAddresses },
+    )
+}
 
 private fun Address.toServer(): Server =
     Server(

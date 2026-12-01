@@ -101,7 +101,17 @@ internal class ConnectionLoop(private val state: ClientState, private val authen
     private suspend fun connect() =
         coroutineScope {
             var attempt = 0
-            var next: RunningPass? = null
+            // A sign-in has just signed a socket in on the address it used: that one is served first.
+            var next =
+                state.firstSocket.getAndSet(null)?.let { (candidate, socket) ->
+                    RunningPass.start(
+                        scope = this + serial,
+                        state = state,
+                        candidate = candidate,
+                        socket = socket,
+                        isWriting = true,
+                    )
+                }
             while (true) {
                 if (state.routes.value.isEmpty) {
                     state.connection.value = Connection.Offline
