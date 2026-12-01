@@ -168,7 +168,7 @@ All public types use app terms only.
 
 **S2 Card units.**
 1. **Device units.** Each device with at least one non-auxiliary control forms a unit of those controls. A control whose own `room` is set and differs from its device's `room` leaves the unit and becomes its own unit, keyed `CardKey.OfControl`. That is Home Assistant's "entity area wins".
-2. **Linked devices** merge into one unit, using the transitive closure of `linked`. The unit's key is `CardKey.OfDevice(m)`, where `m` is the member whose `mainControl` has the lowest `mainRank` (ties: lower `DeviceId`). The unit's room is `m.room`, else the first non-null member room in `DeviceId` order. A change keyed by any member's `DeviceId` applies to the merged card. New changes are written under `m`.
+2. **Linked devices** merge into one unit, using the transitive closure of `linked`. The unit's key is `CardKey.OfDevice(m)`, where `m` is the member whose `mainControl` has the lowest `mainRank` (ties: lower `DeviceId`). The unit's room is `m.room`, else the first non-null member room in `DeviceId` order. A change keyed by any member's `DeviceId` applies to the merged card while they are linked; it is read under `m` but stored, and compacted, with the key it was written with, so it returns to its device if the link goes. New changes are written under `m`.
 3. **Device-less controls** become units (`OfControl`) only if their card type is Scene, or they have `includes`, or they have a `room`. All others get no card.
 4. **Unit main control** = the lowest `mainRank` among the unit's controls (ties: lower `ControlId`). The unit's other controls are its further controls, which go to the details sheet.
 
@@ -192,7 +192,7 @@ An absorbed unit gets no card of its own. It is listed in `CardLayout.includes`,
 | `JunkName` | A folded name token is in the junk words, or the folded name contains a junk phrase (§8.5). Grown: "zz_Test Plug", "DO NOT USE - Heizlüfter", "test script alt" |
 | `TechnicalReading` | Every control of the unit is a Sensor, and the main control's kind is power, energy, voltage, current, power_factor, frequency, battery, signal_strength, data_rate, data_size, timestamp, duration or monetary, or it has no kind and is not Enum |
 | `RoomTemperature` | Every control of the unit is a Sensor, and the main control is in the room's `temperatureSources` or `humiditySources` (S9) |
-| `ReadingWithoutRoom` | A Sensor or Detector card that ends up in More |
+| `ReadingWithoutRoom` | A Sensor or Detector card that ends up in More, except a detector that warns (smoke, moisture, gas, carbon monoxide) or a door contact (door, garage door) |
 | `NoControllableCard` | (Rooms only) S9 |
 
 **S7 Assigning cards without a room.** For a unit with no room after S2 and S4, the first signal that matches wins:
@@ -260,7 +260,7 @@ The best score wins. On a tie, the leftmost token wins. On a further tie, the ro
 - **Created groups** follow the generated groups in creation order. The group order within a room is that room's container.
 - **Card order within a group:**
   1. sub-order by card type, as listed in the topic;
-  2. cards with `includes` first;
+  2. group cards first: Light, Switch or Cover cards whose main control has `includes` (a scene's members only place it);
   3. natural name order: `java.text.Collator` for the server language at `SECONDARY` strength, with digit runs compared as numbers ("Spot 2" before "Spot 10");
   4. on equal names, the lower `CardKey`.
 
@@ -352,14 +352,14 @@ The lexicon class order is the table's order. "hall" and "speicher" are delibera
 
 Use survives every reset. Sign-out deletes `use.json` together with `layout_changes.json`.
 
-**Decayed score** = Σ count × 0.5^(ageDays / 14). A room's score is its own use plus the decayed scores of the cards shown in it.
+**Decayed score** = Σ count × 0.5^(ageDays / 14). A room's score is its own decayed use; a card's use already counted toward the room the card was shown in at the time, so card scores are not added again.
 
 **Re-rank moment.** These run only at a cold start and on a return from the background after at least `RERANK_BACKGROUND_MINUTES`, never while a screen is visible:
 - `:app` takes a `UseRecord` snapshot;
 - room order (S10) is recomputed;
 - the favourites set is recomputed.
 
-Generation between re-rank moments uses the last snapshot, so nothing moves under the finger.
+Generation between re-rank moments uses the last snapshot, so nothing moves under the finger. The snapshot lives in the one `UseRecord`: the re-rank copies the counts to `rankedCounts` and the total to `rankedUses`, and ranking and the prior's fade read only those, so a use counted after the re-rank moves nothing until the next one.
 
 **Room order with hysteresis.**
 1. Start from `roomOrder` filtered to the current rooms. Rooms not in it are inserted at their base-order position.
@@ -421,7 +421,7 @@ public sealed interface LayoutChange {
 A `Move` stores one container as the user left it:
 - **`order`**: every item in the container after the drop.
 - **`moved`**: the items the user has ever dragged in this container. It holds the previous record's `moved`, plus the dragged item if it ended here.
-- **`placed`**: the items whose generated container is a different one. Each maps to the room of its generated container at the time of the drop, which is used for lapsing. Like `moved`, it carries over from the container's previous record, minus items that have left the container.
+- **`placed`**: the items whose generated container is a different one; never written for `Favourites`, which places nothing. Each maps to the room of its generated container at the time of the drop, which is used for lapsing. Like `moved`, it carries over from the container's previous record, minus items that have left the container.
 
 A drag across containers writes two `Move`s in one edit step: the source container without the item, and the destination with it.
 
@@ -439,8 +439,9 @@ A drag across containers writes two `Move`s in one edit step: the source contain
 | Slot | Per |
 |---|---|
 | Move | container (`into`) |
-| Resize, SetIcon, SetImage, Rename, Pin/Unpin | subject |
-| Hide/Show | subject; Hide with `fromFavouritesOnly` has a slot of its own |
+| Resize, SetIcon, SetImage, Rename | subject |
+| Pin/Unpin and Hide with `fromFavouritesOnly` | subject: all three say whether the card is a favourite, so the later wins (Add card on Home after a hide from the favourites brings the card back) |
+| Hide/Show | subject |
 | AddCard | control |
 | CreateRoom, CreateGroup | id |
 | SetBackdrop | room, or Home |
@@ -458,10 +459,10 @@ Dormant changes are kept. Beyond `DORMANT_CAP`, the oldest dormant ones go first
 **Lapse.** A placement of item `X` (an entry in a `Move`'s `placed`) lapses when the room of `X`'s current generated container differs from the recorded room. Home Assistant moved the device, so Home Assistant wins.
 
 **Apply** (`GeneratedLayout.with(changes): HomeLayout`, pure, in this order):
-1. **Created rooms, groups and cards.** Generation already received the created rooms and the proposal answer (§8.8), so they are generated rooms. Created groups follow the generated groups of their room. `AddCard` cards (keyed `OfControl`) go at the end of their container.
+1. **Created rooms, groups and cards.** Generation already received the created rooms and the proposal answer (§8.8), so they are generated rooms. Created groups follow the generated groups of their room. `AddCard` cards (keyed `OfControl`) go at the end of their container. An `AddCard` whose group is gone while its room exists goes where a placement would (step 2): the topic group of its control's card type in that room, else the room's unnamed or first group; with its room gone it is dormant.
 2. **Placement.** Item `X`'s container is the `into` of the latest `Move` whose `order` contains `X`. If that container is not `X`'s generated container, the placement is live unless:
    - it has lapsed;
-   - the destination is gone. A destination group that is gone while its room exists means `X`'s topic group in that room. A destination room that is gone means the generated place.
+   - the destination is gone. A destination group that is gone while its room exists means `X`'s topic group in that room, else the room's unnamed or first group, and `X` is listed there. A destination room that is gone means the generated place.
 3. **Visibility.** Shown means not hidden by `Hide`, and either not left out or brought back by `Show`. A `Show` on an absorbed card makes it a card of its own again, while the group card still lists it. A hidden room hides its cards.
 4. **Order of each container** with a live `Move` (A2):
    1. Take the members of `order` that are still in the container, in that order.
@@ -479,7 +480,7 @@ Dormant changes are kept. Beyond `DORMANT_CAP`, the oldest dormant ones go first
 | Drag within a container | `Move(into, order, moved + item, placed)` |
 | Drag across containers, or the Room row of the card edit sheet | A `Move` for the source and one for the destination |
 | Drag a favourite | `Move(Favourites, …)`, plus `Pin(card)` if it was not pinned |
-| Add card for a control that is the main control of a generated card (shown, hidden, left out or absorbed) | `Show(card)` if not shown, plus a `Move` into the target container if it lives elsewhere. On Home: `Pin(card)` instead of the Move |
+| Add card for a control that is the main control of a generated card (shown, hidden, left out or absorbed) | `Show(card)` if not shown, plus a `Move` into the target container only if it lives elsewhere. On Home: `Pin(card)` instead of the Move, unless it is pinned |
 | Add card for any other control (a further control, an auxiliary or device-less control) | `AddCard(control, into)`. On Home `into = Favourites`, which makes a pinned card without a room |
 | Hide from the favourites only | `Hide(card, fromFavouritesOnly = true)` |
 | New room from a More room-word group | `CreateRoom(name = class name, words = class words + stems)`. Matching cards move in by S7 with nothing more stored |
@@ -584,21 +585,21 @@ public class CardLayout(key: CardKey, cardType, mainControl: ControlId, controls
 - `SelfSetupTest`:
   - ``tidy instance orders rooms from the ground floor up``
   - ``tidy instance leaves out the utility room``
-  - ``grown instance shows no room proposal while areas hold devices``
-  - ``grown instance without areas proposes six rooms``
+  - ``grown instance shows no room proposal while the server's rooms hold devices``
+  - ``grown instance without rooms proposes six rooms``
   - ``grown instance groups More by room word``
-  - ``user named main entity keeps its name and room``
-  - ``light group without area absorbs its spots and lands in the kitchen``
+  - ``user named main control keeps its name and room``
+  - ``light group without a room absorbs its spots and lands in the kitchen``
   - ``office printer is not assigned to the office``
   - ``favourites before any use are two scenes and two lights on grown``
-  - ``linked devices make one card`` (once the fixture case exists)
 - `LayoutChangeTest`:
   - ``new device lands after its generated predecessor in a user order``
   - ``removing a device leaves the user order of the others``
   - ``room row keeps following use after one drag``
-  - ``area change in Home Assistant lapses a placement``
+  - ``room change in the server lapses a placement``
   - ``room reset brings a moved card home``
   - ``add card on a left out device shows that card instead of a second one``
+  - ``linked devices make one card, and a change follows its device when the link goes``
 
 ## 9. For the handover: readings the user should be able to revisit
 
@@ -682,3 +683,29 @@ Changes to existing rows:
 **§8.10 tests.** 17 cases, 332 lines: the 15 listed (`linked devices make one card` is not written: neither instance has two devices sharing an identifier or connection, so the merge is coded but untested, as §7 says), plus the two regression tests above. Fixtures were exported from the live instances on 2026-12-01 (`instances.py export`), six commands each. The "without areas" cases remove the areas and every `area_id` from grown's own records in the test.
 
 **Resources.** The words are `app/src/main/res/values{,-de}/room_words.xml`. English stem arrays are empty (lint's `ExtraTranslation` needs a default for each German array). The files carry `tools:ignore="InconsistentArrays,UnusedResources"` with the reason in a comment: each language has its own number of words, and only the tests read them until `:app` wires self-setup.
+
+### 2026-12-01: review fixes (`local/layout-fixes`, 14 commits from aaa14ef)
+
+A fresh code review of `:layout` found real defects and deviations; each was fixed in code and, where a rule was missing or wrong, in the sections above, which now read as built.
+
+**Defects in the code, rules unchanged.**
+- A card placed into a group that the threshold later dissolved (a room crossing `GROUPING_MIN_CARDS` either way) belonged to no group and was drawn nowhere. Each placed item is now listed in the container it resolves to. Regression test `cards placed or added in a group the threshold dissolves stay in that room`.
+- Compaction judged a `Rename` against the name trimmed for the card's generated room, so renaming a moved card to the name its new room would trim to was dropped. It is judged against the final room (S12 rule 4). Regression test `rename of a moved card is judged against the room it is shown in`.
+- A favourite drag recorded `placed`, so a drag there and back left a `Move` behind and a later server room change stripped the card from the favourites' order. `placed` is never written for `Favourites`.
+- Add card into the group a card already sat in wrote a `Move` that sent it to the end. No `Move` is written then.
+- S2.2's tie-break used `ControlId`, not `DeviceId`; and compaction returned changes re-keyed to `m`, so they stayed with `m` after the link went. Fixed; `ChangeIndex` reads merged and keeps each change's own key, and card and room resets match by the merged key. Regression test `linked devices make one card, and a change follows its device when the link goes` (the case §8.10 waited for: the fixture links two grown lamps by a shared identifier).
+
+**Rules settled or changed.**
+- **Pin and hide from the favourites only share a slot** (§8.7 slots). Before, a card hidden from the favourites could not be brought back by Add card on Home (it wrote a `Pin` the hide still overruled). Regression test `add card on Home brings back a card hidden from the favourites`.
+- **The re-rank snapshot is frozen in the record** (§8.6): `UseRecord.rankedCounts` and `rankedUses`. Before, `scores()` read the live counts, so passing the stored record to `generate` moved the favourites after every use. Regression test `use between re-ranks moves no favourite`.
+- **A room's score is its own use** (§8.6). The use table already counts a card command toward the room the card is shown in; adding card scores again counted it twice and kept crediting the generated room of a card the user moved.
+- **`AddCard` follows the gone-group rule of placements** (§8.7 apply step 1). Before, a card the user added vanished whenever its group dissolved.
+- **Only group cards of type Light, Switch or Cover sort first** (S11). Scenes always list members and scripts never do, so every Scene group put scenes before scripts.
+- **S6 keeps warning detectors and door contacts without a room** (smoke, moisture, gas, carbon monoxide; door, garage door). Grown's More shows 40 cards instead of 36 (`evidence/layout/generated.md`); window contacts and motion sensors stay left out. §9.1's alternative reading (propose when server rooms place under half the cards) is not taken here: it remains the handover's call.
+
+**Names (brief §6).** Home Assistant words left `:layout`: "area" is now "server room" in code and comments (`roomWordsOf`, `placedByServer`, `serverRooms`), test names follow (§8.10 above), and the tests' edits of the recorded results moved into `:ha-client`'s test fixtures (`recordedHome(instance, rewrite)`, `withoutDevice`, `deviceMoved`, `devicesLinked`, `withoutRooms`), so no wire name appears in `:layout`. Names that clashed with the glossary were renamed: `aliases` to `linkedKeys`, `Token` to `NameWord`, `Arrangement` (a forbidden word for layout) to `ChangedLayout`, `candidates` to `roomChoices` and `eligible`, the `fallback` group to `replacement`, and `move`'s parameter `item` to `subject`. Glossary rows were added for the internal terms kept.
+
+**Left open.**
+- `CardSize` stays declared in `:layout` and `:design`. One type is impossible under the module rule (`:design` depends on nothing, `:layout` cannot see `:design`); removing it from `:design`'s component API is the design owner's call.
+- Test code: `:layout` 336 test lines (seven regression tests added, the record-editing helpers moved to `:ha-client` test fixtures, 82 lines) against 1,936 main lines.
+
