@@ -522,3 +522,18 @@ No unit tests: this is not `:ha-client`, `:layout` or the contrast guarantee, an
 | **Update receiver** (`UpdateReceiver`) | The not-exported receiver that hands an install session's status to `Update` | – | listener, callback |
 | `update.json` | The file name of the update manifest on every release | – | – |
 | `zuhause.updateAddress` | The Gradle property that sets the update address at build time | – | – |
+
+## Amendments
+
+### 2026-12-01: the build without screens (S1–S6, S9, S10, S12–S14)
+
+Recorded with dev 13fff5b, faac1df, b8903f7 (`evidence/update/update.md`). Where this list differs from the Specification, this list holds.
+
+1. **Files (S1, S15).** The types are split one per file (`UpdatePhase.kt`, `InstallPath.kt`, `UpdateError.kt`; `UpdateState.kt` keeps the state and its pure reducers), and the I/O that needs no private field of `Update` lives as top-level functions in `UpdateManifest.kt` (`fetchManifest`) and `UpdateFiles.kt` (the update directory, `fetchApk`, `verify`, `stage`). Reason: detekt's `OneTopLevelClassOrObjectPerFile` and `TooManyFunctions` (11 per class); `Update` has 11.
+2. **Own version and address (S2).** `Update` reads its own `PackageInfo` once, synchronously in its constructor, with `GET_META_DATA`; the address comes from that call's `applicationInfo.metaData`. Was: the address read on IO. Reason: the own `versionName` belongs in the first `UpdateState` Settings reads, and the one call (cached by the platform for the own package) gives both, so a second read on IO would add a call, not move one.
+3. **An unreachable check keeps what is ready (S3, S13).** `Failed(Unreachable)` replaces neither a `Ready` phase (its verified update file stays installable and staged) nor an `Installed` one (news for the life of the process). A 404 is read like `versionCode <= own`: the update directory is emptied and the session abandoned, `Installed` kept. Reason: the spec gave `Failed(Unreachable)` unconditionally, which would hide a ready update behind one failed check on a flaky network until the next settled check.
+4. **Status order (S6).** A status that carries `EXTRA_DEVELOPER_VERIFICATION_FAILURE_REASON` is `Blocked` before `STATUS_FAILURE_ABORTED` is read as the user declining. Reason: the PackageInstaller reference (added in 36.1) says installers targeting above API 36 receive a verification failure as `STATUS_FAILURE_ABORTED` with that reason. The constant is a string key that older platforms never send; its Lint `InlinedApi` finding is suppressed on that line with this reason.
+5. **A failed commit restages (S6).** An `IOException` from `openSession` or `commit` stages again, as an expired session does, instead of failing the process. A staging that fails to write leaves `Ready` unstaged; the next commit restages.
+6. **Archive read (S5).** `getPackageArchiveInfo(path, GET_SIGNING_CERTIFICATES)` with the `int` flags on every level: the reference does not deprecate that overload, so no `PackageInfoFlags` branch is needed.
+7. **Not yet wired.** `LeaveEffect` is a composable in `AppNavigation` and waits with the app shell; the Settings rows (S7) and the update notice (S8) wait for the phase 1 gate. Until then `leave()`, `install()`, `download()` and `acknowledge()` have no caller: the app checks, downloads, verifies and stages, and installs nothing.
+8. **Verification tool (S11, S14).** Still no unit tests. `UpdateLiveCheck` (`:app` `testDebug`, package `live`, run by `:app:liveCheck -Pupdate.served=<dir>`, never by `check`) runs check, download and verification against a local server on port 8765. Robolectric parses no APK, so its `ArchiveReading` shadow reads archives with the SDK's `aapt2` and `apksigner`.

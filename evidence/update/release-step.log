@@ -1,0 +1,20 @@
+$ release step of release.yml (lines from aapt2= to update.json), run locally with the release-built APK re-signed by a throwaway key
+--- NAME=0.1.0-gate0 APK=Zuhause-0.1.0-gate0.apk, latest = real address (404 today)
+{
+  "versionCode": 1,
+  "versionName": "0.1.0-gate0",
+  "apk": "https://github.com/hazymorning/Eule/releases/download/v0.1.0-gate0/Zuhause-0.1.0-gate0.apk",
+  "size": 2287770,
+  "sha256": "865a8f93e55ea438edfcfb69579c4622d8b91533e0e5ee674db9fbea9248e4c2"
+}
+exit=0
+--- NAME=0.2.0 APK=Zuhause-0.1.0-gate0.apk, latest = real address (404 today)
+::error::The signed APK says versionCode '1', versionName '0.1.0-gate0', not 0.2.0.
+exit=1
+865a8f93e55ea438edfcfb69579c4622d8b91533e0e5ee674db9fbea9248e4c2  Zuhause-0.1.0-gate0.apk
+size 2287770
+--- latest guard against a local copy of the address (the URL replaced by http://127.0.0.1:8766/<file>, 2026-12-01):
+latest has versionCode 2, this APK 1:  ::error::versionCode 1 is not above the latest release's.  exit=1
+latest has versionCode 1, this APK 1:  ::error::versionCode 1 is not above the latest release's.  exit=1
+latest has versionCode 1, this APK 2:  update.json written (versionCode 2, 0.1.0-gate0-next)       exit=0
+latest unreachable (connection refused): curl: (7) Failed to connect ...                          exit=7 (bash -e ends the step; no release)
