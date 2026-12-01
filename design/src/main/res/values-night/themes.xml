@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- The dark palette's backdropBottom (palette/PlaceholderPalettes.kt). -->
-    <color name="window_backdrop">#FF1A1815</color>
+    <!-- The same in dark theme. -->
+    <color name="window_backdrop">#FF1E1810</color>
     <style name="Theme.App" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/window_backdrop</item>
     </style>

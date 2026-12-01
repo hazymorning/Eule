@@ -11,39 +11,20 @@ public object Scrims {
     internal val sheetLight = Color(0xFF181410).copy(alpha = 0.36f)
     internal val sheetDark = Color(0xFF000000).copy(alpha = 0.55f)
 
-    /** Alpha of `backdropTop` over the top of a room's soft layer. */
-    public val roomToneTop: Float
-        @Composable @ReadOnlyComposable
-        get() = perTheme(light = 0.76f, dark = 0.80f)
-
-    /** Alpha of `backdropBottom` over the bottom of a room's soft layer, linear in between. */
-    public val roomToneBottom: Float
-        @Composable @ReadOnlyComposable
-        get() = perTheme(light = 0.82f, dark = 0.82f)
-
-    public val homeToneTop: Float
-        @Composable @ReadOnlyComposable
-        get() = perTheme(light = 0.60f, dark = 0.62f)
-
-    public val homeToneBottom: Float
-        @Composable @ReadOnlyComposable
-        get() = perTheme(light = 0.70f, dark = 0.70f)
-
     /** Behind every sheet. */
     public val sheet: Color
         @Composable @ReadOnlyComposable
         get() = perTheme(light = sheetLight, dark = sheetDark)
 
-    private val roomCardImageColour = Color(0xFF0C0A08)
+    internal val roomCardImageColour = Color(0xFF0C0A08)
+    internal val roomCardImageStrength = 0.78f
+    internal val roomCardImageWarningStrength = 0.86f
 
-    /** Over the room card image, top to bottom of the card. */
-    public val roomCardImage: Brush =
-        Brush.verticalGradient(
-            0f to roomCardImageColour.copy(alpha = 0f),
-            0.30f to roomCardImageColour.copy(alpha = 0f),
-            0.62f to roomCardImageColour.copy(alpha = 0.62f),
-            1f to roomCardImageColour.copy(alpha = 0.78f),
-        )
+    /** Over the room card or tile image, top to bottom of the card; white-proof for `onImage` and `onImageMuted`. */
+    public val roomCardImage: Brush = roomCardScrim(roomCardImageStrength)
+
+    /** The same shape, drawn instead while the card shows `warningOnImage`. */
+    public val roomCardImageWarning: Brush = roomCardScrim(roomCardImageWarningStrength)
 
     private val cameraStillColour = Color(0xFF0A0A0A)
 
@@ -55,8 +36,11 @@ public object Scrims {
             1f to cameraStillColour.copy(alpha = 0.72f),
         )
 
-    /** Only over a sharp image at the top of a room, so the status bar stays readable. */
-    public val systemBar: ScrimFade = ScrimFade(colour = Color(0xFF000000).copy(alpha = 0.34f), length = 72.dp)
+    /**
+     * Only over a sharp image at the top of a room, where the status-bar icons are light: it holds
+     * `Contrast.nonText` for them against pure white.
+     */
+    public val systemBar: ScrimFade = ScrimFade(colour = Color(0xFF000000).copy(alpha = 0.43f), length = 40.dp)
 
     /** Height of the sharp image region at the top of a room. */
     public val roomTopHeight: Dp = 360.dp
@@ -64,10 +48,51 @@ public object Scrims {
     /** The sharp image is fully visible down to this fraction of the region, then fades to 0 at its end. */
     public val roomTopMaskStart: Float = 0.42f
 
-    /** A `backdropTop` tone at [roomToneTop] fades in over the sharp image from this fraction of the region. */
-    public val roomTopToneStart: Float = 0.28f
+    /** The veil behind the travelling name when it is drawn in `FixedColours.onImage`. */
+    public val nameVeilDark: Color = Color(0xFF0C0A08)
 
-    /** The tone of [roomTopToneStart] is full from this fraction of the region on. */
-    public val roomTopToneEnd: Float = 0.62f
+    /** The upper bound of the name veil's alpha, proven against pure white and pure black. */
+    public val nameVeilMax: Float = 0.43f
+
+    /** The other polarity must need at least this much less veil before the name switches. */
+    public val nameVeilHysteresis: Float = 0.05f
+
+    /** Vertical feathering of the veil rect. */
+    public val nameVeilFeather: Dp = 16.dp
+
+    /** The name's text zone is its line box plus this on every side. */
+    public val nameVeilPadding: Dp = 4.dp
     public val cropOutside: Color = Color(0xFF000000).copy(alpha = 0.55f)
 }
+
+// Clear over the top 30 % of the card, then deepening to strength at the bottom (foundations 8.6).
+internal fun roomCardScrim(strength: Float): Brush {
+    fun stop(fraction: Float): Pair<Float, Color> {
+        val alpha = roomCardScrimAlpha(strength = strength, fraction = fraction)
+        return fraction to Scrims.roomCardImageColour.copy(alpha = alpha)
+    }
+
+    return Brush.verticalGradient(
+        stop(fraction = 0f),
+        stop(fraction = ROOM_CARD_SCRIM_CLEAR),
+        stop(fraction = ROOM_CARD_SCRIM_MIDDLE),
+        stop(fraction = 1f),
+    )
+}
+
+/** The alpha of the room card scrim of [strength] at [fraction] of the card height. */
+internal fun roomCardScrimAlpha(strength: Float, fraction: Float): Float {
+    val middle = strength * ROOM_CARD_SCRIM_MIDDLE_SHARE
+    return when {
+        fraction <= ROOM_CARD_SCRIM_CLEAR -> 0f
+        fraction <= ROOM_CARD_SCRIM_MIDDLE -> middle * (fraction - ROOM_CARD_SCRIM_CLEAR) / ROOM_CARD_SCRIM_RISE
+        else -> middle + (strength - middle) * (fraction - ROOM_CARD_SCRIM_MIDDLE) / (1 - ROOM_CARD_SCRIM_MIDDLE)
+    }
+}
+
+private const val ROOM_CARD_SCRIM_CLEAR = 0.30f
+private const val ROOM_CARD_SCRIM_MIDDLE = 0.62f
+private const val ROOM_CARD_SCRIM_RISE = ROOM_CARD_SCRIM_MIDDLE - ROOM_CARD_SCRIM_CLEAR
+
+// The middle stop is 0.62 at strength 0.78; the shape scales with the strength.
+private const val ROOM_CARD_SCRIM_MIDDLE_SHARE = 0.62f / 0.78f

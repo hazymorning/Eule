@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- The palette's backdropBottom (palette/PlaceholderPalettes.kt), so that the window and the first frame match. -->
-    <color name="window_backdrop">#FFE3DCD1</color>
+    <!-- backdropBottom of Home's generated palette (palette/Palette.kt, Seed.Home), so that the window and the first frame match. -->
+    <color name="window_backdrop">#FFE8DCCD</color>
     <style name="Theme.App" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@color/window_backdrop</item>
     </style>

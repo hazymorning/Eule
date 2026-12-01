@@ -15,28 +15,45 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import io.github.hazymorning.zuhause.design.component.PressIndication
+import io.github.hazymorning.zuhause.design.palette.Accent
+import io.github.hazymorning.zuhause.design.palette.Backdrop
+import io.github.hazymorning.zuhause.design.palette.BackdropImage
 import io.github.hazymorning.zuhause.design.palette.Palette
-import io.github.hazymorning.zuhause.design.palette.PlaceholderPalettes
+import io.github.hazymorning.zuhause.design.palette.Seed
+import io.github.hazymorning.zuhause.design.palette.Theme
+import io.github.hazymorning.zuhause.design.palette.paletteOf
 
 /**
- * Provides the palette of the current theme, the text styles scaled for the phone's font scale and
- * a density whose font scale is 1, so that only the text styles scale text (foundations 2.4).
- * Presses show as [PressIndication], never as a ripple (foundations 1.3).
- * Material 3 runs underneath, filled from the palette, for what the platform draws.
+ * Provides the palette of [backdrop] in the current theme with [accent], the text styles scaled for
+ * the phone's font scale and a density whose font scale is 1, so that only the text styles scale
+ * text (foundations 2.4). Presses show as [PressIndication], never as a ripple (foundations 1.3).
+ * Material 3 runs underneath, filled from the palette, for what the platform draws. Nested around
+ * a room, it gives the room its own palette and keeps the accent.
  */
 @Composable
-public fun AppTheme(content: @Composable () -> Unit) {
-    val isDarkTheme = isSystemInDarkTheme()
-    val palette = if (isDarkTheme) PlaceholderPalettes.dark else PlaceholderPalettes.light
+public fun AppTheme(
+    backdrop: Backdrop = Backdrop.Generated(Seed.Home),
+    accent: Accent = LocalAccent.current,
+    content: @Composable () -> Unit,
+) {
+    val theme = if (isSystemInDarkTheme()) Theme.Dark else Theme.Light
+    val palette =
+        remember(backdrop, theme, accent) {
+            val fit = if (backdrop is BackdropImage) backdrop.fit.getValue(theme) else null
+            paletteOf(seed = backdrop.seed, theme = theme, accent = accent, imageRange = fit?.imageRange)
+        }
     val density = LocalDensity.current
-    val textStyles = remember(density.fontScale) { ScaledTextStyles(fontScale = density.fontScale) }
-    val sheetScrim = if (isDarkTheme) Scrims.sheetDark else Scrims.sheetLight
-    MaterialTheme(colorScheme = palette.colorScheme(isDarkTheme, sheetScrim)) {
+    val fontScale = LocalConfiguration.current.fontScale
+    val textStyles = remember(fontScale) { ScaledTextStyles(fontScale = fontScale) }
+    val sheetScrim = if (theme == Theme.Dark) Scrims.sheetDark else Scrims.sheetLight
+    MaterialTheme(colorScheme = palette.colorScheme(theme, sheetScrim)) {
         CompositionLocalProvider(
-            LocalIsDarkTheme provides isDarkTheme,
+            LocalTheme provides theme,
+            LocalAccent provides accent,
             LocalIndication provides PressIndication,
             LocalRippleConfiguration provides null,
             LocalPalette provides palette,
@@ -58,8 +75,8 @@ public object AppTheme {
         get() = LocalPalette.current
 }
 
-private fun Palette.colorScheme(isDarkTheme: Boolean, scrim: Color): ColorScheme {
-    val scheme = if (isDarkTheme) darkColorScheme() else lightColorScheme()
+private fun Palette.colorScheme(theme: Theme, scrim: Color): ColorScheme {
+    val scheme = if (theme == Theme.Dark) darkColorScheme() else lightColorScheme()
     return scheme.copy(
         primary = action,
         surfaceTint = action,
@@ -82,9 +99,11 @@ private fun Palette.colorScheme(isDarkTheme: Boolean, scrim: Color): ColorScheme
 
 private val LocalPalette = staticCompositionLocalOf<Palette> { error("AppTheme is missing") }
 
-private val LocalIsDarkTheme = staticCompositionLocalOf { false }
+internal val LocalTheme = staticCompositionLocalOf { Theme.Light }
+
+private val LocalAccent = staticCompositionLocalOf { Accent.Lamp }
 
 /** The value of the current theme. */
 @Composable
 @ReadOnlyComposable
-internal fun <T> perTheme(light: T, dark: T): T = if (LocalIsDarkTheme.current) dark else light
+internal fun <T> perTheme(light: T, dark: T): T = if (LocalTheme.current == Theme.Dark) dark else light
