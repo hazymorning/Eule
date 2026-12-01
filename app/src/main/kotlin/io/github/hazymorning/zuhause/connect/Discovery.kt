@@ -13,23 +13,29 @@ import androidx.annotation.RequiresExtension
 import io.github.hazymorning.zuhause.haclient.Announcement
 import io.github.hazymorning.zuhause.haclient.Connection
 import io.github.hazymorning.zuhause.haclient.Routes
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.ProducerScope
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
-import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executor
 import kotlin.coroutines.resume
 
-/**
- * The servers announcing themselves on the local network while collected (sign-in decision S3), through the newest
- * way the phone's connectivity module offers.
- */
-fun Context.discovery(): Flow<List<Announcement>> {
+// The servers announcing themselves on the local network while collected (sign-in decision S3), through the newest way
+// the phone's connectivity module offers.
+private fun Context.discovery(): Flow<List<Announcement>> {
     val nsd = getSystemService(NsdManager::class.java)
     val resolving = { nsd.resolveServices(getSystemService(WifiManager::class.java)) }
     val announcements =
@@ -43,17 +49,32 @@ fun Context.discovery(): Flow<List<Announcement>> {
 }
 
 /**
- * Whether discovery runs: only in the foreground, with the permission, and while a server on the local route may still
- * have to be found.
+ * What [discovery] finds while it is due: only in the foreground, with the permission, and while a server on the local
+ * route may still have to be found. Its last list stays while it pauses.
  */
-fun isDiscoveryDue(isStarted: Boolean, isAllowed: Boolean, routes: Routes, connection: Connection): Boolean =
-    isStarted && isAllowed && routes.local != null && connection != Connection.Connected
+@OptIn(ExperimentalCoroutinesApi::class)
+fun Context.announcements(
+    isStarted: Flow<Boolean>,
+    isAllowed: Flow<Boolean>,
+    routes: Flow<Routes>,
+    connection: Flow<Connection>,
+    scope: CoroutineScope,
+): StateFlow<List<Announcement>> =
+    combine(
+        flow = isStarted,
+        flow2 = isAllowed,
+        flow3 = routes,
+        flow4 = connection,
+    ) { started, allowed, phoneRoutes, current ->
+        started && allowed && phoneRoutes.local != null && current != Connection.Connected
+    }.distinctUntilChanged()
+        .flatMapLatest { isDue -> if (isDue) discovery() else emptyFlow() }
+        .stateIn(scope, SharingStarted.Eagerly, emptyList())
 
 @RequiresExtension(extension = TIRAMISU, version = DISCOVERY_REQUESTS)
 private fun NsdManager.requestDiscovery(executor: Executor): Flow<List<Announcement>> =
     callbackFlow {
         val found = Announced(this)
-        var isRegistered = true
         val callback =
             object : NsdManager.ServiceInfoCallback {
                 override fun onServiceUpdated(serviceInfo: NsdServiceInfo) = found.put(serviceInfo)
@@ -63,23 +84,30 @@ private fun NsdManager.requestDiscovery(executor: Executor): Flow<List<Announcem
                 // Replaced by the variant that names the service.
                 override fun onServiceLost() = Unit
 
-                override fun onServiceInfoCallbackRegistrationFailed(errorCode: Int) {
-                    isRegistered = false
-                }
+                override fun onServiceInfoCallbackRegistrationFailed(errorCode: Int) = Unit
 
                 override fun onServiceInfoCallbackUnregistered() = Unit
             }
         registerServiceInfoCallback(DiscoveryRequest.Builder(SERVICE_TYPE).build(), executor, callback)
-        awaitClose { if (isRegistered) unregisterServiceInfoCallback(callback) }
+        awaitClose { unregister(callback) }
     }
 
-// Each service found is followed by a callback of its own until it is lost.
+// Each service found is followed by a callback of its own until it is lost. Services are found on the discovery's own
+// thread, so one found while the flow closes is not followed once it is closed.
 @RequiresExtension(extension = TIRAMISU, version = SERVICE_INFO_CALLBACKS)
 private fun NsdManager.followServices(executor: Executor): Flow<List<Announcement>> =
     callbackFlow {
         val found = Announced(this)
-        val callbacks = ConcurrentHashMap<String, NsdManager.ServiceInfoCallback>()
-        val stop = { name: String -> callbacks.remove(name)?.let(::unregisterServiceInfoCallback) }
+        val followed = HashMap<String, NsdManager.ServiceInfoCallback>()
+        var isClosed = false
+        // Stops following name, or only through callback when it is given and still the one following name.
+        val stop = { name: String, callback: NsdManager.ServiceInfoCallback? ->
+            val stopped =
+                synchronized(followed) {
+                    if (callback == null) followed.remove(name) else callback.takeIf { followed.remove(name, it) }
+                }
+            stopped?.let(::unregister)
+        }
         val follow = { service: NsdServiceInfo ->
             val callback =
                 object : NsdManager.ServiceInfoCallback {
@@ -88,26 +116,44 @@ private fun NsdManager.followServices(executor: Executor): Flow<List<Announcemen
                     override fun onServiceLost() = found.remove(service)
 
                     override fun onServiceInfoCallbackRegistrationFailed(errorCode: Int) {
-                        callbacks.remove(service.serviceName)
+                        stop(service.serviceName, this)
                     }
 
                     override fun onServiceInfoCallbackUnregistered() = Unit
                 }
-            stop(service.serviceName)
-            callbacks[service.serviceName] = callback
-            registerServiceInfoCallback(service, executor, callback)
+            synchronized(followed) {
+                if (!isClosed) {
+                    followed.put(service.serviceName, callback)?.let(::unregister)
+                    registerServiceInfoCallback(service, executor, callback)
+                }
+            }
         }
         val listener =
             discoveryListener(onFound = follow) { service ->
-                stop(service.serviceName)
+                stop(service.serviceName, null)
                 found.remove(service)
             }
         discoverServices(SERVICE_TYPE, NsdManager.PROTOCOL_DNS_SD, listener)
         awaitClose {
             stopDiscovery(listener)
-            callbacks.keys.toList().forEach { stop(it) }
+            val callbacks =
+                synchronized(followed) {
+                    isClosed = true
+                    followed.values.toList().also { followed.clear() }
+                }
+            callbacks.forEach(::unregister)
         }
     }
+
+// A callback whose registration failed is not registered, and unregistering it throws; the failure may not have
+// reached the executor yet.
+@RequiresExtension(extension = TIRAMISU, version = SERVICE_INFO_CALLBACKS)
+private fun NsdManager.unregister(callback: NsdManager.ServiceInfoCallback) {
+    try {
+        unregisterServiceInfoCallback(callback)
+    } catch (_: IllegalArgumentException) {
+    }
+}
 
 // Older stacks resolve one service at a time and answer a second request with FAILURE_ALREADY_ACTIVE, and they see
 // multicast only under a lock.

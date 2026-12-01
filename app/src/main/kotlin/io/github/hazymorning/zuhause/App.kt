@@ -5,8 +5,7 @@ import android.os.SystemClock
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntSize
 import io.github.hazymorning.zuhause.backdrop.BackdropImages
-import io.github.hazymorning.zuhause.connect.discovery
-import io.github.hazymorning.zuhause.connect.isDiscoveryDue
+import io.github.hazymorning.zuhause.connect.announcements
 import io.github.hazymorning.zuhause.connect.isLocalNetworkAllowed
 import io.github.hazymorning.zuhause.connect.routes
 import io.github.hazymorning.zuhause.design.Timing
@@ -37,12 +36,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterNotNull
-import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.transformLatest
@@ -99,20 +95,14 @@ class App : Application() {
         super.onCreate()
         localNetworkAllowed.value = isLocalNetworkAllowed()
         val routes = routes().stateIn(scope, SharingStarted.Eagerly, Routes(local = null, internet = null))
-        val discoveryDue =
-            combine(
-                flow = isStarted,
-                flow2 = localNetworkAllowed,
-                flow3 = routes,
-                flow4 = state.map { it.connection },
-                transform = ::isDiscoveryDue,
-            )
-        // Its last list stays while it pauses.
         val announcements =
-            discoveryDue
-                .distinctUntilChanged()
-                .flatMapLatest { isDue -> if (isDue) discovery() else emptyFlow() }
-                .stateIn(scope, SharingStarted.Eagerly, emptyList())
+            announcements(
+                isStarted = isStarted,
+                isAllowed = localNetworkAllowed,
+                routes = routes,
+                connection = state.map { it.connection },
+                scope = scope,
+            )
         scope.launch { generateWhenDue() }
         scope.launch { restore(routes, announcements) }
     }
