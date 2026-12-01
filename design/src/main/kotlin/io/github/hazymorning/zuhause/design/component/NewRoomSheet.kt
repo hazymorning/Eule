@@ -70,6 +70,7 @@ private fun NameAndCreate(nameField: TextFieldState, error: String?, onCreate: (
         text = stringResource(R.string.edit_create),
         onTap = onCreate,
         modifier = Modifier.fillMaxWidth().padding(top = Spacing.s4),
+        isLarge = true,
         isEnabled = canCreate,
         haptic = Haptics.undo,
     )

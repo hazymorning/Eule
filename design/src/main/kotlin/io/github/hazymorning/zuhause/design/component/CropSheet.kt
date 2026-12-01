@@ -11,8 +11,8 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
@@ -23,9 +23,11 @@ import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
@@ -42,7 +44,8 @@ import kotlin.math.roundToInt
 /**
  * The part of a picked [image] to keep (components 7.22), the content of a [FullHeightSheet]. A frame
  * shows what is kept: a circle for a card image ([isCircle]), else the window's [frameRatio] (width
- * over height); outside it the image is dimmed. A drag moves the image and a pinch zooms it, from
+ * over height); outside it, side margins included, `Scrims.cropOutside` dims the image, which spans
+ * the sheet's full width from under the head to the buttons. A drag moves the image and a pinch zooms it, from
  * filling the frame up to `Sizes.cropMaxZoom`. Use image hands over the kept part in image pixels.
  */
 @Composable
@@ -63,6 +66,8 @@ public fun ColumnScope.CropSheet(
         Modifier
             .fillMaxWidth()
             .weight(1f)
+            .edgeToEdge(margin = Spacing.screenMargin)
+            .clipToBounds()
             .onSizeChanged { area = it.toSize() }
             .pointerInput(image, frame) {
                 detectTransformGestures { _, pan, gestureZoom, _ ->
@@ -102,13 +107,19 @@ public fun ColumnScope.CropSheet(
         isLarge = true,
         haptic = Haptics.undo,
     )
-    QuietButton(
-        text = stringResource(R.string.app_cancel),
-        onTap = onCancel,
-        modifier = Modifier.align(Alignment.CenterHorizontally),
-        fill = false,
-    )
+    CancelButton(onCancel = onCancel)
 }
+
+// The full width of the sheet, out over the content's side margins (components 7.22).
+private fun Modifier.edgeToEdge(margin: Dp): Modifier =
+    layout { measurable, constraints ->
+        val extra = margin.roundToPx() * 2
+        val placeable =
+            measurable.measure(
+                constraints.copy(minWidth = constraints.minWidth + extra, maxWidth = constraints.maxWidth + extra),
+            )
+        layout(width = constraints.maxWidth, height = placeable.height) { placeable.place(x = -extra / 2, y = 0) }
+    }
 
 // The frame: a circle of the width less the margins, or the largest rect of the ratio with the margin around it.
 private fun frameRect(area: Size, isCircle: Boolean, ratio: Float, margin: Float): Rect {

@@ -61,8 +61,9 @@ public fun HoldConfirmSheet(
             text = stringResource(button),
             onTap = onConfirm,
             modifier = Modifier.fillMaxWidth().padding(top = Spacing.s6),
+            isLarge = true,
             isEnabled = code == null || code.text.isNotEmpty(),
         )
-        QuietButton(text = stringResource(R.string.app_cancel), onTap = onCancel, fill = false)
+        CancelButton(onCancel = onCancel)
     }
 }

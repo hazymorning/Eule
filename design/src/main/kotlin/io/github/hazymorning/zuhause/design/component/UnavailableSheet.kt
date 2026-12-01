@@ -24,6 +24,7 @@ public fun UnavailableSheet(name: String, hasBattery: Boolean, onClose: () -> Un
             text = stringResource(R.string.app_ok),
             onTap = onClose,
             modifier = Modifier.fillMaxWidth().padding(top = Spacing.s6),
+            isLarge = true,
         )
     }
 }

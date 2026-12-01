@@ -31,7 +31,8 @@ public fun SignOutSheet(homeName: String, onSignOut: () -> Unit, onCancel: () ->
             text = stringResource(R.string.settings_sign_out),
             onTap = onSignOut,
             modifier = Modifier.fillMaxWidth().padding(top = Spacing.s6),
+            isLarge = true,
         )
-        QuietButton(text = stringResource(R.string.app_cancel), onTap = onCancel, fill = false)
+        CancelButton(onCancel = onCancel)
     }
 }
