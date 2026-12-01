@@ -168,6 +168,7 @@ jobs:
           adb shell pm list packages | sort > "$RESULTS/packages.txt"
           nohup adb logcat -v threadtime > "$RESULTS/logcat.txt" 2>&1 &
 
+      # Every class but the profile generator, once.
       - name: Run the scenarios against the release APK
         id: scenarios
         timeout-minutes: 25
@@ -183,7 +184,7 @@ jobs:
           mkdir -p "$RESULTS/scenarios"
           adb shell am instrument -w -r \
             -e additionalTestOutputDir "$output" \
-            -e androidx.benchmark.enabledRules Macrobenchmark \
+            -e notClass "$TEST_PACKAGE.StartupProfileGenerator" \
             -e androidx.benchmark.suppressErrors EMULATOR \
             "$TEST_PACKAGE/androidx.test.runner.AndroidJUnitRunner" | tee "$RESULTS/scenarios.txt"
           adb pull "$output/." "$RESULTS/scenarios"
@@ -212,11 +213,9 @@ jobs:
           timeout 120 adb pull "/sdcard/Android/media/$TEST_PACKAGE/additional_test_output/." "$RESULTS/scenarios" || true
           timeout 60 adb logcat -d > "$RESULTS/logcat-buffer.txt" || true
 
-      # The generator installs the plugin's debug-signed copy of the app, which cannot replace the
-      # release APK signed with another key. It also runs after a failed scenario, so that one run
-      # tries both. Its connected test downloads the test platform's libraries, which the restored
-      # Gradle cache lacks, and Maven Central sometimes answers shared runners with 429, so a failed
-      # attempt is repeated once after a pause.
+      # The generator installs the plugin's debug-signed copy of the app, which cannot replace the release APK signed
+      # with another key. It also runs after a failed scenario, so that one run tries both. Gradle's connected test
+      # runs only the generator class.
       - name: Generate the startup profile
         id: profile
         if: ${{ !cancelled() && steps.boot.outcome == 'success' }}
@@ -226,7 +225,8 @@ jobs:
           if adb shell pm list packages "$APP_PACKAGE" | tr -d '\r' | grep -x "package:$APP_PACKAGE" > /dev/null; then
             adb uninstall "$APP_PACKAGE"
           fi
-          ./gradlew :app:generateBaselineProfile || { sleep 60; ./gradlew :app:generateBaselineProfile; }
+          ./gradlew :app:generateBaselineProfile \
+            "-Pandroid.testInstrumentationRunnerArguments.class=$TEST_PACKAGE.StartupProfileGenerator"
 
       - name: Upload screenshots, recordings and frame statistics
         if: ${{ !cancelled() }}
