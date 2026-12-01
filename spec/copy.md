@@ -1,6 +1,6 @@
 # Copy
 
-Pass 1. Every user-facing string, English (British, `values/strings.xml`) and German (`values-de/strings.xml`).
+Pass 2. Every user-facing string, English (British, `values/strings.xml`) and German (`values-de/strings.xml`).
 
 ## Rules
 - Keys follow the glossary: `<scope>_<element>[_<variant>]`, lowercase snake_case; scopes `app`, `connect`, `proposal`, `home`, `status`, `room`, `all_rooms`, `card`, `sheet`, `edit`, `weather`, `connection`, `settings`, `update`. A key names its slot, never the words. Content descriptions end in `_description`; custom TalkBack actions end in `_action`. Arguments are positional (`%1$s`, `%1$d`).
@@ -78,7 +78,7 @@ Pass 1. Every user-facing string, English (British, `values/strings.xml`) and Ge
 | `home_favourites` | Favourites | Favoriten |
 | `home_rooms` | Rooms | Räume |
 | `home_all_rooms` | All rooms | Alle Räume |
-| `home_hint` | Touch and hold anywhere to change things. | Irgendwo gedrückt halten, um etwas zu ändern. |
+| `home_hint` | Touch and hold here to change things. | Hier gedrückt halten, um etwas zu ändern. |
 | `home_empty_heading` | Nothing to show yet | Noch nichts zu zeigen |
 | `home_empty_body` | Home Assistant has no lights, switches or other devices this app shows. | Home Assistant hat keine Lampen, Schalter oder anderen Geräte, die diese App zeigt. |
 | `home_error_heading` | Can't reach %1$s | %1$s ist nicht erreichbar |
@@ -124,29 +124,39 @@ Examples: "Patio Door and 1 window open" / „Terrassentür und 1 Fenster offen�
 | `room_lights_not_reachable` | Lights not reachable | Licht nicht erreichbar |
 | `room_lights_error` | Lights didn't respond | Licht reagiert nicht |
 | `room_humidity` | %1$s humidity | %1$s Luftfeuchte |
-| `room_group_lights` | Lights | Licht |
-| `room_group_lights_inner` | lights | Licht |
-| `room_group_scenes` | Scenes | Szenen |
-| `room_group_scenes_inner` | scenes | Szenen |
-| `room_group_heating` | Heating | Heizung |
-| `room_group_heating_inner` | heating | Heizung |
-| `room_group_blinds` | Blinds | Rollos |
-| `room_group_blinds_inner` | blinds | Rollos |
+| `room_group_light` | Lights | Licht |
+| `room_group_scene` | Scenes | Szenen |
+| `room_group_climate` | Heating | Heizung |
+| `room_group_cover` | Blinds | Rollos |
 | `room_group_media` | Music and TV | Musik und TV |
-| `room_group_media_inner` | music and TV | Musik und TV |
-| `room_group_devices` | Devices | Geräte |
-| `room_group_devices_inner` | devices | Geräte |
-| `room_group_openings` | Doors and windows | Türen und Fenster |
-| `room_group_openings_inner` | doors and windows | Türen und Fenster |
-| `room_group_sensors` | Sensors | Sensoren |
-| `room_group_sensors_inner` | sensors | Sensoren |
-| `room_group_cameras` | Cameras | Kameras |
-| `room_group_cameras_inner` | cameras | Kameras |
-| `room_group_merged` | %1$s and %2$s | %1$s und %2$s |
+| `room_group_other` | Devices | Geräte |
+| `room_group_safety` | Safety | Sicherheit |
 | `room_empty_heading` | No cards yet | Noch keine Kacheln |
 | `room_empty_body` | Add the lights and devices that belong in this room. | Füge die Lampen und Geräte hinzu, die in diesen Raum gehören. |
 | `room_card_description` | %1$s, %2$s. Opens the room. | %1$s, %2$s. Öffnet den Raum. |
 | `room_light_description` | Lights in %1$s, %2$s | Licht in %1$s, %2$s |
+
+Room-word classes (`decisions/layout-heuristics.md` §8.5): the name of each class is `room_word_<classId>_name`, used for proposed rooms, for More's room-word groups and for rooms made from them. The words and stems (`room_word_<classId>_words`, `_stems`) and the left-out words (`card_left_out_words`, `card_left_out_phrases`) are data owned by that decision and listed there; they are not shown.
+
+| classId | English | German |
+|---|---|---|
+| living | Living Room | Wohnzimmer |
+| kitchen | Kitchen | Küche |
+| dining | Dining Room | Esszimmer |
+| bedroom | Bedroom | Schlafzimmer |
+| kids | Kids Room | Kinderzimmer |
+| bath | Bathroom | Bad |
+| hallway | Hallway | Flur |
+| stairs | Stairs | Treppenhaus |
+| office | Office | Arbeitszimmer |
+| basement | Basement | Keller |
+| utility | Utility Room | Hauswirtschaftsraum |
+| garage | Garage | Garage |
+| garden | Garden | Garten |
+| terrace | Terrace | Terrasse |
+| balcony | Balcony | Balkon |
+| guest | Guest Room | Gästezimmer |
+| attic | Attic | Dachboden |
 
 ## all_rooms
 | Key | English | German |
@@ -306,6 +316,8 @@ TalkBack:
 | `sheet_close` | Close | Schließen |
 | `sheet_brightness_description` | Brightness, %1$s | Helligkeit, %1$s |
 | `sheet_volume_description` | Volume, %1$s | Lautstärke, %1$s |
+| `sheet_code_placeholder` | Code | Code |
+| `sheet_included_lights` | Lights | Lampen |
 
 ## edit
 | Key | English | German |
@@ -318,6 +330,9 @@ TalkBack:
 | `edit_reset_room` | Reset room | Raum zurücksetzen |
 | `edit_new_group` | New group | Neue Gruppe |
 | `edit_new_room` | New room | Neuer Raum |
+| `edit_new_room_from_more` | Found in More | In „Weitere“ gefunden |
+| `edit_new_room_from_more_choice` | %1$s · %2$d | %1$s · %2$d |
+| `edit_open_room` | Open room | Raum öffnen |
 | `edit_settings` | Settings | Einstellungen |
 | `edit_name` | Name | Name |
 | `edit_automatic_value` | Automatic: %1$s | Automatisch: %1$s |
@@ -336,6 +351,7 @@ TalkBack:
 | `edit_pin_body` | Stays on Home ahead of the others | Bleibt auf Zuhause vor den anderen |
 | `edit_room` | Room | Raum |
 | `edit_hide` | Hide | Ausblenden |
+| `edit_hide_from_favourites` | Hide from favourites | Aus Favoriten ausblenden |
 | `edit_show` | Show | Einblenden |
 | `edit_reset_card` | Reset card | Kachel zurücksetzen |
 | `edit_hide_room` | Hide room | Raum ausblenden |
@@ -359,7 +375,7 @@ TalkBack:
 | `edit_reset_sub` | Home Assistant stays as it is | Home Assistant bleibt, wie es ist |
 | `edit_reset_everything` | Everything | Alles |
 | `edit_reset_button` | Reset | Zurücksetzen |
-| `edit_reset_note` | You can undo a reset right after it. | Gleich danach kannst du das Zurücksetzen rückgängig machen. |
+| `edit_reset_note` | Undo brings it back. | Mit Rückgängig holst du es zurück. |
 | `edit_reset_summary` | %1$s: %2$s | %1$s: %2$s |
 | `edit_reset_count_changes` (plurals) | 1 change \| %d changes | 1 Änderung \| %d Änderungen |
 | `edit_reset_count_rooms` (plurals) | 1 room \| %d rooms | 1 Raum \| %d Räumen |
@@ -419,6 +435,7 @@ TalkBack in edit mode:
 | `edit_hidden_description` | hidden | ausgeblendet |
 | `edit_group_description` | %1$s, group | %1$s, Gruppe |
 | `edit_change_action` | Change | Ändern |
+| `edit_enter_action` | Edit | Bearbeiten |
 | `edit_move_earlier_action` | Move earlier | Nach vorn |
 | `edit_move_later_action` | Move later | Nach hinten |
 | `edit_move_up_action` | Move up | Nach oben |
@@ -506,10 +523,12 @@ Spoken icon names (`edit_icon_<name>`, used in "Automatic: …" and by TalkBack 
 ## connection
 | Key | English | German |
 |---|---|---|
+| `connection_notice_starting` | Home Assistant is starting | Home Assistant startet |
 | `connection_notice_reconnecting` | Reconnecting to Home Assistant | Verbinde neu mit Home Assistant |
 | `connection_notice_unreachable` | Home Assistant not reachable · as of %1$s | Home Assistant nicht erreichbar · Stand %1$s |
 | `connection_notice_offline` | No network · as of %1$s | Kein Netz · Stand %1$s |
 | `connection_connected` | Connected | Verbunden |
+| `connection_starting` | Starting | Startet |
 | `connection_reconnecting` | Reconnecting | Verbindet neu |
 | `connection_unreachable` | Not reachable | Nicht erreichbar |
 | `connection_offline` | No network | Kein Netz |
@@ -532,23 +551,32 @@ Spoken icon names (`edit_icon_<name>`, used in "Automatic: …" and by TalkBack 
 | `settings_sign_out_body` | The app forgets this home and its access. Home Assistant stays as it is. | Die App vergisst dieses Zuhause und den Zugang. Home Assistant bleibt, wie es ist. |
 
 ## update
+Slots and English drafts from `decisions/update-mechanism.md` S7 and S8; the German is this pass's. `%1$s` is the version name; in `update_action_now_closes` and `update_status_ready_allow` the app's name is passed as an argument from `app_name`, never written into the string.
+
 | Key | English | German |
 |---|---|---|
-| `update_ready` | Version %1$s is ready | Version %1$s ist da |
-| `update_install` | Install | Installieren |
-| `update_ready_description` | Version %1$s is ready. Install. | Version %1$s ist da. Installieren. |
-| `update_up_to_date` | Up to date · checked %1$s | Aktuell · geprüft %1$s |
-| `update_check_now` | Check now | Jetzt prüfen |
-| `update_checking` | Checking for an update | Suche nach einem Update |
-| `update_download_and_install` | Download and install | Laden und installieren |
+| `update_notice` | Update %1$s is ready | Update %1$s ist bereit |
+| `update_notice_description` | Update %1$s is ready. Opens Settings. | Update %1$s ist bereit. Öffnet die Einstellungen. |
+| `update_status_up_to_date` | Up to date | Aktuell |
+| `update_status_available` | %1$s is available · %2$s | %1$s ist verfügbar · %2$s |
+| `update_action_download` | Download | Laden |
+| `update_status_downloading` | Downloading %1$s | %1$s wird geladen |
 | `update_progress` | %1$s of %2$s | %1$s von %2$s |
-| `update_verifying` | Checking the download | Download wird geprüft |
-| `update_not_finished` | Installation was not finished. | Die Installation ist nicht fertig geworden. |
-| `update_allow_installs` | Allow this app to install updates, then come back. | Erlaube dieser App, Updates zu installieren, und komm dann zurück. |
-| `update_open_android_settings` | Open Android settings | Android-Einstellungen öffnen |
-| `update_failed_network` | The download stopped. Try again. | Der Download ist abgebrochen. Versuch es noch einmal. |
-| `update_failed_checksum` | The download was damaged. Try again. | Der Download ist beschädigt. Versuch es noch einmal. |
-| `update_check_failed` | Could not check for updates · last checked %1$s | Keine Prüfung möglich · zuletzt geprüft %1$s |
+| `update_status_ready_on_leave` | %1$s installs when you leave the app | %1$s wird installiert, sobald du die App verlässt |
+| `update_action_now` | Update now | Jetzt aktualisieren |
+| `update_action_now_closes` | %1$s closes to install it | %1$s schließt sich dafür |
+| `update_status_ready_allow` | %1$s is ready. %2$s needs your permission to install updates | %1$s ist bereit. %2$s braucht deine Erlaubnis, um Updates zu installieren |
+| `update_action_allow` | Allow | Erlauben |
+| `update_status_ready` | %1$s is ready | %1$s ist bereit |
+| `update_action_install` | Install | Installieren |
+| `update_status_installed` | Updated to %1$s | Aktualisiert auf %1$s |
+| `update_error_unreachable` | Could not check for updates | Suche nach Updates nicht möglich |
+| `update_error_damaged` | The download was damaged and was removed | Der Download war beschädigt und wurde gelöscht |
+| `update_error_foreign` | This update is not from the usual source and was not installed | Dieses Update kommt nicht aus der gewohnten Quelle und wurde nicht installiert |
+| `update_error_install_failed` | The update could not be installed | Das Update ließ sich nicht installieren |
+| `update_error_blocked` | Android blocked this update | Android hat dieses Update blockiert |
+
+Pass 1's keys `update_ready`, `update_install`, `update_ready_description`, `update_up_to_date`, `update_check_now`, `update_checking`, `update_download_and_install`, `update_verifying`, `update_not_finished`, `update_allow_installs`, `update_open_android_settings`, `update_failed_network`, `update_failed_checksum` and `update_check_failed` are withdrawn with the update row on Home and "Check now".
 
 ## Units spoken by TalkBack
 Units that TalkBack reads poorly get a spoken form (`card_unit_<unit>_description`): ppm "parts per million" / „Teile pro Million“; kWh "kilowatt hours" / „Kilowattstunden“; W "watts" / „Watt“; lx "lux" / „Lux“; µg/m³ "micrograms per cubic metre" / „Mikrogramm pro Kubikmeter“; hPa "hectopascals" / „Hektopascal“. Other units are passed as sent.

@@ -1,34 +1,53 @@
 # Design specification
 
-Status: pass 1, 2026-12-01. Base: direction E ("Lamplight") with the parts from A and B named in `evidence/design/jury-verdict.md`. Binding: brief sections 3 to 5, the glossary, the jury verdict.
+Status: pass 2, 2026-12-01. Base: direction E ("Lamplight") with the parts from A and B named in `evidence/design/jury-verdict.md`. Binding: brief sections 3 to 5, the glossary, the jury verdict, and the recorded decisions below. Ready for critique round 1.
 
 | File | Holds |
 |---|---|
-| `foundations.md` | Type, spacing, radii, strokes, icons, elevation, blur, scrims, touch targets, alpha values, colour roles, number formats, haptics, the token rules for code |
-| `components.md` | Every component: anatomy, measurements per size, every state, text styles and roles, truncation, TalkBack |
-| `screens.md` | Every screen and sheet, its layout, scroll and snap, and every screen state |
+| `foundations.md` | Token objects and value types (1), type and the bold-text rule (2), spacing (3), radii (4), strokes (5), icons (6), elevation (7), backdrop images, soft layer, washes and scrims (8), colour roles and the palette algorithm with every parameter, light and dark (9), number formats (10), touch targets, sizes, opacity and counts (11), every transition with its "Remove animations" variant and the room transition in full (12), haptics per interaction (13), window (14), catalog backdrops (15) |
+| `components.md` | States and timings (0.1, 0.2); gestures: brightness, hold, edit-mode entry, moving, TalkBack (0.3); every component's anatomy, measurements per size, every state, text styles and roles, truncation, TalkBack; the catalog (9) |
+| `screens.md` | Every screen and sheet, its layout, scroll and snap, groups, favourites, the room proposal, edit mode, Settings and the update, and every screen state |
 | `copy.md` | Every user-facing string, English and German, with its key |
 
 ## How to read it
-- Every value is a token. A token is written in code font as `Object.name` (for example `Spacing.screenMargin`, `TextStyles.strong`, `Palette.surface`). The Kotlin objects live in `:design`, package `io.github.hazymorning.zuhause.design`. Components live in `….design.component`, palette code in `….design.palette`.
+- Every value is a token. A token is written in code font as `Object.name` (for example `Spacing.screenMargin`, `TextStyles.strong`, `Motion.sheet`). The Kotlin objects live in `:design`, package `io.github.hazymorning.zuhause.design`. Components and input modifiers live in `….design.component`, palette code in `….design.palette`, the catalog in `design/src/debug`, package `….design.catalog`.
 - dp means density-independent pixels. Text sizes are given in sp and scaled by the rule in foundations 2.4, not by the platform.
 - "W" is the window width in dp. "Margin" is `Spacing.screenMargin`.
 - Where this text says "must", the catalog shows it and a critic can check it on a render.
+- Behaviour of self-setup (which rooms, groups, cards and favourites exist, and their order) is `decisions/layout-heuristics.md`; this specification governs how it is presented.
 
-## Deferred to pass 2
-Three areas wait for shaping decisions. Each has a placeholder that names what pass 2 adds:
-1. Palette algorithm and its numeric parameters: `decisions/palette.md` (foundations 9.6).
-2. Motion and transitions: `decisions/room-transition.md` (foundations 12).
-3. Gesture model of brightness, lock hold and edit-mode entry: `decisions/brightness-and-edit-mode.md` (components 0.3).
+## Decisions integrated in pass 2
 
-Everything else is final for critique round 1.
+| Decision | Where |
+|---|---|
+| `decisions/palette.md` | foundations 8 (prepare step, soft layer, washes and their per-image solve, the room top, scrims), 9.2–9.4 (relaxed requirements), 9.6 (algorithm), 9.7 (tests), 15 |
+| `decisions/room-transition.md` | foundations 12.2 (tokens), 12.4 (the room transition), 13 (`Haptics.roomOpen`); components 4.6 (room-light bar parameters) |
+| `decisions/brightness-and-edit-mode.md` | components 0.3 (gestures), 3.13, 3.15, 4.x, 7.13, 7.15, 7.17, 8.14, 8.19; foundations 12, 13; screens 5 |
+| `decisions/layout-heuristics.md` | screens 1.3 (status line counts), 1.4 (favourites), 1.6 (room order), 3.2 (groups), 5.4 (Add card), 8 (room proposal); components 7.4 (included lights), 7.11, 7.18 |
+| `decisions/update-mechanism.md` | screens 6 and 9; components 5.5 (update notice), 5.6 (update row in Settings); copy `update_*` |
+| `decisions/architecture-and-state.md` | `Timing.noticeDelay` (1 s) and the Starting notice (components 5.5) |
+
+## Changes from pass 1 a critic should look at first
+- Two pass-1 requirements cannot be met in dark theme and are relaxed as the palette decision says: the hold track holds 3:1 against the fill of the card it is drawn on, with one pair of roles for a card held from `surface` and one for a card held from `lit` (foundations 9.2); `warningSurface` holds 3:1 against `lit` in light only, and hue carries it in dark (9.4).
+- With "Remove animations" the room transition is a cut, not the jury's 150 ms cross-fade (foundations 12.4.7; the transition decision §9).
+- Home has no update row; a ready update that needs the user shows as the update notice in the greeting slot (components 5.5).
+- Groups follow `:layout`'s seven topics from seven cards; pass 1's nine groups and their merging are withdrawn (screens 3.2). Favourites are four slots (screens 1.4). Every status part opens the status sheet (screens 1.3).
+- In edit mode, back in a room pops the room and keeps edit mode; Undo is always in the edit header; Reset applies at once (screens 5).
+- `AppTheme` does not apply the bold-text weight adjustment: Compose already does (foundations 2.2). No ripple: `LocalIndication` is `PressIndication` and `LocalRippleConfiguration` is null (foundations 1.3).
+- `Timing.reconnectingQuiet` (2 s) is renamed `Timing.noticeDelay` and set to 1 s, as the glossary and the architecture decision name it.
 
 ## Decisions taken here that the jury left open
-Listed with reasons in each file where they occur, marked **Decision**. A summary of the ones a critic should look at first:
-- Text style names avoid "title" and "label", which the glossary forbids as names for the Name concept (foundations 2.3).
-- German uses U+00A0 (no-break space) before % and units, not U+202F, because Figtree has no U+202F glyph (foundations 10).
-- Card heights moved to the 4 dp grid: small and wide 112 dp, large 224 dp (E had 104 and 220, with 14 dp padding off the grid).
+Listed with reasons where they occur, marked **Decision**. From pass 1:
+- Text style names avoid "title" and "label" (foundations 2.3).
+- German uses U+00A0 before % and units (foundations 10).
+- Card heights on the 4 dp grid: 112 and 224 dp.
 - Large size only for Light, Climate, Media and Camera (components 3.1).
-- Offline ("disabled") keeps the accent hue on lit cards at reduced emphasis (foundations 9.3).
-- Settings is reached from the Edit Home bar, from the update row on Home, and from the error screen (screens 6 and 11.4).
-- The status line shows at most three parts, the last overflowing into "And N more" (screens 1.3).
+- Offline keeps the accent hue on lit cards at reduced emphasis (foundations 9.3).
+- The status line shows at most three parts (screens 1.3).
+- Garage doors and gates are hold surfaces (components 3.8).
+
+From pass 2:
+- Every transition outside the three decisions: duration, easing or spring, and the sheet's motion through Material's motion scheme (foundations 12.2, 12.3, 12.5).
+- The accent and the theme change in one frame (foundations 12.5).
+- Every status part opens the status sheet (screens 1.3).
+- The group headings' names (screens 3.2).

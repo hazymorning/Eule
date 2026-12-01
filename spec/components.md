@@ -1,6 +1,6 @@
 # Components
 
-Pass 1. Every component lives in `:design`, package `io.github.hazymorning.zuhause.design.component`, and every measurement is a token from `foundations.md`. Feature code passes state and event lambdas; it never styles a component.
+Pass 2. Every component lives in `:design`, package `io.github.hazymorning.zuhause.design.component`, and every measurement is a token from `foundations.md`. Feature code passes state and event lambdas; it never styles a component.
 
 Notation: "S/W/L" are the card sizes small, wide, large. "f" is the font scale (foundations 2.4). Colour names are `Palette` roles unless written `FixedColours.…`. "Muted" means `onSurfaceMuted`.
 
@@ -24,7 +24,7 @@ Every operable component is designed in these states. Where a state cannot occur
 Precedence when several apply: unavailable > disabled > error > pending > pressed > on/off/unknown.
 
 ### 0.2 Commands and timing
-- A tap shows its effect at once (the pending appearance) and sends the command (brief 5: within 100 ms).
+- A tap shows its effect at once (the new state's surface, animated over `Motion.stateChange` from the frame of the tap) and sends the command (brief 5: within 100 ms).
 - When Home Assistant reports the new state, pending ends.
 - If no matching state arrives within `Timing.commandTimeout`, or Home Assistant answers with an error, the card returns to the last real state and shows error, with `Haptics.error`.
 - Error lasts `Timing.errorDwell` or until the next tap on the same component; a tap on a card in error retries the same command.
@@ -42,18 +42,155 @@ Behaviour timings are tokens in `:design`, object `Timing` (file `Timing.kt`), b
 | `Timing.stillRefresh` | 10 s | camera still refresh while visible |
 | `Timing.stillStale` | 30 s | a still older than this shows "Refreshing" while it loads |
 | `Timing.climateDebounce` | 600 ms | a climate target is sent this long after the last Warmer/Cooler tap |
-| `Timing.reconnectingQuiet` | 2 s | a lost connection shows nothing for this long (no flicker on brief drops) |
+| `Timing.noticeDelay` | 1 s | the connection must be not Connected this long before the notice shows (glossary: notice delay; architecture decision, after the frontend's 1000 ms) |
 | `Timing.unreachableAfter` | 30 s | after this long Reconnecting, the notice says "not reachable" |
 | `Timing.discoveryWait` | 6 s | Connect shows "nothing found" after this long |
 
-### 0.3 Gestures (pass 2)
-Placeholder. `decisions/brightness-and-edit-mode.md` decides, and pass 2 writes here:
-- **Brightness:** how a light card, the room-light bar, the brightness slab and the volume slab are dragged (direction, slop, start from off, command throttle, final command, detents and their haptics), and how a drag is told apart from a tap, a scroll and the room row's sideways swipe.
-- **Lock hold:** the hold duration (E: 1.2 s), the tick points and haptics (E: 25, 50, 75 %), what releasing early does, and the non-gesture TalkBack path.
-- **Edit-mode entry:** the long-press duration, where a long press counts ("anywhere"), how it coexists with the lock hold (glossary open point 1) and with the brightness drag, and its haptic.
-- **Drag in edit mode:** how a drag starts (hold time or slop), and how it coexists with scrolling.
+The gesture timings (`Timing.lockHoldMargin`, `unlockHoldMargin`, `holdReveal`, `brightnessInterval`, `dropSlotDwell`, `rowTurnDwell`) are in 0.3.2.
 
-Until pass 2, components define what each of these looks like at every point of progress (the light fill, the hold track, the lifted card) but not when it starts.
+### 0.3 Gestures
+Source: `decisions/brightness-and-edit-mode.md` §7.1–7.6, §7.9–7.11. "Long press" means still within the touch slop for `LocalViewConfiguration.current.longPressTimeoutMillis` (the user's touch-and-hold setting; 400 ms by default). "Sideways" means a drag whose angle at the slop is within 30° of horizontal (Compose's own rule, `Draggable.kt`; not a token, since no API sets it). "Steeper" means every other drag. The touch slop is the platform's (`LocalViewConfiguration.current.touchSlop`, 8 dp by default).
+
+#### 0.3.1 Gesture map outside edit mode
+
+| Surface | Tap | Sideways | Steeper | Long press |
+|---|---|---|---|---|
+| Light card that can set brightness (favourites, room grid, status sheet) | `TurnOn` / `TurnOff` | brightness (0.3.4) | page scrolls | edit mode (in a sheet: nothing) |
+| Every other card that is not a hold surface | its one action, or opens its sheet (3.x) | caught: nothing happens | page scrolls | edit mode (in a sheet: nothing) |
+| Hold surface: lock card; cover card of kind garage door or gate | explains (0.3.5); a garage door or gate that is moving stops | caught; the hold is cancelled | page scrolls; the hold is cancelled | **the hold runs** (0.3.5); never edit mode |
+| Details handle | opens the details sheet | brightness of its card (the handle does not consume moves) | page scrolls | edit mode |
+| Room card, room tile | opens the room | the room row slides (room card); caught (tile) | page scrolls | edit mode |
+| Room-light disc | toggles the room light | the room row slides | page scrolls | edit mode |
+| Room-light bar | toggles the room light | brightness of the room light (0.3.4) | page scrolls | edit mode |
+| Status parts, "All rooms", weather, the update notice, the first-start hint and its close button | their tap | nothing | page scrolls | edit mode |
+| Header text, gaps, backdrop, a room's name and meta | nothing | nothing | page scrolls | edit mode (screen root) |
+| Slabs in the light and media sheets | nothing | the value (0.3.4) | the sheet scrolls or is dismissed | nothing |
+| Cover slab in the cover sheet | nothing | nothing | the position (8.2) | nothing |
+| Anything else in a sheet | its tap | as the control defines | the sheet | nothing |
+| Connect, Room proposal, Settings | their taps | – | – | nothing |
+
+Exceptions to "long press anywhere": hold surfaces (the brief's "lock (press and hold only)" and "nothing dangerous behind a casual tap" outrank "anywhere" on that card); sheets (their controls need still touches and text selection); Connect, Room proposal and Settings (edit mode is a mode of the screens that show the layout). A fling in progress takes the first touch and nothing else happens. A second finger on another card is an independent gesture; a second finger on the same card cancels a hold and is ignored by a value drag.
+
+#### 0.3.2 Parameters
+
+| Token | Value | Meaning |
+|---|---|---|
+| `Timing.lockHoldMargin` | 400 ms | lock: hold = long press + this (0.8 s by default) |
+| `Timing.unlockHoldMargin` | 800 ms | unlock, and a garage door or gate in either direction: hold = long press + this (1.2 s by default, E's 1.2 s) |
+| `Timing.holdReveal` | 100 ms | the hold track appears this long after touch-down (the platform's tap timeout) |
+| `Steps.holdTicks` | 0.25, 0.50, 0.75 | tick marks and tick haptics along the hold |
+| `Motion.holdDrain` | `tween(200, Easings.linear)` | the progress running back after an early release (foundations 12) |
+| `Timing.brightnessInterval` | 150 ms | at least this long between brightness or volume commands during a drag |
+| `Steps.brightness` | 0.10 | haptic detents during a drag; the TalkBack actions Brighter and Dimmer |
+| `Timing.dropSlotDwell` | 250 ms | the drop slot moves only after the lifted item's centre has rested over a new slot this long |
+| `Timing.rowTurnDwell` | 400 ms | resting this long in `Sizes.rowTurnZone` turns the room row by one card during a move |
+| `Sizes.rowTurnZone`, `Sizes.dragScrollZone`, `Sizes.dragScrollSpeed` | 48 dp, 64 dp, 1200 dp/s | foundations 11.2 |
+| `Motion.reorder`, `Motion.editEnter`, `Motion.lift` | foundations 12.2 | neighbours, edit-mode entry, pick-up |
+
+The undo limit (20 steps) is `:layout`'s `UNDO_LIMIT`, not a design token.
+
+#### 0.3.3 Input modifiers (`:design`, package `component`)
+Every input modifier of the app lives here; a detekt rule bans `clickable`, `combinedClickable`, `draggable`, `pointerInput` and `detect…Gestures` outside `:design` (foundations 1.2).
+
+| Modifier or state | File | On | What it does |
+|---|---|---|---|
+| `Modifier.cardInput(isEditing, onTap, onTapLabel, onEdit, valueDrag, catchSideways, isRtl, interactionSource)` | `CardInput.kt` | cards, room cards, room tiles, the room-light bar | Outer to inner: `draggable(Horizontal)` with the value drag's state or a no-op state (present when `valueDrag != null` or `catchSideways`; it stays enabled in edit mode and its delta is ignored there), then `combinedClickable(onClick = onTap, onLongClick = if (isEditing) null else onEdit, hapticFeedbackEnabled = false, indication = LocalIndication.current)`. `onEdit` plays `Haptics.editStart`. `onEdit` is null inside sheets; `catchSideways` is false in the room row |
+| `Modifier.tappable(onTap, onTapLabel, onEdit)` | `Tappable.kt` | every other pressable element on Home, Room and All rooms | a click with the same long-press rule |
+| `Modifier.editOnLongPress(enabled, onEdit)` | `EditOnLongPress.kt` | the root of `HomeScreen`, `RoomScreen`, `AllRoomsScreen` | waits for an unconsumed down (anything that handled the down wins), then a long press: `onEdit()`, then consumes until every pointer is up. `enabled = !isEditing` |
+| `ValueDragState`, `rememberValueDragState(value, enabled, onChange, onChangeFinished, onRefused)`, `ValueDragState.shown()`, `Modifier.valueDrag(state, isRtl)` | `ValueDrag.kt` | light cards that can set brightness, the room-light bar, the brightness and volume slabs | 0.3.4. `dragged` is read only in the draw phase; `shown()` = `dragged ?: value()` |
+| `HoldState`, `rememberHoldState()`, `Modifier.hold(state, enabled, holdMillis, onExplain, onComplete)` | `Hold.kt` | hold surfaces | 0.3.5 |
+| `MoveState`, `rememberMoveState(list, canMove, slotAt, onDrop)`, `Modifier.move(state, isEditing)`, `Modifier.moving(state, key)` | `Move.kt` | the card grid (`LazyVerticalGrid`), the room row (`LazyRow`), the All rooms grid | 0.3.7 |
+| `Modifier.groupGrip(onPickUp, onMove, onDrop)` | `GroupGrip.kt` | a group heading's grip in edit mode | vertical drag at slop, no long press |
+
+#### 0.3.4 Brightness and volume (value drag)
+- **Mapping** (Device Controls'): at the drag start (slop crossed, sideways) `start = value()` (0 if the light is off, unknown or unavailable). Then `dragged = clamp(start + Δx / surfaceWidth, 0, 1)`, with Δx counted from where the slop was crossed, so nothing jumps. The fill edge moves exactly as far as the finger. In RTL Δx is mirrored and the fill grows from the start edge.
+- **What is shown:** the fill draws `shown()`. During a drag the dragged value wins over the expectation, which wins over the reported state; reports during the drag never move the fill. Only the percentage text recomposes, once per whole percent.
+- **From off and to off:** from off, the drag starts at 0 % and the light counts as on (lit surface) from the first whole percent; the first command carries at least 1 %. During a drag 0 % is never sent. A release at 0 % sends `TurnOff`; above 0, `SetBrightness`. A tap never changes brightness: `TurnOn` carries none, so Home Assistant restores the last one.
+- **Commands:** `onChange` at most once per `Timing.brightnessInterval`, with the newest whole percent, only when it differs from the last one sent, as `App.send(SetBrightness(…), isUse = false)`. `onChangeFinished` sends the final value at once with `isUse = true` (or `TurnOff` at 0), so one drag counts as one use.
+- **Haptics:** `Haptics.brightnessStep` at every `Steps.brightness` boundary crossed; `Haptics.brightnessEnd` at 0 % and 100 % instead. A tap that toggles still plays `toggleOn`/`toggleOff`.
+- **Room light:** the bar's value is the mean brightness of the room's lights that are on. If any light is on, the drag sets every light that is on; if none is, it turns on every light that can set brightness, at the dragged value. Lights that cannot set brightness are never in a `SetBrightness`. Room cards carry no brightness.
+- **Slabs** (light sheet brightness, media sheet volume) use the same state, relative to the slab width. A tap on a slab does nothing.
+- **States:** disabled: the drag is caught, the fill stays, and the release shows "Not connected" with `Haptics.notConnected`. Unavailable or edit mode: caught, nothing happens. Error: as 0.2, on the final command. Room transition: the bar's drag waits for the content gate (foundations 12.4.6).
+- **Edge zones:** no system-gesture exclusion rects. A drag that starts in the back-gesture inset goes to back.
+- A second stroke reaches either end when one stroke cannot (from the centre of a right-column small card one stroke from off reaches about 57 %). If the phone check finds this confusing, the prepared fallback is a per-stroke gain (decision §8).
+
+#### 0.3.5 The hold (lock, garage door, gate)
+- **Durations:** `holdMillis = longPressTimeoutMillis + Timing.unlockHoldMargin` to unlock (1.2 / 1.8 / 2.3 s at Short / Medium / Long touch-and-hold); `+ Timing.lockHoldMargin` to lock (0.8 / 1.4 / 1.9 s). A garage door or gate uses the unlock margin both ways. Every hold is longer than the user's own long press. `holdMillis` and the command are fixed at touch-down; if at completion the state already equals the target, nothing is sent.
+- **What it does:**
+
+| State | Hold completes with | Tap |
+|---|---|---|
+| lock locked | `Unlock` | "Hold to unlock" |
+| lock unlocked, open | `Lock` | "Hold to lock" |
+| lock jammed | `Lock` (the card keeps showing Jammed, 3.13) | "Hold to lock" |
+| lock locking, unlocking, opening | hold disabled | nothing new |
+| garage door or gate closed | `Open` | "Hold to open" |
+| garage door or gate open or partly open | `Close` | "Hold to close" |
+| garage door or gate opening or closing | hold disabled | `Stop` at once, `Haptics.run` |
+| unavailable | hold disabled | opens `UnavailableSheet` |
+| disabled (not Connected) | hold disabled | "Not connected", `Haptics.notConnected` |
+| the lock needs a code (`Capabilities.needsCode`) | opens `HoldConfirmSheet` with a code field instead of sending | as its state says |
+
+- **Timeline of one touch** (unlock, default setting): 0 ms down, the clock starts, nothing drawn. 100 ms (`Timing.holdReveal`): the hold track appears along the outline with its three ticks and the state line reads "Keep holding"; the progress is already at 8 %. 300, 600, 900 ms: each tick with `Haptics.holdTick`. 1,200 ms: full; `Haptics.holdDone`; the command is sent and the card shows pending; the rest of the touch is consumed, so the release is no tap.
+- **Released before 100 ms:** a tap: the state line shows "Hold to unlock" for `Timing.stateLineDwell`, with `Haptics.holdTick`.
+- **Released, moved past slop or scrolled between 100 ms and completion:** the progress drains over `Motion.holdDrain` with `Haptics.holdCancel`; a release also shows "Hold to unlock". Nothing is sent.
+- **The card's fill never changes during a hold.** Only the track draws.
+- **Implementation:** the no-op sideways draggable, then `clickable(onClick = onExplain)`, then the hold detector: `awaitFirstDown(requireUnconsumed = false)`; cancel on a move beyond slop, a consumed event (a scroll), an up or a second pointer; complete by `withTimeout(holdMillis)`. Progress is frame time minus down time (`withFrameMillis`), never `animateTo`, so "Remove animations" cannot finish it at once.
+- **Edit mode:** the hold is disabled; a lock card behaves like every card (0.3.7).
+
+#### 0.3.6 Entering edit mode
+- **Triggers:** a long press on any surface whose row in 0.3.1 says "edit mode"; TalkBack's double-tap-and-hold on them (long-click label "Edit", `edit_enter_action`); `ACTION_LONG_CLICK` from any other service; the custom action "Edit" on a hold surface. Never a hold surface's touch.
+- **Effect, in one frame:** `isEditing = true` (one value for the whole app); `Haptics.editStart`; the screen moves to its edit appearance over `Motion.editEnter` (foundations 12.5); the first-start hint is gone for good. The layout does not move: cards scale about their own centres.
+- **The rest of that touch** picks up nothing and stores nothing. On a card, Compose cancels the card's input when `onLongClick` becomes null; the move detector waits for a new down. On the screen root, `editOnLongPress` consumes until up.
+- **Leaving:** Done (the main action, on every screen in edit mode) sets `isEditing = false` and closes an open edit sheet first. Back closes the innermost thing: an open sheet; then, on Home, edit mode itself. In a room or All rooms, back pops to the previous screen and edit mode stays.
+
+#### 0.3.7 Edit mode: tap, pick up, move
+
+| Surface | Tap | Long press (still) | Sideways / steeper |
+|---|---|---|---|
+| Card (every type, lock included) | `CardEditSheet` | picks it up | caught / page scrolls |
+| Favourite on Home | `CardEditSheet` without Size | picks it up; a drop writes the favourites' order, and pins it if it was not pinned | as above |
+| Hidden card (ghost) | its sheet, which offers Show | picks it up | as above |
+| Room card in the room row | `RoomEditSheet` | picks it up; the row is the list | the row slides / page scrolls |
+| Room tile in All rooms | `RoomEditSheet` | picks it up in two dimensions | page scrolls |
+| Room-light bar, room-light disc | not operable | part of their room card or header | – |
+| Group heading | the name turns into a field (4.7) | nothing | – |
+| Group grip | nothing | – | moves the group at slop |
+| Weather | `WeatherEditSheet` | nothing | – |
+| Room name (Edit Room) | `RoomNameField` | text selection | – |
+| Edit bar entries, "New room", edit header | their tap | nothing | – |
+| Gaps, backdrop | nothing | nothing | page scrolls |
+
+- **Pick-up:** a still touch for the long-press time on a movable item (stock `detectDragGesturesAfterLongPress` on the list). A sideways drift past slop is caught by the card's draggable and a vertical one taken by the page, so nothing lifts. On pick-up: `Haptics.dragStart`, the lifted appearance (3.15), and the drop slot at the item's own place.
+- **Following the finger:** the lifted item is drawn at the finger's offset (`graphicsLayer`, `zIndex(1f)`).
+- **Slot rule** (`slotAt`, computed by `:app` from the layout being shown): the candidate is the item under the lifted item's centre. On a card: before it if the centre lies in its first half in reading order (mirrored in RTL), else after. On a hole (the empty half line before a wide or large card): the end of that line. On a group heading: the start of that group if the centre is in the heading's lower half, else the end of the group above. On an empty group's slot: in that group. Favourites, room cards and room tiles have one size each, so only the card rule applies. Hidden rooms' ghosts are not slots.
+- **Dwell:** the slot moves only after the candidate has stayed the same for `Timing.dropSlotDwell`; then `Haptics.dragSlot` and the neighbours move with `Motion.reorder`. Wide and large cards may change lines then.
+- **Scrolling during a move:** vertical lists scroll inside `Sizes.dragScrollZone` at up to `Sizes.dragScrollSpeed`, linear in depth; the room row turns by one card after `Timing.rowTurnDwell` inside `Sizes.rowTurnZone`.
+- **Drop:** `Haptics.dragDrop`; one edit step (the container's whole order; a drop across groups writes two); the screen keeps its local order until the next layout arrives, so nothing jumps back for a frame. A drop on the item's own slot writes nothing. A back gesture during a move cancels it and stores nothing.
+- **Moving to another room** is the Room row of `CardEditSheet` (7.14), never a drag across screens.
+- **Groups** move by their grip only, vertically among the room's groups, with the same dwell, haptics and step.
+- **Non-drag paths** (WCAG 2.5.7): the custom actions "Move earlier" / "Move later" (cards, room cards, room tiles) and "Move up" / "Move down" (groups), each one position, one edit step.
+- **Undo:** every edit step is one undo step (the edit header's Undo, 8.19, and the undo line, 8.14). Up to 20 are kept across Done and restarts; there is no redo and no undo outside edit mode.
+
+#### 0.3.8 TalkBack and other services
+
+| Element | Role, state | Click | Long click | Custom actions |
+|---|---|---|---|---|
+| Light card, room-light bar | Switch; "on, 75 percent" | toggles | "Edit" → edit mode | Brighter, Dimmer (±`Steps.brightness`; Brighter on an off light turns it on at 10 %), Details |
+| Every other card outside a sheet | as its section | its action | "Edit" | as its section |
+| Lock card | Button; "Front Door Lock, locked" | no label (TalkBack says "double-tap to activate"); it explains, and the line is a polite live region | "Unlock" / "Lock" (`card_unlock_action`, `card_lock_action`): TalkBack's double-tap-and-hold runs the real hold; another service's `ACTION_LONG_CLICK` opens `HoldConfirmSheet` | "Unlock" / "Lock" → `HoldConfirmSheet`; "Edit" → edit mode |
+| Garage door, gate | as lock, with "Open" / "Close" | as lock | "Open" / "Close" | "Open" / "Close" → `HoldConfirmSheet`; "Edit" |
+| Cards inside sheets | as above | as above | none | as above, without "Edit" |
+| First-start hint | its text | – | "Edit" → edit mode | "Dismiss" |
+| Card in edit mode | Button; "<name>, <size>, hidden" | "Change" → `CardEditSheet` | none (double-tap-and-hold picks it up) | Move earlier, Move later, the other allowed sizes, Hide or Show, Pin to favourites or Unpin |
+| Room card, room tile in edit mode | Button | `RoomEditSheet` | none | Move earlier, Move later |
+| Group heading in edit mode | heading | rename | none | Rename, Move up, Move down |
+| Undo (edit header) | Button "Undo"; "dimmed" when there is nothing to undo | undo | – | – |
+
+Keyboard: Enter is the click. A hold surface has no keyboard path except its custom actions, by design.
+
+#### 0.3.9 "Remove animations"
+`Motion.editEnter`, `Motion.reorder`, `Motion.lift` and `Motion.holdDrain` become cuts (`animateItem` gets `snap()` through the same `MotionDurationScale`). The hold's progress keeps drawing, because it shows time. The dwell and every haptic stay.
 
 ### 0.4 Truncation
 - Names: at most 2 lines, then "…" at the end, unless the component says otherwise.
@@ -74,11 +211,12 @@ Until pass 2, components define what each of these looks like at every point of 
 A `BasicText` with a `TextStyles` token, a `Palette` role, `maxLines` and `TextOverflow.Ellipsis`. It is the only text in the app.
 
 ### 1.2 `PressIndication`
-The pressed state of every pressable component, provided as `LocalIndication`:
-- the component is drawn at scale `Sizes.pressedScale` (0.97) around its centre;
-- its surface changes to the pressed role the component names (`surfacePressed`, `litPressed`, or `Alphas.pressedOverlay` of the content colour over a fixed fill);
-- fills, bands and images do not change.
-When the press ends, it returns to rest. Timing is pass 2.
+The pressed state of every pressable component, provided as `LocalIndication` by `AppTheme` (foundations 1.3). There is no ripple and no state layer anywhere.
+- File `PressIndication.kt`. `PressIndication` is an `IndicationNodeFactory`; its node collects `PressInteraction`s from the component's `InteractionSource`, animates a pressed fraction (0 at rest, 1 pressed) and draws the content scaled by `lerp(1, Sizes.pressedScale, fraction)` about its centre. It draws nothing else.
+- The surface: each component reads the same fraction through `rememberPressFraction(interactionSource): () -> Float` (same file) in its draw phase and lerps its surface in Oklab to the pressed role it names (`surfacePressed`, `litPressed`, or `Alphas.pressedOverlay` of the content colour over a fixed fill). Fills, bands and images do not change. A press recomposes nothing.
+- Timing: in over `Motion.pressIn` (90 ms), out over `Motion.pressOut` (150 ms). Inside a scrolling container Compose delays the press by its tap delay (100 ms), so a scroll that starts on a card shows no press; a tap released before the delay shows the press for one `Motion.pressIn` and returns.
+- A press that turns into a scroll, a caught sideways drag, a value drag or a hold returns to rest at once.
+- "Remove animations": both directions are cuts.
 
 ### 1.3 `Icon`
 Draws an `icon_<name>` drawable at one of the `IconSizes` with stroke `Strokes.icon` (foundations 6.3), tinted with a `Palette` role. Decorative icons have no content description; essential icons get one only when no text next to them says the same.
@@ -87,7 +225,7 @@ Draws an `icon_<name>` drawable at one of the `IconSizes` with stroke `Strokes.i
 - Size `IconSizes.ring` (16), scaled with the text line it sits in.
 - Track: full circle, `Strokes.ring` (2 dp), the line's text colour at `Alphas.ringTrack`.
 - Arc: 35 % of the circle from 12 o'clock clockwise, `Strokes.ring`, round caps, the line's text colour.
-- It sits before the pending text with `Spacing.inlineGap`. Its movement is pass 2; with "Remove animations" it stays still.
+- It sits before the pending text with `Spacing.inlineGap`. The arc turns clockwise, one turn per `Motion.pendingSpin` (1000 ms, linear); it is the one repeating motion in the app. With "Remove animations" it stands still with the arc starting at 12 o'clock.
 
 ### 1.5 `WarningMark`
 `icon_warning` at `IconSizes.card` in `warning` (or `warningOnLit` on lit surfaces, `onWarningSurface` on warning surfaces). Essential icon, no content description (the error text says it).
@@ -219,7 +357,7 @@ Set in edit mode (Choose image). It replaces the main icon:
 Media art and camera stills are automatic images; they follow their own types.
 
 ### 3.5 `LightCard`
-Tap toggles. Brightness gesture: pass 2 (0.3).
+Tap toggles. A sideways drag sets the brightness (0.3.4) when the light can set it; otherwise it is caught.
 
 | State | S | W | L |
 |---|---|---|---|
@@ -273,7 +411,7 @@ TalkBack: "Thermostat, 20.6 degrees, heating to 21 degrees". Role Button. Custom
 
 ### 3.8 `CoverCard`
 - Tap: closed or closing → open; open or opening → close; while moving (opening or closing reported) → stop.
-- Kinds garage door and gate are operated by hold like the lock (3.13) and never by a tap. **Decision**, because opening a garage door or gate is as consequential as unlocking a door (brief 3.1.3).
+- Kinds garage door and gate are hold surfaces like the lock (3.13, 0.3.5) and never operated by a tap. **Decision**, because opening a garage door or gate is as consequential as unlocking a door (brief 3.1.3). A tap explains ("Hold to open" / "Hold to close"); a tap while it moves sends Stop at once, because stopping is the safe direction. Their hold track uses `holdTrackOnLit`/`holdProgressOnLit` when the card is lit (open) and `holdTrack`/`holdProgress` when closed.
 - Lit whenever the cover is not fully closed.
 - Band (position known): `coverBand` from the top, height (100 − position) % of the card height, with a `Strokes.coverEdge` line in `onLit` at `Alphas.coverEdge` along its lower edge. The open part below shows `lit`. Fully open: no band.
 
@@ -355,7 +493,7 @@ A warning surface (A's leak and smoke card) is the only use of `warningSurface`.
 TalkBack: "Patio Door, open"; leak and smoke detected are announced as a polite live region when they appear while the screen is visible.
 
 ### 3.13 `LockCard`
-Operated by hold only (brief 3.4). A tap only explains. The hold's timing, ticks and haptics are pass 2 (0.3); this section fixes how every point of it looks (jury 12).
+Operated by hold only (brief 3.4). A tap only explains. The hold's timing, ticks and haptics are in 0.3.5; this section fixes how every point of it looks (jury 12).
 
 | State | Fill | Icon | State line |
 |---|---|---|---|
@@ -369,14 +507,15 @@ Operated by hold only (brief 3.4). A tap only explains. The hold's timing, ticks
 | error (command) | real state | | "Didn't respond" |
 | disabled, unavailable | 3.3 | | |
 
-**Hold track** (the lock's own form, distinct from a light's fill):
-- At touch-down a track appears along the card's whole outline: a stroke of `Strokes.hold` (4 dp) inside the shape, following the rounded rectangle, in `holdTrack`.
-- Three ticks are visible on the track from touch-down: marks 2 dp wide and `Sizes.holdTick` (12 dp) long, across the track, at 25 %, 50 % and 75 % of the perimeter, measured clockwise from the top centre; colour muted (`onLit` on a lit card).
-- Progress draws over the track in `holdProgress`, clockwise from the top centre, as the hold advances. At 100 % the whole outline is `holdProgress` and the card shows pending.
+**Hold track** (the hold surface's own form, distinct from a light's fill):
+- At `Timing.holdReveal` (100 ms after touch-down) a track appears along the card's whole outline: a stroke of `Strokes.hold` (4 dp) inside the shape, following the rounded rectangle. On a card held from `surface` (locked) it is `holdTrack`; on a card held from `lit` (unlocked, open) it is `holdTrackOnLit` (foundations 9.2).
+- Three ticks appear with the track: marks `Strokes.holdTick` (2 dp) wide and `Sizes.holdTick` (12 dp) long, across the track, at `Steps.holdTicks` (25 %, 50 %, 75 %) of the perimeter, measured clockwise from the top centre; colour `onSurfaceMuted` (`onLit` on a lit card).
+- Progress draws over the track in `holdProgress` (`holdProgressOnLit` on a lit card), clockwise from the top centre, as the hold advances. At 100 % the whole outline is progress; it fades out while the card takes the pending appearance (foundations 12.5).
 - The card's fill never changes during the hold, so a held lock never looks like a lit light card, and a locked lock at rest looks like an unlit card with a lock icon.
-- Released early: the progress returns to 0 (pass 2 timing) and nothing is sent.
+- Released early: the progress drains to 0 over `Motion.holdDrain` and nothing is sent.
+- The catalog shows the track at reveal, at 50 %, at completion and while draining, on a locked and on an unlocked card.
 
-TalkBack: "Front Door Lock, locked". Role Button with the action label "Unlock" (or "Lock"). Double-tap does what a tap does (explains). TalkBack's double-tap-and-hold performs the hold. A custom action "Unlock"/"Lock" opens `HoldConfirmSheet` (7.13), the non-gesture path. The same applies to garage door and gate covers (3.8) with "Open"/"Close".
+TalkBack (0.3.8): "Front Door Lock, locked"; role Button with **no** click label, so TalkBack says "double-tap to activate", and a double-tap explains. The long-click label is "Unlock" (or "Lock"), so TalkBack says "double-tap and hold to unlock", and its double-tap-and-hold runs the real hold. Custom actions "Unlock"/"Lock" open `HoldConfirmSheet` (7.13), the non-gesture path; "Edit" opens edit mode. Another service's `ACTION_LONG_CLICK` opens `HoldConfirmSheet`, never the command. The same applies to garage door and gate covers (3.8) with "Open"/"Close".
 
 ### 3.14 `CameraCard`
 Tap opens `CameraSheet`. Not operable.
@@ -404,8 +543,9 @@ Jury 1 and 2.4: no overlay controls on cards.
 | every card | drawn at `Sizes.editScale` (0.94) around its centre; its current state shown as outside edit mode; not operable; no details handle |
 | tap | opens `CardEditSheet` (7.14) |
 | hidden card | content at `Alphas.ghost`; `Strokes.hidden` outline in `outline`; `icon_hide` at `IconSizes.inline` in muted at the top-right, where the handle would be. Its sheet offers Show |
-| lifted (being dragged) | scale `Elevations.dragLiftScale` (1.04), shadow `Elevations.dragLift`, drawn above everything else, follows the finger |
-| drop slot | where the card will land: the dragged card's size and shape, no fill, `Strokes.dropSlot` in `outline`. Neighbours make room for it |
+| long press | picks it up (0.3.7); a lock never operates in edit mode |
+| lifted (picked up) | scale `Elevations.dragLiftScale` (1.04), shadow `Elevations.dragLift` with `Elevations.dragLiftAmbient` and `dragLiftSpot`, drawn above everything else (`zIndex(1f)`), follows the finger; reached over `Motion.lift` |
+| drop slot | where the card will land: the lifted card's size and shape at `Sizes.editScale`, no fill, `Strokes.dropSlot` in `outline`. It moves after `Timing.dropSlotDwell`; neighbours make room with `Motion.reorder` |
 | empty group | a drop slot of Small size with nothing in it |
 
 TalkBack in edit mode: description "<name>, <size>, <hidden if hidden>"; role Button ("Change"); custom actions "Move earlier", "Move later", "Small"/"Wide"/"Large" (only allowed sizes other than the current), "Hide" or "Show", "Pin to favourites" or "Unpin".
@@ -437,7 +577,7 @@ States of the card itself (its tap opens the room):
 | disabled (offline) | unchanged face and meta; the disc is disabled (4.2). The room still opens |
 | error | only the disc has an error (4.2); the meta line shows "Lights didn't respond" in `warning` (image: `warningOnImage`) for `Timing.errorDwell` |
 | unavailable | a room is never unavailable; its disc can be (4.2) |
-| edit mode | scale `Sizes.editScale`; tap opens `RoomEditSheet`; hidden: `Alphas.ghost` and `Strokes.hidden` outline in `outline` with `Radii.roomCard`; drag reorders the room row |
+| edit mode | scale `Sizes.editScale`; the disc is shown, not operable; tap opens `RoomEditSheet`; a long press picks it up and the room row is the list (0.3.7); hidden (or left out, with no controllable card): `Alphas.ghost` and `Strokes.hidden` outline in `outline` with `Radii.roomCard`, and its sheet offers Show |
 
 TalkBack: "Living Room, 21.3 degrees, 1 light on"; role Button ("Open"). The disc is a separate node.
 
@@ -477,7 +617,7 @@ A room in the All rooms grid.
 | Padding | `Spacing.s4` 16 on all sides |
 | Top | name `TextStyles.strong` 2 lines; under it the temperature in `support`, muted |
 | Bottom row | lights text in `support` muted ("1 light on", "Lights off"), 1 line; disc 4.2 at the end |
-| States | as `RoomCard` and `RoomLightDisc` |
+| States | as `RoomCard` and `RoomLightDisc`, including edit mode: scale `Sizes.editScale`, tap opens `RoomEditSheet`, a long press picks it up and moves it in two dimensions (0.3.7), hidden as a ghost with `Radii.roomTile` |
 
 ### 4.5 `RoomHeader`
 Top of a room: back, name, meta, room-light bar.
@@ -488,7 +628,9 @@ Top of a room: back, name, meta, room-light bar.
 - Room-light bar (4.6): `Spacing.s5` 20 under the meta (or the name). Absent without lights.
 
 ### 4.6 `RoomLightBar`
-The room light at the top of a room. Same behaviour as the disc; brightness gesture: pass 2 (0.3).
+The room light at the top of a room. A tap behaves as the disc; a sideways drag sets the brightness of the room light (0.3.4).
+
+Parameters for the room transition (foundations 12.4.3): `containerColour: ColorProducer` and `detailAlpha: () -> Float`, both read only in the draw or layer phase, defaulting to its palette role and `{ 1f }`. Feature code passes the morph values; nothing else in the component changes.
 
 | Part | Spec |
 |---|---|
@@ -514,7 +656,7 @@ TalkBack: "Lights, 1 of 3 on, 75 percent"; role Switch; custom actions "Brighter
 ### 4.7 `GroupHeading`
 - `TextStyles.section`, muted, 2 lines. Space above `Spacing.sectionGap` 20; space to the cards `Spacing.headingToContent` 8. Min height `Sizes.groupHeadingHeight` 40 (text bottom-aligned).
 - A room whose cards fall in a single group shows no heading for it.
-- Edit mode: the name is followed by `icon_rename` (`IconSizes.inline`, muted) with `Spacing.inlineGap`; a tap on the name turns it into a `Field` (8.9) in place; the grip `icon_move` (`IconSizes.card`, `onSurface`) sits at the end in a 48 target; dragging the grip moves the group with its cards.
+- Edit mode: the name is followed by `icon_rename` (`IconSizes.inline`, muted) with `Spacing.inlineGap`; a tap on the name turns it into a `Field` (8.9) in place; the grip `icon_move` (`IconSizes.card`, `onSurface`) sits at the end in a `TouchTargets.min` target with `Modifier.groupGrip`: a vertical drag past slop picks the group up with its cards, with no long press (0.3.7). The heading's text is never a drag target.
 - TalkBack: heading. Edit mode: "Lights, group"; actions "Rename", "Move up", "Move down".
 
 ## 5. Home parts
@@ -532,10 +674,10 @@ TalkBack: "Lights, 1 of 3 on, 75 percent"; role Switch; custom actions "Brighter
 - TalkBack: each part is a Button: "4 lights on, shows them". Quiet: plain text.
 
 ### 5.3 `FirstStartHint`
-One dismissible line, shown after the first sign-in until dismissed or until edit mode is first opened.
+One dismissible line, shown after the first sign-in until dismissed or until edit mode is first opened. Its text, "Touch and hold here to change things." (`home_hint`), teaches a spot that is never a control: a long press on the hint row is a long press on the screen root, so the hint demonstrates itself and opens edit mode.
 - `surface`, `Radii.card`, min height 48, padding `Spacing.s3` 12 top and bottom, `Spacing.s4` 16 left; `icon_hint` 24 in `onSurface`; text `body` `onSurface`, gap 12; close `IconButton` (no disc, `icon_close` 20) at the end, target 48.
 - `Spacing.s2` 8 under the status line.
-- TalkBack: the text; action "Dismiss".
+- TalkBack: the text; long-click label "Edit" (opens edit mode); custom action "Dismiss".
 
 ### 5.4 `SectionHeading`
 "Favourites", "Rooms", level names, sheet sections.
@@ -544,24 +686,32 @@ One dismissible line, shown after the first sign-in until dismissed or until edi
 - TalkBack: heading.
 
 ### 5.5 `Notice`
-The discreet line while the connection is not Connected (glossary). It covers nothing and moves nothing.
-- Home: it takes the greeting's place, the same height (`Sizes.greetingHeight` 24, grows only with font scale like the greeting).
-- Room and All rooms: in the top bar after the back button.
-- Content: icon at `IconSizes.inline` (or `PendingRing` while reconnecting) in `onSurface`, gap `Spacing.inlineGap`, text `body` `onSurface`, 1 line, "…".
+The discreet line while the connection is not Connected (the **connection notice**), or, on Home only, while a ready update needs the user (the **update notice**; `decisions/update-mechanism.md` S8). The connection notice wins. It covers nothing and moves nothing.
+- Home: it takes the greeting's place, the same height (`Sizes.greetingHeight` 24, grows only with font scale like the greeting). The update notice is tappable, so its slot is `Sizes.updateNoticeHeight` (48, the touch target) high, text centred vertically.
+- Room and All rooms: in the top bar after the back button (connection notice only).
+- Content: icon at `IconSizes.inline` (or `PendingRing`) in `onSurface`, gap `Spacing.inlineGap`, text `body` `onSurface`, 1 line, "…". The update notice ends with `icon_chevron` at `IconSizes.inline` × factor(`body`) in muted.
+- It appears and leaves by cross-fading with the greeting over `Motion.fade` (foundations 12.5).
 
-| Connection | Icon | Text |
+| Case | Icon | Text |
 |---|---|---|
-| Reconnecting, first `Timing.reconnectingQuiet` | – | nothing shown |
+| Not Connected for less than `Timing.noticeDelay` | – | nothing shown |
+| Starting (the link is up, Home Assistant is still starting) | `PendingRing` | "Home Assistant is starting" |
 | Reconnecting, until `Timing.unreachableAfter` | `PendingRing` | "Reconnecting to Home Assistant" |
 | Reconnecting, after that | `icon_server_unreachable` | "Home Assistant not reachable · as of 18:32" |
 | Offline (phone has no network) | `icon_no_network` | "No network · as of 18:32" |
+| Update notice: an update is `Ready`, its install path is `NeedsAllow` or `SystemDialog`, and it is still due this process | `icon_update` | "Update 0.3.0 is ready" (`update_notice`) |
 
-"as of" is the time of the last known state (jury 16: no network and server not reachable are told apart in text and icon). Live region polite.
+- "as of" is the time of the last known state (jury 16: no network and server not reachable are told apart in text and icon). Live region polite.
+- Starting is not an error: commands go through, and cards stay operable.
+- The update notice: a tap opens Settings at its update section, which acknowledges it; it shows once per process and never on Room, All rooms or Settings. TalkBack: Button, "Update 0.3.0 is ready, opens Settings" (`update_notice_description`). No haptic.
 
 ### 5.6 `UpdateRow`
-On Home, under the room row, `Spacing.blockGap` 16 above it, only when an update is ready (screens 9).
-- `surface`, `Radii.card`, min height `Sizes.updateRowHeight` 64, padding `Spacing.s4` 16; `icon_update` 24; text `strong` "Version 0.2.0 is ready"; at the end `TextLink` "Install ›".
-- The whole row is the target; it opens Settings at its update section. TalkBack: "Version 0.2.0 is ready, install".
+The update row in Settings (screens 6, `decisions/update-mechanism.md` S7). Home has no update row: it shows the update notice (5.5).
+- `surface`, `Radii.card`, min height `Sizes.updateRowHeight` 64, padding `Spacing.s4` 16; `icon_update` 24 in `onSurface`, gap `Spacing.s4` 16; column: the phase's text in `strong` `onSurface` (2 lines), and under it, when the phase has one, a supporting line in `support` muted (2 lines).
+- While downloading, a `ProgressLine` (8.18) under the text, `Spacing.s2` 8 above it.
+- The phase's action, when it has one, is a `MainButton` large, full width, `Spacing.s3` 12 under the row: the main action of Settings. Errors are text in the row, in `onSurface` with a `WarningMark` 20 before it (`warning`).
+- Not pressable itself. TalkBack: one node with the text and the supporting line; the button is its own node.
+- Phases, texts and actions: screens 9.
 
 ## 6. Weather
 
@@ -594,11 +744,12 @@ Not operable; no role. TalkBack: "Weather, 5 degrees, cloudy. Tuesday 8 to 3 deg
 Every sheet (glossary, Sheet: details sheets, edit sheets and the rest). Built on Material's `ModalBottomSheet` with `skipPartiallyExpanded = true`, restyled:
 - container `surfaceSheet`; shape: top corners `Radii.sheet` 28; tonal and shadow elevation 0;
 - scrim `Scrims.sheet`;
-- grip area: height 28, grip `Sizes.sheetGrip` 40 × 4, `Radii.full`, muted at `Alphas.grip`;
+- grip area: height `Sizes.sheetGripArea` 28 at the top of the sheet, the grip `Sizes.sheetGrip` 40 × 4 centred in it, `Radii.full`, `onSurfaceMuted` at `Alphas.grip`;
 - content padding: left and right `Spacing.screenMargin`; bottom `Spacing.sheetBottom` + navigation bar inset;
 - height: its content, at most the window height minus `Sizes.sheetTopOffset` 56; longer content scrolls inside;
 - dismissed by the back gesture, a swipe down or a tap on the scrim;
-- nothing in a sheet opens a further screen; a sheet may replace itself with another sheet (Room → room picker) but never stacks.
+- nothing in a sheet opens a further screen; a sheet may replace itself with another sheet (Room → room picker) but never stacks: its content cross-fades in place and its height follows (foundations 12.5);
+- motion: rises with `Motion.sheet`, leaves with `Motion.sheetEffects`, through `AppMotionScheme` (foundations 12.3); a long press inside a sheet never opens edit mode (0.3.1).
 TalkBack: the sheet is a pane titled with its head name; focus starts at the head.
 
 ### 7.2 `FullHeightSheet`
@@ -615,6 +766,8 @@ Head: light icon, name, room.
 1. `Slab` (8.1), brightness: height `Sizes.brightnessSlabHeight` 96; icon `icon_brightness`; text "Brightness"; value "60%" in `headingL`.
 2. Section "White" (only with colour temperature): `Swatch` row (8.3) of the whites within the lamp's range, in this order: Candle 2200 K, Warm 2700 K, Soft 3500 K, Neutral 4500 K, Daylight 6500 K. Kelvin numbers are never shown. Selected: the white whose Kelvin is within 150 K of the lamp's.
 3. Section "Colour" (only with colour): five swatches: Red, Yellow, Green, Blue, Violet. Sends hue/saturation: Red (0, 85), Yellow (45, 85), Green (120, 70), Blue (210, 80), Violet (270, 65). Selected: the one within 20° hue when saturation ≥ 40.
+4. Section "Lights" (only for a light card that includes other lights, such as a light group; `decisions/layout-heuristics.md` departure 3): one `ToggleRow` (8.10) per included light, in natural name order, gap `Spacing.s2` 8: the light's icon (6.6) in place of the pin icon, its name, and its state as the sub-line ("On · 60%", "Off", "Not reachable"); lit when on; a tap toggles that light (`Haptics.toggleOn`/`toggleOff`); an unavailable one is drawn with the unavailable outline and opens nothing. An included light has no card of its own, so this list is its only control.
+
 A choice sends at once (`Haptics.choose`) and turns the light on. States of the slab: 8.1. If the light becomes unavailable while open: the sheet shows `UnavailableSheet`'s text in place of the controls.
 
 ### 7.5 `ClimateSheet`
@@ -647,7 +800,7 @@ Head: card icon, name, room. Then a list of the device's controls (its other sen
 For Generic cards that cannot toggle. Head: icon, name, room; `ValueRow` "State" → its state; `support` muted "Last changed 18:32".
 
 ### 7.11 `StatusSheet`
-Opened by a status part that concerns more than one room (screens 1.3). Head: the part's icon is omitted; name = the part's text ("4 lights on"); no sub-line. Then per room: `SectionHeading` with the room name, then the concerned cards as a live, operable grid (Small, two columns; one column at f ≥ 1.5). Cards here are the same components as in rooms, without the room prefix.
+Opened by every status part (screens 1.3). Head: the part's icon is omitted; name = the part's text ("4 lights on"); no sub-line. Then per room, in room order: `SectionHeading` with the room name, then the concerned cards as a live, operable grid (Small, two columns; one column at f ≥ 1.5). Cards here are the same components as in rooms, without the room prefix. The list includes concerned cards that are hidden or left out (a window detector left in More still counts and shows here; `decisions/layout-heuristics.md` departure 4).
 
 ### 7.12 `UnavailableSheet`
 From A (a/15, panel 4). Opened by a tap on any unavailable card.
@@ -658,7 +811,7 @@ From A (a/15, panel 4). Opened by a tap on any unavailable card.
 - One `MainButton` "OK", full width, `Spacing.s6` 24 below. Closes the sheet.
 
 ### 7.13 `HoldConfirmSheet`
-The TalkBack path to a lock, garage door or gate (3.13). Head: the card's icon, name, room. Text `body`: "Unlock Front Door Lock?" One `MainButton` "Unlock" (or "Lock", "Open", "Close"), full width; `QuietButton(fill = false)` "Cancel" under it.
+The non-gesture path to a lock, garage door or gate (3.13, 0.3.8), and the code path. Head: the card's icon, name, room. Text `body`: "Unlock Front Door Lock?" When the lock needs a code (`Capabilities.needsCode`): a `Field` (8.9) with placeholder "Code" (`sheet_code_placeholder`), number keyboard, password transformation, focused on open, `Spacing.s4` 16 below the text; the main button is disabled while it is empty. One `MainButton` "Unlock" (or "Lock", "Open", "Close"), full width; `QuietButton(fill = false)` "Cancel" under it. A hold that completes on a lock that needs a code opens this sheet instead of sending.
 
 ### 7.14 `CardEditSheet`
 Edit mode, tap on a card (E's card edit sheet with A's rows, jury 4 and 18). Every change applies at once and is a `LayoutChange`; there is no Save or Cancel.
@@ -670,13 +823,16 @@ Edit mode, tap on a card (E's card edit sheet with A's rows, jury 4 and 18). Eve
 6. `ToggleRow` (8.10): "Pin to favourites", sub-line "Stays on Home ahead of the others"; on = pinned.
 7. `ValueRow` "Room" → "Living Room ›"; tap replaces the sheet with `RoomPickerSheet`.
 8. Two `QuietButton`s side by side, equal width, gap 12, `Spacing.s6` 24 above: "Hide" (`icon_hide`) or "Show" (`icon_show`); "Reset card" (`icon_reset`), disabled when the card has no changes.
-Hide, Show and Reset card close the sheet and offer Undo in the edit bar (8.14).
+Opened from a favourite on Home, the sheet has no Size section, and its Hide button reads "Hide from favourites" (`edit_hide_from_favourites`): it hides the card from the favourites only and leaves it in its room.
+
+Hide, Show and Reset card apply at once, close the sheet and offer Undo in the edit bar (8.14). Each is one edit step.
 
 ### 7.15 `RoomEditSheet`
-Edit Home, tap on a room card. Head: `icon_backdrop`, room name, sub-line "Room".
+Edit Home or All rooms, tap on a room card or room tile. Head: `icon_backdrop`, room name, sub-line "Room".
+First, `Spacing.s4` 16 below the head: `QuietButton` "Open room" (`edit_open_room`), full width. It closes the sheet and opens the room through the room transition, still in edit mode.
 1. **Name** row as 7.14.2 ("Automatic: Living Room").
 2. **Backdrop**: `BackdropChoice` row (8.12).
-3. Buttons: "Hide room" / "Show room"; "Reset room" (disabled without changes).
+3. Buttons: "Hide room" / "Show room"; "Reset room" (disabled without changes). The "More" room and proposal rooms can be hidden like any room; a created room's Reset removes it (its cards return to their generated rooms).
 
 ### 7.16 `BackdropSheet`
 From the edit bar's Backdrop entry.
@@ -687,13 +843,15 @@ From the edit bar's Backdrop entry.
 Head: `icon_reset`, "Reset to automatic", sub-line "Home Assistant stays as it is".
 - Home: two `ResetRow`s (8.15), gap 12: "Home" with its count and summary; "Everything" with "9 changes in Home and 3 rooms".
 - Room: one `ResetRow`: the room's name with its count and summary.
-- Under the rows, `support` muted: "You can undo a reset right after it."
-A Reset closes the sheet, applies at once, and offers Undo in the edit bar.
+- Under the rows, `support` muted: "Undo brings it back." (`edit_reset_note`).
+- What each scope drops is `:layout`'s (`decisions/layout-heuristics.md` §8.7): Home also drops the accent and Home's backdrop; Everything drops every change but never the room proposal's answer or use. The count shown is the number of stored changes in the scope.
+A Reset applies at once with no confirmation (it can be undone), closes the sheet, plays `Haptics.undo` and offers Undo in the edit bar. It is one edit step.
 
 ### 7.18 `NewRoomSheet` and `NewGroupSheet`
 Head: `icon_add`, "New room" / "New group", sub-line none (room: none; group: the room's name).
 - `Field` with placeholder "Name", focused on open, IME action Done.
 - `MainButton` "Create", full width, `Spacing.s4` 16 below; disabled while the name is blank. A duplicate room name shows an `ErrorLine` "There is already a room with this name" and keeps the button disabled.
+- `NewRoomSheet` only, when the "More" room has room-word groups (screens 3.2): a section "Found in More" (`edit_new_room_from_more`), `Spacing.sheetSectionTop` above, with one `QuietButton` per group, wrapping, gap `Spacing.s2` 8: the group's name and count ("Bad · 3"). A tap creates that room at once with the class's name and words, and the matching cards move in by themselves (nothing else is stored).
 Create closes the sheet. A new room opens in edit mode (screens 5.5). A new group appears at the end of the room as an empty group (3.15).
 
 ### 7.19 `RoomPickerSheet`
@@ -712,7 +870,7 @@ Head: `icon_weather_partly_cloudy`, "Weather". One `QuietButton` full width: "Hi
 - Lazy list; 300 rows scroll without layout cost per row beyond one line of text each.
 
 ### 7.22 `CropSheet`
-`FullHeightSheet`, title "Choose the part to show" (backdrop and card image alike). The image fills the sheet's content area; a frame shows what is kept: for a backdrop the window's aspect ratio, as large as fits with `Spacing.screenMargin` around it; for a card image a circle of the content width minus 2 × margin. Outside the frame: `Scrims.cropOutside`. Frame edge: 2 dp `FixedColours.onImage`. Drag moves, pinch zooms (1× to 4×). Bottom: `MainButton` "Use image" full width, `QuietButton(fill = false)` "Cancel" under it. The result is stored at the window size (backdrop, long side at most 1440 px) or 256 × 256 px (card image), WebP quality 90.
+`FullHeightSheet`, title "Choose the part to show" (backdrop and card image alike). The image fills the sheet's content area; a frame shows what is kept: for a backdrop the window's aspect ratio, as large as fits with `Spacing.screenMargin` around it; for a card image a circle of the content width minus 2 × margin. Outside the frame: `Scrims.cropOutside`. Frame edge: `Strokes.cropFrame` (2 dp) in `FixedColours.onImage`. Drag moves, pinch zooms (1× to `Sizes.cropMaxZoom`, 4×). Bottom: `MainButton` "Use image" full width, `QuietButton(fill = false)` "Cancel" under it. The result is stored, for a backdrop, as JPEG quality 90 at the window's size in px, long side at most `Blurs.storedLongSide` (1440 px), then prepared (foundations 8.2); for a card image, as WebP quality 90 at `Sizes.cardImagePx` (256 × 256 px).
 
 ### 7.23 `SignOutSheet`
 Head: `icon_sign_out`, "Sign out of Maple House?", no sub-line. Text `body`: "The app forgets this home and its access. Home Assistant stays as it is." `MainButton` "Sign out" full width; `QuietButton(fill = false)` "Cancel".
@@ -725,13 +883,14 @@ Brightness and volume.
 - Off (value 0 or the light off): `surfaceField`, content `onSurface`. On: `lit` with `litFill` from the left at the value's width; content `onLit`, icon `accentOnLit`.
 - Knob: a bar `Sizes.knobWidth` 4 wide, from `Spacing.s6` 24 below the top to 24 above the bottom, at the fill's edge, `onLit` at `Alphas.knob` (0.55), `Radii.full`.
 - Value at the end: `headingL` (brightness) or `headingS` (volume), `tnum`.
-- pending: ring before the value. error: `Strokes.error` outline; an `ErrorLine` under the slab. disabled: 3.3 colours, not draggable. Gesture: pass 2.
+- pending: ring before the value. error: `Strokes.error` outline; an `ErrorLine` under the slab. disabled: 3.3 colours, the drag is caught and its release shows "Not connected".
+- Gesture: the value drag of 0.3.4, relative to the slab's width; a tap does nothing. The knob and fill follow the finger; haptics `Haptics.brightnessStep` and `brightnessEnd` (volume too).
 - TalkBack: a slider (`progressSemantics` with range 1–100, step 1) with "Brightness, 60 percent"; volume and brightness adjustable by the TalkBack slider actions in steps of 10.
 
 ### 8.2 `CoverSlab`
 - 152 × 220 (`Sizes.coverSlabWidth`, `Sizes.coverSlabHeight`), `Radii.slab`; base `lit`; band `coverBand` from the top at (100 − position) % with the `Strokes.coverEdge` line in `onLit` at `Alphas.coverEdge` (in the sheet: `Alphas.coverEdgeSheet` 0.35, 3 dp `Strokes.coverEdgeSheet`).
 - Value "60%" in `headingL` `onLit` (on the band: `onSurface`), bottom-left, padding `Spacing.s4` 16 bottom, `Spacing.s5` 20 left.
-- A vertical drag sets the target position (up = open), following the finger; the command is sent on release. A tap does nothing. Not a brightness gesture; its timing joins pass 2's motion work.
+- A vertical drag (`draggable(Orientation.Vertical)`, past the touch slop) sets the target position (up = open), relative to the slab's height, following the finger with no easing; the command (`SetPosition`) is sent once on release, with `Haptics.run`. A tap does nothing. Reported positions afterwards animate the band with `Motion.stateChange`. Disabled: caught, "Not connected" on release.
 - TalkBack: slider "Position, 60 percent open", steps of 10.
 
 ### 8.3 `Swatch`
@@ -783,15 +942,16 @@ Jury 5: no Material switch; the app's lit language.
 - Unselected tiles have a `Strokes.hairline` inner outline in `hairline`. Selected: the swatch ring. `Haptics.choose`.
 
 ### 8.13 `AccentChoice`
-- Six `Swatch`es in `accentSwatch` colours, in the order Lamp, Moss, Lagoon, Delft, Heather, Graphite.
+- Six `Swatch`es, in the order Lamp, Moss, Lagoon, Delft, Heather, Graphite, each in its own `accentSwatch(accent)` of the current palette (foundations 9.6.5), so every choice shows its own colour solved against this sheet.
 - One row when W − 2 × margin ≥ 6 × `Sizes.swatchColumn` (W ≥ 400); otherwise two rows of three, row gap `Spacing.s3` 12.
 - A choice applies app-wide at once.
 
 ### 8.14 `EditBar` and its undo line
 - At the bottom over the screen content; `surfaceSheet`; top corners `Radii.sheet`; padding top `Spacing.s2` 8, bottom `Spacing.s2` 8 + navigation bar inset.
 - Entries: equal width; each min height `Sizes.editBarEntry` 64; icon `IconSizes.card` 24 `onSurface`, gap 4, name `small` `onSurface` (2 lines, centred). pressed: a `surfaceField` fill with `Radii.field` behind the entry.
-- Home entries: Add card, Backdrop, Reset, Settings. Room entries: Add card, New group, Backdrop, Reset room.
-- Undo line: after a hide, show, reset or create, a line appears above the entries for `Timing.undoDwell`, separated by a `Strokes.hairline` divider: text `body` `onSurface` ("Living Room reset", 1 line, "…") and at its end a `TextLink` "Undo" with a leading `icon_undo` 20 and no chevron. Min height 48. A new change replaces it. Leaving edit mode removes it. Live region polite.
+- Home entries: Add card, Backdrop, Reset, Settings. Room entries: Add card, New group, Backdrop, Reset room. All rooms entries: New room, Reset (the Home and Everything rows, since the room order is Home's).
+- Undo line: after a hide, show, reset, add, create or a move to another room, a line appears above the entries for `Timing.undoDwell`, separated by a `Strokes.hairline` divider: text `body` `onSurface` ("Living Room reset", 1 line, "…") and at its end a `TextLink` "Undo" with a leading `icon_undo` 20 and no chevron. Min height 48. It opens and closes with `Motion.undoLine`. A new change replaces it. Leaving edit mode removes it. Its Undo is the same as the edit header's (8.19). Live region polite.
+- It rises from below with `Motion.editEnter` when edit mode opens, and leaves the same way.
 - The screen content gets bottom padding equal to the bar's height so nothing ends up under it.
 
 ### 8.15 `ResetRow`
@@ -812,8 +972,15 @@ Connect: a server found on the network.
 ### 8.18 `ProgressLine`
 Update download. Height `Sizes.progressHeight` 8, `Radii.full`, track `surfaceField`, fill `onSurface` from the left at the progress. Under it `support` muted: "4.2 of 18 MB". TalkBack: progress semantics.
 
+### 8.19 `EditHeader`
+The top row in edit mode (glossary: edit header).
+- Edit Home: in place of the greeting and status line, min height `Sizes.buttonHeightLarge` 64, `Spacing.s3` 12 under the status bar: "Edit Home" in `headingS` `onSurface` (2 lines), then at the end `IconButton` Undo (`icon_undo`, `IconSizes.card`, no disc, target `TouchTargets.min`), gap `Spacing.s2` 8, then `MainButton` "Done".
+- Edit Room and All rooms: the top bar (`Sizes.topBarHeight`) holds back, then at the end Undo and `MainButton` "Done", gap `Spacing.s2` 8.
+- Undo: disabled at `Alphas.disabledControl` when there is nothing to undo; a tap undoes the latest edit step with `Haptics.undo`. TalkBack: Button "Undo", read "dimmed" when disabled.
+- At f ≥ 1.5 the edit name wraps; Undo and Done keep their targets.
+
 ## 9. Catalog
-The debug catalog (`app/src/debug/kotlin/…/catalog`) renders, for every component above:
+The debug catalog lives in `:design`'s debug source set, `design/src/debug/kotlin/io/github/hazymorning/zuhause/design/catalog/` (package `….design.catalog`), so the token check never sees it in `:app` (foundations 1.2); `:app`'s render harness renders it through a specimen. It renders, for every component above:
 - every state in 0.1 that the component's table does not mark "–";
 - every allowed size;
 - light and dark;
@@ -821,4 +988,6 @@ The debug catalog (`app/src/debug/kotlin/…/catalog`) renders, for every compon
 - f = 1.0, 1.3, 1.5 and 2.0;
 - small and large phone widths;
 - with a debug overlay that outlines every touch target, so 48 and 64 can be checked on the render;
-- with 40-character names: "Deckenleuchte Kinderzimmer mit Sternhimmel" (42) and "Living Room Floor Lamp by the Bookshelf X" (40), and with one-word names.
+- with 40-character names: "Deckenleuchte Kinderzimmer mit Sternhimmel" (42) and "Living Room Floor Lamp by the Bookshelf X" (40), and with one-word names;
+- the motion and gesture states of foundations 15 (room transition, hold, value drag, move, undo), each as a still at the named progress;
+- every text style once with `fontWeightAdjustment` 300 (foundations 2.2).
