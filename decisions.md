@@ -36,3 +36,13 @@ Device, area and media names of the simulated German household in home-assistant
 
 ## 2026-11-30 Release publishing policy
 The release workflow builds, signs and uploads the signed APK as a workflow artifact on every version change, but publishes a GitHub release only when versionName is a plain MAJOR.MINOR.PATCH. Phase-gate builds use a suffixed versionName (e.g. 0.1.0-gate0) and are never published. Reason: the update mechanism reads the public releases, and the brief allows no placeholder or half feature in what the owner sees; the keystore vault and signing are still exercised from the first gate on.
+
+## 2026-12-01 Shaping decisions recorded (brief section 6)
+Each was decided after three independent options, a comparison on stated criteria, and a fresh agent arguing against the favourite. Full records with specifications:
+- `decisions/architecture-and-state.md`: one immutable Home in the client changed by a pure apply; AppState for what several screens read; pure reducers; no ViewModel, no DI framework; Navigation 3 back stack with explicit serializers; Store<T> over AtomicFile read before the first frame.
+- `decisions/sign-in-and-connection.md`: Home Assistant's own sign-in page in a web view, /auth/authorize with PKCE, client id and redirect on the server's own origin; AES-GCM tokens under a Keystore key; NsdManager discovery; ranked address candidates; plain http only to local addresses on local routes.
+- `decisions/layout-heuristics.md`: deterministic pipeline, one card per device, merges for groups, switch_as_x and linked devices; levels then use; typed LayoutChange records keyed by device; favourites from pins, use, usage prediction, plausibility.
+- `decisions/palette.md`: OKLab/OKLCH, k-means key colour, capped chroma, generated rooms drawn live as gradients, photos blurred once off the main thread, legibility solved at the worst pixel.
+- `decisions/room-transition.md`: room as a Navigation 3 overlay scene over a still-composed Home, one progress value driven by a spring and by predictive back; "Remove animations" makes it a cut.
+- `decisions/brightness-and-edit-mode.md`: tap acts, sideways drag sets brightness, long press only enters edit mode; lock, garage door and gate are hold-only; edit mode in place with up to 20 persisted undo steps.
+- `decisions/update-mechanism.md`: update.json beside every release APK; check at most every 12 h; download on Wi-Fi, verify size, SHA-256, package, version and signer; silent install on Android 12+ after the one-time grant, only when the user leaves the app.
