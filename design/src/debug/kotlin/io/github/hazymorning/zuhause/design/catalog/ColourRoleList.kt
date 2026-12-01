@@ -69,6 +69,8 @@ private val Palette.accentRoles: List<Pair<String, Color>>
             "selection" to selection,
             "holdTrack" to holdTrack,
             "holdProgress" to holdProgress,
+            "holdTrackOnLit" to holdTrackOnLit,
+            "holdProgressOnLit" to holdProgressOnLit,
         )
 
 private val Palette.disabledRoles: List<Pair<String, Color>>
