@@ -110,9 +110,12 @@ public class HomeAssistantClient(
     /** The home to store as the last known state: reported states only, never pending expectations. */
     public fun lastKnown(): HomeRecord? = home.value?.toRecord(savedAt = System.currentTimeMillis())
 
-    /** Restores what was stored. The client connects by itself once there is a sign-in. */
+    /**
+     * Restores what was stored. The client connects by itself once there is a sign-in; without one, the last known
+     * home goes too, since it belongs to a server this phone is no longer signed in to.
+     */
     public fun restore(signIn: SignIn?, revocations: List<Revocation>) {
-        state.signIn.value = signIn
+        if (signIn == null) state.forget() else state.signIn.value = signIn
         state.revocations.value = revocations
         state.scope.launch { retryRevocations() }
     }
