@@ -3,6 +3,7 @@ package io.github.hazymorning.zuhause.design.component
 import androidx.annotation.PluralsRes
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -11,9 +12,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -69,8 +75,10 @@ public fun StatusLine(
     val rest = ordered.drop(shown.size)
     Column(modifier.fillMaxWidth()) {
         shown.forEach { part ->
+            val text = statusText(part)
             StatusPartRow(
-                text = statusText(part),
+                name = text.name,
+                format = text.format,
                 colour = if (part.isWarning) palette.warning else palette.onSurface,
                 chevron = if (part.isWarning) palette.warning else palette.onSurfaceMuted,
                 onTap = { onOpen(listOf(part)) },
@@ -79,7 +87,8 @@ public fun StatusLine(
         }
         if (rest.isNotEmpty()) {
             StatusPartRow(
-                text = countText(id = R.plurals.status_more, count = rest.size),
+                name = null,
+                format = countText(id = R.plurals.status_more, count = rest.size),
                 colour = palette.onSurface,
                 chevron = palette.onSurfaceMuted,
                 onTap = { onOpen(rest) },
@@ -89,10 +98,15 @@ public fun StatusLine(
     }
 }
 
-/** One part: up to two lines of headingM and the chevron after its last word. Pressed, the text turns muted. */
+/**
+ * One part: up to two lines of headingM and the chevron after its last word. A part with a [name]
+ * shows [format] with the name in its `NAME_SLOT`, and only the name is cut, so the format's words
+ * stay (components 5.2). Pressed, text and chevron turn muted.
+ */
 @Composable
 internal fun StatusPartRow(
-    text: String,
+    name: String?,
+    format: String,
     colour: Color,
     chevron: Color,
     onTap: () -> Unit,
@@ -100,9 +114,10 @@ internal fun StatusPartRow(
     interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
 ) {
     val muted = AppTheme.palette.onSurfaceMuted
-    val description = stringResource(R.string.status_part_description, text)
     val pressed = rememberPressFraction(interactionSource)
-    Box(
+    val spoken = if (name == null) format else format.replace(oldValue = NAME_SLOT, newValue = name)
+    val description = stringResource(R.string.status_part_description, spoken)
+    BoxWithConstraints(
         Modifier
             .fillMaxWidth()
             .heightIn(min = TouchTargets.min)
@@ -112,10 +127,24 @@ internal fun StatusPartRow(
             .padding(vertical = Spacing.s1),
         contentAlignment = Alignment.CenterStart,
     ) {
+        val text =
+            if (name == null) {
+                format
+            } else {
+                val chevronRoom = Spacing.inlineGap + lineIconSize(IconSizes.card, headingMSpec)
+                rememberNameInFormat(
+                    name = name,
+                    format = format,
+                    style = TextStyles.headingM,
+                    maxWidth = constraints.maxWidth,
+                    maxLines = 2,
+                    reserve = with(LocalDensity.current) { chevronRoom.roundToPx() },
+                )
+            }
         TextWithChevron(
             text = text,
             colour = { lerp(start = colour, stop = muted, fraction = pressed()) },
-            chevron = chevron,
+            chevron = { lerp(start = chevron, stop = muted, fraction = pressed()) },
         )
     }
 }
@@ -124,7 +153,7 @@ internal fun StatusPartRow(
 // chevron would not fit on the last line, or the text is cut, the text is set narrower by the
 // chevron's room, so the chevron always ends the last line.
 @Composable
-private fun TextWithChevron(text: String, colour: () -> Color, chevron: Color) {
+private fun TextWithChevron(text: String, colour: () -> Color, chevron: () -> Color) {
     val chevronSize = lineIconSize(IconSizes.card, headingMSpec)
     val layouts = remember { arrayOfNulls<TextLayoutResult>(2) }
     Layout(
@@ -143,7 +172,13 @@ private fun TextWithChevron(text: String, colour: () -> Color, chevron: Color) {
                 maxLines = 2,
                 onTextLayout = { layouts[1] = it },
             )
-            Icon(icon = R.drawable.icon_chevron, size = chevronSize, colour = chevron, description = null)
+            Icon(
+                icon = R.drawable.icon_chevron,
+                size = chevronSize,
+                colour = Color.White,
+                description = null,
+                modifier = Modifier.tintedBy(chevron),
+            )
         },
     ) { measurables, constraints ->
         val loose = constraints.copy(minWidth = 0, minHeight = 0)
@@ -172,9 +207,12 @@ private fun TextWithChevron(text: String, colour: () -> Color, chevron: Color) {
     }
 }
 
+/** What a part says: [format] alone, or with [name] in its `NAME_SLOT`. */
+private data class PartText(val name: String?, val format: String)
+
 // What a part says, by how many it counts (screens 1.3, copy `status_*`).
 @Composable
-private fun statusText(part: StatusPart): String =
+private fun statusText(part: StatusPart): PartText =
     when (part) {
         is StatusPart.Water -> {
             counted(names = part.detectors, one = R.string.status_water_one, many = R.plurals.status_water_many)
@@ -201,45 +239,72 @@ private fun statusText(part: StatusPart): String =
         }
 
         is StatusPart.LightsOn -> {
-            countText(id = R.plurals.status_lights_on, count = part.count)
+            PartText(name = null, format = countText(id = R.plurals.status_lights_on, count = part.count))
         }
     }
 
 // One name is named; several are counted.
 @Composable
-private fun counted(names: List<String>, one: Int, many: Int): String =
-    names.singleOrNull()?.let { stringResource(one, it) } ?: countText(id = many, count = names.size)
+private fun counted(names: List<String>, one: Int, many: Int): PartText {
+    val name = names.singleOrNull()
+    return if (name != null) {
+        PartText(name = name, format = stringResource(one, NAME_SLOT))
+    } else {
+        PartText(name = null, format = countText(id = many, count = names.size))
+    }
+}
 
 // "Patio Door open", "Patio Door and 1 window open", "2 doors and 3 windows open", "3 windows open".
 @Composable
-private fun openText(doors: List<String>, windows: List<String>): String {
+private fun openText(doors: List<String>, windows: List<String>): PartText {
     val door = doors.singleOrNull()
     return when {
         doors.size + windows.size == 1 -> {
-            stringResource(R.string.status_open_one, (doors + windows).single())
+            PartText(name = (doors + windows).single(), format = stringResource(R.string.status_open_one, NAME_SLOT))
         }
 
         door != null -> {
-            pluralStringResource(id = R.plurals.status_open_door_and_windows, count = windows.size, door, windows.size)
+            PartText(
+                name = door,
+                format =
+                pluralStringResource(
+                    id = R.plurals.status_open_door_and_windows,
+                    count = windows.size,
+                    NAME_SLOT,
+                    windows.size,
+                ),
+            )
         }
 
         windows.isEmpty() -> {
-            countText(id = R.plurals.status_open_doors, count = doors.size)
+            PartText(name = null, format = countText(id = R.plurals.status_open_doors, count = doors.size))
         }
 
         doors.isEmpty() -> {
-            countText(id = R.plurals.status_open_windows, count = windows.size)
+            PartText(name = null, format = countText(id = R.plurals.status_open_windows, count = windows.size))
         }
 
         else -> {
-            stringResource(
-                R.string.status_open_doors_and_windows,
-                countText(id = R.plurals.status_count_doors, count = doors.size),
-                countText(id = R.plurals.status_count_windows, count = windows.size),
+            PartText(
+                name = null,
+                format =
+                stringResource(
+                    R.string.status_open_doors_and_windows,
+                    countText(id = R.plurals.status_count_doors, count = doors.size),
+                    countText(id = R.plurals.status_count_windows, count = windows.size),
+                ),
             )
         }
     }
 }
+
+// The icon drawn in [colour], read in the draw phase, so a changing colour recomposes nothing.
+private fun Modifier.tintedBy(colour: () -> Color): Modifier =
+    graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+        .drawWithContent {
+            drawContent()
+            drawRect(color = colour(), blendMode = BlendMode.SrcIn)
+        }
 
 // A plural whose one argument is its count.
 @Composable

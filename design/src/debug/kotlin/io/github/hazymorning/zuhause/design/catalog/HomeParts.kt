@@ -34,9 +34,10 @@ internal val notice =
             LabelledState("reconnecting") { Notice(connection = ConnectionNotice.Reconnecting) },
             LabelledState("not reachable") { Notice(connection = ConnectionNotice.Unreachable(asOf = lastKnown)) },
             LabelledState("offline") { Notice(connection = ConnectionNotice.Offline(asOf = lastKnown)) },
+            LabelledState("home only") { Notice(connection = ConnectionNotice.HomeOnly(asOf = lastKnown)) },
             LabelledState("update") { UpdateNotice(version = "0.3.0", onOpenUpdate = {}, onEdit = {}) },
         ),
-        perPage = 5,
+        perPage = 6,
     )
 
 internal val statusLine =
@@ -79,8 +80,11 @@ internal val statusLine =
                 )
                 Status(StatusPart.Water(detectors = listOf("A", "B")), StatusPart.Unlocked(locks = listOf("A", "B")))
             },
-            LabelledState("42 characters") {
+            LabelledState("42 characters: only the name is cut") {
                 Status(StatusPart.Water(detectors = listOf(LONG_NAME_GERMAN)), StatusPart.LightsOn(count = 12))
+                Status(StatusPart.Jammed(locks = listOf(LONG_NAME_GERMAN)))
+                Status(StatusPart.Unlocked(locks = listOf(LONG_NAME_ENGLISH)))
+                Status(StatusPart.Open(doors = listOf(LONG_NAME_GERMAN), windows = listOf("Bath")))
             },
             LabelledState("pressed") { PressedStatus() },
         ),
@@ -96,9 +100,19 @@ private fun Status(vararg parts: StatusPart) {
 private fun PressedStatus() {
     val palette = AppTheme.palette
     StatusPartRow(
-        text = "4 lights on",
+        name = null,
+        format = "4 lights on",
         colour = palette.onSurface,
         chevron = palette.onSurfaceMuted,
+        onTap = {},
+        onEdit = {},
+        interactionSource = rememberPressed(),
+    )
+    StatusPartRow(
+        name = null,
+        format = "Front Door Lock is jammed",
+        colour = palette.warning,
+        chevron = palette.warning,
         onTap = {},
         onEdit = {},
         interactionSource = rememberPressed(),
@@ -144,16 +158,19 @@ internal val homeWeather =
             LabelledState("now and ahead") { Weather() },
             LabelledState("no forecast") { Weather(forecast = emptyList()) },
             LabelledState("condition unknown") {
-                Weather(icon = R.drawable.icon_weather_unknown, condition = "–", temperature = null)
+                Weather(icon = R.drawable.icon_weather_unknown, condition = "–", temperature = 5.0)
             },
             LabelledState("unavailable") { Weather(isUnavailable = true) },
             LabelledState(
                 "below zero",
             ) { Weather(temperature = -4.4, condition = "Snow", icon = R.drawable.icon_weather_snowy) },
+            LabelledState("long condition") {
+                Weather(condition = "Lightning and heavy rain with hail", icon = R.drawable.icon_weather_lightning)
+            },
             LabelledState("edit mode") { Weather(isEditing = true) },
             LabelledState("edit mode · hidden") { Weather(isEditing = true, isHidden = true) },
         ),
-        perPage = 7,
+        perPage = 8,
     )
 
 @Composable
