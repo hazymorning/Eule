@@ -28,6 +28,12 @@ public object Sizes {
     public val editBarEntry: Dp = 64.dp
     public val imageThumb: Dp = 40.dp
     public val imageThumbLarge: Dp = 64.dp
+
+    /** Media art on a wide card (components 3.9; named here, the specification gives only the value). */
+    public val artSmall: Dp = 64.dp
+
+    /** Media art on a large card (components 3.9; named here, the specification gives only the value). */
+    public val artLarge: Dp = 120.dp
     public val pressedScale: Float = 0.97f
     public val editScale: Float = 0.94f
     public val holdTick: Dp = 12.dp

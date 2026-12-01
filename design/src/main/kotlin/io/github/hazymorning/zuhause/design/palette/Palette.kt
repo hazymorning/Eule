@@ -36,6 +36,8 @@ public data class Palette(
     public val selection: Color,
     public val holdTrack: Color,
     public val holdProgress: Color,
+    public val holdTrackOnLit: Color,
+    public val holdProgressOnLit: Color,
     // Disabled roles, while the connection is not Connected.
     public val litDisabled: Color,
     public val litFillDisabled: Color,

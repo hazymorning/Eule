@@ -61,6 +61,14 @@ complexity:
   # An exhaustive when over a sealed type or an enum, one expression per entry, is a table, not branching logic.
   CyclomaticComplexMethod:
     ignoreSimpleWhenEntries: true
+  # Compose components take their state and events as parameters (Compose API guidelines:
+  # hoisted state, one lambda per event), so a component's parameter list is its API.
+  LongParameterList:
+    ignoreAnnotated: ['Composable']
+  # A composable is written one named argument per line (style:NamedArguments), so a component
+  # reads long without being involved; the complexity rules still bound its branching.
+  LongMethod:
+    ignoreAnnotated: ['Composable']
 
 style:
   # The token objects in :design carry the specification's names (Alphas.ghost, IconSizes.maxScale),

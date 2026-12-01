@@ -1,0 +1,82 @@
+package io.github.hazymorning.zuhause.design.component
+
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.interaction.InteractionSource
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.semantics.SemanticsPropertyReceiver
+import io.github.hazymorning.zuhause.design.Sizes
+import io.github.hazymorning.zuhause.design.TextStyles
+
+/**
+ * The arrangement most cards share (components 3.2): the main icon (or image) and the aside value
+ * in the top row, the name and the state line at the bottom, and at the corner the details handle
+ * when [onOpenDetails] is given, or the warning mark in an error without an aside. [valueLine] is a
+ * numeral between the name and the state line (a large climate card's target); [art] replaces
+ * the main icon on a large media card.
+ */
+@Composable
+internal fun ControlCard(
+    name: String,
+    @DrawableRes icon: Int,
+    size: CardSize,
+    colours: CardColours,
+    condition: CardCondition,
+    line: StateLine,
+    interactionSource: InteractionSource,
+    semantics: SemanticsPropertyReceiver.() -> Unit,
+    onEdit: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+    image: ImageBitmap? = null,
+    aside: String? = null,
+    valueLine: String? = null,
+    art: ImageBitmap? = null,
+    onOpenDetails: (() -> Unit)? = null,
+    drawAmount: DrawScope.() -> Unit = {},
+    drawOver: DrawScope.() -> Unit = {},
+) {
+    CardBody(
+        size = size,
+        colours = colours,
+        condition = condition,
+        interactionSource = interactionSource,
+        semantics = semantics,
+        modifier = modifier,
+        drawAmount = drawAmount,
+        drawOver = drawOver,
+    ) {
+        CardColumn(
+            size = size,
+            top = {
+                CardTopRow(size = size, aside = aside, colours = colours, clearsCorner = onOpenDetails != null) {
+                    if (art != null) {
+                        CardArt(art = art, size = Sizes.artLarge, isUnavailable = condition.isUnavailable)
+                    } else {
+                        CardIcon(
+                            icon = icon,
+                            image = image,
+                            size = size,
+                            colours = colours,
+                            isUnavailable = condition.isUnavailable,
+                        )
+                    }
+                }
+            },
+        ) {
+            CardName(name = name, size = size, colours = colours)
+            if (valueLine != null) {
+                AppText(text = valueLine, style = TextStyles.numeralM, colour = { colours.name }, maxLines = 1)
+            }
+            CardStateLine(line = line, colours = colours)
+        }
+        CardCorner(
+            colours = colours,
+            showsHandle = onOpenDetails != null && condition.isOperable && !condition.isError,
+            showsWarningMark = condition.isError && aside == null,
+            onOpenDetails = onOpenDetails ?: {},
+            onEdit = onEdit,
+        )
+    }
+}
