@@ -30,8 +30,6 @@ import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -41,13 +39,11 @@ import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.plus
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.time.Instant
-import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 
@@ -264,32 +260,7 @@ class App : Application() {
                 .distinctUntilChanged()
                 .collect { (rooms, changes) -> if (rooms != null) backdropImages.prepare(rooms, changes) }
         }
-        scope.launch { client.home.collect { home -> reduce { it.withHome(home) } } }
-        scope.launch {
-            client.connection.collect { connection ->
-                reduce { it.withConnection(connection, System.currentTimeMillis()) }
-            }
-        }
-        scope.launch { client.activeAddress.collect { address -> reduce { it.copy(activeAddress = address) } } }
-        scope.launch { client.homeOnlyAway.collect { away -> reduce { it.copy(homeOnlyAway = away) } } }
+        scope.collectClient(client, ::reduce)
         scope.launch { client.discoveryDue.collect { discoveryDue.value = it } }
-        scope.launch {
-            client.connection.held(Timing.noticeDelay) { it != Connection.Connected }.collect { shown ->
-                reduce { it.copy(isNoticeShown = shown) }
-            }
-        }
-        scope.launch {
-            client.connection.held(Timing.unreachableAfter) { it == Connection.Reconnecting }.collect { unreachable ->
-                reduce { it.copy(isUnreachable = unreachable) }
-            }
-        }
     }
 }
-
-// True once [condition] has held for [duration], false at once when it stops.
-@OptIn(ExperimentalCoroutinesApi::class)
-private fun <T> Flow<T>.held(duration: Duration, condition: (T) -> Boolean): Flow<Boolean> =
-    map(condition).distinctUntilChanged().transformLatest { holds ->
-        if (holds) delay(duration)
-        emit(holds)
-    }
