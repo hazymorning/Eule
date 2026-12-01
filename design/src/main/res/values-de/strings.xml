@@ -85,10 +85,14 @@
     <string name="card_unit_ugm3_description">Mikrogramm pro Kubikmeter</string>
     <string name="card_unit_hpa_description">Hektopascal</string>
     <string name="edit_enter_action">Bearbeiten</string>
+    <string name="app_dismiss_action">Schließen</string>
     <string name="home_greeting_morning">Guten Morgen</string>
     <string name="home_greeting_afternoon">Guten Tag</string>
     <string name="home_greeting_evening">Guten Abend</string>
     <string name="home_greeting_night">Gute Nacht</string>
+    <string name="home_hint">Hier gedrückt halten, um etwas zu ändern.</string>
+    <string name="home_empty_heading">Noch nichts zu zeigen</string>
+    <string name="home_empty_body">Home Assistant hat keine Lampen, Schalter oder anderen Geräte, die diese App zeigt.</string>
     <string name="status_quiet">Alles ruhig</string>
     <string name="status_water_one">%1$s: Wasser erkannt</string>
     <plurals name="status_water_many">
@@ -157,6 +161,8 @@
     <string name="room_lights_not_reachable">Licht nicht erreichbar</string>
     <string name="room_lights_error">Licht reagiert nicht</string>
     <string name="room_humidity">%1$s Luftfeuchte</string>
+    <string name="room_empty_heading">Noch keine Kacheln</string>
+    <string name="room_empty_body">Füge die Lampen und Geräte hinzu, die in diesen Raum gehören.</string>
     <string name="room_card_description">%1$s, %2$s. Öffnet den Raum.</string>
     <string name="room_light_description">Licht in %1$s, %2$s</string>
     <string name="weather_unavailable">Wetter nicht verfügbar</string>
