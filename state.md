@@ -25,6 +25,13 @@ Lead-maintained. Facts other agents need. Details live in the linked notes.
 ## Render harness
 - `flock /tmp/zuhause-gradle.lock ./gradlew :app:render [-Prender.specimen=home] [-Prender.state=connected] [-Prender.instance=tidy,grown] [-Prender.theme=light,dark] [-Prender.fontScale=1.0,2.0] [-Prender.phone=small,large] [-Prender.dir=...]`. Output <dir>/<specimen>-<state>-<instance>-<theme>-<fontScale>-<phone>.png; default dir /tmp/renders (agents pass `-Prender.dir=/tmp/zuhause/<topic>/renders`). Register specimens and their states in app/src/testDebug/kotlin/.../render/Specimens.kt. Phones: small 360x640 dp, large 448x997 dp.
 
+## :ha-client (package io.github.hazymorning.zuhause.haclient)
+- Entry: `HomeAssistantClient(lastKnown, routes, announcements, localNetworkAllowed, isStarted, packageName, errorDuration, scope)`. Outputs (StateFlow): home, connection, signIn, revocations, activeAddress, servers, homeOnlyAway. Calls: send(Command), restore(signIn, revocations), suspend check(address), suspend signInRequest(server | address) (null = NotFound), suspend completeSignIn(request, code), signOut(), suspend image(path), suspend still(ControlId).
+- Home fields: name, language, levels, rooms, devices, controls, weatherControls, weather, prior (asked once after sign-in, then kept), states, pending, errors. ControlId holds the entity id. Reconnect: 1, 2, 4, 8, 16, then 30 s, each ±20 %.
+- Test seams (testFixtures, never shipped): `recordedHome { command -> json }` maps recorded command results to a Home (for :layout tests); `signedInClient`, `liveHome`, `machineClient` sign in as the instances' owner. Recorded tidy frames: ha-client/src/test/resources/tidy/.
+- Live check (not in check, about 40 s, stops and starts tidy): `flock /tmp/zuhause-gradle.lock ./gradlew :ha-client:liveCheck`. Evidence: evidence/ha-client/.
+- Open for :app: Capabilities.needsCode (brightness-and-edit-mode §9) is not in :ha-client yet; the architecture decision still needs the brightness §9 amendments (finishEditing/withoutUndo removed, App.change(step), send(…, isUse), undo kept across Done) before the :app shell is built.
+
 ## Device run and release (see decisions/device-run.md)
 - A push to `dev` that changes app/version.properties starts the emulator run (and the release workflow). check.yml runs on every dev push.
 - Emulator results: job log step "Summarise the frame statistics"; artifact `emulator-run` (screenshots, recordings, benchmark JSON, traces, logcat, packages.txt), artifact `startup-profile`. First green run 46619004424 (c7fcd90, 6 min 39 s): evidence/device-run/first-run.md. Rerun a run: `gh api -X POST repos/hazymorning/Eule/actions/runs/<id>/rerun` (untested).
@@ -34,7 +41,7 @@ Lead-maintained. Facts other agents need. Details live in the linked notes.
 ## Phase
 - Phase 0 (foundation): gate passed 2026-12-01 (builds, renders through the harness, reaches both instances from the harness and from the emulator; delivery route and keystore draft proven; glossary and all seven shaping decisions recorded).
 - Phase 1 (design): reference study, five directions, jury verdict (E as base) done; spec pass 1 and foundations in :design done; spec pass 2 and components running.
-- Phase 2 (core): :ha-client in progress.
+- Phase 2 (core): :ha-client done 2026-12-01 (built, fresh review, 18 of 19 findings fixed, one declined with reason, live check passed on both instances). :layout next; then the :app palette and backdrop pipeline and the app shell with the room transition.
 
 ## Blockers
 - none
