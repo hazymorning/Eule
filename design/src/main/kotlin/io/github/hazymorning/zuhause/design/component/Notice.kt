@@ -3,12 +3,15 @@ package io.github.hazymorning.zuhause.design.component
 import android.text.format.DateFormat
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -18,6 +21,8 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Constraints
 import io.github.hazymorning.zuhause.design.AppTheme
 import io.github.hazymorning.zuhause.design.Formats
 import io.github.hazymorning.zuhause.design.IconSizes
@@ -42,18 +47,21 @@ public fun Notice(connection: ConnectionNotice, modifier: Modifier = Modifier) {
             ConnectionNotice.Reconnecting -> R.string.connection_notice_reconnecting
             is ConnectionNotice.Unreachable -> R.string.connection_notice_unreachable
             is ConnectionNotice.Offline -> R.string.connection_notice_offline
+            is ConnectionNotice.HomeOnly -> R.string.connection_notice_home_only
         }
     val lastKnown =
         when (connection) {
             ConnectionNotice.Starting, ConnectionNotice.Reconnecting -> null
             is ConnectionNotice.Unreachable -> connection.asOf
             is ConnectionNotice.Offline -> connection.asOf
+            is ConnectionNotice.HomeOnly -> connection.asOf
         }
     val icon =
         when (connection) {
             ConnectionNotice.Starting, ConnectionNotice.Reconnecting -> null
             is ConnectionNotice.Unreachable -> R.drawable.icon_server_unreachable
             is ConnectionNotice.Offline -> R.drawable.icon_no_network
+            is ConnectionNotice.HomeOnly -> R.drawable.icon_home_network
         }
     val colour = AppTheme.palette.onSurface
     Row(
@@ -68,12 +76,38 @@ public fun Notice(connection: ConnectionNotice, modifier: Modifier = Modifier) {
         } else {
             Icon(icon = icon, size = lineIconSize(IconSizes.inline, bodySpec), colour = colour, description = null)
         }
-        LeadAndValue(
+        NoticeText(
             lead = stringResource(lead),
             value = lastKnown?.let { stringResource(R.string.connection_notice_as_of, asOf(it)) },
-            style = TextStyles.body,
-            colour = { colour },
+            colour = colour,
+            modifier = Modifier.weight(1f, fill = false),
         )
+    }
+}
+
+// The lead wraps and is never cut; "as of 18:32" follows it on its last line when it fits there
+// whole, else it takes a line of its own, without the separator (components 5.5).
+@Composable
+private fun NoticeText(lead: String, value: String?, colour: Color, modifier: Modifier = Modifier) {
+    val measurer = rememberTextMeasurer()
+    val style = TextStyles.body
+    BoxWithConstraints(modifier) {
+        val joined = value?.let { lead + Formats.SEPARATOR + it }
+        val width = constraints.maxWidth
+        val sharesLine =
+            joined != null &&
+                remember(joined, width, style, measurer) {
+                    val layout = measurer.measure(joined, style, constraints = Constraints(maxWidth = width))
+                    layout.getLineForOffset(lead.length) == layout.lineCount - 1
+                }
+        Column {
+            if (joined != null && sharesLine) {
+                AppText(text = joined, style = TextStyles.body, colour = colour)
+            } else {
+                AppText(text = lead, style = TextStyles.body, colour = colour)
+                if (value != null) AppText(text = value, style = TextStyles.body, colour = colour)
+            }
+        }
     }
 }
 
@@ -108,7 +142,6 @@ public fun UpdateNotice(
             text = stringResource(R.string.update_notice, version),
             style = TextStyles.body,
             colour = { lerp(start = palette.onSurface, stop = palette.onSurfaceMuted, fraction = pressed()) },
-            maxLines = 1,
             modifier = Modifier.weight(1f, fill = false),
         )
         Icon(icon = R.drawable.icon_chevron, size = iconSize, colour = palette.onSurfaceMuted, description = null)

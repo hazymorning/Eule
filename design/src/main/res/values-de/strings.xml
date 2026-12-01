@@ -191,6 +191,7 @@
     <string name="connection_notice_reconnecting">Verbinde neu mit Home Assistant</string>
     <string name="connection_notice_unreachable">Home Assistant nicht erreichbar</string>
     <string name="connection_notice_offline">Kein Netz</string>
+    <string name="connection_notice_home_only">Home Assistant ist nur zu Hause erreichbar</string>
     <string name="connection_notice_as_of">Stand %1$s</string>
     <string name="update_notice">Update %1$s ist bereit</string>
     <string name="update_notice_description">Update %1$s ist bereit. Öffnet die Einstellungen.</string>

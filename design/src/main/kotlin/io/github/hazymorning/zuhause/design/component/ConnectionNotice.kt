@@ -20,4 +20,7 @@ public sealed interface ConnectionNotice {
 
     /** The phone has no network. */
     public data class Offline(val asOf: LocalTime) : ConnectionNotice
+
+    /** The saved server is reachable only at home and the phone is away; it wins over the reconnecting cases. */
+    public data class HomeOnly(val asOf: LocalTime) : ConnectionNotice
 }

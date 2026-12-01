@@ -191,6 +191,7 @@
     <string name="connection_notice_reconnecting">Reconnecting to Home Assistant</string>
     <string name="connection_notice_unreachable">Home Assistant not reachable</string>
     <string name="connection_notice_offline">No network</string>
+    <string name="connection_notice_home_only">Home Assistant is reachable at home only</string>
     <string name="connection_notice_as_of">as of %1$s</string>
     <string name="update_notice">Update %1$s is ready</string>
     <string name="update_notice_description">Update %1$s is ready. Opens Settings.</string>
