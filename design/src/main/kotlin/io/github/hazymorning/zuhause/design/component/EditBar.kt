@@ -131,7 +131,7 @@ private fun UndoLine(text: String?, onUndo: () -> Unit) {
                 .fillMaxWidth()
                 .heightIn(min = Sizes.buttonHeight)
                 .then(divider)
-                .padding(start = Spacing.screenMargin, end = Spacing.s2)
+                .padding(horizontal = Spacing.screenMargin)
                 .semantics(mergeDescendants = false) { liveRegion = LiveRegionMode.Polite },
             verticalAlignment = Alignment.CenterVertically,
         ) {
