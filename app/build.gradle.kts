@@ -3,6 +3,7 @@ import java.util.Properties
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.baselineprofile)
     alias(libs.plugins.detekt)
 }
@@ -45,6 +46,10 @@ android {
         warningsAsErrors = true
         checkAllWarnings = true
         checkDependencies = true
+        // It counts synthetic accessors against the 64K method limit, which the app is far from; with the
+        // dependencies checked it also flags every private top-level function :ha-client and :layout call
+        // from a lambda.
+        disable += "SyntheticAccessor"
     }
     testOptions {
         unitTests {
@@ -103,12 +108,15 @@ tasks.register<Test>("render") {
 
 dependencies {
     implementation(project(":design"))
+    implementation(project(":ha-client"))
+    implementation(project(":layout"))
+    // The stored files are JSON.
+    implementation(libs.kotlinx.serialization.json)
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.foundation)
     implementation(libs.activity.compose)
     implementation(libs.profileinstaller)
     baselineProfile(project(":emulator-run"))
-    testDebugImplementation(project(":ha-client"))
     // The sign-in stand-in that reads the live home for each render.
     testDebugImplementation(testFixtures(project(":ha-client")))
     testDebugImplementation(libs.junit)
