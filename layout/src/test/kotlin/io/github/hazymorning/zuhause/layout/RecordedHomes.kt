@@ -2,14 +2,17 @@ package io.github.hazymorning.zuhause.layout
 
 import io.github.hazymorning.zuhause.haclient.CardType
 import io.github.hazymorning.zuhause.haclient.Home
+import io.github.hazymorning.zuhause.haclient.recordedHome
 import org.w3c.dom.Element
 import java.io.File
 import javax.xml.parsers.DocumentBuilderFactory
 
+/** The homes as recorded, read once: [Home] is immutable, so the tests share them. */
+internal val tidy: Home by lazy { recordedHome("tidy") }
+internal val grown: Home by lazy { recordedHome("grown") }
+
 /** What self-setup gets from the app: the word lists from the app's resources, the specification's starting values. */
 internal fun inputFor(home: Home, use: UseRecord = UseRecord()): SetupInput {
-    val english = resources("values")
-    val german = resources("values-de")
     val local = if (home.language == "de") german else english
     val both = { key: String -> english.getValue(key) + german.getValue(key) }
     val classes = english.keys.mapNotNull(classKey::matchEntire).map { it.groupValues.last() }
@@ -38,6 +41,9 @@ internal fun inputFor(home: Home, use: UseRecord = UseRecord()): SetupInput {
         favouriteSlots = 4,
     )
 }
+
+private val english by lazy { resources("values") }
+private val german by lazy { resources("values-de") }
 
 // Each string and string array of the word resources in one values directory, by name.
 private fun resources(directory: String): Map<String, List<String>> {
