@@ -47,11 +47,8 @@ public fun UseRecord.rerank(generated: GeneratedLayout, unavailable: Set<Control
     val ranked = copy(counts = recent, rankedCounts = recent, rankedUses = totalUses, rankedOn = today)
     val scores = ranked.scores()
     val rooms = generated.rooms.filter { it.id != RoomId.More }
-    val roomScores =
-        rooms.associate { room ->
-            val cards = generated.cards.values.filter { it.room == room.id && it.isVisible }
-            room.id to (scores[LayoutKey.Room(room.id)] ?: 0.0) + cards.sumOf { scores[LayoutKey.Card(it.key)] ?: 0.0 }
-        }
+    // A card's use already counted toward the room it was shown in, so a room's own use is its score.
+    val roomScores = rooms.associate { room -> room.id to (scores[LayoutKey.Room(room.id)] ?: 0.0) }
     return ranked.copy(
         roomOrder = hysteresis(rooms.map { it.id }, rooms.associate { it.id to it.bucket }, roomScores),
         unavailable =
