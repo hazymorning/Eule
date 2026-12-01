@@ -78,6 +78,15 @@ class LayoutChangeTest {
         assertTrue(kitchen.any { group -> group.cards.any { it.mainControl == ControlId(AIR_CONDITIONER) } })
     }
 
+    @Test
+    fun `rename of a moved card is judged against the room it is shown in`() {
+        val generated = generated(recorded("grown"))
+        val moved = LayoutChangeRecord().with(generated.moved(AIR_CONDITIONER, into = LIVING_CLIMATE), generated)
+        val card = LayoutKey.Card(generated.with(moved.changes).cardOf(AIR_CONDITIONER).key)
+        val renamed = moved.with(LayoutChange.Rename(card, "Klimaanlage"), generated)
+        assertEquals("Klimaanlage", generated.with(renamed.changes).cardOf(AIR_CONDITIONER).name)
+    }
+
     private fun intoKitchen(device: String): RecordEdit = deviceMoved(device, area = "kuche")
 
     private fun generated(home: Home, use: UseRecord = UseRecord()): GeneratedLayout =

@@ -9,7 +9,7 @@ import io.github.hazymorning.zuhause.haclient.RoomId
 public fun List<LayoutChange>.compact(generated: GeneratedLayout): List<LayoutChange> {
     val base = Arrangement(generated, emptyList())
     val current = Arrangement(generated, this)
-    val needed = current.index.latest.filterNot(base::isGenerated)
+    val needed = current.index.latest.filterNot { base.isGenerated(it, current) }
     val kept = needed.map { change -> if (change is LayoutChange.Move) current.withoutLapsed(change) else change }
     val compacted = kept.filterNot { it is LayoutChange.Move && it.placed.isEmpty() && it.order == base.order(it.into) }
     val excess = (compacted.size - DORMANT_CAP).coerceAtLeast(0)
@@ -17,11 +17,12 @@ public fun List<LayoutChange>.compact(generated: GeneratedLayout): List<LayoutCh
     return compacted.filterNot { it in dropped }
 }
 
-// Whether [change] sets what generation yields anyway; this arrangement holds no changes.
-private fun Arrangement.isGenerated(change: LayoutChange): Boolean =
+// Whether [change] sets what generation yields anyway; this arrangement holds no changes. A card's generated name
+// depends on the room it ends up in, so a rename is judged in [current].
+private fun Arrangement.isGenerated(change: LayoutChange, current: Arrangement): Boolean =
     when (change) {
         is LayoutChange.Resize -> cardLayouts[change.card]?.generatedSize == change.size
-        is LayoutChange.Rename -> change.name.isBlank() || change.name == generatedName(change.subject)
+        is LayoutChange.Rename -> change.name.isBlank() || change.name == current.generatedName(change.subject)
         is LayoutChange.Show -> isGeneratedShown(change.subject)
         is LayoutChange.Unpin -> true
         is LayoutChange.Move, is LayoutChange.Hide, is LayoutChange.SetIcon, is LayoutChange.SetImage -> false
