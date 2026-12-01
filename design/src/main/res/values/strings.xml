@@ -85,6 +85,10 @@
     <string name="card_unit_ugm3_description">micrograms per cubic metre</string>
     <string name="card_unit_hpa_description">hectopascals</string>
     <string name="edit_enter_action">Edit</string>
+    <string name="edit_group_description">%1$s, group</string>
+    <string name="edit_move_up_action">Move up</string>
+    <string name="edit_move_down_action">Move down</string>
+    <string name="edit_rename_action">Rename</string>
     <string name="app_dismiss_action">Dismiss</string>
     <string name="home_greeting_morning">Good morning</string>
     <string name="home_greeting_afternoon">Good afternoon</string>

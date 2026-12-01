@@ -19,7 +19,6 @@ import io.github.hazymorning.zuhause.design.component.ClimateActivity
 import io.github.hazymorning.zuhause.design.component.ClimateCard
 import io.github.hazymorning.zuhause.design.component.CoverCard
 import io.github.hazymorning.zuhause.design.component.FirstStartHint
-import io.github.hazymorning.zuhause.design.component.GroupHeading
 import io.github.hazymorning.zuhause.design.component.HomeEmpty
 import io.github.hazymorning.zuhause.design.component.HomeHeader
 import io.github.hazymorning.zuhause.design.component.HomeWeather
@@ -150,13 +149,13 @@ private fun ComposedRoom(isGrouped: Boolean) {
         )
         Column(Modifier.padding(horizontal = Spacing.screenMargin)) {
             if (isGrouped) {
-                GroupHeading(name = "Lights")
+                Heading(name = "Lights")
                 CardGrid(roomLights)
-                GroupHeading(name = "Scenes")
+                Heading(name = "Scenes")
                 CardGrid(roomScenes)
-                GroupHeading(name = "Blinds")
+                Heading(name = "Blinds")
                 CardGrid(roomBlinds)
-                GroupHeading(name = "Devices")
+                Heading(name = "Devices")
                 CardGrid(roomDevices)
             } else {
                 Spacer(Modifier.height(Spacing.sectionGap))

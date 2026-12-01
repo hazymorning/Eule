@@ -7,7 +7,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import io.github.hazymorning.zuhause.design.R
-import io.github.hazymorning.zuhause.design.component.GroupHeading
+import io.github.hazymorning.zuhause.design.component.GroupGripActions
+import io.github.hazymorning.zuhause.design.component.GroupHeadingContent
 import io.github.hazymorning.zuhause.design.component.RoomCard
 import io.github.hazymorning.zuhause.design.component.RoomLight
 import io.github.hazymorning.zuhause.design.component.RoomLightBarContent
@@ -106,13 +107,28 @@ internal val groupHeading =
         name = "groupHeading",
         states =
         listOf(
-            LabelledState("rest") { GroupHeading(name = "Lights") },
-            LabelledState("two lines") { GroupHeading(name = LONG_NAME_GERMAN + " und Flur") },
-            LabelledState("edit mode") { GroupHeading(name = "Music and TV", isEditing = true) },
-            LabelledState("edit mode · two lines") { GroupHeading(name = LONG_NAME_ENGLISH, isEditing = true) },
+            LabelledState("rest") { Heading(name = "Lights") },
+            LabelledState("two lines") { Heading(name = LONG_NAME_GERMAN + " und Flur") },
+            LabelledState("edit mode") { Heading(name = "Music and TV", isEditing = true) },
+            LabelledState("edit mode · two lines") { Heading(name = LONG_NAME_ENGLISH, isEditing = true) },
+            LabelledState("renaming") { Heading(name = "Music and TV", isEditing = true, isRenaming = true) },
         ),
-        perPage = 4,
+        perPage = 5,
     )
 
 internal val sampleRooms =
     listOf("Living Room", "Kitchen", "Dining Room", "Bathroom", "Bedroom", "Office", "Kids Room", "Hallway")
+
+/** A group heading with nothing behind its actions; [isRenaming] shows its field open. */
+@Composable
+internal fun Heading(name: String, isEditing: Boolean = false, isRenaming: Boolean = false) {
+    GroupHeadingContent(
+        name = name,
+        isEditing = isEditing,
+        onRename = {},
+        grip = GroupGripActions(onPickUp = {}, onMove = {}, onDrop = {}),
+        onMoveUp = {},
+        onMoveDown = {},
+        isRenamingFirst = isRenaming,
+    )
+}
