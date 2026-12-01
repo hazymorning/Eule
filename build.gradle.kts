@@ -52,8 +52,11 @@ val tokenCheck = tasks.register("tokenCheck") {
             ),
         )
         // In :app every number is a design value except 0 and 1, which only say none, one or all. The
-        // render harness is a tool, not UI code: its numbers are ports, timeouts and image settings.
-        val uiCode = Regex("""app/src/(?!testDebug/).*\.kt""")
+        // render harness is a tool, not UI code: its numbers are ports, timeouts and image settings. The
+        // key and tag sizes of the sign-in encryption are fixed by the sign-in decision (S6), not by the
+        // design.
+        val notUi = "testDebug/|main/kotlin/io/github/hazymorning/zuhause/Encryption\\.kt"
+        val uiCode = Regex("""app/src/(?!$notUi).*\.kt""")
         val number = Regex(
             """(?<!\w)0[xXbB][\dA-Fa-f_]+[uUL]*|(?<![\w.])\.\d[\d_]*(?:[eE][-+]?\d+)?[fF]?|""" +
                 """(?<!\w)\d[\d_]*(?:\.\d[\d_]*)?(?:[eE][-+]?\d+)?[fFuUL]*""",

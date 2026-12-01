@@ -12,22 +12,28 @@ import java.io.File
 import java.io.FileNotFoundException
 import java.io.IOException
 
-/** One stored value in one file, written whole or not at all. An unreadable file is set aside and read as missing. */
+/**
+ * One stored value in one file, written whole or not at all. An unreadable file is set aside and read as missing; an
+ * encrypted one is not set aside, because unreadable means signed out there.
+ */
 @Suppress("InjectDispatcher") // File I/O belongs on the IO dispatcher wherever a store is called from.
 class Store<T : Any>(
     private val file: File,
     private val encode: (T) -> ByteArray,
     private val decode: (ByteArray) -> T?,
+    private val encryption: Encryption? = null,
 ) {
     private val atomicFile = AtomicFile(file)
     private val lock = Mutex()
 
-    /** A store of JSON. */
-    constructor(file: File, serializer: KSerializer<T>) : this(
+    /** A store of JSON; a value that [isCurrent] refuses, such as one of another version, counts as unreadable. */
+    constructor(file: File, serializer: KSerializer<T>, isCurrent: (T) -> Boolean = { true }) : this(
         file = file,
         encode = { storeJson.encodeToString(serializer, it).encodeToByteArray() },
-        decode = { bytes -> storeJson.decodeOrNull(serializer, bytes) },
+        decode = { bytes -> storeJson.decodeOrNull(serializer, bytes)?.takeIf(isCurrent) },
     )
+
+    fun exists(): Boolean = atomicFile.baseFile.exists()
 
     /** The stored value; null when the file is missing or unreadable. */
     suspend fun read(): T? =
@@ -41,7 +47,9 @@ class Store<T : Any>(
     suspend fun write(value: T) {
         lock.withLock {
             withContext(Dispatchers.IO) {
-                writeFully(encode(value))
+                val plain = encode(value)
+                val bytes = if (encryption == null) plain else encryption.seal(plain)
+                if (bytes != null) writeFully(bytes)
             }
         }
     }
@@ -59,8 +67,9 @@ class Store<T : Any>(
             } catch (_: IOException) {
                 null
             }
-        val value = bytes?.let(decode)
-        if (value == null) setAside()
+        val plain = if (encryption == null) bytes else bytes?.let(encryption::open)
+        val value = plain?.let(decode)
+        if (value == null && encryption == null) setAside()
         return value
     }
 
