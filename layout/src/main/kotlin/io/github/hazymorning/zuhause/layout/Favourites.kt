@@ -19,17 +19,17 @@ internal fun favourites(
 ): List<CardLayout> {
     val scores = input.use.scores()
     val prior = input.use.priorWeights()
-    val candidates = cards.filter { it.key !in input.use.unavailable && it !in pinned }
-    val controls = candidates.associateWith(controlsOf)
+    val eligible = cards.filter { it.key !in input.use.unavailable && it !in pinned }
+    val controls = eligible.associateWith(controlsOf)
     val ranks =
         controls.mapValues { (card, controls) ->
             val priorWeight = controls.maxOfOrNull { prior[it] ?: 0.0 } ?: 0.0
             (scores[LayoutKey.Card(card.key)] ?: 0.0) + priorWeight
         }
     val count = input.favouriteSlots.coerceAtLeast(pinned.size)
-    val ranked = candidates.filter { ranks.getValue(it) > 0 }.sortedByDescending(ranks::getValue)
+    val ranked = eligible.filter { ranks.getValue(it) > 0 }.sortedByDescending(ranks::getValue)
     val plausible =
-        candidates.sortedByDescending { card ->
+        eligible.sortedByDescending { card ->
             card.plausibility(rooms, hasIncludes = controls.getValue(card).size > card.controls.size)
         }
     val unranked = plausible - ranked.toSet()

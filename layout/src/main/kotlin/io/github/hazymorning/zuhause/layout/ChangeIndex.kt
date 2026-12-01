@@ -4,13 +4,13 @@ package io.github.hazymorning.zuhause.layout
  * The latest change of each slot, keyed by the merged card where linked devices made one, looked up by subject. Each
  * is stored with the keys it was written with, so it follows its device if the link goes.
  */
-internal class ChangeIndex(changes: List<LayoutChange>, private val aliases: Map<CardKey, CardKey>) {
+internal class ChangeIndex(changes: List<LayoutChange>, private val linkedKeys: Map<CardKey, CardKey>) {
     val latest: List<LayoutChange> =
-        changes.map { it.merged(aliases) }.let { all ->
+        changes.map { it.merged(linkedKeys) }.let { all ->
             val last = all.withIndex().associate { it.value.slot to it.index }
             all.filterIndexed { index, change -> last[change.slot] == index }
         }
-    private val storedOf = changes.associateBy { it.merged(aliases) }
+    private val storedOf = changes.associateBy { it.merged(linkedKeys) }
     val moves: List<LayoutChange.Move> = latest.filterIsInstance<LayoutChange.Move>()
     private val hides = latest.filterIsInstance<LayoutChange.Hide>().groupBy({ it.fromFavouritesOnly }, { it.subject })
     val hidden: Set<LayoutKey> = hides[false].orEmpty().toSet()
@@ -36,7 +36,7 @@ internal class ChangeIndex(changes: List<LayoutChange>, private val aliases: Map
     /** A stored [change] without the items whose merged key is one of [keys]. */
     fun without(change: LayoutChange, keys: Set<LayoutKey>): LayoutChange {
         if (change !is LayoutChange.Move) return change
-        val isKept = { key: LayoutKey -> key.merged(aliases) !in keys }
+        val isKept = { key: LayoutKey -> key.merged(linkedKeys) !in keys }
         return change.copy(
             order = change.order.filter(isKept),
             moved = change.moved.filter(isKept),
@@ -67,46 +67,46 @@ private val LayoutChange.slot: Pair<String, Any?>
         }
 
 // A change written for a linked device applies to the card the linked devices make together.
-private fun LayoutChange.merged(aliases: Map<CardKey, CardKey>): LayoutChange =
+private fun LayoutChange.merged(linkedKeys: Map<CardKey, CardKey>): LayoutChange =
     when (this) {
         is LayoutChange.Move -> {
             copy(
-                order = order.map { it.merged(aliases) }.distinct(),
-                moved = moved.map { it.merged(aliases) }.distinct(),
-                placed = placed.mapKeys { it.key.merged(aliases) },
+                order = order.map { it.merged(linkedKeys) }.distinct(),
+                moved = moved.map { it.merged(linkedKeys) }.distinct(),
+                placed = placed.mapKeys { it.key.merged(linkedKeys) },
             )
         }
 
         is LayoutChange.Resize -> {
-            copy(card = card.merged(aliases))
+            copy(card = card.merged(linkedKeys))
         }
 
         is LayoutChange.Hide -> {
-            copy(subject = subject.merged(aliases))
+            copy(subject = subject.merged(linkedKeys))
         }
 
         is LayoutChange.Show -> {
-            copy(subject = subject.merged(aliases))
+            copy(subject = subject.merged(linkedKeys))
         }
 
         is LayoutChange.Rename -> {
-            copy(subject = subject.merged(aliases))
+            copy(subject = subject.merged(linkedKeys))
         }
 
         is LayoutChange.SetIcon -> {
-            copy(card = card.merged(aliases))
+            copy(card = card.merged(linkedKeys))
         }
 
         is LayoutChange.SetImage -> {
-            copy(card = card.merged(aliases))
+            copy(card = card.merged(linkedKeys))
         }
 
         is LayoutChange.Pin -> {
-            copy(card = card.merged(aliases))
+            copy(card = card.merged(linkedKeys))
         }
 
         is LayoutChange.Unpin -> {
-            copy(card = card.merged(aliases))
+            copy(card = card.merged(linkedKeys))
         }
 
         is LayoutChange.AddCard, is LayoutChange.CreateRoom, is LayoutChange.CreateGroup -> {
@@ -118,7 +118,7 @@ private fun LayoutChange.merged(aliases: Map<CardKey, CardKey>): LayoutChange =
         }
     }
 
-private fun LayoutKey.merged(aliases: Map<CardKey, CardKey>): LayoutKey =
-    if (this is LayoutKey.Card) LayoutKey.Card(card.merged(aliases)) else this
+private fun LayoutKey.merged(linkedKeys: Map<CardKey, CardKey>): LayoutKey =
+    if (this is LayoutKey.Card) LayoutKey.Card(card.merged(linkedKeys)) else this
 
-private fun CardKey.merged(aliases: Map<CardKey, CardKey>): CardKey = aliases[this] ?: this
+private fun CardKey.merged(linkedKeys: Map<CardKey, CardKey>): CardKey = linkedKeys[this] ?: this

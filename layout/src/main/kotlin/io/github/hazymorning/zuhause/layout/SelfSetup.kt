@@ -18,8 +18,9 @@ public object SelfSetup {
         val byServer = placedByServer(units, home)
         val unplaced = shown.filter { it.key !in byServer }
         val rooms = setupRooms(home, input)
-        val candidates = rooms.sortedBy { bucketOf(it.level, home.levels) }.map { it.id to it.words }
-        val placed = byServer + unplaced.mapNotNull { unit -> bestRoom(unit.names, candidates)?.let { unit.key to it } }
+        val roomChoices = rooms.sortedBy { bucketOf(it.level, home.levels) }.map { it.id to it.words }
+        val byName = unplaced.mapNotNull { unit -> bestRoom(unit.names, roomChoices)?.let { unit.key to it } }
+        val placed = byServer + byName
         val roomOf = units.associate { it.key to (placed[it.absorbedBy ?: it.key] ?: RoomId.More) }
         val inRoom = { room: SetupRoom -> shown.filter { roomOf[it.key] == room.id } }
         val readings = rooms.associate { room -> room.id to readingsOf(room, inRoom(room)) }
@@ -50,7 +51,7 @@ public object SelfSetup {
             proposal = proposalOf(shown = shown, unplaced = unplaced, serverRooms = home.rooms, input = input),
             rooms = generatedRooms,
             cards = cards.associateBy { it.key },
-            aliases = cardUnits.aliases,
+            linkedKeys = cardUnits.linkedKeys,
             home = home,
             input = input,
         )

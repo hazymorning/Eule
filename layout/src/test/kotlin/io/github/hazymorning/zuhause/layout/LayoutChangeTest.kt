@@ -37,7 +37,7 @@ class LayoutChangeTest {
         val first = generated(home)
         val bedroom = LayoutKey.Room(RoomId("schlafzimmer"))
         val livingRoom = LayoutKey.Room(RoomId("wohnzimmer"))
-        val changes = first.move(changes = emptyList(), item = bedroom, into = Container.Home, before = livingRoom)
+        val changes = first.move(changes = emptyList(), subject = bedroom, into = Container.Home, before = livingRoom)
         val now = Instant.parse("2026-12-01T18:00:00Z")
         val kitchen = listOf(LayoutKey.Room(RoomId("kuche")))
         val used = (1..20).fold(UseRecord()) { use, _ -> use.counted(kitchen, now) }
@@ -139,7 +139,7 @@ class LayoutChangeTest {
         val layout = with(emptyList())
         val card = LayoutKey.Card(layout.cardOf(control).key)
         val next = before?.let { LayoutKey.Card(layout.cardOf(it).key) }
-        return move(changes = emptyList(), item = card, into = Container.InGroup(into), before = next)
+        return move(changes = emptyList(), subject = card, into = Container.InGroup(into), before = next)
     }
 
     private fun HomeLayout.cardOf(control: String): CardLayout =

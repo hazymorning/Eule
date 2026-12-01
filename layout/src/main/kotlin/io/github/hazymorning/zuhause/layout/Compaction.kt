@@ -7,8 +7,8 @@ import io.github.hazymorning.zuhause.haclient.RoomId
  * placements that lapsed, and with the oldest dormant ones dropped beyond [DORMANT_CAP].
  */
 public fun List<LayoutChange>.compact(generated: GeneratedLayout): List<LayoutChange> {
-    val base = Arrangement(generated, emptyList())
-    val current = Arrangement(generated, this)
+    val base = ChangedLayout(generated, emptyList())
+    val current = ChangedLayout(generated, this)
     val kept =
         current.index.latest
             .filterNot { base.isGenerated(it, current) }
@@ -22,9 +22,9 @@ public fun List<LayoutChange>.compact(generated: GeneratedLayout): List<LayoutCh
     }
 }
 
-// Whether [change] sets what generation yields anyway; this arrangement holds no changes. A card's generated name
+// Whether [change] sets what generation yields anyway; this changed holds no changes. A card's generated name
 // depends on the room it ends up in, so a rename is judged in [current].
-private fun Arrangement.isGenerated(change: LayoutChange, current: Arrangement): Boolean =
+private fun ChangedLayout.isGenerated(change: LayoutChange, current: ChangedLayout): Boolean =
     when (change) {
         is LayoutChange.Resize -> cardLayouts[change.card]?.generatedSize == change.size
         is LayoutChange.Rename -> change.name.isBlank() || change.name == current.generatedName(change.subject)
@@ -35,14 +35,14 @@ private fun Arrangement.isGenerated(change: LayoutChange, current: Arrangement):
         is LayoutChange.SetBackdrop, is LayoutChange.SetAccent -> false
     }
 
-private fun Arrangement.generatedName(subject: LayoutKey): String? =
+private fun ChangedLayout.generatedName(subject: LayoutKey): String? =
     when (subject) {
         is LayoutKey.Card -> cardLayouts[subject.card]?.generatedName
         is LayoutKey.Group -> groups[subject.group]?.run { first.name }
         is LayoutKey.Room -> rooms[subject.room]?.name
     }
 
-private fun Arrangement.isGeneratedShown(subject: LayoutKey): Boolean =
+private fun ChangedLayout.isGeneratedShown(subject: LayoutKey): Boolean =
     when (subject) {
         is LayoutKey.Card -> cards[subject.card]?.isVisible == true
         is LayoutKey.Group -> subject.group in groups
@@ -50,19 +50,19 @@ private fun Arrangement.isGeneratedShown(subject: LayoutKey): Boolean =
     }
 
 // Whether [move], without its lapsed placements, leaves its container as generated.
-private fun Arrangement.isGeneratedOrder(move: LayoutChange.Move, base: Arrangement): Boolean {
+private fun ChangedLayout.isGeneratedOrder(move: LayoutChange.Move, base: ChangedLayout): Boolean {
     val lapsed = lapsedIn(move)
     return move.placed.keys.all { it in lapsed } && move.order - lapsed == base.order(move.into)
 }
 
 // A placement lapses when the server moved the item's device to another room since the drop.
-private fun Arrangement.lapsedIn(move: LayoutChange.Move): Set<LayoutKey> =
+private fun ChangedLayout.lapsedIn(move: LayoutChange.Move): Set<LayoutKey> =
     move.placed.filter { (item, room) -> generatedRoomOf(item).let { it != null && it != room } }.keys
 
-private fun Arrangement.generatedRoomOf(item: LayoutKey): RoomId? = generatedContainer(item)?.let(::roomOf)
+private fun ChangedLayout.generatedRoomOf(item: LayoutKey): RoomId? = generatedContainer(item)?.let(::roomOf)
 
 // A change is dormant while its subject or its container is not in the generated layout.
-private fun Arrangement.isDormant(change: LayoutChange): Boolean {
+private fun ChangedLayout.isDormant(change: LayoutChange): Boolean {
     val isMissing = change.subjects.any { subject -> !exists(subject) }
     return when (change) {
         is LayoutChange.Move -> !exists(change.into)
@@ -74,14 +74,14 @@ private fun Arrangement.isDormant(change: LayoutChange): Boolean {
     }
 }
 
-private fun Arrangement.exists(subject: LayoutKey): Boolean =
+private fun ChangedLayout.exists(subject: LayoutKey): Boolean =
     when (subject) {
         is LayoutKey.Card -> isPresent(subject.card)
         is LayoutKey.Group -> subject.group in groups
         is LayoutKey.Room -> subject.room in rooms
     }
 
-private fun Arrangement.exists(container: Container): Boolean =
+private fun ChangedLayout.exists(container: Container): Boolean =
     when (container) {
         Container.Home, Container.Favourites -> true
         is Container.InRoom -> container.room in rooms

@@ -5,8 +5,8 @@ import io.github.hazymorning.zuhause.haclient.ControlId
 import io.github.hazymorning.zuhause.haclient.RoomId
 
 /** The generated layout with one list of changes, worked out item by item (§8.7, apply). */
-internal class Arrangement(val generated: GeneratedLayout, changes: List<LayoutChange>) {
-    val index = ChangeIndex(changes, generated.aliases)
+internal class ChangedLayout(val generated: GeneratedLayout, changes: List<LayoutChange>) {
+    val index = ChangeIndex(changes, generated.linkedKeys)
     val rooms: Map<RoomId, GeneratedRoom> = generated.rooms.associateBy { it.id }
 
     /** Every group, generated or created, with the room it was made in. */
@@ -59,7 +59,7 @@ internal class Arrangement(val generated: GeneratedLayout, changes: List<LayoutC
         val isEligible = { card: CardLayout ->
             !card.isHidden && LayoutKey.Card(card.key) !in index.hiddenFromFavourites
         }
-        val candidates =
+        val eligibleCards =
             shownRooms
                 .flatMap { room -> room.groups.filter { !it.isHidden }.flatMap { it.cards } }
                 .filter { card -> isEligible(card) && card.leftOut == null }
@@ -70,7 +70,7 @@ internal class Arrangement(val generated: GeneratedLayout, changes: List<LayoutC
         val chosen =
             favourites(
                 rooms = shownRooms.map { it.id },
-                cards = candidates,
+                cards = eligibleCards,
                 pinned = pinned,
                 input = generated.input,
                 controlsOf = ::controlsOf,
@@ -136,7 +136,7 @@ internal class Arrangement(val generated: GeneratedLayout, changes: List<LayoutC
 
 // A group that is gone while its room exists means the card's [topic] group there, else the room's unnamed or first
 // group; generated ids start with the room.
-private fun Arrangement.destination(into: Container, topic: GroupTopic?): Container? {
+private fun ChangedLayout.destination(into: Container, topic: GroupTopic?): Container? {
     if (into is Container.InRoom) return into.takeIf { into.room in rooms }
     val group = (into as Container.InGroup).group
     val room = rooms.keys.filter { group.value.startsWith("${it.value}/") }.maxByOrNull { it.value.length }
@@ -146,7 +146,7 @@ private fun Arrangement.destination(into: Container, topic: GroupTopic?): Contai
     return if (group in groups) into else replacement?.let { Container.InGroup(it.id) }
 }
 
-private fun Arrangement.roomLayout(room: GeneratedRoom): RoomLayout? {
+private fun ChangedLayout.roomLayout(room: GeneratedRoom): RoomLayout? {
     val key = LayoutKey.Room(room.id)
     val groupLayouts = groupsIn(room.id).map(::groupLayout)
     val inShownGroups = groupLayouts.filter { !it.isHidden }.flatMap { it.cards }
@@ -171,7 +171,7 @@ private fun Arrangement.roomLayout(room: GeneratedRoom): RoomLayout? {
     return layout.takeIf { !isMore || shown.isNotEmpty() }
 }
 
-private fun Arrangement.groupLayout(id: GroupId): GroupLayout {
+private fun ChangedLayout.groupLayout(id: GroupId): GroupLayout {
     val group = groups.getValue(id).first
     return GroupLayout(
         id = id,
@@ -182,7 +182,7 @@ private fun Arrangement.groupLayout(id: GroupId): GroupLayout {
     )
 }
 
-private fun Arrangement.cardLayout(key: CardKey): CardLayout {
+private fun ChangedLayout.cardLayout(key: CardKey): CardLayout {
     val card = cards.getValue(key)
     val subject = LayoutKey.Card(key)
     val shownAs = card.unit.absorbedBy?.takeIf { !isPresent(key) } ?: key
@@ -216,7 +216,7 @@ private fun Arrangement.cardLayout(key: CardKey): CardLayout {
 }
 
 // An added card with where it goes: the favourites, its group, or, if that group is gone, where its place went.
-private fun Arrangement.addedCard(change: LayoutChange.AddCard): Pair<CardKey, Pair<GeneratedCard, Container>>? {
+private fun ChangedLayout.addedCard(change: LayoutChange.AddCard): Pair<CardKey, Pair<GeneratedCard, Container>>? {
     val control = generated.home.controls.getValue(change.control)
     val into =
         when (change.into) {
@@ -230,11 +230,11 @@ private fun Arrangement.addedCard(change: LayoutChange.AddCard): Pair<CardKey, P
     return unit.key to (GeneratedCard(unit, room ?: RoomId.More, leftOut = null) to into)
 }
 
-private fun Arrangement.generatedGroups(): List<Pair<GeneratedGroup, RoomId>> =
+private fun ChangedLayout.generatedGroups(): List<Pair<GeneratedGroup, RoomId>> =
     generated.rooms.flatMap { room -> room.groups.map { it to room.id } }
 
 // The controls a card stands for: its own, and the members of the group its main control is.
-private fun Arrangement.controlsOf(card: CardLayout): Set<ControlId> =
+private fun ChangedLayout.controlsOf(card: CardLayout): Set<ControlId> =
     card.controls.toSet() + cards.getValue(card.key).includedControls
 
 private fun LayoutChange.CreateGroup.group(): GeneratedGroup =

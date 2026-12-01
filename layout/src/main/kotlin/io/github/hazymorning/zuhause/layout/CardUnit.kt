@@ -35,8 +35,8 @@ internal data class CardUnit(
     val generatedName: String?
         get() {
             val name = sourceName.replace(sortPrefix, "").trim()
-            val tokens = name.lowercase(Locale.ROOT).split(alphanumerics)
-            val isMachine = tokens.any { machineToken.matches(it) && it.count(Char::isDigit) >= MACHINE_DIGITS }
+            val parts = name.lowercase(Locale.ROOT).split(alphanumerics)
+            val isMachine = parts.any { machineWord.matches(it) && it.count(Char::isDigit) >= MACHINE_DIGITS }
             return if (isMachine) device?.model?.takeIf { it.length <= MODEL_NAME_MAX } else name
         }
 
@@ -48,7 +48,7 @@ internal val CardType.isControllable: Boolean
     get() = this != CardType.Sensor && this != CardType.Detector && this != CardType.Camera
 
 private val sortPrefix = Regex("^(x|z+|_+|\\d{1,2})[_\\-]+", RegexOption.IGNORE_CASE)
-private val machineToken = Regex("^(0x[0-9a-f]{6,}|[0-9a-f]{6,})$")
+private val machineWord = Regex("^(0x[0-9a-f]{6,}|[0-9a-f]{6,})$")
 private val alphanumerics = Regex("[^0-9a-z]+")
 private const val MACHINE_DIGITS = 2
 private const val MODEL_NAME_MAX = 20

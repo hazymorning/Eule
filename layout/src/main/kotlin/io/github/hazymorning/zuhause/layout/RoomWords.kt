@@ -20,13 +20,13 @@ internal fun foldedWords(name: String): List<String> {
         .filter { it.isNotEmpty() }
 }
 
-/** A word list entry ("Gäste-WC") as the one token it stands for ("gaestewc"). */
+/** A word list entry ("Gäste-WC") as the one word it stands for ("gaestewc"). */
 internal fun folded(entry: String): String = foldedWords(entry).joinToString("")
 
-internal fun tokens(name: String): List<Token> {
+internal fun nameWords(name: String): List<NameWord> {
     val words = foldedWords(name)
-    return words.mapIndexed { position, word -> Token(word, position) } +
-        words.zipWithNext { a, b -> a + b }.mapIndexed { position, pair -> Token(pair, position) }
+    return words.mapIndexed { position, word -> NameWord(word, position) } +
+        words.zipWithNext { a, b -> a + b }.mapIndexed { position, pair -> NameWord(pair, position) }
 }
 
 internal val RoomWord.wordSet: WordSet
@@ -53,15 +53,15 @@ internal fun List<RoomWord>.firstClass(names: List<String>): RoomWord? =
     names.firstNotNullOfOrNull { name -> firstOrNull { it.wordSet.matches(name) } }
 
 /**
- * The room whose words match one of [names], tried in order: the best score, then the leftmost token, then the room
+ * The room whose words match one of [names], tried in order: the best score, then the leftmost word, then the room
  * that comes first in [rooms].
  */
 internal fun <R> bestRoom(names: List<String>, rooms: List<Pair<R, WordSet>>): R? =
     names.firstNotNullOfOrNull { name ->
-        val tokens = tokens(name)
+        val parts = nameWords(name)
         val scored =
             rooms.flatMap { (room, words) ->
-                tokens.map { token -> Triple(first = room, second = words.score(token.text), third = token.position) }
+                parts.map { part -> Triple(first = room, second = words.score(part.text), third = part.position) }
             }
         scored.filter { it.second > 0 }.minWithOrNull(bestMatch)?.first
     }

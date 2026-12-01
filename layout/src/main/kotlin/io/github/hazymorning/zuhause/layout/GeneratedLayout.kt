@@ -8,7 +8,7 @@ public class GeneratedLayout internal constructor(
     public val proposal: List<ProposalRoom>?,
     internal val rooms: List<GeneratedRoom>,
     internal val cards: Map<CardKey, GeneratedCard>,
-    internal val aliases: Map<CardKey, CardKey>,
+    internal val linkedKeys: Map<CardKey, CardKey>,
     internal val home: Home,
     internal val input: SetupInput,
 ) {

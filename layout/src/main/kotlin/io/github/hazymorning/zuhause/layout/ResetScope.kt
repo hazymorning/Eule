@@ -16,13 +16,13 @@ public sealed interface ResetScope {
 /** The changes left after a reset of [scope], compacted. The proposal answer and use are never part of it. */
 public fun List<LayoutChange>.reset(scope: ResetScope, generated: GeneratedLayout): List<LayoutChange> {
     val changes = compact(generated)
-    val arrangement = Arrangement(generated, changes)
+    val changed = ChangedLayout(generated, changes)
     val kept =
         when (scope) {
             ResetScope.Everything -> emptyList()
             ResetScope.Home -> changes.filterNot { it.isHomeWide }
-            is ResetScope.Card -> arrangement.index.withoutCard(scope.card)
-            is ResetScope.Room -> arrangement.withoutRoom(scope.room)
+            is ResetScope.Card -> changed.index.withoutCard(scope.card)
+            is ResetScope.Room -> changed.withoutRoom(scope.room)
         }
     return kept.compact(generated)
 }
@@ -54,7 +54,7 @@ private fun ChangeIndex.withoutCard(card: CardKey): List<LayoutChange> {
 
 // A room reset drops the moves into the room and its groups, the changes of the cards and groups in it and of the room
 // itself, but not its hide or show, which belong to Home. Cards placed elsewhere from it come home.
-private fun Arrangement.withoutRoom(room: RoomId): List<LayoutChange> {
+private fun ChangedLayout.withoutRoom(room: RoomId): List<LayoutChange> {
     val groups = groupsIn(room).map { LayoutKey.Group(it) }
     val cards =
         cardLayouts.values

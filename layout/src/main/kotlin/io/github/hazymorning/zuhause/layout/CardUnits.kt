@@ -7,7 +7,7 @@ import io.github.hazymorning.zuhause.haclient.DeviceId
 import io.github.hazymorning.zuhause.haclient.Home
 
 /** A home's card units, and the keys of linked devices that stored changes may use for the card they make together. */
-internal data class CardUnits(val units: List<CardUnit>, val aliases: Map<CardKey, CardKey>)
+internal data class CardUnits(val units: List<CardUnit>, val linkedKeys: Map<CardKey, CardKey>)
 
 /** S2 to S4: a unit per device, linked devices merged, cards for loose scenes, groups and placed controls, groups. */
 internal fun cardUnitsOf(home: Home): CardUnits {
@@ -25,7 +25,7 @@ internal fun cardUnitsOf(home: Home): CardUnits {
         eligible
             .filter(isLoose)
             .map { CardUnit(key = CardKey.OfControl(it.id), controls = listOf(it), device = null, room = it.room) }
-    return CardUnits(absorbed(merged.units + ownRoom + loose), merged.aliases)
+    return CardUnits(absorbed(merged.units + ownRoom + loose), merged.linkedKeys)
 }
 
 private val byMainRank = compareBy<Control> { it.mainRank }.thenBy { it.id.value }
@@ -47,18 +47,18 @@ private fun deviceUnit(key: CardKey, controls: List<Control>, device: Device) =
 private fun mergedLinked(units: List<CardUnit>): CardUnits {
     val byDevice = units.mapNotNull { unit -> unit.device?.let { it.id to unit } }.toMap()
     val seen = mutableSetOf<DeviceId>()
-    val aliases = mutableMapOf<CardKey, CardKey>()
+    val linkedKeys = mutableMapOf<CardKey, CardKey>()
     val merged = mutableListOf<CardUnit>()
     for (id in byDevice.keys) {
         if (id in seen) continue
         val members = linkedClosure(id, byDevice).toSortedMap(compareBy { it.value }).values
         seen += members.mapNotNull { it.device?.id }
         val first = members.minBy { it.main.mainRank }
-        members.filter { it !== first }.forEach { aliases[it.key] = first.key }
+        members.filter { it !== first }.forEach { linkedKeys[it.key] = first.key }
         val controls = members.flatMap { it.controls }.sortedWith(byMainRank)
         merged += first.copy(controls = controls, room = first.room ?: members.firstNotNullOfOrNull { it.room })
     }
-    return CardUnits(merged, aliases)
+    return CardUnits(merged, linkedKeys)
 }
 
 private fun linkedClosure(start: DeviceId, units: Map<DeviceId, CardUnit>): Map<DeviceId, CardUnit> {
