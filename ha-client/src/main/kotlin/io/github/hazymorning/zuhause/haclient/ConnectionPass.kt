@@ -55,6 +55,9 @@ internal class ConnectionPass(private val socket: Socket, private val state: Cli
     private var entities = 0
     private var snapshot = CompletableDeferred<EntityChangesJson>()
 
+    // The sign-in this pass serves; once it is forgotten, nothing this pass loads reaches the home.
+    private val generation = state.generation
+
     suspend fun serve(): Nothing =
         coroutineScope {
             launch {
@@ -73,7 +76,7 @@ internal class ConnectionPass(private val socket: Socket, private val state: Cli
             }
             for (type in EVENT_TYPES) events[socket.send { SubscribeEventsMessage(it, type) }] = type
             val config = load()
-            state.learn(config, request { NetworkUrlMessage(it) }?.let { decode(it) })
+            state.learn(config, request { NetworkUrlMessage(it) }?.let { decode(it) }, generation)
             subscribeForecasts()
             awaitCancellation()
         }
@@ -120,11 +123,11 @@ internal class ConnectionPass(private val socket: Socket, private val state: Cli
                     states = snapshot.await().a.mapValues { (id, compressed) -> compressed.expand(id) },
                     prior = prior?.let { decode<UsagePredictionJson>(it).entities } ?: lastPrior,
                 )
-            state.update(HomeInput.Loaded(source))
-            changesWhileLoading.forEach { state.update(HomeInput.StatesChanged(it)) }
+            state.update(HomeInput.Loaded(source), generation)
+            changesWhileLoading.forEach { state.update(HomeInput.StatesChanged(it), generation) }
             changesWhileLoading.clear()
             isLoading = false
-            state.loaded(isRunning = source.isRunning)
+            state.loaded(isRunning = source.isRunning, generation = generation)
             config.await()
         }
 
@@ -134,7 +137,7 @@ internal class ConnectionPass(private val socket: Socket, private val state: Cli
         val home = state.home.value ?: return
         for (entry in home.commands.writable()) {
             val id = socket.nextId()
-            val after = state.update(HomeInput.Written(entry.key, id))
+            val after = state.update(HomeInput.Written(entry.key, id), generation)
             val isClaimed = after?.run { commands.entries.any { it.key == entry.key && it.messageId == id } } == true
             if (!isClaimed) continue
             commands[id] = entry.key
@@ -154,7 +157,7 @@ internal class ConnectionPass(private val socket: Socket, private val state: Cli
 
             in forecasts -> {
                 val forecast = decode<ForecastEventJson>(message.event)
-                state.update(HomeInput.ForecastReceived(forecast.type, forecast.forecast.orEmpty()))
+                state.update(HomeInput.ForecastReceived(forecast.type, forecast.forecast.orEmpty()), generation)
             }
 
             in events -> {
@@ -174,7 +177,7 @@ internal class ConnectionPass(private val socket: Socket, private val state: Cli
                 contextId = context?.id,
                 refusal = message.error?.message,
             )
-        state.update(answered)
+        state.update(answered, generation)
         if (message.success) state.after(CONFIRMATION_WINDOW, HomeInput.WindowOver(key))
         write()
     }
@@ -183,7 +186,7 @@ internal class ConnectionPass(private val socket: Socket, private val state: Cli
         when {
             !snapshot.isCompleted -> snapshot.complete(changes)
             isLoading -> changesWhileLoading += changes
-            else -> state.update(HomeInput.StatesChanged(changes))
+            else -> state.update(HomeInput.StatesChanged(changes), generation)
         }
     }
 
@@ -202,7 +205,7 @@ internal class ConnectionPass(private val socket: Socket, private val state: Cli
                         ENTITIES -> HomeInput.Fetched(entities = list?.let { decode(it) })
                         else -> configFetched(request { GetConfigMessage(it) }.required())
                     }
-                if (input != null) state.update(input)
+                if (input != null) state.update(input, generation)
             }
     }
 

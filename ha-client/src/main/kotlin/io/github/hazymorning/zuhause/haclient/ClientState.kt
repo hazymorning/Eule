@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.updateAndGet
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonObject
 import okhttp3.OkHttpClient
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days
 
@@ -35,16 +36,28 @@ internal class ClientState(
             .followSslRedirects(false)
             .build()
 
+    // What a pass loaded for a sign-in forgotten since it started is never applied.
+    private val forgotten = AtomicInteger()
+
+    /** The sign-in a pass starts for; it passes this to [update], [loaded] and [learn]. */
+    val generation: Int get() = forgotten.get()
+
     /** Signals that a held command may be writable. */
     val wake = Channel<Unit>(Channel.CONFLATED)
 
-    /** Applies [input] to the home and arms the expiry of each new command error (R11). Returns the new home. */
-    fun update(input: HomeInput): Home? {
+    /**
+     * Applies [input] to the home and arms the expiry of each new command error (R11). Returns the new home. An
+     * input of a pass for a forgotten sign-in ([generation] no longer current) changes nothing, and no home is
+     * created while signed out.
+     */
+    fun update(input: HomeInput, generation: Int? = null): Home? {
         var before: Home? = null
         val after =
             home.updateAndGet { current ->
                 before = current
-                (current ?: Home().takeIf { input is HomeInput.Loaded })?.apply(input)
+                val isStale = generation != null && generation != forgotten.get()
+                val isNew = input is HomeInput.Loaded && signIn.value != null
+                if (isStale) current else (current ?: Home().takeIf { isNew })?.apply(input)
             }
         val earlier = before?.run { commands.errors }.orEmpty()
         for ((control, error) in after?.run { commands.errors }.orEmpty()) {
@@ -61,12 +74,14 @@ internal class ClientState(
         }
     }
 
-    fun loaded(isRunning: Boolean) {
+    fun loaded(isRunning: Boolean, generation: Int) {
+        if (generation != forgotten.get()) return
         connection.value = if (isRunning) Connection.Connected else Connection.Starting
     }
 
     /** What the server says about itself after each `auth_ok` (S5.6 step 4, S9.5). */
-    fun learn(config: JsonObject, urls: NetworkUrlJson?) {
+    fun learn(config: JsonObject, urls: NetworkUrlJson?, generation: Int) {
+        if (generation != forgotten.get()) return
         val (internal, external) = urls?.toAddresses() ?: Pair(null, null)
         val homeName = config.toConfig().locationName
         val isLocalOnly = isLocalOnly(config)
@@ -97,6 +112,7 @@ internal class ClientState(
 
     /** The server is gone for this phone: forget it and its home. */
     fun forget() {
+        forgotten.incrementAndGet()
         signIn.value = null
         home.value = null
         activeAddress.value = null

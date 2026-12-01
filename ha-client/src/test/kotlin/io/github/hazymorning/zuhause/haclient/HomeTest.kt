@@ -14,12 +14,17 @@ import io.github.hazymorning.zuhause.haclient.protocol.ServerMessage
 import io.github.hazymorning.zuhause.haclient.protocol.decodeFrame
 import io.github.hazymorning.zuhause.haclient.protocol.expand
 import io.github.hazymorning.zuhause.haclient.protocol.protocolJson
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.decodeFromJsonElement
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlin.time.Duration.Companion.seconds
 
 class HomeTest {
     @Test
@@ -104,6 +109,27 @@ class HomeTest {
         val daily = checkNotNull(weather).daily
         assertEquals(WeatherCondition.Cloudy, daily.first().condition)
         assertEquals(7, daily.size)
+    }
+
+    @Test
+    fun `a load that finishes after sign-out does not bring the forgotten home back`() {
+        val state =
+            ClientState(
+                routes = MutableStateFlow(Routes(local = null, internet = null)),
+                announcements = MutableStateFlow(emptyList()),
+                localNetworkAllowed = MutableStateFlow(true),
+                started = MutableStateFlow(true),
+                errorDuration = 5.seconds,
+                scope = CoroutineScope(Job()),
+            )
+        val server = Server(id = null, homeName = "", internalAddress = null, externalAddresses = emptyList())
+        state.signIn.value = signIn(server)
+        val generation = state.generation
+        state.forget()
+        state.update(HomeInput.Loaded(source(snapshot())), generation)
+        state.loaded(isRunning = true, generation = generation)
+        assertNull(state.home.value)
+        assertEquals(Connection.Reconnecting, state.connection.value)
     }
 
     private fun Home.sent(command: Command, key: Long = KEY) =
