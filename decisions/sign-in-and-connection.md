@@ -647,6 +647,16 @@ No tests are written for the web view, the store or `PhoneRoutes`.
 - Coming home and leaving home without a notice.
 - Whether a Tailscale 100.64/10 address counts as local network for the permission.
 
+## Amendments
+
+Recorded 2026-12-01 after the review of `:ha-client`.
+
+- **`signInRequest` resolves before it answers, so both are `suspend`.** `signInRequest(server)` resolves TXT `internal_url`'s host on the local route for S5.1 rule 1, and runs the 10 s address check for rule 3. `signInRequest(address)` returns `SignInRequest?`: `null` means `NotFound` (an http `.local` name that does not resolve, or an http name with a resolved address S10 refuses). For an http name, the resolution and the S10 check run inside it, right before Connect loads the page; Connect calls it again for every new load.
+- **`homeOnlyAway: StateFlow<Boolean>`** is a further output (glossary: Home-only sign-in). It is true while the sign-in is home-only and the phone has no local route, or while every candidate refused the refresh token (S7, 403 row and Unproven 400 row). `:app` shows `connection_notice_home_only` then.
+- **`Revocation` also holds the server id and whether the sign-in was home-only**, so that S8 step 4 can build its attempts with `candidates()`. Revokes run once the discovery window is over, and also when discovery sees a revocation's server.
+- **S5.6 step 3 reuses the socket.** The socket that read `get_config` and `network/url` is the one the connection loop serves first; the candidate is Proven when the origin is https or came from an announcement, else Assumed. If that socket fails before `auth_ok` or the two answers, `completeSignIn` returns `NotFound` and nothing is emitted. The wait for the first authoritative `Home` after that has no bound; leaving Connect cancels it.
+- **S9.4 trigger 2** fires only when `candidates()` (permission, refused pairs) would put a local candidate of the announced server first; a home address that failed to take over is not tried again until the routes change. Commands written on the old socket and unanswered at the switch end as `ConnectionLost` (architecture R9).
+
 ## Glossary additions proposed
 
 Settled in `glossary.md` on 2026-12-01; the specification above now uses the settled names.

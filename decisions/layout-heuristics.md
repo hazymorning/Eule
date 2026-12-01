@@ -149,7 +149,7 @@ All public types use app terms only.
 | `name` | Registry `name` ?: `original_name` ?: `""`. An entity without a registry entry uses its `friendly_name` |
 | `isUserNamed` | Registry `name != null` |
 | Disabled entities (`disabled_by` set) | Not mapped at all |
-| `isAuxiliary` | True for any of:<br>– `entity_category` config or diagnostic;<br>– any `hidden_by`;<br>– platform `backup` or `mobile_app`;<br>– domain in the frontend's `HIDE_DOMAIN` without `script` (ai_task, automation, configurator, device_tracker, event, geo_location, notify, persistent_notification, sun, tag, todo, zone, plus `ASSIST_ENTITIES`: assist_satellite, conversation, stt, tts);<br>– a domain the brief leaves out (update, person, image, calendar, wake_word, text, date, time, datetime, input_text, input_datetime);<br>– an old-style `group` domain entity, which only feeds `includes`;<br>– `weather`, which goes to `Home.weatherCandidates` instead |
+| `isAuxiliary` | True for any of:<br>– `entity_category` config or diagnostic;<br>– any `hidden_by`;<br>– platform `backup` or `mobile_app`;<br>– domain in the frontend's `HIDE_DOMAIN` without `script` (ai_task, automation, configurator, device_tracker, event, geo_location, notify, persistent_notification, sun, tag, todo, zone, plus `ASSIST_ENTITIES`: assist_satellite, conversation, stt, tts);<br>– a domain the brief leaves out (update, person, image, calendar, wake_word, text, date, time, datetime, input_text, input_datetime);<br>– an old-style `group` domain entity, which only feeds `includes`;<br>– `weather`, which goes to `Home.weatherControls` instead |
 | `includes` | The `entity_id` attribute of a group-platform entity of domain light, switch or cover, of an old-style `group`, and of a scene. switch_as_x needs no `includes`: its wrapped switch is hidden by integration and sits on the same device, so S2 merges it |
 | `mainRank` | 0 when the control has a device and its registry `original_name` is null or empty (Home Assistant's main feature; the user's `name` is ignored). Otherwise `1 + 100 × d + k`, where `d` is the domain's index (0-based) in this list: lock, climate, water_heater, cover, valve, light, fan, humidifier, media_player, vacuum, lawn_mower, alarm_control_panel, camera, switch, input_boolean, siren, remote, scene, script, select, number, button, binary_sensor, sensor; a domain not in the list gets `d` = 24.<br>For binary_sensor, `k` is 0 for the kinds door, window, garage_door, opening, motion, occupancy, presence, moisture, smoke, gas, carbon_monoxide and safety, and 1 for the rest.<br>For sensor, `k` is the kind's index in temperature, humidity, carbon_dioxide, pm25, illuminance, enum, pressure, and 7 for the rest.<br>For every other domain, `k` is 0.<br>`mainRank` is opaque outside `:ha-client`: lower means it stands for its device more |
 | `cardType` (from domain and capabilities only) | light → Light<br>switch, input_boolean → Switch<br>climate with target temperature or range (`ClimateEntityFeature` 1 or 2), water_heater with target temperature → Climate (otherwise Generic)<br>cover, valve → Cover<br>media_player → Media<br>scene, script → Scene<br>sensor → Sensor<br>binary_sensor → Detector<br>lock → Lock<br>camera → Camera<br>everything else → Generic |
@@ -157,7 +157,7 @@ All public types use app terms only.
 | `kind` | Device class, or `Enum` for a sensor with `options`. `ControlKind` must hold every kind named in this section |
 
 **`Home`** also carries:
-- `weatherCandidates: List<ControlId>`: weather controls without an entity category, sorted by entity id, which is Home Assistant's rule;
+- `weatherControls: List<ControlId>` (renamed 2026-12-01 from `weatherCandidates`: "candidate" means an address): weather controls without an entity category, sorted by entity id, which is Home Assistant's rule;
 - `language: String`, from `get_config`.
 
 ### 8.3 Self-setup stages
@@ -275,7 +275,7 @@ The best score wins. On a tie, the leftmost token wins. On a further tie, the ro
 
 **S13 Favourites.** See §8.6.
 
-**S14 Weather.** The first of `weatherCandidates`. With none, weather is absent and leaves no gap.
+**S14 Weather.** The first of `weatherControls`. With none, weather is absent and leaves no gap.
 
 ### 8.4 Parameters
 
