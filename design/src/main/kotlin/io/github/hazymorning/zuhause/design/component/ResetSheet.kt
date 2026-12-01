@@ -15,8 +15,9 @@ import io.github.hazymorning.zuhause.design.TextStyles
 
 /**
  * Reset to automatic (components 7.17). For a [room], one row: its [changes] (the number of stored
- * changes) and the [parts] they touch ("order", "names"). For Home ([room] null), the Home row and
- * Everything with [everythingChanges] in Home and [everythingRooms] rooms. A reset applies at once,
+ * changes) and the [parts] they touch ("order", "names"). For Home ([room] null), the Home row with
+ * [changes] and Everything with [everythingChanges] over Home and [everythingRooms] rooms, its
+ * summary naming only the places that have changes. A reset applies at once,
  * closes the sheet and offers Undo; Home Assistant is never touched.
  */
 @Composable
@@ -46,19 +47,7 @@ public fun ResetSheet(
             )
             if (room == null) {
                 val everything =
-                    if (everythingChanges == 0) {
-                        stringResource(R.string.edit_no_changes)
-                    } else {
-                        stringResource(
-                            R.string.edit_reset_everything_summary,
-                            changeCount(everythingChanges),
-                            pluralStringResource(
-                                id = R.plurals.edit_reset_count_rooms,
-                                count = everythingRooms,
-                                everythingRooms,
-                            ),
-                        )
-                    }
+                    everythingSummary(homeChanges = changes, changes = everythingChanges, rooms = everythingRooms)
                 ResetRow(
                     name = stringResource(R.string.edit_reset_everything),
                     summary = everything,
@@ -84,6 +73,19 @@ private fun summary(changes: Int, parts: List<String>): String =
         parts.isEmpty() -> changeCount(changes)
         else -> stringResource(R.string.edit_reset_summary, changeCount(changes), parts.joinToString(PART_SEPARATOR))
     }
+
+// Names only the places with changes: Home, the rooms, or both.
+@Composable
+private fun everythingSummary(homeChanges: Int, changes: Int, rooms: Int): String {
+    val count = changeCount(changes)
+    val roomCount = pluralStringResource(id = R.plurals.edit_reset_count_rooms, count = rooms, rooms)
+    return when {
+        changes == 0 -> stringResource(R.string.edit_no_changes)
+        rooms == 0 -> stringResource(R.string.edit_reset_everything_summary_home, count)
+        homeChanges == 0 -> stringResource(R.string.edit_reset_everything_summary_rooms, count, roomCount)
+        else -> stringResource(R.string.edit_reset_everything_summary, count, roomCount)
+    }
+}
 
 @Composable
 private fun changeCount(changes: Int): String =

@@ -33,8 +33,8 @@ import io.github.hazymorning.zuhause.design.TouchTargets
  * sensor's readings, a room to pick. The name in `strong` at the start, the [value] in `body` muted
  * at the end; with [onTap] a chevron follows, unless the row [isSelected] (a check in `selection`) or
  * is one of a set to choose from ([isChoice]: a room in the room picker).
- * [leadingIcon] stands before the name ("New room"). With [hasDivider] a hairline separates it from
- * the row above.
+ * [leadingIcon] stands before the name, `Spacing.s4` from it ("New room"). With [hasDivider] a
+ * hairline separates it from the row above.
  */
 @Composable
 public fun ValueRow(
@@ -79,6 +79,7 @@ public fun ValueRow(
                 size = scaledIconSize(IconSizes.card),
                 colour = palette.onSurface,
                 description = null,
+                modifier = Modifier.padding(end = Spacing.s4 - Spacing.s3),
             )
         }
         NameAndValue(name = name, value = value, modifier = Modifier.weight(1f))

@@ -296,6 +296,8 @@
         <item quantity="other">%d Räumen</item>
     </plurals>
     <string name="edit_reset_everything_summary">%1$s in Zuhause und %2$s</string>
+    <string name="edit_reset_everything_summary_home">%1$s in Zuhause</string>
+    <string name="edit_reset_everything_summary_rooms">%1$s in %2$s</string>
     <string name="edit_no_changes">Keine Änderungen</string>
     <string name="edit_undo">Rückgängig</string>
     <string name="edit_name_placeholder">Name</string>

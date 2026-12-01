@@ -20,6 +20,7 @@ public fun WeatherEditSheet(isHidden: Boolean, onHide: () -> Unit, onShow: () ->
         QuietButton(
             text = stringResource(if (isHidden) R.string.edit_show_weather else R.string.edit_hide_weather),
             onTap = if (isHidden) onShow else onHide,
+            icon = if (isHidden) R.drawable.icon_show else R.drawable.icon_hide,
             modifier = Modifier.fillMaxWidth(),
             haptic = Haptics.undo,
         )

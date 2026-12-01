@@ -296,6 +296,8 @@
         <item quantity="other">%d rooms</item>
     </plurals>
     <string name="edit_reset_everything_summary">%1$s in Home and %2$s</string>
+    <string name="edit_reset_everything_summary_home">%1$s in Home</string>
+    <string name="edit_reset_everything_summary_rooms">%1$s in %2$s</string>
     <string name="edit_no_changes">No changes</string>
     <string name="edit_undo">Undo</string>
     <string name="edit_name_placeholder">Name</string>

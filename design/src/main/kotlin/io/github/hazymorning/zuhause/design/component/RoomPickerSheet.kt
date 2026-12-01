@@ -9,7 +9,8 @@ import io.github.hazymorning.zuhause.design.R
 
 /**
  * The room a card is in (components 7.19), opened in place of the card edit sheet: every room, the
- * [current] one checked, and New room last, which opens the new room sheet in place of this one.
+ * [current] one checked, no chevrons (a tap chooses), and New room last with its add icon, which
+ * opens the new room sheet in place of this one.
  */
 @Composable
 public fun RoomPickerSheet(
@@ -36,6 +37,7 @@ public fun RoomPickerSheet(
             onTap = onNewRoom,
             leadingIcon = R.drawable.icon_add,
             hasDivider = rooms.isNotEmpty(),
+            isChoice = true,
         )
     }
 }
