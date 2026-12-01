@@ -12,7 +12,7 @@ The page opens on an address the app has already resolved and checked:
 
 During an internal sign-in the process is bound to the home network.
 
-The access token and refresh token are stored together in one AES-256-GCM record under an Android Keystore key, in `noBackupFilesDir`. The access token is refreshed lazily on the address the connection is about to use. On sign-out the tokens are revoked at once, or later through a pending revocation if the server cannot be reached.
+The access token and refresh token are stored together in one AES-256-GCM record under an Android Keystore key, in `noBackupFilesDir`. The access token is refreshed lazily on the address the connection is about to use. On sign-out the tokens are revoked at once or, if the server cannot be reached, later through a stored revocation.
 
 The server is found through `NsdManager`, shown by its home name, and identified by its announced uuid. On Android 17 this rests on one `ACCESS_LOCAL_NETWORK` grant (the platform's Path B).
 
@@ -69,9 +69,9 @@ Also changed from the comparison:
   - It builds on `/auth/login_flow`, an endpoint that Home Assistant does not document for apps.
   - A new step type or a custom auth provider blocks sign-in until the app is updated.
   - It costs about 1,300 more lines, about 40 strings, and the largest state set in the app.
-  - Its picker advantage disappears, because ongoing discovery for the home proof needs Path B anyway: "required for complex use cases like home automation".
+  - Its picker advantage disappears, because ongoing discovery for the address proof needs Path B anyway: "required for complex use cases like home automation".
   - It remains the known fallback if Home Assistant ever blocks web views.
-- **Option 2's connection handling.** It follows only the default network, so a home Wi-Fi without internet loses the internal address. It has no proof of home, so the access token reaches any host at the internal IP on a foreign Wi-Fi.
+- **Option 2's connection handling.** It follows only the default network, so a home Wi-Fi without internet loses the internal address. It has no address proof, so the access token reaches any host at the internal IP on a foreign Wi-Fi.
 - **Android 17 picker (Path A).** It grants one service but not the ongoing discovery that proves home. A per-service grant is not documented to reach a web view, and it would be a second pattern for local access.
 - **SSID binding.** It needs the location permission and a setting, against "a six-year-old can use it".
 - **Polling.** Ruled out by "No polling".
@@ -135,7 +135,7 @@ Also changed from the comparison:
 | R2 | The web view may not follow `bindProcessToNetwork`. Then a sign-in during an internet outage at home fails, and the route rule for the password is not platform-enforced | The private literal origin already keeps the page on the home address. The emulator scenario proves no regression. The outage case goes on the real-phone list. If it fails, the copy for a failed internal load suggests trying again once the internet is back, and this is recorded as a limit |
 | R3 | Home Assistant starts refusing web views | Low: the official Android app signs in the same way. Option 3's native flow is the documented fallback |
 | R4 | On a plain-http server, a passive listener on the home Wi-Fi gets the access token on every connection and the refresh token at almost every cold start. With either one it can mint a long-lived access token | This is stated honestly: the policy limits *where* cleartext goes, but it cannot make it secret. Settings shows "unverschlüsselt". The household's own browser already pays the same price. An https internal address or a user CA (S11) removes it |
-| R5 | A foreign Wi-Fi reuses the home subnet | Credentials go over cleartext only to a Proven address. An Unproven address is used only when the server has no external address, and is never taken as "signed out" (S9) |
+| R5 | A foreign Wi-Fi reuses the home subnet | Tokens go over cleartext only to a Proven address. An Unproven address is used only when the server has no external address, and is never taken as "signed out" (S9) |
 | R6 | A failed refresh notifies the owner and counts toward the IP ban | Refusals are never retried. Home-only sign-ins are never refreshed off home. An expired access token is never sent (S7) |
 | R7 | Autofill on an IP-literal origin may not offer passwords saved for `homeassistant.local` | Real-phone check. Typing is the same burden as in every option except option 1 |
 | R8 | Home Assistant's page brings its own logo and "Welcome home!" | This is the brief's "Home Assistant's own flow". The design critic is told in advance |
@@ -178,7 +178,7 @@ public class Route(
 public class Routes(public val local: Route?, public val internet: Route?)
 
 public class Announcement(                                     // one resolved mDNS service, raw
-    public val attributes: Map<String, ByteArray?>,
+    public val properties: Map<String, ByteArray?>,            // the TXT record
     public val hostAddresses: List<java.net.InetAddress>,
     public val port: Int,
     public val routeId: Long?,                                 // null below API 33
@@ -190,9 +190,9 @@ public class SignIn internal constructor(/* server, clientId, method, isLocalOnl
     public fun encode(): ByteArray
     public companion object { public fun decode(bytes: ByteArray): SignIn }
 }
-public class PendingRevocation internal constructor(/* refresh token, client id, addresses, lastUsedAt */) {
+public class Revocation internal constructor(/* refresh token, client id, addresses, lastUsedAt */) {
     public fun encode(): ByteArray
-    public companion object { public fun decode(bytes: ByteArray): PendingRevocation }
+    public companion object { public fun decode(bytes: ByteArray): Revocation }
 }
 
 public class SignInRequest internal constructor(/* origin, route id, clientId, state, verifier */) {
@@ -210,14 +210,14 @@ public enum class SignInError {
     NotFound, NotHomeAssistant, NotSetUp, NeedsHttps, CertificateNotTrusted,
     NeedsLocalNetwork, Refused, PageFailed,
 }
-public sealed interface CheckResult {                          // preflight, S4
+public sealed interface CheckResult {                          // address check, S4
     public class HomeAssistant(public val address: Address) : CheckResult
     public class Failed(public val error: SignInError) : CheckResult
 }
 public class ActiveAddress(public val address: Address, public val isInternal: Boolean)
 ```
 
-**`HomeAssistantClient`.** The architecture decision owns the rest of its API (`home`, `connection`, `send`, `start`, `stop`). This decision adds:
+**`HomeAssistantClient`.** The architecture decision owns the rest of its API (`home`, `connection`, `send`, `lastKnown`). This decision adds:
 - Inputs:
   - `routes: StateFlow<Routes>`;
   - `announcements: StateFlow<List<Announcement>>`;
@@ -225,7 +225,7 @@ public class ActiveAddress(public val address: Address, public val isInternal: B
   - `packageName: String`.
 - Outputs:
   - `signIn: StateFlow<SignIn?>`, where `null` means Connect;
-  - `pendingRevocations: StateFlow<List<PendingRevocation>>`, for `:app` to persist;
+  - `revocations: StateFlow<List<Revocation>>`, for `:app` to persist;
   - `activeAddress: StateFlow<ActiveAddress?>`.
 - Functions:
   - `servers(): StateFlow<List<Server>>`, the announcements mapped and de-duplicated;
@@ -234,23 +234,23 @@ public class ActiveAddress(public val address: Address, public val isInternal: B
   - `fun signInRequest(address: Address): SignInRequest`;
   - `suspend fun completeSignIn(request: SignInRequest, code: RedirectMatch.Code): SignInError?`;
   - `suspend fun signOut()`;
-  - `fun restore(signIn: SignIn, pending: List<PendingRevocation>)`.
+  - `fun restore(signIn: SignIn, revocations: List<Revocation>)`.
 
 **`:ha-client`, internal:**
-- `AddressCandidate(address, route, trust: AddressTrust)` with `AddressTrust { Proven, Assumed, Unproven }`.
+- `AddressCandidate(address, route, proof: AddressProof)` with `AddressProof { Proven, Assumed, Unproven }`.
 - `fun candidates(...)`, in S9.
 - `fun signInOrigin(...)`, in S5.1.
 - `fun cleartextAllowed(resolved: InetAddress, kind: RouteKind): Boolean`, in S10.
 - `RouteDns`: the one `okhttp3.Dns`, holding the policy and pinning.
 - Refresh, exchange and revoke requests, and `Server` mapping from TXT and from `network/url`, both in `HomeMapping.kt`.
 - Protocol types in `haclient.protocol`: `TokenJson`, `NetworkUrlMessage`, `GetConfigMessage`.
-- The preflight reads `/auth/providers` as a plain `JsonObject` and checks that the key `providers` is a non-empty array. That needs no type named after a banned word.
+- The address check reads `/auth/providers` as a plain `JsonObject` and checks that the key `providers` is a non-empty array. That needs no type named after a banned word.
 
 **`:app`:**
 - `connect/Discovery.kt`: `NsdManager` to `Flow<List<Announcement>>` (S3).
 - `connect/PhoneRoutes.kt`: `fun Context.routes(): Flow<Routes>`, plus `fun Context.network(routeId: Long): Network?` (`Network.fromNetworkHandle`, API 28).
-- `connect/ConnectSignIn.kt`: the web view step (S5.4). `connect/ConnectScreen.kt` and `connect/ConnectViewModel.kt`.
-- `SignInStore.kt` (root package): reads and writes `sign_in.json` and `pending_revocations.json` through the architecture decision's one persistence type, with the AES-GCM codec inside (S6). There is no separate cipher class.
+- `connect/ConnectSignIn.kt`: the web view step (S5.4). `connect/ConnectScreen.kt`, and `connect/Connect.kt`, the architecture decision's concern class (its 5.3.6).
+- `Encryption.kt` (root package): the AES-GCM `Encryption` (S6) that the architecture decision's `Store<T>` takes for `sign_in.json` and `revocations.json`. The two stores are `signInStore` and `revocationStore`. There is no other encryption type.
 - `res/xml/network_security_config.xml` and the manifest entries (S11).
 
 ### S2 Connect, end to end
@@ -260,8 +260,8 @@ public class ActiveAddress(public val address: Address, public val isInternal: B
    - If granted, discovery starts.
    - If denied, the address field shows with one line (`connect_local_network_reason`). Local addresses are not tried, because a blocked TCP connection only times out. The next tap on Search asks again (the reset counter).
    - **Below Android 17**, discovery starts as soon as Connect shows.
-2. **Found servers** show as one large tile each, with the home name. Each server is one tile, de-duplicated by `ServerId`. If two tiles share a home name, the address is a second line. Tiles appear as servers are found; there is no spinner. If none has appeared after 10 s, the address field becomes the main content.
-3. **Choosing a server.** A tap on a tile calls `signInRequest(server)`. A valid entered address goes through `check`, then `signInRequest(address)`. Then the `ConnectSignIn` step shows.
+2. **Found servers** are listed large, one entry per server with its home name, de-duplicated by `ServerId`. If two share a home name, the address is a second line. Entries appear as servers are found; there is no spinner. If none has appeared after 10 s, the address field becomes the main content.
+3. **Choosing a server.** A tap on a server calls `signInRequest(server)`. A valid entered address goes through `check`, then `signInRequest(address)`. Then the `ConnectSignIn` step shows.
 4. **The code.** `completeSignIn` performs the exchange (S5.6), the first connection and the first full sync. Connect ends on an authoritative `Home`.
 5. **Errors** show in place with the key `connect_error_<snake case of SignInError>`, plus `connect_error_no_web_view`.
 
@@ -330,7 +330,7 @@ public class ActiveAddress(public val address: Address, public val isInternal: B
    - An http `.local` name is replaced by its first private IPv4 from `route.resolve`. If it does not resolve, the result is `NotFound`.
    - Any other http name keeps its name, because a proxy may route by `Host`. It is resolved on the route right before the load, and each resolved address must pass S10.
    - https keeps its name.
-3. **The server is known but not reachable at home:** its first external https address that answers the preflight within 10 s.
+3. **The server is known but not reachable at home:** its first external https address that passes the address check within 10 s.
 
 The external address is never chosen while rule 1 applies. Local-only and trusted-networks users therefore sign in at home, and away they get Home Assistant's own refusal.
 
@@ -363,7 +363,7 @@ Settings:
 
 `WebViewClient`:
 - **`shouldOverrideUrlLoading(view, request)`:**
-  - `Code`: return `true` and hand the code to `ConnectViewModel`.
+  - `Code`: return `true` and hand the code to `Connect`.
   - `StateMismatch`: return `true`, discard the request and load a new one.
   - Same origin: return `false`.
   - Another origin ("Help", "Forgot password?"): `startActivity(Intent(ACTION_VIEW, uri))` and return `true`.
@@ -374,7 +374,7 @@ Settings:
 
 Back and process death:
 - **Back:** `BackHandler` calls `goBack()` while `canGoBack()`, otherwise it leaves the step.
-- **Process death:** `ConnectViewModel` keeps `origin`, `state` and `verifier` in `SavedStateHandle`, and the page loads again. Typed text is lost.
+- **Process death:** Connect's step and the chosen server come back through `rememberSerializable` (architecture decision 5.3.5). The page loads again with a new request, so a fresh `state` and verifier. Typed text is lost.
 
 Leaving the step, on success or otherwise, runs, as hygiene and not a guarantee:
 1. `CookieManager.getInstance().removeAllCookies(null)`;
@@ -386,7 +386,7 @@ No system web view: constructing it throws. Catch `RuntimeException`, because th
 
 **S5.5 Home network binding.** `bindsToHome` is true when the origin came from S5.1 rule 1, or from rule 2 with a local host.
 - While the step is shown: `ConnectivityManager.bindProcessToNetwork(network(routeId))`.
-- It is released with `bindProcessToNetwork(null)` in the composable's `DisposableEffect.onDispose` and in `ConnectViewModel.onCleared`.
+- It is released with `bindProcessToNetwork(null)` in the composable's `DisposableEffect.onDispose` and by `Connect` whenever it leaves the sign-in step.
 - `:ha-client` sockets are unaffected, because they are created by explicit `Route.socketFactory`.
 - If the local route is lost while bound, the page fails and `PageFailed` shows. The step never falls back to cellular.
 
@@ -404,8 +404,8 @@ No system web view: constructing it throws. Catch `RuntimeException`, because th
 
 ### S6 Storage
 
-- **Files:** `File(context.noBackupFilesDir, "sign_in.json")` and `File(context.noBackupFilesDir, "pending_revocations.json")`. Auto Backup excludes `noBackupFilesDir`, so no backup rules are needed. A restored phone shows Connect.
-- **Content of each file:** `{"version":1,"iv":"<base64>","ciphertext":"<base64>"}`. The ciphertext is `AES/GCM/NoPadding` over `SignIn.encode()`, or over the JSON list of `PendingRevocation.encode()`, with a 128-bit tag. The IV comes from the Keystore, because randomized encryption stays on, and is read through `cipher.iv`.
+- **Files:** `File(context.noBackupFilesDir, "sign_in.json")` and `File(context.noBackupFilesDir, "revocations.json")`. Auto Backup excludes `noBackupFilesDir`, so no backup rules are needed. A restored phone shows Connect.
+- **Content of each file:** `{"version":1,"iv":"<base64>","ciphertext":"<base64>"}`. The ciphertext is `AES/GCM/NoPadding` over `SignIn.encode()`, or over the JSON list of `Revocation.encode()`, with a 128-bit tag. The IV comes from the Keystore, because randomized encryption stays on, and is read through `cipher.iv`.
 - **Key:** one Keystore key, alias `sign_in`, from `KeyGenerator.getInstance("AES", "AndroidKeyStore")` with `KeyGenParameterSpec.Builder("sign_in", PURPOSE_ENCRYPT or PURPOSE_DECRYPT)` and these settings:
   - `.setBlockModes(BLOCK_MODE_GCM)`;
   - `.setEncryptionPaddings(ENCRYPTION_PADDING_NONE)`;
@@ -447,23 +447,23 @@ No system web view: constructing it throws. Catch `RuntimeException`, because th
 
 Every refusal counts toward Home Assistant's IP ban, so no refusal is retried on the same address and route.
 
-### S8 Sign-out and pending revocation
+### S8 Sign-out and revocation
 
 `signOut()`, from Settings (`settings_sign_out`):
 1. Stop the connection loop. The close that follows is not a loss, and no notice shows.
-2. Append a `PendingRevocation` (refresh token, client id, candidate addresses, `lastUsedAt`) and persist it.
+2. Append a `Revocation` (refresh token, client id, candidate addresses, `lastUsedAt`) and persist it.
 3. Delete `sign_in.json` and the last known state, and navigate to Connect at once. The user never waits.
 4. In the background, send `POST <address>/auth/revoke`, form `token=<refresh token>`, to each candidate in `candidates()` order, with a 5 s timeout each.
-   - Home Assistant answers 200 even for an unknown token. Revoking never counts as a failed sign-in.
+   - Home Assistant answers 200 even for an unknown refresh token. Revoking never counts as a failed sign-in.
    - Revoking removes the refresh token, every access token it created, and the open WebSockets (`probe.log` §5).
    - On 200, the entry is removed.
-5. **Retries.** Entries left over are tried once at every app start, on every route change, and when discovery sees their server. An entry is dropped 90 days after its `lastUsedAt`, when Home Assistant has expired the token anyway.
+5. **Retries.** Entries left over are tried once at every app start, on every route change, and when discovery sees their server. An entry is dropped 90 days after its `lastUsedAt`, when Home Assistant has expired the refresh token anyway.
 
-What happens to layout changes on sign-out belongs to the persistence decision.
+What happens to layout changes on sign-out belongs to the architecture decision (its 5.3.4: changes and use are kept).
 
 ### S9 Addresses and switching
 
-**S9.1 Trust.**
+**S9.1 Address proof.**
 - **Proven:**
   - an https address whose certificate the phone trusts; or
   - an internal address taken from an announcement of the stored `ServerId` on this very route, or on the current local route when `routeId` is null.
@@ -488,9 +488,9 @@ Rows in order:
 
 **S9.3 Trying candidates.**
 - Candidates are tried in order, one at a time.
-- A candidate "answers" when the WebSocket has received `auth_required`, which comes before any credential.
+- A candidate "answers" when the WebSocket has received `auth_required`, which comes before any token.
 - Connect timeout: 3 s on `Local` and `Vpn` routes, 10 s on `Cellular`. The same applies to an internet route that is Wi-Fi.
-- Credentials (the access token, or a refresh before it) are sent only after an answer.
+- Tokens (the access token, or the refresh token for a refresh before it) are sent only after an answer.
 - When every candidate has failed, the connection is Reconnecting.
   - Retries come after 1, 2, 4, 8 and 16 s, then every 30 s, each with ±20 % jitter.
   - The delay resets on a route change, on discovery seeing the server, and on return to the foreground.
@@ -537,7 +537,7 @@ Rows in order:
 Enforcement:
 - **`RouteDns`** is the one `okhttp3.Dns` of `:ha-client`, built per connection with its route. It resolves through `route.resolve` and drops every address the rule refuses; if none is left, it throws `UnknownHostException`. Connections pin the returned addresses, so a second DNS answer cannot swap them.
 - **OkHttp.** The https client carries no `ConnectionSpec.CLEARTEXT`, so it refuses http. No client follows redirects (`followRedirects(false)`, `followSslRedirects(false)`).
-- **Credentials over cleartext** go only to a Proven or Assumed candidate. They go to an Unproven one only under the S9.2 condition.
+- **Tokens over cleartext** go only to a Proven or Assumed candidate. They go to an Unproven one only under the S9.2 condition.
 - **The web view** is covered by S5.1 (a checked literal, or a checked resolution right before the load) and by S5.5.
 
 ### S11 Manifest and network security configuration
@@ -579,10 +579,10 @@ Enforcement:
 | Parameter | Value |
 |---|---|
 | Discovery service type | `_home-assistant._tcp` |
-| Discovery window for the home proof | 3 s |
+| Discovery window for the address proof | 3 s |
 | Discovery after a local route appears | 10 s |
 | Connect: nothing found, address field becomes main | 10 s |
-| Preflight (`/auth/providers`) timeout | 3 s; 10 s for an external address in S5.1 rule 3 |
+| Address check (`/auth/providers`) timeout | 3 s; 10 s for an external address in S5.1 rule 3 |
 | Connect timeout, local or VPN route | 3 s |
 | Connect timeout, internet route | 10 s |
 | Code exchange and refresh timeout | 10 s |
@@ -591,7 +591,7 @@ Enforcement:
 | Reconnect delays | 1, 2, 4, 8, 16 s, then 30 s; ±20 % jitter |
 | `state` | 16 random bytes, base64url |
 | PKCE verifier | 48 random bytes, base64url (64 characters); S256 |
-| Pending revocation lifetime | 90 days after `lastUsedAt` |
+| Revocation lifetime | 90 days after `lastUsedAt` |
 | Keystore alias | `sign_in` |
 | AES-GCM | 256-bit key, 12-byte IV, 128-bit tag |
 
@@ -602,7 +602,7 @@ Enforcement:
 | Wrong password, MFA, locked user, IP ban | Home Assistant's page handles it. The app sees nothing until a code arrives |
 | Local-only user at home, server with Cloud remote access | Signs in on the internal address (S5.1 rule 1). Away: no external candidate, and the notice shows `connection_notice_home_only` |
 | Trusted-networks household | The page offers the passwordless choice at home. The sign-in is home-only |
-| Two servers with the same home name | Two tiles, each with the address as a second line. Only one sign-in exists; multiple servers are out of scope for the beta |
+| Two servers with the same home name | Two entries, each with the address as a second line. Only one sign-in exists; multiple servers are out of scope for the beta |
 | Server renamed | The new name comes from `get_config` at the next `auth_ok`. TXT carries it only after a Home Assistant restart |
 | DHCP gave the server a new IP | The announcement wins, and the stored internal address is updated |
 | Server in Docker without host networking (never announces) | Entered address. The candidate is Assumed |
@@ -614,7 +614,7 @@ Enforcement:
 | Reverse proxy with its own login on another origin | The other origin is refused, so sign-in cannot complete. A deliberate exception |
 | No system web view | `connect_error_no_web_view` |
 | Code exchange fails | The code is used up. The page loads again |
-| Sign-out without reach | Done on the phone at once. The revocation stays pending (S8) |
+| Sign-out without reach | Done on the phone at once. The revocation is kept and retried (S8) |
 | Sign-in revoked in Home Assistant | The open WebSocket is closed by the server. The reconnect's refresh gets `invalid_grant` from a Proven or Assumed candidate, and the app goes to Connect. This costs one "Login attempt failed" on the server, which cannot be avoided |
 | Restored or transferred phone | The Keystore key is missing, so the app is signed out and shows Connect |
 | Phone clock set back by more than 30 min | One `auth_invalid`, then one refresh, which works |
@@ -649,13 +649,17 @@ No tests are written for the web view, the store or `PhoneRoutes`.
 
 ## Glossary additions proposed
 
-1. **Sign-in** (change to the existing row): "Home Assistant's own sign-in page, shown inside the app (`ConnectSignIn`)" instead of "in the browser".
-2. **Server id** (`ServerId`): the uuid the server announces. It identifies the server across address changes. Forbidden: instance id, uuid (outside `:ha-client`).
-3. **Announcement** (`Announcement`): one server's service as discovery sees it (attributes, host addresses, port, route). Forbidden: service info, record.
-4. **Route** (`Route`, `RouteKind`: Local, Vpn, Cellular; `Routes`): the phone network a connection runs on. Forbidden: link, network (for this meaning), interface.
-5. **Home proof**, with **Proven**, **Assumed** and **Unproven** (`AddressTrust`): how far the app knows that an address reaches our server (S9.1). Forbidden: verified, trusted (for addresses).
-6. **Candidate** (`AddressCandidate`): an address on a route that the client may try, in order. Forbidden: option, fallback.
-7. **Home-only sign-in** (`SignIn.isHomeOnly`): a sign-in that Home Assistant accepts only from the home network (a local-only user or trusted networks). German UI: "nur zu Hause". Forbidden: local-only (outside `:ha-client`).
-8. **Pending revocation** (`PendingRevocation`): a sign-out whose revoke has not yet reached the server. Forbidden: queued logout, deferred revoke.
-9. **Active address** (`ActiveAddress`): the address the connection uses right now, internal or external.
-10. **Host**, **port** (`Address.host`, `Address.port`): the parts of an address. They are allowed only as these property names, never for the address itself.
+Settled in `glossary.md` on 2026-12-01; the specification above now uses the settled names.
+
+1. **Sign-in**: accepted as a change to the existing row ("Home Assistant's own sign-in page, shown in a web view inside Connect"; step `ConnectSignIn`).
+2. **Server id** (`ServerId`): accepted.
+3. **Announcement** (`Announcement`): accepted. Its TXT field is `properties`, Home Assistant's own word for zeroconf TXT, because "attributes" means a state's attributes and never leaves `:ha-client`.
+4. **Route** (`Route`, `Routes`, `RouteKind`): accepted, with **local route** and **internet route**. Offline in the Connection row now means "no route", and the architecture decision's `phoneHasNetwork` became `routes`.
+5. **Home proof**: accepted as **Address proof** (`AddressProof`: Proven, Assumed, Unproven), so that term and code form are one word. `AddressTrust` is gone, because "trust" stays with certificates.
+6. **Candidate** (`AddressCandidate`, `candidates()`): accepted.
+7. **Home-only sign-in** (`SignIn.isHomeOnly`): accepted, German "nur zu Hause".
+8. **Pending revocation**: accepted as **Revocation** (`Revocation`, `revocations.json`), because "pending" names a command whose effect is shown but not confirmed.
+9. **Active address** (`ActiveAddress`): merged into the Address row.
+10. **Host**, **port**: merged into the Address row as property names only.
+
+Also settled: the preflight is the **address check** (`check`, `CheckResult`), in the Address row. Following the architecture decision, `ConnectViewModel` is the concern class `Connect`, and `SignInStore` is `Store<T>` with `Encryption`. "Credentials" (forbidden for sign-in) became "tokens", and the server list no longer uses "tile" (forbidden for card).

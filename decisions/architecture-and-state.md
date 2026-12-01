@@ -26,7 +26,7 @@ The challenge is right on every point. It does not overturn the favourite, but i
 | D3: `suspend` verbs called from composition are cancelled by recreation | **Right.** Dark theme at sunset, font scale and locale changes all recreate the activity | **A3:** no verb suspends (5.3.4) |
 | D4: `App` will become a hub | **Right.** About twenty members follow from the feature list alone | **A4:** the split is fixed now. `AppState` holds only state that more than one screen reads, and Connect, update and backdrop images are plain classes of the same shape (5.3.6) |
 | D5: frame evidence comes from a lab that does not churn | **Right** | **A5:** the room transition and scrolling scenarios run with a stated churn rate (section 8) |
-| D6: two funnels need a one-writer rule | **Right** | **A6:** only `App` collects the client's flows, and no screen sees the client. The two-hop latency is removed: `App.run` pulls `client.home.value` synchronously after `send` (5.3.4) |
+| D6: two funnels need a one-writer rule | **Right** | **A6:** only `App` collects the client's flows, and no screen sees the client. The two-hop latency is removed: `App.send` pulls `client.home.value` synchronously after `send` (5.3.4) |
 | Switch trigger: per-entry ViewModels if Connect needs in-flight state that must outlive process death | **Not met.** The sign-in favourite is an in-app web view (`work/sign-in-and-connection/comparison.md` 5.1). What must survive (the chosen server and the step) fits in `rememberSerializable`. The web view's own page is restarted after process death with a fresh PKCE verifier and `state`, so a half-typed password is lost. A ViewModel would not save it either: its `SavedStateHandle` holds the same small values, and `WebView.saveState` "no longer stores the display data" (WebView reference) | Shell kept |
 
 Four refinements of my own, found while writing the specification:
@@ -68,7 +68,7 @@ filesDir/*.json ─ Store<T>.read ─► App.restore ─► App.reduce { pure Ap
                                         │                                                │
                 AppNavigation: collectUiState(app.state, ::homeUiState) …                │
                                         ▼                                                │
-                HomeScreen(uiState, onRun = app::run, onChange = app::change, …) ─ taps ─┘
+                HomeScreen(uiState, onSend = app::send, onChange = app::change, …) ─taps─┘
 ```
 
 Dependencies run `:app` → `:layout` → `:ha-client`, and `:app` → `:design`. No screen and no composable below `AppNavigation` sees `HomeAssistantClient`, a `Store` or `App`.
@@ -82,11 +82,11 @@ public class HomeAssistantClient(
     signIn: StateFlow<SignIn?>,             // null = signed out
     saveSignIn: (SignIn?) -> Unit,          // after an access token refresh; null when the sign-in is gone
     lastKnown: HomeRecord?,                 // already read from home.json
-    phoneHasNetwork: StateFlow<Boolean>,    // from :app's default-network callback
+    routes: StateFlow<Routes>,              // from :app's PhoneRoutes (sign-in decision S1); no route = Offline
     isStarted: StateFlow<Boolean>,          // true while MainActivity is started
     errorDuration: Duration,                // :design duration token, how long a command error shows
     scope: CoroutineScope,                  // App's scope with Dispatchers.Default
-    // plus what the sign-in and connection decision adds: address candidates, per-network socket factory, Dns
+    // plus what the sign-in and connection decision adds (S1): announcements, the local network permission, the package name
 ) {
     public val home: StateFlow<Home?>              // null only with no last known state and no load yet
     public val connection: StateFlow<Connection>   // Connected, Starting, Reconnecting, Offline
@@ -106,11 +106,11 @@ public class HomeAssistantClient(
   - `states: Map<ControlId, ControlState>`: the reported states, with pending expectations laid over them
   - `pending: Set<ControlId>`
   - `errors: Map<ControlId, CommandError>`
-  - whatever further structural fields the layout heuristics decision lists (its §2.2, for example the usage prediction)
-- `public fun Home.hasSameStructure(other: Home?): Boolean` returns true when `levels`, `rooms`, `devices`, `controls` and `weather`'s control are the same *instances*. `apply` keeps those instances unless a registry list or a structural attribute changed (group members, capabilities, kind, unit), so the check costs O(1). A state change creates only a new `states` map.
+  - whatever further structural fields the layout heuristics decision lists (its §2.2, for example what Home Assistant's `usage_prediction/common_control` returns)
+- `public fun Home.hasSameStructure(other: Home?): Boolean` returns true when `levels`, `rooms`, `devices`, `controls` and `weather`'s control are the same *objects*. `apply` keeps those instances unless a registry list or a structural attribute changed (group members, capabilities, kind, unit), so the check costs O(1). A state change creates only a new `states` map.
 - `apply` returns `this` when an input changes nothing.
 - `HomeRecord` is `@Serializable` and uses app terms only: `version: Int`, the structure, reported `states`, weather and forecast, and `savedAt`. It holds no raw attributes, no pending and no errors.
-- `Connection` is an enum: `Connected` (the home on screen is live and authoritative), `Starting` (authenticated; Home Assistant is not yet `RUNNING`; commands are written), `Reconnecting` (the link is down and the client is retrying), `Offline` (the phone has no network).
+- `Connection` is an enum: `Connected` (the home on screen is live and authoritative), `Starting` (authenticated; Home Assistant is not yet `RUNNING`; commands are written), `Reconnecting` (the link is down and the client is retrying), `Offline` (the phone has no route).
 - `CommandError` is sealed: `NotConnected`, `ConnectionLost`, `TimedOut`, `NoEffect`, `Rejected(reason: String?)`. `reason` is Home Assistant's `message`, and the copy pass decides whether it is shown.
 - `Command` is sealed, with one subtype per thing a tap asks: `TurnOn`, `TurnOff`, `SetBrightness`, `SetColour`, `SetColourTemperature`, `SetPosition`, `Open`, `Close`, `Stop`, `Lock`, `Unlock`, `SetTemperature`, `Play`, `Pause`, `Run`, …, each with `controls: List<ControlId>`. The card family owners add subtypes through the glossary. There is no `Toggle`: the card sends `TurnOn` or `TurnOff` from the state it shows, because Home Assistant's `toggle` flips whatever the device is at when the call arrives.
 - **One writer.** `home` and `connection` are `MutableStateFlow`s private to the client. Every change is `home.update { it.apply(input) }`. Kotlin's documentation says `update` "updates the value atomically" and its function "may be evaluated multiple times", which is one more reason `apply` must be pure. Side effects follow the `update` and never happen inside `apply`: writing to the socket, arming a timer, writing a held command.
@@ -120,7 +120,7 @@ public class HomeAssistantClient(
 
 The client starts its connection loop in `scope` when it is built and runs it for the life of the process. The socket is wanted while `signIn != null` and `isStarted` is true or turned false less than `BackgroundGrace` (5 s) ago. The grace lives here, not in `:app`: `:app` may hold no numbers outside `:design` tokens (token check, `state.md`). When the socket is no longer wanted, the client closes it with code 1000 and handles open commands by R9. When `signIn` turns null (sign-out, or the sign-in is gone), it also ends held commands and sets `home` to null, because the server is forgotten. Each pass does this:
 
-1. Wait until the socket is wanted and `phoneHasNetwork`. Meanwhile `connection = Offline` without a network, else `Reconnecting`.
+1. Wait until the socket is wanted and a route exists. Meanwhile `connection = Offline` without a route, else `Reconnecting`.
 2. Refresh the access token when it expires within 60 s. The sign-in decision's refresh table governs, including "never retry a refusal". A refusal that means signed out calls `saveSignIn(null)`.
 3. Open the one WebSocket at the address the connection decision chooses. Use OkHttp `pingInterval(10 s)`: "If the server does not respond to each ping with a pong within interval, this client will assume that connectivity has been lost … the connection is canceled" (OkHttp 5.5.1 `OkHttpClient.kt`). Then send `auth`. On `auth_invalid`, refresh once and retry; then proceed as in step 2.
 4. On `auth_ok`, send `supported_features {coalesce_messages: 1}`, then `subscribe_entities`. From here the socket is **ready to send** (5.2.4). `connection` stays `Reconnecting` until step 6 decides, so a slow load over mobile data is never called "starting".
@@ -128,7 +128,7 @@ The client starts its connection loop in `scope` when it is built and runs it fo
 6. If `get_config.state == "RUNNING"`, apply the lists, the snapshot and the config **authoritatively**: anything missing is removed. Then set `connection = Connected` and reset the backoff. Otherwise apply them **merge-only** (5.2.3) and set `connection = Starting`.
 7. Process frames. A diff updates `states`. A registry event refetches that one list after 500 ms of quiet (the frontend's `ws-*_registry.ts`). `core_config_updated` refetches `get_config`. Nothing is polled.
 
-On close or failure, set `Reconnecting`, or `Offline` without a network. Commands in flight follow R9. Wait `min(attempt, 5)` s (`home-assistant-js-websocket` `connection.ts`). Retry at once when the network returns or when `isStarted` turns true. Any exception inside a pass ends that pass and counts as a close. Nothing escapes the loop. A socket the system closed while the process was frozen is detected by the ping or the close and handled as an ordinary close.
+On close or failure, set `Reconnecting`, or `Offline` without a route. Commands in flight follow R9. Wait `min(attempt, 5)` s (`home-assistant-js-websocket` `connection.ts`). Retry at once when a route returns or when `isStarted` turns true. Any exception inside a pass ends that pass and counts as a close. Nothing escapes the loop. A socket the system closed while the process was frozen is detected by the ping or the close and handled as an ordinary close.
 
 #### 5.2.3 Merge until `RUNNING`
 
@@ -145,13 +145,13 @@ On close or failure, set `Reconnecting`, or `Offline` without a network. Command
 | **R1 Offline** | `connection == Offline` | `errors[c] = NotConnected` for each target. Nothing is shown as pending, nothing is held |
 | **R2 Show** | Otherwise | For each target `c` with an expectation `expect(command, reported[c])`: `pending += c` and `states[c] = expected`. For `Run` (scene, script) and other commands without an expectation: `pending += c` only. `errors -= c` |
 | **R3 Write or hold** | Socket ready to send (5.2.2 step 4) | Write `call_service` with `target.entity_id` listing every target. Otherwise hold it. A held command is written the moment the socket becomes ready. If that has not happened 5 s after the tap, pending ends, `errors[c] = NotConnected`, and the command is dropped **unwritten**. It is never written later |
-| **R4 Latest wins** | A target already has an unanswered command | The new command becomes the single queued one, replacing any earlier queued one, and its expectation replaces the overlay at once. It is written when the earlier one is answered. A brightness drag therefore writes at most one message per round trip |
+| **R4 Latest wins** | A target already has an unanswered command | The new command becomes the single queued one, replacing any earlier queued one, and its expectation replaces the earlier one at once. It is written when the earlier one is answered. A brightness drag therefore writes at most one message per round trip |
 | **R5 Attribution** | Every state change and every answer | The client keeps each control's current context `(id, parentId)`. A change is attributed to a written command with context `X` when `id == X` or `parentId == X`, or when the reported state equals the command's expectation |
-| **R6 Confirmed** | First attributed change for `c` | The overlay ends. The card shows the reported state, which may be transitional (`locking`) or clamped |
-| **R7 Window** | Answer `success: true`, nothing attributed within 5 s | The overlay ends. If `reported[c] != expected`, then `errors[c] = NoEffect`; this covers Home Assistant silently skipping an unavailable or missing target |
-| **R8 Rejected** | Answer `success: false` | The overlay ends, `errors[c] = Rejected(message)`, even if a change was already attributed. During `Starting`, a call to a component that has not loaded yet answers `not_found` and lands here |
-| **R9 Lost** | The socket closes with a *written* command unanswered | The overlay ends and `errors[c] = ConnectionLost`, because it may or may not have happened. An answered but unattributed command ends silently, and the resync shows the truth. A *held* command keeps its 5 s budget across the close |
-| **R10 Timeout** | Written, no answer and no attributed change within 10 s | The overlay ends and `errors[c] = TimedOut`. An answer that arrives up to 30 s after writing still applies R8 |
+| **R6 Confirmed** | First attributed change for `c` | Pending ends. The card shows the reported state, which may be transitional (`locking`) or clamped |
+| **R7 Window** | Answer `success: true`, nothing attributed within 5 s | Pending ends. If `reported[c] != expected`, then `errors[c] = NoEffect`; this covers Home Assistant silently skipping an unavailable or missing target |
+| **R8 Rejected** | Answer `success: false` | Pending ends, `errors[c] = Rejected(message)`, even if a change was already attributed. During `Starting`, a call to a component that has not loaded yet answers `not_found` and lands here |
+| **R9 Lost** | The socket closes with a *written* command unanswered | Pending ends and `errors[c] = ConnectionLost`, because it may or may not have happened. An answered but unattributed command ends silently, and the resync shows the truth. A *held* command keeps its 5 s budget across the close |
+| **R10 Timeout** | Written, no answer and no attributed change within 10 s | Pending ends and `errors[c] = TimedOut`. An answer that arrives up to 30 s after writing still applies R8 |
 | **R11 Error clears** | The next command to `c`, the reported state reaching the failed command's expectation, or `errorDuration` after it was set | The error is removed |
 
 - `expect(command, reported)` is defined per card family in `:ha-client` next to `Command`. `TurnOn` gives on and keeps brightness. `SetBrightness(p)` gives on at `p`. `Lock` gives locking. `Run` gives none.
@@ -165,7 +165,7 @@ On close or failure, set `Reconnecting`, or `Offline` without a network. Command
 | Confirmation window | 5 s after the answer | `helpers/entity.py` `CONTEXT_RECENT_TIME_SECONDS = 5` |
 | Answer timeout / late answer accepted | 10 s / 30 s after writing | option 1; demo locks answer after 2 s |
 | Ping interval and pong timeout | 10 s | OkHttp `pingInterval`; server heartbeat 55 s (`http.py`) |
-| Reconnect delay | `min(attempt, 5)` s; at once on network regained or when `isStarted` turns true | `home-assistant-js-websocket` `connection.ts` |
+| Reconnect delay | `min(attempt, 5)` s; at once when a route returns or when `isStarted` turns true | `home-assistant-js-websocket` `connection.ts` |
 | Background grace (`BackgroundGrace`) | 5 s after `isStarted` turns false, then the socket closes | challenge A2: below the 10 s freezer delay (AOSP cached-apps freezer) |
 | Registry refetch debounce | 500 ms | frontend `ws-*_registry.ts` |
 | Access token refresh margin | 60 s before expiry; access tokens last 30 min | `auth/const.py` `ACCESS_TOKEN_EXPIRATION = timedelta(minutes=30)` |
@@ -242,13 +242,13 @@ There are no `suspend` verbs (A3). Each verb reduces and then launches its effec
 |---|---|
 | `start()` | `isStarted.value = true` (the client connects); `reduce { it.copy(useAtStart = it.use) }` once restored |
 | `stop()` | `isStarted.value = false` (the client closes after its grace); flush (5.6.3) |
-| `run(command: Command)` | `client.send(command)`, then `reduce { it.copy(home = client.home.value, use = it.use.counted(command.controls, it.layout, now())) }`. The synchronous pull puts the overlay into the next frame, without waiting for a collector hop |
+| `send(command: Command)` | `client.send(command)`, then `reduce { it.copy(home = client.home.value, use = it.use.counted(command.controls, it.layout, now())) }`. The synchronous pull puts the expectation into the next frame, without waiting for a collector hop |
 | `change(change: LayoutChange)` | `reduce { it.copy(changes = it.changes.with(change)) }` (records an undo snapshot) |
 | `undo()` | `reduce { it.copy(changes = it.changes.undone()) }` |
 | `finishEditing()` | `reduce { it.copy(changes = it.changes.withoutUndo()) }` |
 | `reset(scope)` | `reduce { it.copy(changes = it.changes.reset(scope)) }`; scopes as the layout decision fixes them (card, room, Home, everything) |
 | `confirmProposal(answer)` / `skipProposal()` | `reduce { it.copy(changes = it.changes.copy(proposalAnswer = …)) }` |
-| `signOut()` | Revoke through the client (the sign-in decision's pending-revocation rules). Delete `sign_in.json` and `home.json`. Set `signIn` to null. `reduce { AppState(isRestored = true, changes = it.changes, use = it.use) }` |
+| `signOut()` | Revoke through the client (the sign-in decision's revocation rules (S8)). Delete `sign_in.json` and `home.json`. Set `signIn` to null. `reduce { AppState(isRestored = true, changes = it.changes, use = it.use) }` |
 
 - Commands run in the client's scope, store writes in `scope`. Neither is tied to a screen.
 - `App` exposes `state: StateFlow<AppState>`, the verbs, and the concern classes. Nothing else is public. Its review limit is 300 lines. Crossing it means a new concern class (5.3.6), never a ViewModel.
@@ -382,7 +382,7 @@ private fun <T : Any> persist(store: Store<T>, slice: (AppState) -> T?) = scope.
   Encoding and writing run on IO. The main thread only hands over the reference. `layout_changes.json` can reach about 620 KiB with undo (edit-mode comparison), which is why encoding never runs on the main thread.
 - **Auto Backup.** `layout_changes.json` and `use.json` are included; `home.json` is excluded (the last known state is rebuilt on the next connection); `sign_in.json` is not backed up at all, because it lives in `noBackupFilesDir`. The backup rules file lists these.
 - **Survives process death:** the four files, the back stack, `isEditing` and every entry's saveable state.
-- **Lost by design:** pending overlays and command errors (Home Assistant executes anyway, and the next sync shows the result), and live states newer than the last `home.json` write (replaced by the next sync).
+- **Lost by design:** pending expectations and command errors (Home Assistant executes anyway, and the next sync shows the result), and live states newer than the last `home.json` write (replaced by the next sync).
 
 #### 5.6.3 Flush
 
@@ -404,10 +404,10 @@ class App : Application() {
 
     override fun onCreate() {
         super.onCreate()
-        // 1. Build the four Store<T>s and the network flow (registerDefaultNetworkCallback → StateFlow<Boolean>).
+        // 1. Build the four Store<T>s and the routes flow (PhoneRoutes, sign-in decision S11).
         // 2. scope.launch { restore() }:
         //    read the four files in parallel on IO (async/awaitAll);
-        //    signIn.value = …; client = HomeAssistantClient(signIn, ::saveSignIn, homeRecord, network, isStarted, ErrorDuration, scope + Dispatchers.Default);
+        //    signIn.value = …; client = HomeAssistantClient(signIn, ::saveSignIn, homeRecord, routes, isStarted, ErrorDuration, scope + Dispatchers.Default);
         //    build Connect, Update, BackdropImages;
         //    reduce { restored(…) }  — sets home, changes, use and useAtStart = use, runs SelfSetup on the last known Home,
         //    and sets isRestored = true (in a finally, so a bad file never holds the first frame);
@@ -446,10 +446,10 @@ override fun onStop() { (application as App).stop(); super.onStop() }
 |---|---|
 | **Cold start, signed in** | `App.onCreate` reads the four files on IO while the activity is created. The client is seeded from `HomeRecord`, self-setup runs once, `isRestored` turns true, and the first frame draws the home as last seen. `onStart` → `start()` → connect. On the LAN the sync replaces states in place within milliseconds, and the notice never shows unless the link takes more than 1 s |
 | **Cold start, first run** | No files: `ConnectKey`, first frame is Connect (designed, no spinner). After sign-in, Connect shows its own waiting step until the first authoritative `Home`, then rule 2 of 5.4 |
-| **Tap** | `run` → `send` (R2 sets the overlay) → synchronous pull into `AppState` → one `collectUiState` emission → recomposition in the next frame. Then R5 to R7 reconcile, within milliseconds or within 2 s for a chain |
-| **Tap while reconnecting or starting** | The overlay shows at once. The command is written when the socket is ready, or dropped with `NotConnected` after 5 s |
+| **Tap** | `App.send` → `client.send` (R2 shows the expectation) → synchronous pull into `AppState` → one `collectUiState` emission → recomposition in the next frame. Then R5 to R7 reconcile, within milliseconds or within 2 s for a chain |
+| **Tap while reconnecting or starting** | The expectation shows at once. The command is written when the socket is ready, or dropped with `NotConnected` after 5 s |
 | **Tap while offline** | `NotConnected` at once; the card says why |
-| **Connection loss** | `Reconnecting` or `Offline`; the notice after 1 s; the screen keeps the last state; reconnect `min(attempt, 5)` s, at once on network regained |
+| **Connection loss** | `Reconnecting` or `Offline`; the notice after 1 s; the screen keeps the last state; reconnect `min(attempt, 5)` s, at once when a route returns |
 | **Home Assistant restart** (acceptance 8) | Close within 0.05 s, `Reconnecting`. Socket back after about 13 s → `Starting`: merge-only, commands work. `RUNNING` after about 25 s → authoritative → `Connected`, notice gone. Nothing vanishes in between |
 | **Device added in Home Assistant** (acceptance 7) | `device_registry_updated` / `entity_registry_updated` → refetch after 500 ms → new structure → `reduce` reruns self-setup → the card appears in its room |
 | **Return from background within 5 s** | Socket still open; nothing reloads |
@@ -461,7 +461,7 @@ override fun onStop() { (application as App).stop(); super.onStop() }
 
 ### 5.9 Edge cases
 
-- **Two commands to one control in quick succession** (brightness drag): R4. One is in flight plus the latest; the overlay always shows the latest.
+- **Two commands to one control in quick succession** (brightness drag): R4. One is in flight plus the latest; the latest expectation is shown.
 - **A command to several controls** (room light): one `call_service` with all targets; each target is pending and reconciled on its own; a partial `NoEffect` marks only the controls that did not follow.
 - **A control turns unavailable mid-flight:** the reported state is `Unavailable` ≠ the expectation. R7 then gives `NoEffect`, but the card shows Unavailable, which outranks an error. The card derivation shows Unavailable and not the error.
 - **A control vanishes while pending:** authoritative removal drops its pending and error entries with it.
@@ -533,13 +533,15 @@ No Gradle was run for this decision. No new prototype was needed: every rule abo
 
 1. Cold start: time from process start to first frame, and the decode time of `home.json` and `layout_changes.json` on the grown instance.
 2. `SelfSetup.generate` time on the grown instance (gate 4 ms).
-3. Tap to overlay frame: two main-thread steps, expected within one frame.
+3. Tap to the frame that shows the expectation: two main-thread steps, expected within one frame.
 4. Room transition and Home scrolling with **churn on the grown instance: 20 state changes per second, spread over 30 controls, of which 8 are shown on the screen under test**. The rest are auxiliary or in other rooms. The churn is driven through `simulated.report`, and its rate is a scenario parameter printed with the frame statistics.
 5. Process death in a room with a sheet open and edit mode on: back stack, sheet, edit mode and undo restored.
 6. Photo picker held for 3 s and for 15 s: notice behaviour on return.
 7. Home Assistant stopped and started (acceptance 8): no room or card vanishes during `Starting`, and a tap during `Starting` reaches the device.
 
 ## Glossary additions proposed
+
+Settled in `glossary.md` on 2026-12-01. All accepted; the code forms below were merged into existing rows where one exists (Error, Connection, Notice, Last known state, Change, Use, Generated layout, Connect, Update, Backdrop image), and the ViewModel row became the State holders row. Two further names were fixed while doing so: the verb that hands a command over is `send` in `App` as in the client (not `run`, which is the scene command), and what a pending card shows is the **expectation** (not "overlay"). `Store` instances include `revocationStore` (sign-in decision). **Structure** and **Undo** got rows, because this specification names them in code.
 
 | Term (code form) | Meaning | Replaces or touches |
 |---|---|---|
