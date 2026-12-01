@@ -156,9 +156,8 @@ home.json after sign-out: false
    The cold start generates both times on Default before it releases the first frame (`generatedAtStart`). The 500 ms
    debounce of layout §8.1 is the client's registry refetch debounce (`REFETCH_DELAY`); `:app` adds none, because it
    may hold no number and a running generation is conflated anyway.
-2. **A return after `RERANK_BACKGROUND_MINUTES` re-ranks in `start()`** and the new generation follows on Default, so
-   the first frame of such a return can show the previous order for one generation (tens of ms). Holding that frame
-   is the room-transition/UI owner's call.
+2. **A return after `RERANK_BACKGROUND_MINUTES` re-ranks in `start()`** and the new generation follows on Default.
+   Superseded by the review fixes below: the frames are held until it is applied (`AppState.isReranking`).
 3. **Token check.** `Encryption.kt` (256-bit key, 128-bit tag, sign-in S6/S12) and `connect/Discovery.kt` (T
    extension levels 7 and 22, sign-in S3, `api-versions.xml`) are exempt from the number rule, with the reason in
    the root `build.gradle.kts`. They are platform parameters, not design values.
@@ -184,3 +183,36 @@ home.json after sign-out: false
 
 No emulator in the sandbox (no `/dev/kvm`, no emulator package; brief section 9), so the emulator run's cold-start
 scenario was not run locally. It runs on GitHub Actions at the next version bump.
+
+## Review fixes (dev 691c852..9a4cdf5)
+
+Thirteen review findings; eleven fixed, one declined as written, one left open. Recorded as amendments 27 to 35 in
+`decisions/architecture-and-state.md`; the glossary gained the names the review listed.
+
+| Finding | Commit |
+|---|---|
+| Re-rank drew the old order, or a layout before the first home's re-rank | 9eb8b7a `AppState.isReranking`, pre-draw listener kept for the activity's life |
+| Client (OkHttp, TLS) built on the main thread | 9a4cdf5 built on Default |
+| A passing Keystore or read failure signed out for good | 6ddc601 S6 list only is permanent; others keep files and key, read again at the next start |
+| A failed seal deleted the sign-in without storing the revocation | ff82dea `Store.write` returns a result; `sign_in.json` deleted only after the revocation is stored |
+| The sign-in writer's `drop(1)` could drop a real change | ff82dea skips only values identical to the restored pair |
+| A malformed area picture crashed at every start | b1079f0 caught per picture |
+| `change(step)`, `undo()` unused | 036b2f8 removed |
+| Discovery: callbacks left registered after close, unregister of a failed registration crashed, unsynchronised flag | 1b36ba4 closed flag under the map's lock, unregister tolerant, flag removed |
+| `stop()` stored a stale home with a fresh time | d7458d5 written when the home stops being live; `stop()` writes only while Connected |
+| WebView Safe Browsing and metrics on | 691c852 S11 meta-data |
+| Names missing from the glossary | glossary rows (workspace) |
+| `card/CardSizes.kt` holds per-type rules | declined: `:design` has no per-type rule to expose and does not know `CardType`; layout S5 sanctions the starting values; amendment 34 |
+| Discovery's Connect and 10 s triggers missing | open: no Connect yet, no token for 10 s; amendment 35 |
+
+Not fixed, by the finding's own condition: `backdropKey`, `backdropOf`, `generatedRoomSeeds` and
+`BackdropImages.backdropImage` stay in main code. They are the read side of the backdrop pipeline that Home, Room and
+All rooms will call, and the render harness renders them as the product's own code; moving them into the harness would
+make it render a copy.
+
+Live check after the fixes (`flock /tmp/zuhause-gradle.lock ./gradlew :app:liveCheck`, both instances, 2 tests
+passed): tidy cold start to a layout 104 ms, grown 124 ms; Connected again 49 ms and 2953 ms (discovery window);
+sign-out revoked and both sign-in files gone in 2.9 s; `home.json` deleted. The cold start's "as of" is now the moment
+the Wi-Fi was lost (tidy 16:51:29.740 after the loss at 16:51:29.737), not the later stop. Check (`./gradlew check`)
+and `assembleRelease` pass. Not covered here (needs a phone or emulator): the held frame on a return after 30 minutes,
+and a busy Keystore.
