@@ -4,12 +4,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import io.github.hazymorning.zuhause.AppState
+import io.github.hazymorning.zuhause.allrooms.AllRoomsScreen
+import io.github.hazymorning.zuhause.allrooms.allRoomsUiState
 import io.github.hazymorning.zuhause.generatedAtStart
 import io.github.hazymorning.zuhause.haclient.Connection
 import io.github.hazymorning.zuhause.haclient.Home
-import io.github.hazymorning.zuhause.home.AllRoomsScreen
 import io.github.hazymorning.zuhause.home.HomeScreen
-import io.github.hazymorning.zuhause.home.allRoomsUiState
 import io.github.hazymorning.zuhause.home.homeUiState
 import io.github.hazymorning.zuhause.home.shownCards
 import io.github.hazymorning.zuhause.home.shownRooms

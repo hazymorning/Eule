@@ -39,7 +39,7 @@ import io.github.hazymorning.zuhause.design.component.TimeOfDay
 import io.github.hazymorning.zuhause.design.component.TopBar
 import io.github.hazymorning.zuhause.design.palette.BackdropImage
 import io.github.hazymorning.zuhause.haclient.RoomId
-import io.github.hazymorning.zuhause.room.RoomCardOf
+import io.github.hazymorning.zuhause.room.HomeRoomCard
 import io.github.hazymorning.zuhause.room.coveredByRoom
 import java.time.LocalTime
 
@@ -125,7 +125,7 @@ private fun LazyListScope.rooms(
     }
     item(key = ROOM_ROW) {
         RoomRow(rooms = state.rooms, key = { it.id.value }) { room ->
-            RoomCardOf(room = room, isDisabled = state.isDisabled, onOpen = onOpenRoom, onSend = onSend)
+            HomeRoomCard(room = room, isDisabled = state.isDisabled, onOpen = onOpenRoom, onSend = onSend)
         }
     }
 }

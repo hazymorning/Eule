@@ -14,7 +14,7 @@ import io.github.hazymorning.zuhause.layout.LayoutKey
 
 /** A room card in Home's room row, in its room's palette; the room grows from it. */
 @Composable
-fun RoomCardOf(
+fun HomeRoomCard(
     room: RoomSummary,
     isDisabled: Boolean,
     onOpen: (RoomId) -> Unit,
@@ -41,7 +41,7 @@ fun RoomCardOf(
 
 /** A room tile in All rooms, in its room's palette; the room grows from it. */
 @Composable
-fun RoomTileOf(
+fun AllRoomsRoomTile(
     room: RoomSummary,
     isDisabled: Boolean,
     onOpen: (RoomId) -> Unit,

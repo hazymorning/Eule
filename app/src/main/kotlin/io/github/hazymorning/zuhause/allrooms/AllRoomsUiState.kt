@@ -1,4 +1,4 @@
-package io.github.hazymorning.zuhause.home
+package io.github.hazymorning.zuhause.allrooms
 
 import io.github.hazymorning.zuhause.AppState
 import io.github.hazymorning.zuhause.areControlsDisabled
@@ -9,6 +9,7 @@ import io.github.hazymorning.zuhause.connectionNotice
 import io.github.hazymorning.zuhause.design.component.ConnectionNotice
 import io.github.hazymorning.zuhause.haclient.Level
 import io.github.hazymorning.zuhause.haclient.RoomId
+import io.github.hazymorning.zuhause.home.shownRooms
 import io.github.hazymorning.zuhause.room.RoomSummary
 import io.github.hazymorning.zuhause.room.roomSummary
 import kotlin.math.abs

@@ -1,4 +1,4 @@
-package io.github.hazymorning.zuhause.home
+package io.github.hazymorning.zuhause.allrooms
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -24,7 +24,7 @@ import io.github.hazymorning.zuhause.design.component.HomeBackdrop
 import io.github.hazymorning.zuhause.design.component.TopBar
 import io.github.hazymorning.zuhause.design.palette.BackdropImage
 import io.github.hazymorning.zuhause.haclient.RoomId
-import io.github.hazymorning.zuhause.room.RoomTileOf
+import io.github.hazymorning.zuhause.room.AllRoomsRoomTile
 import io.github.hazymorning.zuhause.room.coveredByRoom
 
 /** All rooms (screens 2), on Home's palette: the pinned top bar with back, and the room tiles by level. */
@@ -53,7 +53,7 @@ fun AllRoomsScreen(
                 state = grid,
                 contentPadding = PaddingValues(top = top),
             ) { room ->
-                RoomTileOf(room = room, isDisabled = state.isDisabled, onOpen = onOpenRoom, onSend = onSend)
+                AllRoomsRoomTile(room = room, isDisabled = state.isDisabled, onOpen = onOpenRoom, onSend = onSend)
             }
             TopBar(onBack = onBack, connection = state.notice, isFilled = isScrolled)
         }

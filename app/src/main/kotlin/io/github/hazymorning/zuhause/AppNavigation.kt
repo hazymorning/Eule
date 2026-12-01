@@ -21,11 +21,11 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.scene.SinglePaneSceneStrategy
 import androidx.navigation3.ui.NavDisplay
 import androidx.savedstate.serialization.SavedStateConfiguration
+import io.github.hazymorning.zuhause.allrooms.AllRoomsScreen
+import io.github.hazymorning.zuhause.allrooms.allRoomsUiState
 import io.github.hazymorning.zuhause.backdrop.LocalBackdropImages
 import io.github.hazymorning.zuhause.haclient.Connection
-import io.github.hazymorning.zuhause.home.AllRoomsScreen
 import io.github.hazymorning.zuhause.home.HomeScreen
-import io.github.hazymorning.zuhause.home.allRoomsUiState
 import io.github.hazymorning.zuhause.home.homeUiState
 import io.github.hazymorning.zuhause.room.LocalRoomTransitions
 import io.github.hazymorning.zuhause.room.RoomOverlayStrategy
