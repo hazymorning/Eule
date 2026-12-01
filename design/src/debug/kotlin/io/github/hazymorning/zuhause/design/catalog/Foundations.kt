@@ -30,6 +30,13 @@ internal val radiusSet =
         backdrops = foundationBackdrop,
     )
 
+internal val strokeSet =
+    CatalogEntry(
+        name = "strokes",
+        states = mapOf("set" to @Composable { StrokeSet() }),
+        backdrops = foundationBackdrop,
+    )
+
 internal val iconSet =
     CatalogEntry(
         name = "icons",

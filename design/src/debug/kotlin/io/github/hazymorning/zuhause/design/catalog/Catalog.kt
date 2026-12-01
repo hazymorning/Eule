@@ -6,6 +6,7 @@ public val catalog: List<CatalogEntry> =
         typeRamp,
         spacingScale,
         radiusSet,
+        strokeSet,
         iconSet,
         colourRoles,
         accents,
