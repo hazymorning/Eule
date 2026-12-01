@@ -15,7 +15,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import java.net.Inet4Address
+import java.net.InetAddress
 import java.net.UnknownHostException
 import java.util.concurrent.atomic.AtomicLong
 import kotlin.time.Duration
@@ -123,35 +125,58 @@ public class HomeAssistantClient(
                 ?: results.filterIsInstance<CheckResult.Failed>().minBy { CHECK_ERROR_ORDER.indexOf(it.error) }
         }
 
-    /** The sign-in page for a server discovery found: at home on its announced address, else away (S5.1). */
-    public fun signInRequest(server: Server): SignInRequest? {
+    /**
+     * The sign-in page for a server discovery found. At home it opens on the server's own https address when that
+     * name leads to the announced host, else on the announced address; away on the first external https address
+     * that answers as Home Assistant within 10 s. Null when no address is reachable.
+     */
+    public suspend fun signInRequest(server: Server): SignInRequest? {
         val routes = state.routes.value
         val local = routes.local?.takeIf { state.localNetworkAllowed.value }
         val announcement = local?.let { route -> state.announcements.value.find { it.isOf(server) && it.isOn(route) } }
-        val home = announcement?.literalAddress()
-        val isHome = local != null && home != null
-        val origin = (if (isHome) home else server.externalAddresses.firstOrNull()) ?: return null
+        val home = if (local != null && announcement != null) homeOrigin(announcement, local) else null
+        val internet = routes.internet
+        val isAway = home == null && internet != null
+        val away = internet?.takeIf { isAway }?.let { state.firstAnswering(server.externalAddresses, it) }
+        val origin = home ?: away ?: return null
         return SignInRequest.create(
             origin = origin,
-            routeId = if (isHome) local.id else routes.internet?.id,
-            bindsToHome = isHome,
+            routeId = if (home != null) local?.id else internet?.id,
+            bindsToHome = home != null,
             packageName = packageName,
             server = server,
         )
     }
 
-    /** The sign-in page for an entered address that passed [check] (S5.1 rule 2). */
-    public suspend fun signInRequest(address: Address): SignInRequest {
-        val route = state.routes.value.routeFor(address)
-        val isLocalName = !address.isHttps && address.host.endsWith(".local")
-        val literal = if (isLocalName && route != null) privateAddressOf(route, address.host) else null
-        return SignInRequest.create(
-            origin = literal?.let { address.copy(host = it) } ?: address,
-            routeId = route?.id,
-            bindsToHome = address.isLocal,
-            packageName = packageName,
-            server = null,
-        )
+    /**
+     * The sign-in page for an entered address that passed [check]. An http name is looked up on its route right
+     * now, and every address it leads to must be one plain http may go to; a `.local` name is replaced by its
+     * private IPv4 address, so the page never looks it up itself. Null when that fails: the server was not found.
+     */
+    public suspend fun signInRequest(address: Address): SignInRequest? {
+        val route = state.routes.value.routeFor(address) ?: return null
+        val origin =
+            if (address.isHttps) {
+                address
+            } else {
+                val resolved = resolve(route, address.host)
+                val isAllowed = resolved.isNotEmpty() && resolved.all { cleartextAllowed(it, route.kind) }
+                val literal = resolved.firstOrNull { it is Inet4Address && it.isSiteLocalAddress }?.hostAddress
+                when {
+                    !isAllowed -> null
+                    address.host.endsWith(".local") -> literal?.let { address.copy(host = it) }
+                    else -> address
+                }
+            }
+        return origin?.let { checked ->
+            SignInRequest.create(
+                origin = checked,
+                routeId = route.id,
+                bindsToHome = address.isLocal,
+                packageName = packageName,
+                server = null,
+            )
+        }
     }
 
     /**
@@ -261,13 +286,27 @@ private suspend fun ClientState.revoke(revocation: Revocation): Boolean =
 private fun Routes.routeFor(address: Address): Route? =
     if (address.isLocal) local ?: internet?.takeIf { it.kind == RouteKind.Vpn } else internet
 
-@Suppress("InjectDispatcher") // A name lookup blocks; :app passes only its scope (5.2.1).
-private suspend fun privateAddressOf(route: Route, host: String): String? =
+// The server's own https address when its name leads to the announced host on this route, else the announced
+// private address over http.
+private suspend fun homeOrigin(announcement: Announcement, local: Route): Address? {
+    val https = announcement.toServer()?.internalAddress?.takeIf { it.isHttps }
+    val isHttpsHome = https != null && resolve(local, https.host).any { it in announcement.hostAddresses }
+    return if (isHttpsHome) https else announcement.literalAddress()
+}
+
+private suspend fun ClientState.firstAnswering(addresses: List<Address>, internet: Route): Address? =
+    addresses.filter { it.isHttps }.firstOrNull { address ->
+        val client = http.routed(internet, address, AWAY_CHECK_TIMEOUT)
+        withTimeoutOrNull(AWAY_CHECK_TIMEOUT) { client.checkProviders(address) } is CheckResult.HomeAssistant
+    }
+
+@Suppress("InjectDispatcher") // A name lookup blocks; :app passes only its scope.
+private suspend fun resolve(route: Route, host: String): List<InetAddress> =
     withContext(Dispatchers.IO) {
         try {
-            route.resolve(host).firstOrNull { it is Inet4Address && it.isSiteLocalAddress }?.hostAddress
+            route.resolve(host)
         } catch (_: UnknownHostException) {
-            null
+            emptyList()
         }
     }
 
@@ -282,6 +321,7 @@ private fun Address.toServer(): Server =
 private val HOLD = 5.seconds
 private val EXCHANGE_TIMEOUT = 10.seconds
 private val REVOKE_TIMEOUT = 5.seconds
+private val AWAY_CHECK_TIMEOUT = 10.seconds
 private val REVOCATION_LIFETIME = 90.days
 private val CHECK_ERROR_ORDER =
     listOf(

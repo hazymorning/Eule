@@ -71,6 +71,14 @@ class ConnectionTest {
             assertEquals(3, server.sockets.size)
         }
 
+    @Test
+    fun `an entered local name that leads nowhere opens no sign-in page`() =
+        runBlocking {
+            assertNull(client.signInRequest(Address(isHttps = false, host = "nowhere.invalid.local", port = 8123)))
+            val literal = client.signInRequest(Address(isHttps = false, host = "127.0.0.1", port = 8123))
+            assertEquals("http://127.0.0.1:8123", literal?.run { origin.origin })
+        }
+
     private fun connected(signIn: SignIn, block: suspend () -> Unit) =
         runBlocking {
             client.restore(signIn, emptyList())

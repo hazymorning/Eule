@@ -34,7 +34,7 @@ public suspend fun signedInClient(
     val client = machineClient(scope)
     val checked = client.check(Address.parse(address) as ParsedAddress.Valid)
     check(checked is CheckResult.HomeAssistant) { "No Home Assistant at $address: $checked" }
-    val request = client.signInRequest(checked.address)
+    val request = checkNotNull(client.signInRequest(checked.address)) { "No route to $address" }
     val code = passwordCode(request, username, password)
     val match = request.match(code)
     check(match is RedirectMatch.Code) { "The redirect did not match the request" }
