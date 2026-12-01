@@ -1,0 +1,55 @@
+== tidy (http://127.0.0.1:8123)
+sign-in to first complete home: 842 ms
+connect to first complete home (cold, no last known state): 35 ms
+home 'Maple House' (en): 3 levels, 10 rooms, 60 devices
+controls: 175, not auxiliary 83; states: 175
+card types: {Light=18, Switch=4, Climate=4, Cover=5, Media=4, Scene=6, Sensor=28, Detector=9, Lock=1, Camera=2, Generic=2}
+states: {Climate=4, Cover=5, Detector=9, Light=18, Lock=1, Media=4, Switch=7, Unknown=9, Value=118}
+  room 'Living Room' on 'Ground Floor': 10 devices, e.g. [Living Room Ceiling, Floor Lamp]
+  room 'Kitchen' on 'Ground Floor': 6 devices, e.g. [Kitchen Ceiling, Under Cabinet Lights]
+  room 'Dining Room' on 'Ground Floor': 2 devices, e.g. [Dining Pendant, Dining Room Climate Sensor]
+  room 'Hallway' on 'Ground Floor': 5 devices, e.g. [Hallway Ceiling, Front Door Lock]
+prior: []; weather candidates: [weather.home_forecast]
+light.living_room_ceiling off: shown false after 6384 us, reported false after 34 ms, error null
+light.living_room_ceiling on: shown true after 318 us, reported true after 7 ms, error null
+light.living_room_ceiling off: shown false after 719 us, reported false after 4 ms, error null
+light.living_room_ceiling on: shown true after 262 us, reported true after 3 ms, error null
+light.living_room_ceiling off: shown false after 902 us, reported false after 2 ms, error null
+command to state change, median of 5: 4 ms
+weather weather.home_forecast: Cloudy, 4.8 °C
+forecast: 7 days (first Forecast(time=1796079600000, condition=Cloudy, temperature=6.0, lowTemperature=1.5, precipitationChance=20)), 48 hours
+== restart of tidy
+  1 ms: Connected
+  302 ms: Reconnecting
+[tidy] stopped
+  10426 ms: Starting
+[tidy] running on http://127.0.0.1:8123
+  10953 ms: Connected
+back to Connected after 10 s; rooms 10 -> 10
+fewest controls while restarting: 175 of 175
+light.living_room_ceiling on: shown true after 1129 us, reported true after 4 ms, error null
+light.living_room_ceiling off: shown false after 145 us, reported false after 2 ms, error null
+light.living_room_ceiling on: shown true after 170 us, reported true after 5 ms, error null
+light.living_room_ceiling off: shown false after 162 us, reported false after 2 ms, error null
+light.living_room_ceiling on: shown true after 194 us, reported true after 2 ms, error null
+command to state change, median of 5: 2 ms
+== grown (http://127.0.0.1:8124)
+sign-in to first complete home: 343 ms
+connect to first complete home (cold, no last known state): 38 ms
+home 'Haus Berger' (de): 0 levels, 3 rooms, 88 devices
+controls: 329, not auxiliary 139; states: 329
+card types: {Light=21, Switch=12, Climate=4, Cover=5, Media=4, Scene=6, Sensor=61, Detector=16, Lock=1, Camera=2, Generic=7}
+states: {Climate=4, Cover=5, Detector=20, Light=23, Lock=1, Media=5, Switch=20, Unavailable=13, Unknown=12, Value=226}
+  room 'Wohnzimmer' on '-': 6 devices, e.g. [Hue color lamp 1, Hue lightstrip plus 1]
+  room 'Küche' on '-': 1 devices, e.g. [Dunstabzug]
+  room 'Schlafzimmer' on '-': 4 devices, e.g. [Hue white lamp 1, Bedrom Ceiling]
+prior: []; weather candidates: [weather.haus_berger_vorhersage, weather.openweathermap]
+light.hue_color_lamp_2 on: shown true after 293 us, reported true after 4 ms, error null
+light.hue_color_lamp_2 off: shown false after 183 us, reported false after 4 ms, error null
+light.hue_color_lamp_2 on: shown true after 154 us, reported true after 2 ms, error null
+light.hue_color_lamp_2 off: shown false after 522 us, reported false after 2 ms, error null
+light.hue_color_lamp_2 on: shown true after 254 us, reported true after 5 ms, error null
+command to state change, median of 5: 4 ms
+weather weather.haus_berger_vorhersage: Rainy, 5.2 °C
+forecast: 7 days (first Forecast(time=1796079600000, condition=Rainy, temperature=7.0, lowTemperature=3.5, precipitationChance=90)), 48 hours
+revocations left: 0
