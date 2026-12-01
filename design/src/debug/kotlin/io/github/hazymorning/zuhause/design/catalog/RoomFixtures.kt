@@ -78,7 +78,7 @@ internal fun generatedRoom(slot: Int): Backdrop {
 
 private const val PHONE_ASPECT = 2.2f
 
-internal val lightsOff = RoomLight(on = 0, count = 3, canSetBrightness = true)
+internal val lightsOff = RoomLight(on = 0, count = 3, dimmable = 2)
 internal val oneLightOn = RoomLight(on = 1, count = 3, brightness = 75)
 internal val allLightsOn = RoomLight(on = 3, count = 3, brightness = 100)
 internal val singleLightOff = RoomLight(on = 0, count = 1)

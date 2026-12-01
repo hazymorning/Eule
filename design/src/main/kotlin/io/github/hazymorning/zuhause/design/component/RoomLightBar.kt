@@ -119,7 +119,7 @@ internal fun RoomLightBarContent(
     // From off, a drag lights the bar from the first whole percent.
     val isLit = draggedPercent?.let { it > 0 } ?: light.isOn
     val colours = rememberCardColours(fill = if (isLit) CardFill.Lit else CardFill.Unlit, condition = condition)
-    val line = barLine(light = light, isLit = isLit, condition = condition, percent = draggedPercent)
+    val line = barLine(light = light, condition = condition, percent = draggedPercent)
     val shown = message.text?.let { StateLine(text = it) } ?: line
     val hasFill = light.canSetBrightness && !condition.isUnavailable
     val semantics =
@@ -239,7 +239,7 @@ private fun Modifier.barSurface(
 
 // "1 of 3 on · 75%", "Lights off", or the pending, error or unavailable line.
 @Composable
-private fun barLine(light: RoomLight, isLit: Boolean, condition: CardCondition, percent: Int?): StateLine {
+private fun barLine(light: RoomLight, condition: CardCondition, percent: Int?): StateLine {
     val locale = LocalConfiguration.current.locales[0]
     return when {
         condition.isUnavailable -> {
@@ -254,13 +254,22 @@ private fun barLine(light: RoomLight, isLit: Boolean, condition: CardCondition, 
             StateLine(text = switchingText(isOn = light.isOn), isPending = true)
         }
 
+        percent != null -> {
+            // While a drag runs: the lights it sets (those on, else every dimmable one) and its value.
+            val set = if (light.isOn) light.on else light.dimmable
+            val parts =
+                listOf(
+                    stringResource(R.string.room_lights_of_on, set, light.count),
+                    Formats.percentage(value = percent, locale = locale),
+                )
+            StateLine(text = parts.joinToString(Formats.SEPARATOR))
+        }
+
         else -> {
-            val shown = (percent ?: light.brightness.takeIf { light.isOn })?.takeIf { isLit }
-            // Dragged from off, the lights are not on yet: only the percentage shows.
             val parts =
                 listOfNotNull(
-                    roomLightState(light).takeIf { light.isOn || !isLit },
-                    shown?.let { Formats.percentage(value = it, locale = locale) },
+                    roomLightState(light),
+                    light.brightness?.takeIf { light.isOn }?.let { Formats.percentage(value = it, locale = locale) },
                 )
             StateLine(text = parts.joinToString(Formats.SEPARATOR))
         }

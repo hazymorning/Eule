@@ -4,13 +4,10 @@ import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.ReadOnlyComposable
@@ -115,7 +112,6 @@ internal fun RoomCardContent(
     val meta = roomMeta(temperature = temperature, light = light, isError = condition.isError, message = message.text)
     val scrim = rememberTextScrimAnchor(onTextTop)
     val isOnImage = backdrop.isImage
-    val isOneColumn = TextStyles.fontScale >= TextStyles.scaleOneColumn
     RoomSurface(
         backdrop = backdrop,
         radius = Radii.roomCard,
@@ -149,35 +145,19 @@ internal fun RoomCardContent(
                     )
                 }
             }
-        val padding = Modifier.padding(start = Spacing.s6, top = Spacing.s5, end = Spacing.s5, bottom = Spacing.s5)
-        if (isOneColumn) {
-            // From scaleOneColumn the disc sits at the top end and the text takes the full inner width.
-            Box(Modifier.fillMaxSize().then(padding)) {
-                disc(Modifier.align(Alignment.TopEnd))
-                RoomCardText(
-                    name = name,
-                    meta = meta,
-                    isOnImage = isOnImage,
-                    modifier = Modifier.align(Alignment.BottomStart).fillMaxWidth().scrimText(scrim),
-                )
-            }
-        } else {
-            Row(
-                Modifier
-                    .align(Alignment.BottomStart)
-                    .fillMaxWidth()
-                    .then(padding),
-                verticalAlignment = Alignment.Bottom,
-            ) {
-                RoomCardText(
-                    name = name,
-                    meta = meta,
-                    isOnImage = isOnImage,
-                    modifier = Modifier.weight(1f).scrimText(scrim),
-                )
-                if (light != null) Spacer(Modifier.width(Spacing.s3))
-                disc(Modifier)
-            }
+        // At every font scale the disc sits at the top end and the text takes the full inner width.
+        Box(
+            Modifier
+                .fillMaxSize()
+                .padding(start = Spacing.s6, top = Spacing.s5, end = Spacing.s5, bottom = Spacing.s5),
+        ) {
+            disc(Modifier.align(Alignment.TopEnd))
+            RoomCardText(
+                name = name,
+                meta = meta,
+                isOnImage = isOnImage,
+                modifier = Modifier.align(Alignment.BottomStart).fillMaxWidth().scrimText(scrim),
+            )
         }
     }
 }

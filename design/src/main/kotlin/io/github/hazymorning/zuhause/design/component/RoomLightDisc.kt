@@ -43,6 +43,7 @@ import io.github.hazymorning.zuhause.design.IconSizes
 import io.github.hazymorning.zuhause.design.Motion
 import io.github.hazymorning.zuhause.design.R
 import io.github.hazymorning.zuhause.design.Sizes
+import io.github.hazymorning.zuhause.design.Spacing
 import io.github.hazymorning.zuhause.design.Strokes
 
 /**
@@ -165,7 +166,6 @@ private fun Modifier.discSurface(
         label = "error",
     )
     val outline = if (isOnImage) FixedColours.onImageMuted else palette.outline
-    val ringColour = if (isOnImage) FixedColours.onImage else palette.onSurface
     val turn = if (condition.isPending) pendingTurn() else { -> 0f }
     val radius = Sizes.roomLightDisc / 2
     return drawBehind {
@@ -176,7 +176,7 @@ private fun Modifier.discSurface(
         if (errorAlpha > 0f) {
             drawOutline(colour = colours.warning.copy(alpha = errorAlpha), width = Strokes.error, radius = radius)
         }
-        if (condition.isPending) drawPendingRing(colour = ringColour, turn = turn())
+        if (condition.isPending) drawPendingRing(colour = colours.icon, turn = turn())
     }
 }
 
@@ -209,10 +209,11 @@ private fun pendingTurn(): () -> Float {
     return { turn }
 }
 
-// A PendingRing-style track and arc on a circle 2 dp outside the disc (components 4.2).
+// A PendingRing-style track and arc on a circle 4 dp inside the disc's edge, on its own fill, in the
+// disc's icon colour (components 4.2).
 private fun DrawScope.drawPendingRing(colour: Color, turn: Float) {
     val width = Strokes.ring.toPx()
-    val radius = size.minDimension / 2 + width
+    val radius = size.minDimension / 2 - Spacing.s1.toPx()
     val topLeft = Offset(x = center.x - radius, y = center.y - radius)
     drawCircle(color = colour.copy(alpha = Alphas.ringTrack), radius = radius, style = Stroke(width))
     rotate(turn) {
@@ -236,20 +237,21 @@ private fun rememberDiscColours(isLit: Boolean, condition: CardCondition, isOnIm
         if (isOnImage) {
             roles.onImage(isLit = isLit, condition = condition, warning = palette.warningOnImage)
         } else {
-            roles.copy(warning = palette.warning)
+            roles.copy(warning = if (isLit) palette.warningOnLit else palette.warning)
         }
     val colours = remember { CardColours(target) }
     LaunchedEffect(target) { colours.animateTo(target) }
     return colours
 }
 
-// On an image face an unlit disc sits on imageControl in onImage, and errors show in warningOnImage.
+// On an image face an unlit disc sits on imageControl in onImage (muted while unavailable), and an
+// off disc's error shows in warningOnImage; a lit disc keeps warningOnLit.
 private fun CardColours.Roles.onImage(isLit: Boolean, condition: CardCondition, warning: Color): CardColours.Roles {
     val canPress = condition.isOperable && !condition.isPending && !condition.isError
     val roles =
         when {
             isLit -> this
-            condition.isUnavailable -> copy(icon = FixedColours.onImageMuted)
+            condition.isUnavailable -> copy(fill = FixedColours.imageControl, icon = FixedColours.onImageMuted)
             condition.isDisabled -> copy(fill = FixedColours.imageControl, icon = FixedColours.onImageMuted)
             else -> copy(fill = FixedColours.imageControl, icon = FixedColours.onImage)
         }
@@ -259,7 +261,7 @@ private fun CardColours.Roles.onImage(isLit: Boolean, condition: CardCondition, 
             canPress -> imageControlPressed
             else -> roles.fill
         }
-    return roles.copy(pressedFill = pressedFill, warning = warning)
+    return roles.copy(pressedFill = pressedFill, warning = if (isLit) roles.warning else warning)
 }
 
 private val imageControlPressed =

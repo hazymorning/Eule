@@ -41,11 +41,9 @@ public fun RoomHeader(
 ) {
     val palette = AppTheme.palette
     val locale = LocalConfiguration.current.locales[0]
-    val meta =
-        listOfNotNull(
-            temperature?.let { Formats.measuredTemperature(value = it, locale = locale) },
-            humidity?.let { stringResource(R.string.room_humidity, Formats.percentage(value = it, locale = locale)) },
-        ).joinToString(Formats.SEPARATOR)
+    val temperatureText = temperature?.let { Formats.measuredTemperature(value = it, locale = locale) }
+    val humidityText =
+        humidity?.let { stringResource(R.string.room_humidity, Formats.percentage(value = it, locale = locale)) }
     Column(
         modifier
             .fillMaxWidth()
@@ -59,9 +57,15 @@ public fun RoomHeader(
             maxLines = 3,
             modifier = Modifier.semantics { heading() },
         )
-        if (meta.isNotEmpty()) {
+        if (temperatureText != null || humidityText != null) {
+            // Temperature the lead, humidity the value (components 0.4); never cut.
             Spacer(Modifier.height(Spacing.s1))
-            AppText(text = meta, style = TextStyles.body, colour = palette.onSurfaceMuted, maxLines = 1)
+            LeadAndValue(
+                lead = temperatureText,
+                value = humidityText,
+                style = TextStyles.body,
+                colour = { palette.onSurfaceMuted },
+            )
         }
         if (content != null) {
             Spacer(Modifier.height(Spacing.s5))

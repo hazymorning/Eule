@@ -165,9 +165,8 @@ private fun TileMeta(meta: RoomMeta, isOnImage: Boolean) {
                 isOnImage -> FixedColours.onImageMuted
                 else -> palette.onSurfaceMuted
             }
-        val style = if (shown.isWarning) TextStyles.supportStrong else TextStyles.support
         if (shown.lead != null || shown.value != null) {
-            LeadAndValue(lead = shown.lead, value = shown.value, style = style, colour = { colour })
+            LeadAndValue(lead = shown.lead, value = shown.value, style = TextStyles.support, colour = { colour })
         }
     }
 }
