@@ -1,5 +1,6 @@
 package io.github.hazymorning.zuhause.backdrop
 
+import android.graphics.ImageDecoder
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntSize
 import io.github.hazymorning.zuhause.Store
@@ -56,6 +57,10 @@ class BackdropImages(
     private val window = density.windowOf(windowPixels)
     private val windowRecord = WindowRecord(width = window.width.value, height = window.height.value)
 
+    // Area pictures that downloaded but did not decode: fetching them again would bring the same bytes. Only the
+    // prepare loop reads and writes it.
+    private val undecodable = HashSet<String>()
+
     /**
      * Reads the stored records, once, before the first frame. Preparing starts after it, and its first
      * pass deletes every stored image that nothing refers to any more.
@@ -75,7 +80,8 @@ class BackdropImages(
     /**
      * Prepares the area pictures of [rooms], the rooms of the home shown, that are not stored yet for
      * this window, and lets go of the area pictures no room has any more. A picture that cannot be
-     * fetched now is tried again at the next call; a newer call replaces one that has not started.
+     * fetched now is tried again at the next call, one that does not decode not before the next process;
+     * a newer call replaces one that has not started.
      */
     fun prepare(rooms: List<Room>, changes: LayoutChangeRecord) {
         requests.trySend(Request(rooms = rooms, changes = changes))
@@ -96,7 +102,8 @@ class BackdropImages(
 
     private suspend fun prepareArea(key: String, room: Room) {
         val stored = mutableState.value.records[key]
-        if (stored == null || stored.window != windowRecord || stored.algorithm != PREPARE_ALGORITHM) {
+        val isDue = stored == null || stored.window != windowRecord || stored.algorithm != PREPARE_ALGORITHM
+        if (isDue && key !in undecodable) {
             try {
                 val crop = cropFor(key = key, room = room, stored = stored)
                 if (crop != null) store(key = key, room = room, crop = crop)
@@ -112,8 +119,8 @@ class BackdropImages(
         }
     }
 
-    // The picture cannot be fetched, decoded or stored as the server gives it (a path that is no address, an image
-    // this phone does not decode, a full disk): the room keeps its generated backdrop.
+    // The picture cannot be decoded or stored as the server gives it (an image this phone does not decode, a full
+    // disk): the room keeps its generated backdrop.
     private suspend fun keepGenerated(key: String) {
         forget(keep = mutableState.value.records.keys - key, isStart = false)
         withContext(worker) { directory.filesOf(key).forEach(File::delete) }
@@ -131,7 +138,12 @@ class BackdropImages(
             }
         if (!isStored) {
             val bytes = room.image?.let { image(it) } ?: return null
-            withContext(worker) { storeCrop(bytes = bytes, file = crop, window = windowPixels) }
+            try {
+                withContext(worker) { storeCrop(bytes = bytes, file = crop, window = windowPixels) }
+            } catch (undecoded: ImageDecoder.DecodeException) {
+                undecodable += key
+                throw undecoded
+            }
         }
         return crop
     }
