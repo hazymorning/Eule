@@ -27,6 +27,7 @@ import io.github.hazymorning.zuhause.backdrop.LocalBackdropImages
 import io.github.hazymorning.zuhause.haclient.Connection
 import io.github.hazymorning.zuhause.home.HomeScreen
 import io.github.hazymorning.zuhause.home.homeUiState
+import io.github.hazymorning.zuhause.home.updateNotice
 import io.github.hazymorning.zuhause.room.LocalRoomTransitions
 import io.github.hazymorning.zuhause.room.RoomOverlayStrategy
 import io.github.hazymorning.zuhause.room.RoomScreen
@@ -106,12 +107,15 @@ private fun Screens(app: App) {
 @Composable
 private fun HomeEntry(app: App, backStack: NavBackStack<NavKey>, transitions: RoomTransitions) {
     val state by app.state.collectUiState(::homeUiState)
+    val updateVersion by app.update.state.collectUiState(::updateNotice)
     val add = rememberAdd(backStack)
     HomeScreen(
         state = state,
         onOpenRoom = transitions::open,
         onOpenAllRooms = { add(AllRoomsKey) },
         onSend = app::send,
+        updateVersion = updateVersion,
+        onOpenUpdate = { add(SettingsKey) },
     )
 }
 
