@@ -58,6 +58,7 @@ public fun GeneratedLayout.addCard(
     val show = listOf(LayoutChange.Show(key)).takeIf { !arrangement.isShown(card) }.orEmpty()
     val place =
         when {
+            into == arrangement.containerOf(key) -> emptyList()
             into != Container.Favourites -> move(changes = changes + show, item = key, into = into, before = null)
             card in arrangement.index.pins -> emptyList()
             else -> listOf(LayoutChange.Pin(card))
