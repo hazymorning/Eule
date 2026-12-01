@@ -14,6 +14,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Dp
 import io.github.hazymorning.zuhause.design.AppTheme
 import io.github.hazymorning.zuhause.design.Formats
@@ -27,7 +28,9 @@ import io.github.hazymorning.zuhause.design.Washes
 /**
  * The top of a room under its top bar (components 4.5, screens 3.1): the name in `headingL`, up to
  * three lines, the meta line with the room [temperature] and [humidity] (each only when known), and
- * under it [content], the room-light bar when the room has lights. With a backdrop image ([hasImage]) the name sits low
+ * under it [content], the room-light bar when the room has lights. The room transition, which draws
+ * the travelling name itself, places and hides the header's own through [nameModifier] and reads
+ * its lines through [onNameLayout]. With a backdrop image ([hasImage]) the name sits low
  * in the sharp top, never higher than where the room-top text zone starts.
  */
 @Composable
@@ -37,6 +40,8 @@ public fun RoomHeader(
     humidity: Int?,
     hasImage: Boolean,
     modifier: Modifier = Modifier,
+    nameModifier: Modifier = Modifier,
+    onNameLayout: (TextLayoutResult) -> Unit = {},
     content: (@Composable () -> Unit)? = null,
 ) {
     val palette = AppTheme.palette
@@ -53,9 +58,10 @@ public fun RoomHeader(
         AppText(
             text = name,
             style = TextStyles.headingL,
-            colour = palette.onSurface,
+            colour = { palette.onSurface },
             maxLines = 3,
-            modifier = Modifier.semantics { heading() },
+            modifier = nameModifier.semantics { heading() },
+            onTextLayout = onNameLayout,
         )
         if (temperatureText != null || humidityText != null) {
             // Temperature the lead, humidity the value (components 0.4); never cut.
