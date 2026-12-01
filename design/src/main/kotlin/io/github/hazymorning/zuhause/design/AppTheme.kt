@@ -17,6 +17,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLocaleList
 import androidx.compose.ui.unit.Density
 import io.github.hazymorning.zuhause.design.component.PressIndication
 import io.github.hazymorning.zuhause.design.palette.Accent
@@ -47,8 +48,10 @@ public fun AppTheme(
             paletteOf(seed = backdrop.seed, theme = theme, accent = accent, imageRange = fit?.imageRange)
         }
     val density = LocalDensity.current
-    val fontScale = LocalConfiguration.current.fontScale
-    val textStyles = remember(fontScale) { ScaledTextStyles(fontScale = fontScale) }
+    val configuration = LocalConfiguration.current
+    val fontScale = configuration.fontScale
+    val locales = LocalLocaleList.current
+    val textStyles = remember(fontScale, locales) { ScaledTextStyles(fontScale = fontScale, locales = locales) }
     val sheetScrim = if (theme == Theme.Dark) Scrims.sheetDark else Scrims.sheetLight
     MaterialTheme(colorScheme = palette.colorScheme(theme, sheetScrim), motionScheme = AppMotionScheme) {
         CompositionLocalProvider(

@@ -6,6 +6,9 @@ import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.intl.LocaleList
+import androidx.compose.ui.text.style.Hyphens
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
@@ -19,7 +22,7 @@ internal class TextStyleSpec(
     val tabularFigures: Boolean,
     val maxScale: Float,
 ) {
-    fun scaled(fontScale: Float): TextStyle {
+    fun scaled(fontScale: Float, locales: LocaleList): TextStyle {
         val factor = minOf(a = fontScale, b = maxScale)
         return TextStyle(
             fontFamily = figtree,
@@ -30,6 +33,9 @@ internal class TextStyleSpec(
             fontFeatureSettings = if (tabularFigures) "tnum" else null,
             lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None),
             platformStyle = PlatformTextStyle(includeFontPadding = false),
+            localeList = locales,
+            lineBreak = LineBreak.Paragraph,
+            hyphens = Hyphens.Auto,
         )
     }
 }

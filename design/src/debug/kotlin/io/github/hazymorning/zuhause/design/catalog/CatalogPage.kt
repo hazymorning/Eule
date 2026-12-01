@@ -18,6 +18,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.intl.LocaleList
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.toSize
@@ -96,7 +97,8 @@ internal fun Note(text: String, modifier: Modifier = Modifier, maxLines: Int = I
     )
 }
 
-internal val annotationStyles = ScaledTextStyles(fontScale = 1f)
+// The annotations are English.
+internal val annotationStyles = ScaledTextStyles(fontScale = 1f, locales = LocaleList("en"))
 
 // A page shows an image only as its soft layer, so one pixel per dp is detail enough.
 private const val PAGE_PIXELS_PER_DP = 1f
