@@ -24,6 +24,9 @@ public object Blurs {
     /** Long side of the stored crop, in pixels. */
     public val storedLongSide: Int = 1440
 
+    /** JPEG quality of the stored crop. */
+    public val storedQuality: Int = 90
+
     /** Cell of the luminance bounds. */
     public val boundsCell: Dp = 8.dp
 }

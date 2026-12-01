@@ -16,6 +16,9 @@ public class PreparedImage(
     public val bounds: LuminanceBounds,
 )
 
+/** The version of the prepare step: a stored image prepared by another version is prepared again. */
+public const val PREPARE_ALGORITHM: Int = 1
+
 /**
  * The prepare step (foundations 8.2), pure: [pixels] are the decoded sRGB pixels of the crop,
  * [width] × [height], covering [window].

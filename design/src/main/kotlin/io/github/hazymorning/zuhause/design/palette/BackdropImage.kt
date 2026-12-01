@@ -8,6 +8,8 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.toSize
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -48,6 +50,9 @@ public suspend fun loadBackdropImage(
         prepareBackdropImage(pixels = pixels, width = width, height = height, window = window, place = place)
             .toBackdropImage(sharp = decoded)
     }
+
+/** The window of [pixels] at this density, in dp, as the prepare step takes it. */
+public fun Density.windowOf(pixels: IntSize): DpSize = pixels.toSize().toDpSize()
 
 /** The bitmaps of a prepared image. [sharp] holds the prepared pixels; it is released here. */
 internal fun PreparedImage.toBackdropImage(sharp: Bitmap): BackdropImage {

@@ -3,6 +3,7 @@ package io.github.hazymorning.zuhause.design.palette
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.unit.IntSize
+import java.nio.ByteBuffer
 import kotlin.math.ceil
 import kotlin.math.floor
 
@@ -33,9 +34,42 @@ public class LuminanceBounds internal constructor(
         return first..(ceil(end / cell).toInt() - 1).coerceIn(minimumValue = first, maximumValue = count - 1)
     }
 
-    internal companion object {
+    /** These bounds as bytes, for [decode]: the cell, the grid, then every cell's minima and its maxima. */
+    public fun encode(): ByteArray {
+        val buffer = ByteBuffer.allocate(Int.SIZE_BYTES * (HEADER + minima.size + maxima.size))
+        buffer
+            .asIntBuffer()
+            .put(intArrayOf(cell, grid.width, grid.height))
+            .put(minima)
+            .put(maxima)
+        return buffer.array()
+    }
+
+    public companion object {
+        /** The bounds [encode] wrote; null when [bytes] are not such bounds. */
+        public fun decode(bytes: ByteArray): LuminanceBounds? {
+            val ints = ByteBuffer.wrap(bytes).asIntBuffer()
+            val header = IntArray(HEADER)
+            if (ints.remaining() >= HEADER) ints.get(header)
+            val (cell, width, height) = header
+            val cells = width * height
+            val isWhole = cell > 0 && width > 0 && height > 0
+            return if (isWhole && ints.remaining() == 2 * cells) {
+                val minima = IntArray(cells).also { ints.get(it) }
+                val maxima = IntArray(cells).also { ints.get(it) }
+                LuminanceBounds(
+                    cell = cell,
+                    grid = IntSize(width = width, height = height),
+                    minima = minima,
+                    maxima = maxima,
+                )
+            } else {
+                null
+            }
+        }
+
         /** The bounds of [pixels] of [size] in square cells of [cell] pixels. */
-        fun from(pixels: IntArray, size: IntSize, cell: Int): LuminanceBounds {
+        internal fun from(pixels: IntArray, size: IntSize, cell: Int): LuminanceBounds {
             val grid = IntSize(width = (size.width + cell - 1) / cell, height = (size.height + cell - 1) / cell)
             val minima = IntArray(size = grid.width * grid.height)
             val maxima = IntArray(size = grid.width * grid.height)
@@ -52,6 +86,9 @@ public class LuminanceBounds internal constructor(
         }
     }
 }
+
+// The cell and the grid's width and height.
+private const val HEADER = 3
 
 // The colour whose every channel is pick of that channel of first and second.
 private inline fun channelwise(first: Int, second: Int, pick: (Int, Int) -> Int): Int =
