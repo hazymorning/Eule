@@ -33,6 +33,7 @@ public object Formats {
     private const val HUNDRED = 100.0
     private const val GROUPING_FROM = 10_000.0
     private const val GROUP = 3
+    private const val PERCENT = "%"
     private const val NOON = 12
     private val hours24: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm", Locale.ROOT)
     private val hours12: DateTimeFormatter = DateTimeFormatter.ofPattern("h:mm", Locale.ROOT)
@@ -61,27 +62,35 @@ public object Formats {
         number(value = value, decimals = 0, locale = locale) + DEGREE
 
     /** Brightness, position, volume, humidity, battery: a whole percent ("75%", German "75 %"). */
-    public fun percentage(value: Int, locale: Locale): String {
+    public fun percentage(value: Int, locale: Locale): String = percentage(value = value.toDouble(), locale = locale)
+
+    private fun percentage(value: Double, locale: Locale): String {
         val space = if (locale.language == Locale.GERMAN.language) NO_BREAK_SPACE else ""
-        return number(value = value.toDouble(), decimals = 0, locale = locale) + space + "%"
+        return number(value = value, decimals = 0, locale = locale) + space + PERCENT
     }
 
     /**
      * A value with the unit as Home Assistant sends it ("62.5 W", "640 ppm"). [precision] is Home
-     * Assistant's display precision for the control, if it has one. Power from 10 000 W shows in kW.
+     * Assistant's display precision for the control, if it has one. Power from 10 000 W shows in kW;
+     * a value in "%" is a whole percentage ("87%", German "87 %").
      */
     public fun valueWithUnit(value: Double, unit: String?, precision: Int?, locale: Locale): String {
-        if (unit == WATT && abs(value) >= KILOWATT_FROM) {
-            return number(value = value / WATTS_PER_KILOWATT, decimals = 1, locale = locale) + NO_BREAK_SPACE + KILOWATT
-        }
+        if (unit == PERCENT) return percentage(value = value, locale = locale)
         val decimals =
             precision ?: when {
                 abs(value) >= HUNDRED -> 0
                 abs(value) >= 1 -> 1
                 else -> 2
             }
-        val text = number(value = value, decimals = decimals, locale = locale)
-        return if (unit.isNullOrEmpty()) text else text + NO_BREAK_SPACE + unit
+        val isKilowatts = unit == WATT && abs(value) >= KILOWATT_FROM
+        val text =
+            if (isKilowatts) {
+                number(value = value / WATTS_PER_KILOWATT, decimals = 1, locale = locale)
+            } else {
+                number(value = value, decimals = decimals, locale = locale)
+            }
+        val shownUnit = if (isKilowatts) KILOWATT else unit
+        return if (shownUnit.isNullOrEmpty()) text else text + NO_BREAK_SPACE + shownUnit
     }
 
     /**
