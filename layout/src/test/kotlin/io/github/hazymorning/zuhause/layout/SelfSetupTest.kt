@@ -114,6 +114,35 @@ class SelfSetupTest {
         assertEquals(listOf("Spot Bad 1", "Spot Bad 2"), lights.map { it.name })
     }
 
+    @Test
+    fun `use between re-ranks moves no favourite`() {
+        val now = Instant.parse("2026-12-01T18:00:00Z")
+        val home = recordedHome("grown")
+        val ranked = UseRecord().rerank(SelfSetup.generate(home, inputFor(home)), emptySet(), now)
+        val fan = layoutOf(home).cardOf("fan.ventilator_schlafzimmer").key
+        val used = ranked.counted(listOf(LayoutKey.Card(fan)), now)
+        val names = { use: UseRecord -> layoutOf(home, use).favourites.map { it.name } }
+        assertEquals(names(ranked), names(used))
+    }
+
+    @Test
+    fun `adding a card to Home brings back a card hidden from the favourites`() {
+        val home = recordedHome("grown")
+        val generated = SelfSetup.generate(home, inputFor(home))
+        val spots = generated.with(emptyList()).cardOf(SPOTS).key
+        val hide = LayoutChange.Hide(LayoutKey.Card(spots), fromFavouritesOnly = true)
+        val hidden = LayoutChangeRecord().with(hide, generated)
+        val added = hidden.with(generated.addCard(hidden.changes, ControlId(SPOTS), Container.Favourites), generated)
+        assertTrue(generated.with(added.changes).favourites.any { it.key == spots })
+    }
+
+    private fun HomeLayout.cardOf(control: String): CardLayout =
+        statusCards.single { it.mainControl == ControlId(control) }
+
     private fun layoutOf(home: Home, use: UseRecord = UseRecord()): HomeLayout =
         SelfSetup.generate(home, inputFor(home, use)).with(emptyList())
+
+    private companion object {
+        const val SPOTS = "light.kuche_spots"
+    }
 }
