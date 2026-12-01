@@ -6,16 +6,10 @@ import io.github.hazymorning.zuhause.design.catalog.CatalogEntry
 import io.github.hazymorning.zuhause.design.catalog.CatalogPage
 import io.github.hazymorning.zuhause.design.catalog.catalog
 import io.github.hazymorning.zuhause.haclient.Home
-import io.github.hazymorning.zuhause.home.HomeScreen
 import java.io.File
 
 val specimens: List<Specimen> =
-    listOf(
-        Specimen(
-            name = "home",
-            states = mapOf("connected" to @Composable { home: Home? -> HomeScreen(homeName = home?.name) }),
-        ),
-    ) +
+    screenSpecimens +
         backdropSpecimens +
         connectSpecimens +
         catalogSpecimens()

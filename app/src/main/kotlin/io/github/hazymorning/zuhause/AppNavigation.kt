@@ -11,6 +11,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
@@ -19,12 +21,18 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.scene.SinglePaneSceneStrategy
 import androidx.navigation3.ui.NavDisplay
 import androidx.savedstate.serialization.SavedStateConfiguration
+import io.github.hazymorning.zuhause.backdrop.LocalBackdropImages
 import io.github.hazymorning.zuhause.haclient.Connection
+import io.github.hazymorning.zuhause.home.AllRoomsScreen
 import io.github.hazymorning.zuhause.home.HomeScreen
+import io.github.hazymorning.zuhause.home.allRoomsUiState
+import io.github.hazymorning.zuhause.home.homeUiState
 import io.github.hazymorning.zuhause.room.LocalRoomTransitions
 import io.github.hazymorning.zuhause.room.RoomOverlayStrategy
+import io.github.hazymorning.zuhause.room.RoomScreen
 import io.github.hazymorning.zuhause.room.RoomTransitions
 import io.github.hazymorning.zuhause.room.roomMetadata
+import io.github.hazymorning.zuhause.room.roomUiState
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -72,7 +80,10 @@ private fun Screens(app: App) {
         transitions.isRestoring = false
     }
     FollowSignIn(app, backStack)
-    CompositionLocalProvider(LocalRoomTransitions provides transitions) {
+    CompositionLocalProvider(
+        LocalRoomTransitions provides transitions,
+        LocalBackdropImages provides app.backdropImages,
+    ) {
         Box(Modifier.fillMaxSize()) {
             NavDisplay(
                 backStack = backStack,
@@ -80,9 +91,9 @@ private fun Screens(app: App) {
                 sceneStrategies = listOf(RoomOverlayStrategy(transitions), SinglePaneSceneStrategy()),
                 entryProvider =
                 entryProvider {
-                    entry<HomeKey> { HomeScreen(homeName = null) }
-                    entry<AllRoomsKey> {}
-                    entry<RoomKey>(metadata = { roomMetadata(it.roomId) }) {}
+                    entry<HomeKey> { HomeEntry(app, backStack, transitions) }
+                    entry<AllRoomsKey> { AllRoomsEntry(app, backStack, transitions) }
+                    entry<RoomKey>(metadata = { roomMetadata(it.roomId) }) { RoomEntry(app, backStack, it) }
                     // Built by the Settings screen; until then it shows nothing.
                     entry<SettingsKey> {}
                     entry<ConnectKey> { key -> ConnectEntry(app, key.server) }
@@ -90,6 +101,50 @@ private fun Screens(app: App) {
                 },
             )
         }
+    }
+}
+
+@Composable
+private fun HomeEntry(app: App, backStack: NavBackStack<NavKey>, transitions: RoomTransitions) {
+    val state by app.state.collectUiState(::homeUiState)
+    val add = rememberAdd(backStack)
+    HomeScreen(
+        state = state,
+        onOpenRoom = transitions::open,
+        onOpenAllRooms = { add(AllRoomsKey) },
+        onSend = app::send,
+    )
+}
+
+@Composable
+private fun AllRoomsEntry(app: App, backStack: NavBackStack<NavKey>, transitions: RoomTransitions) {
+    val state by app.state.collectUiState(::allRoomsUiState)
+    AllRoomsScreen(
+        state = state,
+        onBack = { backStack.removeLastOrNull() },
+        onOpenRoom = transitions::open,
+        onSend = app::send,
+    )
+}
+
+// A room that is gone removes its own key and draws nothing (architecture decision 5.4, rule 3).
+@Composable
+private fun RoomEntry(app: App, backStack: NavBackStack<NavKey>, key: RoomKey) {
+    val state by app.state.collectUiState { roomUiState(it, key.roomId) }
+    val shown = state
+    if (shown == null) {
+        LaunchedEffect(key) { backStack.remove(key) }
+    } else {
+        RoomScreen(state = shown, onBack = { backStack.remove(key) }, onSend = app::send)
+    }
+}
+
+// Adds a key only while the entry that asks is resumed, so a double tap during a transition cannot push twice.
+@Composable
+private fun rememberAdd(backStack: NavBackStack<NavKey>): (NavKey) -> Unit {
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    return remember(backStack, lifecycle) {
+        { key -> if (lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) backStack += key }
     }
 }
 

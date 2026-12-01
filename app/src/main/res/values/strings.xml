@@ -48,4 +48,30 @@
         <item quantity="one">1 device that fits no room</item>
         <item quantity="other">%d devices that fit no room</item>
     </plurals>
+    <string name="home_favourites">Favourites</string>
+    <string name="home_rooms">Rooms</string>
+    <string name="home_all_rooms">All rooms</string>
+    <string name="all_rooms_other">Other rooms</string>
+    <string name="room_group_light">Lights</string>
+    <string name="room_group_scene">Scenes</string>
+    <string name="room_group_climate">Heating</string>
+    <string name="room_group_cover">Blinds</string>
+    <string name="room_group_media">Music and TV</string>
+    <string name="room_group_other">Devices</string>
+    <string name="room_group_safety">Safety</string>
+    <string name="weather_clear_night">Clear</string>
+    <string name="weather_cloudy">Cloudy</string>
+    <string name="weather_exceptional">Severe weather</string>
+    <string name="weather_fog">Fog</string>
+    <string name="weather_hail">Hail</string>
+    <string name="weather_lightning">Thunderstorm</string>
+    <string name="weather_lightning_rainy">Thunderstorm and rain</string>
+    <string name="weather_partly_cloudy">Partly cloudy</string>
+    <string name="weather_pouring">Heavy rain</string>
+    <string name="weather_rainy">Rain</string>
+    <string name="weather_snowy">Snow</string>
+    <string name="weather_snowy_rainy">Sleet</string>
+    <string name="weather_sunny">Sunny</string>
+    <string name="weather_windy">Windy</string>
+    <string name="weather_windy_variant">Windy and cloudy</string>
 </resources>

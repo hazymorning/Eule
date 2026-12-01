@@ -20,10 +20,11 @@ import io.github.hazymorning.zuhause.design.TextStyles
 
 /**
  * Home when Home Assistant has nothing this app shows (screens 11.3): centred, the rooms mark,
- * "Nothing to show yet", one line of why, and "Add card", which opens edit mode with Add card.
+ * "Nothing to show yet", one line of why, and "Add card", which opens edit mode with Add card; no
+ * button while [onAddCard] is null.
  */
 @Composable
-public fun HomeEmpty(onAddCard: () -> Unit, modifier: Modifier = Modifier) {
+public fun HomeEmpty(onAddCard: (() -> Unit)?, modifier: Modifier = Modifier) {
     EmptyState(
         heading = stringResource(R.string.home_empty_heading),
         body = stringResource(R.string.home_empty_body),
@@ -34,10 +35,11 @@ public fun HomeEmpty(onAddCard: () -> Unit, modifier: Modifier = Modifier) {
 
 /**
  * A room with no visible card (screens 3.4): centred under its header, the rooms mark, "No cards
- * yet", one line of what belongs here, and "Add card", which opens edit mode with Add card for it.
+ * yet", one line of what belongs here, and "Add card", which opens edit mode with Add card for it;
+ * no button while [onAddCard] is null.
  */
 @Composable
-public fun RoomEmpty(onAddCard: () -> Unit, modifier: Modifier = Modifier) {
+public fun RoomEmpty(onAddCard: (() -> Unit)?, modifier: Modifier = Modifier) {
     EmptyState(
         heading = stringResource(R.string.room_empty_heading),
         body = stringResource(R.string.room_empty_body),
@@ -47,7 +49,7 @@ public fun RoomEmpty(onAddCard: () -> Unit, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun EmptyState(heading: String, body: String, onAddCard: () -> Unit, modifier: Modifier = Modifier) {
+private fun EmptyState(heading: String, body: String, onAddCard: (() -> Unit)?, modifier: Modifier = Modifier) {
     val palette = AppTheme.palette
     Column(
         modifier.fillMaxWidth().padding(horizontal = Spacing.screenMargin),
@@ -72,12 +74,14 @@ private fun EmptyState(heading: String, body: String, onAddCard: () -> Unit, mod
             colour = palette.onSurfaceMuted,
             modifier = Modifier.widthIn(max = Sizes.proseMaxWidth),
         )
-        Spacer(Modifier.height(Spacing.s5))
-        MainButton(
-            text = stringResource(R.string.edit_add_card),
-            onTap = onAddCard,
-            icon = R.drawable.icon_add,
-            isLarge = true,
-        )
+        if (onAddCard != null) {
+            Spacer(Modifier.height(Spacing.s5))
+            MainButton(
+                text = stringResource(R.string.edit_add_card),
+                onTap = onAddCard,
+                icon = R.drawable.icon_add,
+                isLarge = true,
+            )
+        }
     }
 }
