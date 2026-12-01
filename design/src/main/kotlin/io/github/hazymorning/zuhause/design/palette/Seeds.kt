@@ -27,6 +27,9 @@ public object Seeds {
     /** The chroma cap outside the violet taper. */
     public val maxChroma: Float = 0.05f
 
+    /** The chroma cap at 280–320°. */
+    public val violetChroma: Float = 0.012f
+
     /** The 12 generated hues, in slot order: 30 · slot + 15. */
     public val generatedHues: List<Float> = List(size = GENERATED_SLOTS) { SLOT_WIDTH * it + SLOT_WIDTH / 2 }
 
@@ -37,17 +40,17 @@ public object Seeds {
     public val slotStep: Int = 5
 
     /**
-     * The highest seed chroma at [hue]: [maxChroma], tapering to 0.018 at 290–310°, so that no
-     * seed reads as purple-blue.
+     * The highest seed chroma at [hue]: [maxChroma], tapering to [violetChroma] at 280–320°, so that
+     * no seed reads as purple-blue.
      */
     public fun chromaCap(hue: Float): Float {
         val h = hue.mod(FULL_TURN)
         val falling = (h - TAPER_START) / (VIOLET_START - TAPER_START)
         val rising = (h - VIOLET_END) / (TAPER_END - VIOLET_END)
         return when {
-            h in VIOLET_START..VIOLET_END -> VIOLET_CAP
-            h > TAPER_START && h < VIOLET_START -> lerp(start = maxChroma, stop = VIOLET_CAP, fraction = falling)
-            h > VIOLET_END && h < TAPER_END -> lerp(start = VIOLET_CAP, stop = maxChroma, fraction = rising)
+            h in VIOLET_START..VIOLET_END -> violetChroma
+            h > TAPER_START && h < VIOLET_START -> lerp(start = maxChroma, stop = violetChroma, fraction = falling)
+            h > VIOLET_END && h < TAPER_END -> lerp(start = violetChroma, stop = maxChroma, fraction = rising)
             else -> maxChroma
         }
     }
@@ -59,9 +62,8 @@ private const val SLOT_WIDTH = 30f
 
 private const val FULL_TURN = 360f
 
-// The cap holds at 0.018 from 290 to 310°, falling to it linearly from 260° and rising from it to 330°.
-private const val VIOLET_CAP = 0.018f
-private const val TAPER_START = 260f
-private const val VIOLET_START = 290f
-private const val VIOLET_END = 310f
-private const val TAPER_END = 330f
+// The cap holds at violetChroma from 280 to 320°, falling to it linearly from 250° and rising from it to 340°.
+private const val TAPER_START = 250f
+private const val VIOLET_START = 280f
+private const val VIOLET_END = 320f
+private const val TAPER_END = 340f
