@@ -27,7 +27,7 @@ import io.github.hazymorning.zuhause.design.TextStyles
 
 /**
  * How far a download has come (components 8.18): an 8 dp line, `onSurface` from the start over a
- * `surfaceField` track, growing over `Motion.stateChange`, and [text] under it ("4.2 of 18 MB").
+ * `hairline` track, growing over `Motion.stateChange`, and [text] under it ("4.2 of 18 MB").
  */
 @Composable
 internal fun ProgressLine(fraction: Float, text: String, modifier: Modifier = Modifier) {
@@ -47,7 +47,7 @@ internal fun ProgressLine(fraction: Float, text: String, modifier: Modifier = Mo
                 .height(Sizes.progressHeight)
                 .drawBehind {
                     val radius = CornerRadius(size.height / 2)
-                    drawRoundRect(color = palette.surfaceField, cornerRadius = radius)
+                    drawRoundRect(color = palette.hairline, cornerRadius = radius)
                     val width = size.width * shown.value.coerceIn(minimumValue = 0f, maximumValue = 1f)
                     val start = if (isRtl) size.width - width else 0f
                     drawRoundRect(
