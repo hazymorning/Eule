@@ -182,6 +182,7 @@
     <string name="room_empty_heading">Noch keine Kacheln</string>
     <string name="room_empty_body">Füge die Lampen und Geräte hinzu, die in diesen Raum gehören.</string>
     <string name="room_card_description">%1$s, %2$s. Öffnet den Raum.</string>
+    <string name="room_card_description_name_only">%1$s. Öffnet den Raum.</string>
     <string name="room_light_description">Licht in %1$s, %2$s</string>
     <string name="weather_unavailable">Wetter nicht verfügbar</string>
     <string name="weather_description">Wetter, %1$s, %2$s</string>

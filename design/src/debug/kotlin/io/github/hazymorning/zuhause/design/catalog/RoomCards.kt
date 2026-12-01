@@ -65,16 +65,16 @@ private data class RoomArguments(
     val isHidden: Boolean = false,
 )
 
-internal val roomCardUnresolved =
+internal val roomCard =
     pagedEntry(
-        name = "roomCardUnresolved",
+        name = "roomCard",
         states = roomStates { CatalogRoomCard(it) },
         perPage = 8,
     )
 
-internal val roomTileUnresolved =
+internal val roomTile =
     pagedEntry(
-        name = "roomTileUnresolved",
+        name = "roomTile",
         states = roomStates { CatalogRoomTile(it) },
         perPage = 8,
     )

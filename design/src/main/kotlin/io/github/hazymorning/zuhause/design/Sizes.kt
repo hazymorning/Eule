@@ -10,7 +10,6 @@ public object Sizes {
     public val cardHeightLarge: Dp = 224.dp
     public val cardTopRow: Dp = 28.dp
     public val roomCardHeight: Dp = 236.dp
-    public val roomTileHeight: Dp = 168.dp
     public val roomLightDisc: Dp = 64.dp
     public val roomLightBarHeight: Dp = 80.dp
     public val handleDisc: Dp = 36.dp

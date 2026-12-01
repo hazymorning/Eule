@@ -4,9 +4,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import io.github.hazymorning.zuhause.design.Sizes
 import io.github.hazymorning.zuhause.design.component.AllRoomsGrid
 import io.github.hazymorning.zuhause.design.component.RoomTile
+import io.github.hazymorning.zuhause.design.component.roomTileHeight
 import io.github.hazymorning.zuhause.design.palette.Backdrop
 
 internal val allRoomsGrid =
@@ -31,7 +31,7 @@ private fun Grid(levels: Boolean) {
         } else {
             listOf(null to ground + upstairs + MORE)
         }
-    Box(Modifier.fullBleed().height(Sizes.roomTileHeight * GRID_HEIGHT_IN_TILES)) {
+    Box(Modifier.fullBleed().height(roomTileHeight() * GRID_HEIGHT_IN_TILES)) {
         AllRoomsGrid(heading = "All rooms", levels = grouped, key = { it }) { index -> GridTile(index, first) }
     }
 }
@@ -51,7 +51,7 @@ private fun GridTile(index: Int, first: Backdrop) {
     )
 }
 
-// Tall enough for nine tiles in two levels at font scale 2.
-private const val GRID_HEIGHT_IN_TILES = 12
+// Tall enough for eight tiles and three headings in one column.
+private const val GRID_HEIGHT_IN_TILES = 10
 
 private const val MORE = 7

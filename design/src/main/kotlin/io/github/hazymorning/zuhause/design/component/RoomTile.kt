@@ -2,26 +2,23 @@ package io.github.hazymorning.zuhause.design.component
 
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.unit.Dp
 import io.github.hazymorning.zuhause.design.AppTheme
 import io.github.hazymorning.zuhause.design.FixedColours
-import io.github.hazymorning.zuhause.design.Formats
 import io.github.hazymorning.zuhause.design.Motion
-import io.github.hazymorning.zuhause.design.R
 import io.github.hazymorning.zuhause.design.Radii
 import io.github.hazymorning.zuhause.design.Sizes
 import io.github.hazymorning.zuhause.design.Spacing
@@ -29,10 +26,11 @@ import io.github.hazymorning.zuhause.design.TextStyles
 import io.github.hazymorning.zuhause.design.palette.Backdrop
 
 /**
- * A room in the All rooms grid (components 4.4): the room card's face and parts, smaller. The name
- * and the [temperature] at the top, the lights and the room-light disc at the bottom. It is at least
- * `Sizes.roomTileHeight` high; the grid gives the tiles of one row the taller height. A sideways drag
- * on it is caught. The rest is as [RoomCard].
+ * A room in the All rooms grid (components 4.4): the room card's face, the room-light disc at the top
+ * end (its space kept without lights), and at the bottom, across the full width, the name over the
+ * [temperature] and the lights as a lead and value. Every tile has the same height at a font scale
+ * ([roomTileHeight]), so the grid lines its rows up without measuring them. A sideways drag on it is
+ * caught. The rest is as [RoomCard].
  */
 @Suppress("LongParameterList") // A room tile takes the states of components 4.4 one by one.
 @Composable
@@ -50,6 +48,9 @@ public fun RoomTile(
     isDisabled: Boolean = false,
     isEditing: Boolean = false,
     isHidden: Boolean = false,
+    onMoveEarlier: (() -> Unit)? = null,
+    onMoveLater: (() -> Unit)? = null,
+    onTextTop: (Float) -> Unit = {},
     interactionSource: MutableInteractionSource? = null,
 ) {
     AppTheme(backdrop = backdrop) {
@@ -72,12 +73,14 @@ public fun RoomTile(
             modifier = modifier,
             isEditing = isEditing,
             isHidden = isHidden,
+            moves = RoomMoves(onMoveEarlier = onMoveEarlier, onMoveLater = onMoveLater),
+            onTextTop = onTextTop,
             interactionSource = interactionSource ?: remember { MutableInteractionSource() },
         )
     }
 }
 
-/** A room tile in its room's palette, with the room light's [condition] and the [message] its lights line shows. */
+/** A room tile in its room's palette, with the room light's [condition] and the [message] its meta shows. */
 @Suppress("LongParameterList") // As RoomTile.
 @Composable
 internal fun RoomTileContent(
@@ -93,83 +96,68 @@ internal fun RoomTileContent(
     modifier: Modifier = Modifier,
     isEditing: Boolean = false,
     isHidden: Boolean = false,
+    moves: RoomMoves = RoomMoves(),
+    onTextTop: (Float) -> Unit = {},
     interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
     discInteractionSource: MutableInteractionSource = remember { MutableInteractionSource() },
 ) {
-    val lights = light?.let { lightsLine(light = it, isError = condition.isError, message = message.text) }
+    val meta = roomMeta(temperature = temperature, light = light, isError = condition.isError, message = message.text)
     val isOnImage = backdrop.isImage
-    val scrim = remember { TextScrimAnchor() }
+    val scrim = rememberTextScrimAnchor(onTextTop)
     RoomSurface(
         backdrop = backdrop,
         radius = Radii.roomTile,
         description = roomDescription(name = name, temperature = temperature, light = light),
         isEditing = isEditing,
         isHidden = isHidden,
-        isWarning = lights?.isWarning == true,
+        isWarning = meta.isWarning,
         catchSideways = true,
         onOpen = onOpen,
         onEdit = onEdit,
         interactionSource = interactionSource,
         scrim = scrim,
-        modifier = modifier.fillMaxWidth().heightIn(min = Sizes.roomTileHeight),
+        moves = moves,
+        modifier = modifier.fillMaxWidth().height(roomTileHeight()),
     ) {
-        Column(
-            Modifier.fillMaxWidth().padding(Spacing.s4).scrimText(scrim),
-            verticalArrangement = Arrangement.SpaceBetween,
-        ) {
-            TileTop(name = name, temperature = temperature, isOnImage = isOnImage)
-            if (light != null && lights != null) {
-                Row(Modifier.fillMaxWidth().padding(top = Spacing.s3), verticalAlignment = Alignment.Bottom) {
-                    TileLights(lights = lights, isOnImage = isOnImage, modifier = Modifier.weight(1f))
-                    Spacer(Modifier.width(Spacing.s3))
-                    RoomLightDisc(
-                        light = light,
-                        room = name,
-                        isOnImage = isOnImage,
-                        condition = condition,
-                        isEditing = isEditing,
-                        message = message,
-                        onToggle = onToggleLight,
-                        onOpenRoom = onOpen,
-                        onEdit = onEdit,
-                        interactionSource = discInteractionSource,
-                    )
-                }
+        Box(Modifier.fillMaxSize().padding(Spacing.s4)) {
+            if (light != null) {
+                RoomLightDisc(
+                    light = light,
+                    room = name,
+                    isOnImage = isOnImage,
+                    condition = condition,
+                    isEditing = isEditing,
+                    message = message,
+                    onToggle = onToggleLight,
+                    onOpenRoom = onOpen,
+                    onEdit = onEdit,
+                    interactionSource = discInteractionSource,
+                    modifier = Modifier.align(Alignment.TopEnd),
+                )
+            }
+            Column(
+                Modifier
+                    .align(Alignment.BottomStart)
+                    .fillMaxWidth()
+                    .scrimText(scrim)
+                    .clearAndSetSemantics {},
+            ) {
+                AppText(
+                    text = name,
+                    style = TextStyles.strong,
+                    colour = if (isOnImage) FixedColours.onImage else AppTheme.palette.onSurface,
+                    maxLines = 2,
+                )
+                TileMeta(meta = meta, isOnImage = isOnImage)
             }
         }
     }
 }
 
 @Composable
-private fun TileTop(name: String, temperature: Double?, isOnImage: Boolean) {
+private fun TileMeta(meta: RoomMeta, isOnImage: Boolean) {
     val palette = AppTheme.palette
-    Column(Modifier.clearAndSetSemantics {}) {
-        AppText(
-            text = name,
-            style = TextStyles.strong,
-            colour = if (isOnImage) FixedColours.onImage else palette.onSurface,
-            maxLines = 2,
-        )
-        if (temperature != null) {
-            AppText(
-                text = Formats.measuredTemperature(temperature, LocalConfiguration.current.locales[0]),
-                style = TextStyles.support,
-                colour = if (isOnImage) FixedColours.onImageMuted else palette.onSurfaceMuted,
-                maxLines = 1,
-            )
-        }
-    }
-}
-
-@Composable
-private fun TileLights(lights: RoomMeta, isOnImage: Boolean, modifier: Modifier = Modifier) {
-    val palette = AppTheme.palette
-    Crossfade(
-        targetState = lights,
-        modifier = modifier.clearAndSetSemantics {},
-        animationSpec = Motion.fade(),
-        label = "lights",
-    ) { shown ->
+    Crossfade(targetState = meta, animationSpec = Motion.fade(), label = "meta") { shown ->
         val colour =
             when {
                 shown.isWarning && isOnImage -> palette.warningOnImage
@@ -178,15 +166,22 @@ private fun TileLights(lights: RoomMeta, isOnImage: Boolean, modifier: Modifier 
                 else -> palette.onSurfaceMuted
             }
         val style = if (shown.isWarning) TextStyles.supportStrong else TextStyles.support
-        AppText(text = shown.text, style = style, colour = colour, maxLines = 1)
+        if (shown.lead != null || shown.value != null) {
+            LeadAndValue(lead = shown.lead, value = shown.value, style = style, colour = { colour })
+        }
     }
 }
 
-// The lights line of a tile: a short message while it lasts, the error, else "1 light on" or "Lights off".
+/**
+ * The height of every room tile at the current font scale (components 4.4): the padding, the disc,
+ * `Spacing.s2`, two lines of `strong` and two of `support`. 188 dp at font scale 1, 272 at 2.
+ */
 @Composable
-private fun lightsLine(light: RoomLight, isError: Boolean, message: String?): RoomMeta =
-    when {
-        message != null -> RoomMeta(message)
-        isError -> RoomMeta(stringResource(R.string.room_lights_error), isWarning = true)
-        else -> RoomMeta(roomLightsText(light))
-    }
+@ReadOnlyComposable
+internal fun roomTileHeight(): Dp {
+    val lines =
+        with(LocalDensity.current) {
+            TextStyles.strong.lineHeight.toDp() * 2 + TextStyles.support.lineHeight.toDp() * 2
+        }
+    return Spacing.s4 * 2 + Sizes.roomLightDisc + Spacing.s2 + lines
+}

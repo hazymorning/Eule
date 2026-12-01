@@ -6,7 +6,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
@@ -18,9 +23,12 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsPropertyReceiver
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
@@ -31,6 +39,7 @@ import io.github.hazymorning.zuhause.design.Alphas
 import io.github.hazymorning.zuhause.design.AppTheme
 import io.github.hazymorning.zuhause.design.Haptics
 import io.github.hazymorning.zuhause.design.Motion
+import io.github.hazymorning.zuhause.design.R
 import io.github.hazymorning.zuhause.design.Scrims
 import io.github.hazymorning.zuhause.design.Sizes
 import io.github.hazymorning.zuhause.design.Strokes
@@ -63,6 +72,7 @@ internal fun RoomSurface(
     interactionSource: MutableInteractionSource,
     scrim: TextScrimAnchor,
     modifier: Modifier = Modifier,
+    moves: RoomMoves = RoomMoves(),
     content: @Composable BoxScope.() -> Unit,
 ) {
     val view = LocalView.current
@@ -107,7 +117,7 @@ internal fun RoomSurface(
             .scale(scale)
             .then(input)
             .touchTargetOutline()
-            .semantics(properties = buttonSemantics(description))
+            .semantics(properties = buttonSemantics(description, if (isEditing) moves.actions() else emptyList()))
             .then(hiddenOutline),
         propagateMinConstraints = true,
     ) {
@@ -131,11 +141,47 @@ internal fun RoomSurface(
     }
 }
 
-private fun buttonSemantics(description: String): SemanticsPropertyReceiver.() -> Unit =
+private fun buttonSemantics(
+    description: String,
+    actions: List<CustomAccessibilityAction>,
+): SemanticsPropertyReceiver.() -> Unit =
     {
         contentDescription = description
         role = Role.Button
+        if (actions.isNotEmpty()) customActions = actions
     }
+
+/**
+ * The edit mode's non-drag path for a room card or room tile (components 0.3.7): one position
+ * earlier or later, each null where it does not apply.
+ */
+@Immutable
+internal class RoomMoves(val onMoveEarlier: (() -> Unit)? = null, val onMoveLater: (() -> Unit)? = null) {
+    @Composable
+    fun actions(): List<CustomAccessibilityAction> {
+        val earlier = stringResource(R.string.edit_move_earlier_action)
+        val later = stringResource(R.string.edit_move_later_action)
+        return listOfNotNull(
+            onMoveEarlier?.let { move -> moveAction(earlier, move) },
+            onMoveLater?.let { move -> moveAction(later, move) },
+        )
+    }
+}
+
+internal fun moveAction(label: String, move: () -> Unit): CustomAccessibilityAction =
+    CustomAccessibilityAction(label) {
+        move()
+        true
+    }
+
+/** A text scrim anchor that also hands each new text top to [onTextTop]. */
+@Composable
+internal fun rememberTextScrimAnchor(onTextTop: (Float) -> Unit): TextScrimAnchor {
+    val anchor = remember { TextScrimAnchor() }
+    val report by rememberUpdatedState(onTextTop)
+    LaunchedEffect(anchor) { snapshotFlow { anchor.textTop }.collect { report(it) } }
+    return anchor
+}
 
 /** Whether the room's face is its backdrop image, which its text and disc then sit on. */
 internal val Backdrop.isImage: Boolean get() = this is BackdropImage

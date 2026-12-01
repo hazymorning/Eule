@@ -182,6 +182,7 @@
     <string name="room_empty_heading">No cards yet</string>
     <string name="room_empty_body">Add the lights and devices that belong in this room.</string>
     <string name="room_card_description">%1$s, %2$s. Opens the room.</string>
+    <string name="room_card_description_name_only">%1$s. Opens the room.</string>
     <string name="room_light_description">Lights in %1$s, %2$s</string>
     <string name="weather_unavailable">Weather not available</string>
     <string name="weather_description">Weather, %1$s, %2$s</string>

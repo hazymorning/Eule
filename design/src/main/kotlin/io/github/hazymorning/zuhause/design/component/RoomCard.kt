@@ -2,9 +2,11 @@ package io.github.hazymorning.zuhause.design.component
 
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -36,7 +38,10 @@ import io.github.hazymorning.zuhause.design.palette.Backdrop
  * that are on, and the room-light disc when the room has a [light]. A tap opens the room and a long
  * press opens edit mode; in edit mode a tap opens the room's edit sheet through [onOpen]. Its width
  * is the room row's; its height grows with the font scale. [isLightPending] and [isLightError] are
- * the room light's; while [isDisabled] the disc sends nothing and the room still opens.
+ * the room light's; while [isDisabled] the disc sends nothing and the room still opens. In edit mode
+ * TalkBack offers [onMoveEarlier] and [onMoveLater]. [onTextTop] gets the top of the name and meta
+ * (px from the card's top), where `Scrims.roomCardImage` reaches its flat alpha, for the room
+ * transition's settling picture.
  */
 @Suppress("LongParameterList") // A room card takes the states of components 4.1 one by one.
 @Composable
@@ -54,6 +59,9 @@ public fun RoomCard(
     isDisabled: Boolean = false,
     isEditing: Boolean = false,
     isHidden: Boolean = false,
+    onMoveEarlier: (() -> Unit)? = null,
+    onMoveLater: (() -> Unit)? = null,
+    onTextTop: (Float) -> Unit = {},
     interactionSource: MutableInteractionSource? = null,
 ) {
     AppTheme(backdrop = backdrop) {
@@ -76,6 +84,8 @@ public fun RoomCard(
             modifier = modifier,
             isEditing = isEditing,
             isHidden = isHidden,
+            moves = RoomMoves(onMoveEarlier = onMoveEarlier, onMoveLater = onMoveLater),
+            onTextTop = onTextTop,
             interactionSource = interactionSource ?: remember { MutableInteractionSource() },
         )
     }
@@ -97,11 +107,15 @@ internal fun RoomCardContent(
     modifier: Modifier = Modifier,
     isEditing: Boolean = false,
     isHidden: Boolean = false,
+    moves: RoomMoves = RoomMoves(),
+    onTextTop: (Float) -> Unit = {},
     interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
     discInteractionSource: MutableInteractionSource = remember { MutableInteractionSource() },
 ) {
     val meta = roomMeta(temperature = temperature, light = light, isError = condition.isError, message = message.text)
-    val scrim = remember { TextScrimAnchor() }
+    val scrim = rememberTextScrimAnchor(onTextTop)
+    val isOnImage = backdrop.isImage
+    val isOneColumn = TextStyles.fontScale >= TextStyles.scaleOneColumn
     RoomSurface(
         backdrop = backdrop,
         radius = Radii.roomCard,
@@ -114,48 +128,79 @@ internal fun RoomCardContent(
         onEdit = onEdit,
         interactionSource = interactionSource,
         scrim = scrim,
+        moves = moves,
         modifier = modifier.fillMaxWidth().height(roomCardHeight()),
     ) {
-        Row(
-            Modifier
-                .align(Alignment.BottomStart)
-                .fillMaxWidth()
-                .padding(start = Spacing.s6, top = Spacing.s5, end = Spacing.s5, bottom = Spacing.s5),
-            verticalAlignment = Alignment.Bottom,
-        ) {
-            Column(Modifier.weight(1f).scrimText(scrim).clearAndSetSemantics {}) {
-                AppText(
-                    text = name,
-                    style = TextStyles.headingS,
-                    colour = if (backdrop.isImage) FixedColours.onImage else AppTheme.palette.onSurface,
-                    maxLines = 2,
-                )
-                RoomCardForeground(meta = meta, isOnImage = backdrop.isImage)
+        val disc =
+            @Composable { discModifier: Modifier ->
+                if (light != null) {
+                    RoomLightDisc(
+                        light = light,
+                        room = name,
+                        isOnImage = isOnImage,
+                        condition = condition,
+                        isEditing = isEditing,
+                        message = message,
+                        onToggle = onToggleLight,
+                        onOpenRoom = onOpen,
+                        onEdit = onEdit,
+                        interactionSource = discInteractionSource,
+                        modifier = discModifier,
+                    )
+                }
             }
-            if (light != null) {
-                Spacer(Modifier.width(Spacing.s3))
-                RoomLightDisc(
-                    light = light,
-                    room = name,
-                    isOnImage = backdrop.isImage,
-                    condition = condition,
-                    isEditing = isEditing,
-                    message = message,
-                    onToggle = onToggleLight,
-                    onOpenRoom = onOpen,
-                    onEdit = onEdit,
-                    interactionSource = discInteractionSource,
+        val padding = Modifier.padding(start = Spacing.s6, top = Spacing.s5, end = Spacing.s5, bottom = Spacing.s5)
+        if (isOneColumn) {
+            // From scaleOneColumn the disc sits at the top end and the text takes the full inner width.
+            Box(Modifier.fillMaxSize().then(padding)) {
+                disc(Modifier.align(Alignment.TopEnd))
+                RoomCardText(
+                    name = name,
+                    meta = meta,
+                    isOnImage = isOnImage,
+                    modifier = Modifier.align(Alignment.BottomStart).fillMaxWidth().scrimText(scrim),
                 )
+            }
+        } else {
+            Row(
+                Modifier
+                    .align(Alignment.BottomStart)
+                    .fillMaxWidth()
+                    .then(padding),
+                verticalAlignment = Alignment.Bottom,
+            ) {
+                RoomCardText(
+                    name = name,
+                    meta = meta,
+                    isOnImage = isOnImage,
+                    modifier = Modifier.weight(1f).scrimText(scrim),
+                )
+                if (light != null) Spacer(Modifier.width(Spacing.s3))
+                disc(Modifier)
             }
         }
     }
 }
 
+// The name over the meta: the card's text block, which the image scrim is anchored to.
+@Composable
+private fun RoomCardText(name: String, meta: RoomMeta, isOnImage: Boolean, modifier: Modifier = Modifier) {
+    Column(modifier.clearAndSetSemantics {}) {
+        AppText(
+            text = name,
+            style = TextStyles.headingS,
+            colour = if (isOnImage) FixedColours.onImage else AppTheme.palette.onSurface,
+            maxLines = 2,
+        )
+        RoomCardForeground(meta = meta, isOnImage = isOnImage)
+    }
+}
+
 /**
  * What a room card shows over its face besides the name and the disc (glossary: Room card): its
- * meta line, "21.3° · 1 light on", one line. It says "Lights didn't respond" in a warning role while
- * the room light is in error, and "Not connected" after a tap while disabled. The room transition
- * draws a copy of it at the card's place.
+ * meta, "21.3° · 1 light on" as a lead and value (two lines where both do not fit one). It says
+ * "Lights didn't respond" in a warning role while the room light is in error, and "Not connected"
+ * after a tap while disabled. The room transition draws a copy of it at the card's place.
  */
 @Composable
 public fun RoomCardForeground(
@@ -183,13 +228,18 @@ private fun RoomCardForeground(meta: RoomMeta, isOnImage: Boolean, modifier: Mod
                 isOnImage -> FixedColours.onImageMuted
                 else -> palette.onSurfaceMuted
             }
-        if (shown.text.isNotEmpty()) AppText(text = shown.text, style = TextStyles.body, colour = colour, maxLines = 1)
+        if (shown.lead != null || shown.value != null) {
+            LeadAndValue(lead = shown.lead, value = shown.value, style = TextStyles.body, colour = { colour })
+        }
     }
 }
 
-/** A room's meta line, and whether it warns. */
+/**
+ * A room's meta as a lead and value (components 0.4): the temperature and the lights, or a message
+ * alone as the value, so it is never cut; and whether it warns.
+ */
 @Immutable
-internal data class RoomMeta(val text: String, val isWarning: Boolean = false)
+internal data class RoomMeta(val lead: String?, val value: String?, val isWarning: Boolean = false)
 
 /**
  * The meta line: a short [message] while it lasts, the error while the room light has one, else the
@@ -200,25 +250,23 @@ internal fun roomMeta(temperature: Double?, light: RoomLight?, isError: Boolean,
     val locale = LocalConfiguration.current.locales[0]
     return when {
         message != null -> {
-            RoomMeta(message)
+            RoomMeta(lead = null, value = message)
         }
 
         isError -> {
-            RoomMeta(stringResource(R.string.room_lights_error), isWarning = true)
+            RoomMeta(lead = null, value = stringResource(R.string.room_lights_error), isWarning = true)
         }
 
         else -> {
-            val parts =
-                listOfNotNull(
-                    temperature?.let { Formats.measuredTemperature(value = it, locale = locale) },
-                    light?.let { roomLightsText(it) },
-                )
-            RoomMeta(parts.joinToString(Formats.SEPARATOR))
+            RoomMeta(
+                lead = temperature?.let { Formats.measuredTemperature(value = it, locale = locale) },
+                value = light?.let { roomLightsText(it) },
+            )
         }
     }
 }
 
-/** "Living Room, 21.3 degrees, 1 light on. Opens the room." */
+/** "Living Room, 21.3 degrees, 1 light on. Opens the room.", or "More. Opens the room." */
 @Composable
 internal fun roomDescription(name: String, temperature: Double?, light: RoomLight?): String {
     val locale = LocalConfiguration.current.locales[0]
@@ -232,7 +280,11 @@ internal fun roomDescription(name: String, temperature: Double?, light: RoomLigh
             },
             light?.let { roomLightsText(it) },
         )
-    return if (spoken.isEmpty()) name else stringResource(R.string.room_card_description, name, spoken.joinToString())
+    return if (spoken.isEmpty()) {
+        stringResource(R.string.room_card_description_name_only, name)
+    } else {
+        stringResource(R.string.room_card_description, name, spoken.joinToString())
+    }
 }
 
 /** The room light's states by their precedence: unavailable, disabled, error, pending. */
