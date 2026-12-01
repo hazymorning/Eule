@@ -5,6 +5,7 @@ import io.github.hazymorning.zuhause.haclient.Home
 import io.github.hazymorning.zuhause.haclient.Rewrite
 import io.github.hazymorning.zuhause.haclient.RoomId
 import io.github.hazymorning.zuhause.haclient.deviceMoved
+import io.github.hazymorning.zuhause.haclient.devicesLinked
 import io.github.hazymorning.zuhause.haclient.recordedHome
 import io.github.hazymorning.zuhause.haclient.then
 import io.github.hazymorning.zuhause.haclient.withoutDevice
@@ -116,6 +117,18 @@ class LayoutChangeTest {
         assertEquals(names(ranked), names(used))
     }
 
+    @Test
+    fun `linked devices make one card, and a change follows its device when the link goes`() {
+        val apart = generated(recordedHome("grown"))
+        val link = devicesLinked("grown", name = "Hue color lamp 3", other = "Hue color lamp 2")
+        val linked = generated(recordedHome("grown", link))
+        val lamp = LayoutKey.Card(apart.with(emptyList()).cardOf(LAMP).key)
+        val changes = LayoutChangeRecord().with(LayoutChange.Rename(lamp, "Leselampe"), apart).changes
+        val merged = linked.with(changes).statusCards.single { ControlId(LAMP) in it.controls }
+        assertEquals("Leselampe" to 2, merged.name to merged.controls.count { it.value.startsWith("light.") })
+        assertEquals("Leselampe", apart.with(changes.compact(linked)).cardOf(LAMP).name)
+    }
+
     private fun intoKitchen(device: String): Rewrite = deviceMoved(device, room = "kuche")
 
     private fun generated(home: Home, use: UseRecord = UseRecord()): GeneratedLayout =
@@ -141,6 +154,7 @@ class LayoutChangeTest {
         val KITCHEN = GroupId("kuche/all")
         const val FAN = "fan.ventilator_schlafzimmer"
         const val CEILING = "light.bedrom_ceiling"
+        const val LAMP = "light.hue_color_lamp_3"
         const val SPOTS = "light.kuche_spots"
         const val AIR_CONDITIONER = "climate.klimaanlage_schlafzimmer"
     }

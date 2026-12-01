@@ -16,12 +16,13 @@ public sealed interface ResetScope {
 /** The changes left after a reset of [scope], compacted. The proposal answer and use are never part of it. */
 public fun List<LayoutChange>.reset(scope: ResetScope, generated: GeneratedLayout): List<LayoutChange> {
     val changes = compact(generated)
+    val arrangement = Arrangement(generated, changes)
     val kept =
         when (scope) {
             ResetScope.Everything -> emptyList()
             ResetScope.Home -> changes.filterNot { it.isHomeWide }
-            is ResetScope.Card -> changes.withoutCard(scope.card)
-            is ResetScope.Room -> changes.withoutRoom(scope.room, Arrangement(generated, changes))
+            is ResetScope.Card -> arrangement.index.withoutCard(scope.card)
+            is ResetScope.Room -> arrangement.withoutRoom(scope.room)
         }
     return kept.compact(generated)
 }
@@ -46,24 +47,23 @@ private val LayoutChange.isHomeWide: Boolean
         }
 
 // A card reset drops the card's own changes and takes it out of every user order, so the others keep theirs.
-private fun List<LayoutChange>.withoutCard(card: CardKey): List<LayoutChange> {
+private fun ChangeIndex.withoutCard(card: CardKey): List<LayoutChange> {
     val key = LayoutKey.Card(card)
-    return filterNot { key in it.subjects }.map { it.without(setOf(key)) }
+    return latest.filterNot { key in it.subjects }.map { without(stored(it), setOf(key)) }
 }
 
 // A room reset drops the moves into the room and its groups, the changes of the cards and groups in it and of the room
 // itself, but not its hide or show, which belong to Home. Cards placed elsewhere from it come home.
-private fun List<LayoutChange>.withoutRoom(room: RoomId, arrangement: Arrangement): List<LayoutChange> {
-    val groups = arrangement.groupsIn(room).map { LayoutKey.Group(it) }
+private fun Arrangement.withoutRoom(room: RoomId): List<LayoutChange> {
+    val groups = groupsIn(room).map { LayoutKey.Group(it) }
     val cards =
-        arrangement.cardLayouts.values
+        cardLayouts.values
             .filter { it.room == room }
             .map { LayoutKey.Card(it.key) }
     val inRoom = (groups + cards + LayoutKey.Room(room)).toSet()
-    val dropped = filter { it.isIn(inRoom) }.toSet()
-    return filterNot { it in dropped }.map { change ->
+    return index.latest.filterNot { it.isIn(inRoom) }.map { change ->
         val placed = (change as? LayoutChange.Move)?.placed.orEmpty()
-        change.without(placed.filterValues { it == room }.keys)
+        index.without(index.stored(change), placed.filterValues { it == room }.keys)
     }
 }
 
@@ -88,6 +88,3 @@ private val Container.owner: LayoutKey?
             is Container.InGroup -> LayoutKey.Group(group)
             Container.Home, Container.Favourites -> null
         }
-
-private fun LayoutChange.without(keys: Set<LayoutKey>): LayoutChange =
-    if (this is LayoutChange.Move) copy(order = order - keys, moved = moved - keys, placed = placed - keys) else this

@@ -9,12 +9,17 @@ import io.github.hazymorning.zuhause.haclient.RoomId
 public fun List<LayoutChange>.compact(generated: GeneratedLayout): List<LayoutChange> {
     val base = Arrangement(generated, emptyList())
     val current = Arrangement(generated, this)
-    val needed = current.index.latest.filterNot { base.isGenerated(it, current) }
-    val kept = needed.map { change -> if (change is LayoutChange.Move) current.withoutLapsed(change) else change }
-    val compacted = kept.filterNot { it is LayoutChange.Move && it.placed.isEmpty() && it.order == base.order(it.into) }
-    val excess = (compacted.size - DORMANT_CAP).coerceAtLeast(0)
-    val dropped = compacted.filter(current::isDormant).take(excess).toSet()
-    return compacted.filterNot { it in dropped }
+    val kept =
+        current.index.latest
+            .filterNot { base.isGenerated(it, current) }
+            .filterNot { it is LayoutChange.Move && current.isGeneratedOrder(it, base) }
+    val excess = (kept.size - DORMANT_CAP).coerceAtLeast(0)
+    val dropped = kept.filter(current::isDormant).take(excess).toSet()
+    // Each change is judged keyed by the merged card and kept with the keys it was written with.
+    return kept.filterNot { it in dropped }.map { change ->
+        val stored = current.index.stored(change)
+        if (change is LayoutChange.Move) current.index.without(stored, current.lapsedIn(change)) else stored
+    }
 }
 
 // Whether [change] sets what generation yields anyway; this arrangement holds no changes. A card's generated name
@@ -44,11 +49,15 @@ private fun Arrangement.isGeneratedShown(subject: LayoutKey): Boolean =
         is LayoutKey.Room -> roomLayouts.any { it.id == subject.room && it.leftOut == null }
     }
 
-// A placement lapses when the server moved the item's device to another room since the drop.
-private fun Arrangement.withoutLapsed(move: LayoutChange.Move): LayoutChange.Move {
-    val lapsed = move.placed.filter { (item, room) -> generatedRoomOf(item).let { it != null && it != room } }.keys
-    return move.copy(order = move.order - lapsed, moved = move.moved - lapsed, placed = move.placed - lapsed)
+// Whether [move], without its lapsed placements, leaves its container as generated.
+private fun Arrangement.isGeneratedOrder(move: LayoutChange.Move, base: Arrangement): Boolean {
+    val lapsed = lapsedIn(move)
+    return move.placed.keys.all { it in lapsed } && move.order - lapsed == base.order(move.into)
 }
+
+// A placement lapses when the server moved the item's device to another room since the drop.
+private fun Arrangement.lapsedIn(move: LayoutChange.Move): Set<LayoutKey> =
+    move.placed.filter { (item, room) -> generatedRoomOf(item).let { it != null && it != room } }.keys
 
 private fun Arrangement.generatedRoomOf(item: LayoutKey): RoomId? = generatedContainer(item)?.let(::roomOf)
 

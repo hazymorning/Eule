@@ -1,12 +1,16 @@
 package io.github.hazymorning.zuhause.layout
 
-/** The latest change of each slot, keyed by the merged card where linked devices made one, looked up by subject. */
-internal class ChangeIndex(changes: List<LayoutChange>, aliases: Map<CardKey, CardKey>) {
+/**
+ * The latest change of each slot, keyed by the merged card where linked devices made one, looked up by subject. Each
+ * is stored with the keys it was written with, so it follows its device if the link goes.
+ */
+internal class ChangeIndex(changes: List<LayoutChange>, private val aliases: Map<CardKey, CardKey>) {
     val latest: List<LayoutChange> =
         changes.map { it.merged(aliases) }.let { all ->
             val last = all.withIndex().associate { it.value.slot to it.index }
             all.filterIndexed { index, change -> last[change.slot] == index }
         }
+    private val storedOf = changes.associateBy { it.merged(aliases) }
     val moves: List<LayoutChange.Move> = latest.filterIsInstance<LayoutChange.Move>()
     private val hides = latest.filterIsInstance<LayoutChange.Hide>().groupBy({ it.fromFavouritesOnly }, { it.subject })
     val hidden: Set<LayoutKey> = hides[false].orEmpty().toSet()
@@ -25,6 +29,20 @@ internal class ChangeIndex(changes: List<LayoutChange>, aliases: Map<CardKey, Ca
     val createdGroups: List<LayoutChange.CreateGroup> = latest.filterIsInstance<LayoutChange.CreateGroup>()
 
     fun moveInto(container: Container): LayoutChange.Move? = moves.lastOrNull { it.into == container }
+
+    /** A change of [latest] as it was written. */
+    fun stored(change: LayoutChange): LayoutChange = storedOf.getValue(change)
+
+    /** A stored [change] without the items whose merged key is one of [keys]. */
+    fun without(change: LayoutChange, keys: Set<LayoutKey>): LayoutChange {
+        if (change !is LayoutChange.Move) return change
+        val isKept = { key: LayoutKey -> key.merged(aliases) !in keys }
+        return change.copy(
+            order = change.order.filter(isKept),
+            moved = change.moved.filter(isKept),
+            placed = change.placed.filterKeys(isKept),
+        )
+    }
 }
 
 // Of the changes that set the same thing, only the latest counts. A pin and a hide from the favourites only both say
@@ -53,8 +71,8 @@ private fun LayoutChange.merged(aliases: Map<CardKey, CardKey>): LayoutChange =
     when (this) {
         is LayoutChange.Move -> {
             copy(
-                order = order.map { it.merged(aliases) },
-                moved = moved.map { it.merged(aliases) },
+                order = order.map { it.merged(aliases) }.distinct(),
+                moved = moved.map { it.merged(aliases) }.distinct(),
                 placed = placed.mapKeys { it.key.merged(aliases) },
             )
         }

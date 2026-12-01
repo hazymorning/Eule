@@ -42,7 +42,8 @@ private fun deviceUnits(device: Device, controls: List<Control>): List<CardUnit>
 private fun deviceUnit(key: CardKey, controls: List<Control>, device: Device) =
     CardUnit(key = key, controls = controls, device = device, room = controls.first().room ?: device.room)
 
-// Linked devices make one card, keyed by the member whose main control stands for its device most.
+// Linked devices make one card, keyed by the member whose main control stands for its device most; on a tie, the
+// member with the lower device id, the order [members] are in.
 private fun mergedLinked(units: List<CardUnit>): CardUnits {
     val byDevice = units.mapNotNull { unit -> unit.device?.let { it.id to unit } }.toMap()
     val seen = mutableSetOf<DeviceId>()
@@ -52,7 +53,7 @@ private fun mergedLinked(units: List<CardUnit>): CardUnits {
         if (id in seen) continue
         val members = linkedClosure(id, byDevice).toSortedMap(compareBy { it.value }).values
         seen += members.mapNotNull { it.device?.id }
-        val first = members.minWith(compareBy(byMainRank) { it.main })
+        val first = members.minBy { it.main.mainRank }
         members.filter { it !== first }.forEach { aliases[it.key] = first.key }
         val controls = members.flatMap { it.controls }.sortedWith(byMainRank)
         merged += first.copy(controls = controls, room = first.room ?: members.firstNotNullOfOrNull { it.room })
