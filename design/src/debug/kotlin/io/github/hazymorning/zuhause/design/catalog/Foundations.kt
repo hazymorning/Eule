@@ -6,8 +6,8 @@ import io.github.hazymorning.zuhause.design.palette.Accent
 import io.github.hazymorning.zuhause.design.palette.Backdrop
 import io.github.hazymorning.zuhause.design.palette.Seed
 
-// Foundations show tokens, which do not change with the backdrop: one backdrop is enough.
-private val foundationBackdrop = listOf(CatalogBackdrop.GeneratedNeutral)
+// Foundations show tokens, which do not change with the backdrop: the reference backdrop is enough.
+private val foundationBackdrop = listOf(CatalogBackdrop.GeneratedSage)
 
 internal val typeRamp =
     CatalogEntry(
