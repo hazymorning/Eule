@@ -39,6 +39,8 @@ internal fun ControlCard(
     drawAmount: DrawScope.() -> Unit = {},
     drawOver: DrawScope.() -> Unit = {},
 ) {
+    val showsWarningMark = condition.isError && aside == null
+    val clearsCorner = clearsCorner(hasHandle = onOpenDetails != null, edit = edit, showsWarningMark = showsWarningMark)
     CardBody(
         size = size,
         colours = colours,
@@ -53,7 +55,7 @@ internal fun ControlCard(
         CardColumn(
             size = size,
             top = {
-                CardTopRow(size = size, aside = aside, colours = colours, clearsCorner = onOpenDetails != null) {
+                CardTopRow(size = size, aside = aside, colours = colours, clearsCorner = clearsCorner) {
                     if (art != null) {
                         CardArt(art = art, size = artSize(size), isUnavailable = condition.isUnavailable)
                     } else {
@@ -77,7 +79,7 @@ internal fun ControlCard(
         CardCorner(
             colours = colours,
             showsHandle = onOpenDetails != null && condition.isOperable && !condition.isError && !edit.isEditing,
-            showsWarningMark = condition.isError && aside == null,
+            showsWarningMark = showsWarningMark,
             onOpenDetails = onOpenDetails ?: {},
             onEdit = onEdit,
         )
@@ -86,3 +88,9 @@ internal fun ControlCard(
 
 // Media art in the top row: large on a large card, else small.
 private fun artSize(size: CardSize): Dp = if (size == CardSize.Large) Sizes.artLarge else Sizes.artSmall
+
+// The aside keeps clear of the handle's target, the hidden mark and the warning mark (components 3.2).
+private fun clearsCorner(hasHandle: Boolean, edit: CardEdit, showsWarningMark: Boolean): Boolean {
+    val showsHiddenMark = edit.isEditing && edit.isHidden
+    return hasHandle || showsHiddenMark || showsWarningMark
+}
