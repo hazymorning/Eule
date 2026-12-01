@@ -16,13 +16,11 @@ import io.github.hazymorning.zuhause.haclient.Home
 import io.github.hazymorning.zuhause.haclient.HomeAssistantClient
 import io.github.hazymorning.zuhause.haclient.Routes
 import io.github.hazymorning.zuhause.haclient.hasSameStructure
-import io.github.hazymorning.zuhause.layout.LayoutChange
 import io.github.hazymorning.zuhause.layout.LayoutKey
 import io.github.hazymorning.zuhause.layout.RERANK_BACKGROUND_MINUTES
 import io.github.hazymorning.zuhause.layout.SelfSetup
 import io.github.hazymorning.zuhause.layout.SetupInput
 import io.github.hazymorning.zuhause.layout.counted
-import io.github.hazymorning.zuhause.layout.undone
 import io.github.hazymorning.zuhause.layout.with
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -135,18 +133,6 @@ class App : Application() {
             val sent = current.withHome(client.home.value)
             if (isUse) sent.copy(use = sent.use.counted(subjects, Instant.now())) else sent
         }
-    }
-
-    /** Records one edit step, undone as one. */
-    fun change(step: List<LayoutChange>) {
-        reduce { current ->
-            val generated = current.generated
-            if (generated == null) current else current.copy(changes = current.changes.with(step, generated))
-        }
-    }
-
-    fun undo() {
-        reduce { it.copy(changes = it.changes.undone()) }
     }
 
     /** Forgets the server, its changes and use at once; the client revokes the sign-in now or later. */
