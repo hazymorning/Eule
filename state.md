@@ -28,9 +28,16 @@ Lead-maintained. Facts other agents need. Details live in the linked notes.
 ## :ha-client (package io.github.hazymorning.zuhause.haclient)
 - Entry: `HomeAssistantClient(lastKnown, routes, announcements, localNetworkAllowed, isStarted, packageName, errorDuration, scope)`. Outputs (StateFlow): home, connection, signIn, revocations, activeAddress, servers, homeOnlyAway. Calls: send(Command), restore(signIn, revocations), suspend check(address), suspend signInRequest(server | address) (null = NotFound), suspend completeSignIn(request, code), signOut(), suspend image(path), suspend still(ControlId).
 - Home fields: name, language, levels, rooms, devices, controls, weatherControls, weather, prior (asked once after sign-in, then kept), states, pending, errors. ControlId holds the entity id. Reconnect: 1, 2, 4, 8, 16, then 30 s, each ±20 %.
-- Test seams (testFixtures, never shipped): `recordedHome { command -> json }` maps recorded command results to a Home (for :layout tests); `signedInClient`, `liveHome`, `machineClient` sign in as the instances' owner. Recorded tidy frames: ha-client/src/test/resources/tidy/.
+- Test seams: `recordedHome { command -> json }` (public in :ha-client main, by the layout decision 8.10) maps recorded command results to a Home; in testFixtures (never shipped): `signedInClient`, `liveHome`, `machineClient` sign in as the instances' owner. Recorded tidy frames: ha-client/src/test/resources/tidy/.
 - Live check (not in check, about 40 s, stops and starts tidy): `flock /tmp/zuhause-gradle.lock ./gradlew :ha-client:liveCheck`. Evidence: evidence/ha-client/.
 - Open for :app: Capabilities.needsCode (brightness-and-edit-mode §9) is not in :ha-client yet; the architecture decision still needs the brightness §9 amendments (finishEditing/withoutUndo removed, App.change(step), send(…, isUse), undo kept across Done) before the :app shell is built.
+
+## :layout (package io.github.hazymorning.zuhause.layout)
+- `SelfSetup.generate(home, SetupInput): GeneratedLayout`; `GeneratedLayout.proposal` (non-null only when the room proposal is due); `GeneratedLayout.with(changes): HomeLayout` (rooms, favourites, weather, statusCards); `GeneratedLayout.move(changes, subject, into, before)` and `addCard(changes, control, into)` return the edit step; `List<LayoutChange>.compact/reset(scope)/count(scope)(generated)`.
+- `LayoutChangeRecord(version, serverId, changes, undo, proposalAnswer)` (layout_changes.json; its Json needs `allowStructuredMapKeys = true`): `with(change|step, generated)`, `reset(scope, generated)`, `undone()`, `canUndo` (20 steps). `UseRecord` (use.json): `counted(keys, now)` per use; at cold start or after 30 min in the background `rerank(generated, unavailable, now)`, then generate again; copy Home.prior into it once.
+- `SetupInput(createdRooms, proposal, use, roomWords, leftOutWords, sizeRules, groupingMinCards = 7, favouriteSlots = 4)`. Words: app/src/main/res/values{,-de}/room_words.xml (17 room classes, left-out words and phrases); :app reads both languages with createConfigurationContext. `RoomId.More` = "@more".
+- Tests: 17 cases in layout/src/test on fixtures in layout/src/test/resources/{tidy,grown}/ (exported live with instances.py export); rewrites (withoutDevice, devicesLinked, withoutRooms, …) in :ha-client testFixtures. Evidence: evidence/layout/generated.md.
+- Open for :app: the architecture decision still describes the old surface (`generate(home, useAtStart, now())`, undo "cleared on Done") and needs the layout 8.8 surface and the brightness §9 amendments before the :app shell is built. `CardSize` is declared in :layout and :design (see decisions.md); :app maps them in one place.
 
 ## Device run and release (see decisions/device-run.md)
 - A push to `dev` that changes app/version.properties starts the emulator run (and the release workflow). check.yml runs on every dev push.
@@ -41,7 +48,7 @@ Lead-maintained. Facts other agents need. Details live in the linked notes.
 ## Phase
 - Phase 0 (foundation): gate passed 2026-12-01 (builds, renders through the harness, reaches both instances from the harness and from the emulator; delivery route and keystore draft proven; glossary and all seven shaping decisions recorded).
 - Phase 1 (design): reference study, five directions, jury verdict (E as base) done; spec pass 1 and foundations in :design done; spec pass 2 and components running.
-- Phase 2 (core): :ha-client done 2026-12-01 (built, fresh review, 18 of 19 findings fixed, one declined with reason, live check passed on both instances). :layout next; then the :app palette and backdrop pipeline and the app shell with the room transition.
+- Phase 2 (core): :ha-client done 2026-12-01 (built, fresh review, 18 of 19 findings fixed, live check passed). :layout done 2026-12-01 (built, 17 tests on fixtures exported live from both instances, fresh review, 14 of 16 findings fixed, two declined as handover readings; dev afed816). Next: the :app shell with the room transition and the palette and backdrop pipeline, after the phase 1 gate.
 
 ## Blockers
 - none
