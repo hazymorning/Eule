@@ -1,0 +1,14 @@
+manifest: {"versionCode": 1, "versionName": "0.0.1", "apk": "http://127.0.0.1:37447/Zuhause-0.0.1.apk", "size": 1851337, "sha256": "8b10c8a7109fd75791bfaf6a3928d07854c51281319ca5b3160124ee7d767694", "minSdk": 29}
+newer version in local manifest            -> ready to install (0.0.1, 1851337 B, sha256 ok, signer ok)
+same version installed                     -> up_to_date
+minSdk above the phone                     -> not_for_this_phone
+apk served after cross-host redirect       -> ready to install (0.0.1, 1851337 B, sha256 ok, signer ok)
+resume after cut (1st attempt)             -> failed: apk_incomplete
+resume after cut (2nd attempt)             -> ready to install (0.0.1, 1851337 B, sha256 ok, signer ok)
+checksum mismatch                          -> failed: apk_checksum_mismatch
+size larger than manifest                  -> failed: apk_larger_than_manifest
+manifest names higher code than archive    -> failed: archive_version_mismatch
+apk signed with another key                -> failed: archive_signer_mismatch
+manifest missing (404)                     -> failed: manifest_http_404
+manifest malformed                         -> failed: manifest_malformed
+update address unreachable                 -> failed: offline
