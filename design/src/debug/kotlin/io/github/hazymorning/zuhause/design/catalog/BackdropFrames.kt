@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -21,6 +20,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
@@ -29,12 +29,15 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import io.github.hazymorning.zuhause.design.AppTheme
 import io.github.hazymorning.zuhause.design.FixedColours
+import io.github.hazymorning.zuhause.design.R
 import io.github.hazymorning.zuhause.design.Radii
 import io.github.hazymorning.zuhause.design.Scrims
 import io.github.hazymorning.zuhause.design.Sizes
 import io.github.hazymorning.zuhause.design.Spacing
 import io.github.hazymorning.zuhause.design.TextStyles
 import io.github.hazymorning.zuhause.design.Washes
+import io.github.hazymorning.zuhause.design.component.CardSize
+import io.github.hazymorning.zuhause.design.component.LightCard
 import io.github.hazymorning.zuhause.design.component.TextScrimAnchor
 import io.github.hazymorning.zuhause.design.component.roomFaceBrush
 import io.github.hazymorning.zuhause.design.component.scrimImage
@@ -83,7 +86,10 @@ internal fun RoomFrame(name: String) {
 @Composable
 internal fun RoomFaceFrame() {
     Frame(BackdropPlace.Room, showBackdrop = false) { image ->
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.cardGap)) {
+        Column(
+            Modifier.padding(horizontal = Spacing.screenMargin),
+            verticalArrangement = Arrangement.spacedBy(Spacing.cardGap),
+        ) {
             RoomFace(image, meta = "21.3° · 1 light on", warning = false)
             RoomFace(image, meta = "Lights didn't respond", warning = true)
         }
@@ -132,13 +138,14 @@ private fun RoomFace(image: BackdropImage?, meta: String, warning: Boolean) {
     }
 }
 
-// A frame the width of the page and as tall as a room's sharp top and one large card, standing for a
-// window: an image is prepared for it at the phone's density, and the frame takes its palette.
+// A frame the width of the window, edge to edge past the page's margins, and as tall as a room's sharp
+// top and one large card, standing for a window: an image is prepared for it at the phone's density,
+// and the frame takes its palette.
 @Composable
 private fun Frame(place: BackdropPlace, showBackdrop: Boolean = true, content: @Composable (BackdropImage?) -> Unit) {
     val backdrop = LocalPageBackdrop.current.backdrop
     val density = LocalDensity.current.density
-    BoxWithConstraints(Modifier.fillMaxWidth()) {
+    BoxWithConstraints(Modifier.edgeToEdge()) {
         val window = DpSize(width = maxWidth, height = Scrims.roomTopHeight + Sizes.cardHeightLarge)
         val prepared =
             remember(backdrop, window, place) {
@@ -153,29 +160,38 @@ private fun Frame(place: BackdropPlace, showBackdrop: Boolean = true, content: @
     }
 }
 
+// The first card under the header: an unlit light card as a room shows it.
 @Composable
 private fun SurfaceSample() {
-    val palette = AppTheme.palette
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .height(Sizes.cardHeightSmall)
-            .clip(RoundedCornerShape(Radii.card))
-            .drawBehind { drawRect(palette.surface) }
-            .padding(Spacing.cardPadding),
-        verticalAlignment = Alignment.Bottom,
-    ) {
-        Column {
-            Line(text = "Ceiling light", style = TextStyles.strong, colour = palette.onSurface, maxLines = 1)
-            Line(text = "Off", style = TextStyles.support, colour = palette.onSurfaceMuted, maxLines = 1)
-        }
-    }
+    LightCard(
+        name = "Ceiling light",
+        icon = R.drawable.icon_light_ceiling,
+        size = CardSize.Wide,
+        isOn = false,
+        brightness = null,
+        hasDetails = true,
+        onToggle = {},
+        onBrightnessChange = {},
+        onBrightnessChangeFinished = {},
+        onOpenDetails = {},
+        onOpenUnavailable = {},
+        onEdit = {},
+    )
 }
 
 @Composable
 private fun Line(text: String, style: TextStyle, colour: Color, maxLines: Int) {
     BasicText(text = text, style = style, color = { colour }, maxLines = maxLines, overflow = TextOverflow.Ellipsis)
 }
+
+// Widens the frame by the page's margin on each side, so it spans the window.
+private fun Modifier.edgeToEdge(): Modifier =
+    layout { measurable, constraints ->
+        val margin = Spacing.screenMargin.roundToPx()
+        val width = constraints.maxWidth + 2 * margin
+        val placeable = measurable.measure(constraints.copy(minWidth = width, maxWidth = width))
+        layout(width = constraints.maxWidth, height = placeable.height) { placeable.place(x = -margin, y = 0) }
+    }
 
 private fun DrawScope.drawImageCentre(image: ImageBitmap) {
     val scale = maxOf(a = size.width / image.width, b = size.height / image.height)
