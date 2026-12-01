@@ -423,6 +423,9 @@ private val sceneIcons =
         R.drawable.icon_scene_off,
         R.drawable.icon_scene_leave,
         R.drawable.icon_scene_arrive,
+        R.drawable.icon_scene_bath,
+        R.drawable.icon_scene_coffee,
+        R.drawable.icon_scene_sleep,
     )
 
 private val coverIcons =
