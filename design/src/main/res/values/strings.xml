@@ -85,6 +85,12 @@
     <string name="card_unit_ugm3_description">micrograms per cubic metre</string>
     <string name="card_unit_hpa_description">hectopascals</string>
     <string name="edit_enter_action">Edit</string>
+    <string name="edit_rename_action">Rename</string>
+    <string name="edit_move_down_action">Move down</string>
+    <string name="edit_move_up_action">Move up</string>
+    <string name="edit_move_later_action">Move later</string>
+    <string name="edit_move_earlier_action">Move earlier</string>
+    <string name="edit_group_description">%1$s, group</string>
     <string name="app_dismiss_action">Dismiss</string>
     <string name="home_greeting_morning">Good morning</string>
     <string name="home_greeting_afternoon">Good afternoon</string>
@@ -164,6 +170,7 @@
     <string name="room_empty_heading">No cards yet</string>
     <string name="room_empty_body">Add the lights and devices that belong in this room.</string>
     <string name="room_card_description">%1$s, %2$s. Opens the room.</string>
+    <string name="room_card_description_name_only">%1$s. Opens the room.</string>
     <string name="room_light_description">Lights in %1$s, %2$s</string>
     <string name="weather_unavailable">Weather not available</string>
     <string name="weather_description">Weather, %1$s, %2$s</string>
@@ -373,4 +380,5 @@
     <string name="settings_sign_out">Sign out</string>
     <string name="settings_sign_out_heading">Sign out of %1$s?</string>
     <string name="settings_sign_out_body">The app forgets this home and its access. Home Assistant stays as it is.</string>
+    <string name="connect_step_done_description">%1$s, done</string>
 </resources>
