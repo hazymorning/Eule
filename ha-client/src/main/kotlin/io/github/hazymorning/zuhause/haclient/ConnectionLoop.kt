@@ -247,18 +247,21 @@ internal class ConnectionLoop(private val state: ClientState, private val authen
 
 /**
  * Whether discovery should run: on screen and with the permission, while a local route exists and the connection is
- * not Connected, and for a while after a local route appears or changes (sign-in S3).
+ * not Connected, and for a while after a local route appears or changes (sign-in S3). That while counts from the later
+ * of the change and the return to the screen, so a phone that came home with the app in the background still looks.
  */
 @OptIn(ExperimentalCoroutinesApi::class) // transformLatest
 internal fun ClientState.discoveryDue(): Flow<Boolean> {
     val localRouteNew =
-        routes.map { it.local?.id }.distinctUntilChanged().transformLatest { local ->
-            if (local != null) {
-                emit(true)
-                delay(DISCOVERY_AFTER_ROUTE)
+        combine(flow = routes.map { it.local?.id }.distinctUntilChanged(), flow2 = started, transform = ::Pair)
+            .distinctUntilChanged()
+            .transformLatest { (local, isStarted) ->
+                if (local != null && isStarted) {
+                    emit(true)
+                    delay(DISCOVERY_AFTER_ROUTE)
+                }
+                emit(false)
             }
-            emit(false)
-        }
     return combine(
         flow = started,
         flow2 = localNetworkAllowed,

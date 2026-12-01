@@ -4,9 +4,12 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import mockwebserver3.MockResponse
@@ -121,6 +124,32 @@ class ConnectionTest {
             assertEquals(Connection.Connected, away.connection.value)
         }
 
+    @Test
+    fun `discovery is due when the app returns after a local route appeared in the background`() =
+        runBlocking<Unit> {
+            val vpn = route(2, RouteKind.Vpn)
+            val routes = MutableStateFlow(Routes(local = null, internet = vpn))
+            val started = MutableStateFlow(false)
+
+            @Suppress("InjectDispatcher") // The threads App's scope gives the client.
+            val scope = CoroutineScope(job + Dispatchers.Default)
+            val state =
+                ClientState(
+                    routes = routes,
+                    announcements = MutableStateFlow(emptyList()),
+                    localNetworkAllowed = MutableStateFlow(true),
+                    started = started,
+                    errorDuration = TIMEOUT,
+                    scope = scope,
+                )
+            state.connection.value = Connection.Connected
+            val due = state.discoveryDue().stateIn(scope, SharingStarted.Eagerly, initialValue = false)
+            routes.value = Routes(local = route(1, RouteKind.Local), internet = vpn)
+            delay(PAST_ROUTE_WINDOW)
+            started.value = true
+            withTimeout(TIMEOUT) { due.first { it } }
+        }
+
     @Suppress("InjectDispatcher") // The threads App's scope gives the client.
     private fun client(routes: StateFlow<Routes>, localNetworkAllowed: StateFlow<Boolean>) =
         HomeAssistantClient(
@@ -145,4 +174,7 @@ class ConnectionTest {
 }
 
 private val TIMEOUT = 10.seconds
+
+// Longer than the 10 s discovery runs for after a local route appears.
+private val PAST_ROUTE_WINDOW = 11.seconds
 private const val BAD_REQUEST = 400
