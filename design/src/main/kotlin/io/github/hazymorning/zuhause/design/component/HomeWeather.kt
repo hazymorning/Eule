@@ -89,7 +89,8 @@ public fun HomeWeather(
                 now = now,
                 condition = condition,
                 isUnavailable = isUnavailable,
-                modifier = Modifier.width(nowColumnWidth(locale)),
+                // Unavailable, no days follow and the sentence takes the whole width.
+                modifier = if (isUnavailable) Modifier else Modifier.width(nowColumnWidth(locale)),
             )
         }
     }
@@ -144,7 +145,6 @@ private fun WeatherNow(now: String, condition: String, isUnavailable: Boolean, m
             text = stringResource(R.string.weather_unavailable),
             style = TextStyles.support,
             colour = palette.onSurfaceMuted,
-            maxLines = 2,
             modifier = modifier,
         )
     } else {
