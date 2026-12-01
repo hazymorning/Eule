@@ -30,7 +30,7 @@ internal fun cardUnitsOf(home: Home): CardUnits {
 
 private val byMainRank = compareBy<Control> { it.mainRank }.thenBy { it.id.value }
 
-// A control placed in another area than its device is a card of its own there: Home Assistant's area wins.
+// A control placed in another room than its device is a card of its own there: the control's own room wins.
 private fun deviceUnits(device: Device, controls: List<Control>): List<CardUnit> {
     val (own, rest) = controls.partition { it.room != null && it.room != device.room }
     val main = rest.sortedWith(byMainRank)

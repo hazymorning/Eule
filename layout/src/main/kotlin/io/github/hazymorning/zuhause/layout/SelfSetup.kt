@@ -15,11 +15,11 @@ public object SelfSetup {
         val units = cardUnits.units
         val early = units.associate { it.key to it.leftOutByName(input.leftOutWords) }
         val shown = units.filter { it.absorbedBy == null && early[it.key] == null }
-        val byArea = placedByArea(units, home)
-        val unplaced = shown.filter { it.key !in byArea }
+        val byServer = placedByServer(units, home)
+        val unplaced = shown.filter { it.key !in byServer }
         val rooms = setupRooms(home, input)
         val candidates = rooms.sortedBy { bucketOf(it.level, home.levels) }.map { it.id to it.words }
-        val placed = byArea + unplaced.mapNotNull { unit -> bestRoom(unit.names, candidates)?.let { unit.key to it } }
+        val placed = byServer + unplaced.mapNotNull { unit -> bestRoom(unit.names, candidates)?.let { unit.key to it } }
         val roomOf = units.associate { it.key to (placed[it.absorbedBy ?: it.key] ?: RoomId.More) }
         val inRoom = { room: SetupRoom -> shown.filter { roomOf[it.key] == room.id } }
         val readings = rooms.associate { room -> room.id to readingsOf(room, inRoom(room)) }
@@ -47,7 +47,7 @@ public object SelfSetup {
                 )
             }
         return GeneratedLayout(
-            proposal = proposalOf(shown = shown, unplaced = unplaced, areas = home.rooms, input = input),
+            proposal = proposalOf(shown = shown, unplaced = unplaced, serverRooms = home.rooms, input = input),
             rooms = generatedRooms,
             cards = cards.associateBy { it.key },
             aliases = cardUnits.aliases,
@@ -57,18 +57,18 @@ public object SelfSetup {
     }
 }
 
-// Areas in the server's order, then the live proposal rooms, then the created rooms.
+// Server rooms in the server's order, then the live proposal rooms, then the created rooms.
 private fun setupRooms(home: Home, input: SetupInput): List<SetupRoom> {
     val classes = input.roomWords
-    val areas =
-        home.rooms.map { area ->
+    val serverRooms =
+        home.rooms.map { room ->
             SetupRoom(
-                id = area.id,
-                name = area.name,
-                level = area.level,
-                words = areaWords(area.name, area.aliases, classes),
-                temperatureSource = area.temperatureSource,
-                humiditySource = area.humiditySource,
+                id = room.id,
+                name = room.name,
+                level = room.level,
+                words = roomWordsOf(room.name, room.aliases, classes),
+                temperatureSource = room.temperatureSource,
+                humiditySource = room.humiditySource,
             )
         }
     val proposed =
@@ -81,12 +81,12 @@ private fun setupRooms(home: Home, input: SetupInput): List<SetupRoom> {
             val words = createdWords(room.words, classes)
             SetupRoom(id = room.room, name = room.name, level = null, words = words, isCreated = true)
         }
-    return areas + proposed + created
+    return serverRooms + proposed + created
 }
 
-// S2 and S4 place by area membership; S7 adds the area that reads its temperature or humidity from the unit, then for
-// a scene the one room that holds every control it includes.
-private fun placedByArea(units: List<CardUnit>, home: Home): Map<CardKey, RoomId> {
+// S2 and S4 place by the server room a unit is in; S7 adds the server room that reads its temperature or humidity
+// from the unit, then for a scene the one room that holds every control it includes.
+private fun placedByServer(units: List<CardUnit>, home: Home): Map<CardKey, RoomId> {
     val readers = mutableMapOf<ControlId, RoomId>()
     for (room in home.rooms) {
         listOfNotNull(room.temperatureSource, room.humiditySource).forEach { readers.putIfAbsent(it, room.id) }

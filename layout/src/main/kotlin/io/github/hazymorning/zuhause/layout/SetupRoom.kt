@@ -4,7 +4,7 @@ import io.github.hazymorning.zuhause.haclient.ControlId
 import io.github.hazymorning.zuhause.haclient.LevelId
 import io.github.hazymorning.zuhause.haclient.RoomId
 
-/** A room self-setup can place cards in: an area, a confirmed proposal room, a created room, or More. */
+/** A room self-setup can place cards in: a server room, a confirmed proposal room, a created room, or More. */
 internal data class SetupRoom(
     val id: RoomId,
     val name: String?,

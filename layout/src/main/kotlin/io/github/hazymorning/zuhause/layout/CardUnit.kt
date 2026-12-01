@@ -7,7 +7,7 @@ import io.github.hazymorning.zuhause.haclient.RoomId
 import java.util.Locale
 
 /**
- * The controls one card stands for. [controls] starts with the main control. [room] comes from area membership,
+ * The controls one card stands for. [controls] starts with the main control. [room] is the server room it is in,
  * [absorbedBy] is the group card that stands for this unit instead, and [includes] are the units this one absorbed.
  */
 internal data class CardUnit(

@@ -33,10 +33,10 @@ internal val RoomWord.wordSet: WordSet
     get() = WordSet(exact = words.mapTo(mutableSetOf(), ::folded), stems = stems.mapTo(mutableSetOf(), ::folded))
 
 /**
- * An area's room words: its folded name as one token, its aliases, and the words and stems of every class with a word
- * or stem equal to one of those. A one-word name's single token is its folded name.
+ * A server room's room words: its folded name as one word, its aliases, and the words and stems of every class with a
+ * word or stem equal to one of those.
  */
-internal fun areaWords(name: String, aliases: List<String>, classes: List<RoomWord>): WordSet {
+internal fun roomWordsOf(name: String, aliases: List<String>, classes: List<RoomWord>): WordSet {
     val own = (listOf(name) + aliases).map(::folded).filterTo(mutableSetOf()) { it.isNotEmpty() }
     val matching = classes.map { it.wordSet }.filter { set -> own.any(set::contains) }
     return WordSet(exact = own + matching.flatMap { it.exact }, stems = matching.flatMapTo(mutableSetOf()) { it.stems })
