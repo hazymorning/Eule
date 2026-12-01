@@ -139,11 +139,22 @@ public class MoveState internal constructor(private val container: MoveContainer
                 scope.launch {
                     delay(Timing.dropSlotDwell)
                     if (slot != next) {
+                        container.keepPosition()
                         slot = next
                         onSlot()
                     }
                 }
         }
+    }
+
+    /** Shows the item of [key] picked up, at [slot] and moved by [by]: a still for the catalog. */
+    internal fun still(key: Any, slot: Int, by: Offset) {
+        origin = boundsOf(key) ?: return
+        pickedUp = key
+        firstSlot = slot
+        container.keepPosition()
+        this.slot = slot
+        offset = by
     }
 
     /** Ends the move: with [isDrop], a slot other than its own goes to `onDrop`. */

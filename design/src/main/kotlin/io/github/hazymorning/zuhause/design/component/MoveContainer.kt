@@ -15,6 +15,12 @@ internal interface MoveContainer {
 
     /** Turns a row by one item, forward or back, with `Motion.roomRowSnap`. */
     suspend fun turn(forward: Boolean)
+
+    /**
+     * Keeps the scroll position by index before the shown order changes, so that the list does not
+     * follow its first visible item when that item is the one picked up.
+     */
+    fun keepPosition()
 }
 
 /** A vertical grid: it scrolls and never turns. */
@@ -27,6 +33,13 @@ internal fun gridMoveContainer(grid: LazyGridState): MoveContainer =
         }
 
         override suspend fun turn(forward: Boolean) = Unit
+
+        override fun keepPosition() {
+            grid.requestScrollToItem(
+                index = grid.firstVisibleItemIndex,
+                scrollOffset = grid.firstVisibleItemScrollOffset,
+            )
+        }
     }
 
 /** A list: a vertical one scrolls, a row turns by one item. */
@@ -44,5 +57,12 @@ internal fun listMoveContainer(list: LazyListState): MoveContainer =
             val first = info.visibleItemsInfo.firstOrNull() ?: return
             val step = (first.size + info.mainAxisItemSpacing).toFloat()
             list.animateScrollBy(value = if (forward) step else -step, animationSpec = Motion.roomRowSnap())
+        }
+
+        override fun keepPosition() {
+            list.requestScrollToItem(
+                index = list.firstVisibleItemIndex,
+                scrollOffset = list.firstVisibleItemScrollOffset,
+            )
         }
     }

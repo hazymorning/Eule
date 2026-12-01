@@ -1,11 +1,13 @@
 package io.github.hazymorning.zuhause.design.catalog
 
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.DpOffset
 import io.github.hazymorning.zuhause.design.R
 import io.github.hazymorning.zuhause.design.component.GroupGripActions
 import io.github.hazymorning.zuhause.design.component.GroupHeadingContent
@@ -15,6 +17,7 @@ import io.github.hazymorning.zuhause.design.component.RoomLightBarContent
 import io.github.hazymorning.zuhause.design.component.RoomRow
 import io.github.hazymorning.zuhause.design.component.ValueDragState
 import io.github.hazymorning.zuhause.design.component.rememberCardMessage
+import io.github.hazymorning.zuhause.design.component.rememberMoveState
 import io.github.hazymorning.zuhause.design.component.roomLightCondition
 
 internal val roomLightBar =
@@ -80,16 +83,29 @@ internal val roomRow =
             LabelledState("one room") { Row(count = 1) },
             LabelledState("three rooms: the next card shows 80 dp") { Row(count = 3) },
             LabelledState("thirty rooms, at the start") { Row(count = 30) },
+            LabelledState("edit mode · Living Room picked up, its slot after Kitchen") {
+                Row(count = 3, isMoving = true)
+            },
         ),
         perPage = 3,
     )
 
 // A row of rooms in distinct generated hues; the first room takes the page's backdrop.
 @Composable
-private fun Row(count: Int) {
+private fun Row(count: Int, isMoving: Boolean = false) {
     val first = rememberRoomBackdrop()
     val rooms = List(count) { it }
-    RoomRow(rooms = rooms, key = { it }, modifier = Modifier.fullBleed()) { index ->
+    val list = rememberLazyListState()
+    val move = rememberMoveState(list = list, canMove = { true }, slotAt = { _, _ -> null }, onDrop = { _, _ -> })
+    if (isMoving) MoveStill(move = move, key = 0, slot = 1, by = DpOffset(x = MOVE_STILL_X, y = MOVE_STILL_Y))
+    RoomRow(
+        rooms = rooms,
+        key = { it },
+        modifier = Modifier.fullBleed(),
+        state = list,
+        move = move,
+        isEditing = isMoving,
+    ) { index ->
         RoomCard(
             name = sampleRooms[index % sampleRooms.size],
             backdrop = if (index == 0) first else generatedRoom(index),
@@ -98,6 +114,7 @@ private fun Row(count: Int) {
             onOpen = {},
             onToggleLight = {},
             onEdit = {},
+            isEditing = isMoving,
         )
     }
 }

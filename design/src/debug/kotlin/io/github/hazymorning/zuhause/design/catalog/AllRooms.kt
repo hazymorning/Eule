@@ -2,10 +2,13 @@ package io.github.hazymorning.zuhause.design.catalog
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.DpOffset
 import io.github.hazymorning.zuhause.design.component.AllRoomsGrid
 import io.github.hazymorning.zuhause.design.component.RoomTile
+import io.github.hazymorning.zuhause.design.component.rememberMoveState
 import io.github.hazymorning.zuhause.design.component.roomTileHeight
 import io.github.hazymorning.zuhause.design.palette.Backdrop
 
@@ -16,12 +19,15 @@ internal val allRoomsGrid =
         listOf(
             LabelledState("by level") { Grid(levels = true) },
             LabelledState("no levels") { Grid(levels = false) },
+            LabelledState("edit mode · Kitchen picked up, its slot after Bathroom") {
+                Grid(levels = true, isMoving = true)
+            },
         ),
         perPage = 1,
     )
 
 @Composable
-private fun Grid(levels: Boolean) {
+private fun Grid(levels: Boolean, isMoving: Boolean = false) {
     val first = rememberRoomBackdrop()
     val ground = listOf(0, 1, 2, 3)
     val upstairs = listOf(4, 5, 6)
@@ -32,13 +38,23 @@ private fun Grid(levels: Boolean) {
             listOf(null to ground + upstairs + MORE)
         }
     Box(Modifier.fullBleed().height(roomTileHeight() * GRID_HEIGHT_IN_TILES)) {
-        AllRoomsGrid(heading = "All rooms", levels = grouped, key = { it }) { index -> GridTile(index, first) }
+        val grid = rememberLazyGridState()
+        val move = rememberMoveState(list = grid, canMove = { true }, slotAt = { _, _ -> null }, onDrop = { _, _ -> })
+        if (isMoving) MoveStill(move = move, key = 1, slot = 3, by = DpOffset(x = MOVE_STILL_X, y = MOVE_STILL_Y))
+        AllRoomsGrid(
+            heading = "All rooms",
+            levels = grouped,
+            key = { it },
+            state = grid,
+            move = move,
+            isEditing = isMoving,
+        ) { index -> GridTile(index, first, isEditing = isMoving) }
     }
 }
 
 // Room 7 is More: no temperature, no lights.
 @Composable
-private fun GridTile(index: Int, first: Backdrop) {
+private fun GridTile(index: Int, first: Backdrop, isEditing: Boolean) {
     val isMore = index == MORE
     RoomTile(
         name = if (isMore) "More" else sampleRooms[index % sampleRooms.size],
@@ -48,6 +64,7 @@ private fun GridTile(index: Int, first: Backdrop) {
         onOpen = {},
         onToggleLight = {},
         onEdit = {},
+        isEditing = isEditing,
     )
 }
 
