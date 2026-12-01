@@ -1,12 +1,23 @@
 package io.github.hazymorning.zuhause.haclient
 
+import kotlinx.coroutines.runBlocking
+import okhttp3.OkHttpClient
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.net.InetAddress
 import javax.net.SocketFactory
 
 class AddressTest {
+    @Test
+    fun `an image at an origin OkHttp cannot read is null, not a crash`() {
+        val scoped = Address(isHttps = false, host = "fe80::1%wlan0", port = 8123)
+        val client = OkHttpClient()
+        val image = runBlocking { client.image(address = scoped, path = "/api/image/1", accessToken = "access") }
+        assertNull(image)
+    }
+
     @Test
     fun `an entered address is probed with the likeliest scheme and port first`() {
         val ip = listOf("$INTERNAL", "https://192.168.1.10:8123", "https://192.168.1.10", "http://192.168.1.10")

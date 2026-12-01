@@ -150,6 +150,14 @@ class ConnectionTest {
             withTimeout(TIMEOUT) { due.first { it } }
         }
 
+    @Test
+    fun `a restore without a sign-in forgets the last known home`() =
+        connected(signIn(server.home, accessToken = FRESH)) {
+            client.restore(null, emptyList())
+            assertNull(client.home.value)
+            assertNull(client.lastKnown())
+        }
+
     @Suppress("InjectDispatcher") // The threads App's scope gives the client.
     private fun client(routes: StateFlow<Routes>, localNetworkAllowed: StateFlow<Boolean>) =
         HomeAssistantClient(
