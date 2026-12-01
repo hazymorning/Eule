@@ -23,6 +23,9 @@ These apply in addition to the brief (`instructions.md` binds; `memory.md` descr
 - Do not stop the Gradle daemon of others; do not delete `~/.gradle` or shared caches.
 - Maven Central sometimes answers 429. A mirror is configured outside the repository (see `state.md`); do not add mirror configuration to the repository.
 
+## GitHub
+- Read GitHub (workflow runs, job logs, artifacts, releases) with `gh api` REST only, e.g. `gh api 'repos/hazymorning/Eule/actions/runs?branch=dev&per_page=5'`, `gh api repos/hazymorning/Eule/actions/jobs/<job_id>/logs`, `gh api repos/hazymorning/Eule/actions/artifacts/<id>/zip > x.zip`. GraphQL is refused, so `gh run`, `gh release list` and other porcelain fail; there are no GitHub MCP tools.
+
 ## Verification
 - Verify, do not recall: before fixing a version or an API, read the official source (release notes, maven-metadata.xml, Home Assistant developer docs or source) and write the source URL into your evidence.
 - Look at what you render. A screen is checked by viewing the PNG, not by comparing with a stored file.
