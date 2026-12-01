@@ -1,6 +1,6 @@
 # Copy
 
-Pass 2 with the round-0 revisions (marked "round 0"). Every user-facing string, English (British, `values/strings.xml`) and German (`values-de/strings.xml`).
+Pass 2 with the round-0 and round-1 revisions (marked "round 0" and "round 1"). Every user-facing string, English (British, `values/strings.xml`) and German (`values-de/strings.xml`).
 
 ## Rules
 - Keys follow the glossary: `<scope>_<element>[_<variant>]`, lowercase snake_case; scopes `app`, `connect`, `proposal`, `home`, `status`, `room`, `all_rooms`, `card`, `sheet`, `edit`, `weather`, `connection`, `settings`, `update`. A key names its slot, never the words. Content descriptions end in `_description`; custom TalkBack actions end in `_action`. Arguments are positional (`%1$s`, `%1$d`).
@@ -65,6 +65,7 @@ Pass 2 with the round-0 revisions (marked "round 0"). Every user-facing string, 
 | `proposal_heading` | Rooms for %1$s | Räume für %1$s |
 | `proposal_body` | Proposed from your device names. You can change them later. | Vorgeschlagen nach deinen Gerätenamen. Du kannst sie später ändern. |
 | `proposal_devices` (plurals) | 1 device: %2$s \| %1$d devices: %2$s | 1 Gerät: %2$s \| %1$d Geräte: %2$s |
+| `proposal_names_two` | %1$s and %2$s | %1$s und %2$s |
 | `proposal_names_more` (plurals) | %1$s and %2$d more \| %1$s and %2$d more | %1$s und %2$d weiteres \| %1$s und %2$d weitere |
 | `proposal_more_room` (plurals) | 1 device that fits no room \| %d devices that fit no room | 1 Gerät, das in keinen Raum passt \| %d Geräte, die in keinen Raum passen |
 | `proposal_use` | Use these rooms | Diese Räume übernehmen |
@@ -239,8 +240,25 @@ States, pending lines, errors.
 | `card_generic_returning` | Returning | Fährt zurück |
 | `card_generic_needs_help` | Needs help | Braucht Hilfe |
 | `card_generic_standby` | Standby | Standby |
+| `card_generic_mowing` | Mowing | Mäht |
+| `card_generic_disarmed` | Disarmed | Unscharf |
+| `card_generic_armed_home` | Armed at home | Scharf, zu Hause |
+| `card_generic_armed_away` | Armed away | Scharf, abwesend |
+| `card_generic_armed_night` | Armed for the night | Scharf für die Nacht |
+| `card_generic_armed_vacation` | Armed for holiday | Scharf für den Urlaub |
+| `card_generic_armed_custom` | Armed | Scharf |
+| `card_generic_arming` | Arming | Wird scharf geschaltet |
+| `card_generic_disarming` | Disarming | Wird unscharf geschaltet |
+| `card_generic_alarm_pending` | Alarm about to sound | Alarm gleich |
+| `card_generic_triggered` | Alarm triggered | Alarm ausgelöst |
+| `card_generic_eco` | Eco | Eco |
+| `card_generic_electric` | Electric | Elektrisch |
+| `card_generic_gas` | Gas | Gas |
+| `card_generic_heat_pump` | Heat pump | Wärmepumpe |
+| `card_generic_high_demand` | High demand | Hoher Bedarf |
+| `card_generic_performance` | Performance | Leistung |
 
-Generic states not in this list are shown as Home Assistant sends them.
+**Generic states (round 1).** Every fixed state of a Generic domain has a key, so a German phone never shows an English raw state (brief 5: German written as German). Home Assistant's state → key: fan, humidifier, remote, siren `on`/`off` → `card_on`/`card_off`; vacuum `cleaning`, `docked`, `idle`, `paused`, `returning`, `error` → `card_generic_cleaning`, `_docked`, `_idle`, `_paused`, `_returning`, `_needs_help`; lawn mower `mowing`, `docked`, `paused`, `returning`, `error` → `card_generic_mowing`, `_docked`, `_paused`, `_returning`, `_needs_help`; alarm panel `disarmed`, `armed_home`, `armed_away`, `armed_night`, `armed_vacation`, `armed_custom_bypass`, `arming`, `disarming`, `pending`, `triggered` → the `card_generic_` keys of the same name (`pending` → `_alarm_pending`, `armed_custom_bypass` → `_armed_custom`); water heater operation `off`, `eco`, `electric`, `gas`, `heat_pump`, `high_demand`, `performance` → `card_off` and the `card_generic_` keys of the same name; `unknown` → `card_unknown`. A select's option and a number's value are the user's data: shown as Home Assistant sends them (a number formatted by foundations 10, with its unit). A button has no state line (its state is the time it was last pressed). Any state not named here (a new one Home Assistant adds) is shown as sent; the phase 4 copy pass checks the list against Home Assistant's current domains. German drafts as P3.
 
 TalkBack:
 
@@ -292,7 +310,9 @@ TalkBack:
 | `sheet_climate_mode_auto` | Auto | Automatisch |
 | `sheet_climate_mode_off` | Off | Aus |
 | `sheet_climate_step_description` | %1$s, sets %2$s | %1$s, stellt %2$s ein |
-| `sheet_error` | %1$s didn't respond | %1$s reagiert nicht |
+| `sheet_error` | %1$s didn't respond. | %1$s reagiert nicht. |
+| `sheet_camera_error` | The still did not load. | Das Standbild wurde nicht geladen. |
+| `sheet_light_switch` | Light | Licht |
 | `sheet_cover_open` | Open | Öffnen |
 | `sheet_cover_stop` | Stop | Stopp |
 | `sheet_cover_close` | Close | Schließen |
@@ -531,6 +551,7 @@ Spoken icon names (`edit_icon_<name>`, used in "Automatic: …" and by TalkBack 
 | `connection_notice_reconnecting` | Reconnecting to Home Assistant | Verbinde neu mit Home Assistant |
 | `connection_notice_unreachable` | Home Assistant not reachable | Home Assistant nicht erreichbar |
 | `connection_notice_offline` | No network | Kein Netz |
+| `connection_notice_home_only` | Home Assistant is reachable at home only | Home Assistant ist nur zu Hause erreichbar |
 | `connection_notice_as_of` | as of %1$s | Stand %1$s |
 | `connection_connected` | Connected | Verbunden |
 | `connection_starting` | Starting | Startet |

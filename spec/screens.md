@@ -1,6 +1,6 @@
 # Screens
 
-Pass 2 with the round-0 revisions (marked "round 0"). Layout uses the tokens in `foundations.md` and the components in `components.md`. Examples are on the 412 dp reference phone unless a width is named. Motion between and inside screens is in foundations 12; gestures in components 0.3. Behaviour of self-setup (which rooms, groups, favourites and cards exist, and their order) is `decisions/layout-heuristics.md`; this file governs how it is presented.
+Pass 2 with the round-0 and round-1 revisions (marked "round 0" and "round 1"). Layout uses the tokens in `foundations.md` and the components in `components.md`. Examples are on the 412 dp reference phone unless a width is named. Motion between and inside screens is in foundations 12; gestures in components 0.3. Behaviour of self-setup (which rooms, groups, favourites and cards exist, and their order) is `decisions/layout-heuristics.md`; this file governs how it is presented.
 
 ## 0. Structure
 
@@ -44,11 +44,11 @@ Home has no top bar. When Home is scrolled so that the greeting slot is off scre
 | Thirty rooms | The row is lazy and snaps card by card; "All rooms ›" is offered from `Counts.allRoomsFrom` (6) visible rooms and shows the 30 in a grid by level; generated hues repeat at most three times (foundations 9.6.3) |
 | Three entities | Home shows header, the favourites there are (at least one row), weather if any, one room |
 | Three hundred entities | Lazy grids in rooms; Add card lists 300 rows lazily with section headings; status counts aggregate (2.3) |
-| 40-character names | Card names 2 lines then "…"; room card names 2 lines; room header name 3 lines; sheet head names 2 lines; status parts 2 lines; room part of a favourite's state cut first (components 0.4). The catalog renders "Deckenleuchte Kinderzimmer mit Sternhimmel" everywhere |
-| 200 % font | One column; status line at most `Counts.statusPartsScaled` parts; no forecast days; room cards 377.6 dp high with the disc at the top end; room tiles 272 dp high; headings capped (foundations 2.4); fixed-width rows reflow (components 0.7) and words break only with a hyphen (foundations 2.3); values on a line with a lead take their own line rather than being cut (components 0.4); the room name over an image stays inside the room-top text zone (3.1) |
+| 40-character names | Card names 2 lines then "…"; room card names 2 lines; room header name 3 lines; sheet head names 2 lines; status parts 2 lines with only the name cut (components 5.2); room part of a favourite's state cut first, and dropped when the state needs a line of its own (components 0.4); fields one line with "…" when unfocused (components 8.9). The catalog renders "Deckenleuchte Kinderzimmer mit Sternhimmel" everywhere |
+| 200 % font | One column; status line at most `Counts.statusPartsScaled` parts; no forecast days; room cards 377.6 dp high (the disc is at the top end at every scale); room tiles 272 dp high; headings capped (foundations 2.4); fixed-width rows reflow (components 0.7) and words break only with a hyphen (foundations 2.3); state values are never cut, and values on a line with a lead take their own line (components 0.4); notices wrap (components 5.5); the room name over an image stays inside the room-top text zone (3.1) |
 | Dark | Every screen in both themes from the same roles |
-| Small phone 360 dp | Small cards 154 dp wide; room card 248 dp with 80 dp peek; accent swatches in two rows; forecast 3 days or fewer by 6.2 |
-| Large phone 448 dp | Small cards 198 dp; room card 336 dp; forecast up to 5 days |
+| Small phone 360 dp | Small cards 154 dp wide; room card 248 dp with 80 dp peek; accent swatches in two rows; icon choice 4 per row; backdrop tiles 96 dp wide; forecast 3 days at 1.0 (components 6.2) |
+| Large phone 448 dp | Small cards 198 dp; room card 336 dp; forecast 4 days at 1.0 (components 6.2, round 1) |
 
 ## 1. Home
 `HomeScreen`, on the Home palette (Home's backdrop: generated from `Seed.Home`, or the Home backdrop image's soft layer under `Blurs.home` and the `Washes.homeTop`/`homeBottom` floors, raised per image to its solved wash alpha; foundations 8.4).
@@ -99,7 +99,7 @@ German aggregation, same rules: „Terrassentür und 1 Fenster offen“, „2 T�
 - Shown as Small cards in the two-column grid (one column from f = 1.5), whatever size the card has in its room.
 - `Counts.favouriteSlots` (4, E's 2 × 2) show; when more cards are pinned, all pinned cards show. Which cards, and their order, is `:layout`'s (pinned first in pin order, then by use, then Home Assistant's frozen usage prediction while local use is low, then the most plausible cards, at most 2 per room and 2 per card type). A camera takes one slot.
 - The set changes only at a re-rank (a cold start, or a return after 30 minutes), never while Home is visible, so nothing moves under the finger.
-- Each card shows its trimmed name, and its state line starts with the room ("Living Room · 75%"). Scenes with no state line show the room only.
+- Each card shows its trimmed name, and its state line starts with the room ("Living Room · 75%"). Scenes with no state line show the room only, as their state line ("Living Room"), in muted.
 - Switchable in place: they are the same components as in rooms.
 - A favourite's edit sheet hides it from the favourites only ("Hide from favourites", components 7.14).
 
@@ -372,6 +372,7 @@ There is no loading state with placeholders anywhere: everything is shown from t
 | Reconnecting | notice in the greeting slot (pinned bar when scrolled, 0.3) | notice in the top bar | controls disabled | disabled (components 3.3) |
 | Not reachable (Reconnecting > 30 s) | notice "Home Assistant not reachable · as of 18:32" | same | same | same |
 | Offline | notice "No network · as of 18:32" | same | same | same |
+| Home only (away from home, the server is reachable at home only; round 1) | notice "Home Assistant is reachable at home only · as of 18:32" | same | same | same |
 | Reconnected | notice goes; cards return to live state; any state changed meanwhile updates | | | |
 
 The status line keeps showing the last known state while not Connected.
@@ -423,4 +424,4 @@ Rules in foundations 10. Examples per place:
 | Update | 4.2 of 9 MB · 0.3.0 is available · 9 MB | 4,2 von 9 MB · 0.3.0 ist verfügbar · 9 MB |
 | Add card count | 5 of 175 controls | 5 von 175 Einträgen |
 | Reset summary | 9 changes in Home and 3 rooms · 9 changes in Home · 4 changes in 2 rooms | 9 Änderungen in Zuhause und 3 Räumen · 9 Änderungen in Zuhause · 4 Änderungen in 2 Räumen |
-| 12-hour system setting (English) | as of 6:32 pm | – |
+| 12-hour system setting | as of 6:32 PM (en-US) · as of 6:32 pm (en-GB) (foundations 10, round 1) | Stand 6:32 PM |

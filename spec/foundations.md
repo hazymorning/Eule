@@ -1,6 +1,6 @@
 # Foundations
 
-Pass 2 with the round-0 revisions (marked "round 0"). Every value below has a token name. Components (`components.md`) and screens (`screens.md`) use these names and nothing else.
+Pass 2 with the round-0 and round-1 revisions (marked "round 0" and "round 1"). Every value below has a token name. Components (`components.md`) and screens (`screens.md`) use these names and nothing else.
 
 ## 1. Tokens in code
 
@@ -124,7 +124,8 @@ The italic file is not bundled; no style is italic. The OFL text ships in the AP
 - `TextStyles.support` has `tnum` because it carries "75 %" during a drag.
 - No style is upper case, italic or underlined. Links are not underlined; a following chevron marks them (components 5.4).
 - Line height is applied with `LineHeightStyle(alignment = Center, trim = None)` and `includeFontPadding = false`.
-- **Words are never split without a hyphen (round 0).** Every style sets `lineBreak = LineBreak.Paragraph` and `hyphens = Hyphens.Auto`, with the app locale as `localeList`. A word longer than its line breaks at a hyphenation point of the locale's patterns, with a hyphen ("Kinder-zimmer"). Layouts that would otherwise give a word less than its own width reflow first (components 0.7).
+- **Words are never split without a hyphen, and hyphenation is the last resort (round 0, round 1).** Every style sets `lineBreak = LineBreak.Paragraph` and `hyphens = Hyphens.None`. `AppText` (components 1.1) lays a text out once so; only when that layout breaks a line inside a word (a line ends between two letters, which happens only for a word wider than its line), it lays the text out again with `hyphens = Hyphens.Auto` and draws that second layout. So a word that fits on a line of its own is never hyphenated, and a word longer than its line breaks at a hyphenation point, with a hyphen ("Kinder-zimmer"). **Round 1:** pass 2's `Hyphens.Auto` on every style let the line breaker hyphenate words that would have fitted on the next line ("Kinderzim-mer" on a full-width card).
+- **Hyphenation language (round 1).** UI copy uses the app locale as `localeList`. Names that come from Home Assistant (the home's, rooms', controls', areas' and levels' names, and every name derived from them) use the home's language (`Home.language` from `:ha-client`, mapped to a `Locale`) when it is English or German, else the app locale; `AppText` takes it as `nameLocale`. A German name on an English phone therefore breaks as "Kinder-zimmer", not "Kinderz-immer". Layouts that would otherwise give a word less than its own width reflow first (components 0.7).
 - `TextStyles.sizeNumeralUnit`: the unit after a sensor value ("640 ppm") is set in `TextStyles.support` on the same baseline.
 
 ### 2.4 Scaling up to 200 %
@@ -150,7 +151,7 @@ Examples:
 Icons that sit in a line of text (chevrons after status parts and links, the pending ring, the warning mark in a state line) scale with that text's factor: `size = IconSizes.x × factor(style of the line)`. Every other icon scales by `min(f, IconSizes.maxScale)` with `IconSizes.maxScale = 1.25`. The stroke stays `Strokes.icon` at every size (6.3).
 
 Layout thresholds that depend on f are named:
-- `TextStyles.scaleOneColumn = 1.5`: from this scale on, every card grid has one column (screens 0.4) and fixed-width rows reflow (components 0.7).
+- `TextStyles.scaleOneColumn = 1.5`: from this scale on, every card grid has one column (screens 0.4) and the reflows by scale apply (components 0.7); the reflows by need apply at every scale (round 1).
 - `TextStyles.scaleFewerStatusParts = 1.3`: from this scale on, the status line shows at most two parts (screens 1.3).
 - `TextStyles.scaleNoForecast = 1.5`: from this scale on, the weather block drops the forecast days (components 6.2).
 
@@ -248,7 +249,7 @@ Dashes start at the top-left corner after the radius and run clockwise (`DashedS
 - The conversion is done once by `design/icons/convert.py` (kept in the repository, Python standard library only, run by hand, never by the build). It reads the 1.84.0 tarball and the table in 6.4 and writes the drawables. The tarball itself is not committed.
 
 ### 6.3 Rendering at one stroke weight
-The `Icon` component (components 1.3) loads the drawable with `ImageVector.vectorResource`, rebuilds it once per (icon, size) with every path's `strokeLineWidth = Strokes.icon × 24 / size`, and caches the result. The rendered stroke is therefore 1.75 dp at 20, 24, 28, 32 and 40 dp alike. Tint: the colour role the component names. Icons are never drawn at a size not in 6.5.
+The `Icon` component (components 1.3) loads the drawable with `ImageVector.vectorResource`, rebuilds it once per (icon, rendered size) with every path's `strokeLineWidth = Strokes.icon × 24 / rendered size`, and caches the result. The rendered size is an `IconSizes` token (6.5) times its scale factor from 2.4 (`min(f, IconSizes.maxScale)`, or the factor of the text line it sits in), so 35 dp (`IconSizes.wide` at 1.25) is a rendered size, and the stroke is 1.75 dp at every rendered size. Tint: the colour role the component names. **Round 1:** pass 2 said "never drawn at a size not in 6.5", which the scaling of 2.4 contradicts; the rule is that every icon starts from a 6.5 token and only 2.4 scales it.
 
 ### 6.4 Icon list
 Name (`icon_<name>`) → Lucide source → where it is used.
@@ -368,7 +369,7 @@ Name (`icon_<name>`) → Lucide source → where it is used.
 | `icon_mode_off` | `power-off` | climate mode Off |
 | `icon_cleartext` | `shield-alert` | Connect: unencrypted connection note |
 
-`icon_add`/`icon_warmer` and `icon_cooler`/`icon_mode_off`/`icon_scene_off` share sources on purpose: same meaning, one glyph.
+Shared sources, on purpose (same meaning, one glyph): `icon_add`/`icon_warmer` (`plus`); `icon_mode_off`/`icon_scene_off` (`power-off`); `icon_detector`/`icon_generic` (`circle-dot`); `icon_warning`/`icon_weather_exceptional` (`triangle-alert`); `icon_air`/`icon_weather_windy` (`wind`); `icon_scene_night`/`icon_weather_clear_night` (`moon`); `icon_scene_leave`/`icon_sign_out` (`log-out`); `icon_scene_arrive`/`icon_server` (`house`). `icon_cooler` (`minus`) shares with none (round 1: pass 2 listed it with `power-off`).
 
 No sparkle, star, magic-wand, bot, palette or emoji-like icon exists in the list, and none may be added.
 
@@ -509,7 +510,7 @@ Contrast is WCAG 2 relative-luminance contrast. "Text" needs 4.5:1. "Large text"
 | `onSurface` | Text and icons on every surface above | names, values, icons, headings, status line | text 4.5:1 on `surface`, `surfacePressed`, `surfaceSheet`, `surfaceField`, `surfaceDisabled`, `backdropTop`, `backdropBottom`, `roomFaceStart`, `roomFaceEnd`, on the washed soft layer at its worst pixel, and in the room-top text zone at its worst pixel |
 | `onSurfaceMuted` | Secondary text and quiet icons | state lines, meta lines, greeting, section headings, sub-lines, forecast lows | text 4.5:1 on the same set as `onSurface` |
 | `hairline` | Dividers | list row dividers, image thumbnail ring, tile outline in choosers | none (decorative) |
-| `outline` | Dashed outlines | unavailable outline, hidden outline, drop slot, empty group slot | essential 3:1 on `surface`, `surfaceSheet`, `surfaceField`, `backdropTop`, `backdropBottom` |
+| `outline` | Dashed outlines | unavailable outline, hidden outline on unlit cards, drop slot, empty group slot | essential 3:1 on `surface`, `surfaceSheet`, `surfaceField`, `backdropTop`, `backdropBottom`, and on the washed soft layer at its worst pixel (round 1: an unavailable card has no fill, so over a backdrop image its dashed outline is the only mark; pass 2 measured 2.1:1 there) |
 | `coverBand` | The closed part of a cover. Everything drawn over it uses the lit content roles, as on `lit` (round 0) | cover card band, cover sheet slab | separation from `lit` ≥ 1.15:1; `onLit`, `onLitDisabled` and `warningOnLit` text 4.5:1 on it; `accentOnLit` and `accentOnLitDisabled` essential 3:1 on it |
 | `handle` | Disc behind the details glyph | details handle | `onSurface` / `onLit` glyph on it 3:1 |
 
@@ -518,7 +519,7 @@ The accent marks active state and the main action, nothing else. It is never use
 
 | Role | Meaning | Used by | Must meet |
 |---|---|---|---|
-| `lit` | The lit container: on, open, playing, heating or cooling, unlocked, a scene just run | lit cards, lit room-light disc and bar, selected climate mode tile, toggle row on, selected size tile | dark: separation from `surface` ≥ 3:1; light: separation from `surface` ≥ 1.25:1 |
+| `lit` | The lit container: on, open, playing, heating or cooling, unlocked, a scene just run | lit cards, lit room-light disc and bar, selected climate mode tile, toggle row on, selected size tile | dark: separation from `surface` ≥ 3:1; light: separation from `surface` ≥ 1.25:1 and from `surfaceField` ≥ 1.25:1 (round 1: every choice in a sheet sits beside unselected `surfaceField` tiles; pass 2 measured 1.16:1) |
 | `litFill` | The deeper fill that shows an amount on a lit surface | brightness fill on light cards, room-light bar and brightness slab; volume fill | separation from `lit` ≥ 1.25:1 |
 | `litPressed` | `lit` while pressed | pressed lit cards | stays in the accent hue family; never reaches `litFill` (jury 13): separation from `litFill` ≥ 1.1:1 |
 | `onLit` | Text and the cover edge on lit surfaces | names, states, numerals on lit cards and on a cover band | text 4.5:1 on `lit`, `litFill`, `litPressed`, `coverBand` |
@@ -552,7 +553,7 @@ A disabled card keeps its last known state at reduced emphasis. It is not neutra
 
 | Role | Meaning | Must meet |
 |---|---|---|
-| `warning` | Error text, error outline, warning mark on unlit surfaces | text 4.5:1 on `surface`, `surfacePressed`, `surfaceSheet`, `surfaceField`, `surfaceDisabled`, `backdropTop`, `backdropBottom` |
+| `warning` | Error text, error outline, warning mark on unlit surfaces | text 4.5:1 on `surface`, `surfacePressed`, `surfaceSheet`, `surfaceField`, `surfaceDisabled`, `backdropTop`, `backdropBottom`, `roomFaceStart`, `roomFaceEnd`, and on the washed soft layer at its worst pixel (round 1: the room card's error sits on the generated face, warning status parts and Connect's error line on the washed soft layer; pass 2 proved neither) |
 | `warningOnLit` | The same on lit surfaces | text 4.5:1 on `lit`, `litFill`, `litPressed`, `litDisabled`, `coverBand` |
 | `warningSurface` | A whole card that warns: water, smoke, gas or carbon monoxide detected | separation from `surface` ≥ 3:1; in light also from `lit` ≥ 3:1 |
 | `onWarningSurface` | Text and icon on `warningSurface` | text 4.5:1 |
@@ -603,13 +604,15 @@ Source: `decisions/palette.md` §6.2–6.4, §6.9; every value is a token. All c
 
 | h | Cap |
 |---|---|
-| 290–310° | 0.018 |
-| 260–290° | falls linearly from 0.05 to 0.018 |
-| 310–330° | rises linearly from 0.018 to 0.05 |
+| 280–320° | 0.012 (`Seeds.violetChroma`) |
+| 250–280° | falls linearly from 0.05 to 0.012 |
+| 320–340° | rises linearly from 0.012 to 0.05 |
 | everywhere else | 0.05 (`Seeds.maxChroma`) |
 
+**Round 1** (the palette decision's prepared step, "steepen the taper"): pass 2's taper (0.018 at 290–310°, slopes 260–290° and 310–330°) left the 285° slot at C 0.0233, which a fresh critic read as a lavender, blue-violet wash (brief 5: no purple-blue gradients). The steeper taper puts slots 285° and 315° at 0.012, between the neutral seed (0.01) and the other slots, so they read as near-neutral greys with a trace of hue. Slots 255° and 345° keep `Seeds.generatedChroma` (their caps, 0.0437 and 0.05, lie above it).
+
 #### 9.6.3 Generated seeds
-- **Hues:** 12 slots, `h = 30 · slot + 15` (`Seeds.generatedHues`: 15, 45, 75, …, 345°), chroma `Seeds.generatedChroma` 0.032, then the cap (slot 285° gets 0.0233, slot 315° gets 0.026).
+- **Hues:** 12 slots, `h = 30 · slot + 15` (`Seeds.generatedHues`: 15, 45, 75, …, 345°), chroma `Seeds.generatedChroma` 0.032, then the cap (slots 285° and 315° get 0.012; round 1).
 - **Keys, in this order:** every area in the registry (shown, hidden, empty or not) by `created_at`, ties by area id; then app-created rooms by creation time; then confirmed proposal rooms in proposal order; then `more` for the "More" room. `:app` maps `RoomId` to the key; `:design` sees strings only.
 - **Assignment:** the preferred slot is FNV-1a 32-bit over the key's code points (offset 0x811C9DC5, prime 0x01000193) mod 12. Walk preferred, +`Seeds.slotStep` (5), +10, … (12 steps, mod 12) and take the first slot with the lowest number of keys assigned so far. Up to 12 rooms this is E's rule; beyond, slots spread evenly (30 rooms: each slot at most 3 times).
 - **Home** has the fixed seed `Seed.Home`: h 75°, C 0.032, outside the collision set.
@@ -624,7 +627,7 @@ Source: `decisions/palette.md` §6.2–6.4, §6.9; every value is a token. All c
 | `surface` | 0.85, 0.70cs | 0.325, 0.45cs |
 | `surfacePressed` | 0.805, 0.75cs | 0.375, 0.50cs |
 | `surfaceSheet` | 0.97, 0.30cs | 0.255, 0.40cs |
-| `surfaceField` | 0.915, 0.45cs | 0.33, 0.40cs |
+| `surfaceField` | 0.885, 0.45cs (round 1; pass 2: 0.915) | 0.33, 0.40cs |
 | `surfaceDisabled` | 0.875, 0.35cs | 0.30, 0.30cs |
 | `roomFaceStart` → `roomFaceEnd` (at `Gradients.roomFaceAngle`, 160°) | 0.85, 1.0cs → 0.79, 1.1cs | 0.43, 0.85cs → 0.355, 0.85cs |
 | `onSurface` | 0.20, min(0.03, 0.5cs) | 0.97, min(0.012, 0.3cs) |
@@ -670,7 +673,7 @@ Source: `decisions/palette.md` §6.2–6.4, §6.9; every value is a token. All c
 
 | Role | Light | Dark |
 |---|---|---|
-| `warning` | solve from 0.50, C 0.17, downward, `Contrast.text` on the seven roles of 9.4 | solve from 0.74, C 0.14, upward, same set |
+| `warning` | solve from 0.50, C 0.17, downward, `Contrast.text` on the nine roles of 9.4 | solve from 0.74, C 0.14, upward, same set |
 | `warningOnLit` | solve from 0.50, C 0.17, downward, `Contrast.text` on `lit`, `litFill`, `litPressed`, `litDisabled`, `coverBand` | same rule |
 | `warningSurface` | solve from 0.56, C 0.18, downward, until `#FFFFFF` holds `Contrast.text` | 0.64, C 0.16 |
 | `onWarningSurface` | `#FFFFFF` | solve from 0.20, C 0.03, downward, `Contrast.text` on `warningSurface` |
@@ -684,7 +687,7 @@ Per image and theme, at prepare time (8.2):
 2. **Room-top text zone** (rooms only): the composite at device px of `mask · (sharp · (1 − ramp) + backdropTop · ramp) + (1 − mask) · (soft under wash)` over 0.62 to 1.0 of `Scrims.roomTopHeight`, full width minus the margins, with `rampEnd` starting at the floor's top value.
 3. **`imageRange`:** the darkest (light theme) or brightest (dark theme) luminance over the soft layer under the floor and over the text zone.
 4. **Lever 1:** `paletteOf(seed, theme, accent, imageRange)`, which moves `onSurfaceMuted` away from the image down to its bound (0.34 light, 0.88 dark).
-5. **Lever 2, `washAlpha` α\*:** the smallest α in [0, 1] such that, with α(y) = max(floor(y), α\*), `onSurface` and `onSurfaceMuted` hold `Contrast.text` at every soft pixel. 12 bisection steps (`Contrast.washSteps`); 0 if the floor holds.
+5. **Lever 2, `washAlpha` α\*:** the smallest α in [0, 1] such that, with α(y) = max(floor(y), α\*), `onSurface`, `onSurfaceMuted` and `warning` hold `Contrast.text` and `outline` holds `Contrast.nonText` at every soft pixel. 12 bisection steps (`Contrast.washSteps`); 0 if the floor holds. **Round 1:** `warning` and `outline` join; at α\* = 1 both hold by their own solves against `backdropTop` and `backdropBottom` (test 2), so the lever still always ends.
 6. **`roomTopRampEnd`:** 8.5.
 7. **No failure path:** α\* = 1 is the plain wash, and `rampEnd` = 1 hides the sharp image in the zone; both hold by construction. An all-white or all-black photo ends there and looks like the generated backdrop.
 
@@ -702,15 +705,15 @@ If the phone check finds banding on API 29–33 (dither ignored by the GPU), the
 | Case | Result |
 |---|---|
 | Grey photo, or every cluster too dark or light | Neutral seed C 0.01: near-neutral surfaces |
-| Saturated or violet photo | Capped at 0.05, or 0.018 at 290–310° |
+| Saturated or violet photo | Capped at 0.05, or 0.012 at 280–320° |
 | Graphite accent (C 0) | Every accent role is neutral. `accentOnLitDisabled` cannot differ in hue from `onSurfaceMuted`; on and off are carried by lightness and the state text |
 | Wide-gamut photo | Decoded to sRGB, so the measured pixels are the drawn ones |
 
 ### 9.7 The contrast guarantee in code
 `:design`, `src/test/kotlin/io/github/hazymorning/zuhause/design/palette/ContrastTest.kt` (JVM; glossary: Tests). Its tests (palette decision §6.10):
 1. ``every role requirement holds for every seed accent and theme``: 72 hues × seed chromas 0, 0.01, 0.02, 0.032, 0.04, 0.05 × 6 accents × 2 themes, against every "Must meet" in 9.1 to 9.4 as relaxed there.
-2. ``generated washes hold between their stops``: 12 slots × 2 themes; `onSurface`, `onSurfaceMuted` and `outline` against 33 encoded-sRGB interpolation samples of the wash; `onSurface` against the room face's two stops.
-3. ``image backdrops hold at their worst pixel``: the prepare step on synthetic worst cases (white, black, a 6 px checker, small highlights on black, a 1 px white line on mid grey, a saturated 300° field); the 8-bit soft layer under the solved wash, upscaled ×4 bilinear, plus the room-top zone; `onSurface` and `onSurfaceMuted` at `Contrast.text` at every pixel, light and dark, Home and room.
+2. ``generated washes hold between their stops``: 12 slots × 2 themes; `onSurface`, `onSurfaceMuted`, `warning` and `outline` against 33 encoded-sRGB interpolation samples of the wash; `onSurface` and `warning` against the room face's two stops and 33 samples between them (round 1: `warning` added).
+3. ``image backdrops hold at their worst pixel``: the prepare step on synthetic worst cases (white, black, a 6 px checker, small highlights on black, a 1 px white line on mid grey, a saturated 300° field); the 8-bit soft layer under the solved wash, upscaled ×4 bilinear, plus the room-top zone; `onSurface` and `onSurfaceMuted` at `Contrast.text` at every pixel, light and dark, Home and room; on the soft layer also `warning` at `Contrast.text` and `outline` at `Contrast.nonText` (round 1).
 4. ``fixed image scrims hold against pure white``: the flat alpha of `Scrims.roomCardImage` and `Scrims.cameraStill` for `onImage` and `onImageMuted` at `Contrast.text`, of `Scrims.roomCardImageWarning` for `warningOnImage` at `Contrast.text`, and `Scrims.systemBar` for white icons at `Contrast.nonText`. A `TextScrim` puts no text over its ramp, so the flat alpha is the whole proof (round 0: pass 2's test needed a text-zone top of 0.70, which no longer exists).
 5. ``palette mix holds midway``: `lerp` at 0.25, 0.5 and 0.75 between any two generated palettes and Home, each theme: `onSurface` and `onSurfaceMuted` against the lerped backdrop roles and surfaces.
 6. ``the name veil never exceeds its bound``: the per-frame veil solve against a pure-white and a pure-black zone returns at most `Scrims.nameVeilMax`, in light and in dark theme (round 0: pass 2 ran it in light only).
@@ -728,12 +731,12 @@ Formatting lives in one file in `:design`, `Formats.kt`, as functions on `Locale
 | Measured temperature (room temperature, climate current, temperature sensor) | 1 decimal, always, rounded half away from zero; unit shown as "°" only | 21.3° · 20.0° · −0.5° | 21,3° · 20,0° · −0,5° |
 | Set temperature (climate target) | 0 decimals if whole, else 1 decimal | 21° · 21.5° | 21° · 21,5° |
 | Weather temperature (now, highs, lows) | 0 decimals, half away from zero | 5° · −4° | 5° · −4° |
-| Percentage (brightness, position, volume, humidity, battery) | integer; English with no space, German with U+00A0 before % | 75% | 75 % |
+| Percentage (brightness, position, volume, humidity, battery, and every sensor value whose unit is "%") | integer; English with no space, German with U+00A0 before % | 75% | 75 % |
 | Humidity in the room meta line | percentage + word | 46% humidity | 46 % Luftfeuchte |
 | Value with unit (W, kWh, ppm, lx, V, A, hPa, µg/m³, km/h) | value, U+00A0, unit as Home Assistant sends it | 62.5 W · 640 ppm | 62,5 W · 640 ppm |
 | Decimals of other values | Home Assistant's display precision for the control if it has one; else 0 decimals from 100, 1 decimal from 1, 2 decimals below 1 | 640 ppm · 62.5 W · 0.42 kWh | 640 ppm · 62,5 W · 0,42 kWh |
 | Power above 10 000 W | in kW, 1 decimal | 12.5 kW | 12,5 kW |
-| Time of day | `DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT)` with the locale; 24-hour unless the system is set to 12-hour (`DateFormat.is24HourFormat`) | 18:32 (12-hour: 6:32 pm) | 18:32 |
+| Time of day (round 1) | 24-hour when `DateFormat.is24HourFormat(context)` is true: pattern `HH:mm`. Otherwise 12-hour: pattern `h:mm` + U+0020 + the locale's day-period marker (`DateFormatSymbols.getInstance(locale).amPmStrings`). Built from these parts, never from `ofLocalizedTime`, so no U+202F (2.1) can occur and the system's 12/24-hour setting is honoured | 18:32 · 08:05 (12-hour: 6:32 PM with an en-US locale, 6:32 pm with en-GB) | 18:32 · 08:05 |
 | Weekday in the forecast | short stand-alone weekday, trailing full stop removed | Tue | Di |
 | "As of" time in notices | time of day | as of 18:32 | Stand 18:32 |
 | Counts in copy | plurals resources | 1 light on · 4 lights on | 1 Licht an · 4 Lichter an |
@@ -752,8 +755,8 @@ Temperature unit: the server's unit system decides °C or °F; the app shows onl
 
 | Token | dp | Applies to |
 |---|---|---|
-| `TouchTargets.main` | 64 | whatever operates a card (the card body, at least 112 high), the room-light disc (64 round), the room-light bar (80 high), sheet main controls (slabs, transport, cover buttons, climate tiles), the main action button |
-| `TouchTargets.min` | 48 | everything else: details handle, back, close, status parts, links, Done, edit bar entries, rows, swatches, chips, grips |
+| `TouchTargets.main` | 64 | whatever operates a card (the card body, at least 112 high), the room-light disc (64 round), the room-light bar (80 high), sheet main controls (slabs, transport, cover buttons, climate tiles), the main action button (`MainButton` large, 64 high, on every screen and sheet; round 1) |
+| `TouchTargets.min` | 48 | everything else: details handle, back, close, status parts, links, Done (the edit header's `MainButton` normal: it shares a 56 dp top bar or a 64 dp header row with back and Undo, and it ends a mode rather than operating anything), edit bar entries, rows, swatches, chips, grips |
 
 Rule (jury 3): a control whose visible shape is smaller than its target draws its visual size from a `Sizes` token and gets its target from `TouchTargets`, centred on the visual. Targets never overlap: where two would, the layout spacing in this specification already keeps them apart, and the catalog shows the targets in a debug overlay.
 
@@ -783,6 +786,7 @@ Component measurements live in `Sizes`; `components.md` lists each one where it 
 | `Sizes.swatchColumn` | 60 (swatch plus its name) |
 | `Sizes.weatherHeight` | 96 (minimum) |
 | `Sizes.forecastDay` | 48 (width of one forecast day) |
+| `Sizes.weatherNowText` | 76 (least width of the weather block's temperature and condition column; components 6.2, round 1) |
 | `Sizes.editBarEntry` | 64 (minimum height of an edit bar entry) |
 | `Sizes.imageThumb` | 40 (card image, small and wide) |
 | `Sizes.imageThumbLarge` | 64 (card image, large) |
@@ -834,7 +838,7 @@ Component measurements live in `Sizes`; `components.md` lists each one where it 
 | `Alphas.coverEdge` | 0.18 | cover band edge, in `onLit` |
 | `Alphas.onImageMuted` | 0.94 | 9.5 |
 | `Alphas.textSelection` | 0.30 | 1.3 |
-| `Alphas.disabledControl` | 0.38 | a button or row that cannot act right now (components 4.1) |
+| `Alphas.disabledControl` | 0.38 | a button or row that cannot act for a reason of its own (an empty name, nothing to undo, a climate limit, no changes to reset). Never for a lost connection: a control that is disabled because the connection is not Connected uses the disabled roles of 9.3 (components 0.1, 8.4; round 1) |
 | `Alphas.unavailableImage` | 0.55 | a card image or media art on an unavailable card |
 | `Alphas.pressedOverlay` | 0.12 | content colour drawn over a fixed fill while pressed (main button, warning surface, image control) |
 | `Alphas.handlePressed` | 0.20 | details handle disc while pressed |
@@ -853,7 +857,6 @@ Component measurements live in `Sizes`; `components.md` lists each one where it 
 | `Counts.statusParts` | 3 | parts the status line shows (screens 1.3) |
 | `Counts.statusPartsScaled` | 2 | the same from `TextStyles.scaleFewerStatusParts` |
 | `Counts.forecastDays` | 5 | most forecast days in the weather block (components 6.2) |
-| `Counts.iconChoicesPerRow` | 6 | discs per row in the icon choice (components 8.7) |
 
 ## 12. Motion and transitions
 Sources: `decisions/room-transition.md` (12.4), `decisions/brightness-and-edit-mode.md` §7.2, §7.10 (hold, move, edit mode), the jury verdict (§1 "Motion idea"), and E's 160 ms state change. Everything else here is decided by this specification. Durations are in ms; easings are cubic Bézier curves; springs are a damping ratio and a stiffness.
@@ -941,7 +944,7 @@ Decided in `decisions/room-transition.md`; written here in full. Glossary: room 
 | Outline | 12.4.2 | moves |
 | Colour field (generated backdrop) | one linear gradient over the outline rect: angle `lerp(Gradients.roomFaceAngle, 180°, p)` = 160° → 180°; stops `lerp(roomFaceStart, backdropTop, p)` and `lerp(roomFaceEnd, backdropBottom, p)` in Oklab. At `p = 1` it is exactly the room's wash | changes colour (the palette shift) |
 | Picture (backdrop image) | three layers in one box transformed from the card's crop to the window's: **S** the soft layer under its wash, alpha 1; **M** the room's sharp top (mask, ramp, `Scrims.systemBar`) at the room's scroll offset; **F** the whole sharp picture with `Scrims.roomCardImage` over the card's crop band, anchored at the card's text-block top as the card drew it, at alpha `1 − smoothstep(0.3, 1, p)` (`Motion.roomImageSettle`). At `p = 0` F is exactly the card face; at `p = 1` S and M are exactly the room's backdrop. The soft layer and the sharp picture share one transform and image extent, so no seam shows | moves; F fades out |
-| Card foreground (meta line: temperature, lights on) | a copy at the card's place, alpha `1 − smoothstep(0, 0.2, p)` (`Motion.roomCardForegroundFade`) | moves with the card, fades out |
+| Card foreground (meta line: temperature, lights on) | a copy at the card's place, laid out exactly as the card lays out its meta (the card's inner width, `LeadAndValue`, the card's padding and scale, so a meta on two lines stays on two lines; round 1), alpha `1 − smoothstep(0, 0.2, p)` (`Motion.roomCardForegroundFade`) | moves with the card, fades out |
 | Name | the room header's own name, translated from the header's rect to the card name's first-line origin and scaled uniformly by `cardSize / headerSize` (24/34 = 0.71 at 100 % font: `TextStyles.headingS` → `headingL`; from a tile `strong` → `headingL`), lerped to 1 | travels |
 | Name colour | same polarity at both ends (generated rooms, dark theme): Oklab lerp from the card's to the header's colour. Different polarity (an image room in light theme: `FixedColours.onImage` on the card, `onSurface` in the header): a hard switch at `Motion.roomNameFlip`, never a lerp through grey | changes colour |
 | Name veil (image rooms only) | per frame, a rect behind the name's text zone (line box plus `Scrims.nameVeilPadding`), feathered by `Scrims.nameVeilFeather`: `Scrims.nameVeilDark` under `onImage`, or `backdropTop` under `onSurface`, whichever polarity needs the smaller veil for `Contrast.nonText`, switching only when the other needs `Scrims.nameVeilHysteresis` less; alpha solved from the image's luminance bounds and the layers at that `p` by bisection in `Contrast.veilSteps` (10) steps, at most `Scrims.nameVeilMax`. Measured need: at most 0.22. On a generated backdrop the name needs no veil (card face ≥ 7.3:1, wash ≥ 13:1); over an image in dark theme both polarities are light text and the veil is solved like any other frame | fades with its need |
@@ -1080,7 +1083,7 @@ The debug catalog renders every component on each of these, in light and dark, w
 | `generatedRose` | generated, hue slot 345° (Dining Room) |
 | `generatedClay` | generated, hue slot 45° (Bathroom) |
 | `generatedHome` | generated, `Seed.Home` (75°), Home's own backdrop |
-| `generatedHeather` | generated, hue slot 285° (chroma capped to 0.0233 by `Seeds.chromaCap`), the slot nearest violet |
+| `generatedHeather` | generated, hue slot 285° (chroma capped to 0.012 by `Seeds.chromaCap`, round 1), the slot nearest violet |
 | `generatedNeutral` | generated, chroma 0 |
 | `imageBright` | image drawn in code: vertical gradient `#F4F1EA` → `#C9B79C`, with a `#FFFFFF` band from 30 % to 45 % of the height (the worst case for dark text) |
 | `imageDark` | image drawn in code: `#1B1A18` → `#3A3530`, with a 1 dp `#FFFFFF` grid at 64 dp pitch (worst case for light text) |
@@ -1088,6 +1091,10 @@ The debug catalog renders every component on each of these, in light and dark, w
 
 The image backdrops are drawn by code in `:design`'s debug source set (1.2), so no third-party photo enters the repository, and run through the real prepare step (8.2), so their washes and ramp ends are the solved ones. The generated hues are slots of `Seeds.generatedHues` (9.6.3): E's hues are kept.
 
+**Photo backdrops (round 1).** The palette pages (`colourRoles`, `backdrops`) also render on the tidy instance's area pictures when the render harness is given their folder (`-Prender.photos=<folder>`, exported from the instance by `instances.py export` into `/tmp`), named `photo<AreaName>`. They show the prepare step on real photos; they are not part of the matrix (components 9), component pages never use them, and neither the photos nor their renders are committed (rules: third-party material). A catalog backdrop not in the table above or not named `photo…` is a defect.
+
+**Foundation pages (round 1).** The token pages are `typeRamp` (every text style at the current scale, then every style again with `fontWeightAdjustment` 300), `spacing`, `radii`, `strokes` (every `Strokes` token, solid and dashed) and `icons` (`set`: every icon at `IconSizes.card`; `sizes`: every `IconSizes` token as rendered at the scale, so `IconSizes.maxScale` shows at 1.3 and 2.0). They render on `generatedSage` in the reference matrix (light, dark; 1.0, 1.3, 2.0; components 9). Pass 2's foundation pages ran on `generatedNeutral` only and partly at 1.0 only.
+
 **How a page sits on its backdrop (round 0).** A component page is drawn the way the app draws that component: on a generated backdrop, over the opaque wash; on an image backdrop, over the soft layer under the solved wash, never over the raw sharp image. Component pages (cards, Home parts, weather, rows, buttons) use the image as **Home's** backdrop: `Blurs.home`, `Washes.homeTop`/`homeBottom` and Home's solved wash alpha, the lowest wash floors and so the worst case for legibility. Room frames (room header, room-light bar, a composed room, the room's sharp top) use it as a **room's** backdrop: `Blurs.room`, `Washes.roomTop`/`roomBottom` and the sharp top of 8.5. The room card and the room tile show the sharp image under `Scrims.roomCardImage` in both. A palette page's frame is W × (`Scrims.roomTopHeight` + `Sizes.cardHeightLarge`) dp: the sharp top and the first cards, where text meets the image; whole windows are the `:app` screen specimens.
 
-The gesture stills of `decisions/brightness-and-edit-mode.md` §7.12 are catalog entries (`lockCard` holdReveal, hold50, holdDone, drain; `lightCard` dragging40, draggingFromOff; `editRoomMoving`; `editHomeUndo`). **Round 0:** the room transition's stills (`decisions/room-transition.md` §8: generated and image room at progress 0, 0.04, 0.44, 0.82 and 1; the fallback at 0.5; the 40-character name at 200 % at 0.3) need the travelling name, its veil and the disc-to-bar morph, which `RoomTransitionState` in `:app` draws. They are therefore an `:app` render specimen, `roomTransition`, with one state per still, rendered by the render harness on the tidy instance. The `:design` catalog renders only the shared parts (`roomTransitionParts`: outline, colour field, settling picture, scrim, card foreground fade, content rise) at the same progresses.
+The gesture stills of `decisions/brightness-and-edit-mode.md` §7.12 are catalog entries (`lockCard` holdReveal, hold50, holdDone, drain; `lightCard` dragging40, draggingFromOff; `editRoomMoving`; `editHomeUndo`). **Round 0:** the room transition's stills (`decisions/room-transition.md` §8: generated and image room at progress 0, 0.04, 0.44, 0.82 and 1; the fallback at 0.5; the 40-character name at 200 % at 0.3) need the travelling name, its veil and the disc-to-bar morph, which `RoomTransitionState` in `:app` draws. They are therefore an `:app` render specimen, `roomTransition`, with one state per still, rendered by the render harness on the tidy instance once the app shell exists. **Round 1:** so that the phase 1 gate can see every still, the `:design` catalog entry `roomTransitionParts` draws each still whole from the parts `:design` owns: outline, colour field, settling picture (S, M and F), scrim, card foreground, content rise, the name at its lerped rect, scale and colour with its veil (the veil solve is `:design`'s, 9.7 test 6), the card-style name copy where line breaks differ, and the room light's disc-to-bar morph (`RoomLightBar` with `containerColour` and `detailAlpha`, clipped from the disc rect to the bar, components 4.6). Its states are the decision's stills: a generated and an image room at progress 0, 0.04, 0.44, 0.82 and 1; the fallback at 0.5; the 42-character name at 200 % at 0.3. The frame is the whole window (W × window height), so the room's sharp top M is in the still. The `:app` specimen repeats them with `RoomTransitionState` later.
