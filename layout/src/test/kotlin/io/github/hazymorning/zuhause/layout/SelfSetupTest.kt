@@ -1,5 +1,6 @@
 package io.github.hazymorning.zuhause.layout
 
+import io.github.hazymorning.zuhause.haclient.CardType
 import io.github.hazymorning.zuhause.haclient.ControlId
 import io.github.hazymorning.zuhause.haclient.ControlState
 import io.github.hazymorning.zuhause.haclient.Home
@@ -93,10 +94,13 @@ class SelfSetupTest {
     }
 
     @Test
-    fun `favourites fill every slot when one room holds every card`() {
+    fun `a room word followed by a number stays in the name`() {
         val home = recorded("grown", withoutAreas)
-        val skipped = SelfSetup.generate(home, inputFor(home).copy(proposal = ProposalAnswer.Skipped))
-        assertEquals(4, skipped.with(emptyList()).favourites.size)
+        val proposal = SelfSetup.generate(home, inputFor(home)).proposal.orEmpty()
+        val confirmed = SelfSetup.generate(home, inputFor(home).copy(proposal = ProposalAnswer.Confirmed(proposal)))
+        val bath = confirmed.with(emptyList()).rooms.single { it.id == RoomId("proposal/bath") }
+        val lights = bath.groups.flatMap { it.cards }.filter { it.cardType == CardType.Light }
+        assertEquals(listOf("Spot Bad 1", "Spot Bad 2"), lights.map { it.name })
     }
 
     private fun layoutOf(home: Home, use: UseRecord = UseRecord()): HomeLayout =

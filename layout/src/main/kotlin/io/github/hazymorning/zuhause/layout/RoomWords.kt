@@ -74,21 +74,18 @@ private val nameParts = Regex("""[^\s_\-–—,.:;/|()\[\]]+""")
 internal fun trimmed(name: String, words: WordSet): String {
     val parts = nameParts.findAll(name).toList()
 
-    fun isRoomWord(run: List<MatchResult>) = words.contains(folded(run.joinToString(" ") { it.value }))
+    // Folding drops digits, so a run with a number in it ("Bad 1") is never a room word.
+    fun isRoomWord(run: List<MatchResult>) =
+        run.none { part -> part.value.any(Char::isDigit) } && words.contains(folded(run.joinToString(" ") { it.value }))
 
     fun lengthOf(run: (Int) -> List<MatchResult>, size: Int) =
         (size.coerceAtMost(MAX_TRIMMED_WORDS) downTo 1).firstOrNull { isRoomWord(run(it)) } ?: 0
     val lead = lengthOf(parts::take, parts.size)
     val rest = parts.drop(lead)
     val kept = rest.dropLast(lengthOf(rest::takeLast, rest.size))
-    return if (kept.isEmpty()) {
-        ""
-    } else {
-        name.substring(
-            startIndex = kept.first().range.first,
-            endIndex = kept.last().range.last + 1,
-        )
-    }
+    if (kept.isEmpty()) return ""
+    val trimmed = name.substring(startIndex = kept.first().range.first, endIndex = kept.last().range.last + 1)
+    return if (lead > 0) trimmed.replaceFirstChar { it.titlecase(Locale.ROOT) } else trimmed
 }
 
 // Room words run to three words at most ("Gäste WC", "Master Bed Room").
