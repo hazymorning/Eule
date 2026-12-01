@@ -35,6 +35,7 @@ Lead-maintained. Facts other agents need. Details live in the linked notes.
 - Live check (not in check, about 40 s, stops and starts tidy): `flock /tmp/zuhause-gradle.lock ./gradlew :ha-client:liveCheck`. Evidence: evidence/ha-client/.
 - Open for :app: Capabilities.needsCode (brightness-and-edit-mode §9) is not in :ha-client yet; the architecture decision still needs the brightness §9 amendments (finishEditing/withoutUndo removed, App.change(step), send(…, isUse), undo kept across Done) before the :app shell is built.
 
+- Later outputs and commands: `discoveryDue: StateFlow<Boolean>` (when :app runs network discovery; the 10 s window after a local route change or a return to the screen is private); `Capabilities.needsCode` (lock with code_format and no default code); `Command.Lock/Unlock(controls, code = null)`. `image`/`still` answer null for any address OkHttp cannot parse.
 ## :layout (package io.github.hazymorning.zuhause.layout)
 - `SelfSetup.generate(home, SetupInput): GeneratedLayout`; `GeneratedLayout.proposal` (non-null only when the room proposal is due); `GeneratedLayout.with(changes): HomeLayout` (rooms, favourites, weather, statusCards); `GeneratedLayout.move(changes, subject, into, before)` and `addCard(changes, control, into)` return the edit step; `List<LayoutChange>.compact/reset(scope)/count(scope)(generated)`.
 - `LayoutChangeRecord(version, serverId, changes, undo, proposalAnswer)` (layout_changes.json; its Json needs `allowStructuredMapKeys = true`): `with(change|step, generated)`, `reset(scope, generated)`, `undone()`, `canUndo` (20 steps). `UseRecord` (use.json): `counted(keys, now)` per use; at cold start or after 30 min in the background `rerank(generated, unavailable, now)`, then generate again; copy Home.prior into it once.
@@ -66,7 +67,7 @@ Lead-maintained. Facts other agents need. Details live in the linked notes.
 ## Phase
 - Phase 0 (foundation): gate passed 2026-12-01 (builds, renders through the harness, reaches both instances from the harness and from the emulator; delivery route and keystore draft proven; glossary and all seven shaping decisions recorded).
 - Phase 1 (design): reference study, five directions, jury verdict (E as base) done; spec pass 1 and foundations in :design done; spec pass 2 and components running.
-- Phase 2 (core): :ha-client done 2026-12-01 (built, fresh review, 18 of 19 findings fixed, live check passed). :layout done 2026-12-01 (17 tests on live fixtures, fresh review, 14 of 16 fixed). :app core and backdrop pipeline done 2026-12-01 (no screens; fresh review, 11 of 13 fixed, two declined as handover readings; live check 2/2; dev 9a4cdf5). Running: core follow-ups and the non-screen parts of phase 3 (decisions.md 2026-12-01 App core follow-ups). Next: the app shell with the room transition, after the phase 1 gate.
+- Phase 2 (core): :ha-client, :layout, :app core and backdrop pipeline done 2026-12-01 (each built, fresh review, fixes; live checks pass). Non-screen parts of phase 3 done 2026-12-01 (client follow-ups, App shape amendment 36, update mechanism without S7/S8; fresh review, 7 of 7 fixed; dev 44d227f). Next: the app shell with the room transition, after the phase 1 gate.
 
 ## Blockers
 - none
