@@ -46,6 +46,8 @@ data class AppState(
     /** Self-setup's result for [home]'s structure and [setupInput], or the previous one while that runs. */
     val generated: GeneratedLayout? = null,
     val layout: HomeLayout? = null,
+    /** A re-rank's generation runs: no frame draws, so none shows the order it replaces. */
+    val isReranking: Boolean = false,
     /** The stored backdrop images, by key (palette decision 6.8). */
     val backdrops: Map<String, BackdropRecord> = emptyMap(),
 )

@@ -1,7 +1,6 @@
 package io.github.hazymorning.zuhause
 
 import android.os.Bundle
-import android.view.ViewTreeObserver
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -13,16 +12,11 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         val app = application as App
-        // The first frame waits until the stored files are read, so it shows the home as last seen.
-        val content = window.decorView
-        content.viewTreeObserver.addOnPreDrawListener(
-            object : ViewTreeObserver.OnPreDrawListener {
-                override fun onPreDraw(): Boolean =
-                    app.state.value.isRestored.also { isReady ->
-                        if (isReady) content.viewTreeObserver.removeOnPreDrawListener(this)
-                    }
-            },
-        )
+        // A frame waits until the stored files are read, so the first one shows the home as last seen, and while a
+        // re-rank's layout is generated.
+        window.decorView.viewTreeObserver.addOnPreDrawListener {
+            app.state.value.run { isRestored && !isReranking }
+        }
         setContent {
             AppTheme {
                 HomeScreen(homeName = null)

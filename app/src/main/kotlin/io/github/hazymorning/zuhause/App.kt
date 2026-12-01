@@ -114,7 +114,12 @@ class App : Application() {
         val stopped = stoppedAt ?: return
         stoppedAt = null
         if ((SystemClock.elapsedRealtime() - stopped).milliseconds < RERANK_BACKGROUND_MINUTES.minutes) return
-        if (state.value.generated == null) isRerankDue = true else reduce { it.reranked(Instant.now()) }
+        if (state.value.generated == null) {
+            isRerankDue = true
+        } else {
+            reduce { it.reranked(Instant.now()).copy(isReranking = true) }
+            if (generationDue.value == null) reduce { it.copy(isReranking = false) }
+        }
     }
 
     /**
@@ -161,15 +166,18 @@ class App : Application() {
     }
 
     // Self-setup for a structure or input not generated yet; a result that is out of date when it is done is dropped,
-    // and the latest one due runs next.
+    // and the latest one due runs next. A layout that is to be re-ranked at once is never drawn.
     private suspend fun generateWhenDue() {
-        generationDue.filterNotNull().collect { (home, input) ->
+        generationDue.filterNotNull().collect { due ->
+            val (home, input) = due
             val result = withContext(Dispatchers.Default) { SelfSetup.generate(home, input) }
-            reduce { it.generated(result, home, input) }
+            generationDue.compareAndSet(due, null)
+            reduce { it.generated(result, home, input).copy(isReranking = it.isReranking || isRerankDue) }
             if (isRerankDue && state.value.generated === result) {
                 isRerankDue = false
                 reduce { it.reranked(Instant.now()) }
             }
+            if (generationDue.value == null) reduce { it.copy(isReranking = false) }
         }
     }
 
