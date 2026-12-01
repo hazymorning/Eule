@@ -74,6 +74,9 @@ public class HomeAssistantClient(
      */
     public val homeOnlyAway: StateFlow<Boolean> = state.homeOnlyAway.asStateFlow()
 
+    /** True while the phone should run discovery and pass on what it finds as the announcements. */
+    public val discoveryDue: StateFlow<Boolean> = state.discoveryDue().stateIn(scope, SharingStarted.Eagerly, false)
+
     /** The servers discovery sees, one per server id. */
     public val servers: StateFlow<List<Server>> =
         announcements

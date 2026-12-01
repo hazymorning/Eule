@@ -4,12 +4,15 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import mockwebserver3.MockResponse
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -93,6 +96,43 @@ class ConnectionTest {
             assertEquals("Maple House", client.signIn.value?.run { server.homeName })
             assertEquals(1, server.sockets.size)
         }
+
+    @Test
+    fun `discovery is due at home while not connected, and never without the local network permission`() =
+        runBlocking<Unit> {
+            val allowed = MutableStateFlow(true)
+            val atHome = client(MutableStateFlow(Routes(local = route(1, RouteKind.Local), internet = null)), allowed)
+            withTimeout(TIMEOUT) { atHome.discoveryDue.first { it } }
+            allowed.value = false
+            withTimeout(TIMEOUT) { atHome.discoveryDue.first { !it } }
+        }
+
+    @Test
+    fun `discovery is due when a local route appears while connected away`() =
+        runBlocking {
+            val vpn = route(2, RouteKind.Vpn)
+            val routes = MutableStateFlow(Routes(local = null, internet = vpn))
+            val away = client(routes, MutableStateFlow(true))
+            away.restore(signIn(server.home, accessToken = FRESH), emptyList())
+            withTimeout(TIMEOUT) { away.connection.first { it == Connection.Connected } }
+            assertFalse(away.discoveryDue.value)
+            routes.value = Routes(local = route(1, RouteKind.Local), internet = vpn)
+            withTimeout(TIMEOUT) { away.discoveryDue.first { it } }
+            assertEquals(Connection.Connected, away.connection.value)
+        }
+
+    @Suppress("InjectDispatcher") // The threads App's scope gives the client.
+    private fun client(routes: StateFlow<Routes>, localNetworkAllowed: StateFlow<Boolean>) =
+        HomeAssistantClient(
+            lastKnown = null,
+            routes = routes,
+            announcements = MutableStateFlow(emptyList()),
+            localNetworkAllowed = localNetworkAllowed,
+            isStarted = MutableStateFlow(true),
+            packageName = "io.github.hazymorning.zuhause",
+            errorDuration = TIMEOUT,
+            scope = CoroutineScope(job + Dispatchers.Default),
+        )
 
     private fun connected(signIn: SignIn, block: suspend () -> Unit) =
         runBlocking {

@@ -7,6 +7,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
@@ -244,6 +245,31 @@ internal class ConnectionLoop(private val state: ClientState, private val authen
     }
 }
 
+/**
+ * Whether discovery should run: on screen and with the permission, while a local route exists and the connection is
+ * not Connected, and for a while after a local route appears or changes (sign-in S3).
+ */
+@OptIn(ExperimentalCoroutinesApi::class) // transformLatest
+internal fun ClientState.discoveryDue(): Flow<Boolean> {
+    val localRouteNew =
+        routes.map { it.local?.id }.distinctUntilChanged().transformLatest { local ->
+            if (local != null) {
+                emit(true)
+                delay(DISCOVERY_AFTER_ROUTE)
+            }
+            emit(false)
+        }
+    return combine(
+        flow = started,
+        flow2 = localNetworkAllowed,
+        flow3 = routes,
+        flow4 = connection,
+        flow5 = localRouteNew,
+    ) { isStarted, isAllowed, current, link, isNew ->
+        isStarted && isAllowed && current.local != null && (link != Connection.Connected || isNew)
+    }.distinctUntilChanged()
+}
+
 private suspend fun ClientState.awaitRouteLost(candidate: AddressCandidate) {
     routes.first { it.local?.id != candidate.route.id && it.internet?.id != candidate.route.id }
 }
@@ -314,5 +340,6 @@ private fun Announcement.describes(server: Server): Boolean {
 
 private val BACKGROUND_GRACE = 5.seconds
 private val DISCOVERY_WINDOW = 3.seconds
+private val DISCOVERY_AFTER_ROUTE = 10.seconds
 private val RETRY_DELAYS: List<Duration> = listOf(1, 2, 4, 8, 16, 30).map { it.seconds }
 private const val JITTER = 0.2

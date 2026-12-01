@@ -11,8 +11,6 @@ import android.os.Build.VERSION_CODES.TIRAMISU
 import android.os.ext.SdkExtensions
 import androidx.annotation.RequiresExtension
 import io.github.hazymorning.zuhause.haclient.Announcement
-import io.github.hazymorning.zuhause.haclient.Connection
-import io.github.hazymorning.zuhause.haclient.Routes
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
@@ -22,9 +20,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.callbackFlow
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.conflate
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
@@ -48,26 +44,10 @@ private fun Context.discovery(): Flow<List<Announcement>> {
     return announcements.conflate()
 }
 
-/**
- * What [discovery] finds while it is due: only in the foreground, with the permission, and while a server on the local
- * route may still have to be found. Its last list stays while it pauses.
- */
+/** What [discovery] finds while [due] is true, as the client says. Its last list stays while it pauses. */
 @OptIn(ExperimentalCoroutinesApi::class)
-fun Context.announcements(
-    isStarted: Flow<Boolean>,
-    isAllowed: Flow<Boolean>,
-    routes: Flow<Routes>,
-    connection: Flow<Connection>,
-    scope: CoroutineScope,
-): StateFlow<List<Announcement>> =
-    combine(
-        flow = isStarted,
-        flow2 = isAllowed,
-        flow3 = routes,
-        flow4 = connection,
-    ) { started, allowed, phoneRoutes, current ->
-        started && allowed && phoneRoutes.local != null && current != Connection.Connected
-    }.distinctUntilChanged()
+fun Context.announcements(due: StateFlow<Boolean>, scope: CoroutineScope): StateFlow<List<Announcement>> =
+    due
         .flatMapLatest { isDue -> if (isDue) discovery() else emptyFlow() }
         .stateIn(scope, SharingStarted.Eagerly, emptyList())
 

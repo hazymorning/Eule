@@ -65,6 +65,7 @@ class App : Application() {
     @Suppress("NonBooleanPropertyPrefixedWithIs") // Named after the client input it is.
     private val isStarted = MutableStateFlow(false)
     private val localNetworkAllowed = MutableStateFlow(false)
+    private val discoveryDue = MutableStateFlow(false)
     private val generationDue = MutableStateFlow<Pair<Home, SetupInput>?>(null)
     private val encryption = Encryption()
     private val homeStore by lazy { homeStoreIn(filesDir) }
@@ -95,14 +96,7 @@ class App : Application() {
         super.onCreate()
         localNetworkAllowed.value = isLocalNetworkAllowed()
         val routes = routes().stateIn(scope, SharingStarted.Eagerly, Routes(local = null, internet = null))
-        val announcements =
-            announcements(
-                isStarted = isStarted,
-                isAllowed = localNetworkAllowed,
-                routes = routes,
-                connection = state.map { it.connection },
-                scope = scope,
-            )
+        val announcements = announcements(due = discoveryDue, scope = scope)
         scope.launch { generateWhenDue() }
         scope.launch { restore(routes, announcements) }
     }
@@ -278,6 +272,7 @@ class App : Application() {
         }
         scope.launch { client.activeAddress.collect { address -> reduce { it.copy(activeAddress = address) } } }
         scope.launch { client.homeOnlyAway.collect { away -> reduce { it.copy(homeOnlyAway = away) } } }
+        scope.launch { client.discoveryDue.collect { discoveryDue.value = it } }
         scope.launch {
             client.connection.held(Timing.noticeDelay) { it != Connection.Connected }.collect { shown ->
                 reduce { it.copy(isNoticeShown = shown) }
