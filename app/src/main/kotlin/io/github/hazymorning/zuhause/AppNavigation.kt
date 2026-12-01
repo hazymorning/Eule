@@ -34,6 +34,9 @@ import io.github.hazymorning.zuhause.room.RoomScreen
 import io.github.hazymorning.zuhause.room.RoomTransitions
 import io.github.hazymorning.zuhause.room.roomMetadata
 import io.github.hazymorning.zuhause.room.roomUiState
+import io.github.hazymorning.zuhause.sheet.LocalSheets
+import io.github.hazymorning.zuhause.sheet.SheetHost
+import io.github.hazymorning.zuhause.sheet.rememberSheets
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -80,11 +83,13 @@ private fun Screens(app: App) {
         withFrameNanos {}
         transitions.isRestoring = false
     }
+    val sheets = rememberSheets()
     FollowSignIn(app, backStack)
     LeaveEffect(isSafe = backStack.lastOrNull().isLeaveSafe(), onLeave = app.update::leave)
     CompositionLocalProvider(
         LocalRoomTransitions provides transitions,
         LocalBackdropImages provides app.backdropImages,
+        LocalSheets provides sheets,
     ) {
         Box(Modifier.fillMaxSize()) {
             NavDisplay(
@@ -101,6 +106,7 @@ private fun Screens(app: App) {
                     entry<RoomProposalKey> { RoomProposalEntry(app, onDone = { backStack.setAll(HomeKey) }) }
                 },
             )
+            SheetHost(app, sheets)
         }
     }
 }

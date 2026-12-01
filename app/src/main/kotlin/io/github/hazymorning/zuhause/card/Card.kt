@@ -4,16 +4,24 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import io.github.hazymorning.zuhause.haclient.CardType
 import io.github.hazymorning.zuhause.haclient.Command
+import io.github.hazymorning.zuhause.sheet.LocalSheets
 
 /**
  * A card of the favourites or a room grid, drawn by its type's `:design` component. A tap sends through [onSend] with
- * whether the command is a use of its own; a brightness drag sends its steps as no use and its end as one. Long press
- * does nothing yet (edit mode comes later), and the details sheets, the unavailable sheet and the hold confirmation
- * open from the `onOpen…` slots below once they exist.
+ * whether the command is a use of its own; a brightness drag sends its steps as no use and its end as one. Its details
+ * sheet, the unavailable sheet and the hold confirmation open in [LocalSheets]. Long press does nothing yet (edit mode
+ * comes later).
  */
 @Composable
 fun Card(card: CardUiState, isDisabled: Boolean, onSend: (Command, Boolean) -> Unit, modifier: Modifier = Modifier) {
-    val parts = CardParts(card = card, isDisabled = isDisabled, onSend = onSend, modifier = modifier)
+    val parts =
+        CardParts(
+            card = card,
+            isDisabled = isDisabled,
+            onSend = onSend,
+            modifier = modifier,
+            sheets = LocalSheets.current,
+        )
     when (card.type) {
         CardType.Light -> LightCardOf(parts)
         CardType.Switch -> SwitchCardOf(parts)

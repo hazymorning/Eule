@@ -36,8 +36,8 @@ internal fun LightCardOf(parts: CardParts) {
         onToggle = { parts.toggle(light?.isOn) },
         onBrightnessChange = { parts.onSend(Command.SetBrightness(card.controls, it), false) },
         onBrightnessChangeFinished = { parts.send(Command.SetBrightness(card.controls, it)) },
-        onOpenDetails = {},
-        onOpenUnavailable = {},
+        onOpenDetails = parts::openDetails,
+        onOpenUnavailable = parts::openUnavailable,
         onEdit = null,
         modifier = parts.modifier,
         room = card.roomName,
@@ -59,7 +59,7 @@ internal fun SwitchCardOf(parts: CardParts) {
         isOn = isOn,
         watts = null,
         onToggle = { parts.toggle(isOn) },
-        onOpenUnavailable = {},
+        onOpenUnavailable = parts::openUnavailable,
         onEdit = null,
         modifier = parts.modifier,
         room = card.roomName,
@@ -74,25 +74,17 @@ internal fun SwitchCardOf(parts: CardParts) {
 internal fun ClimateCardOf(parts: CardParts) {
     val card = parts.card
     val climate = card.state as? ControlState.Climate
-    val current = climate?.temperature
-    val target = climate?.targetTemperature
-    val isWarming = current != null && target != null && target > current
     ClimateCard(
         name = card.name,
         size = card.size,
-        activity =
-        when {
-            climate?.isOn != true -> ClimateActivity.Off
-            isWarming -> ClimateActivity.Heating
-            else -> ClimateActivity.Idle
-        },
-        current = current,
-        target = target,
+        activity = climateActivity(climate),
+        current = climate?.temperature,
+        target = climate?.targetTemperature,
         targetHigh = null,
-        onOpenDetails = {},
+        onOpenDetails = parts::openDetails,
         onWarmer = {},
         onCooler = {},
-        onOpenUnavailable = {},
+        onOpenUnavailable = parts::openUnavailable,
         onEdit = null,
         modifier = parts.modifier,
         room = card.roomName,
@@ -119,9 +111,9 @@ internal fun CoverCardOf(parts: CardParts) {
         onOpen = { parts.send(Command.Open(card.controls)) },
         onClose = { parts.send(Command.Close(card.controls)) },
         onStop = { parts.send(Command.Stop(card.controls)) },
-        onOpenDetails = {},
-        onOpenHoldConfirm = {},
-        onOpenUnavailable = {},
+        onOpenDetails = parts::openDetails,
+        onOpenHoldConfirm = parts::openHoldConfirm,
+        onOpenUnavailable = parts::openUnavailable,
         onEdit = null,
         modifier = parts.modifier,
         room = card.roomName,
@@ -155,8 +147,8 @@ internal fun MediaCardOf(parts: CardParts) {
         onPlay = { parts.send(Command.Play(card.controls)) },
         onPause = { parts.send(Command.Pause(card.controls)) },
         onTurnOn = { parts.send(Command.TurnOn(card.controls)) },
-        onOpenDetails = {},
-        onOpenUnavailable = {},
+        onOpenDetails = parts::openDetails,
+        onOpenUnavailable = parts::openUnavailable,
         onEdit = null,
         modifier = parts.modifier,
         room = card.roomName,
@@ -176,7 +168,7 @@ internal fun SceneCardOf(parts: CardParts) {
         size = card.size,
         isRunning = false,
         onRun = { parts.send(Command.Run(card.controls)) },
-        onOpenUnavailable = {},
+        onOpenUnavailable = parts::openUnavailable,
         onEdit = null,
         modifier = parts.modifier,
         room = card.roomName,
@@ -197,8 +189,8 @@ internal fun LockCardOf(parts: CardParts) {
         needsCode = card.capabilities.needsCode,
         onLock = { parts.send(Command.Lock(card.controls)) },
         onUnlock = { parts.send(Command.Unlock(card.controls)) },
-        onOpenHoldConfirm = {},
-        onOpenUnavailable = {},
+        onOpenHoldConfirm = parts::openHoldConfirm,
+        onOpenUnavailable = parts::openUnavailable,
         onEdit = null,
         modifier = parts.modifier,
         room = card.roomName,
@@ -220,8 +212,8 @@ internal fun GenericCardOf(parts: CardParts) {
         isOn = isOn,
         state = (card.state as? ControlState.Value)?.text,
         onToggle = { parts.toggle(isOn) },
-        onOpenDetails = {},
-        onOpenUnavailable = {},
+        onOpenDetails = parts::openDetails,
+        onOpenUnavailable = parts::openUnavailable,
         onEdit = null,
         modifier = parts.modifier,
         room = card.roomName,
@@ -230,6 +222,17 @@ internal fun GenericCardOf(parts: CardParts) {
         isUnavailable = parts.isUnavailable,
         isDisabled = parts.isDisabled,
     )
+}
+
+/** What a thermostat is doing: off, heating while its target is above the room, else idle. */
+internal fun climateActivity(climate: ControlState.Climate?): ClimateActivity {
+    val current = climate?.temperature
+    val target = climate?.targetTemperature
+    return when {
+        climate?.isOn != true -> ClimateActivity.Off
+        current != null && target != null && target > current -> ClimateActivity.Heating
+        else -> ClimateActivity.Idle
+    }
 }
 
 private fun lockPosition(phase: LockPhase?): LockPosition =

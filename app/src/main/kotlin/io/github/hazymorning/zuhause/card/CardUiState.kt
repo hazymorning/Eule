@@ -6,6 +6,7 @@ import io.github.hazymorning.zuhause.haclient.ControlId
 import io.github.hazymorning.zuhause.haclient.ControlKind
 import io.github.hazymorning.zuhause.haclient.ControlState
 import io.github.hazymorning.zuhause.haclient.Home
+import io.github.hazymorning.zuhause.layout.CardKey
 import io.github.hazymorning.zuhause.layout.CardLayout
 import io.github.hazymorning.zuhause.layout.LayoutKey
 import io.github.hazymorning.zuhause.design.component.CardSize as DesignCardSize
@@ -16,6 +17,7 @@ import io.github.hazymorning.zuhause.design.component.CardSize as DesignCardSize
  * command from it counts as a use of: the card and its room.
  */
 data class CardUiState(
+    val key: CardKey,
     val type: CardType,
     val kind: ControlKind?,
     val name: String,
@@ -34,6 +36,7 @@ data class CardUiState(
 fun cardUiState(card: CardLayout, home: Home, size: DesignCardSize, roomName: String?): CardUiState {
     val main = home.controls[card.mainControl]
     return CardUiState(
+        key = card.key,
         type = card.cardType,
         kind = main?.kind,
         name = card.name ?: main?.name.orEmpty(),

@@ -41,6 +41,8 @@ import io.github.hazymorning.zuhause.design.palette.BackdropImage
 import io.github.hazymorning.zuhause.haclient.RoomId
 import io.github.hazymorning.zuhause.room.HomeRoomCard
 import io.github.hazymorning.zuhause.room.coveredByRoom
+import io.github.hazymorning.zuhause.sheet.LocalSheets
+import io.github.hazymorning.zuhause.sheet.SheetKey
 import java.time.LocalTime
 
 /**
@@ -65,12 +67,13 @@ fun HomeScreen(
             val list = rememberLazyListState()
             val isScrolled by remember { derivedStateOf { list.firstVisibleItemIndex > 0 } }
             val oneColumn = isOneColumn
+            val sheets = LocalSheets.current
             LazyColumn(Modifier.fillMaxSize(), state = list) {
                 item(key = HEADER) {
                     HomeHeader(
                         timeOfDay = TimeOfDay.from(LocalTime.now()),
                         statusParts = state.statusParts,
-                        onOpenStatus = {},
+                        onOpenStatus = { parts -> sheets.open(SheetKey.Status(parts.map { it.kind })) },
                         onEdit = null,
                         connection = state.notice,
                         updateVersion = updateVersion,

@@ -13,6 +13,7 @@ import io.github.hazymorning.zuhause.design.Timing
 import io.github.hazymorning.zuhause.haclient.Announcement
 import io.github.hazymorning.zuhause.haclient.Command
 import io.github.hazymorning.zuhause.haclient.Connection
+import io.github.hazymorning.zuhause.haclient.ControlId
 import io.github.hazymorning.zuhause.haclient.Home
 import io.github.hazymorning.zuhause.haclient.HomeAssistantClient
 import io.github.hazymorning.zuhause.haclient.Revocation
@@ -94,6 +95,9 @@ class App : Application() {
             scope = scope,
         )
     }
+
+    /** A camera's current still, or null when it does not load. */
+    val still: suspend (ControlId) -> ByteArray? = { control -> client.still(control) }
 
     /** Sign-in and connection; read only once the state is restored. */
     val connect: Connect by lazy {

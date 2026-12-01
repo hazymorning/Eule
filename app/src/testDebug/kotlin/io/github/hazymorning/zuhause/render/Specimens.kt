@@ -11,6 +11,7 @@ import java.io.File
 val specimens: List<Specimen> =
     screenSpecimens +
         settingsSpecimens +
+        sheetSpecimens +
         backdropSpecimens +
         connectSpecimens +
         catalogSpecimens()

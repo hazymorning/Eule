@@ -21,8 +21,8 @@ internal fun SensorCardOf(parts: CardParts) {
         unit = card.unit,
         precision = null,
         isTemperature = card.kind == ControlKind.Temperature,
-        onOpenDetails = {},
-        onOpenUnavailable = {},
+        onOpenDetails = parts::openDetails,
+        onOpenUnavailable = parts::openUnavailable,
         onEdit = null,
         modifier = parts.modifier,
         room = card.roomName,
@@ -39,8 +39,8 @@ internal fun DetectorCardOf(parts: CardParts) {
         size = card.size,
         kind = detectorKind(card.kind),
         isDetected = (card.state as? ControlState.Detector)?.isDetected,
-        onOpenDetails = {},
-        onOpenUnavailable = {},
+        onOpenDetails = parts::openDetails,
+        onOpenUnavailable = parts::openUnavailable,
         onEdit = null,
         modifier = parts.modifier,
         room = card.roomName,
@@ -57,8 +57,8 @@ internal fun CameraCardOf(parts: CardParts) {
         size = card.size,
         still = null,
         stillTime = null,
-        onOpenDetails = {},
-        onOpenUnavailable = {},
+        onOpenDetails = parts::openDetails,
+        onOpenUnavailable = parts::openUnavailable,
         onEdit = null,
         modifier = parts.modifier,
         room = card.roomName,
@@ -67,7 +67,7 @@ internal fun CameraCardOf(parts: CardParts) {
     )
 }
 
-private fun detectorKind(kind: ControlKind?): DetectorKind =
+internal fun detectorKind(kind: ControlKind?): DetectorKind =
     when (kind) {
         ControlKind.Door, ControlKind.Opening -> DetectorKind.Door
         ControlKind.GarageDoor -> DetectorKind.GarageDoor

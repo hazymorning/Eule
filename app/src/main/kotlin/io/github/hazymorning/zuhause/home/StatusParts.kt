@@ -31,6 +31,22 @@ fun statusParts(cards: List<CardLayout>, home: Home): List<StatusPart> {
     )
 }
 
+val StatusPart.kind: StatusKind
+    get() =
+        when (this) {
+            is StatusPart.Water -> StatusKind.Water
+            is StatusPart.Smoke -> StatusKind.Smoke
+            is StatusPart.Gas -> StatusKind.Gas
+            is StatusPart.Jammed -> StatusKind.Jammed
+            is StatusPart.Unlocked -> StatusKind.Unlocked
+            is StatusPart.Open -> StatusKind.Open
+            is StatusPart.LightsOn -> StatusKind.LightsOn
+        }
+
+/** The cards a status sheet of [kinds] shows (components 7.11), hidden and left-out ones included. */
+fun statusCards(cards: List<CardLayout>, home: Home, kinds: Collection<StatusKind>): List<CardLayout> =
+    cards.filter { StatusCard(it, home).statusKind in kinds }
+
 private class StatusCard(card: CardLayout, home: Home) {
     private val main = home.controls[card.mainControl]
     private val state = home.states[card.mainControl]
@@ -47,6 +63,20 @@ private class StatusCard(card: CardLayout, home: Home) {
 
     // Door and garage detectors that detect, and garage doors that are not closed.
     val isOpenDoor: Boolean = isDoorDetected || isGarageDoorOpen
+
+    private val isOpenWindow: Boolean = isDetected && kind == ControlKind.Window
+
+    val statusKind: StatusKind? =
+        when {
+            isDetected && kind == ControlKind.Moisture -> StatusKind.Water
+            isDetected && kind == ControlKind.Smoke -> StatusKind.Smoke
+            isDetected && (kind == ControlKind.Gas || kind == ControlKind.CarbonMonoxide) -> StatusKind.Gas
+            lockPhase == LockPhase.Jammed -> StatusKind.Jammed
+            lockPhase == LockPhase.Unlocked || lockPhase == LockPhase.Open -> StatusKind.Unlocked
+            isOpenDoor || isOpenWindow -> StatusKind.Open
+            isLightOn -> StatusKind.LightsOn
+            else -> null
+        }
 }
 
 private val doorKinds = setOf(ControlKind.Door, ControlKind.Opening, ControlKind.GarageDoor)
