@@ -5,6 +5,7 @@ import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -138,6 +139,9 @@ public fun CameraCard(
                         colours = colours,
                         isUnavailable = condition.isUnavailable,
                     )
+                } else {
+                    // Holds the text block at the bottom of the card, as it is with the icon.
+                    Spacer(Modifier)
                 }
             },
         ) {
