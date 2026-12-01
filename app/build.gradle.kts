@@ -142,6 +142,11 @@ dependencies {
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.foundation)
     implementation(libs.activity.compose)
+    implementation(libs.navigation3.runtime)
+    implementation(libs.navigation3.ui)
+    // The room's own back handler, which drives the room transition from the back gesture.
+    implementation(libs.navigationevent.compose)
+    implementation(libs.lifecycle.runtime.compose)
     implementation(libs.profileinstaller)
     baselineProfile(project(":emulator-run"))
     // The sign-in stand-in that reads the live home for each render.

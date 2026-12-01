@@ -27,6 +27,9 @@ public object Motion {
     /** The room's content alpha; input passes from content alpha 0.5. */
     public val roomContentFade: ProgressRamp = ProgressRamp(start = 0.55f, end = 1f, easing = Easings.linear)
 
+    /** The content alpha from which touches reach an opening room; before it, none of its controls may fire unseen. */
+    public val roomInputAlpha: Float = 0.5f
+
     /** The room's content rises by this as it fades in. */
     public val roomContentRise: Dp = 24.dp
 

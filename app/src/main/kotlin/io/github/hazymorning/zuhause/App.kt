@@ -144,7 +144,7 @@ class App : Application() {
         client.signOut()
     }
 
-    private fun reduce(transform: (AppState) -> AppState) {
+    internal fun reduce(transform: (AppState) -> AppState) {
         val old = mutableState.value
         var new = transform(old)
         words?.let { new = new.withSetupInput(old, it) }

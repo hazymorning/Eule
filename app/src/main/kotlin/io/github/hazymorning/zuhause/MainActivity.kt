@@ -5,7 +5,6 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import io.github.hazymorning.zuhause.design.AppTheme
-import io.github.hazymorning.zuhause.home.HomeScreen
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -19,7 +18,7 @@ class MainActivity : ComponentActivity() {
         }
         setContent {
             AppTheme {
-                HomeScreen(homeName = null)
+                AppNavigation(app)
             }
         }
     }
