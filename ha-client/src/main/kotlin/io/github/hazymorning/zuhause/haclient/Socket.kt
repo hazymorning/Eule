@@ -21,10 +21,15 @@ internal class Socket private constructor(private val webSocket: WebSocket, val 
 
     /** Sends the message [build] makes with the next id, and returns that id. */
     fun send(build: (id: Int) -> ClientMessage): Int {
-        val id = ++lastId
+        val id = nextId()
         write(build(id))
         return id
     }
+
+    /** Takes the next id without sending; [send] it later, or leave a gap, which the server accepts. */
+    fun nextId(): Int = ++lastId
+
+    fun send(message: ClientMessage) = write(message)
 
     fun authenticate(accessToken: String) = write(AuthMessage(accessToken))
 

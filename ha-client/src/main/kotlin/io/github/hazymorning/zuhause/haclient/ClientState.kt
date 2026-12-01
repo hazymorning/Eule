@@ -38,8 +38,8 @@ internal class ClientState(
     /** Signals that a held command may be writable. */
     val wake = Channel<Unit>(Channel.CONFLATED)
 
-    /** Applies [input] to the home and arms the expiry of each new command error (R11). */
-    fun update(input: HomeInput) {
+    /** Applies [input] to the home and arms the expiry of each new command error (R11). Returns the new home. */
+    fun update(input: HomeInput): Home? {
         var before: Home? = null
         val after =
             home.updateAndGet { current ->
@@ -50,6 +50,7 @@ internal class ClientState(
         for ((control, error) in after?.run { commands.errors }.orEmpty()) {
             if (earlier[control] != error) after(errorDuration, HomeInput.ErrorExpired(control, error.key))
         }
+        return after
     }
 
     fun after(delay: Duration, input: HomeInput) {

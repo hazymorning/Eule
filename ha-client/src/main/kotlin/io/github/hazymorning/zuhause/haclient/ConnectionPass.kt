@@ -128,13 +128,17 @@ internal class ConnectionPass(private val socket: Socket, private val state: Cli
             config.await()
         }
 
-    // Writes every held call that can go now (R3, R4).
+    // Writes every held call that can go now. Each is marked written before its bytes go out: the hold timer runs
+    // on another thread, and a call it has dropped must never reach the server.
     private fun write() {
         val home = state.home.value ?: return
         for (entry in home.commands.writable()) {
-            val id = socket.send { entry.call.toMessage(it) }
+            val id = socket.nextId()
+            val after = state.update(HomeInput.Written(entry.key, id))
+            val isClaimed = after?.run { commands.entries.any { it.key == entry.key && it.messageId == id } } == true
+            if (!isClaimed) continue
             commands[id] = entry.key
-            state.update(HomeInput.Written(entry.key, id))
+            socket.send(entry.call.toMessage(id))
             state.after(ANSWER_TIMEOUT, HomeInput.TimedOut(entry.key))
             state.after(LATE_ANSWER, HomeInput.LateAnswerOver(entry.key))
         }
