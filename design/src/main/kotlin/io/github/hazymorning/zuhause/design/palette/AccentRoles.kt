@@ -19,8 +19,11 @@ internal data class AccentRoles(
     val accentOnLitDisabled: Int,
 )
 
-/** The accent roles of [accent]; the hold progress is solved against [surface] of the palette. */
-internal fun accentRoles(accent: Accent, theme: Theme, surface: Int): AccentRoles {
+/**
+ * The accent roles of [accent]; the hold progress is solved against [surface] of the palette, and the
+ * content roles of a lit surface also against its [coverBand].
+ */
+internal fun accentRoles(accent: Accent, theme: Theme, surface: Int, coverBand: Int): AccentRoles {
     val context = ToneContext(theme = theme, scale = accent.chromaFactor, hue = accent.hue)
     val lit = litTone.colour(context)
     val litFill = litFillTone.colour(context)
@@ -35,12 +38,13 @@ internal fun accentRoles(accent: Accent, theme: Theme, surface: Int): AccentRole
     val holdTrackOnLit = holdTrackOnLitTone.colour(context)
     val litDisabled = litDisabledTone.colour(context)
     val litFillDisabled = litFillDisabledTone.colour(context)
+    val disabledContent = listOf(litDisabled, litFillDisabled, coverBand)
     return AccentRoles(
         lit = lit,
         litFill = litFill,
         litPressed = litPressed,
         onLit = onLitTone.colour(context),
-        accentOnLit = accentOnLitTone.solved(context, listOf(lit, litFill, litPressed), Contrast.nonText),
+        accentOnLit = accentOnLitTone.solved(context, listOf(lit, litFill, litPressed, coverBand), Contrast.nonText),
         action = action,
         onAction = if (theme == Theme.Light) WHITE else onActionTone.solved(context, listOf(action), Contrast.text),
         holdTrack = holdTrack,
@@ -49,9 +53,9 @@ internal fun accentRoles(accent: Accent, theme: Theme, surface: Int): AccentRole
         holdProgressOnLit = holdProgressOnLitTone.solved(context, listOf(lit, holdTrackOnLit), Contrast.nonText),
         litDisabled = litDisabled,
         litFillDisabled = litFillDisabled,
-        onLitDisabled = onLitDisabledTone.solved(context, listOf(litDisabled, litFillDisabled), Contrast.text),
+        onLitDisabled = onLitDisabledTone.solved(context, disabledContent, Contrast.text),
         accentOnLitDisabled =
-        accentOnLitDisabledTone.solved(context, listOf(litDisabled, litFillDisabled), Contrast.nonText),
+        accentOnLitDisabledTone.solved(context, disabledContent, Contrast.nonText),
     )
 }
 
@@ -66,7 +70,7 @@ internal fun accentSwatch(accent: Accent, theme: Theme, surfaceSheet: Int): Int 
 internal const val WHITE = 0xFFFFFFFF.toInt()
 
 // The table of foundations 9.6.5; chroma is a multiple of the accent's factor, 0 for Graphite.
-private val litTone =
+internal val litTone =
     Tone(
         light = Shade(lightness = 0.965f, chroma = 0.03f, hueShift = 8f),
         dark = Shade(lightness = 0.78f, chroma = 0.06f, hueShift = 8f),
@@ -126,7 +130,7 @@ private val accentSwatchTone =
         light = Shade(lightness = 0.60f, chroma = 0.13f),
         dark = Shade(lightness = 0.78f, chroma = 0.13f, bound = 1f),
     )
-private val litDisabledTone =
+internal val litDisabledTone =
     Tone(
         light = Shade(lightness = 0.93f, chroma = 0.012f, hueShift = 8f),
         dark = Shade(lightness = 0.68f, chroma = 0.03f, hueShift = 8f),

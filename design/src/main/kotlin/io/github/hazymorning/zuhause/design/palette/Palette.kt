@@ -70,7 +70,8 @@ public fun paletteOf(
     imageRange: ClosedFloatingPointRange<Float>? = null,
 ): Palette {
     val backdrop = backdropRoles(seed = seed, theme = theme, imageRange = imageRange)
-    val accentRoles = accentRoles(accent = accent, theme = theme, surface = backdrop.surface)
+    val accentRoles =
+        accentRoles(accent = accent, theme = theme, surface = backdrop.surface, coverBand = backdrop.coverBand)
     val warning = warningRoles(theme = theme, backdrop = backdrop, accent = accentRoles)
     val onSurface = Color(backdrop.onSurface)
     return Palette(

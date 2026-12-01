@@ -15,7 +15,7 @@ internal fun warningRoles(theme: Theme, backdrop: BackdropRoles, accent: AccentR
         with(backdrop) {
             listOf(surface, surfacePressed, surfaceSheet, surfaceField, surfaceDisabled, backdropTop, backdropBottom)
         }
-    val lits = with(accent) { listOf(lit, litFill, litPressed, litDisabled) }
+    val lits = with(accent) { listOf(lit, litFill, litPressed, litDisabled) } + backdrop.coverBand
     val warningSurface =
         if (light) {
             warningSurfaceTone.solved(context, listOf(WHITE), Contrast.text)

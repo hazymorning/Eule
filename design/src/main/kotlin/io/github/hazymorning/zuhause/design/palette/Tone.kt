@@ -11,10 +11,10 @@ internal class Tone(private val light: Shade, private val dark: Shade) {
         backgrounds: List<Int>,
         target: Float,
         range: ClosedFloatingPointRange<Float>? = null,
-    ): Int {
-        val solve = shade(context.theme).solve(context)
-        return solveLightness(solve = solve, backgrounds = backgrounds, target = target, range = range)
-    }
+    ): Int = solveLightness(solve = requested(context), backgrounds = backgrounds, target = target, range = range)
+
+    /** The role's lightness, chroma and hue in [context] as the table requests them, before gamut mapping. */
+    fun requested(context: ToneContext): Solve = shade(context.theme).solve(context)
 
     private fun shade(theme: Theme) = if (theme == Theme.Light) light else dark
 }

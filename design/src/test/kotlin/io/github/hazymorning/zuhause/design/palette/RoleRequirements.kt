@@ -29,6 +29,7 @@ private fun backdropRequirements(palette: Palette): List<Requirement> {
             pair("surface from backdropTop", p.surface to p.backdropTop, SEPARATION),
             pair("surface from backdropBottom", p.surface to p.backdropBottom, SEPARATION),
             pair("surfacePressed from surface", p.surfacePressed to p.surface, PRESSED),
+            pair("surfacePressed from lit", p.surfacePressed to p.lit, PRESSED_FROM_LIT),
             pair("surfaceField from surfaceSheet", p.surfaceField to p.surfaceSheet, PRESSED),
             pair("coverBand from lit", p.coverBand to p.lit, SEPARATION),
             pair("onSurface on the handle", p.onSurface to onHandle, NON_TEXT),
@@ -38,7 +39,7 @@ private fun backdropRequirements(palette: Palette): List<Requirement> {
 
 private fun accentRequirements(palette: Palette, dark: Boolean): List<Requirement> {
     val p = palette
-    val lits = listOf(p.lit, p.litFill, p.litPressed)
+    val lits = listOf(p.lit, p.litFill, p.litPressed, p.coverBand)
     val selected = listOf(p.surfaceSheet, p.surfaceField, p.surface, p.backdropTop)
     return lits.map { background -> pair("onLit", p.onLit to background, TEXT) } +
         lits.map { background -> pair("accentOnLit", p.accentOnLit to background, NON_TEXT) } +
@@ -64,7 +65,7 @@ private fun accentRequirements(palette: Palette, dark: Boolean): List<Requiremen
 
 private fun disabledRequirements(palette: Palette, dark: Boolean): List<Requirement> {
     val p = palette
-    val lits = listOf(p.litDisabled, p.litFillDisabled)
+    val lits = listOf(p.litDisabled, p.litFillDisabled, p.coverBand)
     val fromSurface = if (dark) NON_TEXT else SEPARATION
     return lits.map { background -> pair("onLitDisabled", p.onLitDisabled to background, TEXT) } +
         lits.map { background -> pair("accentOnLitDisabled", p.accentOnLitDisabled to background, NON_TEXT) } +
@@ -79,7 +80,7 @@ private fun warningRequirements(palette: Palette, dark: Boolean): List<Requireme
     val unlit =
         listOf(p.surface, p.surfacePressed, p.surfaceSheet, p.surfaceField, p.surfaceDisabled) +
             listOf(p.backdropTop, p.backdropBottom)
-    val lits = listOf(p.lit, p.litFill, p.litPressed, p.litDisabled)
+    val lits = listOf(p.lit, p.litFill, p.litPressed, p.litDisabled, p.coverBand)
     return unlit.map { background -> pair("warning", p.warning to background, TEXT) } +
         lits.map { background -> pair("warningOnLit", p.warningOnLit to background, TEXT) } +
         listOfNotNull(
@@ -93,10 +94,19 @@ private fun warningRequirements(palette: Palette, dark: Boolean): List<Requireme
 private fun lightnessRules(palette: Palette, dark: Boolean, accent: Accent): List<Requirement> {
     val p = palette
     val litDisabledBetween = lightness(p.litDisabled) in lightness(p.surface)..lightness(p.lit)
-    // The chroma lit has in the role table: near white the sRGB gamut holds less for some hues
-    // (Delft: 0.016), and the rule is about the table's reduced emphasis.
-    val litChroma = LIT_CHROMA_LIGHT * accent.chromaFactor
-    val rules =
+    val theme = if (dark) Theme.Dark else Theme.Light
+    val context = ToneContext(theme = theme, scale = accent.chromaFactor, hue = accent.hue)
+    val requestedHalf = litDisabledTone.requested(context).chroma <= litTone.requested(context).chroma / 2
+    val chromaRules =
+        if (accent.chromaFactor == 1f) {
+            listOf(
+                "accentOnLitDisabled at least $ICON_CHROMA_ABOVE_MUTED more chroma than onSurfaceMuted" to
+                    (chroma(p.accentOnLitDisabled) >= chroma(p.onSurfaceMuted) + ICON_CHROMA_ABOVE_MUTED),
+            )
+        } else {
+            emptyList()
+        }
+    val themeRules =
         if (dark) {
             listOf(
                 "surfaceDisabled no lighter than surface" to (lightness(p.surfaceDisabled) <= lightness(p.surface)),
@@ -107,11 +117,12 @@ private fun lightnessRules(palette: Palette, dark: Boolean, accent: Accent): Lis
                 "surfaceDisabled between surface and backdropBottom" to
                     (lightness(p.surfaceDisabled) in lightness(p.surface)..lightness(p.backdropBottom)),
                 "litDisabled between surface and lit" to litDisabledBetween,
-                "litDisabled at most half the chroma of lit" to
-                    (chroma(p.litDisabled) <= litChroma / 2 + ROUNDING_CHROMA),
+                "litDisabled requests at most half the chroma of lit" to requestedHalf,
+                "litDisabled no more chroma than lit" to
+                    (chroma(p.litDisabled) <= chroma(p.lit) + Contrast.chromaRounding),
             )
         }
-    return rules.map { (name, holds) -> Requirement(description = name, holds = holds) }
+    return (themeRules + chromaRules).map { (name, holds) -> Requirement(description = name, holds = holds) }
 }
 
 private fun lightness(colour: Color): Double = oklabOf(colour.toArgb())[0]
@@ -127,7 +138,9 @@ private const val SEPARATION = 1.15
 private const val PRESSED = 1.1
 private const val LIT = 1.25
 private const val TRACK = 1.5
-private const val LIT_CHROMA_LIGHT = 0.03
 
-// An 8-bit colour can carry up to about this much OKLCH chroma that its table value does not have.
-private const val ROUNDING_CHROMA = 0.002
+// A pressed unlit card never reads as lit (foundations 9.1, jury 13).
+private const val PRESSED_FROM_LIT = 1.5
+
+// The disabled lit icon is told from an off icon by chroma (foundations 9.3).
+private const val ICON_CHROMA_ABOVE_MUTED = 0.025
