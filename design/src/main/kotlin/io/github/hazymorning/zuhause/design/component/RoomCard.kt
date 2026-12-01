@@ -101,6 +101,7 @@ internal fun RoomCardContent(
     discInteractionSource: MutableInteractionSource = remember { MutableInteractionSource() },
 ) {
     val meta = roomMeta(temperature = temperature, light = light, isError = condition.isError, message = message.text)
+    val scrim = remember { TextScrimAnchor() }
     RoomSurface(
         backdrop = backdrop,
         radius = Radii.roomCard,
@@ -112,6 +113,7 @@ internal fun RoomCardContent(
         onOpen = onOpen,
         onEdit = onEdit,
         interactionSource = interactionSource,
+        scrim = scrim,
         modifier = modifier.fillMaxWidth().height(roomCardHeight()),
     ) {
         Row(
@@ -121,7 +123,7 @@ internal fun RoomCardContent(
                 .padding(start = Spacing.s6, top = Spacing.s5, end = Spacing.s5, bottom = Spacing.s5),
             verticalAlignment = Alignment.Bottom,
         ) {
-            Column(Modifier.weight(1f).clearAndSetSemantics {}) {
+            Column(Modifier.weight(1f).scrimText(scrim).clearAndSetSemantics {}) {
                 AppText(
                     text = name,
                     style = TextStyles.headingS,

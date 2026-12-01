@@ -4,6 +4,7 @@ import android.text.format.DateFormat
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -23,6 +24,7 @@ import io.github.hazymorning.zuhause.design.Motion
 import io.github.hazymorning.zuhause.design.R
 import io.github.hazymorning.zuhause.design.Scrims
 import io.github.hazymorning.zuhause.design.TextStyles
+import io.github.hazymorning.zuhause.design.drawTextScrim
 import java.time.LocalTime
 
 /**
@@ -75,6 +77,7 @@ public fun CameraCard(
             condition = condition.takeIf { shownStill == null } ?: CardCondition(),
         )
     val textColours = shownStill?.let { imageTextColours(isError = condition.isError) }
+    val scrim = remember { TextScrimAnchor() }
     CardBody(
         size = drawn,
         colours = colours,
@@ -108,7 +111,7 @@ public fun CameraCard(
         Crossfade(
             targetState = shownStill,
             animationSpec = Motion.backdropCrossfade(),
-            modifier = Modifier.matchParentSize(),
+            modifier = Modifier.matchParentSize().scrimImage(scrim),
             label = "still",
         ) { image ->
             if (image != null) {
@@ -119,7 +122,7 @@ public fun CameraCard(
                     modifier =
                     Modifier.fillMaxSize().drawWithContent {
                         drawContent()
-                        drawRect(Scrims.cameraStill)
+                        drawTextScrim(scrim = Scrims.cameraStill, textTop = scrim.textTop)
                     },
                 )
             }
@@ -145,11 +148,13 @@ public fun CameraCard(
                     colours = colours,
                 )
             } else {
-                AppText(text = name, style = TextStyles.strong, colour = FixedColours.onImage, maxLines = 2)
-                CardStateLine(
-                    line = line.shown(message = message, room = room),
-                    colours = textColours,
-                )
+                Column(Modifier.scrimText(scrim)) {
+                    AppText(text = name, style = TextStyles.strong, colour = FixedColours.onImage, maxLines = 2)
+                    CardStateLine(
+                        line = line.shown(message = message, room = room),
+                        colours = textColours,
+                    )
+                }
             }
         }
     }

@@ -98,6 +98,7 @@ internal fun RoomTileContent(
 ) {
     val lights = light?.let { lightsLine(light = it, isError = condition.isError, message = message.text) }
     val isOnImage = backdrop.isImage
+    val scrim = remember { TextScrimAnchor() }
     RoomSurface(
         backdrop = backdrop,
         radius = Radii.roomTile,
@@ -109,9 +110,13 @@ internal fun RoomTileContent(
         onOpen = onOpen,
         onEdit = onEdit,
         interactionSource = interactionSource,
+        scrim = scrim,
         modifier = modifier.fillMaxWidth().heightIn(min = Sizes.roomTileHeight),
     ) {
-        Column(Modifier.fillMaxWidth().padding(Spacing.s4), verticalArrangement = Arrangement.SpaceBetween) {
+        Column(
+            Modifier.fillMaxWidth().padding(Spacing.s4).scrimText(scrim),
+            verticalArrangement = Arrangement.SpaceBetween,
+        ) {
             TileTop(name = name, temperature = temperature, isOnImage = isOnImage)
             if (light != null && lights != null) {
                 Row(Modifier.fillMaxWidth().padding(top = Spacing.s3), verticalAlignment = Alignment.Bottom) {

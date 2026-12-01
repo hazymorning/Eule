@@ -35,7 +35,11 @@ import io.github.hazymorning.zuhause.design.Sizes
 import io.github.hazymorning.zuhause.design.Spacing
 import io.github.hazymorning.zuhause.design.TextStyles
 import io.github.hazymorning.zuhause.design.Washes
+import io.github.hazymorning.zuhause.design.component.TextScrimAnchor
 import io.github.hazymorning.zuhause.design.component.roomFaceBrush
+import io.github.hazymorning.zuhause.design.component.scrimImage
+import io.github.hazymorning.zuhause.design.component.scrimText
+import io.github.hazymorning.zuhause.design.drawTextScrim
 import io.github.hazymorning.zuhause.design.palette.BackdropImage
 import io.github.hazymorning.zuhause.design.palette.BackdropPlace
 import kotlin.math.roundToInt
@@ -90,13 +94,17 @@ internal fun RoomFaceFrame() {
 private fun RoomFace(image: BackdropImage?, meta: String, warning: Boolean) {
     val palette = AppTheme.palette
     val height = Sizes.roomCardHeight * maxOf(a = 1f, b = ROOM_CARD_GROWTH * TextStyles.fontScale)
+    val scrim = remember { TextScrimAnchor() }
     val face =
         Modifier.drawBehind {
             if (image == null) {
                 drawRect(roomFaceBrush(palette, size))
             } else {
                 drawImageCentre(image.sharp)
-                drawRect(if (warning) Scrims.roomCardImageWarning else Scrims.roomCardImage)
+                drawTextScrim(
+                    scrim = if (warning) Scrims.roomCardImageWarning else Scrims.roomCardImage,
+                    textTop = scrim.textTop,
+                )
             }
         }
     val name = if (image == null) palette.onSurface else FixedColours.onImage
@@ -112,11 +120,12 @@ private fun RoomFace(image: BackdropImage?, meta: String, warning: Boolean) {
             .fillMaxWidth()
             .height(height)
             .clip(RoundedCornerShape(Radii.roomCard))
+            .scrimImage(scrim)
             .then(face)
             .padding(start = Spacing.s6, top = Spacing.s5, end = Spacing.s5, bottom = Spacing.s5),
         contentAlignment = Alignment.BottomStart,
     ) {
-        Column {
+        Column(Modifier.scrimText(scrim)) {
             Line(text = "Living Room", style = TextStyles.headingS, colour = name, maxLines = 2)
             Line(text = meta, style = TextStyles.body, colour = metaColour, maxLines = 1)
         }

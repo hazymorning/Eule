@@ -41,6 +41,7 @@ import io.github.hazymorning.zuhause.design.component.roomCardWidth
 import io.github.hazymorning.zuhause.design.component.roomColourField
 import io.github.hazymorning.zuhause.design.component.roomFallbackBounds
 import io.github.hazymorning.zuhause.design.component.roomOutline
+import io.github.hazymorning.zuhause.design.drawTextScrim
 import io.github.hazymorning.zuhause.design.palette.BackdropImage
 import io.github.hazymorning.zuhause.design.palette.Palette
 import java.util.Locale
@@ -189,7 +190,7 @@ private fun DrawScope.drawPicture(image: BackdropImage, size: Size, alpha: Float
         srcSize = source,
         dstSize = IntSize(width = size.width.roundToInt(), height = size.height.roundToInt()),
     )
-    drawRect(Scrims.roomCardImage, size = size)
+    drawTextScrim(scrim = Scrims.roomCardImage, textTop = size.height - CARD_TEXT_FROM_BOTTOM.toPx())
     drawContext.canvas.restore()
 }
 
@@ -197,4 +198,7 @@ private const val FALLBACK = 0.5f
 private const val STILL_ASPECT = 1.6f
 private val CARD_TOP = 240.dp
 private val CARD_META_FROM_BOTTOM = 42.dp
+
+// The card's name and meta line: one line of headingS and one of body above its bottom padding.
+private val CARD_TEXT_FROM_BOTTOM = 72.dp
 private val CONTENT_TOP = 320.dp

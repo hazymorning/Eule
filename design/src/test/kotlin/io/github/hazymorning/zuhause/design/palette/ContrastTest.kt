@@ -6,7 +6,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import io.github.hazymorning.zuhause.design.FixedColours
 import io.github.hazymorning.zuhause.design.Scrims
-import io.github.hazymorning.zuhause.design.roomCardScrimAlpha
+import io.github.hazymorning.zuhause.design.TextScrim
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -79,10 +79,10 @@ class ContrastTest {
 
     @Test
     fun `fixed image scrims hold against pure white`() {
-        val card = roomCardScrimAlpha(strength = Scrims.roomCardImageStrength, fraction = CARD_TEXT_TOP)
-        val warningCard = roomCardScrimAlpha(strength = Scrims.roomCardImageWarningStrength, fraction = CARD_TEXT_TOP)
-        val underCard = over(layer = Scrims.roomCardImageColour.copy(alpha = card), background = WHITE)
-        val underWarning = over(layer = Scrims.roomCardImageColour.copy(alpha = warningCard), background = WHITE)
+        val flat = { scrim: TextScrim -> over(layer = scrim.colour.copy(alpha = scrim.alpha), background = WHITE) }
+        val underCard = flat(Scrims.roomCardImage)
+        val underWarning = flat(Scrims.roomCardImageWarning)
+        val underCamera = flat(Scrims.cameraStill)
         val underStatusBar = over(layer = Scrims.systemBar.colour, background = WHITE)
         val muted = { under: Int ->
             contrast(first = over(layer = FixedColours.onImageMuted, background = under), second = under)
@@ -92,8 +92,8 @@ class ContrastTest {
             listOf(
                 ratio(name = "onImage on the card", ratio = white(underCard), minimum = Contrast.text),
                 ratio(name = "onImageMuted on the card", ratio = muted(underCard), minimum = Contrast.text),
-                ratio(name = "onImage on the warning card", ratio = white(underWarning), minimum = Contrast.text),
-                ratio(name = "onImageMuted on the warning card", ratio = muted(underWarning), minimum = Contrast.text),
+                ratio(name = "onImage on the camera still", ratio = white(underCamera), minimum = Contrast.text),
+                ratio(name = "onImageMuted on the camera still", ratio = muted(underCamera), minimum = Contrast.text),
                 ratio(
                     name = "warningOnImage on the warning card",
                     ratio = contrast(first = WARNING_ON_IMAGE, second = underWarning),
@@ -195,9 +195,6 @@ private const val WASH_SAMPLES = 32
 private const val REPORTED = 20
 private const val QUARTER = 0.25f
 private const val HALF = 0.5f
-
-// The top of the room card's text: its name and meta line sit in its bottom 30 % (palette decision).
-private const val CARD_TEXT_TOP = 0.70f
 
 private const val BLACK = 0xFF000000.toInt()
 

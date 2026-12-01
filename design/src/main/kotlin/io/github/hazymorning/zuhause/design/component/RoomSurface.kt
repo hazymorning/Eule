@@ -34,6 +34,7 @@ import io.github.hazymorning.zuhause.design.Motion
 import io.github.hazymorning.zuhause.design.Scrims
 import io.github.hazymorning.zuhause.design.Sizes
 import io.github.hazymorning.zuhause.design.Strokes
+import io.github.hazymorning.zuhause.design.drawTextScrim
 import io.github.hazymorning.zuhause.design.palette.Backdrop
 import io.github.hazymorning.zuhause.design.palette.BackdropImage
 import io.github.hazymorning.zuhause.design.palette.Palette
@@ -60,6 +61,7 @@ internal fun RoomSurface(
     onOpen: () -> Unit,
     onEdit: (() -> Unit)?,
     interactionSource: MutableInteractionSource,
+    scrim: TextScrimAnchor,
     modifier: Modifier = Modifier,
     content: @Composable BoxScope.() -> Unit,
 ) {
@@ -112,6 +114,7 @@ internal fun RoomSurface(
         Box(
             Modifier
                 .matchParentSize()
+                .scrimImage(scrim)
                 .graphicsLayer { alpha = ghost }
                 .clip(shape)
                 .drawBehind {
@@ -120,6 +123,7 @@ internal fun RoomSurface(
                         palette = palette,
                         isWarning = isWarning,
                         pressed = pressed(),
+                        textTop = scrim.textTop,
                     )
                 },
         )
@@ -136,12 +140,18 @@ private fun buttonSemantics(description: String): SemanticsPropertyReceiver.() -
 /** Whether the room's face is its backdrop image, which its text and disc then sit on. */
 internal val Backdrop.isImage: Boolean get() = this is BackdropImage
 
-// The face: the image centre-cropped under the room card scrim, or the room palette's ramp at 160°,
-// darkened while pressed.
-private fun DrawScope.drawRoomFace(backdrop: Backdrop, palette: Palette, isWarning: Boolean, pressed: Float) {
+// The face: the image centre-cropped under the room card scrim anchored at [textTop], or the room
+// palette's ramp at 160°, darkened while pressed.
+private fun DrawScope.drawRoomFace(
+    backdrop: Backdrop,
+    palette: Palette,
+    isWarning: Boolean,
+    pressed: Float,
+    textTop: Float,
+) {
     if (backdrop is BackdropImage) {
         drawCentreCrop(backdrop.sharp)
-        drawRect(if (isWarning) Scrims.roomCardImageWarning else Scrims.roomCardImage)
+        drawTextScrim(scrim = if (isWarning) Scrims.roomCardImageWarning else Scrims.roomCardImage, textTop = textTop)
         drawRect(Color.Black.copy(alpha = Alphas.roomCardPressedImage * pressed))
     } else {
         drawRect(roomFaceBrush(palette, size))
