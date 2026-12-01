@@ -32,7 +32,8 @@ env:
 jobs:
   emulator-run:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    # Successful runs took 6 to 8 min.
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -91,12 +92,14 @@ jobs:
           "$ANDROID_HOME/platform-tools/adb" start-server
           "$RUNNER_TEMP/start-emulator"
 
+      # Measured 75 to 125 s; a failed image pull is tried again after 10, 30 and 60 s.
       - name: Start the tidy and grown instances
-        timeout-minutes: 10
+        timeout-minutes: 8
         run: python3 home-assistant-instances/instances.py reset all
 
+      # Measured 18 s with a warm Gradle cache, 5.6 min without.
       - name: Build the release APK and the scenarios
-        timeout-minutes: 20
+        timeout-minutes: 15
         run: ./gradlew :app:assembleRelease :emulator-run:assembleBenchmarkRelease
 
       # The release APK of this commit, signed with a key made for this run: it differs from the
@@ -168,10 +171,10 @@ jobs:
           adb shell pm list packages | sort > "$RESULTS/packages.txt"
           nohup adb logcat -v threadtime > "$RESULTS/logcat.txt" 2>&1 &
 
-      # Every class but the profile generator, once.
+      # Every class but the profile generator, once. Measured 69 to 200 s.
       - name: Run the scenarios against the release APK
         id: scenarios
-        timeout-minutes: 25
+        timeout-minutes: 10
         run: |
           output="/sdcard/Android/media/$TEST_PACKAGE/additional_test_output"
           adb install -r "$RUNNER_TEMP/app-release.apk"
@@ -215,11 +218,11 @@ jobs:
 
       # The generator installs the plugin's debug-signed copy of the app, which cannot replace the release APK signed
       # with another key. It also runs after a failed scenario, so that one run tries both. Gradle's connected test
-      # runs only the generator class.
+      # runs only the generator class. Measured 98 to 142 s.
       - name: Generate the startup profile
         id: profile
         if: ${{ !cancelled() && steps.boot.outcome == 'success' }}
-        timeout-minutes: 20
+        timeout-minutes: 10
         run: |
           adb shell am force-stop "$TEST_PACKAGE"
           if adb shell pm list packages "$APP_PACKAGE" | tr -d '\r' | grep -x "package:$APP_PACKAGE" > /dev/null; then
