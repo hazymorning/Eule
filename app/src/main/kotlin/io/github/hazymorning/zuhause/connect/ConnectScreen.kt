@@ -26,12 +26,14 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import io.github.hazymorning.zuhause.R
 import io.github.hazymorning.zuhause.design.AppTheme
 import io.github.hazymorning.zuhause.design.Spacing
+import io.github.hazymorning.zuhause.design.TestTags
 import io.github.hazymorning.zuhause.design.TextStyles
 import io.github.hazymorning.zuhause.design.Timing
 import io.github.hazymorning.zuhause.design.component.AppText
@@ -160,13 +162,13 @@ private fun DiscoveryBlock(
                 colour = AppTheme.palette.onSurfaceMuted,
             )
             Spacer(Modifier.height(Spacing.s4))
-            WideButton(text = stringResource(R.string.connect_enter_address), onTap = enterAddress)
+            WideButton(text = stringResource(R.string.connect_enter_address), onTap = enterAddress, modifier = enterTag)
         }
 
         isWaitOver -> {
             SectionHeading(text = stringResource(R.string.connect_found_none))
             Spacer(Modifier.height(Spacing.s4))
-            WideButton(text = stringResource(R.string.connect_enter_address), onTap = enterAddress)
+            WideButton(text = stringResource(R.string.connect_enter_address), onTap = enterAddress, modifier = enterTag)
         }
 
         else -> {
@@ -214,8 +216,8 @@ private fun Found(state: ConnectUiState, onChoose: (Server) -> Unit) {
 }
 
 @Composable
-private fun WideButton(text: String, onTap: () -> Unit) {
-    MainButton(text = text, onTap = onTap, isLarge = true, modifier = Modifier.fillMaxWidth())
+private fun WideButton(text: String, onTap: () -> Unit, modifier: Modifier = Modifier) {
+    MainButton(text = text, onTap = onTap, isLarge = true, modifier = modifier.fillMaxWidth())
 }
 
 @Composable
@@ -224,7 +226,7 @@ private fun EnterAddressLink(onTap: () -> Unit) {
         text = stringResource(R.string.connect_enter_address),
         onTap = onTap,
         fill = false,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = enterTag.fillMaxWidth(),
     )
 }
 
@@ -238,6 +240,7 @@ private fun AddressBlock(state: ConnectUiState, onShow: (ConnectStep) -> Unit, o
         placeholder = stringResource(R.string.connect_address_placeholder),
         error = state.error?.let { stringResource(it) },
         keyboardOptions = addressKeyboard,
+        modifier = Modifier.testTag(TestTags.CONNECT_ADDRESS),
         onImeAction = { onEnter(text.text.toString()) },
         isFocusedFirst = true,
         isAddress = true,
@@ -256,7 +259,7 @@ private fun AddressBlock(state: ConnectUiState, onShow: (ConnectStep) -> Unit, o
         onTap = { onEnter(text.text.toString()) },
         isLarge = true,
         isPending = state.isPending,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.testTag(TestTags.CONNECT).fillMaxWidth(),
     )
     if (state.canDiscover) {
         QuietButton(
@@ -324,6 +327,8 @@ private fun SignInStep(
 // The address a server row shows under its name: the one it is reached at on this network, else outside it.
 private val Server.shownAddress: String
     get() = (internalAddress ?: externalAddresses.firstOrNull())?.origin.orEmpty()
+
+private val enterTag = Modifier.testTag(TestTags.CONNECT_ENTER_ADDRESS)
 
 private val addressKeyboard =
     KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Uri, imeAction = ImeAction.Go)

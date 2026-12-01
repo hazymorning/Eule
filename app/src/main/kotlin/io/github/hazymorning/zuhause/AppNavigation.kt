@@ -11,6 +11,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -91,7 +93,8 @@ private fun Screens(app: App) {
         LocalBackdropImages provides app.backdropImages,
         LocalSheets provides sheets,
     ) {
-        Box(Modifier.fillMaxSize()) {
+        // The emulator scenarios find controls by their test tags (TestTags).
+        Box(Modifier.fillMaxSize().semantics { testTagsAsResourceId = true }) {
             NavDisplay(
                 backStack = backStack,
                 onBack = { backStack.removeLastOrNull() },

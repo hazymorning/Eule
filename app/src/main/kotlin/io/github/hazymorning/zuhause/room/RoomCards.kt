@@ -2,11 +2,13 @@ package io.github.hazymorning.zuhause.room
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import io.github.hazymorning.zuhause.R
 import io.github.hazymorning.zuhause.SendCommand
 import io.github.hazymorning.zuhause.backdrop.rememberBackdrop
 import io.github.hazymorning.zuhause.design.AppTheme
+import io.github.hazymorning.zuhause.design.TestTags
 import io.github.hazymorning.zuhause.design.component.RoomCard
 import io.github.hazymorning.zuhause.design.component.RoomTile
 import io.github.hazymorning.zuhause.haclient.RoomId
@@ -31,7 +33,7 @@ fun HomeRoomCard(
             onOpen = { onOpen(room.id) },
             onToggleLight = { onSend(room.toggleLight, listOf(LayoutKey.Room(room.id)), true) },
             onEdit = null,
-            modifier = modifier.roomCard(room.id),
+            modifier = modifier.roomCard(room.id).testTag(TestTags.room(room.id.value)),
             isLightPending = room.isLightPending,
             isLightError = room.isLightError,
             isDisabled = isDisabled,

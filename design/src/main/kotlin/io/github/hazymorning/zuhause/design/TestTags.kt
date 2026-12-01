@@ -1,0 +1,21 @@
+package io.github.hazymorning.zuhause.design
+
+/**
+ * Test tags of the controls the emulator scenarios drive, whatever their text, language or place. The app's root
+ * exposes test tags as resource ids, so a scenario finds them with `By.res`.
+ */
+public object TestTags {
+    public const val CONNECT_ENTER_ADDRESS: String = "connect_enter_address"
+    public const val CONNECT_ADDRESS: String = "connect_address"
+    public const val CONNECT: String = "connect"
+    public const val PROPOSAL_USE: String = "proposal_use"
+    public const val HOME_SETTINGS: String = "home_settings"
+    public const val TAB_HOME: String = "tab_home"
+    public const val TAB_MUSIC: String = "tab_music"
+    public const val TAB_REMOTE: String = "tab_remote"
+    public const val TAB_LIGHTS: String = "tab_lights"
+    public const val TAB_FAVOURITES: String = "tab_favourites"
+
+    /** Home's card of the room with the id [room]. */
+    public fun room(room: String): String = "room_$room"
+}

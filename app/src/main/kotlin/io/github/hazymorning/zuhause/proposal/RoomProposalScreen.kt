@@ -19,12 +19,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import io.github.hazymorning.zuhause.R
 import io.github.hazymorning.zuhause.design.AppTheme
 import io.github.hazymorning.zuhause.design.Spacing
 import io.github.hazymorning.zuhause.design.Strokes
+import io.github.hazymorning.zuhause.design.TestTags
 import io.github.hazymorning.zuhause.design.TextStyles
 import io.github.hazymorning.zuhause.design.component.AppText
 import io.github.hazymorning.zuhause.design.component.GeneratedBackdrop
@@ -92,7 +94,7 @@ fun RoomProposalScreen(
                     text = stringResource(R.string.proposal_use),
                     onTap = { onUse(state.proposal) },
                     isLarge = true,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.testTag(TestTags.PROPOSAL_USE).fillMaxWidth(),
                 )
                 QuietButton(
                     text = stringResource(R.string.proposal_skip),

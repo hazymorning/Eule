@@ -13,10 +13,12 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import io.github.hazymorning.zuhause.design.Motion
 import io.github.hazymorning.zuhause.design.R
 import io.github.hazymorning.zuhause.design.Spacing
+import io.github.hazymorning.zuhause.design.TestTags
 
 /**
  * The top of Home (screens 1.1): the greeting, or in its slot the connection notice, else the
@@ -61,6 +63,7 @@ public fun HomeHeader(
                     icon = R.drawable.icon_settings,
                     description = stringResource(R.string.edit_settings),
                     onTap = open,
+                    modifier = Modifier.testTag(TestTags.HOME_SETTINGS),
                 )
             }
         }
