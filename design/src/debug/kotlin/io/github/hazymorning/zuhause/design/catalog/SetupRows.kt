@@ -13,22 +13,25 @@ internal val proposedRoomRow =
         "proposedRoomRow",
         STATES to @Composable {
             Specimens(
+                // One language on the page (components 9): the grown instance's German names.
                 "rooms" to @Composable {
                     Column(verticalArrangement = Arrangement.spacedBy(Spacing.cardGap)) {
-                        ProposedRoomRow(name = "Bad", devices = "3 Geräte: Spiegellicht, Lüfter und Heizung")
+                        ProposedRoomRow(name = "Bad", devices = "3 Geräte: Spiegellicht, Lüfter und 1 weiteres")
                         ProposedRoomRow(name = "Küche", devices = "6 Geräte: Deckenlampe, Stehlampe und 4 weitere")
-                        ProposedRoomRow(name = "More", devices = "23 devices that fit no room")
+                        ProposedRoomRow(name = "Weitere", devices = "23 Geräte, die in keinen Raum passen")
                     }
                 },
-                "one word" to @Composable { ProposedRoomRow(name = "Wohnzimmer", devices = "1 device: Deckenlampe") },
+                "one device, two devices" to @Composable {
+                    Column(verticalArrangement = Arrangement.spacedBy(Spacing.cardGap)) {
+                        ProposedRoomRow(name = "Wohnzimmer", devices = "1 Gerät: Deckenlampe")
+                        ProposedRoomRow(name = "Flur", devices = "2 Geräte: Deckenlampe und Leselampe")
+                    }
+                },
                 FORTY_TWO to @Composable {
                     ProposedRoomRow(
                         name = LONG_NAME_GERMAN,
-                        devices = "12 devices: $LONG_NAME_GERMAN, $LONG_NAME_ENGLISH and 10 more",
+                        devices = "12 Geräte: $LONG_NAME_GERMAN, Stehlampe und 10 weitere",
                     )
-                },
-                "40 characters" to @Composable {
-                    ProposedRoomRow(name = LONG_NAME_ENGLISH, devices = "2 devices: Floor Lamp and Reading Lamp")
                 },
             )
         },
