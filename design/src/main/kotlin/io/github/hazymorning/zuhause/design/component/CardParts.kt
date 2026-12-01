@@ -23,11 +23,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.ColorProducer
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
 import io.github.hazymorning.zuhause.design.Alphas
 import io.github.hazymorning.zuhause.design.AppTheme
@@ -41,6 +44,7 @@ import io.github.hazymorning.zuhause.design.Spacing
 import io.github.hazymorning.zuhause.design.Strokes
 import io.github.hazymorning.zuhause.design.TextStyles
 import io.github.hazymorning.zuhause.design.TouchTargets
+import kotlin.math.ceil
 
 /**
  * A card's top row (components 3.2): [content] (the main icon or an image), then the aside value at the
@@ -162,14 +166,7 @@ internal fun CardStateLine(line: StateLine, colours: CardColours) {
         if (line.room == null) {
             AppText(text = line.text, style = style, colour = { colour() }, maxLines = 2)
         } else {
-            AppText(
-                text = line.room,
-                style = style,
-                colour = { colour() },
-                maxLines = 1,
-                modifier = Modifier.weight(1f, fill = false),
-            )
-            AppText(text = Formats.SEPARATOR + line.text, style = style, colour = { colour() }, maxLines = 1)
+            RoomAndState(room = line.room, state = line.text, style = style, colour = { colour() })
         }
     }
 }
@@ -178,6 +175,37 @@ internal fun CardStateLine(line: StateLine, colours: CardColours) {
 @Composable
 internal fun switchingText(isOn: Boolean): String =
     stringResource(if (isOn) R.string.card_switching_on else R.string.card_switching_off)
+
+// "Living Room · 75%" on one line: the state is measured first and stays whole, the room takes what
+// is left and is cut with "…", and the state follows the room's last visible glyph, so a cut room
+// leaves no gap.
+@Composable
+private fun RoomAndState(room: String, state: String, style: TextStyle, colour: ColorProducer) {
+    val roomEnd = remember { FloatArray(1) }
+    Layout(
+        content = {
+            AppText(
+                text = room,
+                style = style,
+                colour = colour,
+                maxLines = 1,
+                onTextLayout = { layout -> roomEnd[0] = layout.getLineRight(0) },
+            )
+            AppText(text = Formats.SEPARATOR + state, style = style, colour = colour, maxLines = 1)
+        },
+    ) { measurables, constraints ->
+        val loose = constraints.copy(minWidth = 0)
+        val statePlaceable = measurables[1].measure(loose)
+        val roomSpace = (loose.maxWidth - statePlaceable.width).coerceAtLeast(0)
+        val roomPlaceable = measurables[0].measure(loose.copy(maxWidth = roomSpace))
+        val roomWidth = ceil(roomEnd[0]).toInt().coerceAtMost(roomPlaceable.width)
+        val height = maxOf(a = roomPlaceable.height, b = statePlaceable.height)
+        layout(width = roomWidth + statePlaceable.width, height = height) {
+            roomPlaceable.place(x = 0, y = 0)
+            statePlaceable.place(x = roomWidth, y = 0)
+        }
+    }
+}
 
 /** The custom action "Details" (`card_details_action`). */
 @Composable
