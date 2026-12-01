@@ -1,0 +1,58 @@
+Sources read 2026-12-01 for decisions/work/update-mechanism/option-2.md. The lines relied on, verbatim or close.
+
+[S1] https://developer.android.com/reference/android/content/pm/PackageInstaller.SessionParams#setRequireUserAction(int) (API 31)
+  "For installers that have been granted the REQUEST_INSTALL_PACKAGES permission, user action will not be required when all of the following conditions are met:
+   - requireUserAction is set to USER_ACTION_NOT_REQUIRED.
+   - The app being installed targets: Q or higher on Android S ... VANILLA_ICE_CREAM or higher on Android C (CINNAMON_BUN)
+   - The installer is: ... getInstallingPackageName() of an existing version of the app ... / Updating itself.
+   - The installer declares the UPDATE_PACKAGES_WITHOUT_USER_ACTION permission."
+  "Note: The target API level requirement will advance in future Android versions. Session owners should always be prepared to handle STATUS_PENDING_USER_ACTION."
+  "When unspecified for installers using the REQUEST_INSTALL_PACKAGES permission will behave as if set to USER_ACTION_REQUIRED"
+[S2] same page, setAppPackageName: "If the APKs staged in the session aren't consistent with this package name, the install will fail."
+     setDontKillApp (API 34): "By default, all installs will result in the package's running processes being killed before the install completes."
+[S3] https://developer.android.com/reference/android/content/pm/PackageInstaller.Session
+  openWrite(name, offsetBytes, lengthBytes): "lengthBytes ... or -1 if unknown." "All streams must be closed before calling commit."
+  fsync(out): "Ensure that any outstanding data for given stream has been committed to disk."
+  commit(statusReceiver): "This may require user intervention ... The final result of the commit will be reported through the given callback."
+     Throws IllegalArgumentException "if the statusReceiver from an immutable PendingIntent when caller has a target SDK of API version 35 or above."
+  abandon(): "Completely abandon this session, destroying all staged data and rendering it invalid."
+  openRead(): "this stream may be used to calculate a MessageDigest of a written APK before committing."
+[S4] https://developer.android.com/reference/android/content/pm/PackageInstaller
+  STATUS_PENDING_USER_ACTION: "You can launch the intent activity described by Intent.EXTRA_INTENT to involve the user and continue. You may choose to immediately launch the intent if the user is actively using your app."
+  STATUS_FAILURE_ABORTED / _BLOCKED / _CONFLICT ("incompatible certificates") / _INCOMPATIBLE / _INVALID ("incorrectly signed") / _STORAGE.
+  "An app is delivered for installation through a PackageInstaller.Session, which any app can create."
+[S5] https://developer.android.com/reference/android/Manifest.permission
+  UPDATE_PACKAGES_WITHOUT_USER_ACTION: API 31, "Protection level: normal".
+  REQUEST_INSTALL_PACKAGES: API 23, "Allows an application to request installing packages."
+[S6] https://developer.android.com/reference/android/content/pm/PackageManager#canRequestPackageInstalls() (API 26)
+  "If this API returns false, the install request will be blocked by the package installer and a dialog will be shown to the user with an option to launch settings to change their preference."
+[S7] https://developer.android.com/reference/android/provider/Settings#ACTION_MANAGE_UNKNOWN_APP_SOURCES (API 26)
+  "Optionally, the Intent's data URI can specify the application package name ... For example "package:com.my.app"."
+[S8] AOSP frameworks/base main, services/core/java/com/android/server/pm/PackageInstallerSession.java
+  https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/services/core/java/com/android/server/pm/PackageInstallerSession.java
+  computeUserActionRequirement() (L1035): isSelfUpdate = targetPackageUid == mInstallerUid (L1105);
+  if isInstallDisabledForPackage (unknown sources not allowed) -> USER_ACTION_REQUIRED (L1157);
+  USER_ACTION_NOT_REQUIRED && UPDATE_PACKAGES_WITHOUT_USER_ACTION && (installer of record || isSelfUpdate) -> PENDING_APK_PARSING (L1167);
+  then target SDK condition (L2761) and SilentUpdatePolicy (L2767), else falls back to a user prompt. Line numbers in aosp-lines.txt.
+  SilentUpdatePolicy.java: SILENT_UPDATE_THROTTLE_TIME_MS = 30 s (L38).
+[S9] https://developer.android.com/studio/publish/app-signing ("Signing considerations")
+  "When the system is installing an update to an app, it compares the certificate(s) in the new version with those in the existing version. The system allows the update if the certificates match."
+[S10] https://developer.android.com/reference/android/app/PendingIntent#FLAG_MUTABLE
+  "Starting with Build.VERSION_CODES.S, it will be required to explicitly specify the mutability of PendingIntents".
+[S11] https://developer.android.com/about/versions/14/behavior-changes-14
+  "If an app creates a mutable pending intent with an intent that doesn't specify a component or package, the system throws an exception."
+  "Apps ... that target Android 14 ... and use context-registered receivers are required to specify ... RECEIVER_EXPORTED or RECEIVER_NOT_EXPORTED".
+[S12] https://developer.android.com/reference/androidx/core/content/ContextCompat
+  RECEIVER_NOT_EXPORTED = 4: "The receiver cannot receive broadcasts from other Apps."
+[S13] https://docs.github.com/en/repositories/releasing-projects-on-github/linking-to-releases
+  "To link directly to a download of your latest release asset ... the suffix is /releases/latest/download/asset-name.zip".
+[S14] https://docs.github.com/en/rest/releases/releases#get-the-latest-release
+  "the most recent non-prerelease, non-draft release, sorted by the created_at attribute." make_latest: "Drafts and prereleases cannot be set as latest." "Defaults to true for newly published releases."
+[S15] https://developer.android.com/reference/tools/gradle-api/com/android/build/api/dsl/BuildFeatures#buildConfig()
+  buildConfig: "Flag to enable/disable generation of the BuildConfig class ... Default value is false."
+[S16] https://developer.android.com/developer-verification
+  "September 30, 2026: Protections begin for all users who install apps from participating stores in Brazil, Indonesia, Singapore, and Thailand on certified devices"; "2027 and beyond: Verification capability will be expanded globally for all apps on certified Android devices in 2027." Limited distribution accounts: up to 50 devices, no ID or fee.
+
+Measured here:
+- github-redirect.log: https://github.com/<owner>/<repo>/releases/latest/download/<asset> answers 302 to .../releases/download/<tag>/<asset>, then 302 to release-assets.githubusercontent.com (2 hops, both https). Probed on a public repository with a stable asset name, because hazymorning/Eule has no published release yet (its latest/download URL answers 404 today).
+- check.log: check.py (Python mirror of the check and the verified download) against a local http.server: newer -> verified; same version -> up to date; wrong checksum -> rejected; absolute and relative apk URLs; broken JSON, 404 and refused connection -> check failed.

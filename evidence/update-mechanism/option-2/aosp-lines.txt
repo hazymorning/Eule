@@ -1,0 +1,7 @@
+1035:    private int computeUserActionRequirement() {
+1105:        final boolean isSelfUpdate = targetPackageUid == mInstallerUid;
+1157:        if (snapshot.isInstallDisabledForPackage(getInstallerPackageName(), mInstallerUid,
+1167:            return USER_ACTION_PENDING_APK_PARSING;
+2761:            if (!isTargetSdkConditionSatisfied(session)) {
+2767:                if (!session.mSilentUpdatePolicy.isSilentUpdateAllowed(
+38:    private static final long SILENT_UPDATE_THROTTLE_TIME_MS = TimeUnit.SECONDS.toMillis(30);

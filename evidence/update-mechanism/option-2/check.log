@@ -1,0 +1,7 @@
+http://127.0.0.1:8765/update.json => Available(0.2.0) -> Verified(3000000 bytes, http://127.0.0.1:8765/Zuhause-0.2.0.apk) -> commit session
+http://127.0.0.1:8765/same.json => UpToDate(installed=1, manifest=1)
+http://127.0.0.1:8765/badhash.json => Available(0.2.0) -> DownloadFailed(ValueError: checksum mismatch 32b1dfde2ac909025d307ac0fa86d1b02f3b25f5ffeec09dad3662b8f8958922 != 73cb3858a687a8494ca3323053016282f3dad39d42cf62ca4e79dda2aac7d9ac); session abandoned
+http://127.0.0.1:8765/absolute.json => Available(0.2.0) -> Verified(3000000 bytes, http://127.0.0.1:8765/Zuhause-0.2.0.apk) -> commit session
+http://127.0.0.1:8765/broken.json => CheckFailed(JSONDecodeError: Expecting property name enclosed in double quotes: line 2 column 1 (char 18))
+http://127.0.0.1:8765/missing.json => CheckFailed(HTTPError: HTTP Error 404: File not found)
+http://127.0.0.1:8799/update.json => CheckFailed(URLError: <urlopen error [Errno 111] Connection refused>)
