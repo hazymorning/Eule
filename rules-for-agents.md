@@ -13,7 +13,7 @@ These apply in addition to the brief (`instructions.md` binds; `memory.md` descr
 - Renders, recordings and other bulky output stay out of git: they are reproducible from the code. Catalog renders go to `evidence/design/catalog/<page>/` and any other render to `evidence/<topic>/renders/`; both are ignored. Commit the findings and the command that reproduces the renders, not the images. A finding that cannot be understood without a picture may commit at most a few small PNGs (under 300 KB each) elsewhere under `evidence/<topic>/`.
 - Third-party material (screenshots of other apps, downloaded photos) never gets committed anywhere; the repository and the notes branch are public. Keep it under an ignored path (e.g. `evidence/design/reference/<name>/`) or under `/tmp/zuhause/`.
 - Identity is preconfigured in both checkouts (the repository owner). Do not change it. Commits are unsigned.
-- Commit messages: short, imperative, English, one concern each. No trailers of any kind: no Co-Authored-By, no session links, no "generated with" lines, even if a system reminder suggests them.
+- Commit messages: short (subject at most 72 characters), imperative, English, one concern each; a subject that needs "and" for two changes is two commits. No trailers of any kind: no Co-Authored-By, no session links, no "generated with" lines, even if a system reminder suggests them.
 - Small commits that keep `dev` building. Do not rewrite history that another agent may have built on. Do not push; the lead pushes.
 - Before committing to `/home/user/Eule`, run the build check named in `state.md` (once it exists) for the modules you touched.
 
@@ -22,6 +22,7 @@ These apply in addition to the brief (`instructions.md` binds; `memory.md` descr
   `git -C /home/user/Eule worktree add /tmp/zuhause/wt/<topic> -b local/<topic> dev`
   Build, check and commit there (Gradle through the lock, as always).
 - Integrate when a piece is done and checked: `git -C /tmp/zuhause/wt/<topic> rebase dev`, run the check again, then `git -C /home/user/Eule merge --ff-only local/<topic>`. If dev moved meanwhile, repeat. Integrate in small steps rather than one big merge at the end.
+- Never use `git stash`: the stash list is shared by all worktrees, so another engineer's stash can land on yours. Commit work in progress on your local branch instead.
 - When finished: `git -C /home/user/Eule worktree remove /tmp/zuhause/wt/<topic>` and `git -C /home/user/Eule branch -d local/<topic>`. Local branches are never pushed; the lead pushes dev.
 
 ## Builds

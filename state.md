@@ -39,6 +39,20 @@ Lead-maintained. Facts other agents need. Details live in the linked notes.
 - Tests: 17 cases in layout/src/test on fixtures in layout/src/test/resources/{tidy,grown}/ (exported live with instances.py export); rewrites (withoutDevice, devicesLinked, withoutRooms, …) in :ha-client testFixtures. Evidence: evidence/layout/generated.md.
 - Open for :app: the architecture decision still describes the old surface (`generate(home, useAtStart, now())`, undo "cleared on Done") and needs the layout 8.8 surface and the brightness §9 amendments before the :app shell is built. `CardSize` is declared in :layout and :design (see decisions.md); :app maps them in one place.
 
+## :app core (package io.github.hazymorning.zuhause; architecture decision with amendments 1 to 35)
+- App.kt: `state: StateFlow<AppState>`, `backdropImages`, `start()`, `stop()`, `send(command, subjects, isUse = true)`, `signOut()`. App.kt is at 300 lines and 11 functions (detekt maximum); edit verbs are added with edit mode. Reducers in AppState.kt (`isRestored`, `isReranking`, `server`, `homeOnlyAway`, `isUnreachable`, `lastKnownAt`, `setupInput`, `backdrops`).
+- Stores (StoredFiles.kt): sign_in.json and revocations.json in noBackupFilesDir, sealed with a Keystore AES-GCM key (Encryption.kt, alias sign_in); home.json, layout_changes.json, use.json in filesDir; backdrops/backdrops.json owned by BackdropImages. `Store(file, serializer)` or `Store(file, encode, decode, encryption)`; `write` returns Boolean. Backup rules back up only layout_changes.json and use.json.
+- Cold start: MainActivity holds frames with a pre-draw listener while `!isRestored || isReranking`; self-setup runs on Dispatchers.Default (amendment, generate takes 4 to 11 ms on a desktop JVM).
+- Phone inputs: connect/PhoneRoutes.kt (`routes()`, `isLocalNetworkAllowed()`), connect/Discovery.kt (`announcements(...)`, NSD on three platform paths). Words: SetupWords.kt. Card size rules: card/CardSizes.kt (to hold the one CardSize mapping when a card is first drawn).
+- Backdrops (package backdrop): `BackdropImages(directory, image, windowPixels, density, scope)`, `restore()` before the first frame, `prepare(rooms, changes)`; renders `-Prender.specimen=backdrops`; evidence/backdrops/pipeline.md. Prepare takes 283 to 383 ms per picture on the JVM at the large phone against a 150 ms budget: measure on the emulator in phase 4.
+- Manifest: INTERNET, ACCESS_NETWORK_STATE, ACCESS_LOCAL_NETWORK, CHANGE_WIFI_MULTICAST_STATE; cleartext and user CAs allowed in the base config; WebView Safe Browsing off and metrics opt-out.
+- Live check (not in check, about 45 s, both instances running): `flock /tmp/zuhause-gradle.lock ./gradlew :app:liveCheck`. Evidence: evidence/app-core/live-check.md.
+- Open for later phases: emulator check of the held frame after 30 min in the background and of a busy Keystore; a failed sign-in write is not retried; :ha-client Rest.image throws for a malformed path; an undecodable area picture is fetched again on every prepare.
+
+## For the next spec owner (lead decisions the specification must reflect; close them and record it in your round file)
+- components 2 (card states): the pending state and the error follow the client (decisions.md 2026-12-01 App core follow-ups). Remove `Timing.commandTimeout` and the 5 s rule; say: when the client ends the command without the expected state (an error answer, no effect within 5 s of the answer, no answer within 10 s), the card returns to its real state and says why.
+- components 5.5 (ConnectionNotice): add the home-only case (`connection_notice_home_only`) for `homeOnlyAway`: the saved server is reachable only at home and the phone is away (sign-in decision, amendments). Specify its copy in English and German.
+
 ## Device run and release (see decisions/device-run.md)
 - A push to `dev` that changes app/version.properties starts the emulator run (and the release workflow). check.yml runs on every dev push.
 - Emulator results: job log step "Summarise the frame statistics"; artifact `emulator-run` (screenshots, recordings, benchmark JSON, traces, logcat, packages.txt), artifact `startup-profile`. First green run 46619004424 (c7fcd90, 6 min 39 s): evidence/device-run/first-run.md. Rerun a run: `gh api -X POST repos/hazymorning/Eule/actions/runs/<id>/rerun` (untested).
@@ -48,7 +62,7 @@ Lead-maintained. Facts other agents need. Details live in the linked notes.
 ## Phase
 - Phase 0 (foundation): gate passed 2026-12-01 (builds, renders through the harness, reaches both instances from the harness and from the emulator; delivery route and keystore draft proven; glossary and all seven shaping decisions recorded).
 - Phase 1 (design): reference study, five directions, jury verdict (E as base) done; spec pass 1 and foundations in :design done; spec pass 2 and components running.
-- Phase 2 (core): :ha-client done 2026-12-01 (built, fresh review, 18 of 19 findings fixed, live check passed). :layout done 2026-12-01 (built, 17 tests on fixtures exported live from both instances, fresh review, 14 of 16 findings fixed, two declined as handover readings; dev afed816). Next: the :app shell with the room transition and the palette and backdrop pipeline, after the phase 1 gate.
+- Phase 2 (core): :ha-client done 2026-12-01 (built, fresh review, 18 of 19 findings fixed, live check passed). :layout done 2026-12-01 (17 tests on live fixtures, fresh review, 14 of 16 fixed). :app core and backdrop pipeline done 2026-12-01 (no screens; fresh review, 11 of 13 fixed, two declined as handover readings; live check 2/2; dev 9a4cdf5). Running: core follow-ups and the non-screen parts of phase 3 (decisions.md 2026-12-01 App core follow-ups). Next: the app shell with the room transition, after the phase 1 gate.
 
 ## Blockers
 - none
