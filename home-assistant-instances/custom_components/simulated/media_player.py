@@ -34,6 +34,7 @@ FEATURES = {
     "power": MediaPlayerEntityFeature.TURN_ON | MediaPlayerEntityFeature.TURN_OFF,
     "source": MediaPlayerEntityFeature.SELECT_SOURCE,
     "shuffle": MediaPlayerEntityFeature.SHUFFLE_SET,
+    "grouping": MediaPlayerEntityFeature.GROUPING,
 }
 DEFAULT_FEATURES = ["play", "pause", "stop", "next", "previous", "volume", "mute", "power"]
 
@@ -47,7 +48,11 @@ async def async_setup_entry(
 
 
 class SimulatedMediaPlayer(SimulatedEntity, MediaPlayerEntity):
-    """A player stepping through the tracks in its options; artwork is drawn locally."""
+    """A player stepping through the tracks in its options; artwork is drawn locally.
+
+    Players that support grouping keep their group in the value "group" (unique ids, leader first); the members play
+    what the leader plays, and a playback command to any of them goes to the leader.
+    """
 
     def __init__(self, *args: Any) -> None:
         super().__init__(*args)
@@ -62,10 +67,37 @@ class SimulatedMediaPlayer(SimulatedEntity, MediaPlayerEntity):
         self._tracks: list[dict[str, Any]] = self.spec_options.get("tracks", [])
 
     @property
+    def _group(self) -> list[str]:
+        return self.values.get("group") or [self.unique_id]
+
+    def player(self, unique_id: str) -> SimulatedMediaPlayer:
+        player = self.simulation.loaded(unique_id)
+        return player if isinstance(player, SimulatedMediaPlayer) else self
+
+    @property
+    def leader(self) -> SimulatedMediaPlayer:
+        return self.player(self._group[0])
+
+    @property
+    def playback(self) -> dict[str, Any]:
+        return self.leader.values
+
+    @property
+    def group_members(self) -> list[str] | None:
+        if MediaPlayerEntityFeature.GROUPING not in self.supported_features:
+            return None
+        return [self.player(unique_id).entity_id for unique_id in self._group]
+
+    @property
     def _track(self) -> dict[str, Any]:
-        if not self._tracks:
+        tracks = self.leader.tracks
+        if not tracks:
             return {}
-        return self._tracks[self.values.get("track", 0) % len(self._tracks)]
+        return tracks[self.playback.get("track", 0) % len(tracks)]
+
+    @property
+    def tracks(self) -> list[dict[str, Any]]:
+        return self._tracks
 
     @property
     def _playing_something(self) -> bool:
@@ -73,7 +105,7 @@ class SimulatedMediaPlayer(SimulatedEntity, MediaPlayerEntity):
 
     @property
     def state(self) -> MediaPlayerState:
-        return MediaPlayerState(self.values.get("state", MediaPlayerState.IDLE))
+        return MediaPlayerState(self.playback.get("state", MediaPlayerState.IDLE))
 
     @property
     def volume_level(self) -> float | None:
@@ -113,13 +145,13 @@ class SimulatedMediaPlayer(SimulatedEntity, MediaPlayerEntity):
 
     @property
     def media_position(self) -> int | None:
-        return self.values.get("position", 0) if self._playing_something else None
+        return self.playback.get("position", 0) if self._playing_something else None
 
     @property
     def media_position_updated_at(self) -> datetime | None:
-        if not self._playing_something or "position_at" not in self.values:
+        if not self._playing_something or "position_at" not in self.playback:
             return None
-        return dt_util.parse_datetime(self.values["position_at"])
+        return dt_util.parse_datetime(self.playback["position_at"])
 
     @property
     def media_image_hash(self) -> str | None:
@@ -137,36 +169,72 @@ class SimulatedMediaPlayer(SimulatedEntity, MediaPlayerEntity):
         return image, "image/jpeg"
 
     def _position_now(self) -> int:
-        position = self.values.get("position", 0)
-        if self.state == MediaPlayerState.PLAYING and "position_at" in self.values:
-            since = dt_util.utcnow() - dt_util.parse_datetime(self.values["position_at"])
+        position = self.playback.get("position", 0)
+        if self.state == MediaPlayerState.PLAYING and "position_at" in self.playback:
+            since = dt_util.utcnow() - dt_util.parse_datetime(self.playback["position_at"])
             position += int(since.total_seconds())
         duration = self._track.get("duration")
         return min(position, duration) if duration else position
 
+    def _set_playback(self, **values: Any) -> None:
+        self.playback.update(values)
+        self._write_group(self._group)
+
+    def _write_group(self, group: list[str]) -> None:
+        for unique_id in group:
+            self.player(unique_id).async_write_ha_state()
+
     def _play(self, **values: Any) -> None:
-        self.apply(state=MediaPlayerState.PLAYING.value, position_at=dt_util.utcnow().isoformat(), **values)
+        self._set_playback(state=MediaPlayerState.PLAYING.value, position_at=dt_util.utcnow().isoformat(), **values)
 
     async def async_turn_on(self) -> None:
-        self.apply(state=self.spec_options.get("on_state", MediaPlayerState.IDLE.value))
+        self._set_playback(state=self.spec_options.get("on_state", MediaPlayerState.IDLE.value))
 
     async def async_turn_off(self) -> None:
-        self.apply(state=MediaPlayerState.OFF.value)
+        self._set_playback(state=MediaPlayerState.OFF.value)
 
     async def async_media_play(self) -> None:
         self._play()
 
     async def async_media_pause(self) -> None:
-        self.apply(state=MediaPlayerState.PAUSED.value, position=self._position_now())
+        self._set_playback(state=MediaPlayerState.PAUSED.value, position=self._position_now())
 
     async def async_media_stop(self) -> None:
-        self.apply(state=MediaPlayerState.IDLE.value, position=0)
+        self._set_playback(state=MediaPlayerState.IDLE.value, position=0)
 
     async def async_media_next_track(self) -> None:
-        self._play(track=self.values.get("track", 0) + 1, position=0)
+        self._play(track=self.playback.get("track", 0) + 1, position=0)
 
     async def async_media_previous_track(self) -> None:
-        self._play(track=max(self.values.get("track", 0) - 1, 0), position=0)
+        self._play(track=max(self.playback.get("track", 0) - 1, 0), position=0)
+
+    async def async_join_players(self, group_members: list[str]) -> None:
+        joining = [self.simulation.entity(entity_id).unique_id for entity_id in group_members]
+        for unique_id in joining:
+            if unique_id not in self._group:
+                self.player(unique_id).leave_group()
+        group = list(dict.fromkeys([*self._group, *joining]))
+        for unique_id in group:
+            self.player(unique_id).values["group"] = group
+        self._write_group(group)
+
+    async def async_unjoin_player(self) -> None:
+        self.leave_group()
+
+    def leave_group(self) -> None:
+        """Leave the group stopped; when the leader leaves, the next member carries on with its playback."""
+        group = self._group
+        rest = [unique_id for unique_id in group if unique_id != self.unique_id]
+        if not rest:
+            return
+        if group[0] == self.unique_id:
+            self.player(rest[0]).values.update(
+                {key: self.values[key] for key in ("state", "track", "position", "position_at") if key in self.values},
+            )
+        for unique_id in rest:
+            self.player(unique_id).values["group"] = rest if len(rest) > 1 else []
+        self.values.update(group=[], state=MediaPlayerState.IDLE.value, position=0)
+        self._write_group(group)
 
     async def async_set_volume_level(self, volume: float) -> None:
         self.apply(volume=round(volume, 2))

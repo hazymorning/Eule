@@ -158,6 +158,9 @@ class Simulation:
             raise HomeAssistantError(f"{entity_id} is not a loaded simulated entity")
         return self._entities[entry.unique_id]
 
+    def loaded(self, unique_id: str) -> SimulatedEntity | None:
+        return self._entities.get(unique_id)
+
     def entities_of(self, simulated_id: str) -> list[SimulatedEntity]:
         return [
             entity
