@@ -65,7 +65,7 @@ private fun Room(state: AppState, isLargest: Boolean) {
 }
 
 @Composable
-private fun appState(home: Home): AppState {
+internal fun appState(home: Home): AppState {
     val context = LocalContext.current
     return remember(home) {
         val restored =

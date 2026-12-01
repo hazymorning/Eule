@@ -94,8 +94,7 @@ private fun Screens(app: App) {
                     entry<HomeKey> { HomeEntry(app, backStack, transitions) }
                     entry<AllRoomsKey> { AllRoomsEntry(app, backStack, transitions) }
                     entry<RoomKey>(metadata = { roomMetadata(it.roomId) }) { RoomEntry(app, backStack, it) }
-                    // Built by the Settings screen; until then it shows nothing.
-                    entry<SettingsKey> {}
+                    entry<SettingsKey> { SettingsEntry(app, backStack) }
                     entry<ConnectKey> { key -> ConnectEntry(app, key.server) }
                     entry<RoomProposalKey> { RoomProposalEntry(app, onDone = { backStack.setAll(HomeKey) }) }
                 },
