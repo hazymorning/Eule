@@ -16,6 +16,7 @@ val specimens: List<Specimen> =
             states = mapOf("connected" to @Composable { home: Home? -> HomeScreen(homeName = home?.name) }),
         ),
     ) +
+        backdropSpecimens +
         catalogSpecimens()
 
 // Each catalog entry is the specimen catalog.<entry>, with a state per entry state and backdrop.
