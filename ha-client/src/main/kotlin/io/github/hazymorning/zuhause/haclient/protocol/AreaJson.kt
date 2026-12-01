@@ -12,4 +12,5 @@ internal data class AreaJson(
     val picture: String? = null,
     @SerialName("temperature_entity_id") val temperatureEntityId: String? = null,
     @SerialName("humidity_entity_id") val humidityEntityId: String? = null,
+    @SerialName("created_at") val createdAt: Double = 0.0,
 )

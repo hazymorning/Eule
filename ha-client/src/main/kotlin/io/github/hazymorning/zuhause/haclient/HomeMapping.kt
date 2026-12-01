@@ -73,6 +73,7 @@ private fun AreaJson.toRoom(): Room =
         temperatureSource = temperatureEntityId?.let(::ControlId),
         humiditySource = humidityEntityId?.let(::ControlId),
         image = picture?.let(::originalImage),
+        createdAt = createdAt,
     )
 
 // An uploaded picture's own file, not the 512 px square the registry names (image_upload's ImageServeView
