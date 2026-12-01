@@ -10,7 +10,13 @@ public object Alphas {
     public val coverEdge: Float = 0.18f
     public val onImageMuted: Float = 0.94f
     public val textSelection: Float = 0.30f
+
+    /**
+     * A button or row that cannot act for a reason of its own (an empty name, nothing to undo, a
+     * climate limit, no changes to reset). Never for a lost connection: that uses the disabled roles.
+     */
     public val disabledControl: Float = 0.38f
+
     public val unavailableImage: Float = 0.55f
     public val pressedOverlay: Float = 0.12f
     public val handlePressed: Float = 0.20f
