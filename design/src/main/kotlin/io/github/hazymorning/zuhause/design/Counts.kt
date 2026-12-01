@@ -19,7 +19,4 @@ public object Counts {
 
     /** Most forecast days in the weather block. */
     public val forecastDays: Int = 5
-
-    /** Discs per row in the icon choice. */
-    public val iconChoicesPerRow: Int = 6
 }
