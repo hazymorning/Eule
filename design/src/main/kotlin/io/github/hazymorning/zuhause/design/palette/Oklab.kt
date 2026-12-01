@@ -57,7 +57,7 @@ private fun linearRgb(lightness: Double, chroma: Double, radians: Double): Doubl
 
 private fun DoubleArray.dot(row: DoubleArray): Double = indices.sumOf { this[it] * row[it] }
 
-private fun DoubleArray.inGamut(): Boolean = all { it >= -GAMUT_TOLERANCE && it <= 1 + GAMUT_TOLERANCE }
+private fun DoubleArray.inGamut(): Boolean = all { it >= -Contrast.gamutTolerance && it <= 1 + Contrast.gamutTolerance }
 
 private fun Double.to8Bit(): Int =
     (toEncoded(linear = coerceIn(minimumValue = 0.0, maximumValue = 1.0)) * CHANNEL_MAX).roundToInt()
@@ -96,8 +96,5 @@ private const val LINEAR_SLOPE = 12.92
 private const val GAMMA = 2.4
 private const val GAMMA_OFFSET = 0.055
 private const val GAMMA_SCALE = 1.055
-
-// The tolerance keeps colours that are in gamut up to floating-point error.
-private const val GAMUT_TOLERANCE = 1e-4
 
 internal const val CHANNEL_MAX = 255.0

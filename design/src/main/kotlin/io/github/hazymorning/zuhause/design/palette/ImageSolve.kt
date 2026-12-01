@@ -1,6 +1,7 @@
 package io.github.hazymorning.zuhause.design.palette
 
 import androidx.compose.ui.unit.IntSize
+import io.github.hazymorning.zuhause.design.Washes
 
 /** The two levers of foundations 9.6.6 for one image, place and theme. */
 internal class ImageSolve(
@@ -43,7 +44,7 @@ internal class ImageSolve(
                 1f
             } else {
                 generateSequence(0) { it + 1 }
-                    .map { step -> (floor.first + step * RAMP_END_STEP).coerceAtMost(1f) }
+                    .map { step -> (floor.first + step * Washes.roomTopRampStep).coerceAtMost(1f) }
                     .first { end ->
                         end >= 1f || holds(zoneRange(zone = zone, washAlpha = washAlpha, rampEnd = end))
                     }
@@ -57,9 +58,6 @@ internal class ImageSolve(
     private fun wash(alpha: Float) =
         Wash(top = plain.backdropTop, bottom = plain.backdropBottom, floor = floor, washAlpha = alpha)
 }
-
-// The ramp end is solved in steps of 0.01 (foundations 8.5).
-private const val RAMP_END_STEP = 0.01f
 
 private infix fun ClosedFloatingPointRange<Float>.union(other: ClosedFloatingPointRange<Float>) =
     minOf(a = start, b = other.start)..maxOf(a = endInclusive, b = other.endInclusive)

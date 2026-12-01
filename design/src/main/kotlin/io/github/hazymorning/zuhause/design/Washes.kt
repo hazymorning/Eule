@@ -40,4 +40,7 @@ public object Washes {
 
     /** The wash ramp reaches its solved end alpha here and stays flat after it. */
     public val roomTopRampEnd: Float = 0.62f
+
+    /** The step of the upward search for the ramp's solved end alpha. */
+    public val roomTopRampStep: Float = 0.01f
 }

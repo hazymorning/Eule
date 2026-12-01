@@ -36,7 +36,7 @@ public fun veilAlpha(zone: ChannelBounds, text: Color, veil: Color): Float {
     if (holds(alpha = 0f)) return 0f
     var clear = 0f
     var veiled = 1f
-    repeat(VEIL_STEPS) {
+    repeat(Contrast.veilSteps) {
         val middle = (clear + veiled) / 2
         if (holds(alpha = middle)) veiled = middle else clear = middle
     }
@@ -53,6 +53,3 @@ internal fun over(layer: Color, background: Int): Int {
         blue = channel(top = layer.blue, index = 2),
     )
 }
-
-// About 100 cells and 10 bisection steps per frame (palette decision 6.7).
-private const val VEIL_STEPS = 10

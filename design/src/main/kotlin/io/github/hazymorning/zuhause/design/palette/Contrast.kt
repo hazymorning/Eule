@@ -16,6 +16,15 @@ public object Contrast {
 
     /** Bisection steps of the wash alpha over a backdrop image (foundations 9.6.6). */
     public val washSteps: Int = 12
+
+    /** Bisection steps of the name veil's alpha during the room transition (foundations 12.4.3). */
+    public val veilSteps: Int = 10
+
+    /** A linear sRGB channel this far outside [0, 1] still counts as in gamut, against floating-point error. */
+    public val gamutTolerance: Double = 1e-4
+
+    /** The OKLCH chroma that 8-bit rounding alone can move; chroma comparisons between rounded colours allow it. */
+    public val chromaRounding: Double = 0.002
 }
 
 /** WCAG 2.2 relative luminance of an opaque sRGB colour. */
