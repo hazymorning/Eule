@@ -11,6 +11,7 @@ import io.github.hazymorning.zuhause.design.palette.windowOf
 import io.github.hazymorning.zuhause.haclient.Room
 import io.github.hazymorning.zuhause.layout.LayoutChange
 import io.github.hazymorning.zuhause.layout.LayoutChangeRecord
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -99,12 +100,23 @@ class BackdropImages(
             try {
                 val crop = cropFor(key = key, room = room, stored = stored)
                 if (crop != null) store(key = key, room = room, crop = crop)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (_: IOException) {
-                // The picture is no image this phone decodes: the room keeps its generated backdrop.
-                forget(keep = mutableState.value.records.keys - key, isStart = false)
-                withContext(worker) { directory.filesOf(key).forEach(File::delete) }
+                keepGenerated(key)
+            } catch (_: IllegalArgumentException) {
+                keepGenerated(key)
+            } catch (_: IllegalStateException) {
+                keepGenerated(key)
             }
         }
+    }
+
+    // The picture cannot be fetched, decoded or stored as the server gives it (a path that is no address, an image
+    // this phone does not decode, a full disk): the room keeps its generated backdrop.
+    private suspend fun keepGenerated(key: String) {
+        forget(keep = mutableState.value.records.keys - key, isStart = false)
+        withContext(worker) { directory.filesOf(key).forEach(File::delete) }
     }
 
     // The stored crop of the room's picture, fetched and cropped when there is none for this window;
