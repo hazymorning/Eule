@@ -1,6 +1,6 @@
 # Screens
 
-Pass 2. Layout uses the tokens in `foundations.md` and the components in `components.md`. Examples are on the 412 dp reference phone unless a width is named. Motion between and inside screens is in foundations 12; gestures in components 0.3. Behaviour of self-setup (which rooms, groups, favourites and cards exist, and their order) is `decisions/layout-heuristics.md`; this file governs how it is presented.
+Pass 2 with the round-0 revisions (marked "round 0"). Layout uses the tokens in `foundations.md` and the components in `components.md`. Examples are on the 412 dp reference phone unless a width is named. Motion between and inside screens is in foundations 12; gestures in components 0.3. Behaviour of self-setup (which rooms, groups, favourites and cards exist, and their order) is `decisions/layout-heuristics.md`; this file governs how it is presented.
 
 ## 0. Structure
 
@@ -45,7 +45,7 @@ Home has no top bar. When Home is scrolled so that the greeting slot is off scre
 | Three entities | Home shows header, the favourites there are (at least one row), weather if any, one room |
 | Three hundred entities | Lazy grids in rooms; Add card lists 300 rows lazily with section headings; status counts aggregate (2.3) |
 | 40-character names | Card names 2 lines then "…"; room card names 2 lines; room header name 3 lines; sheet head names 2 lines; status parts 2 lines; room part of a favourite's state cut first (components 0.4). The catalog renders "Deckenleuchte Kinderzimmer mit Sternhimmel" everywhere |
-| 200 % font | One column; status line at most `Counts.statusPartsScaled` parts; no forecast days; room cards 377.6 dp high; headings capped (foundations 2.4); the room name over an image stays inside the room-top text zone (3.1) |
+| 200 % font | One column; status line at most `Counts.statusPartsScaled` parts; no forecast days; room cards 377.6 dp high with the disc at the top end; room tiles 272 dp high; headings capped (foundations 2.4); fixed-width rows reflow (components 0.7) and words break only with a hyphen (foundations 2.3); values on a line with a lead take their own line rather than being cut (components 0.4); the room name over an image stays inside the room-top text zone (3.1) |
 | Dark | Every screen in both themes from the same roles |
 | Small phone 360 dp | Small cards 154 dp wide; room card 248 dp with 80 dp peek; accent swatches in two rows; forecast 3 days or fewer by 6.2 |
 | Large phone 448 dp | Small cards 198 dp; room card 336 dp; forecast up to 5 days |
@@ -120,7 +120,7 @@ Greeting or notice (the update notice is a button) → status parts in order →
 - Pinned top bar (0.3) with back.
 - Heading "All rooms" in `headingL`, `Spacing.s2` 8 under the top bar.
 - Rooms grouped by level, in level order, each group under a `SectionHeading` with the level's name. Rooms without a level come last under "Other rooms". If no room has a level, there are no headings. The "More" room is always the very last tile.
-- `RoomTile`s in two columns (one at f ≥ 1.5), gap `Spacing.cardGap`.
+- `RoomTile`s in two columns (one at f ≥ 1.5), gap `Spacing.cardGap`, in one `LazyVerticalGrid` (`AllRoomsGrid`) whose level headings span the full width (round 0). Every tile has the same height (components 4.4), so rows line up and a moved tile can change rows with `Motion.reorder`; pass 2's column of two-tile rows could not move a tile across rows.
 - Each tile's face uses its room's palette; the tile text uses that palette's roles.
 - Bottom: `Spacing.listBottom` + inset.
 - Edit mode (components 0.3.6): the top bar holds back, Undo and Done (components 8.19); tiles take the edit appearance (components 4.4); a tap opens `RoomEditSheet`, a long press picks a tile up and moves it in two dimensions within its level (the level comes from Home Assistant, so the drop slot never leaves the tile's level group); the order written is Home's room order, so a move here and in the room row are the same change. Hidden rooms show as ghosts in their level. Edit bar: New room, Reset.
@@ -253,7 +253,7 @@ What is written is `:layout`'s (`decisions/layout-heuristics.md` §8.7); the res
 |---|---|
 | Top bar | pinned (0.3), back |
 | Heading | "Settings" in `headingL`, `Spacing.s2` 8 under the top bar |
-| Section "Home Assistant" | `SectionHeading`; `ValueRow`s: "Home" → home name; "Address" → the address in use with "· at home" or "· away" ("homeassistant.local:8123 · at home"); "Connection" → "Connected" / "Reconnecting" / "Not reachable" / "No network". (The row is not called "Status": the glossary keeps that word for the status line.) With a cleartext connection, a `support` muted line with `icon_cleartext` 20 under the rows: "Unencrypted. Allowed on your home network only." |
+| Section "Home Assistant" | `SectionHeading`; `ValueRow`s: "Home" → home name; "Address" → the address in use with "· at home" or "· away" ("homeassistant.local:8123 · at home"); "Connection" → "Connected" / "Reconnecting" / "Not reachable" / "No network". (The row is not called "Status": the glossary keeps that word for the status line.) With a cleartext connection, a `CleartextLine` (components 8.22) under the rows: "Unencrypted. Allowed on your home network only." |
 | Section "Update" | `SectionHeading` "Update"; `ValueRow` "Version" → "0.3.0" (`settings_version`); `UpdateRow` (components 5.6) with the phase's text, supporting line and action (9.2) |
 | Sign out | `Spacing.sectionGap` 20 above: `QuietButton` full width, large, `icon_sign_out`, "Sign out" → `SignOutSheet` |
 | End | `Spacing.listBottom` + inset |
@@ -287,7 +287,7 @@ The internal and external addresses switch by themselves; Settings only shows wh
 | something answers that is not Home Assistant | "This is not a Home Assistant." |
 | plain http to an address outside the home network | "Use https for addresses outside your home network." |
 | certificate not valid | "The certificate of this address is not valid." |
-| plain http inside the home network | not an error: `support` muted line with `icon_cleartext`: "Unencrypted. Allowed on your home network only." |
+| plain http inside the home network | not an error: a `CleartextLine` (components 8.22): "Unencrypted. Allowed on your home network only." |
 
 ### 7.4 Sign-in
 - Connect → the main button is pending ("Connect to Maple House" with a ring) until Home Assistant's own sign-in opens in the browser (Custom Tab).
@@ -298,7 +298,7 @@ The internal and external addresses switch by themselves; Settings only shows wh
 ### 7.5 First load (no spinner)
 After sign-in, before any state exists:
 - The top block shows the home name in `headingL` instead of the app's name.
-- The bottom block lists three steps, `body`, each with a 20 dp leading slot: "Reading rooms", "Reading devices", "Arranging Home". The current step is `onSurface` with the slot empty; done steps are muted with `icon_check` in muted; coming steps are muted. No spinner and no ring.
+- The bottom block lists three `FirstLoadStep`s (components 8.21): "Reading rooms", "Reading devices", "Arranging Home". The current step is `onSurface` with the slot empty; done steps are muted with `icon_check` in muted; coming steps are muted. No spinner and no ring.
 - When done: Home (or Room proposal) replaces the screen. Usually this takes under two seconds.
 - Fails: `ErrorLine` "Home Assistant stopped answering. Try again." and `MainButton` "Try again".
 
@@ -308,8 +308,8 @@ App name → sub-line → section heading → server rows → main button → te
 ## 8. Room proposal
 `RoomProposalScreen`. When it appears is `:layout`'s (`decisions/layout-heuristics.md` §8.3 S8): once, at sign-in or at a cold start, never in the middle of a session, when no answer is stored, when no visible controllable card is placed in a room by an area, and when the proposal is not empty. This is the brief's "without any areas", read against Home Assistant's onboarding, which always creates three areas. The answer is stored beside the changes and no reset drops it. Palette as Connect.
 - Top: `Spacing.s8` 32 under the status bar: "Rooms for Haus Berger" in `headingL` (3 lines); `Spacing.s2` 8; `body` muted: "Proposed from your device names. You can change them later."
-- List, `Spacing.s6` 24 below: per proposed room one block on `surface`, `Radii.card`, padding `Spacing.s4` 16, gap `Spacing.cardGap` between blocks: name `strong`; `support` muted: "6 devices: Deckenlampe, Stehlampe and 4 more" (at most two names, then the rest counted). Rooms come in the room-word lexicon's order; each is named with its class's name in the server language if that is English or German, else in the UI language. A proposed room needs at least 2 devices, at least 1 of them controllable. Read-only; changes happen later in edit mode.
-- The last block is the "More" room: "More · 23 devices that fit no room".
+- List, `Spacing.s6` 24 below: per proposed room one `ProposedRoomRow` (components 8.20), gap `Spacing.cardGap` between rows: name `strong`; `support` muted: "6 devices: Deckenlampe, Stehlampe and 4 more" (at most two names, then the rest counted). Rooms come in the room-word lexicon's order; each is named with its class's name in the server language if that is English or German, else in the UI language. A proposed room needs at least 2 devices, at least 1 of them controllable. Read-only; changes happen later in edit mode.
+- The last row is the "More" room: name "More", line "23 devices that fit no room".
 - Bottom, pinned, on `backdropBottom` with a `Strokes.hairline` top edge in `hairline`: `MainButton` large, full width: "Use these rooms" (the answer Confirmed); `QuietButton(fill = false)` "Skip" under it (the answer Skipped). Bottom padding `Spacing.s4` 16 + inset.
 - Use these rooms: the proposed rooms become rooms (they always show, even when empty later); Home follows.
 - Skip: no room is made; the devices without a room go to "More", which groups them by room word from the threshold (3.2). The room words stay useful: "New room" offers them later ("Found in More", 5.5).
@@ -422,5 +422,5 @@ Rules in foundations 10. Examples per place:
 | Camera | Still · 18:38 | Standbild · 18:38 |
 | Update | 4.2 of 9 MB · 0.3.0 is available · 9 MB | 4,2 von 9 MB · 0.3.0 ist verfügbar · 9 MB |
 | Add card count | 5 of 175 controls | 5 von 175 Einträgen |
-| Reset summary | 9 changes in Home and 3 rooms | 9 Änderungen in Zuhause und 3 Räumen |
+| Reset summary | 9 changes in Home and 3 rooms · 9 changes in Home · 4 changes in 2 rooms | 9 Änderungen in Zuhause und 3 Räumen · 9 Änderungen in Zuhause · 4 Änderungen in 2 Räumen |
 | 12-hour system setting (English) | as of 6:32 pm | – |

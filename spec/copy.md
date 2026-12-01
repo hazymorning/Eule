@@ -1,6 +1,6 @@
 # Copy
 
-Pass 2. Every user-facing string, English (British, `values/strings.xml`) and German (`values-de/strings.xml`).
+Pass 2 with the round-0 revisions (marked "round 0"). Every user-facing string, English (British, `values/strings.xml`) and German (`values-de/strings.xml`).
 
 ## Rules
 - Keys follow the glossary: `<scope>_<element>[_<variant>]`, lowercase snake_case; scopes `app`, `connect`, `proposal`, `home`, `status`, `room`, `all_rooms`, `card`, `sheet`, `edit`, `weather`, `connection`, `settings`, `update`. A key names its slot, never the words. Content descriptions end in `_description`; custom TalkBack actions end in `_action`. Arguments are positional (`%1$s`, `%1$d`).
@@ -11,6 +11,7 @@ Pass 2. Every user-facing string, English (British, `values/strings.xml`) and Ge
 - Names (of rooms, devices, the home) come from Home Assistant or the user and are inserted as they are. The app never changes their case.
 - Spacing and signs in numbers follow foundations 10. U+00A0 is written here as "⍽" where it matters; in the resources it is ` `. "·" is U+00B7 with a normal space each side.
 - `app_name` is the product's name and lives only there (glossary). It is `translatable="false"`.
+- Which module defines a key: components 0.6 (round 0). Each key is defined in exactly one module.
 
 ## app
 | Key | English | German |
@@ -53,6 +54,7 @@ Pass 2. Every user-facing string, English (British, `values/strings.xml`) and Ge
 | `connect_step_rooms` | Reading rooms | Räume werden gelesen |
 | `connect_step_devices` | Reading devices | Geräte werden gelesen |
 | `connect_step_arranging` | Arranging Home | Zuhause wird eingerichtet |
+| `connect_step_done_description` | %1$s, done | %1$s, erledigt |
 | `connect_first_load_failed` | Home Assistant stopped answering. Try again. | Home Assistant antwortet nicht mehr. Versuch es noch einmal. |
 | `connect_server_description` | %1$s at %2$s | %1$s unter %2$s |
 | `connect_selected_description` | selected | ausgewählt |
@@ -134,6 +136,7 @@ Examples: "Patio Door and 1 window open" / „Terrassentür und 1 Fenster offen�
 | `room_empty_heading` | No cards yet | Noch keine Kacheln |
 | `room_empty_body` | Add the lights and devices that belong in this room. | Füge die Lampen und Geräte hinzu, die in diesen Raum gehören. |
 | `room_card_description` | %1$s, %2$s. Opens the room. | %1$s, %2$s. Öffnet den Raum. |
+| `room_card_description_name_only` | %1$s. Opens the room. | %1$s. Öffnet den Raum. |
 | `room_light_description` | Lights in %1$s, %2$s | Licht in %1$s, %2$s |
 
 Room-word classes (`decisions/layout-heuristics.md` §8.5): the name of each class is `room_word_<classId>_name`, used for proposed rooms, for More's room-word groups and for rooms made from them. The words and stems (`room_word_<classId>_words`, `_stems`) and the left-out words (`card_left_out_words`, `card_left_out_phrases`) are data owned by that decision and listed there; they are not shown.
@@ -179,7 +182,6 @@ States, pending lines, errors.
 | `card_switching_on` | Switching on | Schaltet ein |
 | `card_switching_off` | Switching off | Schaltet aus |
 | `card_on_power` | On · %1$s | An · %1$s |
-| `card_room_state` | %1$s · %2$s | %1$s · %2$s |
 | `card_climate_heating` | Heating to %1$s | Heizt auf %1$s |
 | `card_climate_cooling` | Cooling to %1$s | Kühlt auf %1$s |
 | `card_climate_set` | Set to %1$s | Auf %1$s eingestellt |
@@ -380,6 +382,8 @@ TalkBack:
 | `edit_reset_count_changes` (plurals) | 1 change \| %d changes | 1 Änderung \| %d Änderungen |
 | `edit_reset_count_rooms` (plurals) | 1 room \| %d rooms | 1 Raum \| %d Räumen |
 | `edit_reset_everything_summary` | %1$s in Home and %2$s | %1$s in Zuhause und %2$s |
+| `edit_reset_everything_summary_home` | %1$s in Home | %1$s in Zuhause |
+| `edit_reset_everything_summary_rooms` | %1$s in %2$s | %1$s in %2$s |
 | `edit_no_changes` | No changes | Keine Änderungen |
 | `edit_change_order` | order | Reihenfolge |
 | `edit_change_sizes` | sizes | Größen |
@@ -525,8 +529,9 @@ Spoken icon names (`edit_icon_<name>`, used in "Automatic: …" and by TalkBack 
 |---|---|---|
 | `connection_notice_starting` | Home Assistant is starting | Home Assistant startet |
 | `connection_notice_reconnecting` | Reconnecting to Home Assistant | Verbinde neu mit Home Assistant |
-| `connection_notice_unreachable` | Home Assistant not reachable · as of %1$s | Home Assistant nicht erreichbar · Stand %1$s |
-| `connection_notice_offline` | No network · as of %1$s | Kein Netz · Stand %1$s |
+| `connection_notice_unreachable` | Home Assistant not reachable | Home Assistant nicht erreichbar |
+| `connection_notice_offline` | No network | Kein Netz |
+| `connection_notice_as_of` | as of %1$s | Stand %1$s |
 | `connection_connected` | Connected | Verbunden |
 | `connection_starting` | Starting | Startet |
 | `connection_reconnecting` | Reconnecting | Verbindet neu |
@@ -579,4 +584,15 @@ Slots and English drafts from `decisions/update-mechanism.md` S7 and S8; the Ger
 Pass 1's keys `update_ready`, `update_install`, `update_ready_description`, `update_up_to_date`, `update_check_now`, `update_checking`, `update_download_and_install`, `update_verifying`, `update_not_finished`, `update_allow_installs`, `update_open_android_settings`, `update_failed_network`, `update_failed_checksum` and `update_check_failed` are withdrawn with the update row on Home and "Check now".
 
 ## Units spoken by TalkBack
-Units that TalkBack reads poorly get a spoken form (`card_unit_<unit>_description`): ppm "parts per million" / „Teile pro Million“; kWh "kilowatt hours" / „Kilowattstunden“; W "watts" / „Watt“; lx "lux" / „Lux“; µg/m³ "micrograms per cubic metre" / „Mikrogramm pro Kubikmeter“; hPa "hectopascals" / „Hektopascal“. Other units are passed as sent.
+Units that TalkBack reads poorly get a spoken form. Keys are `card_unit_<unit>_description` with the unit spelled in ASCII letters (round 0):
+
+| Unit | Key | English | German |
+|---|---|---|---|
+| ppm | `card_unit_ppm_description` | parts per million | Teile pro Million |
+| kWh | `card_unit_kwh_description` | kilowatt hours | Kilowattstunden |
+| W | `card_unit_w_description` | watts | Watt |
+| lx | `card_unit_lx_description` | lux | Lux |
+| µg/m³ | `card_unit_ugm3_description` | micrograms per cubic metre | Mikrogramm pro Kubikmeter |
+| hPa | `card_unit_hpa_description` | hectopascals | Hektopascal |
+
+Other units are passed as sent.

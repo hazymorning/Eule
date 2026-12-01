@@ -1,6 +1,6 @@
 # Components
 
-Pass 2. Every component lives in `:design`, package `io.github.hazymorning.zuhause.design.component`, and every measurement is a token from `foundations.md`. Feature code passes state and event lambdas; it never styles a component.
+Pass 2 with the round-0 revisions (marked "round 0"). Every component lives in `:design`, package `io.github.hazymorning.zuhause.design.component`, and every measurement is a token from `foundations.md`. Feature code passes state and event lambdas; it never styles a component.
 
 Notation: "S/W/L" are the card sizes small, wide, large. "f" is the font scale (foundations 2.4). Colour names are `Palette` roles unless written `FixedColours.…`. "Muted" means `onSurfaceMuted`.
 
@@ -102,6 +102,13 @@ Every input modifier of the app lives here; a detekt rule bans `clickable`, `com
 | `MoveState`, `rememberMoveState(list, canMove, slotAt, onDrop)`, `Modifier.move(state, isEditing)`, `Modifier.moving(state, key)` | `Move.kt` | the card grid (`LazyVerticalGrid`), the room row (`LazyRow`), the All rooms grid | 0.3.7 |
 | `Modifier.groupGrip(onPickUp, onMove, onDrop)` | `GroupGrip.kt` | a group heading's grip in edit mode | vertical drag at slop, no long press |
 
+**Move (round 0).** `Move.kt` holds, with two overloads for `LazyGridState` and `LazyListState`:
+- `rememberMoveState(list, canMove: (key: Any) -> Boolean, slotAt: (key: Any, centre: Offset) -> Int?, onDrop: (key: Any, slot: Int) -> Unit)`. `slotAt` is `:app`'s slot rule (0.3.7) and returns the index in the shown order where the lifted item would land, or null where it would not land (it keeps its slot). `MoveState` exposes `lifted: Any?`, `slot: Int?` and `offset: Offset` (the finger's offset from the pick-up point), read in the layout and draw phases only.
+- `Modifier.move(state, isEditing)` on the lazy container: pick-up by `detectDragGesturesAfterLongPress` on a movable item, only while `isEditing`; the dwell (`Timing.dropSlotDwell`) before `slot` changes; autoscroll inside `Sizes.dragScrollZone` at up to `Sizes.dragScrollSpeed` (vertical lists) and the row turn after `Timing.rowTurnDwell` inside `Sizes.rowTurnZone` (`LazyRow`, `animateScrollToItem` with `Motion.roomRowSnap`); a back gesture or a second pointer cancels and calls nothing; `Haptics.dragStart`, `dragSlot`, `dragDrop`.
+- `Modifier.moving(state, key)` on each item: `animateItem(placementSpec = Motion.reorder)`, and, for the lifted item, the finger's offset in `graphicsLayer`, `zIndex(1f)` and the lifted appearance through `Modifier.editAppearance(isPickedUp = true)` over `Motion.lift`. At the drop slot the container shows `DropSlot` (3.15).
+
+**Owner:** `Move.kt` is built and owned with the containers it moves (the card grids, `RoomRow`, `AllRoomsGrid`) by the owner of `:design`'s Home and room parts. The edit-mode visuals it uses (`Modifier.editAppearance`, `DropSlot`, `Modifier.groupGrip`) belong to the edit-mode part and are used as they are.
+
 #### 0.3.4 Brightness and volume (value drag)
 - **Mapping** (Device Controls'): at the drag start (slop crossed, sideways) `start = value()` (0 if the light is off, unknown or unavailable). Then `dragged = clamp(start + Δx / surfaceWidth, 0, 1)`, with Δx counted from where the slop was crossed, so nothing jumps. The fill edge moves exactly as far as the finger. In RTL Δx is mirrored and the fill grows from the start edge.
 - **What is shown:** the fill draws `shown()`. During a drag the dragged value wins over the expectation, which wins over the reported state; reports during the drag never move the fill. Only the percentage text recomposes, once per whole percent.
@@ -194,16 +201,37 @@ Keyboard: Enter is the click. A hold surface has no keyboard path except its cus
 
 ### 0.4 Truncation
 - Names: at most 2 lines, then "…" at the end, unless the component says otherwise.
-- State lines: at most 2 lines. A state value is never cut: where a line holds a room name and a value ("Living Room · 75%"), the room name is cut first, to one line with "…", and the value stays whole (implemented as two texts in a row: the room text with `weight(1f, fill = false)`, `maxLines = 1`, then " · value" unbounded).
+- State lines: at most 2 lines. A state value is never cut.
+- **Lead and value (round 0).** Where one line joins a lead and a value with `Formats.SEPARATOR` (a favourite's "Living Room · 75%", an unavailable sensor's "Carbon dioxide · Not reachable", a notice's "No network · as of 18:32", a room tile's "21.3° · 1 light on"): if both fit on one line, they share it. If not, the value takes a second line of its own, whole and without the separator, and the lead keeps the first line, cut with "…". Implemented in one `:design` layout (`LeadAndValue`), never as a single wrapping text. **Round 0:** pass 2 cut the lead on the same line, so on a 154 dp card "Carbon dioxide · Not reachable" became "… · Not reachable" and the name was lost.
+- Words are never split without a hyphen (foundations 2.3).
 - Numbers are never cut and never wrap inside the number.
 - Cards grow in height with their text; they never clip.
 
 ### 0.5 TalkBack
 - Each card, room card and row is one focusable node with merged descendants. Its content description follows the pattern given per component, built from string resources in `copy.md` (keys ending in `_description`).
 - Role: cards that toggle have `Role.Switch` with `stateDescription`; cards that open a sheet have `Role.Button`; read-only cards have no role.
+- **Switch-role cards (round 0):** the content description is the name, plus the room outside its room (`card_description` "name, room", or the name alone inside the room), and the state ("on, 75 percent") is the `stateDescription` only, so TalkBack never reads it twice. `card_description_room` ("name, room, state") is used for `Role.Button` cards, which have no state description.
 - Custom actions are named in each table. In edit mode every card exposes the edit actions in 3.15.
 - Section and group headings are `heading()`.
 - The notice and pending/error changes are announced through a polite live region on the component that changed.
+
+### 0.6 Where strings live (round 0)
+- A string a `:design` component shows or speaks by itself lives in `design/src/main/res/values/strings.xml` and `values-de/strings.xml`: its fixed lines (states, pending and error lines, "Not connected", "Keep holding"), its buttons, sheet heads and sections, its TalkBack descriptions and actions, and the spoken units. For example `card_*`, `sheet_*`, `edit_*`, `connection_notice_*`, `room_light*`, `room_card_*`, `room_empty_*`, `home_hint`, `home_empty_*`, `update_notice*` and the `app_*` descriptions. The test is who calls `stringResource`: the component itself means `:design`.
+- A string `:app` resolves and passes in lives in `app/src/main/res`: screen copy (`connect_*`, `proposal_*`, `home_*` except the hint, `status_*`, `all_rooms_*`, `settings_*`, `update_*` phases and actions), room-word names, group headings and weather conditions (`weather_*`, because `WeatherCondition` is `:ha-client`'s and `:app` maps it to text and icon).
+- Each key is defined in exactly one module. `:app` never defines a key that `:design` defines: resource merging would override it without a warning. The phase-end consistency sweep checks this.
+- Components join parts with `Formats.SEPARATOR` in code; there is no separator string resource.
+
+### 0.7 Reflow at large font scale (round 0)
+From f ≥ `TextStyles.scaleOneColumn` (1.5), where a fixed width would give a word less than its own width, the layout changes instead of the word:
+- **Pairs and step tiles stack.** Two buttons side by side (`CardEditSheet` image and hide/reset pairs) and the two `StepTile`s become one full-width column, gap `Spacing.s3`.
+- **Mode tiles** go two per row, gap `Spacing.s2`; a third or fourth starts the next row.
+- **Swatch, accent and backdrop rows wrap** (`FlowRow`, gap `Spacing.s3` both ways, start-aligned). A swatch column is `Sizes.swatchColumn` wide or as wide as its longest word, whichever is wider; a backdrop tile keeps `Sizes.backdropTileHeight` and is `Sizes.backdropTileWidth` wide or as wide as its longest word.
+- **Rows with an end button** (`ResetRow`, `ResultRow`) put the button under the text column, end-aligned, `Spacing.s2` below it.
+- **The edit bar** lays its entries out two per row.
+- **The cover sheet** puts its three buttons under the slab, full width, gap `Spacing.s3`; the slab stays centred.
+- **A slab** (8.1) drops its name text when name and value do not fit on one line; icon and value stay, and TalkBack keeps the name.
+- **The room card** moves its disc to the top end (4.1); the **room tile** has it there always (4.4).
+- Below 1.5 none of this applies. Hyphenation (foundations 2.3) remains the last resort for a single word longer than a full-width line.
 
 ## 1. Primitives
 
@@ -240,8 +268,8 @@ The one accent button of a screen or sheet (glossary: Main action).
 | Height | `Sizes.buttonHeight` 48 | `Sizes.buttonHeightLarge` 64 |
 | Padding left/right | `Spacing.s5` 20 | `Spacing.s6` 24 |
 | Leading icon (optional) | `IconSizes.inline` 20, gap `Spacing.inlineGap` | same |
-| Shape | `Radii.full` | same |
-| Text | `TextStyles.strong`, one line, never cut (the button grows) | same |
+| Shape | `Radii.button` 24 | `Radii.buttonLarge` 32 |
+| Text | `TextStyles.strong`, never cut: it wraps and the button grows in height, keeping its corner radius | same |
 | Width | content, or full width where the screen says | same |
 
 | State | Fill | Content |
@@ -433,11 +461,11 @@ Handle when the position is known. TalkBack: "Blind, 60 percent open". Role Butt
 
 | State | S | W | L |
 |---|---|---|---|
-| playing | icon; name; state: track title | art 64 × 64 (`Radii.artSmall`) in place of the icon, `Spacing.s4` 16 to the text; name = track title; state "Artist · Speaker" | art 120 × 120 (`Radii.artLarge`) in the top row; name = track title (`headingS`); state "Artist · Speaker" |
+| playing | icon; name; state: track title | art `Sizes.artSmall` 64 × 64 (`Radii.artSmall`) in place of the icon, `Spacing.s4` 16 to the text; name = track title; state "Artist · Speaker" | art `Sizes.artLarge` 120 × 120 (`Radii.artLarge`) in the top row; name = track title (`headingS`); state "Artist · Speaker" |
 | paused | unlit; "Paused" | art kept | art kept |
 | idle / on | unlit; "Nothing playing", or the source ("Live TV") | | |
 | off | unlit; "Off" | no art | no art |
-| pending | ring + "Pausing" / "Playing" / "Switching on" | | |
+| pending | ring + "Pausing" / "Starting" (`card_media_starting`) / "Switching on" | | |
 | error | "Didn't respond" | | |
 | unavailable | "Not reachable"; art at `Alphas.unavailableImage` | | |
 
@@ -467,12 +495,12 @@ Layout (S and W): top row icon; text block: value in `numeralM` with the unit in
 |---|---|
 | rest | the value (foundations 10) |
 | unknown | "–" |
-| unavailable | no value; state line "Carbon dioxide · Not reachable" (name first, 0.4 cuts the name) |
+| unavailable | no value; state line "Carbon dioxide · Not reachable" as lead and value (0.4): one line when it fits, else the name on the first line and "Not reachable" on the second |
 | disabled | last value; 3.3 |
 | pressed | 3.3 (it opens a sheet) |
 | on, off, pending, error | – not operable |
 
-TalkBack: "Carbon dioxide, 640 parts per million" (units spoken from `copy.md` where listed, else as sent). Role Button.
+TalkBack: "Carbon dioxide, 640 parts per million" (units spoken from `copy.md` where listed, `card_unit_<unit>_description`, else as sent). Role Button.
 
 ### 3.12 `DetectorCard`
 Shows whether something is open or detected. Tap opens `DetectorSheet`. Not operable.
@@ -488,7 +516,7 @@ Shows whether something is open or detected. Tap opens `DetectorSheet`. Not oper
 | carbon monoxide | "No carbon monoxide" | "Carbon monoxide detected" | no: `warningSurface` |
 | any other | "Off" | "On" | yes |
 
-A warning surface (A's leak and smoke card) is the only use of `warningSurface`. It is not an error: no outline, no mark. pressed on a warning surface: `onWarningSurface` at `Alphas.pressedOverlay` over it. Other states per 3.3; pending and error: – not operable.
+A warning surface (A's leak and smoke card) is the only use of `warningSurface`. It is not an error: no outline, no mark. pressed on a warning surface: `onWarningSurface` at `Alphas.pressedOverlay` over it. **Disabled (round 0):** a detector that last reported water, smoke, gas or carbon monoxide keeps `warningSurface` and `onWarningSurface` while the connection is not Connected; a warning is never muted by a lost connection, and its state line keeps the detected text. Other states per 3.3; pending and error: – not operable.
 
 TalkBack: "Patio Door, open"; leak and smoke detected are announced as a polite live region when they appear while the screen is visible.
 
@@ -509,7 +537,7 @@ Operated by hold only (brief 3.4). A tap only explains. The hold's timing, ticks
 
 **Hold track** (the hold surface's own form, distinct from a light's fill):
 - At `Timing.holdReveal` (100 ms after touch-down) a track appears along the card's whole outline: a stroke of `Strokes.hold` (4 dp) inside the shape, following the rounded rectangle. On a card held from `surface` (locked) it is `holdTrack`; on a card held from `lit` (unlocked, open) it is `holdTrackOnLit` (foundations 9.2).
-- Three ticks appear with the track: marks `Strokes.holdTick` (2 dp) wide and `Sizes.holdTick` (12 dp) long, across the track, at `Steps.holdTicks` (25 %, 50 %, 75 %) of the perimeter, measured clockwise from the top centre; colour `onSurfaceMuted` (`onLit` on a lit card).
+- Three ticks appear with the track: marks `Strokes.holdTick` (2 dp) wide and `Sizes.holdTick` (12 dp) long, across the track, at `Steps.holdTicks` (25 %, 50 %, 75 %) of the perimeter, measured clockwise from the top centre; colour `onSurfaceMuted` (`onLit` on a lit card). Each tick runs from the card's outer edge inward, perpendicular to the edge, so it covers the 4 dp track and reaches 8 dp beyond it into the card (the card's clip would cut anything outside).
 - Progress draws over the track in `holdProgress` (`holdProgressOnLit` on a lit card), clockwise from the top centre, as the hold advances. At 100 % the whole outline is progress; it fades out while the card takes the pending appearance (foundations 12.5).
 - The card's fill never changes during the hold, so a held lock never looks like a lit light card, and a locked lock at rest looks like an unlit card with a lock icon.
 - Released early: the progress drains to 0 over `Motion.holdDrain` and nothing is sent.
@@ -519,7 +547,7 @@ TalkBack (0.3.8): "Front Door Lock, locked"; role Button with **no** click label
 
 ### 3.14 `CameraCard`
 Tap opens `CameraSheet`. Not operable.
-- The still fills the card (centre crop) under `Scrims.cameraStill`. Name in `strong`, `FixedColours.onImage`; state "Still · 18:38" in `support`, `FixedColours.onImageMuted`. Text block at the bottom with the card's padding.
+- The still fills the card (centre crop) under `Scrims.cameraStill`, a `TextScrim` anchored to the top of the text block, so the name holds at two lines and at 200 % (foundations 8.6). Name in `strong`, `FixedColours.onImage`; state "Still · 18:38" in `support`, `FixedColours.onImageMuted`. Text block at the bottom with the card's padding.
 - Heights: S and W `Sizes.cardHeightSmall`; L `Sizes.cardHeightLarge`.
 - The still refreshes every `Timing.stillRefresh` while the card is on screen.
 
@@ -550,6 +578,16 @@ Jury 1 and 2.4: no overlay controls on cards.
 
 TalkBack in edit mode: description "<name>, <size>, <hidden if hidden>"; role Button ("Change"); custom actions "Move earlier", "Move later", "Small"/"Wide"/"Large" (only allowed sizes other than the current), "Hide" or "Show", "Pin to favourites" or "Unpin".
 
+In code (round 0): every card composable takes `isEditing: Boolean` and `isHidden: Boolean` and draws its edit appearance itself through `Modifier.editAppearance(isEditing, isHidden, isPickedUp, radius = Radii.card)` (pass 2 code: `isLifted`, renamed because the glossary forbids "lift" for picking up); in edit mode its tap is `onEdit` (opens `CardEditSheet`), the details handle is gone, and the edit custom actions above are its own (lambdas `onMoveEarlier`, `onMoveLater`, `onResize(CardSize)`, `onHide`, `onShow`, `onPin`, `onUnpin`, each null where it does not apply). Feature code passes state and lambdas only.
+
+### 3.16 `GenericCard` (round 0)
+Every control whose card type is Generic (`decisions/layout-heuristics.md`: fan, humidifier, remote, vacuum, lawn mower, siren, alarm panel, select, number, button, a water heater without a target, and every other domain). Sizes Small and Wide; no handle.
+- **Toggles** (`isOn != null`): only for a control that `:ha-client` reports as an on/off state with turn on and turn off and that is safe behind a tap: fan, humidifier and remote. A tap toggles it exactly as a `SwitchCard` (3.6), with its states, pending lines ("Switching on" / "Switching off"), error ("Didn't respond") and haptics. TalkBack Role Switch.
+- **Does not toggle** (`isOn == null`): every other Generic control, alarm panels and sirens included (`decisions/layout-heuristics.md`: no state-changing command behind a casual tap). A tap opens `GenericSheet` (7.10). The state line is Home Assistant's state in the app's words where `copy.md` has them (`card_generic_*`, `card_on`, `card_off`), else as sent. It is lit only while the state is on. Pending and error: – (it sends nothing). TalkBack Role Button, `card_description_room` with the state.
+- Icon: foundations 6.4 (`icon_fan` for a fan, else `icon_generic`).
+- Other states (pressed, disabled, unavailable, unknown): 3.3.
+- Catalog entry `genericCard`, both variants.
+
 ## 4. Rooms
 
 ### 4.1 `RoomCard`
@@ -562,10 +600,11 @@ A room's large card on Home (glossary).
 | Shape | `Radii.roomCard` 28, clipped |
 | Padding | top `Spacing.s5` 20, right `Spacing.s5` 20, bottom `Spacing.s5` 20, left `Spacing.s6` 24 |
 | Face, generated | linear gradient at 160° from `roomFaceStart` (0 %) to `roomFaceEnd` (100 %), of the room's palette |
-| Face, image | the backdrop image, sharp, centre-cropped, under `Scrims.roomCardImage` |
-| Bottom row | at the bottom: the info column, then the room-light disc at the end, gap `Spacing.s3` 12, aligned to the bottom |
+| Face, image | the backdrop image, sharp, centre-cropped, under `Scrims.roomCardImage`, anchored to the top of the info column (foundations 8.6) |
+| Bottom row (f < `TextStyles.scaleOneColumn`) | at the bottom: the info column, then the room-light disc at the end, gap `Spacing.s3` 12, aligned to the bottom |
+| From f ≥ `TextStyles.scaleOneColumn` (round 0) | the disc sits at the top end, inside the padding (top 20, right 20); the info column spans the full inner width at the bottom. At f 2.0 on a 360 phone the column beside the disc was 128 dp, and one-word names broke mid-word |
 | Name | `TextStyles.headingS`, `onSurface` (image: `FixedColours.onImage`), 2 lines |
-| Meta | `TextStyles.body`, muted (image: `FixedColours.onImageMuted`), 1 line, "…" at the end: "21.3° · 1 light on". Temperature only if known; lights part only if the room has lights. Neither: no meta line |
+| Meta | `TextStyles.body`, muted (image: `FixedColours.onImageMuted`): temperature, then lights, as lead and value (0.4): "21.3° · 1 light on" on one line when it fits, else "21.3°" and "1 light on" on two lines. Temperature only if known; lights part only if the room has lights; one part alone takes one line. Neither: no meta line |
 | Room-light disc | 4.2; absent if the room has no lights |
 
 States of the card itself (its tap opens the room):
@@ -579,7 +618,7 @@ States of the card itself (its tap opens the room):
 | unavailable | a room is never unavailable; its disc can be (4.2) |
 | edit mode | scale `Sizes.editScale`; the disc is shown, not operable; tap opens `RoomEditSheet`; a long press picks it up and the room row is the list (0.3.7); hidden (or left out, with no controllable card): `Alphas.ghost` and `Strokes.hidden` outline in `outline` with `Radii.roomCard`, and its sheet offers Show |
 
-TalkBack: "Living Room, 21.3 degrees, 1 light on"; role Button ("Open"). The disc is a separate node.
+TalkBack: "Living Room, 21.3 degrees, 1 light on. Opens the room." (`room_card_description`); a room with neither temperature nor lights (More) reads "More. Opens the room." (`room_card_description_name_only`); role Button ("Open"). The disc is a separate node.
 
 ### 4.2 `RoomLightDisc`
 The room-light switch on a room card. All of the room's lights together (glossary: Room light).
@@ -612,11 +651,11 @@ A room in the All rooms grid.
 | Part | Spec |
 |---|---|
 | Width | (W − 2 × `Spacing.screenMargin` − `Spacing.cardGap`) / 2; one column at f ≥ 1.5 |
-| Height | at least `Sizes.roomTileHeight` 168; tiles in one grid row share the taller height |
-| Shape, face | `Radii.roomTile` 24; face as `RoomCard` (generated ramp or sharp image with `Scrims.roomCardImage`) |
+| Height | the same for every tile at a font scale, so a `LazyVerticalGrid` lines rows up without measuring them: 2 × `Spacing.s4` + `Sizes.roomLightDisc` + `Spacing.s2` + 2 × the line height of `TextStyles.strong` + 2 × the line height of `TextStyles.support`, at the current scale (188 at f 1.0, 272 at f 2.0). Pass 2's `Sizes.roomTileHeight` (168, "rows share the taller height") is withdrawn |
+| Shape, face | `Radii.roomTile` 24; face as `RoomCard` (generated ramp, or sharp image under `Scrims.roomCardImage` anchored to the top of the text block) |
 | Padding | `Spacing.s4` 16 on all sides |
-| Top | name `TextStyles.strong` 2 lines; under it the temperature in `support`, muted |
-| Bottom row | lights text in `support` muted ("1 light on", "Lights off"), 1 line; disc 4.2 at the end |
+| Disc | 4.2 at the top end, inside the padding; absent without lights (the space stays) |
+| Text block (round 0) | at the bottom, the full inner width: name `TextStyles.strong` 2 lines, `onSurface` (image: `FixedColours.onImage`); under it the meta in `support`, muted (image: `FixedColours.onImageMuted`): temperature and lights text ("1 light on", "Lights off") as lead and value (0.4), at most 2 lines. **Round 0:** pass 2 put the name at the top, where `Scrims.roomCardImage` was clear (invisible on `imageBright`), and the lights text beside the disc had 46 dp on a 360 phone |
 | States | as `RoomCard` and `RoomLightDisc`, including edit mode: scale `Sizes.editScale`, tap opens `RoomEditSheet`, a long press picks it up and moves it in two dimensions (0.3.7), hidden as a ghost with `Radii.roomTile` |
 
 ### 4.5 `RoomHeader`
@@ -657,6 +696,7 @@ TalkBack: "Lights, 1 of 3 on, 75 percent"; role Switch; custom actions "Brighter
 - `TextStyles.section`, muted, 2 lines. Space above `Spacing.sectionGap` 20; space to the cards `Spacing.headingToContent` 8. Min height `Sizes.groupHeadingHeight` 40 (text bottom-aligned).
 - A room whose cards fall in a single group shows no heading for it.
 - Edit mode: the name is followed by `icon_rename` (`IconSizes.inline`, muted) with `Spacing.inlineGap`; a tap on the name turns it into a `Field` (8.9) in place; the grip `icon_move` (`IconSizes.card`, `onSurface`) sits at the end in a `TouchTargets.min` target with `Modifier.groupGrip`: a vertical drag past slop picks the group up with its cards, with no long press (0.3.7). The heading's text is never a drag target.
+- In code (round 0): `GroupHeading(name, isEditing, onRename: (String) -> Unit, onPickUp, onMove, onDrop, onMoveUp, onMoveDown, modifier)`. The component owns its in-place `Field` (the name is stored when the field loses focus or on IME Done; a cleared field restores the automatic name) and applies `Modifier.groupGrip` itself; feature code passes only state and lambdas. `onMoveUp` / `onMoveDown` are null for the first / last group.
 - TalkBack: heading. Edit mode: "Lights, group"; actions "Rename", "Move up", "Move down".
 
 ## 5. Home parts
@@ -690,6 +730,8 @@ The discreet line while the connection is not Connected (the **connection notice
 - Home: it takes the greeting's place, the same height (`Sizes.greetingHeight` 24, grows only with font scale like the greeting). The update notice is tappable, so its slot is `Sizes.updateNoticeHeight` (48, the touch target) high, text centred vertically.
 - Room and All rooms: in the top bar after the back button (connection notice only).
 - Content: icon at `IconSizes.inline` (or `PendingRing`) in `onSurface`, gap `Spacing.inlineGap`, text `body` `onSurface`, 1 line, "…". The update notice ends with `icon_chevron` at `IconSizes.inline` × factor(`body`) in muted.
+- **"as of" is a value (round 0).** The not reachable and offline texts are a lead ("Home Assistant not reachable", "No network") and a value ("as of 18:32", `connection_notice_as_of`) laid out by the lead-and-value rule (0.4): one line when both fit, else the time on a second line, whole, and the lead cut with "…" on the first. The greeting slot and the top bar grow by that line. Pass 2 cut the time at f 2.0 and on a 360 phone.
+- In code: `Notice(connection: ConnectionNotice)` draws the connection notice; `ConnectionNotice` is a sealed type with one case per row below (`Starting`, `Reconnecting`, `Unreachable(asOf)`, `Offline(asOf)`). `UpdateNotice(version, onOpenUpdate, onEdit)` draws the update notice. Pass 2's two `Notice` overloads are renamed so that each concept has one name.
 - It appears and leaves by cross-fading with the greeting over `Motion.fade` (foundations 12.5).
 
 | Case | Icon | Text |
@@ -697,8 +739,8 @@ The discreet line while the connection is not Connected (the **connection notice
 | Not Connected for less than `Timing.noticeDelay` | – | nothing shown |
 | Starting (the link is up, Home Assistant is still starting) | `PendingRing` | "Home Assistant is starting" |
 | Reconnecting, until `Timing.unreachableAfter` | `PendingRing` | "Reconnecting to Home Assistant" |
-| Reconnecting, after that | `icon_server_unreachable` | "Home Assistant not reachable · as of 18:32" |
-| Offline (phone has no network) | `icon_no_network` | "No network · as of 18:32" |
+| Reconnecting, after that | `icon_server_unreachable` | "Home Assistant not reachable" · "as of 18:32" (lead and value) |
+| Offline (phone has no network) | `icon_no_network` | "No network" · "as of 18:32" (lead and value) |
 | Update notice: an update is `Ready`, its install path is `NeedsAllow` or `SystemDialog`, and it is still due this process | `icon_update` | "Update 0.3.0 is ready" (`update_notice`) |
 
 - "as of" is the time of the last known state (jury 16: no network and server not reachable are told apart in text and icon). Live region polite.
@@ -707,7 +749,7 @@ The discreet line while the connection is not Connected (the **connection notice
 
 ### 5.6 `UpdateRow`
 The update row in Settings (screens 6, `decisions/update-mechanism.md` S7). Home has no update row: it shows the update notice (5.5).
-- `surface`, `Radii.card`, min height `Sizes.updateRowHeight` 64, padding `Spacing.s4` 16; `icon_update` 24 in `onSurface`, gap `Spacing.s4` 16; column: the phase's text in `strong` `onSurface` (2 lines), and under it, when the phase has one, a supporting line in `support` muted (2 lines).
+- `surface`, `Radii.card`, min height `Sizes.updateRowHeight` 64, padding `Spacing.s4` 16; `icon_update` 24 in `onSurface`, gap `Spacing.s4` 16; column: the phase's text in `strong` `onSurface`, and under it, when the phase has one, a supporting line in `support` muted. Neither is cut (round 0): they are fixed sentences from `copy.md` and the row grows with them; "needs your permission" and `Failed(Foreign)` did not fit two lines at f 1.0.
 - While downloading, a `ProgressLine` (8.18) under the text, `Spacing.s2` 8 above it.
 - The phase's action, when it has one, is a `MainButton` large, full width, `Spacing.s3` 12 under the row: the main action of Settings. Errors are text in the row, in `onSurface` with a `WarningMark` 20 before it (`warning`).
 - Not pressable itself. TalkBack: one node with the text and the supporting line; the button is its own node.
@@ -719,7 +761,7 @@ The update row in Settings (screens 6, `decisions/update-mechanism.md` S7). Home
 | Part | Spec |
 |---|---|
 | Container | full width, `surface`, `Radii.card`, min height `Sizes.weatherHeight` 96, padding top/bottom `Spacing.s4` 16, left/right `Spacing.s4` 16 |
-| Now | icon by condition at `IconSizes.large` 32, gap 12, then a column: temperature in `headingL` ("5°"), condition in `support` muted ("Cloudy") |
+| Now | icon by condition at `IconSizes.large` 32, gap 12, then a column: temperature in `headingL` ("5°"), condition in `support` muted ("Cloudy"). The condition's text (`weather_<condition>`) and icon (`icon_weather_<condition>`) are passed in by `:app`, which maps `WeatherCondition` (round 0; 0.6) |
 | Forecast | at the end: days of width `Sizes.forecastDay` 48, gap `Spacing.s1` 4. Each day, centred, gap `Spacing.s1` 4: weekday (`small`, `onSurface`), icon 20, high (`small`, `onSurface`), low (`small`, muted) |
 
 ### 6.2 Days shown
@@ -753,7 +795,7 @@ Every sheet (glossary, Sheet: details sheets, edit sheets and the rest). Built o
 TalkBack: the sheet is a pane titled with its head name; focus starts at the head.
 
 ### 7.2 `FullHeightSheet`
-Add card, crop, status lists longer than the window. Top edge at `Sizes.sheetTopOffset` 56 from the window top. A head row with the title and a close `IconButton` (disc `surfaceField`) at the end. Content scrolls under a fixed head.
+Add card and crop only. Top edge at `Sizes.sheetTopOffset` 56 from the window top. A head row with the title and a close `IconButton` (disc `surfaceField`) at the end. Content scrolls under a fixed head.
 
 ### 7.3 `SheetHead`
 - Icon `IconSizes.wide` 28 in `onSurface`, gap `Spacing.s4` 16; column: name `headingS` (2 lines), sub-line `support` muted (1 line, usually the room).
@@ -782,13 +824,14 @@ Head: cover icon, name, room.
 - Left: `CoverSlab` (8.2), 152 × 220.
 - Right, gap `Spacing.s5` 20, vertically centred, gap `Spacing.s3` 12 between: three large `QuietButton`s, full remaining width, left-aligned content: "Open" (`icon_open`), "Stop" (`icon_stop`), "Close" (`icon_close_cover`). Each sends at once with `Haptics.run`.
 - Garage doors and gates have no sheet (hold only, 3.8).
+- Error (round 0): the slab returns to the real position and an `ErrorLine` "Didn't respond" (`card_error`) shows under the slab and buttons for `Timing.errorDwell`, with `Haptics.error`.
 
 ### 7.7 `MediaSheet`
 Head: media icon, name, room.
 1. Art 120 × 120 (`Radii.artSheet`), gap `Spacing.s4` 16 (E's 18 moved to the grid), column: title `headingS` 2 lines, artist `body` muted 1 line. Without art: the media icon at `IconSizes.large` in a 120 disc of `surfaceField`.
 2. Transport, `Spacing.s6` 24 below, centred, gap `Spacing.s6` 24: Previous (disc `Sizes.transportSmall` 56, `surfaceField`, icon 24), Play/Pause (disc `Sizes.transportMain` 80, `action`, icon `IconSizes.large` in `onAction`, the main action), Next (56). Previous and Next only if supported.
 3. Section "Volume" (if volume is supported): `Slab` with height `Sizes.volumeSlabHeight` 72, icon `icon_volume`, value "25%" in `headingS`, no name text.
-4. "Turn off" `QuietButton`, full width, `Spacing.s6` 24 below, only if it can be turned off and is on.
+4. "Turn off" `QuietButton`, full width, text only with its fill (no icon: no icon in the family means "turn off a player"), `Spacing.s6` 24 below, only if it can be turned off and is on.
 
 ### 7.8 `CameraSheet`
 Head: `icon_camera`, name, room. The still at full width, its own aspect ratio (16:9 if unknown), `Radii.artLarge`; under it `support` muted "Still · 18:38". Refreshes every `Timing.stillRefresh` while open. Error: last still plus "Still not loaded" in `warning`.
@@ -800,7 +843,7 @@ Head: card icon, name, room. Then a list of the device's controls (its other sen
 For Generic cards that cannot toggle. Head: icon, name, room; `ValueRow` "State" → its state; `support` muted "Last changed 18:32".
 
 ### 7.11 `StatusSheet`
-Opened by every status part (screens 1.3). Head: the part's icon is omitted; name = the part's text ("4 lights on"); no sub-line. Then per room, in room order: `SectionHeading` with the room name, then the concerned cards as a live, operable grid (Small, two columns; one column at f ≥ 1.5). Cards here are the same components as in rooms, without the room prefix. The list includes concerned cards that are hidden or left out (a window detector left in More still counts and shows here; `decisions/layout-heuristics.md` departure 4).
+Opened by every status part (screens 1.3). A `Sheet` (7.1) at every length: its height is its content, at most the window height minus `Sizes.sheetTopOffset`, and a longer list scrolls inside; it is never a `FullHeightSheet` (round 0). Head: the part's icon is omitted; name = the part's text ("4 lights on"); no sub-line. Then per room, in room order: `SectionHeading` with the room name, then the concerned cards as a live, operable grid (Small, two columns; one column at f ≥ 1.5). Cards here are the same components as in rooms, without the room prefix. The list includes concerned cards that are hidden or left out (a window detector left in More still counts and shows here; `decisions/layout-heuristics.md` departure 4).
 
 ### 7.12 `UnavailableSheet`
 From A (a/15, panel 4). Opened by a tap on any unavailable card.
@@ -841,7 +884,7 @@ From the edit bar's Backdrop entry.
 
 ### 7.17 `ResetSheet`
 Head: `icon_reset`, "Reset to automatic", sub-line "Home Assistant stays as it is".
-- Home: two `ResetRow`s (8.15), gap 12: "Home" with its count and summary; "Everything" with "9 changes in Home and 3 rooms".
+- Home: two `ResetRow`s (8.15), gap 12: "Home" with its count and summary; "Everything" with its summary, which names only the places that have changes (round 0): "9 changes in Home and 3 rooms" (`edit_reset_everything_summary`), "9 changes in Home" (`edit_reset_everything_summary_home`), "4 changes in 2 rooms" (`edit_reset_everything_summary_rooms`), or "No changes".
 - Room: one `ResetRow`: the room's name with its count and summary.
 - Under the rows, `support` muted: "Undo brings it back." (`edit_reset_note`).
 - What each scope drops is `:layout`'s (`decisions/layout-heuristics.md` §8.7): Home also drops the accent and Home's backdrop; Everything drops every change but never the room proposal's answer or use. The count shown is the number of stored changes in the scope.
@@ -855,10 +898,10 @@ Head: `icon_add`, "New room" / "New group", sub-line none (room: none; group: th
 Create closes the sheet. A new room opens in edit mode (screens 5.5). A new group appears at the end of the room as an empty group (3.15).
 
 ### 7.19 `RoomPickerSheet`
-Head: `icon_rooms`, "Room", sub-line the card's name. A list of rooms (`ValueRow`s without values, height `Sizes.rowHeightCompact` 56), the current one with `icon_check` 24 in `selection` at the end; the last row is "New room" with `icon_add`, which replaces the sheet with `NewRoomSheet` and moves the card into the new room on Create.
+Head: `icon_rooms`, "Room", sub-line the card's name. A list of rooms (`ValueRow`s without values and without chevrons, since a tap chooses rather than opens, height `Sizes.rowHeightCompact` 56), the current one with `icon_check` 24 in `selection` at the end; the last row is "New room" with `icon_add` at `IconSizes.card` as its leading icon, which replaces the sheet with `NewRoomSheet` and moves the card into the new room on Create.
 
 ### 7.20 `WeatherEditSheet`
-Head: `icon_weather_partly_cloudy`, "Weather". One `QuietButton` full width: "Hide weather" / "Show weather".
+Head: `icon_weather_partly_cloudy`, "Weather". One `QuietButton` full width: "Hide weather" with `icon_hide` / "Show weather" with `icon_show`, as the card edit sheet's Hide and Show (round 0).
 
 ### 7.21 `AddCardSheet`
 `FullHeightSheet`, title "Add card", sub-line "To Living Room" (Home: "To favourites").
@@ -889,7 +932,7 @@ Brightness and volume.
 
 ### 8.2 `CoverSlab`
 - 152 × 220 (`Sizes.coverSlabWidth`, `Sizes.coverSlabHeight`), `Radii.slab`; base `lit`; band `coverBand` from the top at (100 − position) % with the `Strokes.coverEdge` line in `onLit` at `Alphas.coverEdge` (in the sheet: `Alphas.coverEdgeSheet` 0.35, 3 dp `Strokes.coverEdgeSheet`).
-- Value "60%" in `headingL` `onLit` (on the band: `onSurface`), bottom-left, padding `Spacing.s4` 16 bottom, `Spacing.s5` 20 left.
+- Value "60%" in `headingL` `onLit`, on `lit` and on the band alike (round 0: pass 2's `onSurface` on the band was light on a light band in dark theme; foundations 9.1 makes `onLit` hold on `coverBand`), bottom-left, padding `Spacing.s4` 16 bottom, `Spacing.s5` 20 left.
 - A vertical drag (`draggable(Orientation.Vertical)`, past the touch slop) sets the target position (up = open), relative to the slab's height, following the finger with no easing; the command (`SetPosition`) is sent once on release, with `Haptics.run`. A tap does nothing. Reported positions afterwards animate the band with `Motion.stateChange`. Disabled: caught, "Not connected" on release.
 - TalkBack: slider "Position, 60 percent open", steps of 10.
 
@@ -897,7 +940,7 @@ Brightness and volume.
 - Column `Sizes.swatchColumn` 60 wide: disc `Sizes.swatch` 52 in the swatch colour with a 1 dp inner ring in `FixedColours.swatchEdge`; name under it in `small`, muted (selected: `onSurface`), gap `Spacing.s2` 8, 1 line.
 - Selected: ring of `Strokes.selectionGap` in `surfaceSheet` then `Strokes.selection` in `selection`, outside the disc.
 - Row: swatches spread with equal space between, first and last at the content edges.
-- Target 60 × 80 (≥ 48). `Haptics.choose`. TalkBack: "Warm, white, selected"; role RadioButton.
+- Target 60 × 80 (≥ 48). `Haptics.choose`. TalkBack: the swatch's name only ("Warm"), role RadioButton, selected state from the role (round 0: the section heading "White" or "Colour" before the row is a heading node and says the group). The swatch name is never repeated with its group word.
 
 ### 8.4 `ChoiceTile` (base for 8.5, 8.6, 8.8)
 - `Radii.card` 20; unselected `surfaceField`, content `onSurface`; selected (or lit) `lit`, content `onLit`, icon `accentOnLit`; pressed `surfacePressed` / `litPressed` with scale; disabled at `Alphas.disabledControl`.
@@ -934,10 +977,10 @@ Jury 5: no Material switch; the app's lit language.
 - TalkBack: role Switch, "Pin to favourites, on".
 
 ### 8.11 `ValueRow`
-- Min height `Sizes.rowHeightCompact` 56; name `strong` left (2 lines); value `body` muted right (1 line, "…"); `icon_chevron` 20 muted when it opens something; `Strokes.hairline` divider in `hairline` between rows in a list.
+- Min height `Sizes.rowHeightCompact` 56; optional leading icon at `IconSizes.card` in `onSurface`, gap `Spacing.s4` 16 (round 0: "New room" in the room picker); name `strong` left (2 lines); value `body` muted right (1 line, "…"); `icon_chevron` 20 muted when it opens something, none when a tap chooses; `Strokes.hairline` divider in `hairline` between rows in a list.
 
 ### 8.12 `BackdropChoice`
-- Tiles `Sizes.backdropTileWidth` 104 × `Sizes.backdropTileHeight` 136, `Radii.card`, clipped, gap `Spacing.s4` 16 (Room: spread across the width); name under each in `small`, centred, 2 lines, gap 8.
+- Tiles `Sizes.backdropTileWidth` 104 × `Sizes.backdropTileHeight` 136, `Radii.card`, clipped, gap `Spacing.s4` 16 (Room: spread across the width); name under each in `small`, centred, gap 8, never cut (round 0: the four names are fixed copy; "From Home Assistant" takes three lines at f 2.0).
 - Automatic: the room face ramp of the generated palette (Home: the generated backdrop wash). From Home Assistant: the area picture. Choose image: `surfaceField` with `icon_choose_image` at `IconSizes.large`; once a chosen image exists, that tile shows it and is named "Your image"; a tap opens the picker again.
 - Unselected tiles have a `Strokes.hairline` inner outline in `hairline`. Selected: the swatch ring. `Haptics.choose`.
 
@@ -979,15 +1022,43 @@ The top row in edit mode (glossary: edit header).
 - Undo: disabled at `Alphas.disabledControl` when there is nothing to undo; a tap undoes the latest edit step with `Haptics.undo`. TalkBack: Button "Undo", read "dimmed" when disabled.
 - At f ≥ 1.5 the edit name wraps; Undo and Done keep their targets.
 
+### 8.20 `ProposedRoomRow` (round 0)
+One proposed room on the room proposal screen (screens 8).
+- Full width; `surface`, `Radii.card`, min height `Sizes.rowHeight` 72, padding `Spacing.s4` 16; not pressable, no icon.
+- Column: the room's name in `strong` `onSurface` (2 lines); under it the devices line in `support` muted, 2 lines, "…" ("6 devices: Deckenlampe, Stehlampe and 4 more", `proposal_devices` with `proposal_names_more`). The "More" row: name "More" (`room_more_name`), line "23 devices that fit no room" (`proposal_more_room`).
+- Rows stacked with `Spacing.cardGap` between.
+- TalkBack: one node, "name, devices line"; no role.
+
+### 8.21 `FirstLoadStep` (round 0)
+One line of Connect's first load (screens 7.5): `FirstLoadStep(text, isDone, isCurrent)`.
+- A row: a leading slot `IconSizes.inline` × factor(`body`) square, gap `Spacing.inlineGap`, then the text in `body`, 2 lines. Min height `TouchTargets.min` 48, so the three steps keep their places while the text changes colour.
+- Current (`isCurrent`, not done): text `onSurface`, slot empty. Done (`isDone`, which wins): text muted, `icon_check` in muted in the slot, faded in over `Motion.fade`. Coming: text muted, slot empty. No ring and no spinner.
+- Steps stacked with no gap. TalkBack: each step one node, "Reading rooms, done" (`connect_step_done_description`) for a done step, the text alone otherwise; the current step's change is a polite live region.
+
+### 8.22 `CleartextLine` (round 0)
+The line that says a connection is plain http (glossary: Cleartext): under the address field on Connect (screens 7.3) and under the Home Assistant rows in Settings (screens 6).
+- `icon_cleartext` at `IconSizes.inline` × factor(`support`) in muted, gap `Spacing.inlineGap`, text `support` muted, at most 3 lines, `Spacing.s2` 8 above it (as `ErrorLine`, 2.6, whose shape it shares, but never in `warning`: it is information, not an error). The text is passed in (`connect_cleartext`, `settings_cleartext`).
+- TalkBack: the text; no role; not a live region.
+
 ## 9. Catalog
-The debug catalog lives in `:design`'s debug source set, `design/src/debug/kotlin/io/github/hazymorning/zuhause/design/catalog/` (package `….design.catalog`), so the token check never sees it in `:app` (foundations 1.2); `:app`'s render harness renders it through a specimen. It renders, for every component above:
-- every state in 0.1 that the component's table does not mark "–";
+The debug catalog lives in `:design`'s debug source set, `design/src/debug/kotlin/io/github/hazymorning/zuhause/design/catalog/` (package `….design.catalog`), so the token check never sees it in `:app` (foundations 1.2); `:app`'s render harness renders it through the specimen `catalog`. Each catalog entry is named after its component (`lightCard`, `roomTile`, `genericCard`); an entry is never named "unresolved": a gap goes into the specification first (brief 4).
+
+**What each entry renders:**
+- every state in 0.1 that the component's table does not mark "–", and the reflow of 0.7 where it applies;
 - every allowed size;
-- light and dark;
-- every catalog backdrop (foundations 15); lit states also once per accent;
-- f = 1.0, 1.3, 1.5 and 2.0;
-- small and large phone widths;
 - with a debug overlay that outlines every touch target, so 48 and 64 can be checked on the render;
 - with 40-character names: "Deckenleuchte Kinderzimmer mit Sternhimmel" (42) and "Living Room Floor Lamp by the Bookshelf X" (40), and with one-word names;
-- the motion and gesture states of foundations 15 (room transition, hold, value drag, move, undo), each as a still at the named progress;
+- sheets as their panel in place (`SheetFrame`: the sheet's container, grip, content and the scrim above it), because Material's modal sheet runs in its own window, which a render cannot capture; rising, dismissing by swipe, scrim or back, and focus starting at the head are checked in the emulator run;
+- the gesture stills of foundations 15 (hold, value drag, move, undo), each at the named progress; the room transition's stills are the `:app` specimen `roomTransition` (foundations 15);
 - every text style once with `fontWeightAdjustment` 300 (foundations 2.2).
+
+**The matrix (round 0)**, one fixed set so that the catalog is complete and still renders in batches the sandbox can hold:
+
+| Backdrop | Themes | Font scales | Phones |
+|---|---|---|---|
+| `generatedSage` (the reference) | light, dark | 1.0, 1.3, 2.0 | small and large at 1.0 and 2.0; small at 1.3 |
+| every other catalog backdrop (foundations 15) | light, dark | 1.0 | small |
+| lit states once per accent (Lamp, Moss, Lagoon, Delft, Heather, Graphite), on `generatedHome` | light, dark | 1.0 | small |
+
+- **Font scales:** 1.0; 1.3, the largest scale of the platform's steps (1.0, 1.15, 1.3, 1.5, 1.8, 2.0) below `TextStyles.scaleOneColumn`, so the widest text any two-column layout must hold, and the first with `Counts.statusPartsScaled`; and 2.0, the brief's 200 %. 1.5 is not rendered: from 1.5 the layout is the same as at 2.0 (one column, no forecast, the reflow of 0.7) with smaller text, so 2.0 bounds it. `StatusLine` also renders at 1.15, the largest scale with three parts. Pass 2 named 1.0, 1.3, 1.5 and 2.0 for every page, which the harness's default of 1.0 and 2.0 did not render.
+- **Haptics** and real gestures cannot be rendered; they are on the "check on a real phone" list with shadows (`Elevations.dragLift` draws nothing in Robolectric's renders), the wash dither and hold times.

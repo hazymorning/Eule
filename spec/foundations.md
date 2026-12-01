@@ -1,6 +1,6 @@
 # Foundations
 
-Pass 2. Every value below has a token name. Components (`components.md`) and screens (`screens.md`) use these names and nothing else.
+Pass 2 with the round-0 revisions (marked "round 0"). Every value below has a token name. Components (`components.md`) and screens (`screens.md`) use these names and nothing else.
 
 ## 1. Tokens in code
 
@@ -31,14 +31,18 @@ All tokens are Kotlin values in `:design`, package `io.github.hazymorning.zuhaus
 | `Gradients` | gradient angles | `Gradients.kt` |
 | `Counts` | counts the layout and screens use (favourite slots, grouping threshold, status parts) | `Counts.kt` |
 | `Seeds` | seed extraction and generated hues (9.6) | `palette/Seeds.kt` |
-| `Contrast` | contrast targets and the solver step (9.6) | `palette/Contrast.kt` |
+| `Contrast` | contrast targets, the solver step and the solve and test tolerances (9.6) | `palette/Contrast.kt` |
+| `Formats` | number, unit and time formats and the part separator `Formats.SEPARATOR` (" · ") (10) | `Formats.kt` |
 
 **Value types** (in `:design`, package `….design`):
 - `DashedStroke(width: Dp, dash: Dp, gap: Dp)`, `@Immutable`: a dashed stroke drawn inside its shape, starting at the top-left corner after the radius and running clockwise, with `PathEffect.dashPathEffect(floatArrayOf(dash, gap), 0f)`. `Strokes.unavailable`, `Strokes.hidden` and `Strokes.dropSlot` are of this type.
 - `ScrimFade(colour: Color, length: Dp)`, `@Immutable`: `colour` flat from the top edge over the status-bar inset, then linear to transparent over `length` below the inset. `Scrims.systemBar` is of this type.
+- `TextScrim(colour: Color, alpha: Float, ramp: Dp)`, `@Immutable`: a vertical scrim anchored to the top edge of the text block it protects (round 0). Transparent from the top of the image down to `ramp` above the text block's top edge, then linear to `alpha` at that edge, then flat at `alpha` to the bottom of the image. Because it moves with the text block, it holds at every font scale and name length. `Scrims.roomCardImage`, `Scrims.roomCardImageWarning` and `Scrims.cameraStill` are of this type (8.6).
 - **Per-theme tokens.** A token with a light and a dark value (`Scrims.sheet`, the `Washes` floors) is a `@Composable @ReadOnlyComposable` getter that returns the current theme's value; the two values are `internal` and named `<token>Light` and `<token>Dark`, so the catalog and the contrast test can read both. Tables below give both values.
 
 `AppTheme` provides `LocalPalette`, the text styles scaled for the current font scale (2.4), a `Density` whose `fontScale` is 1 (2.4), `LocalIndication` = `PressIndication` (1.3) and the motion scheme of 12.3.
+
+**Per-room palettes (round 0).** `AppTheme(backdrop: Backdrop = Backdrop.Generated(Seed.Home), accent: Accent = the enclosing accent, content)` is the one provider. `:app` calls it once at the root with Home's backdrop and the user's accent, and again, nested, around each subtree that shows another backdrop: a room (`RoomScreen`), a room card or room tile (its face and text use its room's palette), and a room's sheets. A nested call passes only `backdrop`; the accent is inherited from the enclosing `AppTheme`, so there is exactly one accent app-wide. Nothing else provides `LocalPalette`.
 
 ### 1.2 The token check
 - Outside `:design`, the build rejects colour literals, `dp`/`sp` literals, `TextStyle(...)` constructors and any number other than 0 and 1 (state.md, Build). This specification names the values that code inside `:design` holds.
@@ -120,6 +124,7 @@ The italic file is not bundled; no style is italic. The OFL text ships in the AP
 - `TextStyles.support` has `tnum` because it carries "75 %" during a drag.
 - No style is upper case, italic or underlined. Links are not underlined; a following chevron marks them (components 5.4).
 - Line height is applied with `LineHeightStyle(alignment = Center, trim = None)` and `includeFontPadding = false`.
+- **Words are never split without a hyphen (round 0).** Every style sets `lineBreak = LineBreak.Paragraph` and `hyphens = Hyphens.Auto`, with the app locale as `localeList`. A word longer than its line breaks at a hyphenation point of the locale's patterns, with a hyphen ("Kinder-zimmer"). Layouts that would otherwise give a word less than its own width reflow first (components 0.7).
 - `TextStyles.sizeNumeralUnit`: the unit after a sensor value ("640 ppm") is set in `TextStyles.support` on the same baseline.
 
 ### 2.4 Scaling up to 200 %
@@ -145,7 +150,7 @@ Examples:
 Icons that sit in a line of text (chevrons after status parts and links, the pending ring, the warning mark in a state line) scale with that text's factor: `size = IconSizes.x × factor(style of the line)`. Every other icon scales by `min(f, IconSizes.maxScale)` with `IconSizes.maxScale = 1.25`. The stroke stays `Strokes.icon` at every size (6.3).
 
 Layout thresholds that depend on f are named:
-- `TextStyles.scaleOneColumn = 1.5`: from this scale on, every card grid has one column (screens 0.4).
+- `TextStyles.scaleOneColumn = 1.5`: from this scale on, every card grid has one column (screens 0.4) and fixed-width rows reflow (components 0.7).
 - `TextStyles.scaleFewerStatusParts = 1.3`: from this scale on, the status line shows at most two parts (screens 1.3).
 - `TextStyles.scaleNoForecast = 1.5`: from this scale on, the weather block drops the forecast days (components 6.2).
 
@@ -201,7 +206,9 @@ Every padding, gap and offset in this specification is one of these or a named a
 | `Radii.artLarge` | 16 | media art on a large card (120 dp); camera still in its sheet |
 | `Radii.artSheet` | 18 | media art in the media sheet |
 | `Radii.silhouette` | 4 | card silhouettes inside the size choice |
-| `Radii.full` | 50 % | buttons, discs, swatches, search field, pending ring, grips |
+| `Radii.button` | 24 (round 0) | `MainButton` and `QuietButton` at `Sizes.buttonHeight` (half its height, so a button whose text wraps keeps the same corners) |
+| `Radii.buttonLarge` | 32 | the same at `Sizes.buttonHeightLarge` |
+| `Radii.full` | 50 % | discs, swatches, search field, pending ring, grips, the progress line |
 
 ## 5. Strokes
 
@@ -452,25 +459,28 @@ The wash is the vertical gradient `backdropTop` → `backdropBottom`. Opaque, it
 | `Scrims.roomTopMaskStart` | 0.42: the sharp image is fully visible down to 42 % of the region, then its alpha falls linearly to 0 at 100 % |
 | `Washes.roomTopRampStart` | 0.28: the wash ramp (`backdropTop`) fades in over the sharp image from 28 % of the region … |
 | `Washes.roomTopRampEnd` | 0.62: … reaching its end alpha at 62 %, flat after |
+| `Washes.roomTopRampStep` | 0.01: the step of the end-alpha search (below) |
 
-- The ramp's **end alpha** starts at the theme's `Washes.roomTop` and is solved per image and theme (`ImageFit.roomTopRampEnd`, 9.6.6): the smallest value, in steps of 0.01, at which `onSurface` and `onSurfaceMuted` hold `Contrast.text` at every pixel of the room-top text zone (0.62 to 1.0 of the region, full width minus the margins). Measured: at most 0.77 (light), 0.81 (dark).
+- The ramp's **end alpha** starts at the theme's `Washes.roomTop` and is solved per image and theme (`ImageFit.roomTopRampEnd`, 9.6.6): the smallest value, in steps of `Washes.roomTopRampStep` (0.01), searched upward one step at a time, at which `onSurface` and `onSurfaceMuted` hold `Contrast.text` at every pixel of the room-top text zone (0.62 to 1.0 of the region, full width minus the margins). Measured: at most 0.77 (light), 0.81 (dark).
 - The room name sits in the theme ink (`onSurface`) on the ramp; there is no title scrim.
 - Drawing: one `drawRect` over the top 360 dp with `CompositeShader(dst = CompositeShader(ImageShader(sharp), LinearGradientShader(ramp), SrcOver), src = LinearGradientShader(mask), DstIn)` (palette decision §6.6). The local matrix is set per draw, so the room transition and scrolling move it without re-recording.
 - At 200 % font the room header must stay inside the text zone; screens 3.1 keeps it there (`Sizes.roomTitleImageOffset`).
 - After a window-size change, until the zone is re-solved in the background, `roomTopRampEnd` = 1.0, which hides the sharp image in the zone and is safe by construction.
+- **Scrolled under the status bar (round 0).** The sharp region scrolls with the content; the top bar does not (screens 0.3). While the top bar has no fill (scroll position 0), `Scrims.systemBar` is drawn at the window's top, clipped to the part of the sharp region still on screen, and the status-bar icons are light. As soon as the top bar takes its fill, the fill covers the status-bar inset as well, `Scrims.systemBar` is no longer drawn and the icons follow the theme (14); at scroll position 0 both return. Setting the icon polarity is `:app`'s (one call per change, never per frame).
 
 ### 8.6 Scrims
 
 | Token | Value |
 |---|---|
 | `Scrims.sheet` | light `#181410` at 0.36 (`sheetLight`); dark `#000000` at 0.55 (`sheetDark`). Behind every sheet |
-| `Scrims.roomCardImage` | vertical gradient of `#0C0A08` over the room card or tile image: alpha 0 at 0 %, 0 at 30 %, 0.62 at 62 %, 0.78 at 100 % of the card height. Proven against pure white for `onImage` and `onImageMuted` (0.699 needed at the 100 % stop) |
-| `Scrims.roomCardImageWarning` | the same shape at strength 0.86 (stops 0, 0, 0.684, 0.86), drawn instead while the card shows `warningOnImage` (0.84 needed) |
-| `Scrims.cameraStill` | vertical gradient of `#0A0A0A` over a camera card: alpha 0 down to 30 % of the card height, then linear to 0.72 at the bottom |
+| `Scrims.roomCardImage` | `TextScrim(colour = #0C0A08, alpha = 0.78, ramp = 24 dp)` over the room card or room tile image, anchored to the top of its text block (name and meta). Proven against pure white for `onImage` and `onImageMuted` (0.699 needed) |
+| `Scrims.roomCardImageWarning` | `TextScrim(colour = #0C0A08, alpha = 0.86, ramp = 24 dp)`, drawn instead while the card or tile shows `warningOnImage` (0.84 needed) |
+| `Scrims.cameraStill` | `TextScrim(colour = #0A0A0A, alpha = 0.72, ramp = 24 dp)` over a camera card's still, anchored to the top of its text block (name and state line). Proven against pure white for `onImage` and `onImageMuted` (0.699 needed). **Round 0:** pass 2's scrim was clear above 30 % of the card, so a two-line name on a 112 dp card, or any name at 200 %, reached the clear part |
 | `Scrims.systemBar` | `ScrimFade(colour = #000000 at 0.43, length = 40 dp)`: flat over the status-bar inset, then fading to 0 over 40 dp. Drawn only over a sharp image at the top of a room; status-bar icons are then light. 0.43 holds `Contrast.nonText` for white icons against pure white (0.426 needed). Without a sharp top, icons follow the theme (14) |
-| `Scrims.roomTransition` | the room palette's `backdropTop` at alpha 0.72 over the scene beneath the room, reached at progress 0.5 (12.4) |
+| `Scrims.roomTransitionAlpha` | 0.72: the alpha the scrim over the scene beneath a room reaches at progress 0.5 (12.4) |
+| `Scrims.roomTransition(backdropTop, progress)` | the room palette's `backdropTop` at `Scrims.roomTransitionAlpha` × `ramp(0, 0.5, progress)` (12.4.3). A function, because its colour is the room's |
 | `Scrims.nameVeilDark` | `#0C0A08`: the veil behind the travelling name when it is drawn in `FixedColours.onImage` (12.4) |
-| `Scrims.nameVeilMax` | 0.43: the upper bound of the name veil's alpha (proven against pure white and pure black) |
+| `Scrims.nameVeilMax` | 0.45: the upper bound of the name veil's alpha, proven against pure white and pure black in light and dark. **Round 0:** pass 2's 0.43 was worked out for `#000000`; with `Scrims.nameVeilDark` (`#0C0A08`) the dark theme needs 0.443 against pure white, because there both polarities are light text |
 | `Scrims.nameVeilHysteresis` | 0.05: the other polarity must need at least this much less veil before the name switches |
 | `Scrims.nameVeilFeather` | 16 dp: vertical feathering of the veil rect |
 | `Scrims.nameVeilPadding` | 4 dp: the name's text zone is its line box plus this on every side |
@@ -492,7 +502,7 @@ Contrast is WCAG 2 relative-luminance contrast. "Text" needs 4.5:1. "Large text"
 | `roomFaceStart` | Start of the room card's diagonal ramp (160°, same hue) | room card face, room tile, Automatic backdrop choice | – |
 | `roomFaceEnd` | End of that ramp | as above | – |
 | `surface` | An unlit card: tone on tone with the wall | cards off/rest, weather block, room-light bar off, room-light disc off, back button disc, quiet buttons, the first-start hint | separation from `backdropTop` and `backdropBottom` ≥ 1.15:1 |
-| `surfacePressed` | `surface` while pressed: deeper, same hue | pressed unlit cards, pressed quiet buttons | separation from `surface` ≥ 1.1:1; never equal to or closer to the accent than `surface` (jury 13) |
+| `surfacePressed` | `surface` while pressed: deeper, same hue | pressed unlit cards, pressed quiet buttons | separation from `surface` ≥ 1.1:1; the room's hue and a multiple of the seed chroma, never the accent hue; separation from `lit` ≥ 1.5:1 (jury 13: a pressed unlit card never reads as lit). **Round 0:** pass 2's "never closer to the accent than `surface`" fails in dark theme by design (pressed lightens, 0.325 → 0.375, towards `lit` at 0.78); measured worst separation from `lit`: 1.61:1 light, 4.90:1 dark |
 | `surfaceSheet` | Sheets and the edit bar | sheets, edit bar, gap ring around selections | – |
 | `surfaceField` | Fields and choices inside sheets | text fields, search field, choice tiles off, list icon discs, toggle row off, reset rows | separation from `surfaceSheet` ≥ 1.1:1 |
 | `surfaceDisabled` | An unlit card while the connection is not Connected | disabled cards that are off | light: lightness between `surface` and `backdropBottom`; dark: lightness ≤ `surface` (jury 10). Separation from `litDisabled` per 9.3 |
@@ -500,7 +510,7 @@ Contrast is WCAG 2 relative-luminance contrast. "Text" needs 4.5:1. "Large text"
 | `onSurfaceMuted` | Secondary text and quiet icons | state lines, meta lines, greeting, section headings, sub-lines, forecast lows | text 4.5:1 on the same set as `onSurface` |
 | `hairline` | Dividers | list row dividers, image thumbnail ring, tile outline in choosers | none (decorative) |
 | `outline` | Dashed outlines | unavailable outline, hidden outline, drop slot, empty group slot | essential 3:1 on `surface`, `surfaceSheet`, `surfaceField`, `backdropTop`, `backdropBottom` |
-| `coverBand` | The closed part of a cover | cover card band, cover sheet slab | separation from `lit` ≥ 1.15:1 |
+| `coverBand` | The closed part of a cover. Everything drawn over it uses the lit content roles, as on `lit` (round 0) | cover card band, cover sheet slab | separation from `lit` ≥ 1.15:1; `onLit`, `onLitDisabled` and `warningOnLit` text 4.5:1 on it; `accentOnLit` and `accentOnLitDisabled` essential 3:1 on it |
 | `handle` | Disc behind the details glyph | details handle | `onSurface` / `onLit` glyph on it 3:1 |
 
 ### 9.2 Accent roles (app-wide, one accent chosen by the user)
@@ -511,8 +521,8 @@ The accent marks active state and the main action, nothing else. It is never use
 | `lit` | The lit container: on, open, playing, heating or cooling, unlocked, a scene just run | lit cards, lit room-light disc and bar, selected climate mode tile, toggle row on, selected size tile | dark: separation from `surface` ≥ 3:1; light: separation from `surface` ≥ 1.25:1 |
 | `litFill` | The deeper fill that shows an amount on a lit surface | brightness fill on light cards, room-light bar and brightness slab; volume fill | separation from `lit` ≥ 1.25:1 |
 | `litPressed` | `lit` while pressed | pressed lit cards | stays in the accent hue family; never reaches `litFill` (jury 13): separation from `litFill` ≥ 1.1:1 |
-| `onLit` | Text and the cover edge on lit surfaces | names, states, numerals on lit cards | text 4.5:1 on `lit`, `litFill`, `litPressed` |
-| `accentOnLit` | The main icon on a lit surface | card icon, room-light icon when lit | essential 3:1 on `lit`, `litFill`, `litPressed` |
+| `onLit` | Text and the cover edge on lit surfaces | names, states, numerals on lit cards and on a cover band | text 4.5:1 on `lit`, `litFill`, `litPressed`, `coverBand` |
+| `accentOnLit` | The main icon on a lit surface | card icon, room-light icon when lit | essential 3:1 on `lit`, `litFill`, `litPressed`, `coverBand` |
 | `action` | Fill of the main action, the one accent button per screen or sheet | Done, Connect, Add card in empty states, Create, Install, play/pause in the media sheet | separation from `surfaceSheet` and `backdropTop` ≥ 3:1 |
 | `onAction` | Text and icon on `action` | main action text | text 4.5:1 on `action` |
 | `selection` | Selection ring, focus ring, text cursor and selection | selected swatch, icon, backdrop choice, server row on Connect | essential 3:1 on `surfaceSheet`, `surfaceField`, `surface`, `backdropTop` |
@@ -531,10 +541,10 @@ A disabled card keeps its last known state at reduced emphasis. It is not neutra
 
 | Role | Meaning | Must meet |
 |---|---|---|
-| `litDisabled` | `lit` at reduced emphasis | light: lightness between `surface` and `lit`, chroma ≤ 0.5 × chroma of `lit`; dark: lightness between `surface` and `lit`, never lighter than `lit` (jury 10). Separation from `surfaceDisabled`: light ≥ 1.15:1, dark ≥ 3:1 |
+| `litDisabled` | `lit` at reduced emphasis | light: lightness between `surface` and `lit`, requested chroma (9.6.5, before gamut mapping) ≤ 0.5 × the requested chroma of `lit` (0.012k ≤ 0.015k), and chroma after gamut mapping never above `lit`'s after gamut mapping (round 0: near white the gamut cuts Delft's `lit` to C 0.016, so a rule on mapped chroma alone fails by construction); dark: lightness between `surface` and `lit`, never lighter than `lit` (jury 10). Separation from `surfaceDisabled`: light ≥ 1.15:1, dark ≥ 3:1 |
 | `litFillDisabled` | `litFill` at reduced emphasis | separation from `litDisabled` ≥ 1.15:1 |
-| `onLitDisabled` | text on `litDisabled` and `litFillDisabled` | text 4.5:1 on both |
-| `accentOnLitDisabled` | main icon on a disabled lit card | essential 3:1 on `litDisabled` and `litFillDisabled`; differs in hue from `onSurfaceMuted` |
+| `onLitDisabled` | text on `litDisabled`, `litFillDisabled` and a cover band | text 4.5:1 on all three |
+| `accentOnLitDisabled` | main icon on a disabled lit card | essential 3:1 on `litDisabled`, `litFillDisabled` and `coverBand`; for accents with k = 1, chroma after gamut mapping at least 0.025 above the chroma of the same palette's `onSurfaceMuted` (measured worst 0.057 against at most 0.02: Lagoon, dark). **Round 0:** pass 2's "differs in hue" cannot hold for a room whose hue lies near H − 12; chroma carries the difference. Graphite (k = 0): no chroma rule (9.6.9) |
 
 **Decision (jury 11, "on/off distinguishable at 3:1 while offline"):** the 3:1 is carried by the main icon in `accentOnLitDisabled` (lit) against `onSurfaceMuted` (off) and by the state text at 4.5:1, plus the surface separation above. A surface pair of 3:1 is impossible in the light theme for E's tone-on-tone cards even online (E's lit against panel measures about 1.36:1), so the surface carries separation, and the icon and text carry contrast.
 
@@ -543,7 +553,7 @@ A disabled card keeps its last known state at reduced emphasis. It is not neutra
 | Role | Meaning | Must meet |
 |---|---|---|
 | `warning` | Error text, error outline, warning mark on unlit surfaces | text 4.5:1 on `surface`, `surfacePressed`, `surfaceSheet`, `surfaceField`, `surfaceDisabled`, `backdropTop`, `backdropBottom` |
-| `warningOnLit` | The same on lit surfaces | text 4.5:1 on `lit`, `litFill`, `litPressed`, `litDisabled` |
+| `warningOnLit` | The same on lit surfaces | text 4.5:1 on `lit`, `litFill`, `litPressed`, `litDisabled`, `coverBand` |
 | `warningSurface` | A whole card that warns: water, smoke, gas or carbon monoxide detected | separation from `surface` ≥ 3:1; in light also from `lit` ≥ 3:1 |
 | `onWarningSurface` | Text and icon on `warningSurface` | text 4.5:1 |
 | `warningOnImage` | Error text on a room card image | text 4.5:1 on the room card image under `Scrims.roomCardImage` at its worst pixel |
@@ -577,7 +587,8 @@ The light swatches show the light's colour, which is a property of the lamp, not
 Source: `decisions/palette.md` §6.2–6.4, §6.9; every value is a token. All colour work is in OKLab/OKLCH (CSS Color 4 matrices). "cs" is the seed chroma after the cap, "h" the seed hue, "H" the accent hue. Code: `:design`, package `….design.palette` (`Oklab.kt`, `Contrast.kt`, `Seed.kt`, `Palette.kt`, `BackdropImage.kt`, `LuminanceBounds.kt`), pure Kotlin on `IntArray`/`FloatArray`, so `ContrastTest` runs on the JVM.
 
 #### 9.6.1 Conversion, rounding and the solver
-- `oklch(L, C, h)` gamut-maps by bisecting C in `Contrast.gamutSteps` (24) steps at constant L and h, then rounds to 8-bit ARGB. Every role is rounded before any check, and every check uses the rounded value.
+- `oklch(L, C, h)` gamut-maps by bisecting C in `Contrast.gamutSteps` (24) steps at constant L and h, then rounds to 8-bit ARGB. A colour is in gamut when each linear sRGB channel lies in [−`Contrast.gamutTolerance`, 1 + `Contrast.gamutTolerance`] (1e-4). Every role is rounded before any check, and every check uses the rounded value.
+- Chroma comparisons between rounded colours (9.3) allow `Contrast.chromaRounding` (0.002), the chroma that 8-bit rounding alone can move.
 - Targets: `Contrast.text` = 4.6 (the brief's 4.5 plus 0.1 for 8-bit rounding and blending); `Contrast.nonText` = 3.1 (large text, essential icons, outlines, the hold track).
 - **Solver** `solveLightness(start, chroma, hue, backgrounds, target, step, bound)`: moves L from `start` by `Contrast.solverStep` (0.005) in the stated direction until the colour reaches `target` against every background, and stops at `bound`. "Solve from 0.46, downward, bound 0.34" means start at L 0.46, step −0.005, stop at 0.34.
 
@@ -636,7 +647,7 @@ Source: `decisions/palette.md` §6.2–6.4, §6.9; every value is a token. All c
 | `litFill` | 0.88, 0.085k, H+4 | 0.70, 0.09k, H+4 |
 | `litPressed` | 0.84, 0.09k, H+4 | 0.74, 0.08k, H+4 |
 | `onLit` | 0.20, 0.03k, H−10 | 0.19, 0.03k, H−10 |
-| `accentOnLit` | solve from 0.50, 0.13k, H−12, downward, `Contrast.nonText` on `lit`, `litFill`, `litPressed` | solve from 0.48, same rule |
+| `accentOnLit` | solve from 0.50, 0.13k, H−12, downward, `Contrast.nonText` on `lit`, `litFill`, `litPressed`, `coverBand` | solve from 0.48, same rule |
 | `action` | solve from 0.52, 0.13k, H−10, downward, until `onAction` holds `Contrast.text` | 0.82, 0.12k, H+2 |
 | `onAction` | `#FFFFFF` | solve from 0.20, 0.03k, H, downward, `Contrast.text` on `action` |
 | `selection` | = `action` | = `action` |
@@ -647,19 +658,20 @@ Source: `decisions/palette.md` §6.2–6.4, §6.9; every value is a token. All c
 | `accentSwatch(accent)` | for each of the six accents: solve from 0.60, 0.13k, H, downward, `Contrast.nonText` on `surfaceSheet` | solve from 0.78, upward, same rule |
 | `litDisabled` | 0.93, 0.012k, H+8 | 0.68, 0.03k, H+8 |
 | `litFillDisabled` | 0.85, 0.04k, H+4 | 0.60, 0.04k, H+4 |
-| `onLitDisabled` | solve from 0.30, 0.02k, H−10, downward, `Contrast.text` on both disabled lit roles | solve from 0.15, same rule |
-| `accentOnLitDisabled` | solve from 0.55, 0.08k, H−12, downward, `Contrast.nonText` on both | solve from 0.40, same rule |
+| `onLitDisabled` | solve from 0.30, 0.02k, H−10, downward, `Contrast.text` on both disabled lit roles and `coverBand` | solve from 0.15, same rule |
+| `accentOnLitDisabled` | solve from 0.55, 0.08k, H−12, downward, `Contrast.nonText` on both and `coverBand` | solve from 0.40, same rule |
 
 - **The dark lit container** is L 0.78, C 0.06: it holds 6.0:1 from `surface` and does not read as a near-white slab at night (jury; departure 2 of the palette decision).
 - **`accentSwatch` per accent choice:** every `Palette` holds the six swatches, `accentSwatch(accent: Accent): Color`, each solved against that palette's own `surfaceSheet`, so the accent picker (components 8.13) shows every choice correctly on every sheet. The swatch of the current accent is not otherwise used.
-- **Hold roles** were checked with the decision's maths over 72 hues × 6 seed chromas × 6 accents × 2 themes (`/tmp/zuhause/spec-pass-2/hold/hold.py`, 31,104 pairs, 0 failures; worst: track 1.62:1 from `surface` and 1.67:1 from `lit` in light, progress 3.10:1 on its track). `ContrastTest` (9.7) carries the rule from now on.
+- **Hold roles** were checked in pass 2 with the decision's maths over 72 hues × 6 seed chromas × 6 accents × 2 themes (31,104 pairs, 0 failures; worst: track 1.62:1 from `surface` and 1.67:1 from `lit` in light, progress 3.10:1 on its track). That sweep was a scratch script and is not kept; `ContrastTest` (9.7, test 1) carries the rule.
+- **Cover band (round 0):** `onLit` (L 0.20 / 0.19) is fixed and dark in both themes, and `coverBand` is light in both (0.885 / 0.84), so the band adds no new solve for `onLit`; it joins the solve sets of `accentOnLit`, `onLitDisabled`, `accentOnLitDisabled` and `warningOnLit` so that `ContrastTest` proves it.
 
 **Warning roles** (fixed hue 27°, never derived from a seed or the accent):
 
 | Role | Light | Dark |
 |---|---|---|
 | `warning` | solve from 0.50, C 0.17, downward, `Contrast.text` on the seven roles of 9.4 | solve from 0.74, C 0.14, upward, same set |
-| `warningOnLit` | solve from 0.50, C 0.17, downward, `Contrast.text` on `lit`, `litFill`, `litPressed`, `litDisabled` | same rule |
+| `warningOnLit` | solve from 0.50, C 0.17, downward, `Contrast.text` on `lit`, `litFill`, `litPressed`, `litDisabled`, `coverBand` | same rule |
 | `warningSurface` | solve from 0.56, C 0.18, downward, until `#FFFFFF` holds `Contrast.text` | 0.64, C 0.16 |
 | `onWarningSurface` | `#FFFFFF` | solve from 0.20, C 0.03, downward, `Contrast.text` on `warningSurface` |
 | `warningOnImage` | `#FFB5AC` (L 0.84, C 0.10) | same |
@@ -676,7 +688,7 @@ Per image and theme, at prepare time (8.2):
 6. **`roomTopRampEnd`:** 8.5.
 7. **No failure path:** α\* = 1 is the plain wash, and `rampEnd` = 1 hides the sharp image in the zone; both hold by construction. An all-white or all-black photo ends there and looks like the generated backdrop.
 
-The room card and the status bar are not solved per image: `Scrims.roomCardImage`, `Scrims.roomCardImageWarning` and `Scrims.systemBar` are fixed and proven against pure white, the worst possible pixel (8.6).
+The room card, the room tile, the camera card and the status bar are not solved per image: `Scrims.roomCardImage`, `Scrims.roomCardImageWarning`, `Scrims.cameraStill` and `Scrims.systemBar` are fixed and proven against pure white, the worst possible pixel (8.6). The three `TextScrim`s reach their flat alpha at the top of the text they protect, so the proof covers every line of that text.
 
 #### 9.6.7 Generated backdrop
 The normal case, designed first. It is not a bitmap: `GeneratedBackdrop` draws `drawRect(Brush.verticalGradient(backdropTop, backdropBottom))` over the window, through Compose's paint, which carries `DITHER_FLAG` (ui-graphics 1.13.0 `Paint(7)`). The room card face is `Brush.linearGradient` at `Gradients.roomFaceAngle` (160°) from `roomFaceStart` to `roomFaceEnd`; the gradient function is exposed so the room transition can draw it with any angle and rect. Colours are read in the draw phase. Its legibility is proven once, analytically, by `ContrastTest` (9.7, test 2): measured worst over 33 interpolation samples of the wash: `onSurface` 13.35:1, `onSurfaceMuted` 6.65:1, `outline` 3.37:1; room face `onSurface` ≥ 7.32:1.
@@ -699,9 +711,9 @@ If the phone check finds banding on API 29–33 (dither ignored by the GPU), the
 1. ``every role requirement holds for every seed accent and theme``: 72 hues × seed chromas 0, 0.01, 0.02, 0.032, 0.04, 0.05 × 6 accents × 2 themes, against every "Must meet" in 9.1 to 9.4 as relaxed there.
 2. ``generated washes hold between their stops``: 12 slots × 2 themes; `onSurface`, `onSurfaceMuted` and `outline` against 33 encoded-sRGB interpolation samples of the wash; `onSurface` against the room face's two stops.
 3. ``image backdrops hold at their worst pixel``: the prepare step on synthetic worst cases (white, black, a 6 px checker, small highlights on black, a 1 px white line on mid grey, a saturated 300° field); the 8-bit soft layer under the solved wash, upscaled ×4 bilinear, plus the room-top zone; `onSurface` and `onSurfaceMuted` at `Contrast.text` at every pixel, light and dark, Home and room.
-4. ``fixed image scrims hold against pure white``: `Scrims.roomCardImage` for `onImage` and `onImageMuted`, `Scrims.roomCardImageWarning` for `warningOnImage`, `Scrims.systemBar` for `Contrast.nonText`.
+4. ``fixed image scrims hold against pure white``: the flat alpha of `Scrims.roomCardImage` and `Scrims.cameraStill` for `onImage` and `onImageMuted` at `Contrast.text`, of `Scrims.roomCardImageWarning` for `warningOnImage` at `Contrast.text`, and `Scrims.systemBar` for white icons at `Contrast.nonText`. A `TextScrim` puts no text over its ramp, so the flat alpha is the whole proof (round 0: pass 2's test needed a text-zone top of 0.70, which no longer exists).
 5. ``palette mix holds midway``: `lerp` at 0.25, 0.5 and 0.75 between any two generated palettes and Home, each theme: `onSurface` and `onSurfaceMuted` against the lerped backdrop roles and surfaces.
-6. ``the name veil never exceeds its bound``: the per-frame veil solve against a pure-white and a pure-black zone returns at most `Scrims.nameVeilMax`.
+6. ``the name veil never exceeds its bound``: the per-frame veil solve against a pure-white and a pure-black zone returns at most `Scrims.nameVeilMax`, in light and in dark theme (round 0: pass 2 ran it in light only).
 
 At runtime the prepare step's solve (9.6.6) runs once per image; the app never shows a combination that fails. A real defect adds one regression case.
 
@@ -754,7 +766,8 @@ Component measurements live in `Sizes`; `components.md` lists each one where it 
 | `Sizes.cardHeightLarge` | 224 (minimum) |
 | `Sizes.cardTopRow` | 28 (minimum height of a card's top row) |
 | `Sizes.roomCardHeight` | 236 (minimum) |
-| `Sizes.roomTileHeight` | 168 (minimum) |
+| `Sizes.artSmall` | 64 (media art on a wide card) |
+| `Sizes.artLarge` | 120 (media art on a large card and in the media sheet; the art disc without art) |
 | `Sizes.roomLightDisc` | 64 |
 | `Sizes.roomLightBarHeight` | 80 (minimum) |
 | `Sizes.handleDisc` | 36 (visual disc of the details handle) |
@@ -892,7 +905,8 @@ Sources: `decisions/room-transition.md` (12.4), `decisions/brightness-and-edit-m
 | `Motion.roomNameCrossfade` | progress 0.1 → 0.5, smoothstep | the name when the card's and the header's line breaks differ |
 | `Motion.roomNameFlip` | progress 0.5 | the name's (and room-light icon's) colour switch when the polarity differs; the `:design` contrast sweep may move it (12.4.4) |
 | `Motion.homeRecede` | 0.98 | the scale of the scene beneath at full progress |
-| `Motion.roomFallbackInset` | 4 % of the window per side; fade-in progress 0 → 0.3 | the outline when there is no card to grow from |
+| `Motion.roomFallbackInset` | 0.04: the share of the window's width inset at left and right, and of its height at top and bottom | the outline's start when there is no card to grow from |
+| `Motion.roomFallbackFade` | progress 0 → 0.3, smoothstep | that outline fading in |
 
 `Gradients.roomFaceAngle` = 160°: the room card face's gradient angle, also the colour field's start angle.
 
@@ -915,7 +929,7 @@ Decided in `decisions/room-transition.md`; written here in full. Glossary: room 
 #### 12.4.2 The card's place and the outline
 - The card's rect is read every frame from its `LayoutCoordinates`, unclipped and including its layer transforms, so a partly visible next card and the pressed scale 0.97 are the true start.
 - The outline is `RoundRect(lerp(cardRect, windowRect, p), radius = lerp(cardRadius, 0, p))`, with `cardRadius` = `Radii.roomCard` (28) or `Radii.roomTile` (24) times the card's current scale; applied as a clipping layer shape. The card itself is invisible (alpha 0) while its room's `p` > 0.
-- **No card to grow from** (a room opened while its card is disposed, or a room that vanished): the outline is the window inset by `Motion.roomFallbackInset` on each side, radius `Radii.roomCard`, lerped to the window; the whole outline fades in with `smoothstep(0, 0.3, p)`; the name and room light do not travel but fade with the content; there is no card foreground.
+- **No card to grow from** (a room opened while its card is disposed, or a room that vanished): the outline is the window inset by `Motion.roomFallbackInset` (4 % of the width at left and right, 4 % of the height at top and bottom), radius `Radii.roomCard`, lerped to the window; the whole outline fades in with `Motion.roomFallbackFade` (`smoothstep(0, 0.3, p)`); the name and room light do not travel but fade with the content; there is no card foreground.
 - **Return to a whole card:** when a room comes to rest at `p = 1` and its card is not fully inside the room row's viewport, the row scrolls to it with `requestScrollToItem` while Home is hidden. If the room never reached 1, nothing scrolls.
 
 #### 12.4.3 What moves and what fades
@@ -926,11 +940,11 @@ Decided in `decisions/room-transition.md`; written here in full. Glossary: room 
 | Scrim over Home | `Scrims.roomTransition`: the room palette's `backdropTop` at `0.72 · ramp(0, 0.5, p)` (0.63 at 100 ms); outside the outline, no input | fades in |
 | Outline | 12.4.2 | moves |
 | Colour field (generated backdrop) | one linear gradient over the outline rect: angle `lerp(Gradients.roomFaceAngle, 180°, p)` = 160° → 180°; stops `lerp(roomFaceStart, backdropTop, p)` and `lerp(roomFaceEnd, backdropBottom, p)` in Oklab. At `p = 1` it is exactly the room's wash | changes colour (the palette shift) |
-| Picture (backdrop image) | three layers in one box transformed from the card's crop to the window's: **S** the soft layer under its wash, alpha 1; **M** the room's sharp top (mask, ramp, `Scrims.systemBar`) at the room's scroll offset; **F** the whole sharp picture with `Scrims.roomCardImage` over the card's crop band, at alpha `1 − smoothstep(0.3, 1, p)` (`Motion.roomImageSettle`). At `p = 0` F is exactly the card face; at `p = 1` S and M are exactly the room's backdrop. The soft layer and the sharp picture share one transform and image extent, so no seam shows | moves; F fades out |
+| Picture (backdrop image) | three layers in one box transformed from the card's crop to the window's: **S** the soft layer under its wash, alpha 1; **M** the room's sharp top (mask, ramp, `Scrims.systemBar`) at the room's scroll offset; **F** the whole sharp picture with `Scrims.roomCardImage` over the card's crop band, anchored at the card's text-block top as the card drew it, at alpha `1 − smoothstep(0.3, 1, p)` (`Motion.roomImageSettle`). At `p = 0` F is exactly the card face; at `p = 1` S and M are exactly the room's backdrop. The soft layer and the sharp picture share one transform and image extent, so no seam shows | moves; F fades out |
 | Card foreground (meta line: temperature, lights on) | a copy at the card's place, alpha `1 − smoothstep(0, 0.2, p)` (`Motion.roomCardForegroundFade`) | moves with the card, fades out |
 | Name | the room header's own name, translated from the header's rect to the card name's first-line origin and scaled uniformly by `cardSize / headerSize` (24/34 = 0.71 at 100 % font: `TextStyles.headingS` → `headingL`; from a tile `strong` → `headingL`), lerped to 1 | travels |
 | Name colour | same polarity at both ends (generated rooms, dark theme): Oklab lerp from the card's to the header's colour. Different polarity (an image room in light theme: `FixedColours.onImage` on the card, `onSurface` in the header): a hard switch at `Motion.roomNameFlip`, never a lerp through grey | changes colour |
-| Name veil (image rooms only) | per frame, a rect behind the name's text zone (line box plus `Scrims.nameVeilPadding`), feathered by `Scrims.nameVeilFeather`: `Scrims.nameVeilDark` under `onImage`, or `backdropTop` under `onSurface`, whichever polarity needs the smaller veil for `Contrast.nonText`, switching only when the other needs `Scrims.nameVeilHysteresis` less; alpha solved from the image's luminance bounds and the layers at that `p`, at most `Scrims.nameVeilMax`. Measured need: at most 0.22. On a generated backdrop and in dark theme the name needs no veil (card face ≥ 7.3:1, wash ≥ 13:1) | fades with its need |
+| Name veil (image rooms only) | per frame, a rect behind the name's text zone (line box plus `Scrims.nameVeilPadding`), feathered by `Scrims.nameVeilFeather`: `Scrims.nameVeilDark` under `onImage`, or `backdropTop` under `onSurface`, whichever polarity needs the smaller veil for `Contrast.nonText`, switching only when the other needs `Scrims.nameVeilHysteresis` less; alpha solved from the image's luminance bounds and the layers at that `p` by bisection in `Contrast.veilSteps` (10) steps, at most `Scrims.nameVeilMax`. Measured need: at most 0.22. On a generated backdrop the name needs no veil (card face ≥ 7.3:1, wash ≥ 13:1); over an image in dark theme both polarities are light text and the veil is solved like any other frame | fades with its need |
 | Name, different line breaks | when the card's and the header's line count or line ranges differ (long names, 200 % font): the header text travels at alpha `smoothstep(0.1, 0.5, p)` and a card-style copy travels the same path at `1 − smoothstep(0.1, 0.5, p)` (`Motion.roomNameCrossfade`) | travels, cross-fades |
 | Room light | the `RoomLightDisc` (64 dp circle) becomes the `RoomLightBar` (full width, 80 dp, `Radii.card`). Its icon centre is translated from the disc's to the bar's (icon `IconSizes.wide` at both ends, so it does not scale). Its clip runs from the disc rect to the bar's bounds, radius 32 → 20. Container off: `lerp(discOff, surface, p)` in Oklab, where `discOff` is `surface` (generated card) or `FixedColours.imageControl` (image card); on: `lit` at both ends; pressed, pending, error, unavailable and disabled keep their roles. Icon colour follows the name's polarity rule. The bar's name, state line and `litFill` fade with the content | morphs; detail fades in |
 | Room content (top bar with back and notice, meta line, each group) | alpha `ramp(0.55, 1, p)` (`Motion.roomContentFade`), `translationY = Motion.roomContentRise · (1 − alpha)` = 24 dp → 0. Nothing scales. The cards are opaque and never translucent over the picture | rises and fades in |
@@ -1051,7 +1065,7 @@ Played through `View.performHapticFeedback` with the constant for the API level 
 
 ## 14. Window, insets and phones
 - Edge to edge: the app draws behind the status and navigation bars. Content is padded by `WindowInsets.safeDrawing`; backdrops and the sharp room top extend under the bars.
-- Status bar icons: dark on light themes, light on dark themes; light over a sharp room top image, which then carries `Scrims.systemBar` (8.6). During the room transition the polarity switches once, when the outline's top edge crosses the status-bar inset (12.4.3).
+- Status bar icons: dark on light themes, light on dark themes; light over a sharp room top image while the top bar has no fill, which then carries `Scrims.systemBar` (8.5, 8.6). During the room transition the polarity switches once, when the outline's top edge crosses the status-bar inset (12.4.3).
 - Phones: the catalog and the render harness use small 360 × 640 dp and large 448 × 997 dp (state.md). E's 412 × 915 is the reference size in examples.
 - Layout is the same at every width; widths derive from W by the formulas in `screens.md`. Nothing has a fixed width except the tokens named there.
 - Orientation: the layout is designed for portrait. In landscape (beta: not optimised) the same layout runs with W = window width; columns stay at two, and the room card width formula still holds.
@@ -1074,4 +1088,6 @@ The debug catalog renders every component on each of these, in light and dark, w
 
 The image backdrops are drawn by code in `:design`'s debug source set (1.2), so no third-party photo enters the repository, and run through the real prepare step (8.2), so their washes and ramp ends are the solved ones. The generated hues are slots of `Seeds.generatedHues` (9.6.3): E's hues are kept.
 
-The catalog also renders, for the room transition, the specimen states of `decisions/room-transition.md` §8 (generated and image room at progress 0, 0.04, 0.44, 0.82 and 1; the fallback at 0.5; the 40-character name at 200 % at 0.3), and for the gestures the specimen states of `decisions/brightness-and-edit-mode.md` §7.12 (`lockCard` holdReveal, hold50, holdDone, drain; `lightCard` dragging40, draggingFromOff; `editRoomMoving`; `editHomeUndo`).
+**How a page sits on its backdrop (round 0).** A component page is drawn the way the app draws that component: on a generated backdrop, over the opaque wash; on an image backdrop, over the soft layer under the solved wash, never over the raw sharp image. Component pages (cards, Home parts, weather, rows, buttons) use the image as **Home's** backdrop: `Blurs.home`, `Washes.homeTop`/`homeBottom` and Home's solved wash alpha, the lowest wash floors and so the worst case for legibility. Room frames (room header, room-light bar, a composed room, the room's sharp top) use it as a **room's** backdrop: `Blurs.room`, `Washes.roomTop`/`roomBottom` and the sharp top of 8.5. The room card and the room tile show the sharp image under `Scrims.roomCardImage` in both. A palette page's frame is W × (`Scrims.roomTopHeight` + `Sizes.cardHeightLarge`) dp: the sharp top and the first cards, where text meets the image; whole windows are the `:app` screen specimens.
+
+The gesture stills of `decisions/brightness-and-edit-mode.md` §7.12 are catalog entries (`lockCard` holdReveal, hold50, holdDone, drain; `lightCard` dragging40, draggingFromOff; `editRoomMoving`; `editHomeUndo`). **Round 0:** the room transition's stills (`decisions/room-transition.md` §8: generated and image room at progress 0, 0.04, 0.44, 0.82 and 1; the fallback at 0.5; the 40-character name at 200 % at 0.3) need the travelling name, its veil and the disc-to-bar morph, which `RoomTransitionState` in `:app` draws. They are therefore an `:app` render specimen, `roomTransition`, with one state per still, rendered by the render harness on the tidy instance. The `:design` catalog renders only the shared parts (`roomTransitionParts`: outline, colour field, settling picture, scrim, card foreground fade, content rise) at the same progresses.

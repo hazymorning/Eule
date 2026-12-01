@@ -1,6 +1,6 @@
 # Design specification
 
-Status: pass 2, 2026-12-01. Base: direction E ("Lamplight") with the parts from A and B named in `evidence/design/jury-verdict.md`. Binding: brief sections 3 to 5, the glossary, the jury verdict, and the recorded decisions below. Ready for critique round 1.
+Status: pass 2 with the round-0 revisions, 2026-12-01. Base: direction E ("Lamplight") with the parts from A and B named in `evidence/design/jury-verdict.md`. Binding: brief sections 3 to 5, the glossary, the jury verdict, and the recorded decisions below. Ready for critique round 1.
 
 | File | Holds |
 |---|---|
@@ -26,6 +26,15 @@ Status: pass 2, 2026-12-01. Base: direction E ("Lamplight") with the parts from 
 | `decisions/layout-heuristics.md` | screens 1.3 (status line counts), 1.4 (favourites), 1.6 (room order), 3.2 (groups), 5.4 (Add card), 8 (room proposal); components 7.4 (included lights), 7.11, 7.18 |
 | `decisions/update-mechanism.md` | screens 6 and 9; components 5.5 (update notice), 5.6 (update row in Settings); copy `update_*` |
 | `decisions/architecture-and-state.md` | `Timing.noticeDelay` (1 s) and the Starting notice (components 5.5) |
+
+## Round 0 (before critique round 1)
+The 63 issues the builders reported (`evidence/design/critique/known-issues.md`) are closed in `evidence/design/critique/round-0.md`, one entry each with its decision. Every changed place is marked "round 0". A critic should look first at:
+- `TextScrim` (foundations 1.1, 8.6): the room card, room tile and camera scrims are anchored to the text they protect, not to the card's height.
+- The lead-and-value rule (components 0.4) and the reflow at large font scale (components 0.7); words break only with a hyphen (foundations 2.3).
+- The room tile's new layout and fixed height (components 4.4); the room card's disc at the top end from 1.5 (4.1).
+- Colour requirements restated where pass 2's could not hold: `surfacePressed`, `litDisabled`, `accentOnLitDisabled` (foundations 9.1, 9.3); everything on a cover band uses the lit content roles (9.1); `Scrims.nameVeilMax` 0.45.
+- New components: `GenericCard` (3.16), `ProposedRoomRow`, `FirstLoadStep`, `CleartextLine` (8.20 to 8.22); Move's API and owner (0.3.3); where strings live (0.6).
+- The catalog's fixed matrix of backdrops, themes, font scales (1.0, 1.3, 2.0) and phones (components 9); the room transition stills move to an `:app` specimen (foundations 15).
 
 ## Changes from pass 1 a critic should look at first
 - Two pass-1 requirements cannot be met in dark theme and are relaxed as the palette decision says: the hold track holds 3:1 against the fill of the card it is drawn on, with one pair of roles for a card held from `surface` and one for a card held from `lit` (foundations 9.2); `warningSurface` holds 3:1 against `lit` in light only, and hue carries it in dark (9.4).
