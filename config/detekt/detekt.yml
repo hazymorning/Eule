@@ -55,6 +55,10 @@ naming:
     ignoreAnnotated: ['Composable']
 
 style:
+  # The token objects in :design carry the specification's names (Alphas.ghost, IconSizes.maxScale),
+  # and a const val would have to be named in screaming snake case.
+  MayBeConstant:
+    excludes: ['**/design/src/main/**']
   ForbiddenComment:
     comments:
       - reason: 'Unfinished work is not committed: do it or leave it out.'

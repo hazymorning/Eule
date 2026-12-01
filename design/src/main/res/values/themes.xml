@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- The palette's surface, so that the window and the first frame match. -->
-    <color name="window_surface">#FFF4F1EC</color>
+    <!-- The palette's backdropBottom (palette/PlaceholderPalettes.kt), so that the window and the first frame match. -->
+    <color name="window_backdrop">#FFE3DCD1</color>
     <style name="Theme.App" parent="android:Theme.Material.Light.NoActionBar">
-        <item name="android:windowBackground">@color/window_surface</item>
+        <item name="android:windowBackground">@color/window_backdrop</item>
     </style>
 </resources>

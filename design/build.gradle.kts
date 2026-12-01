@@ -47,6 +47,8 @@ dependencies {
     api(libs.compose.runtime)
     api(libs.compose.ui.graphics)
     api(libs.compose.ui.text)
-    implementation(libs.compose.foundation)
+    api(libs.compose.foundation)
+    // Material 3 runs underneath the theme only; feature code never sees it.
+    implementation(libs.compose.material3)
     detektPlugins(libs.detekt.rules.ktlint.wrapper)
 }
