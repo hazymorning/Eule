@@ -48,7 +48,7 @@ internal fun File.restore(packageManager: PackageManager, own: Long): Pair<File,
 
 /**
  * Streams the APK the manifest names into [part] with [client], telling [progress] each fraction read; null when it
- * is whole and its hash is the manifest's, else why not.
+ * is whole and its hash is the manifest's, else why not. Only the network side throws.
  */
 internal fun fetchApk(
     client: OkHttpClient,
@@ -69,24 +69,28 @@ internal fun fetchApk(
                         progress = progress,
                     )
                 }
-            }
+            } ?: return UpdateError.NoSpace
         if (count == manifest.size && digest.digest().toHexString() == manifest.sha256) null else UpdateError.Damaged
     }
 
-// Returns the count read, which is above [limit] when there was more.
+// Returns the count read, which is above [limit] when there was more, or null when [output] could not be written.
 private fun InputStream.copyAtMost(
     limit: Long,
     output: OutputStream,
     digest: MessageDigest,
     progress: (Float) -> Unit,
-): Long {
+): Long? {
     val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
     var count = 0L
     var read = read(buffer)
     while (read >= 0 && count + read <= limit) {
         count += read
         digest.update(buffer, 0, read)
-        output.write(buffer, 0, read)
+        try {
+            output.write(buffer, 0, read)
+        } catch (_: IOException) {
+            return null
+        }
         progress(count.toFloat() / limit)
         read = read(buffer)
     }

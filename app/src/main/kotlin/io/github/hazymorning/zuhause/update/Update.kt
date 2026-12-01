@@ -10,6 +10,7 @@ import android.content.pm.PackageManager
 import android.net.ConnectivityManager
 import android.os.Build.VERSION.SDK_INT
 import android.os.Build.VERSION_CODES
+import android.os.storage.StorageManager
 import androidx.core.content.IntentCompat
 import io.github.hazymorning.zuhause.R
 import kotlinx.coroutines.CoroutineScope
@@ -255,12 +256,19 @@ class Update(
                 val part = File(directory, "${manifest.versionCode}.part")
                 val error =
                     try {
-                        val downloaded =
-                            fetchApk(client = apkClient, manifest = manifest, part = part) { fraction ->
-                                val phase = UpdatePhase.Downloading(manifest.versionName, fraction)
-                                mutableState.update { it.copy(phase = phase) }
-                            }
-                        downloaded ?: packageManager.verify(part, manifest, context.packageName)
+                        val storage = context.getSystemService(StorageManager::class.java)
+                        val room = storage.getAllocatableBytes(storage.getUuidForPath(directory))
+                        // Room for the update file and for the install session's copy of it.
+                        if (room < manifest.size + manifest.size) {
+                            UpdateError.NoSpace
+                        } else {
+                            val downloaded =
+                                fetchApk(client = apkClient, manifest = manifest, part = part) { fraction ->
+                                    val phase = UpdatePhase.Downloading(manifest.versionName, fraction)
+                                    mutableState.update { it.copy(phase = phase) }
+                                }
+                            downloaded ?: packageManager.verify(part, manifest, context.packageName)
+                        }
                     } catch (_: IOException) {
                         UpdateError.Unreachable
                     }
@@ -278,7 +286,8 @@ class Update(
         } else {
             mutableState.update { it.failed(error) }
         }
-        if (error != UpdateError.Unreachable) lastSettled = TimeSource.Monotonic.markNow()
+        // Settled even when unreachable: a download cut short would otherwise start over at every return.
+        lastSettled = TimeSource.Monotonic.markNow()
     }
 
     private fun enterReady(ready: File, versionName: String, origin: String?) {
