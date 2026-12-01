@@ -25,6 +25,8 @@ env:
   APP_PACKAGE: io.github.hazymorning.zuhause
   TEST_PACKAGE: io.github.hazymorning.zuhause.emulatorrun
   RESULTS: ${{ github.workspace }}/emulator-run-results
+  # adb and Gradle's connected tests address this emulator only.
+  ANDROID_SERIAL: emulator-5554
 
 jobs:
   emulator-run:
@@ -40,26 +42,41 @@ jobs:
           java-version: "21"
           cache: gradle
 
+      # udev applies the rule asynchronously; settle waits until it has.
       - name: Give the runner KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
+          sudo udevadm settle
+          ls -l /dev/kvm
 
+      # -accel-check fails the step unless the runner user can use KVM. The adb server starts
+      # before the emulator, so the emulator registers with it as it starts.
       - name: Start the emulator
+        timeout-minutes: 10
         run: |
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
           tools="$ANDROID_HOME/cmdline-tools/latest/bin"
+          emulator="$ANDROID_HOME/emulator/emulator"
           "$tools/sdkmanager" --install emulator "$SYSTEM_IMAGE" > /dev/null
+          grep Pkg.Revision "$ANDROID_HOME/emulator/source.properties" "$ANDROID_HOME/${SYSTEM_IMAGE//;//}/source.properties"
+          "$emulator" -accel-check
           echo no | "$tools/avdmanager" create avd --name run --package "$SYSTEM_IMAGE" --device pixel_7
+          df -h /
+          free -m
           mkdir -p "$RESULTS"
-          nohup "$ANDROID_HOME/emulator/emulator" -avd run -no-window -no-audio -no-boot-anim -no-snapshot \
+          "$ANDROID_HOME/platform-tools/adb" start-server
+          date +%s > "$RUNNER_TEMP/emulator.started"
+          nohup "$emulator" -avd run -port 5554 -no-window -no-audio -no-boot-anim -no-snapshot \
             -gpu swiftshader_indirect -memory 4096 > "$RESULTS/emulator.log" 2>&1 &
 
       - name: Start the tidy and grown instances
+        timeout-minutes: 10
         run: python3 home-assistant-instances/instances.py reset all
 
       - name: Build the release APK and the scenarios
+        timeout-minutes: 20
         run: ./gradlew :app:assembleRelease :emulator-run:assembleBenchmarkRelease
 
       # The release APK of this commit, signed with a key made for this run: it differs from the
@@ -73,17 +90,45 @@ jobs:
             --ks "$RUNNER_TEMP/run.p12" --ks-pass "file:$RUNNER_TEMP/run.password" \
             --out "$RUNNER_TEMP/app-release.apk" app/build/outputs/apk/release/app-release-unsigned.apk
 
-      # adb shell fails at once while the emulator is not listed yet, so the loop also bounds the
-      # wait for it to appear.
+      # adb waits without end for an emulator that is missing, offline or unauthorized, so every
+      # call in the loop is bounded. The boot is timed from the emulator's start.
       - name: Wait for the emulator
+        timeout-minutes: 15
         run: |
-          until [ "$(adb shell getprop sys.boot_completed 2> /dev/null | tr -d '\r')" = 1 ]; do
-            if ((SECONDS > 600)); then
-              echo "The emulator did not boot within 10 minutes." >&2
+          started="$(< "$RUNNER_TEMP/emulator.started")"
+          describe() {
+            echo "::group::Emulator state"
+            pgrep -a -f qemu-system || true
+            timeout 10 adb devices -l || true
+            timeout 10 adb shell getprop | grep -E 'boot|init\.svc\.' || true
+            timeout 20 adb logcat -d -t 100 || true
+            free -m
+            df -h /
+            uptime
+            sudo dmesg | tail -n 30 || true
+            tail -n 100 "$RESULTS/emulator.log"
+            echo "::endgroup::"
+          }
+          report=0
+          until [ "$(timeout 10 adb shell getprop sys.boot_completed 2> /dev/null | tr -d '\r')" = 1 ]; do
+            elapsed=$(($(date +%s) - started))
+            if ! pgrep -f qemu-system > /dev/null; then
+              echo "::error::The emulator exited ${elapsed} s after its start, before it booted."
+              describe
               exit 1
+            fi
+            if ((elapsed > 720)); then
+              echo "::error::The emulator did not boot within 12 minutes of its start."
+              describe
+              exit 1
+            fi
+            if ((elapsed >= report)); then
+              echo "${elapsed} s: adb $(timeout 10 adb get-state 2>&1 | tr -d '\r'), $(free -m | awk '/^Mem:/ { print $7 }') MB available"
+              report=$((elapsed + 30))
             fi
             sleep 2
           done
+          echo "The emulator booted $(($(date +%s) - started)) s after its start."
           adb shell wm dismiss-keyguard
           adb shell svc power stayon true
           adb shell getprop ro.build.fingerprint
@@ -91,6 +136,7 @@ jobs:
           nohup adb logcat -v threadtime > "$RESULTS/logcat.txt" 2>&1 &
 
       - name: Run the scenarios against the release APK
+        timeout-minutes: 25
         run: |
           output="/sdcard/Android/media/$TEST_PACKAGE/additional_test_output"
           adb install -r "$RUNNER_TEMP/app-release.apk"
@@ -121,15 +167,18 @@ jobs:
       # The generator installs the plugin's debug-signed copy of the app, which cannot replace the
       # release APK signed with another key.
       - name: Generate the startup profile
+        timeout-minutes: 20
         run: |
           adb uninstall "$APP_PACKAGE"
           ./gradlew :app:generateBaselineProfile
 
       - name: Collect what the emulator left behind
         if: always()
+        timeout-minutes: 5
         run: |
-          adb pull "/sdcard/Android/media/$TEST_PACKAGE/additional_test_output/." "$RESULTS/scenarios" || true
-          adb logcat -d > "$RESULTS/logcat-buffer.txt" || true
+          mkdir -p "$RESULTS/scenarios"
+          timeout 120 adb pull "/sdcard/Android/media/$TEST_PACKAGE/additional_test_output/." "$RESULTS/scenarios" || true
+          timeout 60 adb logcat -d > "$RESULTS/logcat-buffer.txt" || true
 
       - name: Upload screenshots, recordings and frame statistics
         if: always()
