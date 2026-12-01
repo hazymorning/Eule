@@ -50,9 +50,17 @@ naming:
       - 'Core*'
       - 'Misc*'
       - 'Shared*'
+  # Test names are sentences that state a behaviour (glossary, Tests row).
+  FunctionNameMaxLength:
+    ignoreAnnotated: ['Test']
   # Composables are PascalCase nouns.
   FunctionNaming:
     ignoreAnnotated: ['Composable']
+
+complexity:
+  # An exhaustive when over a sealed type or an enum, one expression per entry, is a table, not branching logic.
+  CyclomaticComplexMethod:
+    ignoreSimpleWhenEntries: true
 
 style:
   # The token objects in :design carry the specification's names (Alphas.ghost, IconSizes.maxScale),
@@ -69,6 +77,10 @@ style:
     active: false
 
 ktlint:
+  # allRules turns on MultilineExpressionWrapping, which starts a multiline body expression on a new line;
+  # FunctionSignature's default wrapping pulls it back up, so the two rules undo each other.
+  FunctionSignature:
+    functionBodyExpressionWrapping: 'multiline'
   # Duplicates naming:FunctionNaming, which knows about composables.
   FunctionName:
     active: false
