@@ -1,9 +1,11 @@
 package io.github.hazymorning.zuhause.design
 
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.text.selection.LocalTextSelectionColors
 import androidx.compose.foundation.text.selection.TextSelectionColors
 import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.LocalRippleConfiguration
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
@@ -15,12 +17,14 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
+import io.github.hazymorning.zuhause.design.component.PressIndication
 import io.github.hazymorning.zuhause.design.palette.Palette
 import io.github.hazymorning.zuhause.design.palette.PlaceholderPalettes
 
 /**
  * Provides the palette of the current theme, the text styles scaled for the phone's font scale and
  * a density whose font scale is 1, so that only the text styles scale text (foundations 2.4).
+ * Presses show as [PressIndication], never as a ripple (foundations 1.3).
  * Material 3 runs underneath, filled from the palette, for what the platform draws.
  */
 @Composable
@@ -33,6 +37,8 @@ public fun AppTheme(content: @Composable () -> Unit) {
     MaterialTheme(colorScheme = palette.colorScheme(isDarkTheme, sheetScrim)) {
         CompositionLocalProvider(
             LocalIsDarkTheme provides isDarkTheme,
+            LocalIndication provides PressIndication,
+            LocalRippleConfiguration provides null,
             LocalPalette provides palette,
             LocalTextStyles provides textStyles,
             LocalDensity provides Density(density = density.density, fontScale = 1f),
