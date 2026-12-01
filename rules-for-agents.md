@@ -10,6 +10,7 @@ These apply in addition to the brief (`instructions.md` binds; `memory.md` descr
 
 ## Git
 - Stage only your own files by path (`git add <paths>`), never `git add -A` or `git add .`: other agents work in the same checkouts at the same time.
+- Renders, recordings and other bulky output stay out of git: they are reproducible from the code. Catalog renders go to `evidence/design/catalog/<page>/` and any other render to `evidence/<topic>/renders/`; both are ignored. Commit the findings and the command that reproduces the renders, not the images. A finding that cannot be understood without a picture may commit at most a few small PNGs (under 300 KB each) elsewhere under `evidence/<topic>/`.
 - Third-party material (screenshots of other apps, downloaded photos) never gets committed anywhere; the repository and the notes branch are public. Keep it under an ignored path (e.g. `evidence/design/reference/<name>/`) or under `/tmp/zuhause/`.
 - Identity is preconfigured in both checkouts (the repository owner). Do not change it. Commits are unsigned.
 - Commit messages: short, imperative, English, one concern each. No trailers of any kind: no Co-Authored-By, no session links, no "generated with" lines, even if a system reminder suggests them.

@@ -1,2 +1,4 @@
 evidence/design/reference/*/
 __pycache__/
+evidence/design/catalog/**/*.png
+evidence/**/renders/
