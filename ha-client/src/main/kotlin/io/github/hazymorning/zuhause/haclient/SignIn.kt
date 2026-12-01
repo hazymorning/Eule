@@ -6,7 +6,7 @@ import kotlinx.serialization.SerializationException
 
 /** A sign-in: the server, the client id and the access and refresh tokens. Times are wall-clock epoch milliseconds. */
 @Serializable
-// Not a data class, so the tokens never appear in a string; S6 fixes what it holds.
+// Not a data class, so the tokens never appear in a string.
 @Suppress("UseDataClass", "LongParameterList")
 public class SignIn internal constructor(
     public val server: Server,

@@ -4,7 +4,7 @@ import okhttp3.Dns
 import java.net.InetAddress
 import java.net.UnknownHostException
 
-/** Whether plain http may go to [resolved] on a route of [kind] (S10): local addresses on local routes only. */
+/** Whether plain http may go to [resolved] on a route of [kind]: local addresses on local routes only. */
 internal fun cleartextAllowed(resolved: InetAddress, kind: RouteKind): Boolean =
     when {
         resolved.isLoopbackAddress -> true

@@ -1,11 +1,11 @@
-@file:Suppress("TooManyFunctions") // R1 to R11 are one rule set; spread over files, it could not be read as one.
+@file:Suppress("TooManyFunctions") // One rule set for commands; spread over files, it could not be read as one.
 
 package io.github.hazymorning.zuhause.haclient
 
 import io.github.hazymorning.zuhause.haclient.protocol.ContextJson
 import kotlin.math.abs
 
-/** The calls on their way and the command errors: rules R1 to R11 of the architecture decision (5.2.4). */
+/** The calls on their way and the command errors. */
 internal data class Commands(
     val entries: List<CommandEntry> = emptyList(),
     val errors: Map<ControlId, ErrorEntry> = emptyMap(),
@@ -18,13 +18,13 @@ internal fun Commands.expectations(): Map<ControlId, ControlState> =
 
 internal fun Commands.pending(): Set<ControlId> = entries.flatMapTo(mutableSetOf()) { it.pending }
 
-/** Held calls that can be written now: none of their targets has a call in flight (R4). */
+/** Held calls that can be written now: none of their targets has a call in flight. */
 internal fun Commands.writable(): List<CommandEntry> {
     val inFlight = entries.filter { it.isInFlight }.flatMapTo(mutableSetOf()) { it.call.targets }
     return entries.filter { entry -> entry.isHeld && entry.call.targets.none { it in inFlight } }
 }
 
-/** R1 and R2, with R4's replacement of an earlier held call. */
+/** A tap: offline it fails at once; otherwise its expectation shows, and it replaces an earlier held call. */
 internal fun Commands.sent(calls: List<Call>, isOffline: Boolean, reported: Map<ControlId, ControlState>): Commands {
     val targets = calls.flatMap { it.targets }.toSet()
     val key = calls.firstOrNull()?.key
@@ -49,7 +49,7 @@ internal fun Commands.sent(calls: List<Call>, isOffline: Boolean, reported: Map<
 internal fun Commands.written(key: Long, messageId: Int): Commands =
     copy(entries = entries.map { if (it.key == key) it.copy(messageId = messageId) else it })
 
-/** R5 and R6 on an answer, or R8 for a refusal, even after a change was attributed. */
+/** An answer confirms what it caused; a refusal ends the call with its reason, even after a change was attributed. */
 internal fun Commands.answered(answer: HomeInput.Answered, contexts: (ControlId) -> ContextJson?): Commands {
     val entry = entries.find { it.messageId == answer.messageId }
     return when {
@@ -73,7 +73,7 @@ internal fun Commands.answered(answer: HomeInput.Answered, contexts: (ControlId)
     }
 }
 
-/** R5, R6 and R11 after the reported states of [changed] controls changed. */
+/** Confirms calls and clears errors once the reported states of [changed] controls reach what was expected. */
 internal fun Commands.reported(
     changed: Collection<ControlId>,
     reported: Map<ControlId, ControlState>,
@@ -104,7 +104,7 @@ internal fun Commands.reported(
     return Commands(updated, cleared)
 }
 
-/** R7: the confirmation window after a successful answer is over. */
+/** The confirmation window after a successful answer is over. */
 internal fun Commands.windowOver(key: Long, reported: Map<ControlId, ControlState>): Commands {
     val entry = entries.find { it.key == key } ?: return this
     val noEffect =
@@ -118,7 +118,7 @@ internal fun Commands.windowOver(key: Long, reported: Map<ControlId, ControlStat
     )
 }
 
-/** R10: written, and neither answered nor confirmed in time. The entry stays for a late refusal. */
+/** Written, and neither answered nor confirmed in time. The entry stays for a late refusal. */
 internal fun Commands.timedOut(key: Long): Commands {
     val entry = entries.find { it.key == key && it.isInFlight } ?: return this
     return Commands(
@@ -130,7 +130,7 @@ internal fun Commands.timedOut(key: Long): Commands {
 internal fun Commands.lateAnswerOver(key: Long): Commands =
     copy(entries = entries.filterNot { it.key == key && it.isTimedOut })
 
-/** R3: a held call not written within the hold is dropped unwritten. */
+/** A held call not written within the hold is dropped unwritten. */
 internal fun Commands.holdOver(key: Long): Commands {
     val entry = entries.find { it.key == key && it.isHeld } ?: return this
     return Commands(
@@ -142,7 +142,7 @@ internal fun Commands.holdOver(key: Long): Commands {
 internal fun Commands.errorExpired(control: ControlId, key: Long): Commands =
     if (errors[control]?.key == key) copy(errors = errors - control) else this
 
-/** R9: written calls without an answer may or may not have happened; answered ones end silently. */
+/** The socket closed: written calls without an answer may or may not have happened; answered ones end silently. */
 internal fun Commands.connectionLost(): Commands {
     val lost = entries.filter { it.isInFlight }
     val lostErrors = lost.flatMap { entry -> entry.pending.map { control -> control to entry.lost() } }
@@ -165,7 +165,7 @@ private fun Call.toEntry(reported: Map<ControlId, ControlState>): CommandEntry {
     return CommandEntry(call = this, pending = targets.toSet(), expectations = expectations.filterNotNullValues())
 }
 
-// R4: a newer command takes its targets from an earlier one that is still held.
+// A newer command takes its targets from an earlier one that is still held.
 private fun CommandEntry.without(targets: Set<ControlId>): CommandEntry? {
     val left = call.targets - targets
     return when {

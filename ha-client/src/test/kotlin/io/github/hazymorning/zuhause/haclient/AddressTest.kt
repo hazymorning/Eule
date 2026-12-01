@@ -8,7 +8,7 @@ import javax.net.SocketFactory
 
 class AddressTest {
     @Test
-    fun `an entered address is probed in the order of S4`() {
+    fun `an entered address is probed with the likeliest scheme and port first`() {
         val ip = listOf("$INTERNAL", "https://192.168.1.10:8123", "https://192.168.1.10", "http://192.168.1.10")
         assertEquals(ip, probes("192.168.1.10"))
         assertEquals(listOf(AWAY, "$AWAY:8123"), probes(" HA.example.com/lovelace "))
@@ -56,7 +56,7 @@ class AddressTest {
     }
 
     @Test
-    fun `candidates follow the rows of S9 2`() {
+    fun `candidates rank proven home addresses first and try an unproven one only without another way`() {
         val routes = Routes(local = route(1, RouteKind.Local), internet = route(2, RouteKind.Cellular))
         val seen =
             Announcement(

@@ -32,7 +32,7 @@ import kotlin.time.Duration.Companion.seconds
  * [routes], [announcements] and [localNetworkAllowed] come from the phone; [isStarted] is true while the app is
  * on screen. [errorDuration] is how long a command error shows. [scope] runs everything for the life of the process.
  */
-@Suppress("LongParameterList") // The architecture and sign-in decisions fix these inputs.
+@Suppress("LongParameterList") // Each is an input from the phone or the app.
 public class HomeAssistantClient(
     lastKnown: HomeRecord?,
     routes: StateFlow<Routes>,
@@ -93,7 +93,7 @@ public class HomeAssistantClient(
         }
     }
 
-    /** Shows the command's expectation at once, and writes it when the socket is ready (5.2.4 R1 to R4). */
+    /** Shows the command's expectation at once, and writes it when the socket is ready. */
     public fun send(command: Command) {
         val calls = command.toCalls(firstKey = keys.getAndAdd(command.controls.size.toLong()))
         val isOffline = connection.value == Connection.Offline
@@ -114,7 +114,7 @@ public class HomeAssistantClient(
         state.scope.launch { retryRevocations() }
     }
 
-    /** The address check of S4: asks every probe address at once and takes the best that is Home Assistant. */
+    /** The address check: asks every probe address at once and takes the best that is Home Assistant. */
     public suspend fun check(parsed: ParsedAddress.Valid): CheckResult =
         coroutineScope {
             val probes = parsed.probeOrder.map { address -> async { state.probe(address) } }
@@ -208,7 +208,7 @@ public class HomeAssistantClient(
         return error
     }
 
-    /** Forgets the server at once and revokes the tokens in the background, now or later (S8). */
+    /** Forgets the server at once and revokes the tokens in the background, now or later. */
     public fun signOut() {
         val signIn = state.signIn.value ?: return
         val revocation =
@@ -275,7 +275,7 @@ private suspend fun ClientState.revoke(revocation: Revocation): Boolean =
         client.revoke(candidate.address, revocation.refreshToken)
     }
 
-// Local hosts go on the local route, else a VPN; others on the internet route (S4).
+// Local hosts go on the local route, else a VPN; others on the internet route.
 private fun Routes.routeFor(address: Address): Route? =
     if (address.isLocal) local ?: internet?.takeIf { it.kind == RouteKind.Vpn } else internet
 

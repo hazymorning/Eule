@@ -41,7 +41,7 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
 /**
- * The life of one authenticated socket (5.2.2 steps 4 to 7): subscribe, load, follow, and write commands. It runs
+ * The life of one authenticated socket: subscribe, load, follow, and write commands. It runs
  * on one thread, so its fields need no locks. It ends only by failing or by being cancelled.
  *
  * A pass that is to take over from another one starts with [isWriting] false: it loads, but writes no command
@@ -76,7 +76,7 @@ internal class ConnectionPass(private val socket: Socket, private val state: Cli
             }
             socket.send { SupportedFeaturesMessage(it, FeaturesJson(coalesceMessages = 1)) }
             subscribeEntities()
-            // From here a command can be written (5.2.4 R3): the server handles messages in order.
+            // From here a command can be written: the server handles messages in order.
             launch {
                 writing.await()
                 state.wake.trySend(Unit)
@@ -243,7 +243,7 @@ internal class ConnectionPass(private val socket: Socket, private val state: Cli
     }
 
     // When the server has just finished starting, the lists and a new state snapshot replace what was merged
-    // while it started (5.2.3); the new snapshot holds every state, so nothing between the two is missed.
+    // while it started; the new snapshot holds every state, so nothing between the two is missed.
     private suspend fun configFetched(config: JsonElement): HomeInput? {
         val parsed = config.toConfig()
         val wasRunning = state.home.value?.isRunning == true

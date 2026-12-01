@@ -55,7 +55,7 @@ internal class ClientState(
     val wake = Channel<Unit>(Channel.CONFLATED)
 
     /**
-     * Applies [input] to the home and arms the expiry of each new command error (R11). Returns the new home. An
+     * Applies [input] to the home and arms the expiry of each new command error. Returns the new home. An
      * input of a pass for a forgotten sign-in ([generation] no longer current) changes nothing, and no home is
      * created while signed out.
      */
@@ -88,7 +88,7 @@ internal class ClientState(
         connection.value = if (isRunning) Connection.Connected else Connection.Starting
     }
 
-    /** What the server says about itself after each `auth_ok` (S5.6 step 4, S9.5). */
+    /** What the server says about itself after each `auth_ok`. */
     fun learn(config: JsonObject, urls: NetworkUrlJson?, generation: Int) {
         if (generation != forgotten.get()) return
         val (internal, external) = urls?.toAddresses() ?: Pair(null, null)

@@ -4,7 +4,7 @@ import java.net.Inet4Address
 import java.net.InetAddress
 
 /**
- * The addresses to try for [signIn], in order (S9.2). Empty with no route, and empty on a local route while the
+ * The addresses to try for [signIn], in order. Empty with no route, and empty on a local route while the
  * server may still announce itself there ([discoveryWindowOver] false).
  */
 internal fun candidates(
@@ -54,7 +54,7 @@ internal fun candidates(
     }
 }
 
-/** The first private IPv4, else unique-local IPv6, else IPv4 link-local address of an announcement (S5.1). */
+/** The first private IPv4, else unique-local IPv6, else IPv4 link-local address of an announcement. */
 internal fun announcedLiteral(addresses: List<InetAddress>): InetAddress? {
     val (ipv4, ipv6) = addresses.partition { it is Inet4Address }
     return ipv4.firstOrNull { it.isSiteLocalAddress }
@@ -69,7 +69,7 @@ internal fun Announcement.isOf(server: Server): Boolean = server.id != null && t
 /** Seen on [route]; an announcement without a route (below API 33) counts as seen on the current local route. */
 internal fun Announcement.isOn(route: Route): Boolean = routeId == null || routeId == route.id
 
-/** The announced home address of S5.1, as http on the announced port. */
+/** The announced home address for plain http, on the announced port. */
 internal fun Announcement.literalAddress(): Address? = announcedLiteral(hostAddresses)?.let(::addressOf)
 
 /** The address of an announced host address, as http on the announced port. */
@@ -94,7 +94,7 @@ private fun viaVpn(server: Server, vpn: Route?): List<AddressCandidate> {
     return listOfNotNull(vpn?.let { internal?.via(it, proof, isInternal = true) })
 }
 
-// At home, but the server has not announced itself: a plain-http home address may be a foreign network's (S9.2).
+// At home, but the server has not announced itself: a plain-http home address may be a foreign network's.
 private fun unannounced(
     server: Server,
     isHomeOnly: Boolean,

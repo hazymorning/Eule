@@ -29,7 +29,7 @@ public data class Address internal constructor(
     override fun toString(): String = origin
 
     public companion object {
-        /** An address the user entered, with the addresses to probe for it in order (S4). */
+        /** An address the user entered, with the addresses to probe for it in order. */
         public fun parse(text: String): ParsedAddress {
             val parts = addressPattern.matchEntire(text.trim())?.groupValues
             val scheme = parts?.run { get(1).lowercase() }.orEmpty()

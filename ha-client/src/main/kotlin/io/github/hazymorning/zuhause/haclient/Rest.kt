@@ -20,7 +20,7 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.toJavaDuration
 
-/** The client for [address] on [route]: its sockets, its name lookup and its cleartext rule (S10). */
+/** The client for [address] on [route]: its sockets, its name lookup and its cleartext rule. */
 internal fun OkHttpClient.routed(route: Route, address: Address, timeout: Duration): OkHttpClient =
     newBuilder()
         .socketFactory(route.socketFactory)
@@ -32,10 +32,10 @@ internal fun OkHttpClient.routed(route: Route, address: Address, timeout: Durati
         .webSocketCloseTimeout(timeout.toJavaDuration())
         .build()
 
-/** The connect timeout of S9.3: short at home and on a VPN, longer on mobile data. */
+/** The connect timeout: short at home and on a VPN, longer on mobile data. */
 internal val Route.timeout: Duration get() = if (kind == RouteKind.Cellular) 10.seconds else 3.seconds
 
-/** The address check of S4: whether Home Assistant answers at [address]. */
+/** The address check: whether Home Assistant answers at [address]. */
 internal suspend fun OkHttpClient.checkProviders(address: Address): CheckResult {
     val request = Request.Builder().url("${address.origin}/auth/providers").build()
     return try {
@@ -88,7 +88,7 @@ internal suspend fun OkHttpClient.requestTokens(address: Address, form: Map<Stri
     }
 }
 
-/** Revokes a refresh token (S8); true once the server has answered 200. */
+/** Revokes a refresh token; true once the server has answered 200. */
 internal suspend fun OkHttpClient.revoke(address: Address, refreshToken: String): Boolean {
     val body = FormBody.Builder().add(name = "token", value = refreshToken).build()
     val request =

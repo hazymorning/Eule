@@ -8,9 +8,9 @@ import java.util.Base64
 
 /**
  * One load of Home Assistant's sign-in page at [origin]. While [bindsToHome], the page must run on the local
- * route [routeId] (S5.5). Each request has its own `state` and PKCE verifier.
+ * route [routeId]. Each request has its own `state` and PKCE verifier.
  */
-@Suppress("LongParameterList") // S5.3 fixes what a request holds.
+@Suppress("LongParameterList") // A request holds its page, its route and its PKCE secrets.
 public class SignInRequest internal constructor(
     public val origin: Address,
     public val routeId: Long?,
@@ -51,7 +51,7 @@ public class SignInRequest internal constructor(
 
     internal companion object {
         /**
-         * A request with the client id of S5.2: the origin with the package name as path, or the loopback origin
+         * A request whose client id is the origin with the package name as path, or the loopback origin
          * for a public IP literal, which Home Assistant accepts only when it is the address in the request.
          */
         fun create(

@@ -13,7 +13,10 @@ import java.io.IOException
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-/** Signs a socket in with the access token, refreshing it where needed by the table of S7. */
+/**
+ * Signs a socket in with the access token, refreshing it first where needed. A refused refresh token is never sent
+ * to the same address and route again.
+ */
 internal class Authenticator(private val state: ClientState) {
     /** Address and route pairs that refused the refresh token; never retried until the routes change. */
     val refused = MutableStateFlow<Set<Pair<Address, Long>>>(emptySet())

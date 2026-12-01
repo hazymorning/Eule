@@ -28,7 +28,7 @@ internal sealed interface HomeInput {
 
     data class ForecastReceived(val type: String, val forecast: List<ForecastJson>) : HomeInput
 
-    /** What happens to commands: rules R1 to R11. */
+    /** What happens to commands: sent, written, answered, confirmed, timed out, dropped or lost. */
     sealed interface CommandInput : HomeInput
 
     data class Sent(val calls: List<Call>, val isOffline: Boolean) : CommandInput
@@ -96,7 +96,7 @@ private fun Home.forecastReceived(input: HomeInput.ForecastReceived): Home {
 }
 
 // A running server's lists are authoritative: what is missing is removed. While it starts, they are partial, so
-// they only add and replace (5.2.3).
+// they only add and replace.
 private fun Home.loaded(newSource: Source): Home {
     val derived = newSource.toStructure()
     val merged = if (newSource.isRunning) derived else structure.mergedWith(derived)
