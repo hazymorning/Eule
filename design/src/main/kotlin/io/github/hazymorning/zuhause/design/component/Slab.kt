@@ -27,6 +27,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
@@ -71,38 +72,45 @@ internal fun Slab(
     condition: CardCondition,
     errorText: String,
     modifier: Modifier = Modifier,
+    offText: String? = null,
     drag: ValueDragState? = null,
 ) {
     val view = LocalView.current
-    val message = rememberCardMessage()
+    val refusal = LocalNotConnected.current
+    val isDisabled = condition.isDisabled || refusal != null
     val value = if (isOn) (percent ?: 0) / PERCENT else 0f
     val own =
         rememberValueDragState(
             value = { value },
-            enabled = condition.isOperable,
+            enabled = condition.isOperable && refusal == null,
             onChange = onChange,
             onChangeFinished = onChangeFinished,
-            onRefused = { if (condition.isDisabled) message.refuse(view) },
+            onRefused = { if (isDisabled) refusal?.refuse(view) },
         )
     val state = drag ?: own
     // Only a new whole percent recomposes during a drag.
     val draggedPercent by remember(state) { derivedStateOf { state.dragged?.let { (it * PERCENT).roundToInt() } } }
     val shownPercent = draggedPercent ?: (value * PERCENT).roundToInt()
     val isLit = isOn || shownPercent > 0
-    val roles = slabRoles(isLit = isLit, isDisabled = condition.isDisabled)
+    val roles = slabRoles(isLit = isLit, isDisabled = isDisabled)
     val fillExtent = remember { Animatable(value) }
     LaunchedEffect(value) { fillExtent.animateTo(targetValue = value, animationSpec = Motion.stateChange()) }
     val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val locale = LocalConfiguration.current.locales[0]
-    val valueText = Formats.percentage(value = shownPercent, locale = locale)
-    val warning = if (isLit) AppTheme.palette.warningOnLit else AppTheme.palette.warning
+    val percentText = Formats.percentage(value = shownPercent, locale = locale)
+    // A light that is off reads "Off"; a volume at 0 reads "0%" (components 8.1).
+    val valueText = offText?.takeIf { !isLit } ?: percentText
+    val content = remember { SlabContentBounds() }
     val surface =
-        Modifier.drawBehind {
-            drawRect(roles.surface)
-            if (isLit) drawFill(extent = state.dragged ?: fillExtent.value, roles = roles, isRtl = isRtl)
-            if (condition.isError) drawOutline(colour = warning, width = Strokes.error, radius = Radii.slab)
-        }
-    val spoken = stringResource(description, valueText)
+        Modifier.slabSurface(
+            roles = roles,
+            isLit = isLit,
+            isError = condition.isError,
+            extent = { state.dragged ?: fillExtent.value },
+            isRtl = isRtl,
+            content = content,
+        )
+    val spoken = stringResource(description, percentText)
     val slider =
         Modifier.sliderSemantics(
             description = spoken,
@@ -118,21 +126,43 @@ internal fun Slab(
                 .clip(RoundedCornerShape(Radii.slab))
                 .touchTargetOutline()
                 .then(slider)
+                .onPlaced { content.slab = it }
                 .then(surface)
+                .litHairline(isShown = true, radius = Radii.slab)
                 .valueDrag(state = state, isRtl = isRtl)
                 .padding(horizontal = Spacing.s6),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             SlabContent(
                 icon = icon,
-                line = message.text ?: name,
-                value = valueText.takeIf { isLit },
+                line = name,
+                value = valueText,
                 valueStyle = valueStyle,
                 roles = roles,
                 isPending = condition.isPending,
+                bounds = content,
             )
         }
         if (condition.isError) ErrorLine(text = errorText)
+    }
+}
+
+// The slab's surface, its fill and knob while lit, and the error outline: warning off, warningOnLit on.
+@Suppress("LongParameterList") // The surface's roles and the states it draws.
+@Composable
+private fun Modifier.slabSurface(
+    roles: SlabRoles,
+    isLit: Boolean,
+    isError: Boolean,
+    extent: () -> Float,
+    isRtl: Boolean,
+    content: SlabContentBounds,
+): Modifier {
+    val warning = if (isLit) AppTheme.palette.warningOnLit else AppTheme.palette.warning
+    return drawBehind {
+        drawRect(roles.surface)
+        if (isLit) drawFill(extent = extent(), roles = roles, isRtl = isRtl, content = content)
+        if (isError) drawOutline(colour = warning, width = Strokes.error, radius = Radii.slab)
     }
 }
 
@@ -145,15 +175,29 @@ private fun RowScope.SlabContent(
     valueStyle: TextStyle,
     roles: SlabRoles,
     isPending: Boolean,
+    bounds: SlabContentBounds,
 ) {
-    Icon(icon = icon, size = scaledIconSize(IconSizes.card), colour = roles.icon, description = null)
+    Icon(
+        icon = icon,
+        size = scaledIconSize(IconSizes.card),
+        colour = roles.icon,
+        description = null,
+        modifier = Modifier.onPlaced { bounds.icon = it },
+    )
     Spacer(Modifier.width(Spacing.s4))
-    // The name gives way to the value where both do not fit on one line (large font, small phone);
-    // TalkBack keeps the name.
-    OneLineOrNothing(Modifier.weight(1f)) {
-        AppText(text = line.orEmpty(), style = TextStyles.strong, colour = roles.content, maxLines = 1)
+    // The name gives way to the value where name, Spacing.s4 and value do not fit on one line (large
+    // font, small phone); TalkBack keeps the name.
+    OneLineOrNothing(Modifier.weight(1f).padding(end = Spacing.s4)) {
+        AppText(
+            text = line.orEmpty(),
+            style = TextStyles.strong,
+            colour = roles.content,
+            maxLines = 1,
+            modifier = Modifier.onPlaced { bounds.name = it },
+        )
     }
     Row(
+        Modifier.onPlaced { bounds.value = it },
         horizontalArrangement = Arrangement.spacedBy(Spacing.inlineGap),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -188,21 +232,40 @@ internal fun Modifier.sliderSemantics(
         }
     }
 
-// The fill from the start edge at [extent], with the knob at its edge.
-private fun DrawScope.drawFill(extent: Float, roles: SlabRoles, isRtl: Boolean) {
+// The fill from the start edge at [extent], with the knob at its edge: from Spacing.s2 below the
+// top to Spacing.s2 above the bottom, left out within Spacing.s1 of the [content], so it shows as
+// short bars above and below what it passes.
+private fun DrawScope.drawFill(extent: Float, roles: SlabRoles, isRtl: Boolean, content: SlabContentBounds) {
     val width = size.width * extent
     val start = if (isRtl) size.width - width else 0f
     drawRect(roles.fill, topLeft = Offset(x = start, y = 0f), size = Size(width = width, height = size.height))
     val knob = Sizes.knobWidth.toPx()
-    val inset = Spacing.s6.toPx()
+    val inset = Spacing.s2.toPx()
+    val clearance = Spacing.s1.toPx()
     val edge = if (isRtl) start else width
     val knobX = (edge - knob / 2).coerceIn(minimumValue = 0f, maximumValue = size.width - knob)
-    drawRoundRect(
-        color = roles.content.copy(alpha = Alphas.knob),
-        topLeft = Offset(x = knobX, y = inset),
-        size = Size(width = knob, height = (size.height - 2 * inset).coerceAtLeast(0f)),
-        cornerRadius = CornerRadius(knob / 2),
-    )
+    val blocked =
+        content
+            .all()
+            .asSequence()
+            .map { it.inflate(clearance) }
+            .filter { it.right > knobX && it.left < knobX + knob }
+            .sortedBy { it.top }
+            .toList()
+    var top = inset
+    val bottom = size.height - inset
+    (blocked.map { it.top to it.bottom } + (bottom to bottom)).forEach { (blockTop, blockBottom) ->
+        val end = minOf(a = blockTop, b = bottom)
+        if (end > top) {
+            drawRoundRect(
+                color = roles.content.copy(alpha = Alphas.knob),
+                topLeft = Offset(x = knobX, y = top),
+                size = Size(width = knob, height = end - top),
+                cornerRadius = CornerRadius(knob / 2),
+            )
+        }
+        top = maxOf(a = top, b = blockBottom)
+    }
 }
 
 /** The roles of a slab: surface, fill, text and icon. */

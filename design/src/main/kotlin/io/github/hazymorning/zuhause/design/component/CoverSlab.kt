@@ -4,7 +4,10 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -25,6 +28,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import io.github.hazymorning.zuhause.design.Alphas
@@ -56,29 +60,34 @@ internal fun CoverSlab(
 ) {
     val palette = AppTheme.palette
     val view = LocalView.current
-    val message = rememberCardMessage()
+    val refusal = LocalNotConnected.current
+    val isDisabled = condition.isDisabled || refusal != null
+    val isOperable = condition.isOperable && refusal == null
     val reported = position / PERCENT
     val band = remember { Animatable(reported) }
     LaunchedEffect(reported) { band.animateTo(targetValue = reported, animationSpec = Motion.stateChange()) }
     var target by remember { mutableStateOf(dragged) }
+    // After a release, the band stays at the target while the command is pending (components 8.2).
+    var released by remember { mutableStateOf<Float?>(null) }
     var height by remember { mutableFloatStateOf(0f) }
-    val shown = target ?: band.value
+    val shown = target ?: released?.takeIf { condition.isPending } ?: band.value
     val locale = LocalConfiguration.current.locales[0]
     val shownPercent = (shown * PERCENT).roundToInt()
     val valueText = Formats.percentage(value = shownPercent, locale = locale)
     val spoken = stringResource(R.string.sheet_cover_position_description, valueText)
     val drag =
         rememberDraggableState { delta ->
-            if (condition.isOperable && height > 0f) {
+            if (isOperable && height > 0f) {
                 target = ((target ?: reported) - delta / height).coerceIn(minimumValue = 0f, maximumValue = 1f)
             }
         }
-    val onLit = if (condition.isDisabled) palette.onLitDisabled else palette.onLit
-    val surface = Modifier.coverSurface(shown = shown, isDisabled = condition.isDisabled)
+    val onLit = if (isDisabled) palette.onLitDisabled else palette.onLit
+    val surface = Modifier.coverSurface(shown = shown, isDisabled = isDisabled, isError = condition.isError)
     val release = {
-        if (condition.isDisabled) message.refuse(view)
-        if (condition.isOperable) {
+        if (isDisabled) refusal?.refuse(view)
+        if (isOperable) {
             Haptics.run.play(view)
+            released = target
             onPositionChange(((target ?: reported) * PERCENT).roundToInt())
         }
         target = null
@@ -87,14 +96,14 @@ internal fun CoverSlab(
         Modifier.sliderSemantics(
             description = spoken,
             percent = shownPercent,
-            isEnabled = condition.isOperable,
+            isEnabled = isOperable,
             onChange = onPositionChange,
         )
     val dragging =
         Modifier.draggable(
             state = drag,
             orientation = Orientation.Vertical,
-            onDragStarted = { if (condition.isOperable) target = reported },
+            onDragStarted = { if (isOperable) target = reported },
             onDragStopped = { release() },
         )
     Box(
@@ -104,29 +113,43 @@ internal fun CoverSlab(
             .onSizeChanged { height = it.height.toFloat() }
             .then(slider)
             .then(surface)
+            .litHairline(isShown = true, radius = Radii.slab)
             .then(dragging),
-        contentAlignment = Alignment.BottomStart,
     ) {
-        AppText(
-            text = message.text ?: valueText,
-            style = if (message.text == null) TextStyles.headingL else TextStyles.support,
-            // onLit holds on the band as well: the band is light in both themes, onSurface is not in dark.
-            colour = onLit,
-            modifier =
-            Modifier
-                .padding(start = Spacing.s5, bottom = Spacing.s4),
-            maxLines = 1,
-        )
+        CoverValue(text = valueText, open = shown, isPending = condition.isPending, colour = onLit)
     }
 }
 
-// `lit` with the band, at reduced emphasis while disabled.
+// The value, with the pending ring before it: bottom-left while the open part below the band holds
+// it with Spacing.s4 above and below, else top-left on the band, so the edge line never crosses it
+// (components 8.2). onLit holds on the band as well: the band is light in both themes.
 @Composable
-private fun Modifier.coverSurface(shown: Float, isDisabled: Boolean): Modifier {
+private fun BoxScope.CoverValue(text: String, open: Float, isPending: Boolean, colour: Color) {
+    val style = TextStyles.headingL
+    val lineHeight = with(LocalDensity.current) { style.lineHeight.toDp() }
+    val isAtBottom = Sizes.coverSlabHeight * open >= lineHeight + Spacing.s4 * 2
+    Row(
+        Modifier
+            .align(if (isAtBottom) Alignment.BottomStart else Alignment.TopStart)
+            .padding(start = Spacing.s5, top = Spacing.s4, bottom = Spacing.s4),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.inlineGap),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (isPending) PendingRing(colour = { colour })
+        AppText(text = text, style = style, colour = colour, maxLines = 1)
+    }
+}
+
+// `lit` with the band, at reduced emphasis while disabled; the error outline in warningOnLit.
+@Composable
+private fun Modifier.coverSurface(shown: Float, isDisabled: Boolean, isError: Boolean): Modifier {
     val palette = AppTheme.palette
     val lit = if (isDisabled) palette.litDisabled else palette.lit
     val edge = if (isDisabled) palette.onLitDisabled else palette.onLit
-    return drawBehind { drawBand(shown = shown, lit = lit, band = palette.coverBand, edge = edge) }
+    return drawBehind {
+        drawBand(shown = shown, lit = lit, band = palette.coverBand, edge = edge)
+        if (isError) drawOutline(colour = palette.warningOnLit, width = Strokes.error, radius = Radii.slab)
+    }
 }
 
 // The band from the top as far as the cover is closed, with its edge line at its bottom.

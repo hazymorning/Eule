@@ -70,7 +70,8 @@ public fun ColumnScope.AddCardSheet(
                 ResultRow(
                     icon = result.icon,
                     name = result.name,
-                    subLine = result.subLine,
+                    lead = result.lead,
+                    value = result.value,
                     isAdded = result.isAdded,
                     onAdd = { onAdd(result) },
                     hasDivider = index > 0 && !startsRoom,

@@ -20,15 +20,18 @@ import io.github.hazymorning.zuhause.design.Spacing
 import io.github.hazymorning.zuhause.design.TextStyles
 
 /**
- * A control found in Add card (components 8.16): its icon in a disc, its name over [subLine]
- * ("Kitchen · Off", "Not shown automatically · Power"), and Add at the end, or a muted "Added" once
+ * A control found in Add card (components 8.16): its icon in a disc (dropped from
+ * `TextStyles.scaleOneColumn`), its name over [lead] and [value] as a lead and value ("Kitchen ·
+ * Off", "Not shown automatically · Power"), and Add at the end (under the text where its word does
+ * not fit beside it), or a muted "Added" once
  * the control has a visible card in the target. Add plays `Haptics.undo`.
  */
 @Composable
 internal fun ResultRow(
     @DrawableRes icon: Int,
     name: String,
-    subLine: String,
+    lead: String,
+    value: String,
     isAdded: Boolean,
     onAdd: () -> Unit,
     modifier: Modifier = Modifier,
@@ -43,24 +46,24 @@ internal fun ResultRow(
             .heightIn(min = Sizes.rowHeight)
             .topDivider(isShown = hasDivider, colour = palette.hairline)
             .padding(vertical = Spacing.s2),
-        first = { ResultText(icon = icon, name = name, subLine = subLine) },
+        first = { ResultText(icon = icon, name = name, lead = lead, value = value) },
         second = { AddButton(isAdded = isAdded, onAdd = onAdd) },
     )
 }
 
 // The control's icon in a disc, its name over the sub-line; one node for TalkBack.
 @Composable
-private fun ResultText(@DrawableRes icon: Int, name: String, subLine: String) {
+private fun ResultText(@DrawableRes icon: Int, name: String, lead: String, value: String) {
     val palette = AppTheme.palette
     Row(
         Modifier.semantics(mergeDescendants = true) {},
         horizontalArrangement = Arrangement.spacedBy(Spacing.s4),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        IconDisc(icon = icon)
+        if (TextStyles.fontScale < TextStyles.scaleOneColumn) IconDisc(icon = icon)
         Column(Modifier.weight(1f)) {
             AppText(text = name, style = TextStyles.strong, colour = palette.onSurface, maxLines = 2)
-            AppText(text = subLine, style = TextStyles.support, colour = palette.onSurfaceMuted, maxLines = 1)
+            LeadAndValue(lead = lead, value = value, style = TextStyles.support, colour = { palette.onSurfaceMuted })
         }
     }
 }

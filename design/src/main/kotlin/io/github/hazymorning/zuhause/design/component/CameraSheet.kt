@@ -2,8 +2,10 @@ package io.github.hazymorning.zuhause.design.component
 
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -28,7 +30,9 @@ import io.github.hazymorning.zuhause.design.TextStyles
  * The details sheet of a camera (components 7.8): the [still] at full width in its own aspect ratio
  * (16:9 until one is loaded) and its time under it ("Still · 18:38", [stillTime]). The caller
  * refreshes it every `Timing.stillRefresh` while the sheet is open; a new still cross-fades in.
- * [isError]: the last still stays and "Still not loaded" says why.
+ * Without a still, a `surfaceField` panel with the camera icon stands in its place and the line says
+ * "Refreshing"; while [isRefreshing] (the still is older than `Timing.stillStale` and a new one
+ * loads) the line says so too. [isError]: the last still stays and an error line says why.
  */
 @Composable
 public fun CameraSheet(
@@ -38,6 +42,7 @@ public fun CameraSheet(
     stillTime: String?,
     modifier: Modifier = Modifier,
     isError: Boolean = false,
+    isRefreshing: Boolean = false,
     isUnavailable: Boolean = false,
     hasBattery: Boolean = false,
 ) {
@@ -47,7 +52,11 @@ public fun CameraSheet(
             UnavailableText(hasBattery = hasBattery)
         } else {
             Still(still = still)
-            StillLine(stillTime = stillTime, isError = isError)
+            StillLine(
+                stillTime = stillTime.takeIf { still != null },
+                isRefreshing = !isError && (isRefreshing || still == null),
+            )
+            if (isError) ErrorLine(text = stringResource(R.string.sheet_camera_error))
         }
     }
 }
@@ -85,24 +94,23 @@ private fun Still(still: ImageBitmap?) {
     }
 }
 
-// "Still · 18:38", or "Still not loaded" in an error.
+// "Still · 18:38", or the pending ring and "Refreshing" while a new still loads.
 @Composable
-private fun StillLine(stillTime: String?, isError: Boolean) {
-    val palette = AppTheme.palette
+private fun StillLine(stillTime: String?, isRefreshing: Boolean) {
+    val muted = AppTheme.palette.onSurfaceMuted
     val line =
         when {
-            isError -> stringResource(R.string.card_camera_not_loaded)
+            isRefreshing -> stringResource(R.string.card_camera_refreshing)
             stillTime != null -> stringResource(R.string.card_camera_still, stillTime)
-            else -> null
+            else -> return
         }
-    if (line != null) {
-        AppText(
-            text = line,
-            style = TextStyles.support,
-            colour = if (isError) palette.warning else palette.onSurfaceMuted,
-            modifier = Modifier.padding(top = Spacing.s2),
-            maxLines = 2,
-        )
+    Row(
+        Modifier.padding(top = Spacing.s2),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.inlineGap),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (isRefreshing) PendingRing(colour = { muted })
+        AppText(text = line, style = TextStyles.support, colour = muted, maxLines = 2)
     }
 }
 

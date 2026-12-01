@@ -107,14 +107,16 @@ internal val toggleRow =
                         }
                     },
                     DISABLED to @Composable {
-                        ToggleRow(
-                            name = "Stehlampe",
-                            subLine = "On · 60%",
-                            isOn = true,
-                            onToggle = {},
-                            icon = R.drawable.icon_light_floor,
-                            isEnabled = false,
-                        )
+                        NotConnectedHost {
+                            ToggleRow(
+                                name = "Floor Lamp",
+                                subLine = "On · 60%",
+                                isOn = true,
+                                onToggle = {},
+                                icon = R.drawable.icon_light_floor,
+                            )
+                            ToggleRow(name = PIN, subLine = null, isOn = false, onToggle = {})
+                        }
                     },
                     "included light · unavailable" to @Composable {
                         ToggleRow(
@@ -193,7 +195,8 @@ internal val resultRow =
                         ResultRow(
                             icon = R.drawable.icon_outlet,
                             name = "Coffee Machine",
-                            subLine = "Kitchen · Off",
+                            lead = "Kitchen",
+                            value = "Off",
                             isAdded = false,
                             onAdd = {},
                         )
@@ -202,7 +205,8 @@ internal val resultRow =
                         ResultRow(
                             icon = R.drawable.icon_outlet,
                             name = "Coffee Machine",
-                            subLine = "Kitchen · Off",
+                            lead = "Kitchen",
+                            value = "Off",
                             isAdded = true,
                             onAdd = {},
                         )
@@ -211,7 +215,8 @@ internal val resultRow =
                         ResultRow(
                             icon = R.drawable.icon_power,
                             name = "Washer Power",
-                            subLine = "Not shown automatically · Power",
+                            lead = "Not shown automatically",
+                            value = "Power",
                             isAdded = false,
                             onAdd = {},
                             hasDivider = true,
@@ -221,7 +226,8 @@ internal val resultRow =
                         ResultRow(
                             icon = R.drawable.icon_light_ceiling,
                             name = LONG_NAME_GERMAN,
-                            subLine = "Kinderzimmer · Aus",
+                            lead = "Kinderzimmer",
+                            value = "Aus",
                             isAdded = false,
                             onAdd = {},
                         )

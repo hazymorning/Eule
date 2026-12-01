@@ -52,41 +52,45 @@ public fun ClimateSheet(
     val palette = AppTheme.palette
     val locale = LocalConfiguration.current.locales[0]
     Column(modifier.fillMaxWidth()) {
-        SheetHead(icon = icon, name = name, subLine = room)
-        if (isUnavailable) {
-            UnavailableText(hasBattery = hasBattery)
-        } else {
-            AppText(
-                text = target?.let { setText(low = it, high = targetHigh, locale = locale) } ?: Formats.UNKNOWN_NUMBER,
-                style = TextStyles.numeralXl.copy(textAlign = TextAlign.Center),
-                colour = palette.onSurface,
-                modifier = Modifier.fillMaxWidth(),
-                maxLines = 1,
-            )
-            Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(Spacing.inlineGap, Alignment.CenterHorizontally),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
+        DetailsSheetContent(
+            isDisabled = isDisabled && !isUnavailable,
+            head = { message -> SheetHead(icon = icon, name = name, subLine = message ?: room) },
+        ) {
+            if (isUnavailable) {
+                UnavailableText(hasBattery = hasBattery)
+            } else {
+                val targetText = target?.let { setText(low = it, high = targetHigh, locale = locale) }
                 AppText(
-                    text = nowText(current = current, activity = activity, locale = locale),
-                    style = TextStyles.body.copy(textAlign = TextAlign.Center),
-                    colour = palette.onSurfaceMuted,
-                    maxLines = 2,
+                    text = targetText ?: Formats.UNKNOWN_NUMBER,
+                    style = TextStyles.numeralXl.copy(textAlign = TextAlign.Center),
+                    colour = palette.onSurface,
+                    modifier = Modifier.fillMaxWidth(),
+                    maxLines = 1,
                 )
-                if (isPending) PendingRing(colour = { palette.onSurfaceMuted })
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.inlineGap, Alignment.CenterHorizontally),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    AppText(
+                        text = nowText(current = current, activity = activity, locale = locale),
+                        style = TextStyles.body.copy(textAlign = TextAlign.Center),
+                        colour = palette.onSurfaceMuted,
+                        maxLines = 2,
+                    )
+                    if (isPending) PendingRing(colour = { palette.onSurfaceMuted })
+                }
+                if (isError) ErrorLine(text = stringResource(R.string.sheet_error, name))
+                ClimateControls(
+                    modes = modes,
+                    mode = mode,
+                    warmerTarget = warmerTarget,
+                    coolerTarget = coolerTarget,
+                    onWarmer = onWarmer,
+                    onCooler = onCooler,
+                    onModeChange = onModeChange,
+                )
             }
-            if (isError) ErrorLine(text = stringResource(R.string.sheet_error, name))
-            ClimateControls(
-                modes = modes,
-                mode = mode,
-                warmerTarget = warmerTarget,
-                coolerTarget = coolerTarget,
-                onWarmer = onWarmer,
-                onCooler = onCooler,
-                onModeChange = onModeChange,
-                isDisabled = isDisabled,
-            )
         }
     }
 }
@@ -100,11 +104,10 @@ private fun ClimateControls(
     onWarmer: () -> Unit,
     onCooler: () -> Unit,
     onModeChange: (ClimateMode) -> Unit,
-    isDisabled: Boolean,
 ) {
     val locale = LocalConfiguration.current.locales[0]
     TileGrid(
-        columns = columnsAtScale(normal = 2, large = 1),
+        columns = listOf(2, 1),
         gap = Spacing.cardGap,
         modifier = Modifier.padding(top = Spacing.s6),
     ) {
@@ -112,14 +115,14 @@ private fun ClimateControls(
             text = stringResource(R.string.sheet_climate_cooler),
             icon = R.drawable.icon_cooler,
             onTap = onCooler,
-            isEnabled = coolerTarget != null && !isDisabled,
+            isEnabled = coolerTarget != null,
             description = stepDescription(R.string.sheet_climate_cooler, coolerTarget, locale),
         )
         StepTile(
             text = stringResource(R.string.sheet_climate_warmer),
             icon = R.drawable.icon_warmer,
             onTap = onWarmer,
-            isEnabled = warmerTarget != null && !isDisabled,
+            isEnabled = warmerTarget != null,
             description = stepDescription(R.string.sheet_climate_warmer, warmerTarget, locale),
         )
     }
@@ -130,7 +133,6 @@ private fun ClimateControls(
         names = modes.map { stringResource(modeName(it)) },
         selected = mode,
         onChoose = onModeChange,
-        isEnabled = !isDisabled,
     )
 }
 

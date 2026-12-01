@@ -224,7 +224,9 @@
     <string name="sheet_climate_mode_auto">Automatisch</string>
     <string name="sheet_climate_mode_off">Aus</string>
     <string name="sheet_climate_step_description">%1$s, stellt %2$s ein</string>
-    <string name="sheet_error">%1$s reagiert nicht</string>
+    <string name="sheet_error">%1$s reagiert nicht.</string>
+    <string name="sheet_camera_error">Das Standbild wurde nicht geladen.</string>
+    <string name="sheet_light_switch">Licht</string>
     <string name="sheet_cover_open">Öffnen</string>
     <string name="sheet_cover_stop">Stopp</string>
     <string name="sheet_cover_close">Schließen</string>

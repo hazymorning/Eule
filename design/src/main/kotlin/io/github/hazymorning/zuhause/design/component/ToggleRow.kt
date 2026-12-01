@@ -3,6 +3,7 @@ package io.github.hazymorning.zuhause.design.component
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.interaction.InteractionSource
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -32,7 +33,8 @@ import io.github.hazymorning.zuhause.design.TextStyles
  * A row that switches something on and off (components 8.10), in the lit language instead of a
  * switch: `surfaceField` off, `lit` on. [icon] defaults to the pin (`icon_pin` on, `icon_unpin` off);
  * an included light passes its own. An [isUnavailable] row keeps only the dashed outline and
- * cannot be tapped. TalkBack reads it as a switch.
+ * cannot be tapped; while the sheet is not connected it is drawn in the disabled roles and a tap is
+ * refused (components 8.4). TalkBack reads it as a switch.
  */
 @Composable
 internal fun ToggleRow(
@@ -43,13 +45,12 @@ internal fun ToggleRow(
     modifier: Modifier = Modifier,
     @DrawableRes icon: Int? = null,
     isUnavailable: Boolean = false,
-    isEnabled: Boolean = true,
 ) {
     val palette = AppTheme.palette
-    val view = LocalView.current
     val interactionSource = rememberInteractionSource()
+    val refusal = LocalNotConnected.current
     val isLit = isOn && !isUnavailable
-    val roles = slabRoles(isLit = isLit, isDisabled = !isEnabled && !isUnavailable)
+    val roles = slabRoles(isLit = isLit, isDisabled = refusal != null && !isUnavailable)
     val muted = if (isLit) roles.content else palette.onSurfaceMuted
     val iconColour = if (isUnavailable) palette.onSurfaceMuted else roles.icon
     val surface =
@@ -57,19 +58,16 @@ internal fun ToggleRow(
             roles = roles,
             isLit = isLit,
             isUnavailable = isUnavailable,
+            isPressable = refusal == null,
             interactionSource = interactionSource,
         )
     val toggle =
-        Modifier.toggleable(
-            value = isOn,
+        Modifier.rowToggle(
+            isOn = isOn,
+            isUnavailable = isUnavailable,
+            refusal = refusal,
+            onToggle = onToggle,
             interactionSource = interactionSource,
-            indication = LocalIndication.current,
-            enabled = isEnabled && !isUnavailable,
-            role = Role.Switch,
-            onValueChange = { turnsOn ->
-                (if (turnsOn) Haptics.toggleOn else Haptics.toggleOff).play(view)
-                onToggle()
-            },
         )
     Row(
         modifier
@@ -77,6 +75,7 @@ internal fun ToggleRow(
             .heightIn(min = Sizes.buttonHeightLarge)
             .touchTargetOutline()
             .then(surface)
+            .litHairline(isShown = isLit, radius = Radii.card)
             .then(toggle)
             .padding(Spacing.s4),
         horizontalArrangement = Arrangement.spacedBy(Spacing.s4),
@@ -95,17 +94,50 @@ internal fun ToggleRow(
     }
 }
 
+// A tap toggles with its haptic, or is refused while the sheet is not connected.
+@Composable
+private fun Modifier.rowToggle(
+    isOn: Boolean,
+    isUnavailable: Boolean,
+    refusal: CardMessage?,
+    onToggle: () -> Unit,
+    interactionSource: MutableInteractionSource,
+): Modifier {
+    val view = LocalView.current
+    return toggleable(
+        value = isOn,
+        interactionSource = interactionSource,
+        indication = LocalIndication.current,
+        enabled = !isUnavailable,
+        role = Role.Switch,
+        onValueChange = { turnsOn ->
+            if (refusal != null) {
+                refusal.refuse(view)
+            } else {
+                (if (turnsOn) Haptics.toggleOn else Haptics.toggleOff).play(view)
+                onToggle()
+            }
+        },
+    )
+}
+
 // The row's surface: its fill, pressed in the press's fraction, or only the dashed outline when unavailable.
 @Composable
 private fun Modifier.rowSurface(
     roles: SlabRoles,
     isLit: Boolean,
     isUnavailable: Boolean,
+    isPressable: Boolean,
     interactionSource: InteractionSource,
 ): Modifier {
     val palette = AppTheme.palette
     val pressed = rememberPressFraction(interactionSource)
-    val pressedFill = if (isLit) palette.litPressed else palette.surfacePressed
+    val pressedFill =
+        when {
+            !isPressable -> roles.surface
+            isLit -> palette.litPressed
+            else -> palette.surfacePressed
+        }
     return if (isUnavailable) {
         drawBehind { drawOutline(colour = palette.outline, stroke = Strokes.unavailable, radius = Radii.card) }
     } else {

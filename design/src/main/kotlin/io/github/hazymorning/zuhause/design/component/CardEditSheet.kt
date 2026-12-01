@@ -137,7 +137,7 @@ private fun ImageSection(
         text = stringResource(R.string.edit_image),
         aside = stringResource(R.string.edit_automatic_value, stringResource(automatic)),
     )
-    TileGrid(columns = if (hasImage) columnsAtScale(normal = 2, large = 1) else 1, gap = Spacing.s3) {
+    TileGrid(columns = if (hasImage) listOf(2, 1) else listOf(1), gap = Spacing.s3) {
         QuietButton(
             text = stringResource(R.string.edit_choose_image),
             onTap = onChoose,
@@ -164,7 +164,7 @@ internal fun EditButtons(
     onReset: () -> Unit,
 ) {
     TileGrid(
-        columns = columnsAtScale(normal = 2, large = 1),
+        columns = listOf(2, 1),
         gap = Spacing.s3,
         modifier = Modifier.padding(top = Spacing.s6),
     ) {

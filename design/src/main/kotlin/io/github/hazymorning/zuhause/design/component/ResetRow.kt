@@ -1,8 +1,6 @@
 package io.github.hazymorning.zuhause.design.component
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -10,7 +8,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
@@ -50,7 +47,7 @@ internal fun ResetRow(
             }
         },
         second = {
-            CompositionLocalProvider(LocalControlLevel provides ControlLevel.Backdrop) {
+            CompositionLocalProvider(LocalControlLevel provides ControlLevel.Field) {
                 QuietButton(
                     text = stringResource(R.string.edit_reset_button),
                     onTap = onReset,
@@ -63,9 +60,9 @@ internal fun ResetRow(
 }
 
 /**
- * A row's text column ([first]) and its end button ([second]) side by side while they fit (as
- * [RowOrStack]). From `TextStyles.scaleOneColumn` the button always stands under the text,
- * end-aligned, `Spacing.s2` below it (components 0.7).
+ * A row's text column ([first]) and its end button ([second]) side by side while the button fits
+ * beside the text's widest word, else the button under the text column, end-aligned, `Spacing.s2`
+ * below it (components 0.7), at every scale.
  */
 @Composable
 internal fun TextAndButton(
@@ -74,12 +71,12 @@ internal fun TextAndButton(
     second: @Composable () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    if (TextStyles.fontScale >= TextStyles.scaleOneColumn) {
-        Column(modifier, verticalArrangement = Arrangement.spacedBy(Spacing.s2)) {
-            first()
-            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) { second() }
-        }
-    } else {
-        RowOrStack(gap = gap, stackGap = Spacing.s2, first = first, second = second, modifier = modifier)
-    }
+    RowOrStack(
+        gap = gap,
+        stackGap = Spacing.s2,
+        first = first,
+        second = second,
+        modifier = modifier,
+        isStackEndAligned = true,
+    )
 }

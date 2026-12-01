@@ -99,6 +99,7 @@ internal fun ChoiceColumn(
 ) {
     val palette = AppTheme.palette
     val view = LocalView.current
+    val refusal = LocalNotConnected.current
     val interactionSource = rememberInteractionSource()
     val alpha = if (isEnabled) 1f else Alphas.disabledControl
     val select =
@@ -109,8 +110,12 @@ internal fun ChoiceColumn(
             enabled = isEnabled,
             role = Role.RadioButton,
             onClick = {
-                Haptics.choose.play(view)
-                onChoose()
+                if (refusal != null) {
+                    refusal.refuse(view)
+                } else {
+                    Haptics.choose.play(view)
+                    onChoose()
+                }
             },
         )
     Column(
@@ -126,7 +131,8 @@ internal fun ChoiceColumn(
     ) {
         Box(Modifier.alpha(alpha)) { content() }
         if (name != null) {
-            val colour = if (isSelected) palette.onSurface else palette.onSurfaceMuted
+            // Not connected, every name is muted; the disc and the ring stay, they are the lamp's colour.
+            val colour = if (isSelected && refusal == null) palette.onSurface else palette.onSurfaceMuted
             AppText(
                 text = name,
                 style = TextStyles.small.copy(textAlign = TextAlign.Center),

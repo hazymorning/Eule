@@ -24,7 +24,8 @@ import io.github.hazymorning.zuhause.design.Radii
 
 /**
  * A tile to choose or step with (components 8.4): `surfaceField`, or `lit` when [isLit]; pressed
- * `surfacePressed` or `litPressed` with the press scale; dimmed when not [isEnabled]. With
+ * `surfacePressed` or `litPressed` with the press scale, a hairline inside when lit; dimmed when it
+ * cannot act ([isEnabled] false); in the disabled roles while the sheet is not connected. With
  * [isSelected] non-null it is one of a set (a radio button for TalkBack), else an action.
  * It plays `Haptics.choose`.
  */
@@ -44,12 +45,23 @@ internal fun ChoiceTile(
     val interactionSource = rememberInteractionSource()
     val pressed = rememberPressFraction(interactionSource)
     val alpha = if (isEnabled) 1f else Alphas.disabledControl
-    val fill = if (isLit) palette.lit else palette.surfaceField
-    val pressedFill = if (isLit) palette.litPressed else palette.surfacePressed
+    val refusal = LocalNotConnected.current
+    val roles = slabRoles(isLit = isLit, isDisabled = refusal != null)
+    val fill = roles.surface
+    val pressedFill =
+        when {
+            refusal != null -> fill
+            isLit -> palette.litPressed
+            else -> palette.surfacePressed
+        }
     val shape = RoundedCornerShape(Radii.card)
     val tap = {
-        Haptics.choose.play(view)
-        onTap()
+        if (refusal != null) {
+            refusal.refuse(view)
+        } else {
+            Haptics.choose.play(view)
+            onTap()
+        }
     }
     val input =
         if (isSelected == null) {
@@ -78,17 +90,16 @@ internal fun ChoiceTile(
                 color = shown.copy(alpha = alpha),
             )
         }
-    val text = if (isLit) palette.onLit else palette.onSurface
-    val icon = if (isLit) palette.accentOnLit else palette.onSurface
     Box(
         modifier
             .heightIn(min = height)
             .touchTargetOutline()
             .then(surface)
+            .litHairline(isShown = isLit, radius = Radii.card)
             .then(input)
             .then(if (description == null) Modifier else Modifier.semantics { contentDescription = description }),
         contentAlignment = Alignment.Center,
     ) {
-        content(ChoiceContent(text = text.copy(alpha = alpha), icon = icon.copy(alpha = alpha)))
+        content(ChoiceContent(text = roles.content.copy(alpha = alpha), icon = roles.icon.copy(alpha = alpha)))
     }
 }

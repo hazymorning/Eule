@@ -224,7 +224,9 @@
     <string name="sheet_climate_mode_auto">Auto</string>
     <string name="sheet_climate_mode_off">Off</string>
     <string name="sheet_climate_step_description">%1$s, sets %2$s</string>
-    <string name="sheet_error">%1$s didn’t respond</string>
+    <string name="sheet_error">%1$s didn’t respond.</string>
+    <string name="sheet_camera_error">The still did not load.</string>
+    <string name="sheet_light_switch">Light</string>
     <string name="sheet_cover_open">Open</string>
     <string name="sheet_cover_stop">Stop</string>
     <string name="sheet_cover_close">Close</string>

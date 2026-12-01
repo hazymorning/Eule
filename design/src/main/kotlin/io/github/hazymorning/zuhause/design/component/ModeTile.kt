@@ -21,7 +21,6 @@ internal fun ModeTile(
     @DrawableRes icon: Int,
     isSelected: Boolean,
     onChoose: () -> Unit,
-    isEnabled: Boolean,
     modifier: Modifier = Modifier,
 ) {
     ChoiceTile(
@@ -30,7 +29,6 @@ internal fun ModeTile(
         height = Sizes.choiceTileHeight,
         modifier = modifier,
         isSelected = isSelected,
-        isEnabled = isEnabled,
     ) { content ->
         Column(
             Modifier.padding(horizontal = Spacing.s1, vertical = Spacing.s2),
@@ -42,15 +40,15 @@ internal fun ModeTile(
                 text = text,
                 style = TextStyles.strong.copy(textAlign = TextAlign.Center),
                 colour = content.text,
-                maxLines = 2,
+                maxLines = 1,
             )
         }
     }
 }
 
 /**
- * The climate modes in one row of equal tiles, gap `Spacing.s2`; where a name would break inside a
- * word (German "Automatisch" on a small phone, large font), two to a row, or one.
+ * The climate modes in one row of equal tiles, gap `Spacing.s2`; where a name does not fit its tile
+ * on one line (German "Automatisch" in a quarter of 320 dp), two to a row, or one (components 8.6).
  */
 @Composable
 internal fun ModeTiles(
@@ -58,16 +56,14 @@ internal fun ModeTiles(
     names: List<String>,
     selected: ClimateMode?,
     onChoose: (ClimateMode) -> Unit,
-    isEnabled: Boolean,
 ) {
-    TileGrid(columns = columnsAtScale(normal = modes.size, large = 2), gap = Spacing.s2) {
+    TileGrid(columns = listOf(modes.size, 2, 1), gap = Spacing.s2) {
         modes.forEachIndexed { index, mode ->
             ModeTile(
                 text = names[index],
                 icon = modeIcon(mode),
                 isSelected = mode == selected,
                 onChoose = { onChoose(mode) },
-                isEnabled = isEnabled,
             )
         }
     }

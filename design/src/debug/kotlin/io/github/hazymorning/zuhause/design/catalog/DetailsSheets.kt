@@ -279,6 +279,9 @@ internal val mediaSheet =
             }
         },
         ERROR to @Composable { SheetFrame { Media(playback = Playback.Playing, hasArt = true, isError = true) } },
+        "volume error · volume 0" to @Composable {
+            SheetFrame { Media(playback = Playback.Playing, hasArt = true, volume = 0, isVolumeError = true) }
+        },
         DISABLED to @Composable {
             SheetFrame {
                 Media(
@@ -305,7 +308,9 @@ private fun Media(
     hasArt: Boolean,
     hasSkip: Boolean = true,
     title: String? = "Shine On You Crazy Diamond (Parts I–V)",
+    volume: Int = 25,
     isError: Boolean = false,
+    isVolumeError: Boolean = false,
     isDisabled: Boolean = false,
     isUnavailable: Boolean = false,
 ) {
@@ -322,9 +327,10 @@ private fun Media(
         art = if (hasArt) sampleArt() else null,
         onPrevious = skip.takeIf { hasSkip },
         onNext = skip.takeIf { hasSkip },
-        volume = 25,
+        volume = volume,
         onTurnOff = {},
         isError = isError,
+        isVolumeError = isVolumeError,
         isUnavailable = isUnavailable,
         isDisabled = isDisabled,
     )
@@ -337,9 +343,9 @@ internal val cameraSheet =
             SheetFrame {
                 CameraSheet(
                     name = FRONT_DOOR,
-                    room = "Hall",
+                    room = HALL,
                     still = sampleStill(),
-                    stillTime = "18:38",
+                    stillTime = STILL_TIME,
                 )
             }
         },
@@ -347,9 +353,20 @@ internal val cameraSheet =
             SheetFrame {
                 CameraSheet(
                     name = FRONT_DOOR,
-                    room = "Hall",
+                    room = HALL,
                     still = null,
                     stillTime = null,
+                )
+            }
+        },
+        "refreshing" to @Composable {
+            SheetFrame {
+                CameraSheet(
+                    name = FRONT_DOOR,
+                    room = HALL,
+                    still = sampleStill(),
+                    stillTime = STILL_TIME,
+                    isRefreshing = true,
                 )
             }
         },
@@ -357,18 +374,23 @@ internal val cameraSheet =
             SheetFrame {
                 CameraSheet(
                     name = FRONT_DOOR,
-                    room = "Hall",
+                    room = HALL,
                     still = sampleStill(),
-                    stillTime = "18:38",
+                    stillTime = STILL_TIME,
                     isError = true,
                 )
+            }
+        },
+        "error without still" to @Composable {
+            SheetFrame {
+                CameraSheet(name = FRONT_DOOR, room = HALL, still = null, stillTime = null, isError = true)
             }
         },
         UNAVAILABLE to @Composable {
             SheetFrame {
                 CameraSheet(
                     name = FRONT_DOOR,
-                    room = "Hall",
+                    room = HALL,
                     still = null,
                     stillTime = null,
                     isUnavailable = true,
@@ -406,7 +428,7 @@ internal val readingsSheet =
             SheetFrame {
                 GenericSheet(
                     name = "Robot Vacuum",
-                    room = "Hall",
+                    room = HALL,
                     icon = R.drawable.icon_generic,
                     state = "Docked",
                     lastChanged = "09:14",
@@ -496,7 +518,7 @@ internal val holdConfirmSheet =
             SheetFrame {
                 HoldConfirmSheet(
                     name = DOOR_LOCK,
-                    room = "Hall",
+                    room = HALL,
                     icon = R.drawable.icon_lock_closed,
                     command = HoldCommand.Unlock,
                     onConfirm = {},
@@ -508,7 +530,7 @@ internal val holdConfirmSheet =
             SheetFrame {
                 HoldConfirmSheet(
                     name = DOOR_LOCK,
-                    room = "Hall",
+                    room = HALL,
                     icon = R.drawable.icon_lock_closed,
                     command = HoldCommand.Unlock,
                     onConfirm = {},
@@ -521,7 +543,7 @@ internal val holdConfirmSheet =
             SheetFrame {
                 HoldConfirmSheet(
                     name = DOOR_LOCK,
-                    room = "Hall",
+                    room = HALL,
                     icon = R.drawable.icon_lock_closed,
                     command = HoldCommand.Lock,
                     onConfirm = {},
@@ -549,3 +571,9 @@ private const val NOW = 20.6
 
 // Home Assistant's default target step.
 private const val STEP = 0.5
+
+// The room of the camera and the lock pages.
+private const val HALL = "Hall"
+
+// When the camera pages' still was taken.
+private const val STILL_TIME = "18:38"

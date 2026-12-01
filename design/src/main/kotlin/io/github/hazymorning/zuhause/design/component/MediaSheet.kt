@@ -15,7 +15,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
@@ -42,7 +41,8 @@ import io.github.hazymorning.zuhause.design.TextStyles
 /**
  * The details sheet of a media player (components 7.7): [art] (or its icon) with [title] and
  * [artist], Previous, Play or Pause and Next, the [volume] slab (percent; null when it cannot be set)
- * and "Turn off" while it is on and can be turned off. Unavailable, it says so in place of the controls.
+ * and "Turn off" while it is on and can be turned off. [isError] puts the error line under the
+ * transport, [isVolumeError] under the volume slab. Unavailable, it says so in place of the controls.
  */
 @Composable
 public fun MediaSheet(
@@ -62,56 +62,80 @@ public fun MediaSheet(
     onVolumeChange: (Int) -> Unit = {},
     onVolumeChangeFinished: (Int) -> Unit = {},
     onTurnOff: (() -> Unit)? = null,
-    isPending: Boolean = false,
     isError: Boolean = false,
+    isVolumeError: Boolean = false,
     isUnavailable: Boolean = false,
     isDisabled: Boolean = false,
     hasBattery: Boolean = false,
 ) {
     Column(modifier.fillMaxWidth()) {
-        SheetHead(icon = icon, name = name, subLine = room)
-        if (isUnavailable) {
-            UnavailableText(hasBattery = hasBattery)
-        } else {
-            NowPlaying(icon = icon, art = art, title = title, artist = artist)
-            val condition = CardCondition(isDisabled = isDisabled, isError = isError, isPending = isPending)
-            Transport(
-                playback = playback,
-                onPlay = onPlay,
-                onPause = onPause,
-                onPrevious = onPrevious,
-                onNext = onNext,
-                isEnabled = condition.isOperable,
-            )
-            if (volume != null) {
-                SheetSection(text = stringResource(R.string.sheet_media_volume))
-                Slab(
-                    icon = R.drawable.icon_volume,
-                    name = null,
-                    percent = volume,
-                    isOn = playback != Playback.Off,
-                    height = Sizes.volumeSlabHeight,
-                    valueStyle = TextStyles.headingS,
-                    description = R.string.sheet_volume_description,
-                    onChange = onVolumeChange,
-                    onChangeFinished = onVolumeChangeFinished,
-                    condition = condition,
-                    errorText = stringResource(R.string.sheet_error, name),
+        DetailsSheetContent(
+            isDisabled = isDisabled && !isUnavailable,
+            head = { message -> SheetHead(icon = icon, name = name, subLine = message ?: room) },
+        ) {
+            if (isUnavailable) {
+                UnavailableText(hasBattery = hasBattery)
+            } else {
+                NowPlaying(icon = icon, art = art, title = title, artist = artist)
+                Transport(
+                    playback = playback,
+                    onPlay = onPlay,
+                    onPause = onPause,
+                    onPrevious = onPrevious,
+                    onNext = onNext,
                 )
-            } else if (isError) {
-                ErrorLine(text = stringResource(R.string.sheet_error, name))
-            }
-            if (onTurnOff != null && playback != Playback.Off) {
-                QuietButton(
-                    text = stringResource(R.string.sheet_media_turn_off),
-                    onTap = onTurnOff,
-                    modifier = Modifier.fillMaxWidth().padding(top = Spacing.s6),
-                    isEnabled = !isDisabled,
-                    haptic = Haptics.run,
-                )
+                // The error line stands under the control that failed (components 7.7).
+                if (isError) ErrorLine(text = stringResource(R.string.sheet_error, name))
+                volume?.let { percent ->
+                    Volume(
+                        name = name,
+                        volume = percent,
+                        isOn = playback != Playback.Off,
+                        onChange = onVolumeChange,
+                        onChangeFinished = onVolumeChangeFinished,
+                        condition = CardCondition(isDisabled = isDisabled, isError = isVolumeError),
+                    )
+                }
+                onTurnOff?.takeIf { playback != Playback.Off }?.let { TurnOff(onTurnOff = it) }
             }
         }
     }
+}
+
+@Suppress("LongParameterList") // The volume slab's value, its two callbacks and its states.
+@Composable
+private fun Volume(
+    name: String,
+    volume: Int,
+    isOn: Boolean,
+    onChange: (Int) -> Unit,
+    onChangeFinished: (Int) -> Unit,
+    condition: CardCondition,
+) {
+    SheetSection(text = stringResource(R.string.sheet_media_volume))
+    Slab(
+        icon = R.drawable.icon_volume,
+        name = null,
+        percent = volume,
+        isOn = isOn,
+        height = Sizes.volumeSlabHeight,
+        valueStyle = TextStyles.headingS,
+        description = R.string.sheet_volume_description,
+        onChange = onChange,
+        onChangeFinished = onChangeFinished,
+        condition = condition,
+        errorText = stringResource(R.string.sheet_error, name),
+    )
+}
+
+@Composable
+private fun TurnOff(onTurnOff: () -> Unit) {
+    QuietButton(
+        text = stringResource(R.string.sheet_media_turn_off),
+        onTap = onTurnOff,
+        modifier = Modifier.fillMaxWidth().padding(top = Spacing.s6),
+        haptic = Haptics.run,
+    )
 }
 
 @Composable
@@ -168,7 +192,6 @@ private fun Transport(
     onPause: () -> Unit,
     onPrevious: (() -> Unit)?,
     onNext: (() -> Unit)?,
-    isEnabled: Boolean,
 ) {
     val palette = AppTheme.palette
     val isPlaying = playback == Playback.Playing
@@ -183,7 +206,6 @@ private fun Transport(
                 description = stringResource(R.string.sheet_media_previous),
                 onTap = previous,
                 haptic = Haptics.run,
-                isEnabled = isEnabled,
                 disc = palette.surfaceField,
                 content = palette.onSurface,
                 isMain = false,
@@ -194,7 +216,6 @@ private fun Transport(
             description = stringResource(if (isPlaying) R.string.sheet_media_pause else R.string.sheet_media_play),
             onTap = if (isPlaying) onPause else onPlay,
             haptic = if (isPlaying) Haptics.toggleOff else Haptics.toggleOn,
-            isEnabled = isEnabled,
             disc = palette.action,
             content = palette.onAction,
             isMain = true,
@@ -205,7 +226,6 @@ private fun Transport(
                 description = stringResource(R.string.sheet_media_next),
                 onTap = next,
                 haptic = Haptics.run,
-                isEnabled = isEnabled,
                 disc = palette.surfaceField,
                 content = palette.onSurface,
                 isMain = false,
@@ -221,16 +241,22 @@ private fun TransportDisc(
     description: String,
     onTap: () -> Unit,
     haptic: Haptic,
-    isEnabled: Boolean,
     disc: Color,
     content: Color,
     isMain: Boolean,
 ) {
     val view = LocalView.current
+    val refusal = LocalNotConnected.current
+    val palette = AppTheme.palette
+    // Not connected, every disc takes the disabled roles and a tap is refused (components 8.4).
+    val shownDisc = if (refusal != null) palette.surfaceDisabled else disc
+    val shownContent = if (refusal != null) palette.onSurface else content
     val interactionSource = rememberInteractionSource()
     val pressed = rememberPressFraction(interactionSource)
     val pressedDisc =
-        if (isMain) {
+        if (refusal != null) {
+            shownDisc
+        } else if (isMain) {
             content.copy(alpha = Alphas.pressedOverlay).compositeOver(disc)
         } else {
             AppTheme.palette.surfacePressed
@@ -239,19 +265,21 @@ private fun TransportDisc(
         Modifier.clickable(
             interactionSource = interactionSource,
             indication = LocalIndication.current,
-            enabled = isEnabled,
             role = Role.Button,
             onClick = {
-                haptic.play(view)
-                onTap()
+                if (refusal != null) {
+                    refusal.refuse(view)
+                } else {
+                    haptic.play(view)
+                    onTap()
+                }
             },
         )
     Box(
         Modifier
             .size(if (isMain) Sizes.transportMain else Sizes.transportSmall)
             .touchTargetOutline()
-            .alpha(if (isEnabled) 1f else Alphas.disabledControl)
-            .drawBehind { drawCircle(lerp(start = disc, stop = pressedDisc, fraction = pressed())) }
+            .drawBehind { drawCircle(lerp(start = shownDisc, stop = pressedDisc, fraction = pressed())) }
             .semantics { contentDescription = description }
             .then(tap),
         contentAlignment = Alignment.Center,
@@ -259,7 +287,7 @@ private fun TransportDisc(
         Icon(
             icon = icon,
             size = scaledIconSize(if (isMain) IconSizes.large else IconSizes.card),
-            colour = content,
+            colour = shownContent,
             description = null,
         )
     }

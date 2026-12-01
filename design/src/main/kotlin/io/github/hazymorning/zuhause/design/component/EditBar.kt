@@ -89,9 +89,9 @@ public fun EditBar(
             val count =
                 listOfNotNull(onNewRoom, onAddCard, onNewGroup, onBackdrop, onReset, onResetRoom, onSettings).size
             TileGrid(
-                columns = columnsAtScale(normal = count, large = 2),
+                columns = listOf(columnsAtScale(normal = count, large = 2)),
                 gap = Dp.Hairline,
-                modifier = Modifier.padding(horizontal = Spacing.s2),
+                modifier = Modifier.padding(horizontal = Spacing.screenMargin),
             ) {
                 onNewRoom?.let { Entry(R.drawable.icon_add, stringResource(R.string.edit_new_room), it) }
                 onAddCard?.let { Entry(R.drawable.icon_add, stringResource(R.string.edit_add_card), it) }

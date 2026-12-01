@@ -1,9 +1,7 @@
 package io.github.hazymorning.zuhause.design.component
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -17,6 +15,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
 import io.github.hazymorning.zuhause.design.AppTheme
 import io.github.hazymorning.zuhause.design.IconSizes
 import io.github.hazymorning.zuhause.design.R
@@ -24,18 +23,17 @@ import io.github.hazymorning.zuhause.design.Radii
 import io.github.hazymorning.zuhause.design.Sizes
 import io.github.hazymorning.zuhause.design.Spacing
 import io.github.hazymorning.zuhause.design.Strokes
-import io.github.hazymorning.zuhause.design.TextStyles
 import io.github.hazymorning.zuhause.design.palette.Backdrop
 import io.github.hazymorning.zuhause.design.palette.Seed
 
 /**
- * The backdrops to choose from (components 8.12), as 104 × 136 dp tiles with their names under
- * them, a room's three spread across the width. Generated ("Automatic") shows the generated palette
+ * The backdrops to choose from (components 8.12), as tiles 136 dp high and min(104 dp, a third of
+ * the content width less two gaps) wide with their names under them, `Spacing.s4` apart from the
+ * start; they wrap where a name's word needs more room. Generated ("Automatic") shows the generated palette
  * of [seed]: the room face, or on Home the wash. From Home Assistant shows [areaPicture] and is
  * offered only when there is one. Choose image shows [chosenImage] as "Your image" once there is
  * one; a tap on it opens the picker again.
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun BackdropChoice(
     seed: Seed,
@@ -52,56 +50,43 @@ internal fun BackdropChoice(
             BackdropOrigin.HomeAssistant.takeIf { areaPicture != null },
             BackdropOrigin.Chosen,
         )
-    val isWrapping = TextStyles.fontScale >= TextStyles.scaleOneColumn
-    val spread =
-        when {
-            isWrapping -> Arrangement.spacedBy(Spacing.s3)
-            origins.size < ROOM_CHOICES -> Arrangement.spacedBy(Spacing.s4)
-            else -> Arrangement.SpaceBetween
-        }
-    FlowRow(
-        modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = spread,
-        verticalArrangement = Arrangement.spacedBy(if (isWrapping) Spacing.s3 else Spacing.s4),
-    ) {
-        origins.forEach { origin ->
-            val name =
-                when (origin) {
-                    BackdropOrigin.Generated -> {
-                        R.string.edit_automatic
+    BoxWithConstraints(modifier.fillMaxWidth()) {
+        // Three tiles and two gaps fit the content width (96 dp on 360, 104 on 412 and 448).
+        val tileWidth = minOf(a = Sizes.backdropTileWidth, b = (maxWidth - Spacing.s4 * 2) / ROOM_CHOICES)
+        SpreadOrWrap(leastGap = Spacing.s4, wrapGap = Spacing.s3, isSpread = false) {
+            origins.forEach { origin ->
+                BackdropTile(
+                    name = stringResource(backdropName(origin = origin, hasChosenImage = chosenImage != null)),
+                    width = tileWidth,
+                    isSelected = origin == selected,
+                    onChoose = { onChoose(origin) },
+                ) {
+                    when (origin) {
+                        BackdropOrigin.Generated -> GeneratedFace(seed = seed, isHome = isHome)
+                        BackdropOrigin.HomeAssistant -> areaPicture?.let { Picture(it) }
+                        BackdropOrigin.Chosen -> chosenImage?.let { Picture(it) } ?: ChooseFace()
                     }
-
-                    BackdropOrigin.HomeAssistant -> {
-                        R.string.edit_from_home_assistant
-                    }
-
-                    BackdropOrigin.Chosen -> {
-                        if (chosenImage ==
-                            null
-                        ) {
-                            R.string.edit_choose_image
-                        } else {
-                            R.string.edit_your_image
-                        }
-                    }
-                }
-            BackdropTile(
-                name = stringResource(name),
-                isSelected = origin == selected,
-                onChoose = { onChoose(origin) },
-            ) {
-                when (origin) {
-                    BackdropOrigin.Generated -> GeneratedFace(seed = seed, isHome = isHome)
-                    BackdropOrigin.HomeAssistant -> areaPicture?.let { Picture(it) }
-                    BackdropOrigin.Chosen -> chosenImage?.let { Picture(it) } ?: ChooseFace()
                 }
             }
         }
     }
 }
 
+private fun backdropName(origin: BackdropOrigin, hasChosenImage: Boolean): Int =
+    when (origin) {
+        BackdropOrigin.Generated -> R.string.edit_automatic
+        BackdropOrigin.HomeAssistant -> R.string.edit_from_home_assistant
+        BackdropOrigin.Chosen -> if (hasChosenImage) R.string.edit_your_image else R.string.edit_choose_image
+    }
+
 @Composable
-private fun BackdropTile(name: String, isSelected: Boolean, onChoose: () -> Unit, content: @Composable () -> Unit) {
+private fun BackdropTile(
+    name: String,
+    width: Dp,
+    isSelected: Boolean,
+    onChoose: () -> Unit,
+    content: @Composable () -> Unit,
+) {
     val palette = AppTheme.palette
     val shape = RoundedCornerShape(Radii.card)
     val ring =
@@ -116,7 +101,7 @@ private fun BackdropTile(name: String, isSelected: Boolean, onChoose: () -> Unit
         isSelected = isSelected,
         onChoose = onChoose,
         isEnabled = true,
-        width = Sizes.backdropTileWidth,
+        width = width,
         nameLines = Int.MAX_VALUE,
         minHeight = Sizes.backdropTileHeight,
     ) {
@@ -180,5 +165,5 @@ private fun ChooseFace() {
     }
 }
 
-// A room's three choices spread across the width; two stand at the start, `Spacing.s4` apart.
+// The most tiles a row offers: Automatic, From Home Assistant and Choose image.
 private const val ROOM_CHOICES = 3

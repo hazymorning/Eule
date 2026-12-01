@@ -29,7 +29,6 @@ import io.github.hazymorning.zuhause.design.component.Swatch
 import io.github.hazymorning.zuhause.design.component.SwatchRow
 import io.github.hazymorning.zuhause.design.component.TileGrid
 import io.github.hazymorning.zuhause.design.component.ValueDragState
-import io.github.hazymorning.zuhause.design.component.columnsAtScale
 import io.github.hazymorning.zuhause.design.palette.Accent
 import io.github.hazymorning.zuhause.design.palette.Seed
 
@@ -302,6 +301,7 @@ internal val stepTile =
                     "rest" to @Composable { Steps(coolerEnabled = true, warmerEnabled = true) },
                     "at the upper limit" to @Composable { Steps(coolerEnabled = true, warmerEnabled = false) },
                     PRESSED_STATE to @Composable { PressedHost { Steps(coolerEnabled = true, warmerEnabled = true) } },
+                    DISABLED to @Composable { NotConnectedHost { Steps(coolerEnabled = true, warmerEnabled = true) } },
                 )
             }
         },
@@ -309,7 +309,7 @@ internal val stepTile =
 
 @Composable
 private fun Steps(coolerEnabled: Boolean, warmerEnabled: Boolean) {
-    TileGrid(columns = columnsAtScale(normal = 2, large = 1), gap = Spacing.cardGap) {
+    TileGrid(columns = listOf(2, 1), gap = Spacing.cardGap) {
         StepTile(
             text = "Cooler",
             icon = R.drawable.icon_cooler,
@@ -341,24 +341,19 @@ internal val modeTile =
                         )
                     },
                     PRESSED_STATE to @Composable { PressedHost { Modes(selected = 0) } },
-                    DISABLED to @Composable { Modes(selected = 0, isEnabled = false) },
+                    DISABLED to @Composable { NotConnectedHost { Modes(selected = 0) } },
                 )
             }
         },
     )
 
 @Composable
-private fun Modes(
-    selected: Int,
-    names: List<String> = listOf("Heat", "Cool", "Auto", "Off"),
-    isEnabled: Boolean = true,
-) {
+private fun Modes(selected: Int, names: List<String> = listOf("Heat", "Cool", "Auto", "Off")) {
     ModeTiles(
         modes = ClimateMode.entries,
         names = names,
         selected = ClimateMode.entries[selected],
         onChoose = {},
-        isEnabled = isEnabled,
     )
 }
 

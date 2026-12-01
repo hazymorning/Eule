@@ -3,8 +3,6 @@ package io.github.hazymorning.zuhause.design.component
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -22,7 +20,8 @@ import io.github.hazymorning.zuhause.design.TextStyles
  * [hasColour], and the [includedLights] when it is a group. A white or colour is sent at once and
  * turns the light on. While pending, [isOn], [brightness], [colourTemperature], [hue] and
  * [saturation] are the expectation; in an error, the reported state. [brightness] is null when the
- * light cannot dim. Unavailable, it says so in place of the controls.
+ * light cannot dim; then a toggle row switches it through [onToggle]. Unavailable, it says so in place
+ * of the controls.
  */
 @Composable
 public fun LightSheet(
@@ -48,36 +47,46 @@ public fun LightSheet(
     isUnavailable: Boolean = false,
     isDisabled: Boolean = false,
     hasBattery: Boolean = false,
+    onToggle: () -> Unit = {},
 ) {
     Column(modifier.fillMaxWidth()) {
-        SheetHead(icon = icon, name = name, subLine = room)
-        if (isUnavailable) {
-            UnavailableText(hasBattery = hasBattery)
-        } else {
-            LightControls(
-                name = name,
-                isOn = isOn,
-                brightness = brightness,
-                onBrightnessChange = onBrightnessChange,
-                onBrightnessChangeFinished = onBrightnessChangeFinished,
-                colourTemperature = colourTemperature,
-                colourTemperatureRange = colourTemperatureRange,
-                onColourTemperatureChange = onColourTemperatureChange,
-                hasColour = hasColour,
-                hue = hue,
-                saturation = saturation,
-                onColourChange = onColourChange,
-                includedLights = includedLights,
-                onToggleIncluded = onToggleIncluded,
-                condition = CardCondition(isDisabled = isDisabled, isError = isError, isPending = isPending),
-            )
+        DetailsSheetContent(
+            isDisabled = isDisabled && !isUnavailable,
+            head = { message -> SheetHead(icon = icon, name = name, subLine = message ?: room) },
+        ) {
+            if (isUnavailable) {
+                UnavailableText(hasBattery = hasBattery)
+            } else {
+                LightControls(
+                    name = name,
+                    icon = icon,
+                    onToggle = onToggle,
+                    isOn = isOn,
+                    brightness = brightness,
+                    onBrightnessChange = onBrightnessChange,
+                    onBrightnessChangeFinished = onBrightnessChangeFinished,
+                    colourTemperature = colourTemperature,
+                    colourTemperatureRange = colourTemperatureRange,
+                    onColourTemperatureChange = onColourTemperatureChange,
+                    hasColour = hasColour,
+                    hue = hue,
+                    saturation = saturation,
+                    onColourChange = onColourChange,
+                    includedLights = includedLights,
+                    onToggleIncluded = onToggleIncluded,
+                    condition = CardCondition(isDisabled = isDisabled, isError = isError, isPending = isPending),
+                )
+            }
         }
     }
 }
 
+@Suppress("LongParameterList") // As LightSheet.
 @Composable
 private fun LightControls(
     name: String,
+    @DrawableRes icon: Int,
+    onToggle: () -> Unit,
     isOn: Boolean?,
     brightness: Int?,
     onBrightnessChange: (Int) -> Unit,
@@ -93,7 +102,6 @@ private fun LightControls(
     onToggleIncluded: (IncludedLight) -> Unit,
     condition: CardCondition,
 ) {
-    val isDisabled = condition.isDisabled
     Column {
         if (brightness != null) {
             Slab(
@@ -108,9 +116,10 @@ private fun LightControls(
                 onChangeFinished = onBrightnessChangeFinished,
                 condition = condition,
                 errorText = stringResource(R.string.sheet_error, name),
+                offText = stringResource(R.string.card_off),
             )
-        } else if (condition.isError) {
-            ErrorLine(text = stringResource(R.string.sheet_error, name))
+        } else {
+            LightSwitch(name = name, icon = icon, isOn = isOn == true, onToggle = onToggle, isError = condition.isError)
         }
         val whites = colourTemperatureRange?.let { range -> LightWhite.entries.filter { it.kelvin in range } }.orEmpty()
         if (whites.isNotEmpty()) {
@@ -122,7 +131,6 @@ private fun LightControls(
                         name = stringResource(white.text),
                         isSelected = isOn == true && white.matches(colourTemperature),
                         onChoose = { onColourTemperatureChange(white.kelvin) },
-                        isEnabled = !isDisabled,
                     )
                 }
             }
@@ -136,19 +144,31 @@ private fun LightControls(
                         name = stringResource(colour.text),
                         isSelected = isOn == true && colour.matches(hue = hue, saturation = saturation),
                         onChoose = { onColourChange(colour.hue, colour.saturation) },
-                        isEnabled = !isDisabled,
                     )
                 }
             }
         }
         if (includedLights.isNotEmpty()) {
-            IncludedLights(lights = includedLights, onToggle = onToggleIncluded, isDisabled = isDisabled)
+            IncludedLights(lights = includedLights, onToggle = onToggleIncluded)
         }
     }
 }
 
+// A light that cannot set its brightness is switched here, in place of the slab (components 7.4).
 @Composable
-private fun IncludedLights(lights: List<IncludedLight>, onToggle: (IncludedLight) -> Unit, isDisabled: Boolean) {
+private fun LightSwitch(name: String, @DrawableRes icon: Int, isOn: Boolean, onToggle: () -> Unit, isError: Boolean) {
+    ToggleRow(
+        name = stringResource(R.string.sheet_light_switch),
+        subLine = stringResource(if (isOn) R.string.card_on else R.string.card_off),
+        isOn = isOn,
+        onToggle = onToggle,
+        icon = icon,
+    )
+    if (isError) ErrorLine(text = stringResource(R.string.sheet_error, name))
+}
+
+@Composable
+private fun IncludedLights(lights: List<IncludedLight>, onToggle: (IncludedLight) -> Unit) {
     val locale = LocalConfiguration.current.locales[0]
     SheetSection(text = stringResource(R.string.sheet_included_lights))
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.s2)) {
@@ -185,23 +205,23 @@ private fun IncludedLights(lights: List<IncludedLight>, onToggle: (IncludedLight
                 onToggle = { onToggle(light) },
                 icon = light.icon,
                 isUnavailable = light.isUnavailable,
-                isEnabled = !isDisabled,
             )
         }
     }
 }
 
 /**
- * Swatches spread with equal space between, the first and last at the content edges. From
- * `TextStyles.scaleOneColumn` they wrap, start-aligned, `Spacing.s3` apart both ways (components 0.7).
+ * Swatches spread with equal space between, the first and last at the content edges, at least
+ * `Spacing.s2` apart; where they do not fit, they wrap, start-aligned, `Spacing.s3` apart both ways
+ * (components 8.3, 0.7).
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun SwatchRow(content: @Composable () -> Unit) {
-    val isWrapping = TextStyles.fontScale >= TextStyles.scaleOneColumn
-    FlowRow(
+    SpreadOrWrap(
+        leastGap = Spacing.s2,
+        wrapGap = Spacing.s3,
+        isSpread = true,
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = if (isWrapping) Arrangement.spacedBy(Spacing.s3) else Arrangement.SpaceBetween,
-        verticalArrangement = Arrangement.spacedBy(Spacing.s3),
-    ) { content() }
+        content = content,
+    )
 }
