@@ -33,16 +33,28 @@ internal fun favourites(
             card.plausibility(rooms, hasIncludes = controls.getValue(card).size > card.controls.size)
         }
     val unranked = plausible - ranked.toSet()
-    val capped =
-        unranked.fold(pinned + ranked.take(count - pinned.size)) { chosen, card ->
-            val isUnderCaps =
-                chosen.count { it.room == card.room } < FAVOURITE_ROOM_CAP &&
-                    chosen.count { it.cardType == card.cardType } < FAVOURITE_TYPE_CAP
-            if (chosen.size < count && isUnderCaps) chosen + card else chosen
-        }
-    // The caps spread the favourites over rooms and types; where they leave slots empty, the most plausible fill them.
-    return capped + (unranked - capped.toSet()).take(count - capped.size)
+    val sameRoom = { chosen: List<CardLayout>, card: CardLayout -> chosen.count { it.room == card.room } }
+    val sameType = { chosen: List<CardLayout>, card: CardLayout -> chosen.count { it.cardType == card.cardType } }
+    // The caps spread the favourites over rooms and types. Where they leave slots empty, the type cap alone and then
+    // plausibility alone fill them.
+    val first = pinned + ranked.take(count - pinned.size)
+    val underCaps = { chosen: List<CardLayout>, card: CardLayout ->
+        sameRoom(chosen, card) < FAVOURITE_ROOM_CAP && sameType(chosen, card) < FAVOURITE_TYPE_CAP
+    }
+    val capped = first.filledWith(unranked, count, underCaps)
+    val typeCapped = capped.filledWith(unranked, count) { chosen, card -> sameType(chosen, card) < FAVOURITE_TYPE_CAP }
+    return typeCapped.filledWith(unranked, count) { _, _ -> true }
 }
+
+// These cards and, in order, as many of [cards] as fit while fewer than [count] are chosen.
+private fun List<CardLayout>.filledWith(
+    cards: List<CardLayout>,
+    count: Int,
+    fits: (chosen: List<CardLayout>, card: CardLayout) -> Boolean,
+): List<CardLayout> =
+    (cards - toSet()).fold(this) { chosen, card ->
+        if (chosen.size < count && fits(chosen, card)) chosen + card else chosen
+    }
 
 // The type's weight times the room's: earlier rooms weigh more, More half, and a scene in More stands for the home.
 private fun CardLayout.plausibility(rooms: List<RoomId>, hasIncludes: Boolean): Double {

@@ -94,6 +94,13 @@ class SelfSetupTest {
     }
 
     @Test
+    fun `favourites fill every slot when one room holds every card`() {
+        val home = recorded("grown", withoutAreas)
+        val skipped = SelfSetup.generate(home, inputFor(home).copy(proposal = ProposalAnswer.Skipped))
+        assertEquals(4, skipped.with(emptyList()).favourites.size)
+    }
+
+    @Test
     fun `a room word followed by a number stays in the name`() {
         val home = recorded("grown", withoutAreas)
         val proposal = SelfSetup.generate(home, inputFor(home)).proposal.orEmpty()
