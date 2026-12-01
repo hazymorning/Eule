@@ -110,8 +110,11 @@ dependencies {
     implementation(project(":design"))
     implementation(project(":ha-client"))
     implementation(project(":layout"))
+    implementation(libs.kotlinx.coroutines.android)
     // The stored files are JSON.
     implementation(libs.kotlinx.serialization.json)
+    // Marks discovery's code paths for the connectivity extension levels they need (RequiresExtension).
+    implementation(libs.annotation)
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.foundation)
     implementation(libs.activity.compose)
