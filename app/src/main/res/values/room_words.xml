@@ -1,0 +1,127 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+Self-setup's word classes and left-out words (layout decision 8.5). Every home gets both languages, merged per
+class, so each language lists its own words and the arrays differ in length. The layout tests read this file
+directly, which lint does not count as a use.
+-->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="InconsistentArrays,UnusedResources">
+    <string name="room_word_living_name">Living Room</string>
+    <string-array name="room_word_living_words">
+        <item>living</item>
+        <item>livingroom</item>
+        <item>lounge</item>
+    </string-array>
+    <string-array name="room_word_living_stems" />
+    <string name="room_word_kitchen_name">Kitchen</string>
+    <string-array name="room_word_kitchen_words">
+        <item>kitchen</item>
+    </string-array>
+    <string-array name="room_word_kitchen_stems" />
+    <string name="room_word_dining_name">Dining Room</string>
+    <string-array name="room_word_dining_words">
+        <item>dining</item>
+        <item>diningroom</item>
+    </string-array>
+    <string-array name="room_word_dining_stems" />
+    <string name="room_word_bedroom_name">Bedroom</string>
+    <string-array name="room_word_bedroom_words">
+        <item>bedroom</item>
+        <item>masterbedroom</item>
+    </string-array>
+    <string-array name="room_word_bedroom_stems" />
+    <string name="room_word_kids_name">Kids Room</string>
+    <string-array name="room_word_kids_words">
+        <item>kidsroom</item>
+        <item>kids</item>
+        <item>nursery</item>
+    </string-array>
+    <string-array name="room_word_kids_stems" />
+    <string name="room_word_bath_name">Bathroom</string>
+    <string-array name="room_word_bath_words">
+        <item>bathroom</item>
+        <item>bath</item>
+        <item>shower</item>
+        <item>WC</item>
+    </string-array>
+    <string-array name="room_word_bath_stems" />
+    <string name="room_word_hallway_name">Hallway</string>
+    <string-array name="room_word_hallway_words">
+        <item>hallway</item>
+        <item>entrance</item>
+        <item>foyer</item>
+    </string-array>
+    <string-array name="room_word_hallway_stems" />
+    <string name="room_word_stairs_name">Stairs</string>
+    <string-array name="room_word_stairs_words">
+        <item>stairs</item>
+        <item>staircase</item>
+        <item>stairway</item>
+    </string-array>
+    <string-array name="room_word_stairs_stems" />
+    <string name="room_word_office_name">Office</string>
+    <string-array name="room_word_office_words">
+        <item>office</item>
+        <item>study</item>
+    </string-array>
+    <string-array name="room_word_office_stems" />
+    <string name="room_word_basement_name">Basement</string>
+    <string-array name="room_word_basement_words">
+        <item>basement</item>
+        <item>cellar</item>
+    </string-array>
+    <string-array name="room_word_basement_stems" />
+    <string name="room_word_utility_name">Utility Room</string>
+    <string-array name="room_word_utility_words">
+        <item>utility</item>
+        <item>utilityroom</item>
+        <item>laundry</item>
+    </string-array>
+    <string-array name="room_word_utility_stems" />
+    <string name="room_word_garage_name">Garage</string>
+    <string-array name="room_word_garage_words">
+        <item>garage</item>
+        <item>carport</item>
+    </string-array>
+    <string-array name="room_word_garage_stems" />
+    <string name="room_word_garden_name">Garden</string>
+    <string-array name="room_word_garden_words">
+        <item>garden</item>
+        <item>yard</item>
+    </string-array>
+    <string-array name="room_word_garden_stems" />
+    <string name="room_word_terrace_name">Terrace</string>
+    <string-array name="room_word_terrace_words">
+        <item>terrace</item>
+        <item>patio</item>
+    </string-array>
+    <string-array name="room_word_terrace_stems" />
+    <string name="room_word_balcony_name">Balcony</string>
+    <string-array name="room_word_balcony_words">
+        <item>balcony</item>
+    </string-array>
+    <string-array name="room_word_balcony_stems" />
+    <string name="room_word_guest_name">Guest Room</string>
+    <string-array name="room_word_guest_words">
+        <item>guestroom</item>
+        <item>guest</item>
+    </string-array>
+    <string-array name="room_word_guest_stems" />
+    <string name="room_word_attic_name">Attic</string>
+    <string-array name="room_word_attic_words">
+        <item>attic</item>
+        <item>loft</item>
+    </string-array>
+    <string-array name="room_word_attic_stems" />
+    <string-array name="card_left_out_words">
+        <item>test</item>
+        <item>testing</item>
+        <item>dummy</item>
+        <item>unused</item>
+        <item>deprecated</item>
+        <item>broken</item>
+        <item>old</item>
+    </string-array>
+    <string-array name="card_left_out_phrases">
+        <item>do not use</item>
+    </string-array>
+</resources>
