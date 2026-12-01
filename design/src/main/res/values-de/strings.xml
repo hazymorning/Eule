@@ -85,4 +85,87 @@
     <string name="card_unit_ugm3_description">Mikrogramm pro Kubikmeter</string>
     <string name="card_unit_hpa_description">Hektopascal</string>
     <string name="edit_enter_action">Bearbeiten</string>
+    <string name="home_greeting_morning">Guten Morgen</string>
+    <string name="home_greeting_afternoon">Guten Tag</string>
+    <string name="home_greeting_evening">Guten Abend</string>
+    <string name="home_greeting_night">Gute Nacht</string>
+    <string name="status_quiet">Alles ruhig</string>
+    <string name="status_water_one">%1$s: Wasser erkannt</string>
+    <plurals name="status_water_many">
+        <item quantity="one">An 1 Stelle Wasser erkannt</item>
+        <item quantity="other">An %d Stellen Wasser erkannt</item>
+    </plurals>
+    <string name="status_smoke_one">%1$s: Rauch erkannt</string>
+    <plurals name="status_smoke_many">
+        <item quantity="one">An 1 Stelle Rauch erkannt</item>
+        <item quantity="other">An %d Stellen Rauch erkannt</item>
+    </plurals>
+    <string name="status_gas_one">%1$s: Gas erkannt</string>
+    <plurals name="status_gas_many">
+        <item quantity="one">An 1 Stelle Gas erkannt</item>
+        <item quantity="other">An %d Stellen Gas erkannt</item>
+    </plurals>
+    <string name="status_jammed_one">%1$s klemmt</string>
+    <plurals name="status_jammed_many">
+        <item quantity="one">1 Schloss klemmt</item>
+        <item quantity="other">%d Schlösser klemmen</item>
+    </plurals>
+    <string name="status_unlocked_one">%1$s aufgeschlossen</string>
+    <plurals name="status_unlocked_many">
+        <item quantity="one">1 Schloss aufgeschlossen</item>
+        <item quantity="other">%d Schlösser aufgeschlossen</item>
+    </plurals>
+    <string name="status_open_one">%1$s offen</string>
+    <plurals name="status_open_door_and_windows">
+        <item quantity="one">%1$s und %2$d Fenster offen</item>
+        <item quantity="other">%1$s und %2$d Fenster offen</item>
+    </plurals>
+    <plurals name="status_open_doors">
+        <item quantity="one">1 Tür offen</item>
+        <item quantity="other">%d Türen offen</item>
+    </plurals>
+    <plurals name="status_open_windows">
+        <item quantity="one">1 Fenster offen</item>
+        <item quantity="other">%d Fenster offen</item>
+    </plurals>
+    <string name="status_open_doors_and_windows">%1$s und %2$s offen</string>
+    <plurals name="status_count_doors">
+        <item quantity="one">1 Tür</item>
+        <item quantity="other">%d Türen</item>
+    </plurals>
+    <plurals name="status_count_windows">
+        <item quantity="one">1 Fenster</item>
+        <item quantity="other">%d Fenster</item>
+    </plurals>
+    <plurals name="status_lights_on">
+        <item quantity="one">1 Licht an</item>
+        <item quantity="other">%d Lichter an</item>
+    </plurals>
+    <plurals name="status_more">
+        <item quantity="one">Und noch 1</item>
+        <item quantity="other">Und noch %d</item>
+    </plurals>
+    <string name="status_part_description">%1$s. Zeigt sie.</string>
+    <string name="room_light_name">Licht</string>
+    <plurals name="room_lights_on">
+        <item quantity="one">1 Licht an</item>
+        <item quantity="other">%d Lichter an</item>
+    </plurals>
+    <string name="room_lights_off">Licht aus</string>
+    <string name="room_light_off">Licht aus</string>
+    <string name="room_lights_of_on">%1$d von %2$d an</string>
+    <string name="room_lights_not_reachable">Licht nicht erreichbar</string>
+    <string name="room_lights_error">Licht reagiert nicht</string>
+    <string name="room_humidity">%1$s Luftfeuchte</string>
+    <string name="room_card_description">%1$s, %2$s. Öffnet den Raum.</string>
+    <string name="room_light_description">Licht in %1$s, %2$s</string>
+    <string name="weather_unavailable">Wetter nicht verfügbar</string>
+    <string name="weather_description">Wetter, %1$s, %2$s</string>
+    <string name="weather_day_description">%1$s, %2$s bis %3$s</string>
+    <string name="connection_notice_starting">Home Assistant startet</string>
+    <string name="connection_notice_reconnecting">Verbinde neu mit Home Assistant</string>
+    <string name="connection_notice_unreachable">Home Assistant nicht erreichbar · Stand %1$s</string>
+    <string name="connection_notice_offline">Kein Netz · Stand %1$s</string>
+    <string name="update_notice">Update %1$s ist bereit</string>
+    <string name="update_notice_description">Update %1$s ist bereit. Öffnet die Einstellungen.</string>
 </resources>

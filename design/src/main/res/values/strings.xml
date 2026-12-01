@@ -85,4 +85,87 @@
     <string name="card_unit_ugm3_description">micrograms per cubic metre</string>
     <string name="card_unit_hpa_description">hectopascals</string>
     <string name="edit_enter_action">Edit</string>
+    <string name="home_greeting_morning">Good morning</string>
+    <string name="home_greeting_afternoon">Good afternoon</string>
+    <string name="home_greeting_evening">Good evening</string>
+    <string name="home_greeting_night">Good night</string>
+    <string name="status_quiet">All quiet</string>
+    <string name="status_water_one">%1$s: water detected</string>
+    <plurals name="status_water_many">
+        <item quantity="one">Water detected in 1 place</item>
+        <item quantity="other">Water detected in %d places</item>
+    </plurals>
+    <string name="status_smoke_one">%1$s: smoke detected</string>
+    <plurals name="status_smoke_many">
+        <item quantity="one">Smoke detected in 1 place</item>
+        <item quantity="other">Smoke detected in %d places</item>
+    </plurals>
+    <string name="status_gas_one">%1$s: gas detected</string>
+    <plurals name="status_gas_many">
+        <item quantity="one">Gas detected in 1 place</item>
+        <item quantity="other">Gas detected in %d places</item>
+    </plurals>
+    <string name="status_jammed_one">%1$s is jammed</string>
+    <plurals name="status_jammed_many">
+        <item quantity="one">1 lock jammed</item>
+        <item quantity="other">%d locks jammed</item>
+    </plurals>
+    <string name="status_unlocked_one">%1$s unlocked</string>
+    <plurals name="status_unlocked_many">
+        <item quantity="one">1 lock unlocked</item>
+        <item quantity="other">%d locks unlocked</item>
+    </plurals>
+    <string name="status_open_one">%1$s open</string>
+    <plurals name="status_open_door_and_windows">
+        <item quantity="one">%1$s and %2$d window open</item>
+        <item quantity="other">%1$s and %2$d windows open</item>
+    </plurals>
+    <plurals name="status_open_doors">
+        <item quantity="one">1 door open</item>
+        <item quantity="other">%d doors open</item>
+    </plurals>
+    <plurals name="status_open_windows">
+        <item quantity="one">1 window open</item>
+        <item quantity="other">%d windows open</item>
+    </plurals>
+    <string name="status_open_doors_and_windows">%1$s and %2$s open</string>
+    <plurals name="status_count_doors">
+        <item quantity="one">1 door</item>
+        <item quantity="other">%d doors</item>
+    </plurals>
+    <plurals name="status_count_windows">
+        <item quantity="one">1 window</item>
+        <item quantity="other">%d windows</item>
+    </plurals>
+    <plurals name="status_lights_on">
+        <item quantity="one">1 light on</item>
+        <item quantity="other">%d lights on</item>
+    </plurals>
+    <plurals name="status_more">
+        <item quantity="one">And 1 more</item>
+        <item quantity="other">And %d more</item>
+    </plurals>
+    <string name="status_part_description">%1$s. Shows them.</string>
+    <string name="room_light_name">Lights</string>
+    <plurals name="room_lights_on">
+        <item quantity="one">1 light on</item>
+        <item quantity="other">%d lights on</item>
+    </plurals>
+    <string name="room_lights_off">Lights off</string>
+    <string name="room_light_off">Light off</string>
+    <string name="room_lights_of_on">%1$d of %2$d on</string>
+    <string name="room_lights_not_reachable">Lights not reachable</string>
+    <string name="room_lights_error">Lights didn’t respond</string>
+    <string name="room_humidity">%1$s humidity</string>
+    <string name="room_card_description">%1$s, %2$s. Opens the room.</string>
+    <string name="room_light_description">Lights in %1$s, %2$s</string>
+    <string name="weather_unavailable">Weather not available</string>
+    <string name="weather_description">Weather, %1$s, %2$s</string>
+    <string name="weather_day_description">%1$s, %2$s to %3$s</string>
+    <string name="connection_notice_starting">Home Assistant is starting</string>
+    <string name="connection_notice_reconnecting">Reconnecting to Home Assistant</string>
+    <string name="connection_notice_unreachable">Home Assistant not reachable · as of %1$s</string>
+    <string name="connection_notice_offline">No network · as of %1$s</string>
+    <string name="update_notice">Update %1$s is ready</string>
+    <string name="update_notice_description">Update %1$s is ready. Opens Settings.</string>
 </resources>
