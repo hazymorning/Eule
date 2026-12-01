@@ -1,0 +1,110 @@
+{
+ "living-brick": [
+  {
+   "theme": "light",
+   "seed_C": 0.0216,
+   "seed_h": 60.4,
+   "E_ink_worst": 9.21,
+   "white_no_scrim_worst": 1.38,
+   "fav_light_scrim_alpha": 0.47,
+   "fav_light_worst": 4.6
+  },
+  {
+   "theme": "dark",
+   "seed_C": 0.0216,
+   "seed_h": 60.4,
+   "E_ink_worst": 10.01,
+   "white_no_scrim_worst": 10.4
+  }
+ ],
+ "kitchen-white": [
+  {
+   "theme": "light",
+   "seed_C": 0.01,
+   "seed_h": 60.0,
+   "E_ink_worst": 10.24,
+   "white_no_scrim_worst": 1.17,
+   "fav_light_scrim_alpha": 0.51,
+   "fav_light_worst": 4.6
+  },
+  {
+   "theme": "dark",
+   "seed_C": 0.01,
+   "seed_h": 60.0,
+   "E_ink_worst": 7.84,
+   "white_no_scrim_worst": 8.15
+  }
+ ],
+ "hallway-dark": [
+  {
+   "theme": "light",
+   "seed_C": 0.05,
+   "seed_h": 65.4,
+   "E_ink_worst": 8.82,
+   "white_no_scrim_worst": 1.23,
+   "fav_light_scrim_alpha": 0.498,
+   "fav_light_worst": 4.6
+  },
+  {
+   "theme": "dark",
+   "seed_C": 0.05,
+   "seed_h": 65.4,
+   "E_ink_worst": 8.46,
+   "white_no_scrim_worst": 8.8
+  }
+ ],
+ "garden-lawn": [
+  {
+   "theme": "light",
+   "seed_C": 0.05,
+   "seed_h": 94.7,
+   "E_ink_worst": 8.92,
+   "white_no_scrim_worst": 1.26,
+   "fav_light_scrim_alpha": 0.491,
+   "fav_light_worst": 4.6
+  },
+  {
+   "theme": "dark",
+   "seed_C": 0.05,
+   "seed_h": 94.7,
+   "E_ink_worst": 8.83,
+   "white_no_scrim_worst": 9.16
+  }
+ ],
+ "bedroom-neutral": [
+  {
+   "theme": "light",
+   "seed_C": 0.0252,
+   "seed_h": 63.1,
+   "E_ink_worst": 9.5,
+   "white_no_scrim_worst": 1.23,
+   "fav_light_scrim_alpha": 0.497,
+   "fav_light_worst": 4.6
+  },
+  {
+   "theme": "dark",
+   "seed_C": 0.0252,
+   "seed_h": 63.1,
+   "E_ink_worst": 8.5,
+   "white_no_scrim_worst": 8.83
+  }
+ ],
+ "living-colourful": [
+  {
+   "theme": "light",
+   "seed_C": 0.0314,
+   "seed_h": 86.1,
+   "E_ink_worst": 10.16,
+   "white_no_scrim_worst": 1.16,
+   "fav_light_scrim_alpha": 0.511,
+   "fav_light_worst": 4.6
+  },
+  {
+   "theme": "dark",
+   "seed_C": 0.0314,
+   "seed_h": 86.1,
+   "E_ink_worst": 7.81,
+   "white_no_scrim_worst": 8.1
+  }
+ ]
+}

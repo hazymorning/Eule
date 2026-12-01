@@ -1,0 +1,112 @@
+language=de controls=329 coverage by area=0.17
+
+## Wohnzimmer (wohnzimmer, level None) cards=8 hidden=0 room light=1
+   -- light
+   Light    Small 'Lichter' +3  [area]
+   -- scene
+   Scene    Small 'Abendstimmung'  [scene members]
+   Scene    Small 'Kino'  [scene members]
+   -- climate
+   Climate  Small 'Thermostat' +1  [area]
+   -- cover
+   Cover    Small 'Rollladen' +1  [area]
+   -- other
+   Sensor   Small 'CO2'  [area]
+   -- safety
+   Detector Small 'Fenster WZ links'  [area]
+   Detector Small 'Fenster WZ rechts'  [area]
+
+## Küche (kuche, level None) cards=3 hidden=0 room light=1
+   Light    Small 'Spots' +4  [name 1.00]
+   Media    Wide  'Sonos One'  [name 1.00]
+   Switch   Small 'Dunstabzug'  [area]
+
+## Schlafzimmer (schlafzimmer, level None) cards=5 hidden=1 room light=2
+   Light    Small 'Bedrom Ceiling'  [area]
+   Light    Small 'Hue white lamp 1'  [area]
+   Climate  Small 'Klimaanlage'  [area]
+   Cover    Small 'Rollo'  [name 1.00]
+   Generic  Small 'Ventilator'  [name 1.00]
+   Sensor   Small 'Temp' +1  [area]  <hidden: room temperature>
+
+## Weitere (more, level None) cards=36 hidden=25 room light=0
+   -- light
+   Light    Small 'Deckenleuchte Kinderzimmer mit Sternhimmel'  [more]
+   Light    Small 'Hue color lamp 2'  [more]
+   Light    Small 'Hue color lamp 3' (unavailable)  [more]
+   Light    Small 'Hue Go'  [more]
+   Light    Small 'Kidsroom lamp'  [more]
+   Light    Small 'Licht'  [more]
+   Light    Small 'Licht Flur'  [more]
+   Light    Small 'Livng Room Lamp'  [more]
+   Light    Small 'Nachtlicht Flur'  [more]
+   Light    Small 'Spot Bad 1'  [more]
+   Light    Small 'Spot Bad 2'  [more]
+   Light    Small 'Steckdose Weihnachtsbaum' +2  [more]
+   Light    Small 'TRADFRI bulb E27 WS opal 980lm'  [more]
+   -- scene
+   Scene    Small 'Alles aus'  [more]
+   Scene    Small 'Gute Nacht'  [more]
+   Scene    Small 'Kaffee kochen'  [more]
+   Scene    Small 'test script alt'  [more]  <hidden: junk name>
+   -- climate
+   Climate  Small 'Heizung Bad'  [more]
+   Climate  Small 'TRV Kinderzimmer'  [more]
+   -- cover
+   Cover    Small 'Bewässerung Hochbeet'  [more]
+   Cover    Small 'Garagen-Tor'  [more]
+   Cover    Small 'Markise'  [more]
+   -- media
+   Media    Wide  'Fernseher'  [more]
+   Media    Wide  'LG webOS TV OLED55C1'  [more]
+   Media    Wide  'Sonos Arc'  [more]
+   -- other
+   Switch   Small 'Arbeitsplatte LED'  [more]
+   Switch   Small 'Kaffeemaschine' +2  [more]
+   Generic  Small 'Luftreiniger' +1  [more]
+   Switch   Small 'Nous A1T' (unavailable) +1  [more]
+   Generic  Small 'Robi'  [more]
+   Switch   Small 'Shelly Plus 1PM' +2  [more]
+   Switch   Small 'Steckdose Arbeitszimmer Schreibtisch hinten' +2  [more]
+   Switch   Small 'Steckdose TV' +2  [more]
+   Switch   Small 'Steckdose Waschmaschine' +2  [more]
+   Sensor   Small 'Balkon Temp' +1  [more]  <hidden: reading without a room>
+   Switch   Small 'DO NOT USE - Heizlüfter' +2  [more]  <hidden: junk name>
+   Sensor   Small 'Netatmo Außenmodul' +1  [more]  <hidden: reading without a room>
+   Sensor   Small 'Netatmo Wetterstation' +3  [more]  <hidden: reading without a room>
+   Sensor   Small 'Pixel 8' +3  [more]  <hidden: reading without a room>
+   Sensor   Small 'PV Anlage' +3  [more]  <hidden: reading without a room>
+   Sensor   Small 'Sensor' (unavailable) +1  [more]  <hidden: reading without a room>
+   Sensor   Small 'shellyplus2pm-c4d8d5a1b2c3'  [more]  <hidden: technical reading>
+   Sensor   Small 'Stromzähler' +4  [more]  <hidden: technical reading>
+   Sensor   Small 'System Monitor' +3  [more]  <hidden: technical reading>
+   Sensor   Small 'Temperatur & Luftfeuchte Kinderzimmer' +1  [more]  <hidden: reading without a room>
+   Sensor   Small 'Temperatur Bad' +2  [more]  <hidden: reading without a room>
+   Switch   Small 'Test Plug' +2  [more]  <hidden: junk name>
+   Sensor   Small 'Thermometer Keller' +2  [more]  <hidden: reading without a room>
+   -- safety
+   Camera   Wide  'Kamera Einfahrt' +1  [more]
+   Lock     Small 'Nuki Smart Lock 3.0 Pro' +1  [more]
+   Camera   Wide  'Reolink E1 Zoom' (unavailable)  [more]
+   Detector Small 'Bewegungsmelder Treppenhaus Obergeschoss' +1  [more]  <hidden: reading without a room>
+   Detector Small 'Fenster Bad'  [more]  <hidden: reading without a room>
+   Detector Small 'Fenster Kinderzimmer'  [more]  <hidden: reading without a room>
+   Detector Small 'Haustür'  [more]  <hidden: reading without a room>
+   Detector Small 'Hue motion sensor 1'  [more]  <hidden: reading without a room>
+   Detector Small 'Kellerfenster' (unavailable)  [more]  <hidden: reading without a room>
+   Detector Small 'PIR Flur'  [more]  <hidden: reading without a room>
+   Detector Small 'Rauchmelder Flur'  [more]  <hidden: reading without a room>
+   Detector Small 'Terrassentür'  [more]  <hidden: reading without a room>
+   Detector Small 'Wassermelder Keller'  [more]  <hidden: reading without a room>
+
+## Favourites before any use
+   (1.0, 'Alles aus', 'Scene', 'more')
+   (1.0, 'Gute Nacht', 'Scene', 'more')
+   (0.9, 'Lichter', 'Light', 'wohnzimmer')
+   (0.78, 'Spots', 'Light', 'kuche')
+   (0.75, 'Abendstimmung', 'Scene', 'wohnzimmer')
+   (0.62, 'Bedrom Ceiling', 'Light', 'schlafzimmer')
+   (0.52, 'Sonos One', 'Media', 'kuche')
+   (0.46, 'Rollo', 'Cover', 'schlafzimmer')
+
+self-setup took 16.2 ms in CPython (mapping included)

@@ -1,0 +1,54 @@
+{
+ "bathroom-wood.jpg": {
+  "min_contrast_of_better_colour": 1.98,
+  "name_veil_needed": 0.202
+ },
+ "bedroom-neutral.jpg": {
+  "min_contrast_of_better_colour": 1.83,
+  "name_veil_needed": 0.215
+ },
+ "childroom.jpg": {
+  "min_contrast_of_better_colour": 2.67,
+  "name_veil_needed": 0.075
+ },
+ "garden-lawn.jpg": {
+  "min_contrast_of_better_colour": 2.02,
+  "name_veil_needed": 0.205
+ },
+ "hallway-dark.jpg": {
+  "min_contrast_of_better_colour": 2.59,
+  "name_veil_needed": 0.082
+ },
+ "kitchen-white.jpg": {
+  "min_contrast_of_better_colour": 3.41,
+  "name_veil_needed": 0.0
+ },
+ "living-brick.jpg": {
+  "min_contrast_of_better_colour": 2.67,
+  "name_veil_needed": 0.083
+ },
+ "living-colourful.jpg": {
+  "min_contrast_of_better_colour": 1.85,
+  "name_veil_needed": 0.204
+ },
+ "living-kitchen.jpg": {
+  "min_contrast_of_better_colour": 2.28,
+  "name_veil_needed": 0.15
+ },
+ "living-mono.jpg": {
+  "min_contrast_of_better_colour": 2.0,
+  "name_veil_needed": 0.215
+ },
+ "p05-garden-sky.jpg": {
+  "min_contrast_of_better_colour": 1.81,
+  "name_veil_needed": 0.216
+ },
+ "p10-snow.jpg": {
+  "min_contrast_of_better_colour": 2.34,
+  "name_veil_needed": 0.147
+ },
+ "roof-terrace.jpg": {
+  "min_contrast_of_better_colour": 1.97,
+  "name_veil_needed": 0.206
+ }
+}

@@ -1,0 +1,13 @@
+Token check timings, scratch build holding only the token check, warm daemon, wall clock including Gradle start.
+
+Before (dev d6df9cf): real sources 14.6 s; plus one 5-argument multi-line it.copy(...) in :app 28.4 s (+14 s).
+After: real sources 0.76 s; plus 400 KB of stress files in :app 0.92 to 1.04 s:
+  10- and 200-argument multi-line it.copy(...) and BasicText(..., style = ...) calls (200 arguments: 8.7 KB),
+  a 5000-line file of copy calls, a BasicText with a 20000-character lambda, a 32 KB string literal.
+A first attempt with per-character alternation groups threw StackOverflowError on the 200-argument call
+(java.util.regex recurses once per repetition); the committed regexes repeat whole runs possessively.
+
+ForbiddenComment (detekt 2.0.0-alpha.7, scratch Kotlin/JVM build with config/detekt/detekt.yml):
+plants/ForbiddenCommentPlant.kt lines 3 to 9 are rejected; line 10 (todolist, xxxl, stopshipping) passes.
+detekt 2.0.0-alpha.7 default-detekt-config.yml (in detekt-core-2.0.0-alpha.7.jar) sets
+MagicNumber ignorePropertyDeclaration: true, so the removed setting changed nothing.

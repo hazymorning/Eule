@@ -1,0 +1,26 @@
+probe name                   favourite      decision
+Halloween Deko               None           None
+Hallenbad Pumpe              None           None
+Hausspeicher                 None           None
+Batteriespeicher Ladung      None           None
+Stufe Beleuchtung            None           None
+Officejet Pro                office         None
+Kinderwagen Ladegerät        kids           None
+Livng Room Lamp              None           None
+Badheizkörper                None           None
+Garagen-Tor                  None           garage
+Küchenlicht                  kitchen        kitchen
+Kellerfenster                basement       basement
+Flurlicht                    None           hallway
+Gartenpumpe                  garden         garden
+Wohnzimmerlampe              living         living
+Kinderlampe                  kids           None
+Bürolampe                    office         office
+Stubenlampe                  living         living
+Dielenlicht                  hallway        hallway
+Elternschlafzimmer           None           None
+
+tidy: 79 named non-auxiliary controls and devices; differing assignments: 0
+
+grown: 137 named non-auxiliary controls and devices; differing assignments: 1
+   ('device: Garagen-Tor', None, 'garage')

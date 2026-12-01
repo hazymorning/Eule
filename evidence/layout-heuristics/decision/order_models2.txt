@@ -1,0 +1,14 @@
+user sees           ['C', 'A', 'E', 'B', 'D']
+new N after B      two-sided ['C', 'A', 'E', 'B', 'N', 'D']  snapshot ['C', 'A', 'E', 'B', 'N', 'D']
+A removed          two-sided ['C', 'E', 'B', 'D']  snapshot ['C', 'E', 'B', 'D']
+B removed          two-sided ['C', 'A', 'E', 'D']  snapshot ['C', 'A', 'E', 'D']
+
+room row, Bad moved to the front once; later use ranks ['Kueche', 'Kinderzimmer', 'Wohnzimmer', 'Bad', 'Flur', 'Schlafzimmer']
+  two-sided: ['Bad', 'Kueche', 'Kinderzimmer', 'Wohnzimmer', 'Flur', 'Schlafzimmer']
+  snapshot:  ['Bad', 'Wohnzimmer', 'Kueche', 'Schlafzimmer', 'Flur', 'Kinderzimmer']
+
+fuzz: 3000 random histories of 1-4 drags in containers of 4-10 cards
+  two-sided, full log    {'reproduces': '100.0%', 'removal side effect': '3.1%', 'untouched follow re-sort': '100.0%'}
+  two-sided, compacted   {'reproduces': '98.0%', 'removal side effect': '4.5%', 'untouched follow re-sort': '100.0%'}
+  snapshot               {'reproduces': '100.0%', 'removal side effect': '0.0%', 'untouched follow re-sort': '13.2%'}
+  snapshot + moved ids   {'reproduces': '100.0%', 'removal side effect': '0.0%', 'untouched follow re-sort': '100.0%', 'moved keep relative order': '100.0%'}

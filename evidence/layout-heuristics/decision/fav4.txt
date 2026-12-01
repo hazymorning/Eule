@@ -1,0 +1,2 @@
+tidy [(1.0, 'Good Morning', 'Scene', 'more'), (1.0, 'Good Night', 'Scene', 'more'), (0.8, 'Ceiling', 'Light', 'living_room'), (0.8, 'Floor Lamp', 'Light', 'living_room')]
+grown [(1.0, 'Alles aus', 'Scene', 'more'), (1.0, 'Gute Nacht', 'Scene', 'more'), (0.9, 'Lichter', 'Light', 'wohnzimmer'), (0.78, 'Spots', 'Light', 'kuche')]

@@ -1,0 +1,47 @@
+Sources read for decisions/layout-heuristics.md on 2026-12-01 (Home Assistant core at tag 2026.11.3,
+fetched from https://raw.githubusercontent.com/home-assistant/core/2026.11.3/homeassistant/<path>).
+
+helpers/entity_registry.py
+  221-228  DISPLAY_DICT_OPTIONAL: ai, lb, di, np, ic, tk (no registry id, no name/original_name split)
+  330-337  entity_name: name, else original_name_unprefixed, else original_name  -> list_for_display "en" is merged
+  344-368  _as_display_dict: ei, pl, optional keys, ec, hb, en, dp
+  393-421  as_partial_dict (config/entity_registry/list): area_id, device_id, disabled_by, entity_category,
+           entity_id, hidden_by, id, name, original_name (already unprefixed), platform, ...
+  428-440  extended_dict (get_entries): as_partial_dict plus aliases, capabilities, device_class
+components/config/entity_registry.py
+  38-56    config/entity_registry/list: no require_admin
+  69-91    config/entity_registry/list_for_display: drops disabled entries
+  127-150  config/entity_registry/get_entries: no require_admin
+  153, 296, 378  require_admin only on update, remove and the settings writes
+components/config/device_registry.py
+  60-100   config/device_registry/list: devices and child devices, json_repr with identifiers, connections,
+           parent_device_id, name_by_user, name, area_id, disabled_by, entry_type, model, manufacturer
+  104-147  list_linked_devices: linked = shares an identifier or connection; a child device is never linked
+helpers/device_registry.py
+  681-697  composite_device_id, has_composite_identifiers
+  1214-1270 storage version 3 (2026.8): a device belongs to one config entry; composite devices split into
+           one device per entry, each with a NEW id and composite_device_id = old id
+  4987     async_get_effective_area_id (child device inherits its parent's area)
+components/usage_prediction/__init__.py
+  21       CACHE_DURATION 24 h
+  30-55    usage_prediction/common_control returns only getattr(result, time_category)[:limit]
+components/usage_prediction/common_control.py
+  26, 71-79 TIME_CATEGORIES and buckets: 6-12 morning, 12-18 afternoon, 18-22 evening, else night
+components/onboarding/const.py 22-26, views.py 233-238
+           DEFAULT_AREAS living_room, kitchen, bedroom created on the user step unless a same-named area exists
+helpers/floor_registry.py
+  104-112  migration 1.3 sorts floors by -level, then name
+  290-307  async_reorder: user order, no marker
+
+Android
+  https://developer.android.com/reference/android/content/Context#createConfigurationContext(android.content.res.Configuration)
+           (API 17; reading both languages' string arrays)
+  https://developer.android.com/reference/androidx/core/util/AtomicFile (atomic write of layout_changes.json, use.json)
+  https://developer.android.com/reference/java/text/Collator (natural name order per server language)
+
+Prototypes in this folder (Python, no Gradle). Run each with python3 -I <script> <fixture dirs>:
+  fav.py            the favourite as combined, written by the challenger (copied unchanged)
+  probe.py          the decision's proposal trigger and More's room-word groups -> probe-grown.txt, probe-tidy.txt
+  fav4.py           favourites before any use at 4 slots, caps 2 per room and 2 per type -> fav4.txt
+  stems.py          compound matching: favourite rule against the decision's stem list -> stems.txt
+  order_models2.py  order snapshot with moved ids, 3,000 random histories (challenger's, rerun) -> order_models2.txt

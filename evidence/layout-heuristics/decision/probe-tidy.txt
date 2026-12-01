@@ -1,0 +1,5 @@
+== grown as recorded: areas=10 visible cards=52 coverage(option 3)=0.96 controllable cards placed by registry area=41 -> proposal not shown (decision trigger); not shown under the 50 % trigger
+   More without a proposal: 2 shown cards
+   no room word: 2 cards in type groups
+== grown, every area emptied (onboarding areas kept, nothing assigned): areas=10 visible cards=49 coverage(option 3)=0.00 controllable cards placed by registry area=0 -> proposal SHOWN (decision trigger); shown under the 50 % trigger
+   proposed: Terrace: 2 cards: Patio Door, Patio Wall Light

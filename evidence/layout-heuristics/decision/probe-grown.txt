@@ -1,0 +1,33 @@
+== grown as recorded: areas=3 visible cards=52 coverage(option 3)=0.17 controllable cards placed by registry area=7 -> proposal not shown (decision trigger); shown under the 50 % trigger
+   More without a proposal: 36 shown cards
+   Bad            3: Spot Bad 1, Spot Bad 2, Heizung Bad  [room-word group]
+   Flur           2: Licht Flur, Nachtlicht Flur  [room-word group]
+   Kinderzimmer   3: Kidsroom lamp, Deckenleuchte Kinderzimmer mit Sternhimmel, TRV Kinderzimmer  [room-word group]
+   Arbeitszimmer  1: Steckdose Arbeitszimmer Schreibtisch hinten  [stays in type groups (fewer than 2)]
+   no room word: 27 cards in type groups
+== grown, every area emptied (onboarding areas kept, nothing assigned): areas=3 visible cards=51 coverage(option 3)=0.03 controllable cards placed by registry area=0 -> proposal SHOWN (decision trigger); shown under the 50 % trigger
+   proposed: Flur: 4 cards: Licht Flur, PIR Flur, Rauchmelder Flur, Nachtlicht Flur
+   proposed: Bad: 5 cards: Fenster Bad, Spot Bad 1, Spot Bad 2, Heizung Bad, Temperatur Bad
+   proposed: Kinderzimmer: 5 cards: Fenster Kinderzimmer, Kidsroom lamp, Deckenleuchte Kinderzimmer mit Sternhimmel, TRV Kinderzimmer, Temperatur & Luftfeuchte Kinderzimmer
+   More without a proposal: 39 shown cards
+   Bad            3: Spot Bad 1, Spot Bad 2, Heizung Bad  [room-word group]
+   Flur           2: Licht Flur, Nachtlicht Flur  [room-word group]
+   Kinderzimmer   3: Kidsroom lamp, Deckenleuchte Kinderzimmer mit Sternhimmel, TRV Kinderzimmer  [room-word group]
+   Arbeitszimmer  1: Steckdose Arbeitszimmer Schreibtisch hinten  [stays in type groups (fewer than 2)]
+   no room word: 30 cards in type groups
+== grown, no areas at all: areas=0 visible cards=49 coverage(option 3)=0.00 controllable cards placed by registry area=0 -> proposal SHOWN (decision trigger); shown under the 50 % trigger
+   proposed: Flur: 4 cards: Licht Flur, PIR Flur, Rauchmelder Flur, Nachtlicht Flur
+   proposed: Wohnzimmer: 5 cards: Thermostat WZ, Fenster WZ links, Fenster WZ rechts, Rollladen Wohnzimmer, Wohnzimmer Lichter
+   proposed: Bad: 5 cards: Fenster Bad, Spot Bad 1, Spot Bad 2, Heizung Bad, Temperatur Bad
+   proposed: Kinderzimmer: 5 cards: Fenster Kinderzimmer, Kidsroom lamp, Deckenleuchte Kinderzimmer mit Sternhimmel, TRV Kinderzimmer, Temperatur & Luftfeuchte Kinderzimmer
+   proposed: Schlafzimmer: 4 cards: Schlafzimmer Rollo, Temp Schlafzimmer, Klimaanlage Schlafzimmer, Ventilator Schlafzimmer
+   proposed: Küche: 2 cards: Küche, Küche Spots
+   More without a proposal: 49 shown cards
+   Bad            3: Spot Bad 1, Spot Bad 2, Heizung Bad  [room-word group]
+   Schlafzimmer   3: Schlafzimmer Rollo, Klimaanlage Schlafzimmer, Ventilator Schlafzimmer  [room-word group]
+   Flur           2: Licht Flur, Nachtlicht Flur  [room-word group]
+   Kinderzimmer   3: Kidsroom lamp, Deckenleuchte Kinderzimmer mit Sternhimmel, TRV Kinderzimmer  [room-word group]
+   Küche          2: Küche, Küche Spots  [room-word group]
+   Wohnzimmer     3: Thermostat WZ, Rollladen Wohnzimmer, Wohnzimmer Lichter  [room-word group]
+   Arbeitszimmer  1: Steckdose Arbeitszimmer Schreibtisch hinten  [stays in type groups (fewer than 2)]
+   no room word: 32 cards in type groups

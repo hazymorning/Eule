@@ -1,0 +1,103 @@
+language=en controls=175 coverage by area=0.96
+
+## Living Room (living_room, level ground_floor) cards=11 hidden=1 room light=3
+   -- light
+   Light    Small 'Ceiling'  [area]
+   Light    Small 'Floor Lamp'  [area]
+   Light    Small 'TV Backlight'  [area]
+   -- scene
+   Scene    Small 'Movie Night'  [area]
+   Scene    Small 'Relax'  [area]
+   -- climate
+   Climate  Small 'Thermostat'  [area]
+   -- cover
+   Cover    Small 'Blinds'  [area]
+   -- media
+   Media    Wide  'Speaker'  [area]
+   Media    Wide  'TV'  [area]
+   -- other
+   Sensor   Small 'Climate Sensor' +1  [area]  <hidden: room temperature>
+   -- safety
+   Detector Small 'Patio Door'  [area]
+   Detector Small 'Window'  [area]
+
+## Kitchen (kitchen, level ground_floor) cards=5 hidden=1 room light=2
+   Light    Small 'Ceiling'  [area]
+   Light    Small 'Under Cabinet Lights'  [area]
+   Media    Wide  'Speaker'  [area]
+   Switch   Small 'Coffee Machine' +2  [area]
+   Detector Small 'Window'  [area]
+   Sensor   Small 'Climate Sensor' +1  [area]  <hidden: room temperature>
+
+## Dining Room (dining_room, level ground_floor) cards=2 hidden=1 room light=1
+   Light    Small 'Pendant'  [area]
+   Scene    Small 'Dinner'  [area]
+   Sensor   Small 'Climate Sensor' +1  [area]  <hidden: room temperature>
+
+## Hallway (hallway, level ground_floor) cards=5 hidden=0 room light=1
+   Light    Small 'Ceiling'  [area]
+   Generic  Small 'Robot Vacuum'  [area]
+   Camera   Wide  'Front Door Camera' +1  [area]
+   Lock     Small 'Front Door Lock' +1  [area]
+   Detector Small 'Motion' +2  [area]
+
+## Bedroom (bedroom, level first_floor) cards=6 hidden=1 room light=3
+   Light    Small 'Bedside Lamp Left'  [area]
+   Light    Small 'Bedside Lamp Right'  [area]
+   Light    Small 'Ceiling'  [area]
+   Climate  Small 'Thermostat'  [area]
+   Cover    Small 'Shutter'  [area]
+   Generic  Small 'Fan'  [area]
+   Sensor   Small 'Climate Sensor' +1  [area]  <hidden: room temperature>
+
+## Kids Room (kids_room, level first_floor) cards=4 hidden=1 room light=2
+   Light    Small 'Ceiling'  [area]
+   Light    Small 'Night Light'  [area]
+   Scene    Small 'Bedtime Story'  [area]
+   Climate  Small 'Thermostat'  [area]
+   Sensor   Small 'Climate Sensor' +1  [area]  <hidden: room temperature>
+
+## Bathroom (bathroom, level first_floor) cards=5 hidden=1 room light=2
+   Light    Small 'Ceiling'  [area]
+   Light    Small 'Mirror Light'  [area]
+   Climate  Small 'Thermostat'  [area]
+   Switch   Small 'Towel Warmer' +1  [area]
+   Detector Small 'Window'  [area]
+   Sensor   Small 'Climate Sensor' +1  [area]  <hidden: room temperature>
+
+## Office (office, level first_floor) cards=5 hidden=1 room light=2
+   Light    Small 'Ceiling'  [area]
+   Light    Small 'Desk Lamp'  [area]
+   Cover    Small 'Blind'  [area]
+   Media    Wide  'Speaker'  [area]
+   Switch   Small 'Desk Plug' +2  [area]
+   Sensor   Small 'Climate Sensor' +2  [area]  <hidden: room temperature>
+
+## Utility Room (utility_room, level basement) cards=2 hidden=1 room light=0  [room hidden: no controllable card]
+   Sensor   Small 'Washing Machine' +1  [area]
+   Detector Small 'Water Leak Sensor'  [area]
+   Sensor   Small 'Climate Sensor' +1  [area]  <hidden: room temperature>
+
+## Garden (garden, level None) cards=5 hidden=1 room light=2
+   Light    Small 'Path Lights'  [area]
+   Light    Small 'Patio Wall Light'  [area]
+   Cover    Small 'Gate'  [area]
+   Cover    Small 'Irrigation'  [area]
+   Camera   Wide  'Camera' +1  [area]
+   Sensor   Small 'Outdoor Sensor' +1  [area]  <hidden: room temperature>
+
+## More (more, level None) cards=2 hidden=0 room light=0
+   Scene    Small 'Good Morning'  [more]
+   Scene    Small 'Good Night'  [more]
+
+## Favourites before any use
+   (1.0, 'Good Morning', 'Scene', 'more')
+   (1.0, 'Good Night', 'Scene', 'more')
+   (0.8, 'Ceiling', 'Light', 'living_room')
+   (0.8, 'Floor Lamp', 'Light', 'living_room')
+   (0.7, 'Ceiling', 'Light', 'kitchen')
+   (0.58, 'Dinner', 'Scene', 'dining_room')
+   (0.52, 'Speaker', 'Media', 'kitchen')
+   (0.48, 'Front Door Lock', 'Lock', 'hallway')
+
+self-setup took 5.3 ms in CPython (mapping included)

@@ -1,0 +1,6 @@
+<resources>
+    <color name="room_accent">@android:color/holo_orange_light</color>
+    <dimen name="gap">@android:dimen/app_icon_size</dimen>
+    <string name="a">Wait&#8230;&#160;now</string>
+    <string name="b">See you in 5 minutes</string>
+</resources>

@@ -1,0 +1,43 @@
+# Token check at /home/user/Eule db3e1c6, run on the plants in plants/ (copied into app/src/main of a scratch build holding only the token check). Clean.kt must yield nothing.
+app/src/main/kotlin/x/RoomPeek.kt:3: raw colour: import androidx.compose.ui.graphics.lerp
+app/src/main/kotlin/x/RoomPeek.kt:5: raw number: private const val CORNER_PERCENT = 25
+app/src/main/kotlin/x/RoomPeek.kt:6: raw number: private const val PEEK_FRACTION = 0.85f
+app/src/main/kotlin/x/RoomPeek.kt:10: raw number: val a = palette.onSurface.copy(alpha = .4f)
+app/src/main/kotlin/x/RoomPeek.kt:11: raw number: val b = lerp(start = palette.surface, stop = palette.onSurface, fraction = 0.12f)
+app/src/main/kotlin/x/RoomPeek.kt:12: raw colour: val c = colorResource(android.R.color.white)
+app/src/main/kotlin/x/RoomPeek.kt:13: raw colour: val d = colorResource(R.color.room_accent)
+app/src/main/kotlin/x/RoomPeek.kt:16: raw number: val g = Modifier.aspectRatio(ratio = 1.6f)
+app/src/main/kotlin/x/RoomPeek.kt:17: raw number: val h = constraints.copy(maxHeight = 300)
+app/src/main/kotlin/x/RoomPeek.kt:18: raw number: val i = layout(width = placeable.width, height = 300) {}
+app/src/main/kotlin/x/RoomPeek.kt:19: raw number: val j = drawCircle(color = scrim, radius = 24f)
+app/src/main/kotlin/x/RoomPeek.kt:20: raw number: val k = CornerRadius(x = 12f, y = 12f)
+app/src/main/kotlin/x/RoomPeek.kt:21: raw dimension: val l = TextStyles.body.copy(shadow = Shadow(color = scrim, blurRadius = 8f))
+app/src/main/kotlin/x/RoomPeek.kt:22: raw number: val m = Modifier.alpha(alpha = 0.6f)
+app/src/main/kotlin/x/RoomPeek.kt:23: raw text style: BasicText(text = name)
+app/src/main/kotlin/x/RoomPeek.kt:24: raw number: val n = Offset(24.toFloat(), 0f)
+app/src/main/kotlin/x/RoomPeek.kt:25: raw number: val o = size.copy(height = 120f)
+app/src/main/kotlin/x/RoomPeek.kt:26: raw number: val p = drawCircle(palette.onSurface, 24f)
+app/src/main/kotlin/x/RoomPeek.kt:27: raw number: val q = palette.onSurface.copy(.5f)
+app/src/main/kotlin/x/RoomPeek.kt:28: raw number: val r = WindowInsets(left = 48, right = 48)
+app/src/main/kotlin/x/RoomPeek.kt:29: raw number: val s = Constraints.fixed(width = 400, height = 300)
+app/src/main/kotlin/x/RoomPeek.kt:30: raw text style: val t = TextStyles.body.copy(textDecoration = underline)
+app/src/main/kotlin/x/RoomPeek.kt:31: raw text style: val u = TextStyles.body.merge(other)
+app/src/main/kotlin/x/RoomPeek.kt:32: raw text style: val v = BasicText(text = name, fontSynthesis = FontSynthesis.None)
+app/src/main/kotlin/x/RoomPeek.kt:33: raw number: val w = Modifier.graphicsLayer(scaleX = 1.25f, scaleY = 1.25f)
+app/src/main/kotlin/x/RoomPeek.kt:34: raw number: val x = 0xFF
+app/src/main/kotlin/x/RoomPeek.kt:35: raw number: val y = 1_000
+app/src/main/kotlin/x/RoomPeek.kt:36: raw number: val z = 1e3f
+app/src/main/kotlin/x/RoomPeek.kt:37: raw colour: val aa = palette.accent.compositeOver(palette.surface)
+app/src/main/kotlin/x/RoomPeek.kt:38: raw colour: val bb = Brush.verticalGradient(listOf(palette.surface, palette.scrim))
+app/src/main/kotlin/x/RoomPeek.kt:39: raw dimension: val cc = dimensionResource(R.dimen.gap)
+app/src/main/kotlin/x/RoomPeek.kt:40: raw text style: val dd = BasicTextField(state = field, modifier = Modifier.semantics { contentDescription = styleDescription })
+app/src/main/kotlin/x/RoomPeek.kt:41: raw number: val ee = 0..2
+app/src/main/kotlin/x/RoomPeek.kt:42: raw colour: val ff = "#FF0000".toColorInt()
+app/src/main/res/layout/peek.xml:2: raw dimension: android:layout_width="2mm"
+app/src/main/res/layout/peek.xml:3: raw dimension: android:layout_height="3pt"
+app/src/main/res/layout/peek.xml:4: raw dimension: android:padding="1in"
+app/src/main/res/layout/peek.xml:5: raw text style: android:textStyle="bold"
+app/src/main/res/layout/peek.xml:6: raw text style: android:fontFamily="sans-serif"
+app/src/main/res/layout/peek.xml:7: raw colour: android:textColor="@color/room_accent" />
+app/src/main/res/values/colors.xml:2: raw colour: <color name="room_accent">@android:color/holo_orange_light</color>
+app/src/main/res/values/colors.xml:3: raw dimension: <dimen name="gap">@android:dimen/app_icon_size</dimen>

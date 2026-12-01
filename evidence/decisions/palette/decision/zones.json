@@ -1,0 +1,75 @@
+{
+ "bounds": {
+  "card_white_proof_s": 0.699,
+  "card_warning_white_proof_s": 0.84,
+  "warning_on_image_hex": "#ffb5ac",
+  "status_bar_white_proof_alpha": 0.426
+ },
+ "photos": {
+  "bathroom-wood.jpg": {
+   "card_s": 0.699,
+   "card_s_with_warning": 0.84,
+   "status_bar_alpha": 0.418
+  },
+  "bedroom-neutral.jpg": {
+   "card_s": 0.699,
+   "card_s_with_warning": 0.84,
+   "status_bar_alpha": 0.426
+  },
+  "childroom.jpg": {
+   "card_s": 0.184,
+   "card_s_with_warning": 0.472,
+   "status_bar_alpha": 0.426
+  },
+  "garden-lawn.jpg": {
+   "card_s": 0.699,
+   "card_s_with_warning": 0.84,
+   "status_bar_alpha": 0.426
+  },
+  "hallway-dark.jpg": {
+   "card_s": 0.699,
+   "card_s_with_warning": 0.84,
+   "status_bar_alpha": 0.352
+  },
+  "kitchen-white.jpg": {
+   "card_s": 0.541,
+   "card_s_with_warning": 0.728,
+   "status_bar_alpha": 0.416
+  },
+  "living-brick.jpg": {
+   "card_s": 0.662,
+   "card_s_with_warning": 0.817,
+   "status_bar_alpha": 0.377
+  },
+  "living-colourful.jpg": {
+   "card_s": 0.699,
+   "card_s_with_warning": 0.84,
+   "status_bar_alpha": 0.426
+  },
+  "living-kitchen.jpg": {
+   "card_s": 0.639,
+   "card_s_with_warning": 0.801,
+   "status_bar_alpha": 0.336
+  },
+  "living-mono.jpg": {
+   "card_s": 0.699,
+   "card_s_with_warning": 0.84,
+   "status_bar_alpha": 0.363
+  },
+  "p05-garden-sky.jpg": {
+   "card_s": 0.699,
+   "card_s_with_warning": 0.84,
+   "status_bar_alpha": 0.426
+  },
+  "p10-snow.jpg": {
+   "card_s": 0.599,
+   "card_s_with_warning": 0.776,
+   "status_bar_alpha": 0.426
+  },
+  "roof-terrace.jpg": {
+   "card_s": 0.699,
+   "card_s_with_warning": 0.84,
+   "status_bar_alpha": 0.426
+  }
+ }
+}
