@@ -56,10 +56,10 @@ class ScenarioRule : TestRule {
         val screenshot = File(output, "$name.png")
         check(scope.device.takeScreenshot(screenshot)) { "No screenshot at $screenshot." }
     }
+}
 
-    // The emulator run and Gradle both pass this directory; macrobenchmark writes its results there.
-    private fun outputDirectory(): File {
-        val path = InstrumentationRegistry.getArguments().getString("additionalTestOutputDir")
-        return File(requireNotNull(path) { "The instrumentation argument additionalTestOutputDir is missing." })
-    }
+// The emulator run and Gradle both pass this directory; macrobenchmark writes its results there.
+internal fun outputDirectory(): File {
+    val path = InstrumentationRegistry.getArguments().getString("additionalTestOutputDir")
+    return File(requireNotNull(path) { "The instrumentation argument additionalTestOutputDir is missing." })
 }
