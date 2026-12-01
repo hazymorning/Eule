@@ -41,6 +41,12 @@ internal val cameraCard =
             CardSpecimen(
                 "42 characters",
             ) { size -> Camera(size = size, still = sampleStill(), name = LONG_NAME_GERMAN, room = ROOM) },
+            CardSpecimen("edit mode") { size -> Camera(size = size, still = sampleStill(), isEditing = true) },
+            CardSpecimen(
+                "edit · hidden",
+            ) { size ->
+                Camera(size = size, still = sampleStill(), isEditing = true, isHidden = true)
+            },
         ),
     )
 
@@ -55,6 +61,8 @@ private fun Camera(
     isError: Boolean = false,
     isUnavailable: Boolean = false,
     isDisabled: Boolean = false,
+    isEditing: Boolean = false,
+    isHidden: Boolean = false,
     interactionSource: MutableInteractionSource? = null,
 ) {
     CameraCard(
@@ -71,5 +79,7 @@ private fun Camera(
         isUnavailable = isUnavailable,
         isDisabled = isDisabled,
         interactionSource = interactionSource,
+        isEditing = isEditing,
+        isHidden = isHidden,
     )
 }

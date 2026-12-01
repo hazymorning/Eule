@@ -97,6 +97,12 @@
     <string name="edit_move_up_action">Move up</string>
     <string name="edit_move_down_action">Move down</string>
     <string name="edit_rename_action">Rename</string>
+    <string name="edit_card_description">%1$s, %2$s</string>
+    <string name="edit_hidden_description">hidden</string>
+    <string name="edit_change_action">Change</string>
+    <string name="edit_unpin_action">Unpin</string>
+    <string name="edit_move_earlier_action">Move earlier</string>
+    <string name="edit_move_later_action">Move later</string>
     <string name="app_dismiss_action">Dismiss</string>
     <string name="home_greeting_morning">Good morning</string>
     <string name="home_greeting_afternoon">Good afternoon</string>

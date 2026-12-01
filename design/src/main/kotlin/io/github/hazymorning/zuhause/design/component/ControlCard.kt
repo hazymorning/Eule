@@ -28,6 +28,7 @@ internal fun ControlCard(
     interactionSource: InteractionSource,
     semantics: SemanticsPropertyReceiver.() -> Unit,
     onEdit: (() -> Unit)?,
+    edit: CardEdit,
     modifier: Modifier = Modifier,
     image: ImageBitmap? = null,
     aside: String? = null,
@@ -43,6 +44,7 @@ internal fun ControlCard(
         condition = condition,
         interactionSource = interactionSource,
         semantics = semantics,
+        edit = edit,
         modifier = modifier,
         drawAmount = drawAmount,
         drawOver = drawOver,
@@ -73,7 +75,7 @@ internal fun ControlCard(
         }
         CardCorner(
             colours = colours,
-            showsHandle = onOpenDetails != null && condition.isOperable && !condition.isError,
+            showsHandle = onOpenDetails != null && condition.isOperable && !condition.isError && !edit.isEditing,
             showsWarningMark = condition.isError && aside == null,
             onOpenDetails = onOpenDetails ?: {},
             onEdit = onEdit,

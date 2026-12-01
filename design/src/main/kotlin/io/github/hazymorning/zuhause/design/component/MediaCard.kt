@@ -55,7 +55,34 @@ public fun MediaCard(
     isUnavailable: Boolean = false,
     isDisabled: Boolean = false,
     interactionSource: MutableInteractionSource? = null,
+    isEditing: Boolean = false,
+    isHidden: Boolean = false,
+    isPickedUp: Boolean = false,
+    onMoveEarlier: (() -> Unit)? = null,
+    onMoveLater: (() -> Unit)? = null,
+    onResize: ((CardSize) -> Unit)? = null,
+    onHide: (() -> Unit)? = null,
+    onShow: (() -> Unit)? = null,
+    onPin: (() -> Unit)? = null,
+    onUnpin: (() -> Unit)? = null,
 ) {
+    val edit =
+        CardEdit(
+            name = name,
+            isEditing = isEditing,
+            isHidden = isHidden,
+            isPickedUp = isPickedUp,
+            size = size,
+            sizes = CardSize.entries,
+            onEdit = onEdit,
+            onMoveEarlier = onMoveEarlier,
+            onMoveLater = onMoveLater,
+            onResize = onResize,
+            onHide = onHide,
+            onShow = onShow,
+            onPin = onPin,
+            onUnpin = onUnpin,
+        )
     val view = LocalView.current
     val interactions = interactionSource ?: remember { MutableInteractionSource() }
     val message = rememberCardMessage()
@@ -87,6 +114,7 @@ public fun MediaCard(
             message = message,
             onOpenUnavailable = onOpenUnavailable,
             onEdit = onEdit,
+            edit = edit,
             interactionSource = interactions,
         ) {
             val command =
@@ -138,6 +166,7 @@ public fun MediaCard(
             semantics = semantics,
             onOpenDetails = onOpenDetails,
             onEdit = onEdit,
+            edit = edit,
             modifier = modifier.then(input),
         )
     } else {
@@ -151,6 +180,7 @@ public fun MediaCard(
             interactionSource = interactions,
             semantics = semantics,
             onEdit = onEdit,
+            edit = edit,
             modifier = modifier.then(input),
             onOpenDetails = onOpenDetails,
             art = shownArt,
@@ -237,6 +267,7 @@ private fun WideMediaCard(
     semantics: SemanticsPropertyReceiver.() -> Unit,
     onOpenDetails: () -> Unit,
     onEdit: (() -> Unit)?,
+    edit: CardEdit,
     modifier: Modifier,
 ) {
     CardBody(
@@ -245,6 +276,7 @@ private fun WideMediaCard(
         condition = condition,
         interactionSource = interactionSource,
         semantics = semantics,
+        edit = edit,
         modifier = modifier,
     ) {
         Row(
@@ -268,7 +300,7 @@ private fun WideMediaCard(
         }
         CardCorner(
             colours = colours,
-            showsHandle = condition.isOperable && !condition.isError,
+            showsHandle = condition.isOperable && !condition.isError && !edit.isEditing,
             showsWarningMark = condition.isError,
             onOpenDetails = onOpenDetails,
             onEdit = onEdit,

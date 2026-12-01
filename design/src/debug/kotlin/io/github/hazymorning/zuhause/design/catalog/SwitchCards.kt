@@ -33,6 +33,12 @@ internal val switchCard =
             CardSpecimen(
                 "42 characters",
             ) { size -> Switch(size = size, isOn = true, name = LONG_NAME_GERMAN, room = ROOM) },
+            CardSpecimen("edit mode") { size -> Switch(size = size, isOn = true, isEditing = true) },
+            CardSpecimen(
+                "edit · hidden",
+            ) { size ->
+                Switch(size = size, isOn = false, isEditing = true, isHidden = true)
+            },
         ),
     )
 
@@ -47,6 +53,8 @@ private fun Switch(
     isError: Boolean = false,
     isUnavailable: Boolean = false,
     isDisabled: Boolean = false,
+    isEditing: Boolean = false,
+    isHidden: Boolean = false,
     interactionSource: MutableInteractionSource? = null,
 ) {
     SwitchCard(
@@ -64,5 +72,7 @@ private fun Switch(
         isUnavailable = isUnavailable,
         isDisabled = isDisabled,
         interactionSource = interactionSource,
+        isEditing = isEditing,
+        isHidden = isHidden,
     )
 }

@@ -65,6 +65,16 @@ internal val mediaCard =
             CardSpecimen(
                 "42 characters",
             ) { size -> Media(size = size, playback = Playback.Off, name = LONG_NAME_GERMAN, room = ROOM) },
+            CardSpecimen(
+                "edit mode",
+            ) { size ->
+                Media(size = size, playback = Playback.Playing, art = sampleArt(), isEditing = true)
+            },
+            CardSpecimen(
+                "edit · hidden",
+            ) { size ->
+                Media(size = size, playback = Playback.Paused, isEditing = true, isHidden = true)
+            },
         ),
     )
 
@@ -81,6 +91,8 @@ private fun Media(
     isError: Boolean = false,
     isUnavailable: Boolean = false,
     isDisabled: Boolean = false,
+    isEditing: Boolean = false,
+    isHidden: Boolean = false,
     interactionSource: MutableInteractionSource? = null,
 ) {
     MediaCard(
@@ -105,5 +117,7 @@ private fun Media(
         isUnavailable = isUnavailable,
         isDisabled = isDisabled,
         interactionSource = interactionSource,
+        isEditing = isEditing,
+        isHidden = isHidden,
     )
 }

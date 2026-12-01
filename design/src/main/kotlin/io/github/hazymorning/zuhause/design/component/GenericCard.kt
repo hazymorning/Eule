@@ -36,7 +36,34 @@ public fun GenericCard(
     isUnavailable: Boolean = false,
     isDisabled: Boolean = false,
     interactionSource: MutableInteractionSource? = null,
+    isEditing: Boolean = false,
+    isHidden: Boolean = false,
+    isPickedUp: Boolean = false,
+    onMoveEarlier: (() -> Unit)? = null,
+    onMoveLater: (() -> Unit)? = null,
+    onResize: ((CardSize) -> Unit)? = null,
+    onHide: (() -> Unit)? = null,
+    onShow: (() -> Unit)? = null,
+    onPin: (() -> Unit)? = null,
+    onUnpin: (() -> Unit)? = null,
 ) {
+    val edit =
+        CardEdit(
+            name = name,
+            isEditing = isEditing,
+            isHidden = isHidden,
+            isPickedUp = isPickedUp,
+            size = size,
+            sizes = smallAndWide,
+            onEdit = onEdit,
+            onMoveEarlier = onMoveEarlier,
+            onMoveLater = onMoveLater,
+            onResize = onResize,
+            onHide = onHide,
+            onShow = onShow,
+            onPin = onPin,
+            onUnpin = onUnpin,
+        )
     val source = interactionSource ?: remember { MutableInteractionSource() }
     val message = rememberCardMessage()
     val toggles = isOn != null
@@ -64,6 +91,7 @@ public fun GenericCard(
                 onToggle = onToggle,
                 onOpenUnavailable = onOpenUnavailable,
                 onEdit = onEdit,
+                edit = edit,
                 interactionSource = source,
             )
         } else {
@@ -72,6 +100,7 @@ public fun GenericCard(
                 message = message,
                 onOpenUnavailable = onOpenUnavailable,
                 onEdit = onEdit,
+                edit = edit,
                 interactionSource = source,
                 operation = onOpenDetails,
             )
@@ -94,6 +123,7 @@ public fun GenericCard(
             isAnnounced = message.text != null,
         ),
         onEdit = onEdit,
+        edit = edit,
         modifier = modifier.then(input),
         image = image,
     )

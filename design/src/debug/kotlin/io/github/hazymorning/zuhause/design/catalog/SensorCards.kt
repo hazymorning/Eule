@@ -44,6 +44,12 @@ internal val sensorCard =
             CardSpecimen(
                 "42 characters",
             ) { size -> Sensor(size = size, value = 640.0, unit = "ppm", name = LONG_NAME_GERMAN, room = ROOM) },
+            CardSpecimen("edit mode") { size -> Sensor(size = size, value = 640.0, unit = "ppm", isEditing = true) },
+            CardSpecimen(
+                "edit · hidden",
+            ) { size ->
+                Sensor(size = size, value = 640.0, unit = "ppm", isEditing = true, isHidden = true)
+            },
         ),
     )
 
@@ -58,6 +64,8 @@ private fun Sensor(
     room: String? = null,
     isUnavailable: Boolean = false,
     isDisabled: Boolean = false,
+    isEditing: Boolean = false,
+    isHidden: Boolean = false,
     interactionSource: MutableInteractionSource? = null,
 ) {
     SensorCard(
@@ -76,5 +84,7 @@ private fun Sensor(
         isUnavailable = isUnavailable,
         isDisabled = isDisabled,
         interactionSource = interactionSource,
+        isEditing = isEditing,
+        isHidden = isHidden,
     )
 }

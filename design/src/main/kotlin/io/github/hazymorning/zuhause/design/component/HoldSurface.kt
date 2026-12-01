@@ -21,7 +21,8 @@ import kotlin.time.Duration
 
 /**
  * The input of a hold surface (components 0.3.5): a hold of the user's long-press timeout plus
- * [margin], fixed at touch-down, while [isHoldable].
+ * [margin], fixed at touch-down, while [isHoldable]. In edit mode ([edit]) there is no hold: a tap
+ * opens the card edit sheet.
  */
 @Suppress("LongParameterList") // It passes on Modifier.hold, whose signature the specification fixes.
 internal fun Modifier.holdInput(
@@ -30,17 +31,22 @@ internal fun Modifier.holdInput(
     margin: Duration,
     onExplain: () -> Unit,
     onComplete: () -> Unit,
+    edit: CardEdit,
     interactionSource: MutableInteractionSource,
 ): Modifier =
-    composed {
-        hold(
-            state = state,
-            enabled = isHoldable,
-            holdMillis = LocalViewConfiguration.current.longPressTimeoutMillis + margin.inWholeMilliseconds,
-            onExplain = onExplain,
-            onComplete = onComplete,
-            interactionSource = interactionSource,
-        )
+    if (edit.isEditing) {
+        editInput(edit = edit, interactionSource = interactionSource)
+    } else {
+        composed {
+            hold(
+                state = state,
+                enabled = isHoldable,
+                holdMillis = LocalViewConfiguration.current.longPressTimeoutMillis + margin.inWholeMilliseconds,
+                onExplain = onExplain,
+                onComplete = onComplete,
+                interactionSource = interactionSource,
+            )
+        }
     }
 
 /** The hold track's colours for a card held from `lit` or from `surface` (foundations 9.2). */

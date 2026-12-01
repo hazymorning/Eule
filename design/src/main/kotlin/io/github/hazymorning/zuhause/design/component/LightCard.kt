@@ -57,7 +57,34 @@ public fun LightCard(
     isUnavailable: Boolean = false,
     isDisabled: Boolean = false,
     interactionSource: MutableInteractionSource? = null,
+    isEditing: Boolean = false,
+    isHidden: Boolean = false,
+    isPickedUp: Boolean = false,
+    onMoveEarlier: (() -> Unit)? = null,
+    onMoveLater: (() -> Unit)? = null,
+    onResize: ((CardSize) -> Unit)? = null,
+    onHide: (() -> Unit)? = null,
+    onShow: (() -> Unit)? = null,
+    onPin: (() -> Unit)? = null,
+    onUnpin: (() -> Unit)? = null,
 ) {
+    val edit =
+        CardEdit(
+            name = name,
+            isEditing = isEditing,
+            isHidden = isHidden,
+            isPickedUp = isPickedUp,
+            size = size,
+            sizes = CardSize.entries,
+            onEdit = onEdit,
+            onMoveEarlier = onMoveEarlier,
+            onMoveLater = onMoveLater,
+            onResize = onResize,
+            onHide = onHide,
+            onShow = onShow,
+            onPin = onPin,
+            onUnpin = onUnpin,
+        )
     val view = LocalView.current
     val message = rememberCardMessage()
     val reported = if (isOn == true) (brightness ?: FULL) / FULL.toFloat() else 0f
@@ -90,6 +117,7 @@ public fun LightCard(
         onOpenDetails = onOpenDetails,
         onOpenUnavailable = onOpenUnavailable,
         onEdit = onEdit,
+        edit = edit,
         modifier = modifier,
         room = room,
         image = image,
@@ -114,6 +142,7 @@ internal fun LightCardContent(
     onOpenUnavailable: () -> Unit,
     onEdit: (() -> Unit)?,
     modifier: Modifier = Modifier,
+    edit: CardEdit = CardEdit.resting(name = name, size = size),
     room: String? = null,
     image: ImageBitmap? = null,
     interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
@@ -162,6 +191,7 @@ internal fun LightCardContent(
             ),
         ),
         onEdit = onEdit,
+        edit = edit,
         modifier =
         modifier.toggleInput(
             isOn = isOn,
@@ -170,6 +200,7 @@ internal fun LightCardContent(
             onToggle = onToggle,
             onOpenUnavailable = onOpenUnavailable,
             onEdit = onEdit,
+            edit = edit,
             interactionSource = interactionSource,
             valueDrag = drag.takeUnless { brightness == null || condition.isUnavailable },
         ),

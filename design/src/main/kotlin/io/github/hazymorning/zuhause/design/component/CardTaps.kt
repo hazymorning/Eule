@@ -20,8 +20,35 @@ internal fun Modifier.tapInput(
     onOpenUnavailable: () -> Unit,
     onEdit: (() -> Unit)?,
     interactionSource: MutableInteractionSource,
+    edit: CardEdit? = null,
     onTapLabel: String? = null,
     valueDrag: ValueDragState? = null,
+    operation: () -> Unit,
+): Modifier =
+    if (edit != null && edit.isEditing) {
+        editInput(edit = edit, interactionSource = interactionSource)
+    } else {
+        operatingInput(
+            condition = condition,
+            message = message,
+            onOpenUnavailable = onOpenUnavailable,
+            onEdit = onEdit,
+            interactionSource = interactionSource,
+            onTapLabel = onTapLabel,
+            valueDrag = valueDrag,
+            operation = operation,
+        )
+    }
+
+@Suppress("LongParameterList") // As tapInput.
+private fun Modifier.operatingInput(
+    condition: CardCondition,
+    message: CardMessage,
+    onOpenUnavailable: () -> Unit,
+    onEdit: (() -> Unit)?,
+    interactionSource: MutableInteractionSource,
+    onTapLabel: String?,
+    valueDrag: ValueDragState?,
     operation: () -> Unit,
 ): Modifier =
     composed {
@@ -55,6 +82,7 @@ internal fun Modifier.toggleInput(
     onOpenUnavailable: () -> Unit,
     onEdit: (() -> Unit)?,
     interactionSource: MutableInteractionSource,
+    edit: CardEdit? = null,
     valueDrag: ValueDragState? = null,
 ): Modifier =
     composed {
@@ -64,6 +92,7 @@ internal fun Modifier.toggleInput(
             message = message,
             onOpenUnavailable = onOpenUnavailable,
             onEdit = onEdit,
+            edit = edit,
             interactionSource = interactionSource,
             valueDrag = valueDrag,
         ) {

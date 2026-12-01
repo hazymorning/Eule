@@ -56,6 +56,12 @@ internal val coverCard =
             CardSpecimen(
                 "garage · unavailable",
             ) { size -> Garage(size = size, position = null, isUnavailable = true) },
+            CardSpecimen("edit mode") { size -> Cover(size = size, position = 60, isEditing = true) },
+            CardSpecimen(
+                "edit · hidden",
+            ) { size ->
+                Cover(size = size, position = 0, isEditing = true, isHidden = true)
+            },
         ),
     )
 
@@ -72,6 +78,8 @@ private fun Cover(
     isError: Boolean = false,
     isUnavailable: Boolean = false,
     isDisabled: Boolean = false,
+    isEditing: Boolean = false,
+    isHidden: Boolean = false,
     interactionSource: MutableInteractionSource? = null,
 ) {
     CoverCard(
@@ -96,6 +104,8 @@ private fun Cover(
         isUnavailable = isUnavailable,
         isDisabled = isDisabled,
         interactionSource = interactionSource,
+        isEditing = isEditing,
+        isHidden = isHidden,
     )
 }
 

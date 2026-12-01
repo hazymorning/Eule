@@ -99,6 +99,16 @@ internal val detectorCard =
                     room = ROOM,
                 )
             },
+            CardSpecimen(
+                "edit mode",
+            ) { size ->
+                Detector(size = size, kind = DetectorKind.Door, isDetected = true, isEditing = true)
+            },
+            CardSpecimen(
+                "edit · hidden",
+            ) { size ->
+                Detector(size = size, kind = DetectorKind.Door, isDetected = false, isEditing = true, isHidden = true)
+            },
         ),
     )
 
@@ -111,6 +121,8 @@ private fun Detector(
     room: String? = null,
     isUnavailable: Boolean = false,
     isDisabled: Boolean = false,
+    isEditing: Boolean = false,
+    isHidden: Boolean = false,
     interactionSource: MutableInteractionSource? = null,
 ) {
     DetectorCard(
@@ -125,5 +137,7 @@ private fun Detector(
         isUnavailable = isUnavailable,
         isDisabled = isDisabled,
         interactionSource = interactionSource,
+        isEditing = isEditing,
+        isHidden = isHidden,
     )
 }

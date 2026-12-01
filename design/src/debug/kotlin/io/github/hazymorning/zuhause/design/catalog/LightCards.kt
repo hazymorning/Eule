@@ -80,6 +80,12 @@ internal val lightCard =
             CardSpecimen("image · unavailable") { size ->
                 Light(size = size, isOn = false, brightness = null, image = sampleImage(), isUnavailable = true)
             },
+            CardSpecimen("edit mode") { size -> Light(size = size, isOn = true, brightness = 75, isEditing = true) },
+            CardSpecimen(
+                "edit · hidden",
+            ) { size ->
+                Light(size = size, isOn = false, brightness = 75, isEditing = true, isHidden = true)
+            },
         ),
     )
 
@@ -96,6 +102,8 @@ private fun Light(
     isError: Boolean = false,
     isUnavailable: Boolean = false,
     isDisabled: Boolean = false,
+    isEditing: Boolean = false,
+    isHidden: Boolean = false,
     interactionSource: MutableInteractionSource? = null,
 ) {
     LightCard(
@@ -118,6 +126,8 @@ private fun Light(
         isUnavailable = isUnavailable,
         isDisabled = isDisabled,
         interactionSource = interactionSource,
+        isEditing = isEditing,
+        isHidden = isHidden,
     )
 }
 

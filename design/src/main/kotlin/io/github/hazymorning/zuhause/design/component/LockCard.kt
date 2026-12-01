@@ -38,7 +38,34 @@ public fun LockCard(
     isDisabled: Boolean = false,
     holdState: HoldState = rememberHoldState(),
     interactionSource: MutableInteractionSource? = null,
+    isEditing: Boolean = false,
+    isHidden: Boolean = false,
+    isPickedUp: Boolean = false,
+    onMoveEarlier: (() -> Unit)? = null,
+    onMoveLater: (() -> Unit)? = null,
+    onResize: ((CardSize) -> Unit)? = null,
+    onHide: (() -> Unit)? = null,
+    onShow: (() -> Unit)? = null,
+    onPin: (() -> Unit)? = null,
+    onUnpin: (() -> Unit)? = null,
 ) {
+    val edit =
+        CardEdit(
+            name = name,
+            isEditing = isEditing,
+            isHidden = isHidden,
+            isPickedUp = isPickedUp,
+            size = size,
+            sizes = smallAndWide,
+            onEdit = onEdit,
+            onMoveEarlier = onMoveEarlier,
+            onMoveLater = onMoveLater,
+            onResize = onResize,
+            onHide = onHide,
+            onShow = onShow,
+            onPin = onPin,
+            onUnpin = onUnpin,
+        )
     val current by rememberUpdatedState(position)
     LockCardContent(
         name = name,
@@ -67,6 +94,7 @@ public fun LockCard(
         onOpenHoldConfirm = onOpenHoldConfirm,
         onOpenUnavailable = onOpenUnavailable,
         onEdit = onEdit,
+        edit = edit,
         modifier = modifier,
         room = room,
         image = image,
@@ -87,6 +115,7 @@ internal fun LockCardContent(
     onOpenUnavailable: () -> Unit,
     onEdit: (() -> Unit)?,
     modifier: Modifier = Modifier,
+    edit: CardEdit = CardEdit.resting(name = name, size = size),
     room: String? = null,
     image: ImageBitmap? = null,
     interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
@@ -128,6 +157,7 @@ internal fun LockCardContent(
             condition = shown,
         ),
         onEdit = onEdit,
+        edit = edit,
         modifier =
         modifier.holdInput(
             state = holdState,
@@ -142,6 +172,7 @@ internal fun LockCardContent(
                 )
             },
             onComplete = onComplete,
+            edit = edit,
             interactionSource = interactionSource,
         ),
         image = image,

@@ -35,7 +35,9 @@ import io.github.hazymorning.zuhause.design.TextStyles
 /**
  * A card's surface (components 3.2, 3.3): its shape, fill and press, [drawAmount] over the fill (a
  * brightness fill, a cover band), the error or unavailable outline, and [drawOver] above the
- * content (the hold track). It is one TalkBack node described by [semantics].
+ * content (the hold track). It is one TalkBack node described by [semantics], or in edit mode by
+ * its [edit] actions, and it takes the edit appearance of [edit]; null where it is no card (the
+ * room-light bar).
  */
 @Composable
 internal fun CardBody(
@@ -45,6 +47,7 @@ internal fun CardBody(
     interactionSource: InteractionSource,
     semantics: SemanticsPropertyReceiver.() -> Unit,
     modifier: Modifier = Modifier,
+    edit: CardEdit? = null,
     drawAmount: DrawScope.() -> Unit = {},
     drawOver: DrawScope.() -> Unit = {},
     content: @Composable BoxScope.() -> Unit,
@@ -56,6 +59,7 @@ internal fun CardBody(
         label = "error",
     )
     val outline = AppTheme.palette.outline
+    val shownSemantics = if (edit != null && edit.isEditing) editSemantics(edit) else semantics
     val surface =
         Modifier.drawBehind {
             drawRect(lerp(start = colours.fill, stop = colours.pressedFill, fraction = pressed()))
@@ -63,10 +67,11 @@ internal fun CardBody(
         }
     Box(
         modifier
+            .then(if (edit == null) Modifier else Modifier.cardEditAppearance(edit))
             .fillMaxWidth()
             .heightIn(min = cardMinHeight(size))
             .touchTargetOutline()
-            .semantics(mergeDescendants = true, properties = semantics)
+            .semantics(mergeDescendants = true, properties = shownSemantics)
             .clip(RoundedCornerShape(Radii.card))
             .then(surface)
             .drawWithContent {

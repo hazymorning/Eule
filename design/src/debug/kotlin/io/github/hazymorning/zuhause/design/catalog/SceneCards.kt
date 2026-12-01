@@ -25,6 +25,8 @@ internal val sceneCard =
             CardSpecimen("favourite · done") { size -> SceneDone(size = size, room = ROOM) },
             CardSpecimen("40 characters") { size -> Scene(size = size, name = LONG_NAME_ENGLISH) },
             CardSpecimen("42 characters") { size -> Scene(size = size, name = LONG_NAME_GERMAN, isRunning = true) },
+            CardSpecimen("edit mode") { size -> Scene(size = size, isEditing = true) },
+            CardSpecimen("edit · hidden") { size -> Scene(size = size, isEditing = true, isHidden = true) },
         ),
     )
 
@@ -37,6 +39,8 @@ private fun Scene(
     isError: Boolean = false,
     isUnavailable: Boolean = false,
     isDisabled: Boolean = false,
+    isEditing: Boolean = false,
+    isHidden: Boolean = false,
     interactionSource: MutableInteractionSource? = null,
 ) {
     SceneCard(
@@ -52,6 +56,8 @@ private fun Scene(
         isUnavailable = isUnavailable,
         isDisabled = isDisabled,
         interactionSource = interactionSource,
+        isEditing = isEditing,
+        isHidden = isHidden,
     )
 }
 

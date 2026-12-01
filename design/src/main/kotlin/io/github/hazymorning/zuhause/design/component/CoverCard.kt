@@ -62,7 +62,34 @@ public fun CoverCard(
     isDisabled: Boolean = false,
     holdState: HoldState = rememberHoldState(),
     interactionSource: MutableInteractionSource? = null,
+    isEditing: Boolean = false,
+    isHidden: Boolean = false,
+    isPickedUp: Boolean = false,
+    onMoveEarlier: (() -> Unit)? = null,
+    onMoveLater: (() -> Unit)? = null,
+    onResize: ((CardSize) -> Unit)? = null,
+    onHide: (() -> Unit)? = null,
+    onShow: (() -> Unit)? = null,
+    onPin: (() -> Unit)? = null,
+    onUnpin: (() -> Unit)? = null,
 ) {
+    val edit =
+        CardEdit(
+            name = name,
+            isEditing = isEditing,
+            isHidden = isHidden,
+            isPickedUp = isPickedUp,
+            size = size,
+            sizes = smallAndWide,
+            onEdit = onEdit,
+            onMoveEarlier = onMoveEarlier,
+            onMoveLater = onMoveLater,
+            onResize = onResize,
+            onHide = onHide,
+            onShow = onShow,
+            onPin = onPin,
+            onUnpin = onUnpin,
+        )
     val source = interactionSource ?: remember { MutableInteractionSource() }
     val message = rememberCardMessage()
     val condition =
@@ -130,6 +157,7 @@ public fun CoverCard(
             onEdit = onEdit,
         ),
         onEdit = onEdit,
+        edit = edit,
         modifier =
         modifier.coverInput(
             isHoldSurface = isHoldSurface,
@@ -141,6 +169,7 @@ public fun CoverCard(
             command = command,
             onOpenUnavailable = onOpenUnavailable,
             onEdit = onEdit,
+            edit = edit,
             interactionSource = source,
         ),
         image = image,
@@ -180,6 +209,7 @@ private fun Modifier.coverInput(
     command: () -> Unit,
     onOpenUnavailable: () -> Unit,
     onEdit: (() -> Unit)?,
+    edit: CardEdit,
     interactionSource: MutableInteractionSource,
 ): Modifier =
     composed {
@@ -201,6 +231,7 @@ private fun Modifier.coverInput(
                     }
                 },
                 onComplete = command,
+                edit = edit,
                 interactionSource = interactionSource,
             )
         } else {
@@ -209,6 +240,7 @@ private fun Modifier.coverInput(
                 message = message,
                 onOpenUnavailable = onOpenUnavailable,
                 onEdit = onEdit,
+                edit = edit,
                 interactionSource = interactionSource,
             ) {
                 Haptics.run.play(view)

@@ -97,6 +97,12 @@
     <string name="edit_move_up_action">Nach oben</string>
     <string name="edit_move_down_action">Nach unten</string>
     <string name="edit_rename_action">Umbenennen</string>
+    <string name="edit_card_description">%1$s, %2$s</string>
+    <string name="edit_hidden_description">ausgeblendet</string>
+    <string name="edit_change_action">Ändern</string>
+    <string name="edit_unpin_action">Lösen</string>
+    <string name="edit_move_earlier_action">Nach vorn</string>
+    <string name="edit_move_later_action">Nach hinten</string>
     <string name="app_dismiss_action">Schließen</string>
     <string name="home_greeting_morning">Guten Morgen</string>
     <string name="home_greeting_afternoon">Guten Tag</string>

@@ -81,6 +81,12 @@ internal val lockCard =
             CardSpecimen(
                 "42 characters",
             ) { size -> Lock(size = size, position = LockPosition.Unlocked, name = LONG_NAME_GERMAN, room = ROOM) },
+            CardSpecimen("edit mode") { size -> Lock(size = size, position = LockPosition.Unlocked, isEditing = true) },
+            CardSpecimen(
+                "edit · hidden",
+            ) { size ->
+                Lock(size = size, position = LockPosition.Locked, isEditing = true, isHidden = true)
+            },
         ),
     )
 
@@ -93,6 +99,8 @@ private fun Lock(
     isError: Boolean = false,
     isUnavailable: Boolean = false,
     isDisabled: Boolean = false,
+    isEditing: Boolean = false,
+    isHidden: Boolean = false,
     interactionSource: MutableInteractionSource? = null,
 ) {
     LockCard(
@@ -110,6 +118,8 @@ private fun Lock(
         isUnavailable = isUnavailable,
         isDisabled = isDisabled,
         interactionSource = interactionSource,
+        isEditing = isEditing,
+        isHidden = isHidden,
     )
 }
 

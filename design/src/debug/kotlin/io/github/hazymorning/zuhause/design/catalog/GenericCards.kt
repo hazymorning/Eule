@@ -56,6 +56,12 @@ internal val genericCard =
             CardSpecimen(
                 "42 characters",
             ) { size -> Generic(size = size, isOn = false, name = LONG_NAME_GERMAN, room = ROOM) },
+            CardSpecimen("edit mode") { size -> Generic(size = size, isOn = true, name = FAN, isEditing = true) },
+            CardSpecimen(
+                "edit · hidden",
+            ) { size ->
+                Generic(size = size, isOn = null, state = DOCKED, isEditing = true, isHidden = true)
+            },
         ),
     )
 
@@ -70,6 +76,8 @@ private fun Generic(
     isError: Boolean = false,
     isUnavailable: Boolean = false,
     isDisabled: Boolean = false,
+    isEditing: Boolean = false,
+    isHidden: Boolean = false,
     interactionSource: MutableInteractionSource? = null,
 ) {
     GenericCard(
@@ -88,6 +96,8 @@ private fun Generic(
         isUnavailable = isUnavailable,
         isDisabled = isDisabled,
         interactionSource = interactionSource,
+        isEditing = isEditing,
+        isHidden = isHidden,
     )
 }
 

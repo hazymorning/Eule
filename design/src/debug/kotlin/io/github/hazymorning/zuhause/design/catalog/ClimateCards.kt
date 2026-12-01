@@ -74,6 +74,16 @@ internal val climateCard =
                     room = ROOM,
                 )
             },
+            CardSpecimen(
+                "edit mode",
+            ) { size ->
+                Climate(size = size, activity = ClimateActivity.Heating, isEditing = true)
+            },
+            CardSpecimen(
+                "edit · hidden",
+            ) { size ->
+                Climate(size = size, activity = ClimateActivity.Heating, isEditing = true, isHidden = true)
+            },
         ),
     )
 
@@ -90,6 +100,8 @@ private fun Climate(
     isError: Boolean = false,
     isUnavailable: Boolean = false,
     isDisabled: Boolean = false,
+    isEditing: Boolean = false,
+    isHidden: Boolean = false,
     interactionSource: MutableInteractionSource? = null,
 ) {
     ClimateCard(
@@ -110,5 +122,7 @@ private fun Climate(
         isUnavailable = isUnavailable,
         isDisabled = isDisabled,
         interactionSource = interactionSource,
+        isEditing = isEditing,
+        isHidden = isHidden,
     )
 }
