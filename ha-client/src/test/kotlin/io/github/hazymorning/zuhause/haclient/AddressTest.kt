@@ -7,6 +7,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.net.InetAddress
+import java.net.UnknownHostException
 import javax.net.SocketFactory
 
 class AddressTest {
@@ -134,10 +135,14 @@ internal fun signIn(server: Server, expiresAt: Long = Long.MAX_VALUE, accessToke
         lastUsedAt = System.currentTimeMillis(),
     )
 
+// Resolves only the loopback address, so no test asks a name server.
 internal fun route(id: Long, kind: RouteKind) =
-    Route(id = id, kind = kind, socketFactory = SocketFactory.getDefault()) { InetAddress.getAllByName(it).toList() }
+    Route(id = id, kind = kind, socketFactory = SocketFactory.getDefault()) { host ->
+        if (host == LOOPBACK) listOf(InetAddress.getLoopbackAddress()) else throw UnknownHostException(host)
+    }
 
 private const val PACKAGE = "io.github.hazymorning.zuhause"
+private const val LOOPBACK = "127.0.0.1"
 private const val INTERNAL = "http://192.168.1.10:8123"
 private const val AWAY = "https://ha.example.com"
 private val HOME =
