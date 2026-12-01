@@ -7,6 +7,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.semantics.SemanticsPropertyReceiver
+import androidx.compose.ui.unit.Dp
 import io.github.hazymorning.zuhause.design.Sizes
 import io.github.hazymorning.zuhause.design.TextStyles
 
@@ -15,7 +16,7 @@ import io.github.hazymorning.zuhause.design.TextStyles
  * in the top row, the name and the state line at the bottom, and at the corner the details handle
  * when [onOpenDetails] is given, or the warning mark in an error without an aside. [valueLine] is a
  * numeral between the name and the state line (a large climate card's target); [art] replaces
- * the main icon on a large media card.
+ * the main icon on a large media card, and on a wide one from `TextStyles.scaleOneColumn`.
  */
 @Composable
 internal fun ControlCard(
@@ -54,7 +55,7 @@ internal fun ControlCard(
             top = {
                 CardTopRow(size = size, aside = aside, colours = colours, clearsCorner = onOpenDetails != null) {
                     if (art != null) {
-                        CardArt(art = art, size = Sizes.artLarge, isUnavailable = condition.isUnavailable)
+                        CardArt(art = art, size = artSize(size), isUnavailable = condition.isUnavailable)
                     } else {
                         CardIcon(
                             icon = icon,
@@ -82,3 +83,6 @@ internal fun ControlCard(
         )
     }
 }
+
+// Media art in the top row: large on a large card, else small.
+private fun artSize(size: CardSize): Dp = if (size == CardSize.Large) Sizes.artLarge else Sizes.artSmall

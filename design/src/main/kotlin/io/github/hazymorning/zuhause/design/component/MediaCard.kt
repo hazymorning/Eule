@@ -24,6 +24,7 @@ import io.github.hazymorning.zuhause.design.Haptics
 import io.github.hazymorning.zuhause.design.R
 import io.github.hazymorning.zuhause.design.Sizes
 import io.github.hazymorning.zuhause.design.Spacing
+import io.github.hazymorning.zuhause.design.TextStyles
 
 /**
  * The card of a speaker, TV or receiver (components 3.9). A tap pauses what plays, plays what is
@@ -155,7 +156,9 @@ public fun MediaCard(
             ),
         )
     ErrorHaptic(condition.isError)
-    if (drawn == CardSize.Wide && shownArt != null) {
+    // From scaleOneColumn the art moves into the top row and the text takes the full width (components 0.7).
+    val artBeside = TextStyles.fontScale < TextStyles.scaleOneColumn
+    if (drawn == CardSize.Wide && shownArt != null && artBeside) {
         WideMediaCard(
             title = title,
             art = shownArt,
