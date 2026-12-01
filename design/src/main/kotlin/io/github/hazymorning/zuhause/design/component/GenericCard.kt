@@ -15,7 +15,8 @@ import io.github.hazymorning.zuhause.design.R
  * One that toggles ([isOn] not null: a fan, a humidifier, a remote) toggles on a tap exactly as a
  * switch card. One that does not ([isOn] null) never sends: a tap opens its sheet, its state line is
  * Home Assistant's [state] in the app's words where it has them, else as sent, and it is lit only
- * while that state is on.
+ * while that state is on. [isUserData] marks a state that is the user's own data (a select's option,
+ * a number's value with its unit), shown as sent; an empty [state] (a button) shows no state line.
  */
 @Composable
 public fun GenericCard(
@@ -30,6 +31,7 @@ public fun GenericCard(
     onEdit: (() -> Unit)?,
     modifier: Modifier = Modifier,
     room: String? = null,
+    isUserData: Boolean = false,
     image: ImageBitmap? = null,
     isPending: Boolean = false,
     isError: Boolean = false,
@@ -78,7 +80,7 @@ public fun GenericCard(
     val line =
         cardLine(
             condition = condition,
-            settled = if (toggles) onOffText(isOn) else stateText(state),
+            settled = if (toggles) onOffText(isOn) else stateText(state = state, isUserData = isUserData),
             pending = switchingText(isOn = isOn == true),
         )
     if (toggles) ErrorHaptic(condition.isError)
@@ -129,28 +131,48 @@ public fun GenericCard(
     )
 }
 
-// Home Assistant's state in the app's words where copy.md has them, else as sent; "Unknown" without one.
+// Home Assistant's state in the app's words where copy.md has them ("Generic states"), else as
+// sent; the user's own data (a select's option, a number's value) always as sent; "Unknown" without one.
 @Composable
-private fun stateText(state: String?): String =
-    when (state) {
-        null -> onOffText(isOn = null)
-        STATE_ON -> onOffText(isOn = true)
-        STATE_OFF -> onOffText(isOn = false)
+private fun stateText(state: String?, isUserData: Boolean): String =
+    when {
+        state == null -> onOffText(isOn = null)
+        isUserData -> state
         else -> genericWords[state]?.let { stringResource(it) } ?: state
     }
 
 private const val STATE_ON = "on"
-private const val STATE_OFF = "off"
 
-// Home Assistant's states of a vacuum, a lawn mower and the like; "error" is said as "Needs help".
+// The fixed states of the Generic domains: on/off domains, vacuum, lawn mower, alarm panel and
+// water heater. No two of these domains use one state for different things.
 private val genericWords =
     mapOf(
+        STATE_ON to R.string.card_on,
+        "off" to R.string.card_off,
+        "unknown" to R.string.card_unknown,
         "idle" to R.string.card_generic_idle,
         "paused" to R.string.card_generic_paused,
         "running" to R.string.card_generic_running,
         "cleaning" to R.string.card_generic_cleaning,
+        "mowing" to R.string.card_generic_mowing,
         "docked" to R.string.card_generic_docked,
         "returning" to R.string.card_generic_returning,
         "error" to R.string.card_generic_needs_help,
         "standby" to R.string.card_generic_standby,
+        "disarmed" to R.string.card_generic_disarmed,
+        "armed_home" to R.string.card_generic_armed_home,
+        "armed_away" to R.string.card_generic_armed_away,
+        "armed_night" to R.string.card_generic_armed_night,
+        "armed_vacation" to R.string.card_generic_armed_vacation,
+        "armed_custom_bypass" to R.string.card_generic_armed_custom,
+        "arming" to R.string.card_generic_arming,
+        "disarming" to R.string.card_generic_disarming,
+        "pending" to R.string.card_generic_alarm_pending,
+        "triggered" to R.string.card_generic_triggered,
+        "eco" to R.string.card_generic_eco,
+        "electric" to R.string.card_generic_electric,
+        "gas" to R.string.card_generic_gas,
+        "heat_pump" to R.string.card_generic_heat_pump,
+        "high_demand" to R.string.card_generic_high_demand,
+        "performance" to R.string.card_generic_performance,
     )
