@@ -84,6 +84,17 @@ internal val detectorCard =
                 "disabled · closed",
             ) { size -> Detector(size = size, kind = DetectorKind.Door, isDetected = false, isDisabled = true) },
             CardSpecimen(
+                "disabled · water",
+            ) { size ->
+                Detector(
+                    size = size,
+                    kind = DetectorKind.Moisture,
+                    isDetected = true,
+                    name = "Washing Machine Leak",
+                    isDisabled = true,
+                )
+            },
+            CardSpecimen(
                 "unavailable",
             ) { size -> Detector(size = size, kind = DetectorKind.Door, isDetected = null, isUnavailable = true) },
             CardSpecimen("unknown") { size -> Detector(size = size, kind = DetectorKind.Door, isDetected = null) },
