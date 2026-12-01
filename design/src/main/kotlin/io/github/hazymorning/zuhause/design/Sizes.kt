@@ -61,4 +61,10 @@ public object Sizes {
     public val backdropTileHeight: Dp = 136.dp
     public val serverRowHeight: Dp = 80.dp
     public val progressHeight: Dp = 8.dp
+
+    /** The widest line of centred prose in empty and error states. */
+    public val proseMaxWidth: Dp = 280.dp
+
+    /** The greeting slot while it holds the update notice: the touch target. */
+    public val updateNoticeHeight: Dp = 48.dp
 }
