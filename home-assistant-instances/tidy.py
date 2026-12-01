@@ -7,6 +7,7 @@ from catalog import (
     Spec,
     battery,
     binary,
+    calendar,
     camera,
     climate_sensor,
     contact,
@@ -19,11 +20,13 @@ from catalog import (
     firmware,
     humidity,
     identify,
+    later_today,
     light,
     linkquality,
     lock,
     player,
     power,
+    remote,
     restart,
     rssi,
     select,
@@ -85,6 +88,10 @@ def hue(simulated_id: str, name: str, area: str, main: Spec, model: str = "Hue W
                   via="hue_bridge", area=area)
 
 
+SPEAKER = ["play", "pause", "stop", "next", "previous", "volume", "mute", "power", "grouping"]
+GROUP = ["living_speaker-main", "office_speaker-main"]
+
+
 def sonos(simulated_id: str, name: str, area: str, main: Spec, model: str) -> Spec:
     return device(simulated_id, name, main, firmware("17.2"),
                   select("audio_mode", "Audio mode", ["Standard", "Night"], category="config"),
@@ -122,12 +129,14 @@ DEVICES = [
     hue("tv_backlight", "TV Backlight", "Living Room", light(("color_temp", "xy"), 120, on=False, xy=(0.32, 0.14),
         effects=["candle", "fire", "sparkle", "off"]), model="Hue Play gradient lightstrip", model_id="LCX005"),
     device("living_tv", "Living Room TV",
-           player("on", "tv", content_type="tvshow", sources=["Live TV", "HDMI 1", "HDMI 2", "Netflix", "YouTube"],
-                  features=["power", "volume", "mute", "source", "play", "pause"], on_state="on",
-                  values={"source": "Live TV", "app_name": "Live TV"}),
+           player("on", "tv", content_type="tvshow", sources=["Apple TV", "Live TV", "HDMI 2"],
+                  features=["power", "volume", "mute", "source", "play", "pause"], on_state="on", volume=0.18,
+                  values={"source": "Live TV", "app_name": "Live TV", "muted": False}),
+           remote(),
            manufacturer="LG", model="OLED55C3", sw_version="23.20.66", area="Living Room"),
     sonos("living_speaker", "Living Room Speaker", "Living Room",
-          player("playing", tracks=PLAYLIST, volume=0.25, values={"track": 0, "position": 120}), "Era 100"),
+          player("playing", tracks=PLAYLIST, features=SPEAKER, volume=0.25,
+                 values={"track": 0, "position": 120, "group": GROUP}), "Era 100"),
     tado("living_thermostat", "Living Room Thermostat", "Living Room", 20.6, 21.0),
     climate_sensor("living_climate", "Living Room Climate Sensor", "Living Room", 21.3, 46, 87),
     device("living_blinds", "Living Room Blinds", cover(100, "shade", 12), battery(74),
@@ -139,7 +148,8 @@ DEVICES = [
     device("under_cabinet", "Under Cabinet Lights", light(("onoff",), on=False), rssi(-55),
            manufacturer="Shelly", model="Shelly Plus 1", model_id="SNSW-001X16EU", area="Kitchen"),
     plug("coffee_machine", "Coffee Machine", "Kitchen", 0.4, 41.7, on=False),
-    sonos("kitchen_speaker", "Kitchen Speaker", "Kitchen", player("idle", tracks=NEWS, volume=0.35), "One SL"),
+    sonos("kitchen_speaker", "Kitchen Speaker", "Kitchen", player("idle", tracks=NEWS, features=SPEAKER, volume=0.35),
+          "One SL"),
     climate_sensor("kitchen_climate", "Kitchen Climate Sensor", "Kitchen", 22.1, 52, 91),
     contact("kitchen_window", "Kitchen Window", "Kitchen", "window", level=58),
     hue("dining_pendant", "Dining Pendant", "Dining Room", light(("color_temp",), 200, 2200, on=False)),
@@ -192,7 +202,7 @@ DEVICES = [
     device("office_blind", "Office Blind", cover(60, "blind", 10), battery(55),
            manufacturer="IKEA of Sweden", model="FYRTUR", model_id="E1757", area="Office"),
     sonos("office_speaker", "Office Speaker", "Office",
-          player("paused", tracks=PLAYLIST, volume=0.2, values={"track": 2, "position": 75}), "Roam 2"),
+          player("paused", tracks=PLAYLIST, features=SPEAKER, volume=0.4, values={"group": GROUP}), "Roam 2"),
     climate_sensor("office_climate", "Office Climate Sensor", "Office", 21.8, 44, 92,
                    sensor("co2", "Carbon dioxide", 640, "carbon_dioxide", "ppm")),
     climate_sensor("utility_climate", "Utility Room Climate Sensor", "Utility Room", 17.2, 58, 88),
@@ -226,6 +236,8 @@ DEVICES = [
     ], humidity=82, pressure=1016.4, wind_speed=13.0, wind_bearing=240, cloud_coverage=88,
         apparent_temperature=2.1, uv_index=0.4),
            entry_type="service", manufacturer="Simulated weather service", model="Forecast"),
+    device("family_calendar", "Family", calendar([later_today("Dinner with Sam", 150, 120, "Trattoria Lupo")]),
+           entry_type="service", manufacturer="Simulated calendar service", model="Calendar"),
 ]
 
 HELPERS = [

@@ -144,6 +144,20 @@ def player(state: str = "idle", device_class: str = "speaker", tracks: list[dict
                   state=values, options=options, **fields)
 
 
+def remote(**fields: Any) -> Spec:
+    return entity("remote", fields.pop("key", "remote"), fields.pop("name", None), state={"on": True}, **fields)
+
+
+def calendar(events: list[Spec], **fields: Any) -> Spec:
+    return entity("calendar", fields.pop("key", "main"), fields.pop("name", None), options={"events": events},
+                  **fields)
+
+
+def later_today(summary: str, minutes_from_now: int, duration: int = 60, location: str | None = None) -> Spec:
+    """Return an event that starts minutes_from_now after each time it is read, so it never lies in the past."""
+    return {"summary": summary, "in": minutes_from_now, "duration": duration, "location": location}
+
+
 def lock(state: str = "locked", *, openable: bool = False, **fields: Any) -> Spec:
     return entity("lock", fields.pop("key", "main"), fields.pop("name", None), state={"state": state},
                   options={"open": openable, "delay": 1.5}, **fields)
