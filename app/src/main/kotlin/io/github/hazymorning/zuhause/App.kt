@@ -117,12 +117,15 @@ class App : Application() {
         if (state.value.generated == null) isRerankDue = true else reduce { it.reranked(Instant.now()) }
     }
 
-    /** MainActivity is stopped: the client closes after its grace, and the states seen last are stored now. */
+    /**
+     * MainActivity is stopped: the client closes after its grace, and the states seen last are stored now while they
+     * are live; otherwise the home writer stored them when the connection was lost.
+     */
     fun stop() {
         isStarted.value = false
         stoppedAt = SystemClock.elapsedRealtime()
-        val record = if (state.value.isRestored && state.value.isSignedIn) client.lastKnown() else null
-        if (record != null) scope.launch { withContext(NonCancellable) { homeStore.write(record) } }
+        val isLive = state.value.isSignedIn && state.value.connection == Connection.Connected
+        if (isLive) client.lastKnown()?.let { scope.launch { withContext(NonCancellable) { homeStore.write(it) } } }
     }
 
     /**

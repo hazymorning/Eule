@@ -69,11 +69,12 @@ fun <T : Any> CoroutineScope.persist(state: Flow<AppState>, store: Store<T>, sli
 }
 
 /**
- * Stores the last known state when the home is loaded live or its structure changes, never for a state change alone,
- * and deletes it when signed out.
+ * Stores the last known state when the home is loaded live, when its structure changes and when it stops being live,
+ * so its time is the time it was last live; never for a state change alone. Deletes it when signed out.
  */
 fun CoroutineScope.persistHome(state: Flow<AppState>, store: Store<HomeRecord>, lastKnown: () -> HomeRecord?) {
     launch {
+        var wasLive = false
         state
             .filter { it.isRestored }
             .map { app -> app.home?.takeIf { app.connection == Connection.Connected } to app.isSignedIn }
@@ -82,8 +83,9 @@ fun CoroutineScope.persistHome(state: Flow<AppState>, store: Store<HomeRecord>, 
             .collect { (home, isSignedIn) ->
                 when {
                     !isSignedIn -> store.delete()
-                    home != null -> lastKnown()?.let { store.write(it) }
+                    home != null || wasLive -> lastKnown()?.let { store.write(it) }
                 }
+                wasLive = isSignedIn && home != null
             }
     }
 }
