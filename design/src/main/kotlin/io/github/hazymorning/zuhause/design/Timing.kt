@@ -6,8 +6,6 @@ import kotlin.time.Duration.Companion.seconds
 
 /** Behaviour timings that are not motion (components 0.2 and 0.3.2). */
 public object Timing {
-    /** A command not confirmed within this long turns from pending to error. */
-    public val commandTimeout: Duration = 5.seconds
     public val errorDwell: Duration = 8.seconds
     public val sceneDoneDwell: Duration = 3.seconds
 
