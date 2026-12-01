@@ -193,7 +193,7 @@ jobs:
 
       # A frame over its deadline is a dropped frame.
       - name: Summarise the frame statistics
-        if: ${{ !cancelled() && steps.scenarios.outcome != 'skipped' }}
+        if: ${{ !cancelled() && hashFiles('emulator-run-results/scenarios/*-benchmarkData.json') != '' }}
         run: |
           jq -r '
             def ms: if . == null then "-" else (. * 10 | round / 10 | tostring) end;
