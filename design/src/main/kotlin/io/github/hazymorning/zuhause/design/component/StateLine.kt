@@ -5,10 +5,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import io.github.hazymorning.zuhause.design.R
 
-/** What a card's state line says, and how (components 3.2, 3.3). */
+/**
+ * What a card's state line says, and how (components 3.2, 3.3); a [lead] (a favourite's room, an
+ * unavailable sensor's name) comes before the text as lead and value (components 0.4).
+ */
 internal class StateLine(
     val text: String,
-    val room: String? = null,
+    val lead: String? = null,
     val isPending: Boolean = false,
     val isError: Boolean = false,
 ) {
@@ -23,7 +26,7 @@ internal class StateLine(
         when {
             room == null -> this
             hasAside && isPlain -> StateLine(text = room)
-            else -> StateLine(text = text, room = room, isPending = isPending, isError = isError)
+            else -> StateLine(text = text, lead = room, isPending = isPending, isError = isError)
         }
 }
 

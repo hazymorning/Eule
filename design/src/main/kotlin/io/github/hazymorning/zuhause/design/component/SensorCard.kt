@@ -60,7 +60,7 @@ public fun SensorCard(
     val line =
         when {
             message.text != null -> StateLine(text = message.text.orEmpty())
-            condition.isUnavailable -> StateLine(text = unavailable, room = name)
+            condition.isUnavailable -> StateLine(text = unavailable, lead = name)
             else -> StateLine(text = name).inRoom(room = room, hasAside = false)
         }
     CardBody(
