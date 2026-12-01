@@ -207,6 +207,14 @@ private fun TextWithChevron(text: String, colour: () -> Color, chevron: () -> Co
     }
 }
 
+/** A status sheet's name for [parts] (components 7.11): the one part's text, or "And 2 more" for the rest. */
+@Composable
+public fun statusSheetName(parts: List<StatusPart>): String {
+    val part = parts.singleOrNull() ?: return countText(id = R.plurals.status_more, count = parts.size)
+    val text = statusText(part)
+    return text.name?.let { text.format.replace(oldValue = NAME_SLOT, newValue = it) } ?: text.format
+}
+
 /** What a part says: [format] alone, or with [name] in its `NAME_SLOT`. */
 private data class PartText(val name: String?, val format: String)
 

@@ -120,8 +120,9 @@ private val detectorTexts =
         DetectorKind.Other to (R.string.card_off to R.string.card_on),
     )
 
+/** What a detector of [kind] says, clear or detected (components 3.12); sheets list it as a reading. */
 @StringRes
-private fun detectorText(kind: DetectorKind, isDetected: Boolean): Int =
+public fun detectorText(kind: DetectorKind, isDetected: Boolean): Int =
     detectorTexts.getValue(kind).let { (clear, detected) -> if (isDetected) detected else clear }
 
 private fun detectorIcon(kind: DetectorKind, isDetected: Boolean): Int =
