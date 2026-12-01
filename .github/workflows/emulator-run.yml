@@ -187,7 +187,9 @@ jobs:
 
       # The generator installs the plugin's debug-signed copy of the app, which cannot replace the
       # release APK signed with another key. It also runs after a failed scenario, so that one run
-      # tries both.
+      # tries both. Its connected test downloads the test platform's libraries, which the restored
+      # Gradle cache lacks, and Maven Central sometimes answers shared runners with 429, so a failed
+      # attempt is repeated once after a pause.
       - name: Generate the startup profile
         id: profile
         if: ${{ !cancelled() && steps.boot.outcome == 'success' }}
@@ -197,7 +199,7 @@ jobs:
           if adb shell pm list packages "$APP_PACKAGE" | tr -d '\r' | grep -x "package:$APP_PACKAGE" > /dev/null; then
             adb uninstall "$APP_PACKAGE"
           fi
-          ./gradlew :app:generateBaselineProfile
+          ./gradlew :app:generateBaselineProfile || { sleep 60; ./gradlew :app:generateBaselineProfile; }
 
       - name: Upload screenshots, recordings and frame statistics
         if: ${{ !cancelled() }}
