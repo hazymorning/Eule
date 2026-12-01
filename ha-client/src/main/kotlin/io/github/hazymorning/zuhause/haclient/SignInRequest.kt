@@ -37,20 +37,16 @@ public class SignInRequest internal constructor(
             return "${origin.origin}/auth/authorize?$query"
         }
 
-    /** Whether a page load is our redirect, and with which code. Extra parameters such as `storeToken` are ignored. */
+    /**
+     * Whether a page load is our redirect, and with which code. Extra parameters such as `storeToken` are ignored.
+     * Any other address is not looked into, so a malformed link elsewhere on the page never fails here.
+     */
     public fun match(uri: String): RedirectMatch {
-        val parameters =
-            uri.substringAfter('?', "").split('&').associate { parameter ->
-                decoded(parameter.substringBefore('=')) to decoded(parameter.substringAfter('=', ""))
-            }
-        val isOurs = MessageDigest.isEqual(parameters["state"].orEmpty().toByteArray(), state.toByteArray())
-        val code = parameters["code"]
-        return when {
-            !uri.startsWith(clientId) -> RedirectMatch.None
-            !uri.startsWith("$clientId?") -> RedirectMatch.None
-            !isOurs || code == null -> RedirectMatch.StateMismatch
-            else -> RedirectMatch.Code(code)
-        }
+        if (!uri.startsWith(clientId)) return RedirectMatch.None
+        val parameters = if (uri.startsWith("$clientId?")) queryOf(uri.substringAfter('?')) else null
+        val code = parameters?.get("code")
+        val isOurs = MessageDigest.isEqual(parameters?.get("state").orEmpty().toByteArray(), state.toByteArray())
+        return if (isOurs && code != null) RedirectMatch.Code(code) else RedirectMatch.StateMismatch
     }
 
     internal companion object {
@@ -83,6 +79,16 @@ public class SignInRequest internal constructor(
 private fun random(size: Int): ByteArray = ByteArray(size).also(SecureRandom()::nextBytes)
 
 private fun encoded(value: String): String = URLEncoder.encode(value, UTF_8)
+
+// Null when a parameter cannot be decoded: a redirect we cannot read is not ours.
+private fun queryOf(query: String): Map<String, String>? =
+    try {
+        query.split('&').associate { parameter ->
+            decoded(parameter.substringBefore('=')) to decoded(parameter.substringAfter('=', ""))
+        }
+    } catch (_: IllegalArgumentException) {
+        null
+    }
 
 private fun decoded(value: String): String = URLDecoder.decode(value, UTF_8)
 

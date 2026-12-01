@@ -49,6 +49,13 @@ class AddressTest {
     }
 
     @Test
+    fun `a malformed link is no redirect, and a malformed redirect is not ours`() {
+        val local = request(Address(false, "192.168.1.10", 8123))
+        assertEquals(RedirectMatch.None, local.match("http://192.168.1.10:8123/help?q=100%"))
+        assertEquals(RedirectMatch.StateMismatch, local.match("${local.clientId}?code=%zz&state=x"))
+    }
+
+    @Test
     fun `candidates follow the rows of S9 2`() {
         val routes = Routes(local = route(1, RouteKind.Local), internet = route(2, RouteKind.Cellular))
         val seen =
