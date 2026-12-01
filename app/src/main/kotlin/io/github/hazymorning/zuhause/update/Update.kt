@@ -96,7 +96,8 @@ class Update(
                 else -> InstallPath.Silent
             }
 
-    init {
+    // The update directory as the last process left it. A status that wakes a fresh process waits for it.
+    private val restored =
         scope.launch {
             val isInstalled = withContext(Dispatchers.IO) { directory.updateFileOf(own.longVersionCode).isFile }
             if (isInstalled) mutableState.update { it.copy(phase = UpdatePhase.Installed(it.version)) }
@@ -106,6 +107,11 @@ class Update(
                     directory.restore(packageManager, own.longVersionCode)
                 }
             ready?.let { (file, versionName) -> enterReady(ready = file, versionName = versionName, origin = null) }
+        }
+
+    init {
+        scope.launch {
+            restored.join()
             isStarted.collect { started ->
                 if (started) {
                     val path = installPath
@@ -153,43 +159,46 @@ class Update(
         mutableState.update { it.withNotice(isDue = false) }
     }
 
-    /** The status of a committed session, from [UpdateReceiver]. */
-    fun receive(status: Intent) {
-        val code = status.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)
-        val wasTapped = isTapped
-        isTapped = false
-        @SuppressLint("InlinedApi") // A key of an extra: below API 36.1 the extra is simply absent.
-        val isVerificationFailure = status.hasExtra(PackageInstaller.EXTRA_DEVELOPER_VERIFICATION_FAILURE_REASON)
-        when {
-            code == PackageInstaller.STATUS_PENDING_USER_ACTION -> {
-                // Android wants the user. Only a tap while the app is in front opens its dialog; otherwise this
-                // version waits for "Install" in Settings, and the notice says so.
-                val dialog = IntentCompat.getParcelableExtra(status, Intent.EXTRA_INTENT, Intent::class.java)
-                if (wasTapped && isStarted.value && dialog != null) {
-                    dialog.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_USER_ACTION)
-                    context.startActivity(dialog)
-                } else {
-                    forcedDialog = file?.versionCode
-                    val path = installPath
-                    mutableState.update { it.withPath(path).withNotice(isDue = true) }
+    /** The status of a committed session, from [UpdateReceiver]; the job ends once it is handled. */
+    fun receive(status: Intent): Job =
+        scope.launch {
+            restored.join()
+            val code = status.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)
+            val wasTapped = isTapped
+            isTapped = false
+            @SuppressLint("InlinedApi") // A key of an extra: below API 36.1 the extra is simply absent.
+            val isVerificationFailure = status.hasExtra(PackageInstaller.EXTRA_DEVELOPER_VERIFICATION_FAILURE_REASON)
+            when {
+                code == PackageInstaller.STATUS_PENDING_USER_ACTION -> {
+                    // Android wants the user. Only a tap while the app is in front opens its dialog; otherwise this
+                    // version waits for "Install" in Settings, and the notice says so.
+                    val dialog = IntentCompat.getParcelableExtra(status, Intent.EXTRA_INTENT, Intent::class.java)
+                    if (wasTapped && isStarted.value && dialog != null) {
+                        dialog.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_USER_ACTION)
+                        context.startActivity(dialog)
+                    } else {
+                        forcedDialog = file?.versionCode
+                        val path = installPath
+                        mutableState.update { it.withPath(path).withNotice(isDue = true) }
+                        stage()
+                    }
+                }
+
+                code == PackageInstaller.STATUS_FAILURE_ABORTED && !isVerificationFailure -> {
                     stage()
                 }
-            }
 
-            code == PackageInstaller.STATUS_FAILURE_ABORTED && !isVerificationFailure -> {
-                stage()
-            }
-
-            // Success needs nothing: the new process finds itself Installed in the update directory.
-            code != PackageInstaller.STATUS_SUCCESS -> {
-                val dropped = file
-                forget()
-                scope.launch(Dispatchers.IO) { dropped?.delete() }
-                val isBlocked = code == PackageInstaller.STATUS_FAILURE_BLOCKED || isVerificationFailure
-                mutableState.update { it.failed(if (isBlocked) UpdateError.Blocked else UpdateError.InstallFailed) }
+                // Success needs nothing: the new process finds itself Installed in the update directory.
+                code != PackageInstaller.STATUS_SUCCESS -> {
+                    val dropped = file
+                    forget()
+                    scope.launch(Dispatchers.IO) { dropped?.delete() }
+                    val isBlocked = code == PackageInstaller.STATUS_FAILURE_BLOCKED || isVerificationFailure
+                    val error = if (isBlocked) UpdateError.Blocked else UpdateError.InstallFailed
+                    mutableState.update { it.failed(error) }
+                }
             }
         }
-    }
 
     private suspend fun check() {
         val manifest =
