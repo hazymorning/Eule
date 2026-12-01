@@ -7,7 +7,7 @@ sealed interface UpdatePhase {
     /** A newer version on a metered network: it waits for the "Download" tap. */
     data class Available(val versionName: String, val size: Long) : UpdatePhase
 
-    data class Downloading(val versionName: String, val fraction: Float) : UpdatePhase
+    data class Downloading(val versionName: String, val size: Long, val fraction: Float) : UpdatePhase
 
     /** A verified update file waits to be installed; [isNoticeDue] until Settings has shown it. */
     data class Ready(val versionName: String, val path: InstallPath, val isNoticeDue: Boolean) : UpdatePhase

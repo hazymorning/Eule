@@ -248,7 +248,7 @@ class Update(
 
     private suspend fun download(manifest: UpdateManifest) {
         available = null
-        mutableState.update { it.copy(phase = UpdatePhase.Downloading(manifest.versionName, 0f)) }
+        mutableState.update { it.copy(phase = UpdatePhase.Downloading(manifest.versionName, manifest.size, 0f)) }
         val target = directory.updateFileOf(manifest.versionCode)
         val error =
             withContext(Dispatchers.IO) {
@@ -264,7 +264,7 @@ class Update(
                         } else {
                             val downloaded =
                                 fetchApk(client = apkClient, manifest = manifest, part = part) { fraction ->
-                                    val phase = UpdatePhase.Downloading(manifest.versionName, fraction)
+                                    val phase = UpdatePhase.Downloading(manifest.versionName, manifest.size, fraction)
                                     mutableState.update { it.copy(phase = phase) }
                                 }
                             downloaded ?: packageManager.verify(part, manifest, context.packageName)
