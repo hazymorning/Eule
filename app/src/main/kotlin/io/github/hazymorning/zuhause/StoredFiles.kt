@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.dropWhile
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -94,22 +95,36 @@ private fun isSameToStore(old: Pair<Home?, Boolean>, new: Pair<Home?, Boolean>):
 }
 
 /**
- * Stores what the client emits for the two encrypted files. A sign-out's revocation is stored before the sign-in that
- * held its token is deleted, and once both files are gone, so is the key.
+ * Stores what the client emits for the two encrypted files, from the first value that differs from the restored pair.
+ * A sign-out's revocation is stored before the sign-in that held its token is deleted, and the sign-in stays while
+ * the revocation cannot be stored, so a later start can still revoke it. Once both files are gone, so is the key.
  */
 @Suppress("InjectDispatcher") // The Keystore is slow and is called on IO only.
 fun CoroutineScope.persistSignIn(
     client: HomeAssistantClient,
+    restored: Pair<SignIn?, List<Revocation>>,
     signInStore: Store<SignIn>,
     revocationStore: Store<List<Revocation>>,
     encryption: Encryption,
 ) {
     launch {
-        combine(client.signIn, client.revocations, ::Pair).drop(1).conflate().collect { (signIn, revocations) ->
-            if (revocations.isEmpty()) revocationStore.delete() else revocationStore.write(revocations)
-            if (signIn == null) signInStore.delete() else signInStore.write(signIn)
-            if (signIn == null && revocations.isEmpty()) withContext(Dispatchers.IO) { encryption.deleteKey() }
-        }
+        combine(client.signIn, client.revocations, ::Pair)
+            .dropWhile { (signIn, revocations) -> signIn === restored.first && revocations === restored.second }
+            .conflate()
+            .collect { (signIn, revocations) ->
+                val isRevocationStored =
+                    if (revocations.isEmpty()) {
+                        revocationStore.delete()
+                        true
+                    } else {
+                        revocationStore.write(revocations)
+                    }
+                when {
+                    signIn != null -> signInStore.write(signIn)
+                    isRevocationStored -> signInStore.delete()
+                }
+                if (signIn == null && revocations.isEmpty()) withContext(Dispatchers.IO) { encryption.deleteKey() }
+            }
     }
 }
 

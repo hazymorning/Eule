@@ -46,16 +46,15 @@ class Store<T : Any>(
             }
         }
 
-    /** Replaces the stored value; on failure the previous one stays. */
-    suspend fun write(value: T) {
+    /** Replaces the stored value and says whether it did; on failure the previous one stays. */
+    suspend fun write(value: T): Boolean =
         lock.withLock {
             withContext(Dispatchers.IO) {
                 val plain = encode(value)
                 val bytes = if (encryption == null) plain else encryption.seal(plain)
-                if (bytes != null) writeFully(bytes)
+                bytes != null && writeFully(bytes)
             }
         }
-    }
 
     suspend fun delete() {
         lock.withLock { withContext(Dispatchers.IO) { atomicFile.delete() } }
@@ -77,18 +76,20 @@ class Store<T : Any>(
         return value
     }
 
-    private fun writeFully(bytes: ByteArray) {
+    private fun writeFully(bytes: ByteArray): Boolean {
         val stream =
             try {
                 atomicFile.startWrite()
             } catch (_: IOException) {
-                return
+                return false
             }
-        try {
+        return try {
             stream.write(bytes)
             atomicFile.finishWrite(stream)
+            true
         } catch (_: IOException) {
             atomicFile.failWrite(stream)
+            false
         }
     }
 

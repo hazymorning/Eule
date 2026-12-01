@@ -235,6 +235,7 @@ class App : Application() {
         }
         scope.persistSignIn(
             client = client,
+            restored = restored,
             signInStore = signInStore,
             revocationStore = revocationStore,
             encryption = encryption,
