@@ -76,3 +76,6 @@ The owner judged the design standard low for the effort spent and asked not to w
 - No separate review rounds per piece. Each engineer checks its own screens against the live instances; the emulator run on the draft's version change gives screenshots of the real app.
 - Every suffixed version (0.1.0-draft.N) becomes a draft GitHub release with the signed APK (release.yml); drafts are visible only to the owner, and without update.json no installed app is offered one. versionCode rises with each draft so it installs over the last one.
 - Kept: the brief's product rules (privacy, only Home Assistant and the update address, no logging in release, commits as the owner, no agent traces, English repository, German messages).
+
+## 2026-12-01: A way into Settings for draft 1
+Settings is reached through the edit bar, the update notice or the error screen, and edit mode comes in a later draft, so the owner could not sign out or see the version. Decision: Home's header ends the greeting row with a settings button (`HomeHeader(onOpenSettings)`, icon_settings, edit_settings as its TalkBack name) until edit mode exists; then it goes, or the owner's feedback keeps it. Also for draft 1: the climate card's Warmer and Cooler share the sheet's debounced steps (card/ClimateSteps.kt).

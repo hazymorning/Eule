@@ -74,3 +74,9 @@ Lead-maintained. Facts other agents need. Details live in the linked notes.
 
 ## Handover list
 - Branches to delete: `claude/apk-acceptance-report-jbh44x` (remote, created by the environment, points at the initial commit), `workspace` (notes; contains third-party screenshots in history).
+
+## Draft 1 (dev a0664ca, 0.1.0-draft.1, versionCode 2)
+- Screens on dev: shell (Navigation 3, room overlay), Home, All rooms, Room, every card sheet, Connect with sign-in and the room proposal, Settings with the update rows and notice, a settings button on Home. Evidence: evidence/main-screens/draft-1.md, evidence/connect/README.md, evidence/sheets/README.md, evidence/settings/settings.md.
+- Release: versions with a suffix become draft releases v<name> with the APK alone (release.yml); plain versions publish with update.json.
+- Emulator: SignInScenario.tidy signs in at 10.0.2.2:8123 and opens a room; screenshots in the emulator-run artifact under scenarios/.
+- Open for later drafts: edit mode and the first-start hint; screen-level error (screens 11.4) and first load failed (7.5); the full room transition (morph channels); climate modes, kelvin range, media extras, last-changed times; Cancel on the sign-in page shows no line; copy not in copy.md (connect_search, connect_local_network_reason, connect_error_*, NoSpace); LeaveEffect.kt and the Scene files differ from the decisions because of detekt's file rules.
