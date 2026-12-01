@@ -25,7 +25,11 @@ public class Home internal constructor(
     /** The weather controls a weather can come from, in the server's order; the first one feeds [weather]. */
     public val weatherControls: List<ControlId> get() = structure.weatherControls
 
-    /** The server's prediction of the controls used most at this time of day, most likely first. */
+    /**
+     * The server's prediction of the controls used most, most likely first. It is asked for once, during the first
+     * connection after [HomeAssistantClient.completeSignIn], and is set when that call returns; it is empty when the
+     * server has no prediction or the request failed, and after a cold start, because it is never asked for again.
+     */
     public val prior: List<ControlId> by lazy { source.prior.map(::ControlId) }
 
     public val states: Map<ControlId, ControlState> =

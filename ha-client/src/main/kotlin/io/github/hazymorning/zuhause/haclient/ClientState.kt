@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.updateAndGet
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonObject
 import okhttp3.OkHttpClient
+import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days
@@ -41,6 +42,9 @@ internal class ClientState(
 
     /** The sign-in a pass starts for; it passes this to [update], [loaded] and [learn]. */
     val generation: Int get() = forgotten.get()
+
+    /** True from a sign-in until the prior has been asked for once. */
+    val isPriorDue = AtomicBoolean(false)
 
     /** Signals that a held command may be writable. */
     val wake = Channel<Unit>(Channel.CONFLATED)
@@ -113,6 +117,7 @@ internal class ClientState(
     /** The server is gone for this phone: forget it and its home. */
     fun forget() {
         forgotten.incrementAndGet()
+        isPriorDue.set(false)
         signIn.value = null
         home.value = null
         activeAddress.value = null

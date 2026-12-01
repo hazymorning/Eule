@@ -162,6 +162,7 @@ public class HomeAssistantClient(
         val failure = if (answer?.status == null) SignInError.NotFound else SignInError.Refused
         if (tokens == null || refreshToken == null) return failure
         val now = System.currentTimeMillis()
+        state.isPriorDue.set(true)
         state.signIn.value =
             SignIn(
                 server = request.server ?: request.origin.toServer(),

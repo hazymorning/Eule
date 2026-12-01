@@ -111,14 +111,27 @@ internal class ConnectionPass(private val socket: Socket, private val state: Cli
             val devices = async { request { DeviceRegistryListMessage(it) }.required() }
             val entityList = async { request { EntityRegistryListMessage(it) }.required() }
             val parsed = config.await().toConfig()
+            // The prior is asked for once, at the first load of a running server after sign-in, and then frozen:
+            // the server answers only for the current time of day, so asking again would rotate it. A failure
+            // counts as empty and is not retried.
+            val isPriorDue = parsed.state == RUNNING && state.isPriorDue.getAndSet(false)
             val prior =
-                if (parsed.hasUsagePrediction()) {
-                    request { UsagePredictionCommonControlMessage(id = it, limit = PRIOR_LIMIT) }
-                } else {
-                    null
+                when {
+                    !isPriorDue -> {
+                        state.home.value
+                            ?.run { source.prior }
+                            .orEmpty()
+                    }
+
+                    parsed.hasUsagePrediction() -> {
+                        val answer = request { UsagePredictionCommonControlMessage(id = it, limit = PRIOR_LIMIT) }
+                        answer?.let { decode<UsagePredictionJson>(it).entities }.orEmpty()
+                    }
+
+                    else -> {
+                        emptyList()
+                    }
                 }
-            val last = state.home.value
-            val lastPrior = if (last == null) emptyList() else last.source.prior
             val source =
                 Source(
                     config = parsed,
@@ -127,7 +140,7 @@ internal class ConnectionPass(private val socket: Socket, private val state: Cli
                     devices = decode(devices.await()),
                     entities = decode(entityList.await()),
                     states = snapshot.await().a.mapValues { (id, compressed) -> compressed.expand(id) },
-                    prior = prior?.let { decode<UsagePredictionJson>(it).entities } ?: lastPrior,
+                    prior = prior,
                 )
             state.update(HomeInput.Loaded(source), generation)
             changesWhileLoading.forEach { state.update(HomeInput.StatesChanged(it), generation) }
