@@ -1,5 +1,6 @@
 package io.github.hazymorning.zuhause
 
+import io.github.hazymorning.zuhause.backdrop.BackdropRecord
 import io.github.hazymorning.zuhause.card.sizeRules
 import io.github.hazymorning.zuhause.design.Counts
 import io.github.hazymorning.zuhause.haclient.ActiveAddress
@@ -45,6 +46,8 @@ data class AppState(
     /** Self-setup's result for [home]'s structure and [setupInput], or the previous one while that runs. */
     val generated: GeneratedLayout? = null,
     val layout: HomeLayout? = null,
+    /** The stored backdrop images, by key (palette decision 6.8). */
+    val backdrops: Map<String, BackdropRecord> = emptyMap(),
 )
 
 /** The state the stored files give at a cold start. */
@@ -61,6 +64,18 @@ fun AppState.restored(
         changes = changes ?: LayoutChangeRecord(),
         use = use ?: UseRecord(),
         lastKnownAt = lastKnownAt,
+    )
+
+/** Signed out: no server, no changes, no use; what the client and the backdrop images report stays. */
+fun AppState.signedOut(): AppState =
+    AppState(
+        isRestored = isRestored,
+        connection = connection,
+        activeAddress = activeAddress,
+        homeOnlyAway = homeOnlyAway,
+        isNoticeShown = isNoticeShown,
+        isUnreachable = isUnreachable,
+        backdrops = backdrops,
     )
 
 /** The client's home, shown only while signed in. Its prior is copied into use once per sign-in. */

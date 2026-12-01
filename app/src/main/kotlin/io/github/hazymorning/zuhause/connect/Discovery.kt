@@ -11,6 +11,8 @@ import android.os.Build.VERSION_CODES.TIRAMISU
 import android.os.ext.SdkExtensions
 import androidx.annotation.RequiresExtension
 import io.github.hazymorning.zuhause.haclient.Announcement
+import io.github.hazymorning.zuhause.haclient.Connection
+import io.github.hazymorning.zuhause.haclient.Routes
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.ProducerScope
 import kotlinx.coroutines.channels.awaitClose
@@ -39,6 +41,13 @@ fun Context.discovery(): Flow<List<Announcement>> {
         }
     return announcements.conflate()
 }
+
+/**
+ * Whether discovery runs: only in the foreground, with the permission, and while a server on the local route may still
+ * have to be found.
+ */
+fun isDiscoveryDue(isStarted: Boolean, isAllowed: Boolean, routes: Routes, connection: Connection): Boolean =
+    isStarted && isAllowed && routes.local != null && connection != Connection.Connected
 
 @RequiresExtension(extension = TIRAMISU, version = DISCOVERY_REQUESTS)
 private fun NsdManager.requestDiscovery(executor: Executor): Flow<List<Announcement>> =

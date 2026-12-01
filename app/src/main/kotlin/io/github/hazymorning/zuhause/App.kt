@@ -2,7 +2,11 @@ package io.github.hazymorning.zuhause
 
 import android.app.Application
 import android.os.SystemClock
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.IntSize
+import io.github.hazymorning.zuhause.backdrop.BackdropImages
 import io.github.hazymorning.zuhause.connect.discovery
+import io.github.hazymorning.zuhause.connect.isDiscoveryDue
 import io.github.hazymorning.zuhause.connect.isLocalNetworkAllowed
 import io.github.hazymorning.zuhause.connect.routes
 import io.github.hazymorning.zuhause.design.Timing
@@ -36,6 +40,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
@@ -44,6 +49,7 @@ import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.plus
 import kotlinx.coroutines.withContext
+import java.io.File
 import java.time.Instant
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
@@ -73,6 +79,18 @@ class App : Application() {
 
     @Suppress("LateinitUsage") // It is built on the last known state, which is read after onCreate returns.
     private lateinit var client: HomeAssistantClient
+
+    /** The backdrop images of the rooms; read only once the state is restored. */
+    val backdropImages: BackdropImages by lazy {
+        BackdropImages(
+            directory = File(filesDir, "backdrops"),
+            image = { path -> client.image(path) },
+            windowPixels = resources.displayMetrics.run { IntSize(width = widthPixels, height = heightPixels) },
+            density = Density(this),
+            scope = scope,
+        )
+    }
+
     private var words: SetupWords? = null
     private var stoppedAt: Long? = null
     private var isRerankDue = false
@@ -86,7 +104,7 @@ class App : Application() {
                 flow = isStarted,
                 flow2 = localNetworkAllowed,
                 flow3 = routes,
-                flow4 = state,
+                flow4 = state.map { it.connection },
                 transform = ::isDiscoveryDue,
             )
         // Its last list stays while it pauses.
@@ -143,16 +161,7 @@ class App : Application() {
 
     /** Forgets the server, its changes and use at once; the client revokes the sign-in now or later. */
     fun signOut() {
-        reduce { current ->
-            AppState(
-                isRestored = true,
-                connection = current.connection,
-                activeAddress = current.activeAddress,
-                homeOnlyAway = current.homeOnlyAway,
-                isNoticeShown = current.isNoticeShown,
-                isUnreachable = current.isUnreachable,
-            )
-        }
+        reduce { it.signedOut() }
         client.signOut()
     }
 
@@ -193,6 +202,7 @@ class App : Application() {
                 val changes = async { layoutChangeStore.read() }
                 val use = async { useStore.read() }
                 val signedIn = async(Dispatchers.IO) { signInStore.exists() }
+                val backdrops = async { backdropImages.restore() }
                 val setupWords = withContext(Dispatchers.IO) { setupWords() }
                 words = setupWords
                 client =
@@ -217,11 +227,12 @@ class App : Application() {
                 val withInput = restored.withSetupInput(old = AppState(), words = setupWords)
                 val ready = withContext(Dispatchers.Default) { withInput.generatedAtStart(Instant.now()) }
                 isRerankDue = ready.generated == null
-                reduce { ready }
+                backdrops.await()
+                reduce { ready.copy(backdrops = backdropImages.state.value.records) }
             } finally {
                 reduce { it.copy(isRestored = true) }
             }
-            followClient()
+            follow()
             scope.persist(state, layoutChangeStore) { it.changes }
             scope.persist(state, useStore) { it.use }
             scope.persistHome(state, homeStore, client::lastKnown)
@@ -241,7 +252,21 @@ class App : Application() {
             )
         }
 
-    private fun followClient() {
+    // Each collector reduces on the main thread; the backdrop images are prepared for the rooms of the home shown,
+    // and again once it is live, because a picture can be fetched only then.
+    private fun follow() {
+        scope.launch {
+            backdropImages.state.map { it.records }.distinctUntilChanged().collect { records ->
+                reduce { it.copy(backdrops = records) }
+            }
+        }
+        scope.launch {
+            state
+                .filter { it.isRestored }
+                .map { Triple(it.home?.rooms, it.changes, it.connection == Connection.Connected) }
+                .distinctUntilChanged()
+                .collect { (rooms, changes) -> if (rooms != null) backdropImages.prepare(rooms, changes) }
+        }
         scope.launch { client.home.collect { home -> reduce { it.withHome(home) } } }
         scope.launch {
             client.connection.collect { connection ->
@@ -262,11 +287,6 @@ class App : Application() {
         }
     }
 }
-
-// Discovery runs only in the foreground, with the permission, and while a server on the local route may still have to
-// be found (sign-in decision S3).
-private fun isDiscoveryDue(isStarted: Boolean, isAllowed: Boolean, routes: Routes, state: AppState): Boolean =
-    isStarted && isAllowed && routes.local != null && state.connection != Connection.Connected
 
 // True once [condition] has held for [duration], false at once when it stops.
 @OptIn(ExperimentalCoroutinesApi::class)
