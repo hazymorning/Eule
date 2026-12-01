@@ -4,8 +4,10 @@ import android.text.format.DateFormat
 import java.math.RoundingMode
 import java.text.DecimalFormat
 import java.text.DecimalFormatSymbols
+import java.time.DayOfWeek
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
+import java.time.format.TextStyle
 import java.util.Locale
 import kotlin.math.abs
 
@@ -77,6 +79,10 @@ public object Formats {
         val pattern = DateFormat.getBestDateTimePattern(locale, if (is24Hour) "Hm" else "hm")
         return DateTimeFormatter.ofPattern(pattern, locale).format(time)
     }
+
+    /** A forecast day: the short stand-alone weekday without a trailing full stop ("Tue", "Di"). */
+    public fun weekday(day: DayOfWeek, locale: Locale): String =
+        day.getDisplayName(TextStyle.SHORT_STANDALONE, locale).removeSuffix(".")
 
     private fun number(value: Double, decimals: Int, locale: Locale): String {
         val symbols = DecimalFormatSymbols.getInstance(locale)
