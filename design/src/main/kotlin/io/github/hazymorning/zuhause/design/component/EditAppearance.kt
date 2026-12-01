@@ -42,19 +42,19 @@ import io.github.hazymorning.zuhause.design.TouchTargets
  * A card, room card or the weather in edit mode (components 3.15): while [isEditing] it is drawn at
  * `Sizes.editScale` about its centre, reached over `Motion.editEnter`. A hidden one ([isHidden]) is
  * a ghost: its content at `Alphas.ghost`, a dashed outline and the hide mark where the details
- * handle would be. A picked-up one ([isLifted]) grows to `Elevations.dragLiftScale` with its shadow
+ * handle would be. A picked-up one ([isPickedUp]) grows to `Elevations.dragLiftScale` with its shadow
  * over `Motion.lift` and is drawn above the rest. [radius] is the shape's corner radius.
  */
-public fun Modifier.editAppearance(isEditing: Boolean, isHidden: Boolean, isLifted: Boolean, radius: Dp): Modifier =
+public fun Modifier.editAppearance(isEditing: Boolean, isHidden: Boolean, isPickedUp: Boolean, radius: Dp): Modifier =
     composed {
         val palette = AppTheme.palette
         val scale by animateFloatAsState(
-            targetValue = editScale(isEditing = isEditing, isLifted = isLifted),
-            animationSpec = if (isLifted) Motion.lift() else Motion.editEnter(),
+            targetValue = editScale(isEditing = isEditing, isPickedUp = isPickedUp),
+            animationSpec = if (isPickedUp) Motion.lift() else Motion.editEnter(),
             label = "edit scale",
         )
         val lift by animateDpAsState(
-            targetValue = liftElevation(isLifted),
+            targetValue = liftElevation(isPickedUp),
             animationSpec = Motion.lift(),
             label = "lift",
         )
@@ -76,7 +76,7 @@ public fun Modifier.editAppearance(isEditing: Boolean, isHidden: Boolean, isLift
                 spotColor = Elevations.dragLiftSpot,
             )
         this
-            .then(if (isLifted) Modifier.zIndex(1f) else Modifier)
+            .then(if (isPickedUp) Modifier.zIndex(1f) else Modifier)
             .scale(scale)
             .then(shadow)
             .drawWithContent {
@@ -88,16 +88,16 @@ public fun Modifier.editAppearance(isEditing: Boolean, isHidden: Boolean, isLift
             }
     }
 
-// The shadow's elevation: risen while lifted.
-private fun liftElevation(isLifted: Boolean): Dp = if (isLifted) Elevations.dragLift else Dp.Hairline
+// The shadow's elevation: risen while picked up.
+private fun liftElevation(isPickedUp: Boolean): Dp = if (isPickedUp) Elevations.dragLift else Dp.Hairline
 
 // 1 for a hidden card in edit mode, else 0.
 private fun ghostFraction(isEditing: Boolean, isHidden: Boolean): Float = if (isEditing && isHidden) 1f else 0f
 
-// Lifted, edit mode, or neither.
-private fun editScale(isEditing: Boolean, isLifted: Boolean): Float =
+// Picked up, edit mode, or neither.
+private fun editScale(isEditing: Boolean, isPickedUp: Boolean): Float =
     when {
-        isLifted -> Elevations.dragLiftScale
+        isPickedUp -> Elevations.dragLiftScale
         isEditing -> Sizes.editScale
         else -> 1f
     }
@@ -123,7 +123,7 @@ private fun ContentDrawScope.drawGhost(ghost: Float, mark: Painter, colours: Pai
 }
 
 /**
- * Where a lifted card will land, or an empty group's place (components 3.15): its size and shape at
+ * Where a picked-up card will land, or an empty group's place (components 3.15): its size and shape at
  * `Sizes.editScale`, no fill, a dashed outline. [modifier] gives it the size of what it stands for.
  */
 @Composable

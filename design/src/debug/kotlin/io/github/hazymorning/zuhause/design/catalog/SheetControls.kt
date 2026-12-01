@@ -483,7 +483,7 @@ internal val backdropChoice =
                             isHome = true,
                             areaPicture = null,
                             chosenImage = null,
-                            selected = BackdropOrigin.Automatic,
+                            selected = BackdropOrigin.Generated,
                             onChoose = {},
                         )
                     },
@@ -514,7 +514,7 @@ internal val backdropChoice =
                                 isHome = false,
                                 areaPicture = null,
                                 chosenImage = null,
-                                selected = BackdropOrigin.Automatic,
+                                selected = BackdropOrigin.Generated,
                                 onChoose = {},
                             )
                         }

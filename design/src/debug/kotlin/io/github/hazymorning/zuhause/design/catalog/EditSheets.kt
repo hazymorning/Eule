@@ -87,7 +87,7 @@ private fun CardEdit(
 internal val roomEditSheet =
     entry(
         "roomEditSheet",
-        "generated" to @Composable { SheetFrame { RoomEdit(backdrop = BackdropOrigin.Automatic, hasPicture = false) } },
+        "generated" to @Composable { SheetFrame { RoomEdit(backdrop = BackdropOrigin.Generated, hasPicture = false) } },
         "areaPicture" to @Composable {
             SheetFrame {
                 RoomEdit(
@@ -99,7 +99,7 @@ internal val roomEditSheet =
         "hidden" to @Composable {
             SheetFrame {
                 RoomEdit(
-                    backdrop = BackdropOrigin.Automatic,
+                    backdrop = BackdropOrigin.Generated,
                     hasPicture = false,
                     isHidden = true,
                     name = LONG_NAME_GERMAN,
@@ -137,7 +137,7 @@ internal val backdropSheet =
                 BackdropSheet(
                     seed = Seed.Home,
                     chosenImage = null,
-                    backdrop = BackdropOrigin.Automatic,
+                    backdrop = BackdropOrigin.Generated,
                     onBackdropChange = {},
                     accent = Accent.Lamp,
                 )

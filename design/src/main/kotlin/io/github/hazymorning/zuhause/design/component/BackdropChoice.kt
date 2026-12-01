@@ -30,10 +30,10 @@ import io.github.hazymorning.zuhause.design.palette.Seed
 
 /**
  * The backdrops to choose from (components 8.12), as 104 × 136 dp tiles with their names under
- * them, a room's three spread across the width. Automatic shows the generated palette of [seed]:
- * the room face, or on Home the wash. From Home Assistant shows [areaPicture] and is offered only
- * when there is one. Choose image shows [chosenImage] as "Your image" once there is one; a tap on it
- * opens the picker again.
+ * them, a room's three spread across the width. Generated ("Automatic") shows the generated palette
+ * of [seed]: the room face, or on Home the wash. From Home Assistant shows [areaPicture] and is
+ * offered only when there is one. Choose image shows [chosenImage] as "Your image" once there is
+ * one; a tap on it opens the picker again.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -48,7 +48,7 @@ internal fun BackdropChoice(
 ) {
     val origins =
         listOfNotNull(
-            BackdropOrigin.Automatic,
+            BackdropOrigin.Generated,
             BackdropOrigin.HomeAssistant.takeIf { areaPicture != null },
             BackdropOrigin.Chosen,
         )
@@ -61,7 +61,7 @@ internal fun BackdropChoice(
         origins.forEach { origin ->
             val name =
                 when (origin) {
-                    BackdropOrigin.Automatic -> {
+                    BackdropOrigin.Generated -> {
                         R.string.edit_automatic
                     }
 
@@ -85,7 +85,7 @@ internal fun BackdropChoice(
                 onChoose = { onChoose(origin) },
             ) {
                 when (origin) {
-                    BackdropOrigin.Automatic -> AutomaticFace(seed = seed, isHome = isHome)
+                    BackdropOrigin.Generated -> GeneratedFace(seed = seed, isHome = isHome)
                     BackdropOrigin.HomeAssistant -> areaPicture?.let { Picture(it) }
                     BackdropOrigin.Chosen -> chosenImage?.let { Picture(it) } ?: ChooseFace()
                 }
@@ -136,7 +136,7 @@ private fun BackdropTile(name: String, isSelected: Boolean, onChoose: () -> Unit
 
 // The generated backdrop in its own palette, whatever the backdrop shown now.
 @Composable
-private fun AutomaticFace(seed: Seed, isHome: Boolean) {
+private fun GeneratedFace(seed: Seed, isHome: Boolean) {
     AppTheme(backdrop = Backdrop.Generated(seed)) {
         val palette = AppTheme.palette
         Box(

@@ -143,13 +143,13 @@ internal val editAppearance =
             Specimens(
                 "edit mode · on · hidden" to @Composable {
                     GridPair(
-                        first = { EditCard(isOn = true, isHidden = false, isLifted = false) },
-                        second = { EditCard(isOn = false, isHidden = true, isLifted = false) },
+                        first = { EditCard(isOn = true, isHidden = false, isPickedUp = false) },
+                        second = { EditCard(isOn = false, isHidden = true, isPickedUp = false) },
                     )
                 },
-                "lifted · drop slot" to @Composable {
+                "picked up · drop slot" to @Composable {
                     GridPair(
-                        first = { EditCard(isOn = true, isHidden = false, isLifted = true) },
+                        first = { EditCard(isOn = true, isHidden = false, isPickedUp = true) },
                         second = {
                             DropSlot(
                                 radius = Radii.card,
@@ -176,7 +176,7 @@ internal val editAppearance =
                         Modifier.editAppearance(
                             isEditing = true,
                             isHidden = true,
-                            isLifted = false,
+                            isPickedUp = false,
                             radius = Radii.card,
                         ),
                     )
@@ -205,7 +205,7 @@ private fun GridPair(first: @Composable () -> Unit, second: @Composable () -> Un
 }
 
 @Composable
-private fun EditCard(isOn: Boolean, isHidden: Boolean, isLifted: Boolean) {
+private fun EditCard(isOn: Boolean, isHidden: Boolean, isPickedUp: Boolean) {
     LightCard(
         name = "Ceiling",
         icon = R.drawable.icon_light_ceiling,
@@ -223,7 +223,7 @@ private fun EditCard(isOn: Boolean, isHidden: Boolean, isLifted: Boolean) {
         Modifier.editAppearance(
             isEditing = true,
             isHidden = isHidden,
-            isLifted = isLifted,
+            isPickedUp = isPickedUp,
             radius = Radii.card,
         ),
     )
