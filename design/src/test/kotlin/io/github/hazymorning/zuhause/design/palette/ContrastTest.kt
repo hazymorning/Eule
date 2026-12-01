@@ -124,17 +124,17 @@ class ContrastTest {
 
     @Test
     fun `the name veil never exceeds its bound`() {
-        // Light theme only: in dark theme both polarities are light text, and against pure white the
-        // dark veil needs 0.44, above the bound (an open question for the specification).
         val zones = listOf(WHITE, BLACK).map { ChannelBounds(darkest = it, brightest = it) }
         val needed =
-            generatedSeeds.flatMap { seed ->
-                val palette = paletteOf(seed = seed, theme = Theme.Light, accent = Accent.Lamp)
-                zones.map { zone ->
-                    minOf(
-                        a = veilAlpha(zone = zone, text = FixedColours.onImage, veil = Scrims.nameVeilDark),
-                        b = veilAlpha(zone = zone, text = palette.onSurface, veil = palette.backdropTop),
-                    )
+            Theme.entries.flatMap { theme ->
+                generatedSeeds.flatMap { seed ->
+                    val palette = paletteOf(seed = seed, theme = theme, accent = Accent.Lamp)
+                    zones.map { zone ->
+                        minOf(
+                            a = veilAlpha(zone = zone, text = FixedColours.onImage, veil = Scrims.nameVeilDark),
+                            b = veilAlpha(zone = zone, text = palette.onSurface, veil = palette.backdropTop),
+                        )
+                    }
                 }
             }
         assertTrue("needed ${needed.max()}", needed.all { it <= Scrims.nameVeilMax })

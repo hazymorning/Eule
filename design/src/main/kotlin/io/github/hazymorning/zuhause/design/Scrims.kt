@@ -51,8 +51,8 @@ public object Scrims {
     /** The veil behind the travelling name when it is drawn in `FixedColours.onImage`. */
     public val nameVeilDark: Color = Color(0xFF0C0A08)
 
-    /** The upper bound of the name veil's alpha, proven against pure white and pure black. */
-    public val nameVeilMax: Float = 0.43f
+    /** The upper bound of the name veil's alpha, proven against pure white and pure black in light and dark. */
+    public val nameVeilMax: Float = 0.45f
 
     /** The other polarity must need at least this much less veil before the name switches. */
     public val nameVeilHysteresis: Float = 0.05f
