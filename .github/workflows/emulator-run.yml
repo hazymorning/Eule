@@ -93,6 +93,7 @@ jobs:
       # adb waits without end for an emulator that is missing, offline or unauthorized, so every
       # call in the loop is bounded. The boot is timed from the emulator's start.
       - name: Wait for the emulator
+        id: boot
         timeout-minutes: 15
         run: |
           started="$(< "$RUNNER_TEMP/emulator.started")"
@@ -136,6 +137,7 @@ jobs:
           nohup adb logcat -v threadtime > "$RESULTS/logcat.txt" 2>&1 &
 
       - name: Run the scenarios against the release APK
+        id: scenarios
         timeout-minutes: 25
         run: |
           output="/sdcard/Android/media/$TEST_PACKAGE/additional_test_output"
@@ -154,6 +156,7 @@ jobs:
 
       # A frame over its deadline is a dropped frame.
       - name: Summarise the frame statistics
+        if: ${{ !cancelled() && steps.scenarios.outcome != 'skipped' }}
         run: |
           jq -r '
             def ms: if . == null then "-" else (. * 10 | round / 10 | tostring) end;
@@ -164,24 +167,31 @@ jobs:
             (.benchmarks[] | "| \(.className | split(".") | last).\(.name) | \(.metrics.timeToInitialDisplayMs.median | ms) | \(.sampledMetrics.frameDurationCpuMs | cpu) | \(.sampledMetrics.frameOverrunMs | late) |")
           ' "$RESULTS/scenarios/$TEST_PACKAGE-benchmarkData.json" | tee -a "$GITHUB_STEP_SUMMARY"
 
-      # The generator installs the plugin's debug-signed copy of the app, which cannot replace the
-      # release APK signed with another key.
-      - name: Generate the startup profile
-        timeout-minutes: 20
-        run: |
-          adb uninstall "$APP_PACKAGE"
-          ./gradlew :app:generateBaselineProfile
-
+      # Before the generator: its connected test uninstalls the test APK and with it the results.
       - name: Collect what the emulator left behind
-        if: always()
+        if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: |
           mkdir -p "$RESULTS/scenarios"
           timeout 120 adb pull "/sdcard/Android/media/$TEST_PACKAGE/additional_test_output/." "$RESULTS/scenarios" || true
           timeout 60 adb logcat -d > "$RESULTS/logcat-buffer.txt" || true
 
+      # The generator installs the plugin's debug-signed copy of the app, which cannot replace the
+      # release APK signed with another key. It also runs after a failed scenario, so that one run
+      # tries both.
+      - name: Generate the startup profile
+        id: profile
+        if: ${{ !cancelled() && steps.boot.outcome == 'success' }}
+        timeout-minutes: 20
+        run: |
+          adb shell am force-stop "$TEST_PACKAGE"
+          if adb shell pm list packages "$APP_PACKAGE" | tr -d '\r' | grep -x "package:$APP_PACKAGE" > /dev/null; then
+            adb uninstall "$APP_PACKAGE"
+          fi
+          ./gradlew :app:generateBaselineProfile
+
       - name: Upload screenshots, recordings and frame statistics
-        if: always()
+        if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: emulator-run
@@ -189,6 +199,7 @@ jobs:
           if-no-files-found: warn
 
       - name: Upload the startup profile
+        if: ${{ !cancelled() && steps.profile.outcome == 'success' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: startup-profile
