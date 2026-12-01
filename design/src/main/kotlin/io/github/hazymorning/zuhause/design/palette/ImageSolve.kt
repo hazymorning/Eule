@@ -25,18 +25,26 @@ internal class ImageSolve(
             }
         val roles = backdropRoles(seed = seed, theme = theme, imageRange = imageRange)
         val inks = listOf(luminance(roles.onSurface), luminance(roles.onSurfaceMuted))
+        val warning = luminance(warning(theme = theme, backdrop = roles))
+        val outline = luminance(roles.outline)
 
         fun holds(range: ClosedFloatingPointRange<Float>) =
             inks.all { contrastAgainst(luminance = it, range = range) >= Contrast.text }
 
+        // On the soft layer the warning text and the dashed outline must hold as well.
+        fun softHolds(range: ClosedFloatingPointRange<Float>) =
+            holds(range) &&
+                contrastAgainst(luminance = warning, range = range) >= Contrast.text &&
+                contrastAgainst(luminance = outline, range = range) >= Contrast.nonText
+
         var washAlpha = 0f
-        if (!holds(underFloor)) {
+        if (!softHolds(underFloor)) {
             var failing = 0f
             washAlpha = 1f
             repeat(Contrast.washSteps) {
                 val middle = (failing + washAlpha) / 2
                 val raised = softRange(soft = soft, size = softSize, wash = wash(alpha = middle))
-                if (holds(raised)) washAlpha = middle else failing = middle
+                if (softHolds(raised)) washAlpha = middle else failing = middle
             }
         }
         val rampEnd =

@@ -166,14 +166,24 @@ private fun drawing(prepared: PreparedImage, pixels: IntArray, place: BackdropPl
     )
 }
 
-// The failures of both inks at the worst drawn pixel, under the soft layer's wash and in the room top.
+// The failures at the worst drawn pixel: both inks under the soft layer's wash and in the room top,
+// and the warning text and the outline under the wash.
 private fun worstPixel(name: String, drawing: ImageDrawing): List<String> {
     val room = drawing.place == BackdropPlace.Room
     val zone = if (room) drawing.roomTopZone(pixelsPerDp = PIXELS_PER_DP) else emptyList()
-    val drawn = drawing.softUnderWash() + zone
-    return listOf(drawing.palette.onSurface, drawing.palette.onSurfaceMuted).mapNotNull { ink ->
+    val soft = drawing.softUnderWash()
+    val p = drawing.palette
+    val checks =
+        listOf(
+            Triple("onSurface", p.onSurface, soft + zone) to Contrast.text,
+            Triple("onSurfaceMuted", p.onSurfaceMuted, soft + zone) to Contrast.text,
+            Triple("warning", p.warning, soft) to Contrast.text,
+            Triple("outline", p.outline, soft) to Contrast.nonText,
+        )
+    return checks.mapNotNull { (check, minimum) ->
+        val (role, ink, drawn) = check
         val lowest = drawn.minOf { contrast(first = ink.toArgb(), second = it) }
-        "$name ${drawing.place} ${drawing.theme}: $lowest".takeIf { lowest < Contrast.text }
+        "$name ${drawing.place} ${drawing.theme} $role: $lowest".takeIf { lowest < minimum }
     }
 }
 
