@@ -24,6 +24,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.Instant
+import java.time.ZoneId
 import kotlin.time.Duration.Companion.seconds
 
 class HomeTest {
@@ -31,7 +33,7 @@ class HomeTest {
     fun `recorded tidy instance maps to levels, rooms, devices and controls`() {
         val home = loaded()
         val counts = listOf(home.levels.size, home.rooms.size, home.devices.size, home.controls.size)
-        assertEquals(listOf(3, 10, 60, 175), counts)
+        assertEquals(listOf(3, 10, 61, 177), counts)
         val light = home.controls.getValue(CEILING)
         assertEquals(CardType.Light, light.cardType)
         assertTrue(light.capabilities.canSetBrightness && light.capabilities.canSetColourTemperature)
@@ -101,6 +103,36 @@ class HomeTest {
     }
 
     @Test
+    fun `recorded tidy instance maps its players, the TV's remote, a calendar, a thermostat and weather details`() {
+        val home = loaded()
+        val tv = home.controls.getValue(TV)
+        val remote = ControlId("remote.living_room_tv")
+        val keys = RemoteKey.entries.toSet()
+        assertEquals(listOf(ControlKind.Tv, remote, keys), listOf(tv.kind, tv.remote?.control, tv.remote?.keys))
+        assertTrue(home.controls.getValue(remote).isAuxiliary)
+        val sources = listOf("Apple TV", "Live TV", "HDMI 2")
+        val tvState = ControlState.Media(phase = MediaPhase.Idle, title = null, volume = 0.18, isMuted = false)
+        assertEquals(tvState.copy(source = "Live TV", sources = sources), home.states[TV])
+        val speaker = home.states.getValue(ControlId("media_player.office_speaker")) as ControlState.Media
+        val group = listOf("media_player.living_room_speaker", "media_player.office_speaker").map(::ControlId)
+        assertEquals(listOf("Weightless", "Marconi Union", group), listOf(speaker.title, speaker.artist, speaker.group))
+        assertTrue(speaker.picture.orEmpty().startsWith("/api/media_player_proxy/media_player.office_speaker?token="))
+        val thermostat = ControlId("climate.living_room_thermostat")
+        val modes = listOf(ClimateMode.Heat, ClimateMode.Off, ClimateMode.Auto)
+        assertEquals(modes, home.capabilities(thermostat).climateModes)
+        assertEquals(ClimateAction.Heating, (home.states.getValue(thermostat) as ControlState.Climate).action)
+        val light = home.capabilities(CEILING)
+        assertEquals(2200 to 6500, light.minColourTemperature to light.maxColourTemperature)
+        val weather = checkNotNull(home.weather)
+        assertEquals(listOf(2.1, 82.0, 13.0), listOf(weather.apparentTemperature, weather.humidity, weather.windSpeed))
+        val start = Instant.parse("2026-12-02T01:26:00Z")
+        val end = start.plusSeconds(TWO_HOURS).toEpochMilli()
+        val dinner = CalendarEvent(title = "Dinner with Sam", start = start.toEpochMilli(), end = end, isAllDay = false)
+        assertEquals(dinner, home.nextEvent(start.minusSeconds(60), ZoneId.of("Europe/Berlin")))
+        assertNull(home.nextEvent(start.minusSeconds(THREE_HOURS), ZoneId.of("Europe/Berlin")))
+    }
+
+    @Test
     fun `a recorded forecast fills the weather`() {
         val event = recorded("weather_subscribe_forecast").filterIsInstance<EventMessage>().single()
         val forecast = protocolJson.decodeFromJsonElement<ForecastEventJson>(event.event)
@@ -131,6 +163,8 @@ class HomeTest {
         assertNull(state.home.value)
         assertEquals(Connection.Reconnecting, state.connection.value)
     }
+
+    private fun Home.capabilities(control: ControlId) = controls.getValue(control).capabilities
 
     private fun Home.sent(command: Command, key: Long = KEY) =
         apply(HomeInput.Sent(command.toCalls(key), isOffline = false))
@@ -180,4 +214,7 @@ class HomeTest {
 }
 
 private val CEILING = ControlId("light.living_room_ceiling")
+private val TV = ControlId("media_player.living_room_tv")
 private const val KEY = 1L
+private const val TWO_HOURS = 7200L
+private const val THREE_HOURS = 10_800L
