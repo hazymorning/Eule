@@ -854,3 +854,9 @@ for pw, label in ((0.0, "all small"), (0.25, "25 % 2-col"), (0.4, "40 % 2-col"))
         r = stats(rule, pw)
         print(f"{rule:5s} {label:10s} {r[0]:6.2f} {r[1]:6.1f} {r[2]:11.1f} {r[3]:13.1f} {r[4]:17.1f} {r[5]:11.1f} {r[6]:14.1f}")
 ```
+
+## Amendments
+
+### 2026-12-01: what makes a lock need a code (7.3)
+
+7.3's `Capabilities.needsCode` is true when the lock reports a `code_format` **and its registry entry has no `options.lock.default_code`**, as Home Assistant's frontend decides (`src/data/lock.ts`, `callProtectedLockService`: `attributes.code_format && !options.lock.default_code`). Was: "true when the lock reports a `code_format`". Reason: with a default code set, Home Assistant adds it itself (`lock/entity.py` `add_default_code`), so asking the user would be a needless step. Built in dev 3089b36; sources in `evidence/app-core/follow-ups.md` section 4.

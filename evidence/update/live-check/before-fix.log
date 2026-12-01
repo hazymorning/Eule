@@ -1,0 +1,3 @@
+    FAIL a status for the user wakes a fresh process: Ready(versionName=0.1.0-gate0-next, path=Silent, isNoticeDue=false), files [2.apk], sessions 1
+UpdateLiveCheck > check FAILED
+    java.lang.IllegalStateException: a status for the user wakes a fresh process: expected Ready(versionName=0.1.0-gate0-next, path=SystemDialog, isNoticeDue=true), files [2.apk]

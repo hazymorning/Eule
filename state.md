@@ -22,6 +22,9 @@ Lead-maintained. Facts other agents need. Details live in the linked notes.
 - Access tokens: /tmp/home-assistant-instances/<instance>.access_token (renewed on reset; override HOME_ASSISTANT_INSTANCES_DIR). Test owner: `owner` / `owner-test-password`.
 - Fixtures: /home/user/Eule-workspace/evidence/ha-lab/fixtures/{tidy,grown}/<command>.json.
 
+## Test budget (brief 8: well under a tenth of app code)
+- 2026-12-01, dev 44d227f, Kotlin lines: main 26 141. Test sources (src/test*, src/testFixtures) 2 880 = 11.0 %; of these the render harness (app/src/testDebug/**/render/) 530 and the live checks with their sign-in stand-in (app live/, ha-client testFixtures) 754. Without the harness 9.0 %; tests proper 1 596 = 6.1 %. Count: `find . \( -path '*/src/test*' -o -path '*/src/testFixtures*' \) -name '*.kt' -not -path '*/build/*' | xargs cat | wc -l` against `-path '*/src/main/*'`.
+
 ## Render harness
 - `flock /tmp/zuhause-gradle.lock ./gradlew :app:render [-Prender.specimen=home] [-Prender.state=connected] [-Prender.instance=tidy,grown] [-Prender.theme=light,dark] [-Prender.fontScale=1.0,2.0] [-Prender.phone=small,large] [-Prender.dir=...]`. Output <dir>/<specimen>-<state>-<instance>-<theme>-<fontScale>-<phone>.png; default dir /tmp/renders (agents pass `-Prender.dir=/tmp/zuhause/<topic>/renders`). Register specimens and their states in app/src/testDebug/kotlin/.../render/Specimens.kt. Phones: small 360x640 dp, large 448x997 dp.
 
@@ -47,7 +50,8 @@ Lead-maintained. Facts other agents need. Details live in the linked notes.
 - Backdrops (package backdrop): `BackdropImages(directory, image, windowPixels, density, scope)`, `restore()` before the first frame, `prepare(rooms, changes)`; renders `-Prender.specimen=backdrops`; evidence/backdrops/pipeline.md. Prepare takes 283 to 383 ms per picture on the JVM at the large phone against a 150 ms budget: measure on the emulator in phase 4.
 - Manifest: INTERNET, ACCESS_NETWORK_STATE, ACCESS_LOCAL_NETWORK, CHANGE_WIFI_MULTICAST_STATE; cleartext and user CAs allowed in the base config; WebView Safe Browsing off and metrics opt-out.
 - Live check (not in check, about 45 s, both instances running): `flock /tmp/zuhause-gradle.lock ./gradlew :app:liveCheck`. Evidence: evidence/app-core/live-check.md.
-- Open for later phases: emulator check of the held frame after 30 min in the background and of a busy Keystore; a failed sign-in write is not retried; :ha-client Rest.image throws for a malformed path; an undecodable area picture is fetched again on every prepare.
+- Open for later phases: emulator check of the held frame after 30 min in the background and of a busy Keystore; a failed sign-in write is not retried.
+- Update (package update, decisions/update-mechanism.md with amendments 1 to 13): checks, downloads, verifies and stages; `leave()`, `install()`, `download()`, `acknowledge()` wait for LeaveEffect and the Settings rows. `UpdateError.NoSpace` needs Settings copy (S7). Its live check is not in the repository: evidence/update/live-check/ (copy in, run `:app:liveCheck --tests '*UpdateLiveCheck'`, delete; serves /tmp/zuhause/update/served).
 
 ## For the next spec owner (lead decisions the specification must reflect; close them and record it in your round file)
 - components 2 (card states): the pending state and the error follow the client (decisions.md 2026-12-01 App core follow-ups). Remove `Timing.commandTimeout` and the 5 s rule; say: when the client ends the command without the expected state (an error answer, no effect within 5 s of the answer, no answer within 10 s), the card returns to its real state and says why.

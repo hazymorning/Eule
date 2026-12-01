@@ -1,0 +1,32 @@
+UpdateLiveCheck > check STANDARD_OUT
+    == update: installed io.github.hazymorning.zuhause 1 (0.1.0-gate0)
+    ok   a valid update (S3.3, S4, S5): Ready(versionName=0.1.0-gate0-next, path=Silent, isNoticeDue=false), files [2.apk], downloads [Zuhause-next.apk], sessions 1
+    ok   process start without the allow (S4, S6): Ready(versionName=0.1.0-gate0-next, path=NeedsAllow, isNoticeDue=true), files [2.apk], downloads [], sessions 1
+    ok   process start with the update file (S4): Ready(versionName=0.1.0-gate0-next, path=Silent, isNoticeDue=false), files [2.apk], downloads [], sessions 1
+      status -1: Ready(versionName=0.1.0-gate0-next, path=SystemDialog, isNoticeDue=true), files [2.apk]
+      status 3: Ready(versionName=0.1.0-gate0-next, path=SystemDialog, isNoticeDue=true), files [2.apk]
+      acknowledge(): Ready(versionName=0.1.0-gate0-next, path=SystemDialog, isNoticeDue=false)
+      status 2: Failed(error=Blocked), files []
+    ok   process start after a blocked install: Ready(versionName=0.1.0-gate0-next, path=Silent, isNoticeDue=false), files [2.apk], downloads [Zuhause-next.apk], sessions 1
+    ok   a status for the user wakes a fresh process: Ready(versionName=0.1.0-gate0-next, path=SystemDialog, isNoticeDue=true), files [2.apk], sessions 1
+    ok   a blocked status wakes a fresh process: Failed(error=Blocked), files [], sessions 0
+    ok   process start after that: Ready(versionName=0.1.0-gate0-next, path=Silent, isNoticeDue=false), files [2.apk], downloads [Zuhause-next.apk], sessions 1
+    ok   an unreachable address keeps a ready update: Ready(versionName=0.1.0-gate0-next, path=Silent, isNoticeDue=false), files [2.apk], downloads [], sessions 1
+    ok   an older version (S3.1): UpToDate, files [], downloads [], sessions 0
+    ok   an absolute apk address: Ready(versionName=0.1.0-gate0-next, path=Silent, isNoticeDue=false), files [2.apk], downloads [Zuhause-next.apk], sessions 1
+    ok   no release yet (404): UpToDate, files [], downloads [], sessions 0
+    ok   room for the update file only, not the session's copy: Failed(error=NoSpace), files [], downloads [], sessions 0
+    ok   a wrong hash: Failed(error=Damaged), files [], downloads [Zuhause-next.apk], sessions 0
+    ok   a size one byte too small: Failed(error=Damaged), files [], downloads [Zuhause-next.apk], sessions 0
+    ok   a size one byte too large: Failed(error=Damaged), files [], downloads [Zuhause-next.apk], sessions 0
+    ok   a wrong package: Failed(error=Foreign), files [], downloads [Zuhause-foreign.apk], sessions 0
+    ok   a wrong signer: Failed(error=Foreign), files [], downloads [Zuhause-other-signer.apk], sessions 0
+    ok   an archive of another version: Failed(error=Foreign), files [], downloads [Zuhause-next.apk], sessions 0
+    ok   an apk with another scheme: Failed(error=Unreachable), files [], downloads [], sessions 0
+    ok   a malformed manifest: Failed(error=Unreachable), files [], downloads [], sessions 0
+    ok   a manifest over 16 KiB: Failed(error=Unreachable), files [], downloads [], sessions 0
+    ok   an unreachable address: Failed(error=Unreachable), files [], downloads [], sessions 0
+    ok   a metered network: Available(versionName=0.1.0-gate0-next, size=2287770), files [], downloads [], sessions 0
+      download(): Ready(versionName=0.1.0-gate0-next, path=Silent, isNoticeDue=false), files [2.apk]
+    ok   the new version starts (S13): Installed(versionName=0.1.0-gate0-next), files [], downloads [], sessions 0
+UpdateLiveCheck > check PASSED

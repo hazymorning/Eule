@@ -1,0 +1,60 @@
+LiveCheck > [Tidy] > check[Tidy] STANDARD_OUT
+    == tidy (http://127.0.0.1:8123)
+    sign-in stored, encrypted: 937 bytes
+    restored without a last known state: 182 ms
+    connected with a layout: 3442 ms
+    home 'Maple House' (en): 10 server rooms, 175 controls
+    layout: 11 rooms, 61 cards, weather weather.home_forecast
+    favourites: Good Morning, Good Night, Ceiling, Floor Lamp
+      Living Room: 6 groups, 11 cards shown
+        Light: Ceiling [Small], Floor Lamp [Small], TV Backlight [Small]
+        Scene: Movie Night [Small], Relax [Small]
+        Climate: Thermostat [Small]
+        Cover: Blinds [Small]
+        Media: Speaker [Wide], TV [Wide]
+        Safety: Patio Door [Small], Window [Small]
+      Kitchen: 1 groups, 5 cards shown
+        -: Ceiling [Small], Under Cabinet Lights [Small], Speaker [Wide], Coffee Machine [Small], Window [Small]
+      Dining Room: 1 groups, 2 cards shown
+        -: Pendant [Small], Dinner [Small]
+      Hallway: 1 groups, 5 cards shown
+        -: Ceiling [Small], Robot Vacuum [Small], Front Door Lock [Small], Front Door Camera [Wide], Motion [Small]
+      Bedroom: 1 groups, 6 cards shown
+        -: Bedside Lamp Left [Small], Bedside Lamp Right [Small], Ceiling [Small], Thermostat [Small], Shutter [Small], Fan [Small]
+      Kids Room: 1 groups, 4 cards shown
+        -: Ceiling [Small], Night Light [Small], Bedtime Story [Small], Thermostat [Small]
+      Bathroom: 1 groups, 5 cards shown
+        -: Ceiling [Small], Mirror Light [Small], Thermostat [Small], Towel Warmer [Small], Window [Small]
+      Office: 1 groups, 5 cards shown
+        -: Ceiling [Small], Desk Lamp [Small], Blind [Small], Speaker [Wide], Desk Plug [Small]
+      Utility Room: 1 groups, 2 cards shown
+        -: Washing Machine [Small], Water Leak Sensor [Small]
+      Garden: 1 groups, 5 cards shown
+        -: Path Lights [Small], Patio Wall Light [Small], Gate [Small], Irrigation [Small], Camera [Wide]
+      More: 1 groups, 2 cards shown
+        -: Good Morning [Small], Good Night [Small]
+    sent TurnOff to light.living_room_ceiling: shown off, pending true, after 19439 us
+    reconciled after 32 ms: reported off, error none; uses 0 -> 1
+    backdrop images stored for 4 area pictures: 3785 ms
+    wifi lost: connection Offline, notice true, layout kept true, as of 2026-12-01T19:29:12.187Z
+    stopped; files: home.json 79674 bytes, sign_in.json 937 bytes
+    == cold start, network off
+    App.onCreate to a layout: 77 ms; restored true
+    connection Reconnecting, signed in true, as of 2026-12-01T19:29:12.188Z
+    same rooms as live: true
+    backdrop records before the first frame: 4
+    favourites after the cold start's re-rank: Ceiling, Good Morning, Good Night, Floor Lamp
+    network on to connected: 75 ms
+    signed out, revoked, both sign-in files gone: 2885 ms
+    home.json after sign-out: false
+LiveCheck > [Tidy] > check[Tidy] PASSED
+LiveCheck > [Grown] > check[Grown] STANDARD_OUT
+    == grown (http://127.0.0.1:8124)
+    sign-in stored, encrypted: 937 bytes
+    restored without a last known state: 26 ms
+    connected with a layout: 149 ms
+    home 'Haus Berger' (de): 3 server rooms, 329 controls
+    layout: 4 rooms, 78 cards, weather weather.haus_berger_vorhersage
+    favourites: Alles aus, Gute Nacht, Lichter, Spots
+      Wohnzimmer: 6 groups, 8 cards shown
+        Light: Lichter [Small]

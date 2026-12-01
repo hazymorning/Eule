@@ -12,7 +12,7 @@ Built 2026-12-01 on dev 13fff5b, faac1df, b8903f7 (`decisions/update-mechanism.m
 | S9 | `REQUEST_INSTALL_PACKAGES`, `UPDATE_PACKAGES_WITHOUT_USER_ACTION`, `<receiver .update.UpdateReceiver exported=false>`, the meta-data; `domain-config` for `github.com` and `release-assets.githubusercontent.com` (https only, system anchors only); `implementation(libs.okhttp)` in `:app` (the OkHttp 5.5.1 `:ha-client` already ships) |
 | S12 | `app/src/main/res/values/update.xml` (12 h, 30 s, 16384, 67108864) |
 | S10 | `.github/workflows/release.yml`, "Publish the release": the S10 lines, then one `gh release create` with the APK and `update.json` |
-| Verification tool | `app/src/testDebug/kotlin/…/live/UpdateLiveCheck.kt`, `ArchiveReading.kt`; `:app:liveCheck` passes `-Pupdate.served` on. Not shipped, not run by `check` |
+| Verification tool | Since 44d227f out of the repository: `live-check/UpdateLiveCheck.kt`, `live-check/ArchiveReading.kt` (amendment 13). Copy into `app/src/testDebug/kotlin/…/live/` to run |
 | S14 | No unit tests, as S14 says |
 
 What S7 and S8 will read, and nothing more: `Update.state: StateFlow<UpdateState>` (`version`, `phase`), the verbs `download()`, `install()`, `leave()`, `acknowledge()`, `receive(status)`. `leave()`, `install()`, `download()` and `acknowledge()` have no caller until `LeaveEffect` (AppNavigation, a composable) and the Settings and Home entries exist.
@@ -68,3 +68,7 @@ Limits of the run:
 
 - The release workflow runs on a push that changes `release.yml`. Pushing dev with b8903f7 starts one release run: it builds, signs and uploads `0.1.0-gate0` as an artifact and publishes nothing (suffixed `versionName`). The new lines run only in the publishing branch.
 - A curl connection failure in the `latest` guard ends the step through `bash -e` with curl's exit code, not the `::error::` line; it still publishes nothing.
+
+## Review fixes (2026-12-01, dev a31c1a7, f46ed9e, c420463, 44d227f; amendments 9 to 13)
+
+`flock /tmp/zuhause-gradle.lock ./gradlew :app:liveCheck` with both live-check files copied in, on the fixes: `UpdateLiveCheck` 1/1, 29 outcomes as specified (`live-check/update.log`), `LiveCheck` tidy and grown passed (`live-check/app-live-check.log`). New steps: room for the update file only (`Failed(NoSpace)`, nothing downloaded), and a status that wakes a fresh process before its update directory is read (`PENDING_USER_ACTION` gives `Ready`/`SystemDialog` with the notice due; `BLOCKED` deletes the file). The same check on the update code of b8903f7 fails at the first woken step (`live-check/before-fix.log`: still `Silent`, no notice). Not covered: abandoning the session that sent a status, and a failed commit (Robolectric commits nothing); `getAllocatableBytes` on a real phone (the live check stands in `StorageRoom`). Both go to S11.5 "check on a real phone".
