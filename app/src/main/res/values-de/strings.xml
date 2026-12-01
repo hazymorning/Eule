@@ -28,4 +28,22 @@
     <string name="connect_error_refused">Die Anmeldung ist nicht fertig geworden. Versuch es noch einmal.</string>
     <string name="connect_error_page_failed">Die Anmeldeseite hat nicht geladen. Versuch es noch einmal.</string>
     <string name="connect_error_no_web_view">Zum Anmelden braucht es Android System WebView. Schalte es ein oder installiere es und versuch es dann noch einmal.</string>
+    <string name="proposal_heading">Räume für %1$s</string>
+    <string name="proposal_body">Vorgeschlagen nach deinen Gerätenamen. Du kannst sie später ändern.</string>
+    <string name="proposal_names_two">%1$s und %2$s</string>
+    <string name="proposal_use">Diese Räume übernehmen</string>
+    <string name="proposal_skip">Überspringen</string>
+    <string name="room_more_name">Weitere</string>
+    <plurals name="proposal_devices">
+        <item quantity="one">1 Gerät: %2$s</item>
+        <item quantity="other">%1$d Geräte: %2$s</item>
+    </plurals>
+    <plurals name="proposal_names_more">
+        <item quantity="one">%1$s und %2$d weiteres</item>
+        <item quantity="other">%1$s und %2$d weitere</item>
+    </plurals>
+    <plurals name="proposal_more_room">
+        <item quantity="one">1 Gerät, das in keinen Raum passt</item>
+        <item quantity="other">%d Geräte, die in keinen Raum passen</item>
+    </plurals>
 </resources>

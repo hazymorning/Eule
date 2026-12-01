@@ -29,5 +29,23 @@
     <string name="connect_error_refused">Sign-in did not finish. Try again.</string>
     <string name="connect_error_page_failed">The sign-in page did not load. Try again.</string>
     <string name="connect_error_no_web_view">Signing in needs Android System WebView. Turn it on or install it, then try again.</string>
+    <string name="proposal_heading">Rooms for %1$s</string>
+    <string name="proposal_body">Proposed from your device names. You can change them later.</string>
+    <string name="proposal_names_two">%1$s and %2$s</string>
+    <string name="proposal_use">Use these rooms</string>
+    <string name="proposal_skip">Skip</string>
+    <string name="room_more_name">More</string>
     <string name="connect_address_placeholder" translatable="false">homeassistant.local:8123</string>
+    <plurals name="proposal_devices">
+        <item quantity="one">1 device: %2$s</item>
+        <item quantity="other">%1$d devices: %2$s</item>
+    </plurals>
+    <plurals name="proposal_names_more">
+        <item quantity="one">%1$s and %2$d more</item>
+        <item quantity="other">%1$s and %2$d more</item>
+    </plurals>
+    <plurals name="proposal_more_room">
+        <item quantity="one">1 device that fits no room</item>
+        <item quantity="other">%d devices that fit no room</item>
+    </plurals>
 </resources>

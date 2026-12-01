@@ -1,6 +1,8 @@
 package io.github.hazymorning.zuhause.render
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalContext
+import io.github.hazymorning.zuhause.AppState
 import io.github.hazymorning.zuhause.R
 import io.github.hazymorning.zuhause.connect.ConnectScreen
 import io.github.hazymorning.zuhause.connect.ConnectStep
@@ -10,9 +12,23 @@ import io.github.hazymorning.zuhause.haclient.Address
 import io.github.hazymorning.zuhause.haclient.Home
 import io.github.hazymorning.zuhause.haclient.ParsedAddress
 import io.github.hazymorning.zuhause.haclient.Server
+import io.github.hazymorning.zuhause.haclient.recordedHome
+import io.github.hazymorning.zuhause.haclient.withoutRooms
+import io.github.hazymorning.zuhause.layout.SelfSetup
+import io.github.hazymorning.zuhause.proposal.RoomProposalScreen
+import io.github.hazymorning.zuhause.proposal.roomProposalUiState
+import io.github.hazymorning.zuhause.setupWords
+import io.github.hazymorning.zuhause.withSetupInput
+import kotlinx.serialization.json.Json
+import java.io.File
 
-// Connect in each of its steps, named after the live home.
-val connectSpecimens: List<Specimen> = listOf(Specimen(name = "connect", states = connectStates()))
+// Connect in each of its steps, named after the live home; the room proposal on an instance's recorded home with
+// every room taken away, read from the fixtures directory the render task is given (render.fixtures).
+val connectSpecimens: List<Specimen> =
+    listOf(
+        Specimen(name = "connect", states = connectStates()),
+        Specimen(name = "proposal", states = proposalStates(), needHome = false),
+    )
 
 private fun connectStates(): Map<String, @Composable (Home?) -> Unit> =
     mapOf(
@@ -58,5 +74,25 @@ private fun connect(home: Home?): ConnectUiState {
         isLocalNetworkDenied = false,
         isSignInAgain = false,
         firstLoadDone = 0,
+    )
+}
+
+private fun proposalStates(): Map<String, @Composable (Home?) -> Unit> =
+    listOf("tidy", "grown").associateWith { instance -> @Composable { _: Home? -> Proposal(instance) } }
+
+@Composable
+private fun Proposal(instance: String) {
+    val directory = File(System.getProperty("render.fixtures") ?: error("render.fixtures is not set"), instance)
+    val home =
+        recordedHome { command ->
+            withoutRooms(command, Json.parseToJsonElement(File(directory, "$command.json").readText())).toString()
+        }
+    val words = LocalContext.current.setupWords()
+    val state = AppState(isSignedIn = true, home = home).withSetupInput(old = AppState(), words = words)
+    val generated = state.copy(generated = SelfSetup.generate(home, checkNotNull(state.setupInput)))
+    RoomProposalScreen(
+        state = roomProposalUiState(generated) ?: error("no proposal for $instance"),
+        onUse = {},
+        onSkip = {},
     )
 }
