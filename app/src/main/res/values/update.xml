@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The update's parameters (update decision S12): not design values, so not in :design. -->
+<resources>
+    <integer name="update_check_interval_hours">12</integer>
+    <!-- Connect and read timeout, and for the manifest the whole call's. -->
+    <integer name="update_timeout_seconds">30</integer>
+    <integer name="update_manifest_max_bytes">16384</integer>
+    <integer name="update_apk_max_bytes">67108864</integer>
+</resources>

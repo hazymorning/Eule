@@ -13,6 +13,10 @@ val appVersion = Properties().apply {
     load(providers.fileContents(layout.projectDirectory.file("version.properties")).asText.get().reader())
 }
 
+// A manifest value, not code: an APK built for another address has the same dex.
+val updateAddress = providers.gradleProperty("zuhause.updateAddress")
+    .orElse("https://github.com/hazymorning/Eule/releases/latest/download/update.json")
+
 android {
     namespace = "io.github.hazymorning.zuhause"
     compileSdk {
@@ -26,6 +30,7 @@ android {
         targetSdk = libs.versions.targetSdk.get().toInt()
         versionCode = appVersion.getProperty("versionCode").toInt()
         versionName = appVersion.getProperty("versionName")
+        manifestPlaceholders["updateAddress"] = updateAddress.get()
     }
     androidResources {
         generateLocaleConfig = true
@@ -132,6 +137,8 @@ dependencies {
     implementation(libs.kotlinx.serialization.json)
     // Marks discovery's code paths for the connectivity extension levels they need (RequiresExtension).
     implementation(libs.annotation)
+    // The update's check and download; the same client :ha-client ships, so the APK does not grow.
+    implementation(libs.okhttp)
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.foundation)
     implementation(libs.activity.compose)

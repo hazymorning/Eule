@@ -24,6 +24,7 @@ import io.github.hazymorning.zuhause.layout.SelfSetup
 import io.github.hazymorning.zuhause.layout.SetupInput
 import io.github.hazymorning.zuhause.layout.counted
 import io.github.hazymorning.zuhause.layout.with
+import io.github.hazymorning.zuhause.update.Update
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.NonCancellable
@@ -68,6 +69,9 @@ class App : Application() {
     private val signInStore by lazy { signInStoreIn(noBackupFilesDir, encryption) }
     private val revocationStore by lazy { revocationStoreIn(noBackupFilesDir, encryption) }
 
+    /** Built first in [onCreate]: its receiver can wake a fresh process, and it reads no restored file. */
+    val update: Update by lazy { Update(this, scope, isStarted) }
+
     @Suppress("LateinitUsage") // It is built on the last known state, which is read after onCreate returns.
     private lateinit var client: HomeAssistantClient
 
@@ -88,6 +92,7 @@ class App : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        update
         localNetworkAllowed.value = isLocalNetworkAllowed()
         val routes = routes().stateIn(scope, SharingStarted.Eagerly, Routes(local = null, internet = null))
         val announcements = announcements(due = discoveryDue, scope = scope)

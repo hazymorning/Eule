@@ -12,4 +12,12 @@ user's own server. User certificates are trusted for a server with its own certi
             <certificates src="user" />
         </trust-anchors>
     </base-config>
+    <!-- The update address and the host its downloads redirect to: https only, system certificates only. -->
+    <domain-config cleartextTrafficPermitted="false">
+        <domain includeSubdomains="false">github.com</domain>
+        <domain includeSubdomains="false">release-assets.githubusercontent.com</domain>
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </domain-config>
 </network-security-config>

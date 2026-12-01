@@ -7,6 +7,9 @@
     <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
     <!-- Discovery holds a multicast lock where the platform has no newer way to find servers. -->
     <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
+    <!-- The app updates itself; without user action once "Install unknown apps" is allowed. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
     <application
         android:name=".App"
         android:dataExtractionRules="@xml/data_extraction_rules"
@@ -23,6 +26,12 @@
         <meta-data
             android:name="android.webkit.WebView.MetricsOptOut"
             android:value="true" />
+        <meta-data
+            android:name="io.github.hazymorning.zuhause.update.ADDRESS"
+            android:value="${updateAddress}" />
+        <receiver
+            android:name=".update.UpdateReceiver"
+            android:exported="false" />
         <!-- Landscape is not designed for the beta. From Android 16 on, large screens ignore the lock. -->
         <activity
             android:name=".MainActivity"
