@@ -70,7 +70,7 @@ private fun Sensor(
 ) {
     SensorCard(
         name = name,
-        icon = if (isTemperature) R.drawable.icon_thermostat else R.drawable.icon_air,
+        icon = sensorIcon(unit = unit, text = text, isTemperature = isTemperature),
         size = size,
         value = value,
         text = text,
@@ -88,3 +88,13 @@ private fun Sensor(
         isHidden = isHidden,
     )
 }
+
+// The icon by the sensor's kind (foundations 6.4); the sensors without a unit here measure carbon dioxide.
+private fun sensorIcon(unit: String?, text: String?, isTemperature: Boolean): Int =
+    when {
+        isTemperature -> R.drawable.icon_thermostat
+        text != null -> R.drawable.icon_sensor
+        unit == "%" -> R.drawable.icon_humidity
+        unit == "W" || unit == "kWh" -> R.drawable.icon_power
+        else -> R.drawable.icon_air
+    }
