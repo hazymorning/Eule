@@ -1,13 +1,14 @@
 name: Emulator run
 
-# Runs when the version changes, so at every phase gate and acceptance candidate, and when this
-# file changes.
+# Runs when the version changes, so at every draft, phase gate and acceptance candidate, when this
+# file changes, and by hand.
 on:
   push:
     branches: [dev]
     paths:
       - app/version.properties
       - .github/workflows/emulator-run.yml
+  workflow_dispatch:
 
 permissions:
   contents: read
