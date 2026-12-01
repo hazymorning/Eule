@@ -86,7 +86,7 @@ internal fun rememberCardColours(fill: CardFill, condition: CardCondition): Card
     return colours
 }
 
-private fun Palette.cardRoles(fill: CardFill, condition: CardCondition): CardColours.Roles {
+internal fun Palette.cardRoles(fill: CardFill, condition: CardCondition): CardColours.Roles {
     val roles =
         when {
             condition.isUnavailable -> unavailableRoles()

@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.unit.Dp
 import io.github.hazymorning.zuhause.design.IconSizes
+import io.github.hazymorning.zuhause.design.TextStyleSpec
 import io.github.hazymorning.zuhause.design.TextStyles
 import io.github.hazymorning.zuhause.design.supportSpec
 
@@ -16,3 +17,8 @@ internal fun scaledIconSize(base: Dp): Dp = base * minOf(a = TextStyles.fontScal
 @Composable
 @ReadOnlyComposable
 internal fun stateLineIconSize(base: Dp): Dp = base * minOf(a = TextStyles.fontScale, b = supportSpec.maxScale)
+
+/** An icon that sits in a line of text grows with that line's style, up to the style's own maximum. */
+@Composable
+@ReadOnlyComposable
+internal fun lineIconSize(base: Dp, line: TextStyleSpec): Dp = base * minOf(a = TextStyles.fontScale, b = line.maxScale)
