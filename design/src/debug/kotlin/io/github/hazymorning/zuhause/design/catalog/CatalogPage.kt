@@ -76,7 +76,7 @@ internal fun BackdropView(backdrop: Backdrop, place: BackdropPlace, modifier: Mo
     when {
         backdrop !is BackdropImage -> GeneratedBackdrop(modifier)
         place == BackdropPlace.Home -> HomeBackdrop(backdrop, modifier)
-        else -> RoomBackdrop(backdrop, modifier)
+        else -> RoomBackdrop(backdrop, isTopBarFilled = { false }, modifier = modifier)
     }
 }
 

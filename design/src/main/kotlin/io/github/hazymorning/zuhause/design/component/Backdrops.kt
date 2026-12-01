@@ -61,10 +61,17 @@ public fun HomeBackdrop(image: BackdropImage, modifier: Modifier = Modifier) {
 /**
  * A room's backdrop image: the soft layer under the wash, fixed, and the sharp top of the room
  * (foundations 8.5) moved up by [scroll] pixels, read in the draw phase, so that it scrolls away with
- * the header. The status-bar strip lies over the part of the sharp top that is under the status bar.
+ * the header. While the top bar has no fill ([isTopBarFilled], read in the draw phase, false at
+ * scroll position 0), `Scrims.systemBar` lies at the window's top over the part of the sharp top
+ * still on screen; once the bar has its fill, the fill covers the status bar instead.
  */
 @Composable
-public fun RoomBackdrop(image: BackdropImage, modifier: Modifier = Modifier, scroll: () -> Float = { 0f }) {
+public fun RoomBackdrop(
+    image: BackdropImage,
+    isTopBarFilled: () -> Boolean,
+    modifier: Modifier = Modifier,
+    scroll: () -> Float = { 0f },
+) {
     val backdropTop = AppTheme.palette.backdropTop
     val rampEnd = image.fit.getValue(LocalTheme.current).roomTopRampEnd
     val wash = washOf(image = image, place = BackdropPlace.Room)
@@ -90,7 +97,9 @@ public fun RoomBackdrop(image: BackdropImage, modifier: Modifier = Modifier, scr
                     drawSoftLayer(soft = image.soft, wash = wash)
                     val offset = scroll()
                     translate(top = -offset) { drawRect(brush = sharpTop, size = top) }
-                    clipRect(bottom = top.height - offset) { drawRect(brush = stripBrush, size = strip) }
+                    if (!isTopBarFilled()) {
+                        clipRect(bottom = top.height - offset) { drawRect(brush = stripBrush, size = strip) }
+                    }
                 }
             },
     )
