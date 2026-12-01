@@ -19,8 +19,8 @@ internal class Arrangement(val generated: GeneratedLayout, changes: List<LayoutC
     val added: Map<CardKey, Pair<GeneratedCard, Container>> =
         index.added
             .filter { CardKey.OfControl(it.control) !in generated.cards && it.control in generated.home.controls }
-            .filter { it.into == Container.Favourites || (it.into as? Container.InGroup)?.group in groups }
-            .associate { change -> CardKey.OfControl(change.control) to (addedCard(change) to change.into) }
+            .mapNotNull { addedCard(it) }
+            .toMap()
     val cards: Map<CardKey, GeneratedCard> = generated.cards + added.mapValues { it.value.first }
 
     // The latest move of each item in a room or a group; the favourites' order places nothing.
@@ -110,7 +110,8 @@ internal class Arrangement(val generated: GeneratedLayout, changes: List<LayoutC
         val generatedContainer = generatedContainer(item)
         val move = latestMove[item]?.takeIf { generatedContainer != null && it.into != generatedContainer }
         val isLive = move != null && move.placed[item] == generatedContainer?.let(::roomOf)
-        return move?.takeIf { isLive }?.let { destination(it.into, item) } ?: generatedContainer
+        val topic = (item as? LayoutKey.Card)?.let { cards[it.card]?.topic }
+        return move?.takeIf { isLive }?.let { destination(it.into, topic) } ?: generatedContainer
     }
 
     /** The items of [container] in the order shown: the user's order for the moved items, generation's for the rest. */
@@ -133,16 +134,16 @@ internal class Arrangement(val generated: GeneratedLayout, changes: List<LayoutC
     private fun GeneratedGroup.presentCards(): List<LayoutKey> = cards.filter(::isPresent).map { LayoutKey.Card(it) }
 }
 
-// A group that is gone while its room exists means the item's topic group there; generated ids start with the room.
-private fun Arrangement.destination(into: Container, item: LayoutKey): Container? {
+// A group that is gone while its room exists means the card's [topic] group there, else the room's unnamed or first
+// group; generated ids start with the room.
+private fun Arrangement.destination(into: Container, topic: GroupTopic?): Container? {
     if (into is Container.InRoom) return into.takeIf { into.room in rooms }
     val group = (into as Container.InGroup).group
     val room = rooms.keys.filter { group.value.startsWith("${it.value}/") }.maxByOrNull { it.value.length }
-    val topic = cards[(item as LayoutKey.Card).card]?.topic
     val inRoom = groups.values.filter { it.second == room }.map { it.first }
     val unnamed = inRoom.find { it.id.value.endsWith("/all") }
-    val fallback = inRoom.find { it.topic == topic } ?: unnamed ?: inRoom.firstOrNull()
-    return if (group in groups) into else fallback?.let { Container.InGroup(it.id) }
+    val replacement = inRoom.find { it.topic == topic } ?: unnamed ?: inRoom.firstOrNull()
+    return if (group in groups) into else replacement?.let { Container.InGroup(it.id) }
 }
 
 private fun Arrangement.roomLayout(room: GeneratedRoom): RoomLayout? {
@@ -214,12 +215,19 @@ private fun Arrangement.cardLayout(key: CardKey): CardLayout {
     )
 }
 
-private fun Arrangement.addedCard(change: LayoutChange.AddCard): GeneratedCard {
+// An added card with where it goes: the favourites, its group, or, if that group is gone, where its place went.
+private fun Arrangement.addedCard(change: LayoutChange.AddCard): Pair<CardKey, Pair<GeneratedCard, Container>>? {
     val control = generated.home.controls.getValue(change.control)
+    val into =
+        when (change.into) {
+            Container.Favourites -> change.into
+            is Container.InGroup -> destination(change.into, control.cardType.topic)
+            Container.Home, is Container.InRoom -> null
+        } ?: return null
     val device = generated.home.devices.find { it.id == control.device }
     val unit = CardUnit(key = CardKey.OfControl(control.id), controls = listOf(control), device = device, room = null)
-    val room = (change.into as? Container.InGroup)?.let { groups.getValue(it.group).second }
-    return GeneratedCard(unit, room ?: RoomId.More, leftOut = null)
+    val room = (into as? Container.InGroup)?.let { groups.getValue(it.group).second }
+    return unit.key to (GeneratedCard(unit, room ?: RoomId.More, leftOut = null) to into)
 }
 
 private fun Arrangement.generatedGroups(): List<Pair<GeneratedGroup, RoomId>> =

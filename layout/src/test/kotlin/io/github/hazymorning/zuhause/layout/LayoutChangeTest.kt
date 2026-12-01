@@ -70,12 +70,16 @@ class LayoutChangeTest {
     }
 
     @Test
-    fun `card placed in a group the threshold dissolves stays in that room`() {
-        val changes = generated(recorded("grown")).moved(AIR_CONDITIONER, into = KITCHEN)
+    fun `cards placed or added in a group the threshold dissolves stay in that room`() {
+        val home = recorded("grown")
+        val auxiliary = home.controls.values.first { it.isAuxiliary }
+        val added = LayoutChange.AddCard(auxiliary.id, Container.InGroup(KITCHEN))
+        val changes = generated(home).moved(AIR_CONDITIONER, into = KITCHEN) + added
         val toKitchen = listOf("Kaffeemaschine", "Fernseher", "Markise", "Arbeitsplatte LED").map(::intoKitchen)
         val grouped = generated(recorded("grown", toKitchen.reduce { a, b -> a then b })).with(changes)
         val kitchen = grouped.rooms.single { it.id == RoomId("kuche") }.groups
-        assertTrue(kitchen.any { group -> group.cards.any { it.mainControl == ControlId(AIR_CONDITIONER) } })
+        val controls = kitchen.flatMap { group -> group.cards.map { it.mainControl } }
+        assertTrue(controls.containsAll(listOf(ControlId(AIR_CONDITIONER), auxiliary.id)))
     }
 
     @Test
