@@ -97,6 +97,16 @@ class LayoutChangeTest {
         assertTrue(generated.with(added.changes).favourites.any { it.key == spots })
     }
 
+    @Test
+    fun `use between re-ranks moves no favourite`() {
+        val home = recorded("grown")
+        val now = Instant.parse("2026-12-01T18:00:00Z")
+        val ranked = UseRecord().rerank(generated(home), emptySet(), now)
+        val used = ranked.counted(listOf(LayoutKey.Card(generated(home).with(emptyList()).cardOf(FAN).key)), now)
+        val names = { use: UseRecord -> generated(home, use).with(emptyList()).favourites.map { it.name } }
+        assertEquals(names(ranked), names(used))
+    }
+
     private fun intoKitchen(device: String): RecordEdit = deviceMoved(device, area = "kuche")
 
     private fun generated(home: Home, use: UseRecord = UseRecord()): GeneratedLayout =

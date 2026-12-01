@@ -8,8 +8,9 @@ import java.util.concurrent.TimeUnit
 import kotlin.math.pow
 
 /**
- * Use, counted per day, with what the last re-rank fixed: the day it ran, the room order and the cards unavailable
- * then. [prior] is the server's prediction, asked for once and then kept; [totalUses] is never decayed and fades it.
+ * Use, counted per day, with what the last re-rank fixed: the day it ran, the counts and total then, the room order and
+ * the cards unavailable then. Generation reads only what the re-rank fixed, so a use moves nothing until the next one.
+ * [prior] is the server's prediction, asked for once and then kept; [totalUses] is never decayed and fades it.
  */
 @Serializable
 public data class UseRecord(
@@ -18,6 +19,8 @@ public data class UseRecord(
     public val totalUses: Int = 0,
     public val prior: List<ControlId> = emptyList(),
     public val isPriorFetched: Boolean = false,
+    public val rankedCounts: List<UseCount> = emptyList(),
+    public val rankedUses: Int = 0,
     public val roomOrder: List<RoomId> = emptyList(),
     public val unavailable: List<CardKey> = emptyList(),
     public val rankedOn: Long? = null,
@@ -40,7 +43,8 @@ public fun UseRecord.counted(subjects: Collection<LayoutKey>, now: Instant): Use
  */
 public fun UseRecord.rerank(generated: GeneratedLayout, unavailable: Set<ControlId>, now: Instant): UseRecord {
     val today = now.day
-    val ranked = copy(counts = counts.filter { today - it.day < USE_HISTORY_DAYS }, rankedOn = today)
+    val recent = counts.filter { today - it.day < USE_HISTORY_DAYS }
+    val ranked = copy(counts = recent, rankedCounts = recent, rankedUses = totalUses, rankedOn = today)
     val scores = ranked.scores()
     val rooms = generated.rooms.filter { it.id != RoomId.More }
     val roomScores =
@@ -60,14 +64,14 @@ public fun UseRecord.rerank(generated: GeneratedLayout, unavailable: Set<Control
 /** Each subject's decayed use as of the last re-rank; none before the first. */
 internal fun UseRecord.scores(): Map<LayoutKey, Double> {
     val rankDay = rankedOn ?: return emptyMap()
-    return counts
+    return rankedCounts
         .groupBy { it.subject }
         .mapValues { (_, counts) -> counts.sumOf { it.count * HALF.pow((rankDay - it.day) / USE_HALF_LIFE_DAYS) } }
 }
 
-/** The prior's weight for each control in it, by its first place, fading with local use. */
+/** The prior's weight for each control in it, by its first place, fading with local use as of the last re-rank. */
 internal fun UseRecord.priorWeights(): Map<ControlId, Double> {
-    val fade = (1 - totalUses / PRIOR_FADE_USES).coerceAtLeast(0.0)
+    val fade = (1 - rankedUses / PRIOR_FADE_USES).coerceAtLeast(0.0)
     return prior
         .withIndex()
         .distinctBy { it.value }
