@@ -312,12 +312,26 @@ internal val updateRow =
                         action = "Allow",
                     )
                 },
-                "failed" to @Composable {
+                "ready · system dialog" to @Composable { UpdateRow(text = "0.3.0 is ready", action = "Install") },
+                "installed" to @Composable { UpdateRow(text = "Updated to 0.3.0") },
+            )
+        },
+        "failures" to @Composable {
+            Specimens(
+                "unreachable" to @Composable { UpdateRow(text = "Could not check for updates", isFailed = true) },
+                "damaged" to @Composable {
+                    UpdateRow(text = "The download was damaged and was removed", isFailed = true)
+                },
+                "foreign" to @Composable {
                     UpdateRow(
                         text = "This update is not from the usual source and was not installed",
                         isFailed = true,
                     )
                 },
+                "install failed" to @Composable {
+                    UpdateRow(text = "The update could not be installed", isFailed = true)
+                },
+                "blocked" to @Composable { UpdateRow(text = "Android blocked this update", isFailed = true) },
             )
         },
     )

@@ -182,6 +182,11 @@ internal val iconButton =
                         isEnabled = false,
                     )
                 },
+                PRESSED_STATE to @Composable {
+                    PressedHost {
+                        IconButton(icon = R.drawable.icon_back, description = "Back", onTap = {}, hasDisc = true)
+                    }
+                },
             )
         },
         IN_SHEET to @Composable {
@@ -214,6 +219,7 @@ internal val textLink =
                     )
                 },
                 "undo" to @Composable { TextLink(text = "Undo", onTap = {}, leadingIcon = R.drawable.icon_undo) },
+                PRESSED_STATE to @Composable { PressedHost { TextLink(text = "All rooms", onTap = {}) } },
             )
         },
     )
