@@ -345,8 +345,10 @@ private fun Command.serviceData(): JsonObject =
         is Command.SetColourTemperature -> data("color_temp_kelvin", JsonPrimitive(colourTemperature))
         is Command.SetPosition -> data("position", JsonPrimitive(position))
         is Command.SetTemperature -> data("temperature", JsonPrimitive(temperature))
+        is Command.Lock -> code?.let { data("code", JsonPrimitive(it)) } ?: NO_DATA
+        is Command.Unlock -> code?.let { data("code", JsonPrimitive(it)) } ?: NO_DATA
         is Command.TurnOn, is Command.TurnOff, is Command.Open, is Command.Close, is Command.Stop -> NO_DATA
-        is Command.Lock, is Command.Unlock, is Command.Play, is Command.Pause, is Command.Run -> NO_DATA
+        is Command.Play, is Command.Pause, is Command.Run -> NO_DATA
     }
 
 private fun data(key: String, value: JsonElement): JsonObject = JsonObject(mapOf(key to value))

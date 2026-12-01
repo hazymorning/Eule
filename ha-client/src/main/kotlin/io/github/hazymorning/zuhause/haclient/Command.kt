@@ -26,9 +26,11 @@ public sealed interface Command {
 
     public data class Stop(override val controls: List<ControlId>) : Command
 
-    public data class Lock(override val controls: List<ControlId>) : Command
+    /** [code] is what the user entered for a lock that [Capabilities.needsCode]. */
+    public data class Lock(override val controls: List<ControlId>, public val code: String? = null) : Command
 
-    public data class Unlock(override val controls: List<ControlId>) : Command
+    /** [code] is what the user entered for a lock that [Capabilities.needsCode]. */
+    public data class Unlock(override val controls: List<ControlId>, public val code: String? = null) : Command
 
     public data class SetTemperature(override val controls: List<ControlId>, public val temperature: Double) : Command
 
