@@ -3,8 +3,8 @@ package io.github.hazymorning.zuhause.haclient
 import kotlinx.serialization.Serializable
 
 /**
- * A room as the server knows it. [image] is the server's path of the room's picture, for
- * [HomeAssistantClient.image].
+ * A room as the server knows it. [image] is the server's path of the room's picture at its full
+ * size, for [HomeAssistantClient.image].
  */
 @Serializable
 public data class Room(

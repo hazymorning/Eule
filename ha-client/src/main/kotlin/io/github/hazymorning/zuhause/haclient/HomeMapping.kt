@@ -72,8 +72,15 @@ private fun AreaJson.toRoom(): Room =
         aliases = aliases,
         temperatureSource = temperatureEntityId?.let(::ControlId),
         humiditySource = humidityEntityId?.let(::ControlId),
-        image = picture,
+        image = picture?.let(::originalImage),
     )
+
+// An uploaded picture's own file, not the 512 px square the registry names (image_upload's ImageServeView
+// serves "original" or a size).
+private fun originalImage(picture: String): String =
+    if (picture.startsWith(IMAGE_SERVE)) picture.substringBeforeLast('/') + "/original" else picture
+
+private const val IMAGE_SERVE = "/api/image/serve/"
 
 private fun DeviceJson.toDevice(devices: List<DeviceJson>, controls: List<Control>): Device {
     val parent = parentDeviceId?.let { id -> devices.find { it.id == id } }
