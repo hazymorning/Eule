@@ -67,7 +67,7 @@ internal fun CardBody(
         }
     Box(
         modifier
-            .then(if (edit == null) Modifier else Modifier.cardEditAppearance(edit))
+            .then(if (edit == null) Modifier else Modifier.cardEditAppearance(edit, colours))
             .fillMaxWidth()
             .heightIn(min = cardMinHeight(size))
             .touchTargetOutline()

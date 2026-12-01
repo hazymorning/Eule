@@ -67,12 +67,14 @@ internal data class CardEdit(
 internal val smallAndWide: List<CardSize> = listOf(CardSize.Small, CardSize.Wide)
 
 /** The edit appearance of a card: scaled in edit mode, a ghost while hidden, lifted while picked up. */
-internal fun Modifier.cardEditAppearance(edit: CardEdit): Modifier =
+internal fun Modifier.cardEditAppearance(edit: CardEdit, colours: CardColours): Modifier =
     editAppearance(
         isEditing = edit.isEditing,
         isHidden = edit.isHidden,
         isPickedUp = edit.isPickedUp,
         radius = Radii.card,
+        outline = { colours.hiddenOutline },
+        mark = { colours.stateLine },
     )
 
 /**

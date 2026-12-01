@@ -41,6 +41,9 @@ internal class CardColours(initial: Roles) {
     /** The fill that shows an amount: brightness. */
     val amount: Color get() = shown { it.amount }
 
+    /** The dashed outline of a hidden card in edit mode. */
+    val hiddenOutline: Color get() = shown { it.hiddenOutline }
+
     suspend fun animateTo(target: Roles) {
         if (target == to) return
         from =
@@ -53,6 +56,7 @@ internal class CardColours(initial: Roles) {
                 warning = warning,
                 onFill = onFill,
                 amount = amount,
+                hiddenOutline = hiddenOutline,
             )
         to = target
         progress.snapTo(0f)
@@ -75,6 +79,7 @@ internal class CardColours(initial: Roles) {
         val warning: Color,
         val onFill: Color,
         val amount: Color,
+        val hiddenOutline: Color,
     )
 }
 
@@ -110,6 +115,7 @@ private fun Palette.unlitRoles(): CardColours.Roles =
         warning = warning,
         onFill = onSurface,
         amount = litFill,
+        hiddenOutline = outline,
     )
 
 private fun Palette.unlitDisabledRoles() =
@@ -125,6 +131,7 @@ private fun Palette.litRoles(): CardColours.Roles =
         warning = warningOnLit,
         onFill = onLit,
         amount = litFill,
+        hiddenOutline = onLit,
     )
 
 private fun Palette.litDisabledRoles(): CardColours.Roles =
@@ -137,6 +144,7 @@ private fun Palette.litDisabledRoles(): CardColours.Roles =
         warning = warningOnLit,
         onFill = onLitDisabled,
         amount = litFillDisabled,
+        hiddenOutline = onLitDisabled,
     )
 
 private fun Palette.unavailableRoles() =
@@ -152,4 +160,5 @@ private fun Palette.warningRoles(): CardColours.Roles =
         warning = onWarningSurface,
         onFill = onWarningSurface,
         amount = litFill,
+        hiddenOutline = onWarningSurface,
     )

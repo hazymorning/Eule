@@ -17,13 +17,12 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorProducer
 import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.painter.Painter
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
-import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.util.lerp
 import androidx.compose.ui.zIndex
@@ -41,11 +40,21 @@ import io.github.hazymorning.zuhause.design.TouchTargets
 /**
  * A card, room card or the weather in edit mode (components 3.15): while [isEditing] it is drawn at
  * `Sizes.editScale` about its centre, reached over `Motion.editEnter`. A hidden one ([isHidden]) is
- * a ghost: its content at `Alphas.ghost`, a dashed outline and the hide mark where the details
- * handle would be. A picked-up one ([isPickedUp]) grows to `Elevations.dragLiftScale` with its shadow
- * over `Motion.lift` and is drawn above the rest. [radius] is the shape's corner radius.
+ * a ghost: its content at `Alphas.ghost`, a dashed outline in [outline] (`outline` on an unlit
+ * surface, `onLit` on a lit one, `onWarningSurface` on a warning surface) and the hide mark in
+ * [mark] (the state line's colour), centred in the 48 dp square at the top-right where the details
+ * handle's target would be. A picked-up one ([isPickedUp]) grows to `Elevations.dragLiftScale` with
+ * its shadow over `Motion.lift` and is drawn above the rest. [radius] is the shape's corner radius.
  */
-public fun Modifier.editAppearance(isEditing: Boolean, isHidden: Boolean, isPickedUp: Boolean, radius: Dp): Modifier =
+@Suppress("LongParameterList") // The edit appearance takes its states and the hidden card's two colours one by one.
+public fun Modifier.editAppearance(
+    isEditing: Boolean,
+    isHidden: Boolean,
+    isPickedUp: Boolean,
+    radius: Dp,
+    outline: ColorProducer? = null,
+    mark: ColorProducer? = null,
+): Modifier =
     composed {
         val palette = AppTheme.palette
         val scale by animateFloatAsState(
@@ -63,10 +72,10 @@ public fun Modifier.editAppearance(isEditing: Boolean, isHidden: Boolean, isPick
             animationSpec = Motion.stateChange(),
             label = "ghost",
         )
-        val mark = rememberVectorPainter(ImageVector.vectorResource(R.drawable.icon_hide))
+        val hideMark = rememberVectorPainter(iconVector(icon = R.drawable.icon_hide, size = IconSizes.inline))
         val shape = RoundedCornerShape(radius)
-        val muted = palette.onSurfaceMuted
-        val outline = palette.outline
+        val outlineColour = outline ?: palette.outline.let { colour -> ColorProducer { colour } }
+        val markColour = mark ?: palette.onSurfaceMuted.let { colour -> ColorProducer { colour } }
         val shadow =
             Modifier.shadow(
                 elevation = lift,
@@ -83,7 +92,12 @@ public fun Modifier.editAppearance(isEditing: Boolean, isHidden: Boolean, isPick
                 if (ghost == 0f) {
                     drawContent()
                 } else {
-                    drawGhost(ghost = ghost, mark = mark, colours = outline to muted, radius = radius)
+                    drawGhost(
+                        ghost = ghost,
+                        mark = hideMark,
+                        colours = outlineColour() to markColour(),
+                        radius = radius,
+                    )
                 }
             }
     }
@@ -104,7 +118,7 @@ private fun editScale(isEditing: Boolean, isPickedUp: Boolean): Float =
 
 // The content at the ghost's alpha, the dashed outline and the hide mark, all faded in by [ghost].
 private fun ContentDrawScope.drawGhost(ghost: Float, mark: Painter, colours: Pair<Color, Color>, radius: Dp) {
-    val (outline, muted) = colours
+    val (outline, markColour) = colours
     val alpha = lerp(start = 1f, stop = Alphas.ghost, fraction = ghost)
     drawContext.canvas.saveLayer(
         bounds = Rect(offset = Offset.Zero, size = size),
@@ -117,7 +131,11 @@ private fun ContentDrawScope.drawGhost(ghost: Float, mark: Painter, colours: Pai
     val handle = (Spacing.s1 + TouchTargets.min / 2).toPx()
     translate(left = size.width - handle - iconSize / 2, top = handle - iconSize / 2) {
         with(mark) {
-            draw(size = Size(width = iconSize, height = iconSize), alpha = ghost, colorFilter = ColorFilter.tint(muted))
+            draw(
+                size = Size(width = iconSize, height = iconSize),
+                alpha = ghost,
+                colorFilter = ColorFilter.tint(markColour),
+            )
         }
     }
 }

@@ -217,6 +217,8 @@ private fun imageTextColours(isError: Boolean): CardColours {
             warning = if (isError) muted else AppTheme.palette.warning,
             onFill = FixedColours.onImage,
             amount = Color.Transparent,
+            // Over a still no role holds but the image's own text colour.
+            hiddenOutline = FixedColours.onImage,
         )
     return remember(roles) { CardColours(roles) }
 }
