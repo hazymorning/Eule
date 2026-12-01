@@ -44,7 +44,13 @@ internal val valueRow =
                     Column {
                         ValueRow(name = KITCHEN, onTap = {}, isChoice = true)
                         ValueRow(name = ROOM, onTap = {}, isSelected = true, hasDivider = true, isChoice = true)
-                        ValueRow(name = "New room", onTap = {}, leadingIcon = R.drawable.icon_add, hasDivider = true)
+                        ValueRow(
+                            name = "New room",
+                            onTap = {},
+                            leadingIcon = R.drawable.icon_add,
+                            hasDivider = true,
+                            isChoice = true,
+                        )
                     }
                 },
                 FORTY_TWO to @Composable {

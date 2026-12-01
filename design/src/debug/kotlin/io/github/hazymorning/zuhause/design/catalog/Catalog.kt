@@ -87,4 +87,7 @@ public val catalog: List<CatalogEntry> =
         cropSheet,
         weatherEditSheet,
         signOutSheet,
+        proposedRoomRow,
+        firstLoadStep,
+        cleartextLine,
     )

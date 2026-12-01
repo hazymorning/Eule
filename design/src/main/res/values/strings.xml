@@ -392,4 +392,5 @@
     <string name="settings_sign_out">Sign out</string>
     <string name="settings_sign_out_heading">Sign out of %1$s?</string>
     <string name="settings_sign_out_body">The app forgets this home and its access. Home Assistant stays as it is.</string>
+    <string name="connect_step_done_description">%1$s, done</string>
 </resources>
