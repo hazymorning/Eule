@@ -137,7 +137,7 @@ private fun ImageSection(
         text = stringResource(R.string.edit_image),
         aside = stringResource(R.string.edit_automatic_value, stringResource(automatic)),
     )
-    FitGrid(gap = Spacing.s3, byWords = false) {
+    TileGrid(columns = if (hasImage) columnsAtScale(normal = 2, large = 1) else 1, gap = Spacing.s3) {
         QuietButton(
             text = stringResource(R.string.edit_choose_image),
             onTap = onChoose,
@@ -163,7 +163,11 @@ internal fun EditButtons(
     hasChanges: Boolean,
     onReset: () -> Unit,
 ) {
-    FitGrid(gap = Spacing.s3, byWords = false, modifier = Modifier.padding(top = Spacing.s6)) {
+    TileGrid(
+        columns = columnsAtScale(normal = 2, large = 1),
+        gap = Spacing.s3,
+        modifier = Modifier.padding(top = Spacing.s6),
+    ) {
         QuietButton(
             text = hideOrShow,
             onTap = onHideOrShow,

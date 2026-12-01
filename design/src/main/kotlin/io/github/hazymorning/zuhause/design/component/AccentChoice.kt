@@ -12,12 +12,14 @@ import io.github.hazymorning.zuhause.design.AppTheme
 import io.github.hazymorning.zuhause.design.R
 import io.github.hazymorning.zuhause.design.Sizes
 import io.github.hazymorning.zuhause.design.Spacing
+import io.github.hazymorning.zuhause.design.TextStyles
 import io.github.hazymorning.zuhause.design.palette.Accent
 import io.github.hazymorning.zuhause.design.palette.accentSwatch
 
 /**
  * The accent to choose (components 8.13): six swatches, each in its own accent solved against this
- * sheet; one row where six fit, else rows of three (or fewer, where long names need it). A choice
+ * sheet; one row where six fit, else rows of three; from `TextStyles.scaleOneColumn` they wrap,
+ * start-aligned, each column as wide as its longest word needs. A choice
  * applies app-wide at once.
  */
 @OptIn(ExperimentalLayoutApi::class)
@@ -26,10 +28,16 @@ internal fun AccentChoice(selected: Accent, onChoose: (Accent) -> Unit, modifier
     val palette = AppTheme.palette
     BoxWithConstraints(modifier.fillMaxWidth()) {
         val fitsOneRow = maxWidth >= Sizes.swatchColumn * Accent.entries.size
-        val perRow = if (fitsOneRow) Accent.entries.size else Accent.entries.size / 2
+        val isWrapping = TextStyles.fontScale >= TextStyles.scaleOneColumn
+        val perRow =
+            when {
+                isWrapping -> Int.MAX_VALUE
+                fitsOneRow -> Accent.entries.size
+                else -> Accent.entries.size / 2
+            }
         FlowRow(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = if (isWrapping) Arrangement.spacedBy(Spacing.s3) else Arrangement.SpaceBetween,
             verticalArrangement = Arrangement.spacedBy(Spacing.s3),
             maxItemsInEachRow = perRow,
         ) {

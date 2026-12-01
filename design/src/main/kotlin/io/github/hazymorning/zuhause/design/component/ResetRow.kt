@@ -1,6 +1,8 @@
 package io.github.hazymorning.zuhause.design.component
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -8,8 +10,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
 import io.github.hazymorning.zuhause.design.AppTheme
 import io.github.hazymorning.zuhause.design.Haptics
 import io.github.hazymorning.zuhause.design.R
@@ -31,9 +35,8 @@ internal fun ResetRow(
     modifier: Modifier = Modifier,
 ) {
     val palette = AppTheme.palette
-    RowOrStack(
+    TextAndButton(
         gap = Spacing.s3,
-        stackGap = Spacing.s2,
         modifier =
         modifier
             .fillMaxWidth()
@@ -57,4 +60,26 @@ internal fun ResetRow(
             }
         },
     )
+}
+
+/**
+ * A row's text column ([first]) and its end button ([second]) side by side while they fit (as
+ * [RowOrStack]). From `TextStyles.scaleOneColumn` the button always stands under the text,
+ * end-aligned, `Spacing.s2` below it (components 0.7).
+ */
+@Composable
+internal fun TextAndButton(
+    gap: Dp,
+    first: @Composable () -> Unit,
+    second: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    if (TextStyles.fontScale >= TextStyles.scaleOneColumn) {
+        Column(modifier, verticalArrangement = Arrangement.spacedBy(Spacing.s2)) {
+            first()
+            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) { second() }
+        }
+    } else {
+        RowOrStack(gap = gap, stackGap = Spacing.s2, first = first, second = second, modifier = modifier)
+    }
 }

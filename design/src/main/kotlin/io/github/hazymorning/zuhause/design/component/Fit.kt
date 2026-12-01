@@ -1,8 +1,8 @@
 package io.github.hazymorning.zuhause.design.component
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.IntrinsicMeasurable
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.Measurable
 import androidx.compose.ui.layout.MeasureResult
@@ -10,26 +10,20 @@ import androidx.compose.ui.layout.MeasureScope
 import androidx.compose.ui.layout.Placeable
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import io.github.hazymorning.zuhause.design.TextStyles
 
 // Layouts that keep words whole at large font scales: where a row would break a word, its parts
 // stand on lines of their own instead.
 
 /**
- * [content]'s items in rows of equal width, as many to a row as fit, keeping to a divisor of their
- * number so the rows stay even: all in one row while each fits its share (a single line, or with
- * [byWords] its widest word), else half as many, down to one under the other.
+ * [content]'s items in rows of [columns], each the same share of the width, a row as high as its
+ * tallest item. A last row with fewer items keeps the share and starts at the start edge.
  */
 @Composable
-internal fun FitGrid(gap: Dp, byWords: Boolean, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+internal fun TileGrid(columns: Int, gap: Dp, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     Layout(content = content, modifier = modifier) { measurables, constraints ->
-        val count = measurables.size
         val gapPx = gap.roundToPx()
         val width = constraints.maxWidth
-        val needed = measurables.maxOfOrNull { it.neededWidth(byWords = byWords) } ?: 0
-        val columns =
-            (count downTo 1).firstOrNull { columns ->
-                count % columns == 0 && share(width = width, columns = columns, gap = gapPx) >= needed
-            } ?: 1
         val share = share(width = width, columns = columns, gap = gapPx)
         val rows = measurables.chunked(columns)
         val placeables =
@@ -41,12 +35,18 @@ internal fun FitGrid(gap: Dp, byWords: Boolean, modifier: Modifier = Modifier, c
         layout(width = width, height = height) {
             var y = 0
             placeables.forEach { row ->
-                row.forEachIndexed { index, placeable -> placeable.place(x = index * (share + gapPx), y = y) }
+                row.forEachIndexed { index, placeable -> placeable.placeRelative(x = index * (share + gapPx), y = y) }
                 y += row.maxOf { it.height } + gapPx
             }
         }
     }
 }
+
+/** How many to a row: [normal], or [large] from `TextStyles.scaleOneColumn` (components 0.7). */
+@Composable
+@ReadOnlyComposable
+internal fun columnsAtScale(normal: Int, large: Int): Int =
+    if (TextStyles.fontScale >= TextStyles.scaleOneColumn) large else normal
 
 /**
  * [first] and [second] side by side while they fit: [second] on one line beside [first]'s widest
@@ -114,17 +114,14 @@ private fun MeasureScope.stacked(
     }
 }
 
-private fun IntrinsicMeasurable.neededWidth(byWords: Boolean): Int =
-    if (byWords) minIntrinsicWidth(Constraints.Infinity) else maxIntrinsicWidth(Constraints.Infinity)
-
 private fun share(width: Int, columns: Int, gap: Int): Int = (width - gap * (columns - 1)) / columns
 
-/** [content] where its widest word fits the width, else nothing: a label that can be left out. */
+/** [content] where it fits the width on one line, else nothing: a label that can be left out. */
 @Composable
-internal fun WholeWordsOrNothing(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+internal fun OneLineOrNothing(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     Layout(content = content, modifier = modifier) { measurables, constraints ->
         val label = measurables.single()
-        val fits = label.minIntrinsicWidth(constraints.maxHeight) <= constraints.maxWidth
+        val fits = label.maxIntrinsicWidth(constraints.maxHeight) <= constraints.maxWidth
         val placeable = if (fits) label.measure(constraints.copy(minWidth = 0)) else null
         layout(width = constraints.maxWidth, height = placeable?.height ?: 0) { placeable?.place(x = 0, y = 0) }
     }

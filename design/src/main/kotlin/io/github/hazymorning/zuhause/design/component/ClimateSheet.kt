@@ -103,7 +103,11 @@ private fun ClimateControls(
     isDisabled: Boolean,
 ) {
     val locale = LocalConfiguration.current.locales[0]
-    FitGrid(gap = Spacing.cardGap, byWords = false, modifier = Modifier.padding(top = Spacing.s6)) {
+    TileGrid(
+        columns = columnsAtScale(normal = 2, large = 1),
+        gap = Spacing.cardGap,
+        modifier = Modifier.padding(top = Spacing.s6),
+    ) {
         StepTile(
             text = stringResource(R.string.sheet_climate_cooler),
             icon = R.drawable.icon_cooler,

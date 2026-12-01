@@ -192,15 +192,16 @@ private fun IncludedLights(lights: List<IncludedLight>, onToggle: (IncludedLight
 }
 
 /**
- * Swatches spread with equal space between, the first and last at the content edges; where they do
- * not fit one row (large font), they continue on the next.
+ * Swatches spread with equal space between, the first and last at the content edges. From
+ * `TextStyles.scaleOneColumn` they wrap, start-aligned, `Spacing.s3` apart both ways (components 0.7).
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun SwatchRow(content: @Composable () -> Unit) {
+    val isWrapping = TextStyles.fontScale >= TextStyles.scaleOneColumn
     FlowRow(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
+        horizontalArrangement = if (isWrapping) Arrangement.spacedBy(Spacing.s3) else Arrangement.SpaceBetween,
         verticalArrangement = Arrangement.spacedBy(Spacing.s3),
     ) { content() }
 }

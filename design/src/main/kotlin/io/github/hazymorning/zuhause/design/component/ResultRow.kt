@@ -35,9 +35,8 @@ internal fun ResultRow(
     hasDivider: Boolean = false,
 ) {
     val palette = AppTheme.palette
-    RowOrStack(
+    TextAndButton(
         gap = Spacing.s4,
-        stackGap = Spacing.s2,
         modifier =
         modifier
             .fillMaxWidth()

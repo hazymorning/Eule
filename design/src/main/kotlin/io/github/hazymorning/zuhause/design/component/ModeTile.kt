@@ -60,7 +60,7 @@ internal fun ModeTiles(
     onChoose: (ClimateMode) -> Unit,
     isEnabled: Boolean,
 ) {
-    FitGrid(gap = Spacing.s2, byWords = true) {
+    TileGrid(columns = columnsAtScale(normal = modes.size, large = 2), gap = Spacing.s2) {
         modes.forEachIndexed { index, mode ->
             ModeTile(
                 text = names[index],

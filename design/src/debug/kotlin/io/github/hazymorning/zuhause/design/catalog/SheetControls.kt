@@ -20,7 +20,6 @@ import io.github.hazymorning.zuhause.design.component.CardCondition
 import io.github.hazymorning.zuhause.design.component.CardSize
 import io.github.hazymorning.zuhause.design.component.ClimateMode
 import io.github.hazymorning.zuhause.design.component.CoverSlab
-import io.github.hazymorning.zuhause.design.component.FitGrid
 import io.github.hazymorning.zuhause.design.component.IconChoice
 import io.github.hazymorning.zuhause.design.component.ModeTiles
 import io.github.hazymorning.zuhause.design.component.SizeChoice
@@ -28,7 +27,9 @@ import io.github.hazymorning.zuhause.design.component.Slab
 import io.github.hazymorning.zuhause.design.component.StepTile
 import io.github.hazymorning.zuhause.design.component.Swatch
 import io.github.hazymorning.zuhause.design.component.SwatchRow
+import io.github.hazymorning.zuhause.design.component.TileGrid
 import io.github.hazymorning.zuhause.design.component.ValueDragState
+import io.github.hazymorning.zuhause.design.component.columnsAtScale
 import io.github.hazymorning.zuhause.design.palette.Accent
 import io.github.hazymorning.zuhause.design.palette.Seed
 
@@ -308,7 +309,7 @@ internal val stepTile =
 
 @Composable
 private fun Steps(coolerEnabled: Boolean, warmerEnabled: Boolean) {
-    FitGrid(gap = Spacing.cardGap, byWords = false) {
+    TileGrid(columns = columnsAtScale(normal = 2, large = 1), gap = Spacing.cardGap) {
         StepTile(
             text = "Cooler",
             icon = R.drawable.icon_cooler,

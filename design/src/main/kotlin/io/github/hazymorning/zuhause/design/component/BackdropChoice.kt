@@ -1,12 +1,12 @@
 package io.github.hazymorning.zuhause.design.component
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -16,7 +16,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import io.github.hazymorning.zuhause.design.AppTheme
 import io.github.hazymorning.zuhause.design.IconSizes
@@ -25,6 +24,7 @@ import io.github.hazymorning.zuhause.design.Radii
 import io.github.hazymorning.zuhause.design.Sizes
 import io.github.hazymorning.zuhause.design.Spacing
 import io.github.hazymorning.zuhause.design.Strokes
+import io.github.hazymorning.zuhause.design.TextStyles
 import io.github.hazymorning.zuhause.design.palette.Backdrop
 import io.github.hazymorning.zuhause.design.palette.Seed
 
@@ -52,11 +52,17 @@ internal fun BackdropChoice(
             BackdropOrigin.HomeAssistant.takeIf { areaPicture != null },
             BackdropOrigin.Chosen,
         )
-    val spread = if (origins.size < ROOM_CHOICES) Arrangement.spacedBy(Spacing.s4) else Arrangement.SpaceBetween
+    val isWrapping = TextStyles.fontScale >= TextStyles.scaleOneColumn
+    val spread =
+        when {
+            isWrapping -> Arrangement.spacedBy(Spacing.s3)
+            origins.size < ROOM_CHOICES -> Arrangement.spacedBy(Spacing.s4)
+            else -> Arrangement.SpaceBetween
+        }
     FlowRow(
         modifier = modifier.fillMaxWidth(),
         horizontalArrangement = spread,
-        verticalArrangement = Arrangement.spacedBy(Spacing.s4),
+        verticalArrangement = Arrangement.spacedBy(if (isWrapping) Spacing.s3 else Spacing.s4),
     ) {
         origins.forEach { origin ->
             val name =
@@ -116,7 +122,8 @@ private fun BackdropTile(name: String, isSelected: Boolean, onChoose: () -> Unit
     ) {
         Box(
             Modifier
-                .size(width = Sizes.backdropTileWidth, height = Sizes.backdropTileHeight)
+                .fillMaxWidth()
+                .height(Sizes.backdropTileHeight)
                 .then(ring)
                 .clip(shape)
                 .drawWithContent {
@@ -151,12 +158,8 @@ private fun GeneratedFace(seed: Seed, isHome: Boolean) {
 
 @Composable
 private fun Picture(image: ImageBitmap) {
-    Image(
-        bitmap = image,
-        contentDescription = null,
-        modifier = Modifier.fillMaxSize(),
-        contentScale = ContentScale.Crop,
-    )
+    // Drawn, not an Image: the picture's pixel size must not widen the tile.
+    Box(Modifier.fillMaxSize().drawBehind { drawCentreCrop(image) })
 }
 
 @Composable

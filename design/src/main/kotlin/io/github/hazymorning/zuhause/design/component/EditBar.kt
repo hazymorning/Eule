@@ -54,7 +54,8 @@ import io.github.hazymorning.zuhause.design.TextStyles
  * New group, Backdrop, Reset, Reset room, Settings (Home: Add card, Backdrop, Reset, Settings; a
  * room: Add card, New group, Backdrop, Reset room; All rooms: New room, Reset). While [undoLine]
  * is set ("Living Room reset"), a line above the entries offers Undo; the caller clears it after
- * `Timing.undoDwell` or with the next change.
+ * `Timing.undoDwell` or with the next change. From `TextStyles.scaleOneColumn` the entries stand
+ * two to a row.
  */
 @Composable
 public fun EditBar(
@@ -85,7 +86,13 @@ public fun EditBar(
                 .windowInsetsPadding(WindowInsets.navigationBars),
         ) {
             UndoLine(text = undoLine, onUndo = onUndo)
-            FitGrid(gap = Dp.Hairline, byWords = true, modifier = Modifier.padding(horizontal = Spacing.s2)) {
+            val count =
+                listOfNotNull(onNewRoom, onAddCard, onNewGroup, onBackdrop, onReset, onResetRoom, onSettings).size
+            TileGrid(
+                columns = columnsAtScale(normal = count, large = 2),
+                gap = Dp.Hairline,
+                modifier = Modifier.padding(horizontal = Spacing.s2),
+            ) {
                 onNewRoom?.let { Entry(R.drawable.icon_add, stringResource(R.string.edit_new_room), it) }
                 onAddCard?.let { Entry(R.drawable.icon_add, stringResource(R.string.edit_add_card), it) }
                 onNewGroup?.let { Entry(R.drawable.icon_add, stringResource(R.string.edit_new_group), it) }

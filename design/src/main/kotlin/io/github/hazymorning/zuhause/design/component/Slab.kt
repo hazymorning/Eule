@@ -148,9 +148,10 @@ private fun RowScope.SlabContent(
 ) {
     Icon(icon = icon, size = scaledIconSize(IconSizes.card), colour = roles.icon, description = null)
     Spacer(Modifier.width(Spacing.s4))
-    // The name gives way to the value where a word of it would break (large font, small phone).
-    WholeWordsOrNothing(Modifier.weight(1f)) {
-        AppText(text = line.orEmpty(), style = TextStyles.strong, colour = roles.content, maxLines = 2)
+    // The name gives way to the value where both do not fit on one line (large font, small phone);
+    // TalkBack keeps the name.
+    OneLineOrNothing(Modifier.weight(1f)) {
+        AppText(text = line.orEmpty(), style = TextStyles.strong, colour = roles.content, maxLines = 1)
     }
     Row(
         horizontalArrangement = Arrangement.spacedBy(Spacing.inlineGap),
