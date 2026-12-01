@@ -3,7 +3,6 @@ package io.github.hazymorning.zuhause.design.component
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -31,10 +30,13 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawOutline
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import io.github.hazymorning.zuhause.design.AppTheme
+import io.github.hazymorning.zuhause.design.Formats
 import io.github.hazymorning.zuhause.design.IconSizes
 import io.github.hazymorning.zuhause.design.R
 import io.github.hazymorning.zuhause.design.Radii
@@ -47,7 +49,9 @@ import io.github.hazymorning.zuhause.design.TextStyles
  * A text field (components 8.9): `surfaceField`, 56 dp high, text in `body`, [placeholder] in muted
  * while empty, a clear button while not. Focused, a 2 dp line in `selection` runs inside its edge.
  * [error] stands under it as an [ErrorLine]. With [isFocusedFirst] it takes the focus when it
- * appears; with [isSecret] it hides what is typed (a lock's code).
+ * appears; with [isSecret] it hides what is typed (a lock's code). It is one line: unfocused, a text
+ * longer than the field ends with "…" (an address that [isAddress] through `Formats.address`);
+ * focused, it scrolls. On a backdrop (Connect) it is filled `surface`.
  */
 @Composable
 public fun Field(
@@ -59,12 +63,16 @@ public fun Field(
     onImeAction: KeyboardActionHandler? = null,
     isFocusedFirst: Boolean = false,
     isSecret: Boolean = false,
+    isAddress: Boolean = false,
 ) {
+    val palette = AppTheme.palette
+    // `surfaceField` in a sheet, `surface` on a backdrop (Connect's address field).
+    val fill = if (LocalControlLevel.current == ControlLevel.Sheet) palette.surfaceField else palette.surface
     Column(modifier.fillMaxWidth()) {
         FieldFrame(
             state = state,
             placeholder = placeholder,
-            look = FieldLook(fill = AppTheme.palette.surfaceField, radius = Radii.field, style = TextStyles.body),
+            look = FieldLook(fill = fill, radius = Radii.field, style = TextStyles.body, isAddress = isAddress),
             keyboardOptions = keyboardOptions,
             onImeAction = onImeAction,
             isFocusedFirst = isFocusedFirst,
@@ -138,6 +146,7 @@ private data class FieldLook(
     val minHeight: Dp = Sizes.fieldHeight,
     @param:DrawableRes val leadingIcon: Int? = null,
     @param:DrawableRes val restingIcon: Int? = null,
+    val isAddress: Boolean = false,
 )
 
 @Composable
@@ -163,6 +172,7 @@ private fun FieldFrame(
             FieldDecoration(
                 look = look,
                 placeholder = placeholder,
+                shown = state.text.toString().takeUnless { isSecret },
                 isEmpty = isEmpty,
                 isFocused = isFocused,
                 onClear = { state.clearText() },
@@ -208,11 +218,38 @@ private fun FieldFrame(
     }
 }
 
+// The placeholder while empty; the text, which unfocused AppText draws in place of the field's own
+// ([shown]), so a long one ends with "…" at a whole glyph.
+@Composable
+private fun FieldText(
+    look: FieldLook,
+    placeholder: String,
+    shown: String?,
+    isEmpty: Boolean,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    val palette = AppTheme.palette
+    Box(modifier, contentAlignment = Alignment.CenterStart) {
+        if (isEmpty) AppText(text = placeholder, style = look.style, colour = palette.onSurfaceMuted, maxLines = 1)
+        Box(Modifier.graphicsLayer { alpha = if (shown == null) 1f else 0f }) { content() }
+        if (shown != null) {
+            AppText(
+                text = if (look.isAddress) Formats.address(shown) else shown,
+                style = look.style,
+                colour = palette.onSurface,
+                maxLines = 1,
+            )
+        }
+    }
+}
+
 // What stands around the text: the leading icon, the placeholder while empty, and the clear button or the resting icon.
 @Composable
 private fun FieldDecoration(
     look: FieldLook,
     placeholder: String,
+    shown: String?,
     isEmpty: Boolean,
     isFocused: Boolean,
     onClear: () -> Unit,
@@ -226,7 +263,6 @@ private fun FieldDecoration(
                 start = Spacing.s4,
                 end = if (isEmpty && look.restingIcon == null) Spacing.s4 else Spacing.s1,
             ),
-        horizontalArrangement = Arrangement.spacedBy(Spacing.s3),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         look.leadingIcon?.let { icon ->
@@ -235,19 +271,20 @@ private fun FieldDecoration(
                 size = scaledIconSize(IconSizes.card),
                 colour = palette.onSurface,
                 description = null,
+                modifier = Modifier.padding(end = Spacing.s3),
             )
         }
-        Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
-            if (isEmpty) {
-                AppText(
-                    text = placeholder,
-                    style = look.style,
-                    colour = palette.onSurfaceMuted,
-                    maxLines = 1,
-                )
-            }
-            content()
-        }
+        // The text ends Spacing.inlineGap before the clear button or the resting icon.
+        val isResting = look.restingIcon != null && !isFocused
+        val hasTrailing = !isEmpty || isResting
+        FieldText(
+            look = look,
+            placeholder = placeholder,
+            shown = shown.takeUnless { isFocused || isEmpty },
+            isEmpty = isEmpty,
+            content = content,
+            modifier = Modifier.weight(1f).padding(end = if (hasTrailing) Spacing.inlineGap else 0.dp),
+        )
         when {
             look.restingIcon != null && !isFocused -> {
                 Box(Modifier.padding(end = Spacing.s3)) {

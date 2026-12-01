@@ -21,6 +21,14 @@ internal val field =
                     Field(
                         state = rememberTextFieldState("192.168.1.20:8123"),
                         placeholder = ADDRESS,
+                        isAddress = true,
+                    )
+                },
+                "long address, unfocused" to @Composable {
+                    Field(
+                        state = rememberTextFieldState("homeassistant-wohnzimmer.fritz.box.local:8123"),
+                        placeholder = ADDRESS,
+                        isAddress = true,
                     )
                 },
                 ERROR to @Composable {
@@ -48,6 +56,9 @@ internal val field =
                             placeholder = "Name",
                             isFocusedFirst = true,
                         )
+                    },
+                    "stored name · 42 characters" to @Composable {
+                        Field(state = rememberTextFieldState(LONG_NAME_GERMAN), placeholder = "")
                     },
                     "secret" to @Composable {
                         Field(

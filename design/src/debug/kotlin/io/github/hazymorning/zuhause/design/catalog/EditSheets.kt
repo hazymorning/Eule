@@ -30,7 +30,7 @@ internal val cardEditSheet =
         "hiddenWithImage" to @Composable {
             SheetFrame {
                 CardEdit(
-                    sizes = listOf(CardSize.Small, CardSize.Wide),
+                    sizes = CardSize.entries,
                     isHidden = true,
                     hasImage = true,
                 )
@@ -113,7 +113,7 @@ private fun RoomEdit(backdrop: BackdropOrigin, hasPicture: Boolean, isHidden: Bo
     RoomEditSheet(
         name = name,
         onOpenRoom = {},
-        nameField = rememberTextFieldState(""),
+        nameField = rememberTextFieldState(name),
         automaticName = name,
         onNameDone = {},
         seed = sage,

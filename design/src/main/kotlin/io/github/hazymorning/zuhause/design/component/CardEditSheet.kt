@@ -106,7 +106,8 @@ internal fun NameSection(field: TextFieldState, automaticName: String, onDone: (
     )
     Field(
         state = field,
-        placeholder = automaticName,
+        // The automatic name shows only in the heading's "Automatic: …", never as a placeholder.
+        placeholder = "",
         modifier =
         Modifier.onFocusChanged { focus ->
             if (focused[0] && !focus.hasFocus) onDone()
