@@ -54,8 +54,8 @@ class SelfSetupTest {
         val more = layoutOf(recordedHome("grown")).rooms.single { it.id == RoomId.More }
         val shownCards = { group: GroupLayout -> group.cards.count { it.leftOut == null } }
         val words = more.groups.filter { it.topic == null }.map { group -> group.name to shownCards(group) }
-        assertEquals(listOf("Kinderzimmer" to 3, "Bad" to 3, "Flur" to 2), words)
-        assertEquals(36, more.groups.sumOf(shownCards))
+        assertEquals(listOf("Kinderzimmer" to 3, "Bad" to 3, "Flur" to 3), words)
+        assertEquals(40, more.groups.sumOf(shownCards))
     }
 
     @Test
