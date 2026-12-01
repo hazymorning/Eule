@@ -59,6 +59,8 @@ internal class Socket private constructor(private val webSocket: WebSocket, val 
                         socket.receive()
                     } catch (_: IOException) {
                         null
+                    } catch (_: IllegalArgumentException) {
+                        null // a first frame that is not Home Assistant's; SerializationException is one too
                     }
                 }
             if (answer?.firstOrNull() == AuthRequiredMessage) return socket

@@ -13,6 +13,7 @@ import mockwebserver3.RecordedRequest
 import okhttp3.Response
 import okhttp3.WebSocket
 import okhttp3.WebSocketListener
+import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.CopyOnWriteArrayList
 
 /** Home Assistant's WebSocket API over the recorded tidy instance; it accepts only the access token [FRESH]. */
@@ -23,6 +24,9 @@ internal class FakeServer : Dispatcher() {
             start()
         }
     val sockets = CopyOnWriteArrayList<WebSocket>()
+
+    /** How the next sockets go wrong, one entry per socket; sockets beyond them behave. */
+    val faults = ConcurrentLinkedQueue<Fault>()
     val tokenRequests = CopyOnWriteArrayList<String>()
     var tokenAnswer: MockResponse =
         MockResponse.Builder().body("""{"access_token":"$FRESH","token_type":"Bearer","expires_in":1800}""").build()
@@ -50,7 +54,20 @@ internal class FakeServer : Dispatcher() {
     private inner class Listener : WebSocketListener() {
         override fun onOpen(webSocket: WebSocket, response: Response) {
             sockets += webSocket
-            webSocket.send("""{"type":"auth_required"}""")
+            when (faults.poll()) {
+                Fault.ClosesAfterAuthRequired -> {
+                    webSocket.send("""{"type":"auth_required"}""")
+                    webSocket.close(GOING_AWAY, null)
+                }
+
+                Fault.NotJson -> {
+                    webSocket.send("Service Unavailable")
+                }
+
+                null -> {
+                    webSocket.send("""{"type":"auth_required"}""")
+                }
+            }
         }
 
         // Answers the client's close, as Home Assistant does; an unanswered close would hold the shutdown up.
@@ -76,6 +93,8 @@ internal class FakeServer : Dispatcher() {
 }
 
 internal const val FRESH = "fresh"
+
+internal const val GOING_AWAY = 1001
 
 private fun result(id: Int, result: String) = """{"id":$id,"type":"result","success":true,"result":$result}"""
 

@@ -2,12 +2,15 @@ package io.github.hazymorning.zuhause.haclient
 
 import io.github.hazymorning.zuhause.haclient.protocol.AuthInvalidMessage
 import io.github.hazymorning.zuhause.haclient.protocol.AuthOkMessage
+import io.github.hazymorning.zuhause.haclient.protocol.ServerMessage
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 import okhttp3.OkHttpClient
+import java.io.IOException
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
 /** Signs a socket in with the access token, refreshing it where needed by the table of S7. */
@@ -23,18 +26,30 @@ internal class Authenticator(private val state: ClientState) {
         var socket: Socket? = null
         while (socket == null && invalidAnswers <= MAX_INVALID_ANSWERS) {
             val opened = Socket.open(http, candidate.address, candidate.route.timeout) ?: break
-            val usable = usableSignIn(candidate, isRefreshNeeded = invalidAnswers > 0)
-            if (usable != null) opened.authenticate(usable.accessToken)
-            val reply = usable?.let { withTimeoutOrNull(candidate.route.timeout) { opened.receive().firstOrNull() } }
-            if (reply == AuthOkMessage) {
-                socket = opened
-            } else {
-                invalidAnswers = if (reply is AuthInvalidMessage) invalidAnswers + 1 else MAX_INVALID_ANSWERS + 1
-                opened.close()
+            var reply: ServerMessage? = null
+            try {
+                val usable = usableSignIn(candidate, isRefreshNeeded = invalidAnswers > 0)
+                reply = usable?.let { signIn -> opened.reply(signIn.accessToken, candidate.route.timeout) }
+            } finally {
+                if (reply != AuthOkMessage) opened.close()
             }
+            if (reply == AuthOkMessage) socket = opened
+            invalidAnswers = if (reply is AuthInvalidMessage) invalidAnswers + 1 else MAX_INVALID_ANSWERS + 1
         }
         return socket
     }
+
+    // The server may close or the link may drop between auth_required and auth_ok, for example while Home
+    // Assistant restarts or after its own sign-in timeout: then this candidate did not answer.
+    private suspend fun Socket.reply(accessToken: String, timeout: Duration): ServerMessage? =
+        try {
+            authenticate(accessToken)
+            withTimeoutOrNull(timeout) { receive().firstOrNull() }
+        } catch (_: IOException) {
+            null
+        } catch (_: IllegalArgumentException) {
+            null // not a frame of Home Assistant's; SerializationException is one too
+        }
 
     /** Runs [block] with a client for [candidate] and a valid access token; null when there is none. */
     suspend fun <T> withAccessToken(candidate: AddressCandidate, block: suspend (OkHttpClient, String) -> T?): T? {

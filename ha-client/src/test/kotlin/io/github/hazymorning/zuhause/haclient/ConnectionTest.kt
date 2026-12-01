@@ -61,6 +61,16 @@ class ConnectionTest {
             assertEquals(2, server.sockets.size)
         }
 
+    @Test
+    fun `a server that goes away while judging the access token is tried again`() =
+        runBlocking {
+            server.faults += Fault.ClosesAfterAuthRequired
+            server.faults += Fault.NotJson
+            client.restore(signIn(server.home, accessToken = FRESH), emptyList())
+            withTimeout(TIMEOUT) { client.connection.first { it == Connection.Connected } }
+            assertEquals(3, server.sockets.size)
+        }
+
     private fun connected(signIn: SignIn, block: suspend () -> Unit) =
         runBlocking {
             client.restore(signIn, emptyList())
@@ -73,4 +83,3 @@ class ConnectionTest {
 
 private val TIMEOUT = 10.seconds
 private const val BAD_REQUEST = 400
-private const val GOING_AWAY = 1001
