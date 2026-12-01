@@ -1,72 +1,36 @@
 name: Release
 
-# Runs on a push to dev that changes app/version.properties or this file. The build job checks the
-# code and builds the unsigned release APK. The signing job signs it with the release keystore,
-# which it makes before the first release, and uploads the signed APK as a workflow artifact. It
-# publishes the release v<versionName> only when versionName is a plain MAJOR.MINOR.PATCH (0.2.0)
-# with no release yet, with the update manifest update.json beside the APK. A versionName with a
-# suffix (0.1.0-draft.1) becomes a draft release with the APK alone, for testing on a phone: drafts
-# are visible only with write access, and without update.json no installed app is offered it.
+# Called by the Check workflow after its Gradle job has checked a push to dev that changes app/version.properties
+# or this file, and has built the unsigned release APK from that checked commit. The job here signs it with the
+# release keystore, which it makes before the first release, and uploads the signed APK as a workflow artifact. It
+# publishes the release v<versionName> only when versionName is a plain MAJOR.MINOR.PATCH (0.2.0) with no release
+# yet, with the update manifest update.json beside the APK. A versionName with a suffix (0.1.0-draft.1) becomes a
+# draft release with the APK alone, for testing on a phone: drafts are visible only with write access, and without
+# update.json no installed app is offered it.
 on:
-  push:
-    branches: [dev]
-    paths:
-      - app/version.properties
-      - .github/workflows/release.yml
-
-concurrency:
-  group: release
-  cancel-in-progress: false
+  workflow_call:
+    inputs:
+      name:
+        description: The versionName.
+        required: true
+        type: string
+      apk:
+        description: The signed APK's file name.
+        required: true
+        type: string
 
 defaults:
   run:
     shell: bash
 
 jobs:
-  build:
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    permissions:
-      contents: read
-    outputs:
-      name: ${{ steps.version.outputs.name }}
-      apk: ${{ steps.version.outputs.apk }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        with:
-          distribution: temurin
-          java-version: "21"
-          cache: gradle
-
-      - name: Read the version
-        id: version
-        run: |
-          name="$(sed -n 's/^versionName=//p' app/version.properties)"
-          title="$(sed -n 's:.*<string name="app_name"[^>]*>\(.*\)</string>.*:\1:p' app/src/main/res/values/strings.xml)"
-          {
-            echo "name=$name"
-            echo "apk=$title-$name.apk"
-          } >> "$GITHUB_OUTPUT"
-
-      - name: Check and build the release APK
-        run: ./gradlew check :app:assembleRelease
-
-      - name: Upload the unsigned release APK
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: app-release-unsigned
-          path: app/build/outputs/apk/release/app-release-unsigned.apk
-          if-no-files-found: error
-          retention-days: 1
-
   # Gradle runs third-party code (plugins and dependencies), so the write token and the release
   # keystore stay in this job, which runs no repository code: no checkout, no Gradle.
   sign-and-publish:
-    needs: build
     runs-on: ubuntu-latest
+    concurrency:
+      group: release
+      cancel-in-progress: false
     timeout-minutes: 10
     permissions:
       contents: write
@@ -123,7 +87,7 @@ jobs:
       - name: Sign the release APK
         id: sign
         env:
-          APK: ${{ runner.temp }}/${{ needs.build.outputs.apk }}
+          APK: ${{ runner.temp }}/${{ inputs.apk }}
         run: |
           keystore="$RUNNER_TEMP/keystore"
           apksigner="$ANDROID_HOME/build-tools/37.0.0/apksigner"
@@ -138,15 +102,15 @@ jobs:
       - name: Upload the signed APK
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: ${{ needs.build.outputs.apk }}
-          path: ${{ runner.temp }}/${{ needs.build.outputs.apk }}
+          name: ${{ inputs.apk }}
+          path: ${{ runner.temp }}/${{ inputs.apk }}
           if-no-files-found: error
 
       - name: Publish the release
         env:
           GH_TOKEN: ${{ github.token }}
-          NAME: ${{ needs.build.outputs.name }}
-          APK: ${{ runner.temp }}/${{ needs.build.outputs.apk }}
+          NAME: ${{ inputs.name }}
+          APK: ${{ runner.temp }}/${{ inputs.apk }}
           CERTIFICATE: ${{ steps.sign.outputs.certificate }}
         run: |
           if [[ ! "$NAME" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then

@@ -2,7 +2,9 @@ name: Check
 
 # The Gradle check runs for pushes that touch anything outside home-assistant-instances/, the
 # instance tooling check for pushes that touch home-assistant-instances/. A push that touches this
-# file runs both. A run looks only at its own push, so no run may cancel another.
+# file runs both. A push that changes app/version.properties or the release workflow is released
+# from the APK the Gradle job built after checking it. A run looks only at its own push, so no run
+# may cancel another.
 on:
   push:
     branches: [dev]
@@ -21,6 +23,7 @@ jobs:
     outputs:
       gradle: ${{ steps.paths.outputs.gradle }}
       instance-tooling: ${{ steps.paths.outputs.instance-tooling }}
+      release: ${{ steps.paths.outputs.release }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -49,6 +52,11 @@ jobs:
             else
               echo instance-tooling=false
             fi
+            if grep -qE '^(app/version\.properties|\.github/workflows/release\.yml)$' <<< "$paths"; then
+              echo release=true
+            else
+              echo release=false
+            fi
           } >> "$GITHUB_OUTPUT"
 
   gradle:
@@ -56,6 +64,9 @@ jobs:
     if: needs.paths.outputs.gradle == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    outputs:
+      name: ${{ steps.version.outputs.name }}
+      apk: ${{ steps.version.outputs.apk }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -67,6 +78,36 @@ jobs:
           cache: gradle
       - name: Check and build the release APK
         run: ./gradlew check :app:assembleRelease
+
+      - name: Read the version
+        id: version
+        if: needs.paths.outputs.release == 'true'
+        run: |
+          name="$(sed -n 's/^versionName=//p' app/version.properties)"
+          title="$(sed -n 's:.*<string name="app_name"[^>]*>\(.*\)</string>.*:\1:p' app/src/main/res/values/strings.xml)"
+          {
+            echo "name=$name"
+            echo "apk=$title-$name.apk"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Upload the unsigned release APK
+        if: needs.paths.outputs.release == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: app-release-unsigned
+          path: app/build/outputs/apk/release/app-release-unsigned.apk
+          if-no-files-found: error
+          retention-days: 1
+
+  release:
+    needs: [paths, gradle]
+    if: needs.paths.outputs.release == 'true'
+    permissions:
+      contents: write
+    uses: ./.github/workflows/release.yml
+    with:
+      name: ${{ needs.gradle.outputs.name }}
+      apk: ${{ needs.gradle.outputs.apk }}
 
   instance-tooling:
     needs: paths
