@@ -124,8 +124,7 @@ internal fun LightCardContent(
     // From off, a drag lights the card from the first whole percent.
     val isLit = draggedPercent?.let { it > 0 } ?: (isOn == true)
     val percent = lightPercent(percent = draggedPercent ?: brightness, isLit = isLit)
-    // At one column a wide card drops its aside numeral and shows the percentage in the state line.
-    val isPercentInLine = drawn == CardSize.Small || TextStyles.fontScale >= TextStyles.scaleOneColumn
+    val isPercentInLine = isPercentInLine(drawn)
     val aside = percent.takeUnless { condition.isUnavailable || isPercentInLine }
     val line =
         lightLine(
@@ -188,6 +187,16 @@ internal fun LightCardContent(
 @Composable
 private fun lightPercent(percent: Int?, isLit: Boolean): String? =
     percent?.takeIf { isLit }?.let { Formats.percentage(value = it, locale = LocalConfiguration.current.locales[0]) }
+
+// At one column a wide card drops its aside numeral and shows the percentage in the state line; a large
+// one keeps it.
+@Composable
+private fun isPercentInLine(drawn: CardSize): Boolean =
+    when (drawn) {
+        CardSize.Small -> true
+        CardSize.Wide -> TextStyles.fontScale >= TextStyles.scaleOneColumn
+        CardSize.Large -> false
+    }
 
 // "On, 75%" for a lit light that can set its brightness; else the state line.
 @Composable
