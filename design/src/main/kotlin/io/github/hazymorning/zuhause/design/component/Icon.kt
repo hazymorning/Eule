@@ -17,24 +17,35 @@ import androidx.compose.ui.unit.Dp
 import io.github.hazymorning.zuhause.design.Strokes
 
 /**
- * Draws an `icon_<name>` drawable at [size], one of the `IconSizes`, tinted with [colour]. The
- * stroke is rebuilt for the size so that it is `Strokes.icon` wide at every size (foundations 6.3).
+ * Draws an `icon_<name>` drawable at [size], its rendered size (an `IconSizes` token times its scale
+ * factor), tinted with [colour]. The drawable is rebuilt once per icon and rendered size, with a
+ * stroke that draws `Strokes.icon` wide at that size (foundations 6.3), and kept.
  * [description] is for essential icons that no text next to them names; decorative icons pass null.
  */
 @Composable
 public fun Icon(@DrawableRes icon: Int, size: Dp, colour: Color, description: String?, modifier: Modifier = Modifier) {
-    val source = ImageVector.vectorResource(icon)
-    val vector =
-        remember(source, size) {
-            source.withStrokeWidth(Strokes.icon.value * source.viewportWidth / size.value)
-        }
     Image(
-        painter = rememberVectorPainter(vector),
+        painter = rememberVectorPainter(iconVector(icon = icon, size = size)),
         contentDescription = description,
         modifier = modifier.size(size),
         colorFilter = ColorFilter.tint(colour),
     )
 }
+
+/** The drawable of [icon] rebuilt for its rendered [size], for a component that draws it itself. */
+@Composable
+internal fun iconVector(@DrawableRes icon: Int, size: Dp): ImageVector {
+    val source = ImageVector.vectorResource(icon)
+    return remember(icon, size) {
+        rebuilt.getOrPut(icon to size) { source.withStrokeWidth(Strokes.icon.value * ICON_GRID / size.value) }
+    }
+}
+
+// Every icon is drawn on a 24-unit grid (foundations 6.2).
+private const val ICON_GRID = 24f
+
+// The rebuilt drawables by icon and rendered size; drawn on the main thread only.
+private val rebuilt = HashMap<Pair<Int, Dp>, ImageVector>()
 
 private fun ImageVector.withStrokeWidth(width: Float): ImageVector {
     val builder =
