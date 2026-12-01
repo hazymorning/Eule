@@ -27,11 +27,14 @@ Lead-maintained. Facts other agents need. Details live in the linked notes.
 
 ## Device run and release (see decisions/device-run.md)
 - A push to `dev` that changes app/version.properties starts the emulator run (and the release workflow). check.yml runs on every dev push.
-- Emulator results: job log step "Summarise the frame statistics"; artifact `emulator-run` (screenshots, recordings, benchmark JSON, traces, logcat), artifact `startup-profile`.
+- Emulator results: job log step "Summarise the frame statistics"; artifact `emulator-run` (screenshots, recordings, benchmark JSON, traces, logcat, packages.txt), artifact `startup-profile`. First green run 46619004424 (c7fcd90, 6 min 39 s): evidence/device-run/first-run.md. Rerun a run: `gh api -X POST repos/hazymorning/Eule/actions/runs/<id>/rerun` (untested).
+- Android 17 (API 37): reaching local addresses (10.0.2.2, LAN) needs the ACCESS_LOCAL_NETWORK runtime permission. The test APK declares it and the workflow grants it; the app must declare and request it (phase 3), and the emulator run must grant it to the app package.
+- The emulator image (google_apis 37.0 x86_64) has Chrome (Custom Tabs possible; first-run screens untested).
 
 ## Phase
-- Phase 0 (foundation): gate pending (fix pass on review findings, then first device run).
-- Phase 1 (design): reference study done (evidence/design/reference-study.md). Shaping decisions running.
+- Phase 0 (foundation): gate passed 2026-12-01 (builds, renders through the harness, reaches both instances from the harness and from the emulator; delivery route and keystore draft proven; glossary and all seven shaping decisions recorded).
+- Phase 1 (design): reference study, five directions, jury verdict (E as base) done; spec pass 1 and foundations in :design done; spec pass 2 and components running.
+- Phase 2 (core): :ha-client in progress.
 
 ## Blockers
 - none
