@@ -30,31 +30,24 @@ import java.time.LocalTime
 
 /**
  * The connection notice (components 5.5): one discreet line while the connection is not Connected,
- * in the greeting's slot on Home and in the top bar elsewhere. It covers and moves nothing, and it is
+ * in the greeting's slot on Home and in the top bar elsewhere. "as of 18:32" is the value of a lead
+ * and value, so it takes a second line rather than being cut. It covers and moves nothing, and it is
  * announced politely.
  */
 @Composable
 public fun Notice(connection: ConnectionNotice, modifier: Modifier = Modifier) {
-    val text =
+    val lead =
         when (connection) {
-            ConnectionNotice.Starting -> {
-                stringResource(R.string.connection_notice_starting)
-            }
-
-            ConnectionNotice.Reconnecting -> {
-                stringResource(R.string.connection_notice_reconnecting)
-            }
-
-            is ConnectionNotice.Unreachable -> {
-                stringResource(
-                    R.string.connection_notice_unreachable,
-                    asOf(connection.asOf),
-                )
-            }
-
-            is ConnectionNotice.Offline -> {
-                stringResource(R.string.connection_notice_offline, asOf(connection.asOf))
-            }
+            ConnectionNotice.Starting -> R.string.connection_notice_starting
+            ConnectionNotice.Reconnecting -> R.string.connection_notice_reconnecting
+            is ConnectionNotice.Unreachable -> R.string.connection_notice_unreachable
+            is ConnectionNotice.Offline -> R.string.connection_notice_offline
+        }
+    val lastKnown =
+        when (connection) {
+            ConnectionNotice.Starting, ConnectionNotice.Reconnecting -> null
+            is ConnectionNotice.Unreachable -> connection.asOf
+            is ConnectionNotice.Offline -> connection.asOf
         }
     val icon =
         when (connection) {
@@ -75,7 +68,12 @@ public fun Notice(connection: ConnectionNotice, modifier: Modifier = Modifier) {
         } else {
             Icon(icon = icon, size = lineIconSize(IconSizes.inline, bodySpec), colour = colour, description = null)
         }
-        AppText(text = text, style = TextStyles.body, colour = colour, maxLines = 1)
+        LeadAndValue(
+            lead = stringResource(lead),
+            value = lastKnown?.let { stringResource(R.string.connection_notice_as_of, asOf(it)) },
+            style = TextStyles.body,
+            colour = { colour },
+        )
     }
 }
 
@@ -85,7 +83,12 @@ public fun Notice(connection: ConnectionNotice, modifier: Modifier = Modifier) {
  * target high.
  */
 @Composable
-public fun Notice(version: String, onOpenUpdate: () -> Unit, onEdit: (() -> Unit)?, modifier: Modifier = Modifier) {
+public fun UpdateNotice(
+    version: String,
+    onOpenUpdate: () -> Unit,
+    onEdit: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+) {
     val palette = AppTheme.palette
     val description = stringResource(R.string.update_notice_description, version)
     val interactionSource = remember { MutableInteractionSource() }

@@ -170,8 +170,9 @@
     <string name="weather_day_description">%1$s, %2$s bis %3$s</string>
     <string name="connection_notice_starting">Home Assistant startet</string>
     <string name="connection_notice_reconnecting">Verbinde neu mit Home Assistant</string>
-    <string name="connection_notice_unreachable">Home Assistant nicht erreichbar · Stand %1$s</string>
-    <string name="connection_notice_offline">Kein Netz · Stand %1$s</string>
+    <string name="connection_notice_unreachable">Home Assistant nicht erreichbar</string>
+    <string name="connection_notice_offline">Kein Netz</string>
+    <string name="connection_notice_as_of">Stand %1$s</string>
     <string name="update_notice">Update %1$s ist bereit</string>
     <string name="update_notice_description">Update %1$s ist bereit. Öffnet die Einstellungen.</string>
     <string name="app_back_description">Zurück</string>

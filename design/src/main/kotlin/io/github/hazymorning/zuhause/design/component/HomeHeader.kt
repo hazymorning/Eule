@@ -40,7 +40,7 @@ public fun HomeHeader(
         Crossfade(targetState = slot, animationSpec = Motion.fade(), label = "greeting") { shown ->
             when (shown) {
                 is ConnectionNotice -> Notice(connection = shown)
-                is UpdateSlot -> Notice(version = shown.version, onOpenUpdate = onOpenUpdate, onEdit = onEdit)
+                is UpdateSlot -> UpdateNotice(version = shown.version, onOpenUpdate = onOpenUpdate, onEdit = onEdit)
                 else -> Greeting(timeOfDay = timeOfDay)
             }
         }

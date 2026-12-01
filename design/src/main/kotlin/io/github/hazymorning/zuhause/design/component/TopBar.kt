@@ -5,7 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -54,7 +54,7 @@ public fun TopBar(
             .fillMaxWidth()
             .then(backing)
             .windowInsetsPadding(WindowInsets.statusBars)
-            .height(Sizes.topBarHeight)
+            .heightIn(min = Sizes.topBarHeight)
             .padding(
                 start = if (onBack == null) Spacing.screenMargin else Spacing.screenMargin - Spacing.s2,
                 end = Spacing.screenMargin,

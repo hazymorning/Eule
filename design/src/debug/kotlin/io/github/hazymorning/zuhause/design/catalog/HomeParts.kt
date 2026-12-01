@@ -14,6 +14,7 @@ import io.github.hazymorning.zuhause.design.component.StatusLine
 import io.github.hazymorning.zuhause.design.component.StatusPart
 import io.github.hazymorning.zuhause.design.component.StatusPartRow
 import io.github.hazymorning.zuhause.design.component.TimeOfDay
+import io.github.hazymorning.zuhause.design.component.UpdateNotice
 import java.time.DayOfWeek
 import java.time.LocalTime
 
@@ -33,7 +34,7 @@ internal val notice =
             LabelledState("reconnecting") { Notice(connection = ConnectionNotice.Reconnecting) },
             LabelledState("not reachable") { Notice(connection = ConnectionNotice.Unreachable(asOf = lastKnown)) },
             LabelledState("offline") { Notice(connection = ConnectionNotice.Offline(asOf = lastKnown)) },
-            LabelledState("update") { Notice(version = "0.3.0", onOpenUpdate = {}, onEdit = {}) },
+            LabelledState("update") { UpdateNotice(version = "0.3.0", onOpenUpdate = {}, onEdit = {}) },
         ),
         perPage = 5,
     )
