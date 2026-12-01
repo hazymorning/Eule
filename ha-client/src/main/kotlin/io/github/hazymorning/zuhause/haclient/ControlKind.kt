@@ -21,4 +21,7 @@ public enum class ControlKind {
     Enum,
     Pressure,
     Outlet,
+    Tv,
+    Speaker,
+    Receiver,
 }

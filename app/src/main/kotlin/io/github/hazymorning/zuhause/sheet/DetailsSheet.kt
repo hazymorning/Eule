@@ -247,6 +247,7 @@ private fun controlText(listed: ListedControl): String {
 
         ControlState.Unavailable, ControlState.Unknown, is ControlState.Switch, is ControlState.Light,
         is ControlState.Climate, is ControlState.Cover, is ControlState.Lock, is ControlState.Media,
+        is ControlState.Calendar,
         -> {
             stateText(value)
         }
@@ -265,6 +266,6 @@ private fun stateText(state: ControlState): String =
         ControlState.Unavailable -> stringResource(R.string.card_unavailable)
 
         ControlState.Unknown, is ControlState.Climate, is ControlState.Cover, is ControlState.Lock,
-        is ControlState.Media, is ControlState.Detector,
+        is ControlState.Media, is ControlState.Detector, is ControlState.Calendar,
         -> stringResource(R.string.card_unknown)
     }

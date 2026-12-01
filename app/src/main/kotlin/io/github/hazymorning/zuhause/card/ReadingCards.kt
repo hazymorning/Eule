@@ -80,5 +80,5 @@ internal fun detectorKind(kind: ControlKind?): DetectorKind =
         ControlKind.Safety, ControlKind.Temperature, ControlKind.Humidity -> DetectorKind.Other
         ControlKind.CarbonDioxide -> DetectorKind.Other
         ControlKind.Pm25, ControlKind.Illuminance, ControlKind.Enum, ControlKind.Pressure -> DetectorKind.Other
-        ControlKind.Outlet, null -> DetectorKind.Other
+        ControlKind.Outlet, ControlKind.Tv, ControlKind.Speaker, ControlKind.Receiver, null -> DetectorKind.Other
     }

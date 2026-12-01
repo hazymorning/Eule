@@ -101,7 +101,8 @@ private fun Home.loaded(newSource: Source): Home {
     val derived = newSource.toStructure()
     val merged = if (newSource.isRunning) derived else structure.mergedWith(derived)
     val newStructure = if (merged == structure) structure else merged
-    val states = newSource.states.mapKeys { ControlId(it.key) }.mapValues { it.value.toControlState() }
+    val zone = newSource.zone
+    val states = newSource.states.mapKeys { ControlId(it.key) }.mapValues { it.value.toControlState(zone) }
     val newReported = if (newSource.isRunning) states else reported + states
     val home =
         Home(
@@ -133,7 +134,8 @@ private fun Home.statesChanged(changes: EntityChangesJson): Home {
     val newSource = source.copy(states = states)
     if (isStructural || removed.isNotEmpty()) return loaded(newSource)
     val changed = (changes.a.keys + changes.c.keys).filter { it in states }.map(::ControlId)
-    val newReported = reported + changed.associateWith { states.getValue(it.value).toControlState() }
+    val zone = newSource.zone
+    val newReported = reported + changed.associateWith { states.getValue(it.value).toControlState(zone) }
     val weatherControl = weatherControls.firstOrNull()
     val home =
         Home(

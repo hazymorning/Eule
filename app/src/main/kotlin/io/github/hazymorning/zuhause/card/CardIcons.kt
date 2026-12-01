@@ -33,4 +33,5 @@ private fun sensorIcon(kind: ControlKind?): Int =
         ControlKind.Motion, ControlKind.Occupancy, ControlKind.Presence, ControlKind.Moisture -> R.drawable.icon_sensor
         ControlKind.Smoke, ControlKind.Gas, ControlKind.CarbonMonoxide, ControlKind.Safety -> R.drawable.icon_sensor
         ControlKind.Enum, ControlKind.Pressure, ControlKind.Outlet, null -> R.drawable.icon_sensor
+        ControlKind.Tv, ControlKind.Speaker, ControlKind.Receiver -> R.drawable.icon_sensor
     }

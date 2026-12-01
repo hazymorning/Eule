@@ -40,4 +40,30 @@ public sealed interface Command {
 
     /** Runs a scene or script, or presses a button. */
     public data class Run(override val controls: List<ControlId>) : Command
+
+    public data class SetClimateMode(override val controls: List<ControlId>, public val mode: ClimateMode) : Command
+
+    /** [volume] is 0 to 1. */
+    public data class SetVolume(override val controls: List<ControlId>, public val volume: Double) : Command
+
+    public data class SetMuted(override val controls: List<ControlId>, public val isMuted: Boolean) : Command
+
+    public data class SkipNext(override val controls: List<ControlId>) : Command
+
+    public data class SkipPrevious(override val controls: List<ControlId>) : Command
+
+    /** [source] is one of the player's [ControlState.Media.sources]. */
+    public data class SelectSource(override val controls: List<ControlId>, public val source: String) : Command
+
+    /** [members] play together with [leader] from now on, leaving the groups they were in. */
+    public data class Join(public val leader: ControlId, public val members: List<ControlId>) : Command {
+        override val controls: List<ControlId> get() = listOf(leader)
+    }
+
+    /** Each of [controls] leaves its group. */
+    public data class Unjoin(override val controls: List<ControlId>) : Command
+
+    public data class PressKey(public val remote: Remote, public val key: RemoteKey) : Command {
+        override val controls: List<ControlId> get() = listOf(remote.control)
+    }
 }

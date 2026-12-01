@@ -1,5 +1,9 @@
 package io.github.hazymorning.zuhause.haclient
 
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+
 /**
  * The home as the server shows it, with the expectations of pending commands laid over the reported states.
  * Immutable; equality is identity, so comparing two homes never compares hundreds of states.
@@ -43,3 +47,18 @@ public class Home internal constructor(
 /** Whether the levels, rooms, devices, controls and weather control are the same as in [other]. */
 public fun Home.hasSameStructure(other: Home?): Boolean =
     other != null && structure === other.structure && weather?.control == other.weather?.control
+
+/**
+ * The calendars' next event on the day [now] falls on in [zone]: the first of those yet to start, else one under way;
+ * null when the rest of the day holds none.
+ */
+public fun Home.nextEvent(now: Instant, zone: ZoneId): CalendarEvent? {
+    val today = now.atZone(zone).toLocalDate()
+    val left =
+        states.values
+            .mapNotNull { (it as? ControlState.Calendar)?.event }
+            .filter { it.end > now.toEpochMilli() && it.startDay(zone) == today }
+    return left.filter { it.start > now.toEpochMilli() }.minByOrNull { it.start } ?: left.minByOrNull { it.start }
+}
+
+private fun CalendarEvent.startDay(zone: ZoneId): LocalDate = Instant.ofEpochMilli(start).atZone(zone).toLocalDate()

@@ -34,6 +34,8 @@ public sealed interface ControlState {
         public val isOn: Boolean,
         public val temperature: Double?,
         public val targetTemperature: Double?,
+        public val mode: ClimateMode? = null,
+        public val action: ClimateAction? = null,
     ) : ControlState
 
     /** [position] is 0 (closed) to 100 (open). */
@@ -45,9 +47,29 @@ public sealed interface ControlState {
     @SerialName("lock")
     public data class Lock(public val phase: LockPhase) : ControlState
 
+    /**
+     * [picture] is the server's path of the cover or still, for [HomeAssistantClient.image]; [volume] is 0 to 1.
+     * [group] holds the players that play together with this one, the leader first; it is empty while it plays alone.
+     * A player that is off reports little more than that.
+     */
     @Serializable
     @SerialName("media")
-    public data class Media(public val phase: MediaPhase, public val title: String?) : ControlState
+    public data class Media(
+        public val phase: MediaPhase,
+        public val title: String?,
+        public val artist: String? = null,
+        public val picture: String? = null,
+        public val volume: Double? = null,
+        public val isMuted: Boolean? = null,
+        public val source: String? = null,
+        public val sources: List<String> = emptyList(),
+        public val group: List<ControlId> = emptyList(),
+    ) : ControlState
+
+    /** A calendar and its event under way or next to come, if any. */
+    @Serializable
+    @SerialName("calendar")
+    public data class Calendar(public val event: CalendarEvent?) : ControlState
 
     @Serializable
     @SerialName("detector")

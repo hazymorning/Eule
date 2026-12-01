@@ -11,4 +11,19 @@ public data class Capabilities(
     public val canTilt: Boolean = false,
     /** A lock that asks for a code to lock or unlock. */
     public val needsCode: Boolean = false,
+    /** The colour temperatures a light can take, in kelvin; null when it takes none. */
+    public val minColourTemperature: Int? = null,
+    public val maxColourTemperature: Int? = null,
+    public val climateModes: List<ClimateMode> = emptyList(),
+    public val canPlay: Boolean = false,
+    public val canPause: Boolean = false,
+    public val canSkipNext: Boolean = false,
+    public val canSkipPrevious: Boolean = false,
+    public val canSetVolume: Boolean = false,
+    public val canMute: Boolean = false,
+    public val canSelectSource: Boolean = false,
+    /** A media player that can be turned on and off. */
+    public val canSwitch: Boolean = false,
+    /** A media player that can play together with others ([Command.Join]). */
+    public val canGroup: Boolean = false,
 )

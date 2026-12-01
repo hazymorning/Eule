@@ -18,11 +18,17 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.decodeFromJsonElement
 import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.longOrNull
+import java.time.DateTimeException
+import java.time.LocalDateTime
 import java.time.OffsetDateTime
+import java.time.ZoneId
+import java.time.ZoneOffset
+import java.time.format.DateTimeFormatter
 import java.time.format.DateTimeParseException
 import kotlin.math.roundToInt
 
@@ -47,8 +53,10 @@ internal fun Source.toStructure(): Structure {
     val disabledDevices = devices.filter { it.disabledBy != null }.map { it.id }.toSet()
     val registered = entities.associateBy { it.entityId }
     val enabled = entities.filter { it.disabledBy == null && it.deviceId !in disabledDevices }
+    val remotes = remotes(enabled)
+    val keyTargets = remotes.values.mapNotNullTo(mutableSetOf()) { it.control.takeIf { id -> id.domain == "remote" } }
     val controls =
-        enabled.map { entity -> entity.toControl(states[entity.entityId]) } +
+        enabled.map { entity -> entity.toControl(states[entity.entityId]).withRemote(remotes, keyTargets) } +
             states.values.filter { it.entityId !in registered }.map { it.toControl() }
     val weather = controls.map { it.id }.filter { it.domain == "weather" && registered[it.value].hasNoCategory }
     return Structure(
@@ -131,6 +139,30 @@ private fun EntityJson.toControl(state: StateJson?): Control {
     )
 }
 
+private fun remotes(entities: List<EntityJson>): Map<ControlId, Remote> {
+    val remotes = entities.filter { it.domain == "remote" && it.platform in remoteKeys }.associateBy { it.deviceId }
+    val players = entities.filter { it.domain == "media_player" }
+    return players.mapNotNull { player -> player.remote(remotes)?.let { ControlId(player.entityId) to it } }.toMap()
+}
+
+// A TV takes keys through the remote entity of its device, or, on LG webOS, through the player itself.
+private fun EntityJson.remote(remotes: Map<String?, EntityJson>): Remote? =
+    if (platform == WEBOS) {
+        Remote(ControlId(entityId), webOsButtons)
+    } else {
+        deviceId?.let(remotes::get)?.let { Remote(ControlId(it.entityId), remoteKeys.getValue(it.platform)) }
+    }
+
+// The remote a TV takes keys through is not a card of its own.
+private fun Control.withRemote(remotes: Map<ControlId, Remote>, keyTargets: Set<ControlId>): Control =
+    when (id) {
+        in remotes -> copy(remote = remotes.getValue(id))
+        in keyTargets -> copy(isAuxiliary = true)
+        else -> this
+    }
+
+private val EntityJson.domain: String get() = entityId.substringBefore('.')
+
 private fun StateJson.toControl(): Control {
     val id = ControlId(entityId)
     val kind = kind(id.domain, attributes)
@@ -167,7 +199,15 @@ private fun kind(domain: String, attributes: JsonObject): ControlKind? {
 private fun capabilities(domain: String, attributes: JsonObject, options: JsonObject): Capabilities =
     when (domain) {
         "light" -> {
-            lightCapabilities(attributes.strings("supported_color_modes"))
+            lightCapabilities(attributes)
+        }
+
+        "climate" -> {
+            Capabilities(climateModes = attributes.strings("hvac_modes").mapNotNull(climateModes::get))
+        }
+
+        "media_player" -> {
+            mediaCapabilities(attributes)
         }
 
         "cover" -> {
@@ -192,11 +232,30 @@ private fun capabilities(domain: String, attributes: JsonObject, options: JsonOb
         }
     }
 
-private fun lightCapabilities(modes: List<String>): Capabilities =
-    Capabilities(
+private fun lightCapabilities(attributes: JsonObject): Capabilities {
+    val modes = attributes.strings("supported_color_modes")
+    val canSetColourTemperature = COLOUR_TEMPERATURE_MODE in modes
+    val kelvin = { key: String -> attributes.double(key)?.takeIf { canSetColourTemperature }?.roundToInt() }
+    return Capabilities(
         canSetBrightness = modes.any { it != "onoff" },
         canSetColour = modes.any { it in COLOUR_MODES },
-        canSetColourTemperature = COLOUR_TEMPERATURE_MODE in modes,
+        canSetColourTemperature = canSetColourTemperature,
+        minColourTemperature = kelvin("min_color_temp_kelvin"),
+        maxColourTemperature = kelvin("max_color_temp_kelvin"),
+    )
+}
+
+private fun mediaCapabilities(attributes: JsonObject): Capabilities =
+    Capabilities(
+        canPlay = attributes.hasFeature(MEDIA_PLAY),
+        canPause = attributes.hasFeature(MEDIA_PAUSE),
+        canSkipNext = attributes.hasFeature(MEDIA_NEXT_TRACK),
+        canSkipPrevious = attributes.hasFeature(MEDIA_PREVIOUS_TRACK),
+        canSetVolume = attributes.hasFeature(MEDIA_VOLUME_SET),
+        canMute = attributes.hasFeature(MEDIA_VOLUME_MUTE),
+        canSelectSource = attributes.hasFeature(MEDIA_SELECT_SOURCE),
+        canSwitch = attributes.hasFeature(MEDIA_TURN_ON) && attributes.hasFeature(MEDIA_TURN_OFF),
+        canGroup = attributes.hasFeature(MEDIA_GROUPING),
     )
 
 private fun includes(domain: String, platform: String, attributes: JsonObject): List<ControlId> {
@@ -216,27 +275,38 @@ private fun mainRank(domain: String, kind: ControlKind?): Int {
     return 1 + MAIN_DOMAIN_STEP * domainRank + kindRank
 }
 
-internal fun StateJson.toControlState(): ControlState {
+/** The state; [zone] is the server's time zone, in which it writes the local times of calendar events. */
+internal fun StateJson.toControlState(zone: ZoneId): ControlState {
     val domain = entityId.substringBefore('.')
     return when {
         state == "unavailable" -> ControlState.Unavailable
         domain in VALUE_DOMAINS -> ControlState.Value(state, state.toDoubleOrNull())
         state == "unknown" -> ControlState.Unknown
-        else -> toKnownState(domain) ?: ControlState.Unknown
+        else -> toKnownState(domain, zone) ?: ControlState.Unknown
     }
 }
 
-private fun StateJson.toKnownState(domain: String): ControlState? =
+private fun StateJson.toKnownState(domain: String, zone: ZoneId): ControlState? =
     when (domain) {
         "light" -> toLightState()
         in SWITCH_DOMAINS -> ControlState.Switch(isOn = state == "on")
         "binary_sensor" -> ControlState.Detector(isDetected = state == "on")
-        "climate", "water_heater" -> toClimateState()
+        "climate", "water_heater" -> toClimateState(domain)
         "cover", "valve" -> coverPhases[state]?.let { ControlState.Cover(it, coverPosition()) }
         "lock" -> lockPhases[state]?.let(ControlState::Lock)
-        "media_player" -> mediaPhases[state]?.let { ControlState.Media(it, attributes.string("media_title")) }
+        "media_player" -> mediaPhases[state]?.let(::toMediaState)
+        "calendar" -> ControlState.Calendar(attributes.toEvent(zone))
         else -> ControlState.Value(state, state.toDoubleOrNull())
     }
+
+/** The server's time zone; UTC until the server has named one. */
+internal val Source.zone: ZoneId
+    get() =
+        try {
+            ZoneId.of(config?.timeZone.orEmpty())
+        } catch (_: DateTimeException) {
+            ZoneOffset.UTC
+        }
 
 private fun StateJson.toLightState(): ControlState.Light {
     val mode = attributes.string("color_mode").takeIf { state == "on" }
@@ -251,12 +321,54 @@ private fun StateJson.toLightState(): ControlState.Light {
     )
 }
 
-private fun StateJson.toClimateState(): ControlState.Climate =
+// A climate control's state is its mode; a water heater's is its operation mode, which is not one of these.
+private fun StateJson.toClimateState(domain: String): ControlState.Climate =
     ControlState.Climate(
         isOn = state != "off",
         temperature = attributes.double("current_temperature"),
         targetTemperature = attributes.double("temperature"),
+        mode = climateModes[state].takeIf { domain == "climate" },
+        action = attributes.string("hvac_action")?.let(climateActions::get),
     )
+
+// A picture elsewhere than on the server is left out: the app talks to no one else. The player's own copy of such a
+// picture is entity_picture_local.
+private fun StateJson.toMediaState(phase: MediaPhase): ControlState.Media =
+    ControlState.Media(
+        phase = phase,
+        title = attributes.string("media_title"),
+        artist = attributes.string("media_artist"),
+        picture = attributes.string("entity_picture_local") ?: attributes.string("entity_picture").onServer(),
+        volume = attributes.double("volume_level"),
+        isMuted = attributes.boolean("is_volume_muted"),
+        source = attributes.string("source"),
+        sources = attributes.strings("source_list"),
+        group = attributes.strings("group_members").let { if (it.size > 1) it.map(::ControlId) else emptyList() },
+    )
+
+private fun String?.onServer(): String? = this?.takeIf { it.startsWith("/") }
+
+// The state attributes of a calendar entity describe its event under way or next to come, in the server's local time.
+private fun JsonObject.toEvent(zone: ZoneId): CalendarEvent? {
+    val title = string("message")
+    val start = localTime("start_time", zone)
+    val end = localTime("end_time", zone)
+    return if (title == null || start == null || end == null) {
+        null
+    } else {
+        CalendarEvent(title = title, start = start, end = end, isAllDay = boolean("all_day") == true)
+    }
+}
+
+private fun JsonObject.localTime(key: String, zone: ZoneId): Long? {
+    val time =
+        try {
+            string(key)?.let { LocalDateTime.parse(it, LOCAL_TIME) }
+        } catch (_: DateTimeParseException) {
+            null
+        }
+    return time?.run { atZone(zone).toInstant().toEpochMilli() }
+}
 
 private fun StateJson.coverPosition(): Int? =
     (attributes.double("current_position") ?: attributes.double("current_valve_position"))?.roundToInt()
@@ -275,6 +387,10 @@ internal fun Source.toWeather(control: ControlId?, previous: Weather?): Weather?
         temperatureUnit = state.attributes.string("temperature_unit"),
         daily = forecasts[DAILY]?.mapNotNull { it.toForecast() } ?: old?.daily.orEmpty(),
         hourly = forecasts[HOURLY]?.mapNotNull { it.toForecast() } ?: old?.hourly.orEmpty(),
+        apparentTemperature = state.attributes.double("apparent_temperature"),
+        humidity = state.attributes.double("humidity"),
+        windSpeed = state.attributes.double("wind_speed"),
+        windSpeedUnit = state.attributes.string("wind_speed_unit"),
     )
 }
 
@@ -329,6 +445,15 @@ private fun Command.service(domain: String): Pair<String, String> =
         is Command.Play -> domain to "media_play"
         is Command.Pause -> domain to "media_pause"
         is Command.Run -> runService(domain)
+        is Command.SetClimateMode -> domain to "set_hvac_mode"
+        is Command.SetVolume -> domain to "volume_set"
+        is Command.SetMuted -> domain to "volume_mute"
+        is Command.SkipNext -> domain to "media_next_track"
+        is Command.SkipPrevious -> domain to "media_previous_track"
+        is Command.SelectSource -> domain to "select_source"
+        is Command.Join -> domain to "join"
+        is Command.Unjoin -> domain to "unjoin"
+        is Command.PressKey -> if (domain == "remote") domain to "send_command" else WEBOS to "button"
     }
 
 private fun runService(domain: String): Pair<String, String> =
@@ -347,9 +472,21 @@ private fun Command.serviceData(): JsonObject =
         is Command.SetTemperature -> data("temperature", JsonPrimitive(temperature))
         is Command.Lock -> code?.let { data("code", JsonPrimitive(it)) } ?: NO_DATA
         is Command.Unlock -> code?.let { data("code", JsonPrimitive(it)) } ?: NO_DATA
+        is Command.SetClimateMode -> data("hvac_mode", JsonPrimitive(mode.wireName))
+        is Command.SetVolume -> data("volume_level", JsonPrimitive(volume))
+        is Command.SetMuted -> data("is_volume_muted", JsonPrimitive(isMuted))
+        is Command.SelectSource -> data("source", JsonPrimitive(source))
+        is Command.Join -> data("group_members", JsonArray(members.map { JsonPrimitive(it.value) }))
+        is Command.PressKey -> keyData()
         is Command.TurnOn, is Command.TurnOff, is Command.Open, is Command.Close, is Command.Stop -> NO_DATA
-        is Command.Play, is Command.Pause, is Command.Run -> NO_DATA
+        is Command.Play, is Command.Pause, is Command.Run, is Command.SkipNext, is Command.SkipPrevious -> NO_DATA
+        is Command.Unjoin -> NO_DATA
     }
+
+private fun Command.PressKey.keyData(): JsonObject {
+    val name = remote.names[key] ?: return NO_DATA
+    return data(if (remote.control.domain == "remote") "command" else "button", JsonPrimitive(name))
+}
 
 private fun data(key: String, value: JsonElement): JsonObject = JsonObject(mapOf(key to value))
 
@@ -393,6 +530,8 @@ private fun JsonObject.string(key: String): String? = (get(key) as? JsonPrimitiv
 
 private fun JsonObject.double(key: String): Double? = (get(key) as? JsonPrimitive)?.doubleOrNull
 
+private fun JsonObject.boolean(key: String): Boolean? = (get(key) as? JsonPrimitive)?.booleanOrNull
+
 private fun JsonObject.strings(key: String): List<String> =
     (get(key) as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.contentOrNull }
 
@@ -417,8 +556,46 @@ private val cardTypes =
         "camera" to CardType.Camera,
     )
 
-private val kinds: Map<String, ControlKind> =
-    ControlKind.entries.associateBy { kind -> kind.name.replace(Regex("(?<=[a-z0-9])(?=[A-Z])"), "_").lowercase() }
+private val Enum<*>.wireName: String get() = name.replace(Regex("(?<=[a-z0-9])(?=[A-Z])"), "_").lowercase()
+
+private val kinds: Map<String, ControlKind> = ControlKind.entries.associateBy { it.wireName }
+private val climateModes: Map<String, ClimateMode> = ClimateMode.entries.associateBy { it.wireName }
+private val climateActions: Map<String, ClimateAction> = ClimateAction.entries.associateBy { it.wireName }
+
+// Each integration's names of the keys, in the order of RemoteKey, as its remote.send_command passes them on: the
+// key codes of androidtvremote2, the remote_control methods of pyatv (menu is Apple TV's back), the keys of rokuecp
+// and samsungtvws, the IRCC names of Bravia TVs, the JointSpace keys of Philips TVs. LG webOS takes webostv.button
+// with the buttons of aiowebostv. An integration not listed here gets no keys.
+private val remoteKeys: Map<String, Map<RemoteKey, String>> =
+    mapOf(
+        "androidtv_remote" to
+            keys(
+                "DPAD_UP", "DPAD_DOWN", "DPAD_LEFT", "DPAD_RIGHT", "DPAD_CENTER", "BACK", "HOME", "MENU",
+                "CHANNEL_UP", "CHANNEL_DOWN",
+            ),
+        "apple_tv" to
+            keys("up", "down", "left", "right", "select", "menu", "home", "top_menu", "channel_up", "channel_down"),
+        "roku" to keys("up", "down", "left", "right", "select", "back", "home", "info", "channel_up", "channel_down"),
+        "samsungtv" to
+            keys(
+                "KEY_UP", "KEY_DOWN", "KEY_LEFT", "KEY_RIGHT", "KEY_ENTER", "KEY_RETURN", "KEY_HOME", "KEY_MENU",
+                "KEY_CHUP", "KEY_CHDOWN",
+            ),
+        "braviatv" to
+            keys("Up", "Down", "Left", "Right", "Confirm", "Return", "Home", "ActionMenu", "ChannelUp", "ChannelDown"),
+        "philips_js" to
+            keys(
+                "CursorUp", "CursorDown", "CursorLeft", "CursorRight", "Confirm", "Back", "Home", "Options",
+                "ChannelStepUp", "ChannelStepDown",
+            ),
+        "simulated" to
+            keys("up", "down", "left", "right", "select", "back", "home", "menu", "channel_up", "channel_down"),
+    )
+private val webOsButtons =
+    keys("UP", "DOWN", "LEFT", "RIGHT", "ENTER", "BACK", "HOME", "MENU", "CHANNELUP", "CHANNELDOWN")
+private const val WEBOS = "webostv"
+
+private fun keys(vararg names: String): Map<RemoteKey, String> = RemoteKey.entries.zip(names).toMap()
 
 private val conditions: Map<String, WeatherCondition> =
     mapOf(
@@ -527,6 +704,9 @@ private val STRUCTURAL_ATTRIBUTES =
         "supported_features",
         "entity_id",
         "unit_of_measurement",
+        "min_color_temp_kelvin",
+        "max_color_temp_kelvin",
+        "hvac_modes",
     )
 
 // ClimateEntityFeature TARGET_TEMPERATURE and TARGET_TEMPERATURE_RANGE, WaterHeaterEntityFeature TARGET_TEMPERATURE,
@@ -536,6 +716,20 @@ private const val WATER_HEATER_TARGET = 1L
 private const val COVER_POSITION = 4L
 private const val COVER_TILT = 16L or 32L or 128L
 private const val VALVE_POSITION = 4L
+
+// MediaPlayerEntityFeature.
+private const val MEDIA_PAUSE = 1L
+private const val MEDIA_VOLUME_SET = 4L
+private const val MEDIA_VOLUME_MUTE = 8L
+private const val MEDIA_PREVIOUS_TRACK = 16L
+private const val MEDIA_NEXT_TRACK = 32L
+private const val MEDIA_TURN_ON = 128L
+private const val MEDIA_TURN_OFF = 256L
+private const val MEDIA_SELECT_SOURCE = 2048L
+private const val MEDIA_PLAY = 16_384L
+private const val MEDIA_GROUPING = 524_288L
+
+private val LOCAL_TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")
 
 private const val FULL_BRIGHTNESS = 255.0
 private const val FULL = 100

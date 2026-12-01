@@ -161,7 +161,7 @@ internal fun Commands.keeping(controls: Map<ControlId, Control>): Commands =
     )
 
 private fun Call.toEntry(reported: Map<ControlId, ControlState>): CommandEntry {
-    val expectations = targets.associateWith { command.expect(reported[it]) }
+    val expectations = targets.associateWith { command.expect(it, reported[it]) }
     return CommandEntry(call = this, pending = targets.toSet(), expectations = expectations.filterNotNullValues())
 }
 
@@ -204,9 +204,9 @@ private fun ControlState.isReachedBy(reported: ControlState): Boolean =
         is ControlState.Cover -> reported is ControlState.Cover && reported.hasPositionOf(this)
         is ControlState.Lock -> reported is ControlState.Lock && reported.phase in phase.reachedBy()
         is ControlState.Climate -> reported is ControlState.Climate && reported.hasTargetOf(this)
-        is ControlState.Media -> reported is ControlState.Media && reported.phase == phase
+        is ControlState.Media -> reported is ControlState.Media && reported.hasPlaybackOf(this)
         is ControlState.Switch, is ControlState.Detector, is ControlState.Value -> reported == this
-        ControlState.Unavailable, ControlState.Unknown -> reported == this
+        is ControlState.Calendar, ControlState.Unavailable, ControlState.Unknown -> reported == this
     }
 
 // An off light matches an off expectation whatever else it reports; an on light must match what was set.
@@ -223,7 +223,19 @@ private fun ControlState.Cover.hasPositionOf(expected: ControlState.Cover): Bool
     phase == expected.phase && (expected.position == null || position.isAbout(expected.position))
 
 private fun ControlState.Climate.hasTargetOf(expected: ControlState.Climate): Boolean =
-    isOn == expected.isOn && (expected.targetTemperature == null || targetTemperature == expected.targetTemperature)
+    isOn == expected.isOn &&
+        (expected.targetTemperature == null || targetTemperature == expected.targetTemperature) &&
+        (expected.mode == null || mode == expected.mode)
+
+// A player that is off reports neither volume nor source, and one turned on reports what it has: such values, unknown
+// to the expectation, cannot fail it.
+private fun ControlState.Media.hasPlaybackOf(expected: ControlState.Media): Boolean {
+    val isVolumeReached = expected.volume == null || volume.isAboutVolume(expected.volume)
+    val isMutedReached = expected.isMuted == null || isMuted == expected.isMuted
+    val isSourceReached = expected.source == null || source == expected.source
+    val isOnReached = isVolumeReached && isMutedReached && isSourceReached && group.toSet() == expected.group.toSet()
+    return phase == expected.phase && (phase == MediaPhase.Off || isOnReached)
+}
 
 private fun LockPhase.reachedBy(): Set<LockPhase> =
     when (this) {
@@ -235,14 +247,18 @@ private fun LockPhase.reachedBy(): Set<LockPhase> =
 
 private fun Int?.isAbout(target: Int): Boolean = this != null && abs(this - target) <= ROUNDING
 
+private fun Double?.isAboutVolume(target: Double): Boolean = this != null && abs(this - target) <= VOLUME_ROUNDING
+
 private fun Int?.isAboutKelvin(target: Int): Boolean =
     this != null && abs(this - target) <= target * KELVIN_ROUNDING_PERCENT / FULL_PERCENT
 
 private fun Colour.isAbout(other: Colour): Boolean =
     abs(hue - other.hue) <= COLOUR_TOLERANCE && abs(saturation - other.saturation) <= COLOUR_TOLERANCE
 
-// The server keeps brightness in 255 steps and colour temperature in mireds, so a value set comes back rounded.
+// The server keeps brightness in 255 steps and colour temperature in mireds, and a player its volume in steps of its
+// own, so a value set comes back rounded.
 private const val ROUNDING = 1
 private const val COLOUR_TOLERANCE = 1.0
 private const val KELVIN_ROUNDING_PERCENT = 2
+private const val VOLUME_ROUNDING = 0.02
 private const val FULL_PERCENT = 100
