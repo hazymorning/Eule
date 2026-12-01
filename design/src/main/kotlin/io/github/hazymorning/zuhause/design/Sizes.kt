@@ -17,6 +17,9 @@ public object Sizes {
     public val topBarHeight: Dp = 56.dp
     public val backDisc: Dp = 48.dp
     public val sheetGrip: DpSize = DpSize(width = 40.dp, height = 4.dp)
+
+    /** The grip area at the top of a sheet; the grip is centred in it. */
+    public val sheetGripArea: Dp = 28.dp
     public val buttonHeight: Dp = 48.dp
     public val buttonHeightLarge: Dp = 64.dp
     public val fieldHeight: Dp = 56.dp
@@ -67,4 +70,10 @@ public object Sizes {
 
     /** The greeting slot while it holds the update notice: the touch target. */
     public val updateNoticeHeight: Dp = 48.dp
+
+    /** The crop sheet's largest zoom, a factor. */
+    public val cropMaxZoom: Float = 4f
+
+    /** A stored card image is a square of this many pixels. */
+    public val cardImagePx: Int = 256
 }

@@ -137,9 +137,9 @@ private fun climateIcon(activity: ClimateActivity): Int =
         ClimateActivity.Idle, ClimateActivity.Off -> R.drawable.icon_thermostat
     }
 
-// "21°", or a range "20–24°" in auto mode.
+/** "21°", or a range "20–24°" in auto mode. */
 @Composable
-private fun setText(low: Double, high: Double?, locale: Locale): String =
+internal fun setText(low: Double, high: Double?, locale: Locale): String =
     if (high == null) {
         Formats.setTemperature(value = low, locale = locale)
     } else {

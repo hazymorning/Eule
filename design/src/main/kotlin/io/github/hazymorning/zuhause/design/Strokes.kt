@@ -24,4 +24,5 @@ public object Strokes {
     public val holdTick: Dp = 2.dp
     public val fieldFocus: Dp = 2.dp
     public val imageRing: Dp = 1.dp
+    public val cropFrame: Dp = 2.dp
 }
