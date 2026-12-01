@@ -25,11 +25,13 @@ import io.github.hazymorning.zuhause.design.component.HomeWeather
 import io.github.hazymorning.zuhause.design.component.LightCard
 import io.github.hazymorning.zuhause.design.component.RoomCard
 import io.github.hazymorning.zuhause.design.component.RoomHeader
+import io.github.hazymorning.zuhause.design.component.RoomLight
 import io.github.hazymorning.zuhause.design.component.RoomLightBar
 import io.github.hazymorning.zuhause.design.component.RoomRow
 import io.github.hazymorning.zuhause.design.component.SceneCard
 import io.github.hazymorning.zuhause.design.component.SectionHeading
 import io.github.hazymorning.zuhause.design.component.SensorCard
+import io.github.hazymorning.zuhause.design.component.StatusPart
 import io.github.hazymorning.zuhause.design.component.SwitchCard
 import io.github.hazymorning.zuhause.design.component.TimeOfDay
 import io.github.hazymorning.zuhause.design.component.TopBar
@@ -65,10 +67,13 @@ private fun ComposedHome(
     hasWeather: Boolean = true,
 ) {
     val first = rememberRoomBackdrop()
+    val lights = List(rooms) { homeRoomLight(it) }
+    // The status line counts what the room cards show (components 9, screens 10).
+    val lightsOn = lights.sumOf { it.on }
     Column(Modifier.fullBleed()) {
         HomeHeader(
             timeOfDay = TimeOfDay.Evening,
-            statusParts = homeParts.takeIf { rooms > 1 }.orEmpty(),
+            statusParts = listOfNotNull(StatusPart.LightsOn(count = lightsOn).takeIf { lightsOn > 0 }),
             onOpenStatus = {},
             onEdit = {},
         )
@@ -92,7 +97,7 @@ private fun ComposedHome(
                 name = sampleRooms[index],
                 backdrop = if (index == 0) first else generatedRoom(index),
                 temperature = ROOM_TEMPERATURE - index,
-                light = if (index % 2 == 0) oneLightOn else lightsOff,
+                light = lights[index],
                 onOpen = {},
                 onToggleLight = {},
                 onEdit = {},
@@ -101,6 +106,15 @@ private fun ComposedHome(
         Spacer(Modifier.height(Spacing.listBottom))
     }
 }
+
+// The Living Room has the Ceiling favourite on and a floor lamp off; every other room has one of
+// three lights on or none.
+private fun homeRoomLight(index: Int): RoomLight =
+    when {
+        index == 0 -> RoomLight(on = 1, count = 2, brightness = BRIGHTNESS)
+        index % 2 == 0 -> RoomLight(on = 1, count = 3, brightness = BRIGHTNESS)
+        else -> RoomLight(on = 0, count = 3, dimmable = 3)
+    }
 
 @Composable
 private fun SampleWeather() {
@@ -130,6 +144,11 @@ private fun EmptyHome() {
 
 @Composable
 private fun ComposedRoom(isGrouped: Boolean) {
+    val lights = if (isGrouped) roomLights else roomLights.take(2)
+    // The room-light bar counts the light cards on the page (components 9).
+    val on = lights.count { it.isOn }
+    val brightness = BRIGHTNESS.takeIf { on > 0 }
+    val light = RoomLight(on = on, count = lights.size, brightness = brightness, dimmable = lights.size)
     InRoom { hasImage ->
         TopBar(onBack = {})
         RoomHeader(
@@ -139,7 +158,7 @@ private fun ComposedRoom(isGrouped: Boolean) {
             hasImage = hasImage,
             content = {
                 RoomLightBar(
-                    light = oneLightOn,
+                    light = light,
                     onToggle = {},
                     onBrightnessChange = {},
                     onBrightnessChangeFinished = {},
@@ -150,7 +169,7 @@ private fun ComposedRoom(isGrouped: Boolean) {
         Column(Modifier.padding(horizontal = Spacing.screenMargin)) {
             if (isGrouped) {
                 Heading(name = "Lights")
-                CardGrid(roomLights)
+                CardGrid(roomLights.map { it.sized() })
                 Heading(name = "Scenes")
                 CardGrid(roomScenes)
                 Heading(name = "Blinds")
@@ -159,7 +178,7 @@ private fun ComposedRoom(isGrouped: Boolean) {
                 CardGrid(roomDevices)
             } else {
                 Spacer(Modifier.height(Spacing.sectionGap))
-                CardGrid(roomLights.take(2) + roomBlinds + roomDevices.take(1))
+                CardGrid(lights.map { it.sized() } + roomBlinds + roomDevices.take(1))
             }
             Spacer(Modifier.height(Spacing.listBottom))
         }
@@ -225,33 +244,18 @@ private val favouriteCards: List<@Composable (CardSize) -> Unit> =
         { size -> Scene(size = size, name = "Movie night", room = "Living Room") },
     )
 
-private val roomLights: List<SizedCard> =
+/** A light card of the composed room, which the room-light bar counts. */
+private data class RoomLightCard(val size: CardSize, val name: String, val isOn: Boolean, val icon: Int)
+
+private fun RoomLightCard.sized(): SizedCard =
+    size to { shown -> Light(size = shown, name = name, isOn = isOn, icon = icon) }
+
+private val roomLights =
     listOf(
-        CardSize.Large to { size -> Light(size = size, name = "Ceiling", isOn = true) },
-        CardSize.Small to { size ->
-            Light(
-                size = size,
-                name = "Floor lamp",
-                isOn = false,
-                icon = R.drawable.icon_light_floor,
-            )
-        },
-        CardSize.Small to { size ->
-            Light(
-                size = size,
-                name = "Reading lamp",
-                isOn = true,
-                icon = R.drawable.icon_light_desk,
-            )
-        },
-        CardSize.Wide to { size ->
-            Light(
-                size = size,
-                name = LONG_NAME_ENGLISH,
-                isOn = false,
-                icon = R.drawable.icon_light_floor,
-            )
-        },
+        RoomLightCard(size = CardSize.Large, name = "Ceiling", isOn = true, icon = R.drawable.icon_light_ceiling),
+        RoomLightCard(size = CardSize.Small, name = "Floor lamp", isOn = false, icon = R.drawable.icon_light_floor),
+        RoomLightCard(size = CardSize.Small, name = "Reading lamp", isOn = true, icon = R.drawable.icon_light_desk),
+        RoomLightCard(size = CardSize.Wide, name = LONG_NAME_ENGLISH, isOn = false, icon = R.drawable.icon_light_floor),
     )
 
 private val roomScenes: List<SizedCard> =
@@ -315,7 +319,7 @@ private fun Light(
         icon = icon,
         size = size,
         isOn = isOn,
-        brightness = 75,
+        brightness = BRIGHTNESS,
         hasDetails = true,
         onToggle = {},
         onBrightnessChange = {},
@@ -340,3 +344,6 @@ private fun Scene(size: CardSize, name: String, room: String? = null, icon: Int 
         room = room,
     )
 }
+
+// The brightness of every light that is on in the composed pages.
+private const val BRIGHTNESS = 75
