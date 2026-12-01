@@ -59,6 +59,7 @@ fun HomeScreen(
     modifier: Modifier = Modifier,
     updateVersion: String? = null,
     onOpenUpdate: () -> Unit = {},
+    onOpenSettings: (() -> Unit)? = null,
 ) {
     val backdrop = rememberBackdrop(state.backdrop)
     AppTheme(backdrop = backdrop) {
@@ -78,6 +79,7 @@ fun HomeScreen(
                         connection = state.notice,
                         updateVersion = updateVersion,
                         onOpenUpdate = onOpenUpdate,
+                        onOpenSettings = onOpenSettings,
                     )
                 }
                 if (state.isEmpty) item(key = EMPTY) { Empty() }

@@ -123,6 +123,7 @@ private fun HomeEntry(app: App, backStack: NavBackStack<NavKey>, transitions: Ro
         onSend = app::send,
         updateVersion = updateVersion,
         onOpenUpdate = { add(SettingsKey) },
+        onOpenSettings = { add(SettingsKey) },
     )
 }
 
