@@ -2,7 +2,9 @@ package io.github.hazymorning.zuhause.design.component
 
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.platform.LocalView
@@ -37,6 +39,7 @@ public fun LockCard(
     holdState: HoldState = rememberHoldState(),
     interactionSource: MutableInteractionSource? = null,
 ) {
+    val current by rememberUpdatedState(position)
     LockCardContent(
         name = name,
         size = size,
@@ -51,9 +54,13 @@ public fun LockCard(
         message = rememberCardMessage(),
         holdState = holdState,
         onComplete = {
+            // This position is the one at touch-down; nothing is sent if the lock got there meanwhile.
+            val unlocks = position == LockPosition.Locked
+            val isThere = if (unlocks) current in openPositions else current == LockPosition.Locked
             when {
+                isThere -> Unit
                 needsCode -> onOpenHoldConfirm()
-                position == LockPosition.Locked -> onUnlock()
+                unlocks -> onUnlock()
                 else -> onLock()
             }
         },
@@ -141,6 +148,8 @@ internal fun LockCardContent(
         drawOver = { drawHoldTrack(state = holdState, colours = trackColours) },
     )
 }
+
+private val openPositions = setOf(LockPosition.Unlocked, LockPosition.Open)
 
 // Locking shows the target state, locked; unlocking shows unlocked.
 private val lockedPositions = setOf(LockPosition.Locked, LockPosition.Locking, LockPosition.Jammed)

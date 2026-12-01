@@ -6,6 +6,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.geometry.Offset
@@ -96,7 +97,10 @@ public fun CoverCard(
         label = "band",
     )
     val coverBand = AppTheme.palette.coverBand
-    val command = coverCommand(isMoving = isMoving, isLit = isLit, onOpen = onOpen, onClose = onClose, onStop = onStop)
+    val currentLit by rememberUpdatedState(isLit)
+    val send = coverCommand(isMoving = isMoving, isLit = isLit, onOpen = onOpen, onClose = onClose, onStop = onStop)
+    // A hold's command is fixed at touch-down; nothing is sent if the cover got there meanwhile.
+    val command = { if (currentLit == isLit) send() }
     val trackColours = holdTrackColours(isLit = isLit)
     ErrorHaptic(condition.isError)
     ControlCard(

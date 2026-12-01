@@ -91,8 +91,12 @@ public class HoldState internal constructor(progress: Float = 0f, trackAlpha: Fl
     internal var onExplain: () -> Unit = {}
     internal var onComplete: () -> Unit = {}
 
+    // The command is fixed at touch-down: the completion runs the one given then.
+    private var armed: () -> Unit = {}
+
     /** Draws the hold from touch-down at [downMillis] until cancelled, with a tick haptic at each tick. */
     internal suspend fun follow(downMillis: Long, press: PressInteraction.Press) {
+        armed = onComplete
         trackAlphaAnimatable.snapTo(0f)
         progressAnimatable.snapTo(0f)
         var ticks = 0
@@ -116,7 +120,7 @@ public class HoldState internal constructor(progress: Float = 0f, trackAlpha: Fl
     internal suspend fun complete() {
         isHolding = false
         view?.let(Haptics.holdDone::play)
-        onComplete()
+        armed()
         progressAnimatable.snapTo(1f)
         trackAlphaAnimatable.animateTo(targetValue = 0f, animationSpec = Motion.fade())
     }
