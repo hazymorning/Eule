@@ -158,10 +158,24 @@ internal fun CardStateLine(line: StateLine, colours: CardColours) {
             PendingRing(colour = { colours.stateLine })
             Spacer(Modifier.width(Spacing.inlineGap))
         }
-        if (line.lead == null) {
-            AppText(text = line.text, style = style, colour = { colour() }, maxLines = 2)
+        if (line.lead == null && line.isName) {
+            AppText(
+                text = line.text,
+                style = style,
+                colour = { colour() },
+                maxLines = 2,
+                nameLocale = AppTheme.nameLocale,
+            )
+        } else if (line.lead == null) {
+            AppText(text = line.text, style = style, colour = { colour() })
         } else {
-            LeadAndValue(lead = line.lead, value = line.text, style = style, colour = { colour() })
+            LeadAndValue(
+                lead = line.lead,
+                value = line.text,
+                style = style,
+                colour = { colour() },
+                valueIsName = line.isName,
+            )
         }
     }
 }

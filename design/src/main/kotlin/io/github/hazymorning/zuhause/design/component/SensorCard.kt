@@ -88,7 +88,7 @@ public fun SensorCard(
         when {
             message.text != null -> StateLine(text = message.text.orEmpty())
             condition.isUnavailable -> StateLine(text = unavailable, lead = name)
-            else -> StateLine(text = name).inRoom(room = room, hasAside = false)
+            else -> StateLine(text = name, isName = true).inRoom(room = room, hasAside = false)
         }
     CardBody(
         size = drawn,

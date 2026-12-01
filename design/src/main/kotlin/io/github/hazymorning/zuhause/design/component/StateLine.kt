@@ -7,13 +7,15 @@ import io.github.hazymorning.zuhause.design.R
 
 /**
  * What a card's state line says, and how (components 3.2, 3.3); a [lead] (a favourite's room, an
- * unavailable sensor's name) comes before the text as lead and value (components 0.4).
+ * unavailable sensor's name) comes before the text as lead and value (components 0.4). A text that
+ * [isName] (a sensor's name) is cut at two lines; any other text is a state value and never cut.
  */
 internal class StateLine(
     val text: String,
     val lead: String? = null,
     val isPending: Boolean = false,
     val isError: Boolean = false,
+    val isName: Boolean = false,
 ) {
     /** Neither pending nor an error: the card's settled state. */
     val isPlain: Boolean get() = !isPending && !isError
@@ -25,8 +27,8 @@ internal class StateLine(
     fun inRoom(room: String?, hasAside: Boolean): StateLine =
         when {
             room == null -> this
-            hasAside && isPlain -> StateLine(text = room)
-            else -> StateLine(text = text, lead = room, isPending = isPending, isError = isError)
+            hasAside && isPlain -> StateLine(text = room, isName = true)
+            else -> StateLine(text = text, lead = room, isPending = isPending, isError = isError, isName = isName)
         }
 }
 

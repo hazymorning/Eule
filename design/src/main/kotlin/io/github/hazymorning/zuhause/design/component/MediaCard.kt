@@ -192,9 +192,7 @@ public fun MediaCard(
 @Composable
 private fun artistLine(artist: String?, player: String, line: StateLine): StateLine? =
     artist?.takeIf { line.isPlain }?.let { who ->
-        StateLine(
-            text = stringResource(R.string.card_media_artist_source, who, player),
-        )
+        StateLine(text = stringResource(R.string.card_media_artist_source, who, player), isName = true)
     }
 
 // The command a tap sends, with its haptic; null where the tap opens the sheet instead.
@@ -212,7 +210,8 @@ private fun mediaLine(playback: Playback, track: String?, source: String?, condi
         condition.isUnavailable -> StateLine(text = stringResource(R.string.card_unavailable))
         condition.isError -> StateLine(text = stringResource(R.string.card_error), isError = true)
         condition.isPending -> StateLine(text = mediaPendingText(playback), isPending = true)
-        playback == Playback.Playing -> StateLine(text = track ?: stringResource(R.string.card_on))
+        playback == Playback.Playing && track != null -> StateLine(text = track, isName = true)
+        playback == Playback.Playing -> StateLine(text = stringResource(R.string.card_on))
         playback == Playback.Paused -> StateLine(text = stringResource(R.string.card_media_paused))
         playback == Playback.Idle -> StateLine(text = source ?: stringResource(R.string.card_media_idle))
         else -> StateLine(text = stringResource(R.string.card_off))
