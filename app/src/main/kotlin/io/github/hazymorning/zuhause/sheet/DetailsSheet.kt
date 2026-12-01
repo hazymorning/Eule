@@ -1,20 +1,15 @@
 package io.github.hazymorning.zuhause.sheet
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import io.github.hazymorning.zuhause.card.cardIcon
 import io.github.hazymorning.zuhause.card.climateActivity
 import io.github.hazymorning.zuhause.card.detectorKind
+import io.github.hazymorning.zuhause.card.rememberClimateSteps
 import io.github.hazymorning.zuhause.design.Formats
 import io.github.hazymorning.zuhause.design.R
 import io.github.hazymorning.zuhause.design.Steps
-import io.github.hazymorning.zuhause.design.Timing
 import io.github.hazymorning.zuhause.design.component.ClimateSheet
 import io.github.hazymorning.zuhause.design.component.CoverSheet
 import io.github.hazymorning.zuhause.design.component.DetectorSheet
@@ -31,7 +26,6 @@ import io.github.hazymorning.zuhause.haclient.Command
 import io.github.hazymorning.zuhause.haclient.ControlId
 import io.github.hazymorning.zuhause.haclient.ControlState
 import io.github.hazymorning.zuhause.haclient.MediaPhase
-import kotlinx.coroutines.delay
 
 /**
  * The details sheet of [state]'s card by its type (screens 4). Every control sends through [send] with whether the
@@ -152,20 +146,12 @@ private fun LightDetails(state: DetailsSheetUiState, send: (Command, Boolean) ->
 private fun toggle(isOn: Boolean?, controls: List<ControlId>): Command =
     if (isOn == true) Command.TurnOff(controls) else Command.TurnOn(controls)
 
-// A step moves the shown target at once; the command goes out `Timing.climateDebounce` after the last tap.
 @Composable
 private fun ClimateDetails(state: DetailsSheetUiState, send: (Command, Boolean) -> Unit) {
     val card = state.card
     val climate = card.state as? ControlState.Climate
-    var stepped by remember { mutableStateOf<Double?>(null) }
-    val target = stepped ?: climate?.targetTemperature
-    LaunchedEffect(stepped) {
-        stepped?.let { temperature ->
-            delay(Timing.climateDebounce)
-            send(Command.SetTemperature(card.controls, temperature), true)
-            stepped = null
-        }
-    }
+    val steps = rememberClimateSteps(climate?.targetTemperature, card.controls, send)
+    val target = steps.target
     ClimateSheet(
         name = card.name,
         room = card.roomName,
@@ -177,10 +163,10 @@ private fun ClimateDetails(state: DetailsSheetUiState, send: (Command, Boolean) 
         mode = null,
         warmerTarget = target?.plus(Steps.temperature),
         coolerTarget = target?.minus(Steps.temperature),
-        onWarmer = { target?.let { stepped = it + Steps.temperature } },
-        onCooler = { target?.let { stepped = it - Steps.temperature } },
+        onWarmer = steps.onWarmer,
+        onCooler = steps.onCooler,
         onModeChange = {},
-        isPending = card.isPending || stepped != null,
+        isPending = card.isPending || steps.isStepping,
         isError = card.isError,
         isUnavailable = card.state == ControlState.Unavailable,
         isDisabled = state.isDisabled,

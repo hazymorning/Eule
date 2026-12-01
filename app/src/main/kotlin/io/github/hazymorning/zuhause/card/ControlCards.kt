@@ -74,21 +74,22 @@ internal fun SwitchCardOf(parts: CardParts) {
 internal fun ClimateCardOf(parts: CardParts) {
     val card = parts.card
     val climate = card.state as? ControlState.Climate
+    val steps = rememberClimateSteps(climate?.targetTemperature, card.controls, parts.onSend)
     ClimateCard(
         name = card.name,
         size = card.size,
         activity = climateActivity(climate),
         current = climate?.temperature,
-        target = climate?.targetTemperature,
+        target = steps.target,
         targetHigh = null,
         onOpenDetails = parts::openDetails,
-        onWarmer = {},
-        onCooler = {},
+        onWarmer = steps.onWarmer,
+        onCooler = steps.onCooler,
         onOpenUnavailable = parts::openUnavailable,
         onEdit = null,
         modifier = parts.modifier,
         room = card.roomName,
-        isPending = card.isPending,
+        isPending = card.isPending || steps.isStepping,
         isError = card.isError,
         isUnavailable = parts.isUnavailable,
         isDisabled = parts.isDisabled,
