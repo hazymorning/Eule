@@ -65,6 +65,12 @@ public class HomeAssistantClient(
     public val revocations: StateFlow<List<Revocation>> = state.revocations.asStateFlow()
     public val activeAddress: StateFlow<ActiveAddress?> = state.activeAddress.asStateFlow()
 
+    /**
+     * True while the connection cannot come up because the sign-in works only at home: it is home-only and the
+     * phone is away, or every address refused the refresh token. The notice then says so.
+     */
+    public val homeOnlyAway: StateFlow<Boolean> = state.homeOnlyAway.asStateFlow()
+
     /** The servers discovery sees, one per server id. */
     public val servers: StateFlow<List<Server>> =
         announcements

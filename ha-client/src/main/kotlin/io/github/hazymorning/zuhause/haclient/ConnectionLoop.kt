@@ -1,39 +1,53 @@
 package io.github.hazymorning.zuhause.haclient
 
-import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
+import kotlinx.coroutines.plus
 import kotlinx.coroutines.withTimeoutOrNull
-import java.io.IOException
+import kotlin.random.Random
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
 
 /**
- * The connection sequence (5.2.2) over the candidates of S9: wait until the socket is wanted and a route exists,
- * try each candidate, serve one pass, and retry.
+ * The connection sequence over the address candidates: wait until the socket is wanted and a route exists, try each
+ * candidate in order, serve the first that signs in, and retry with a growing delay.
  */
 internal class ConnectionLoop(private val state: ClientState, private val authenticator: Authenticator) {
     // A pass runs on one thread, so its bookkeeping needs no locks; the client owns this lane.
-    @Suppress("InjectDispatcher") // :app passes only its scope (5.2.1); the lane is the client's own concern.
+    @Suppress("InjectDispatcher") // :app passes only its scope; the lane is the client's own concern.
     private val serial = Dispatchers.Default.limitedParallelism(1)
 
     @Volatile private var localSince = TimeSource.Monotonic.markNow()
 
+    // Home addresses that failed to take over from an address away since the routes last changed; not tried again.
+    private val failedAtHome = MutableStateFlow<Set<Pair<Address, Long>>>(emptySet())
+
     /** The candidate the connection uses now. */
     @Volatile var active: AddressCandidate? = null
         private set
+
+    /** Whether the server has had its time to announce itself on the current local route. */
+    val isDiscoveryWindowOver: Boolean get() = localSince.elapsedNow() >= DISCOVERY_WINDOW
 
     /** Keeps the socket while signed in and the app is on screen, or left it less than the background grace ago. */
     @OptIn(ExperimentalCoroutinesApi::class) // transformLatest
@@ -49,16 +63,20 @@ internal class ConnectionLoop(private val state: ClientState, private val authen
             .collectLatest { wanted -> if (wanted) connect() else waitUnwanted() }
     }
 
-    /** A new local route starts a new discovery window and forgets refusals (S7, S9.1). */
+    /** A new route starts a new discovery window and forgets refusals and failed home addresses. */
     suspend fun followRoutes(onChange: suspend () -> Unit) {
         state.routes.map { routes -> routes.local?.id to routes.internet?.id }.distinctUntilChanged().collect {
             localSince = TimeSource.Monotonic.markNow()
             authenticator.refused.value = emptySet()
+            failedAtHome.value = emptySet()
             onChange()
         }
     }
 
-    /** Learns the server's id and its current home address from its announcements (S9.4 trigger 4, S9.5). */
+    /** Returns once the server has had its time to announce itself on the current local route. */
+    suspend fun awaitDiscoveryWindow() = delay(DISCOVERY_WINDOW - localSince.elapsedNow())
+
+    /** Learns the server's id and its current home address from its announcements, without reconnecting. */
     suspend fun followAnnouncements(onSeen: suspend () -> Unit) {
         state.announcements.collect { announcements ->
             val server = state.signIn.value?.server
@@ -79,100 +97,204 @@ internal class ConnectionLoop(private val state: ClientState, private val authen
         }
     }
 
-    private suspend fun connect() {
-        var attempt = 0
-        while (true) {
-            if (state.routes.value.isEmpty) {
-                state.connection.value = Connection.Offline
-                state.routes.first { !it.isEmpty }
+    // Passes run in this scope, so a pass that takes over from another outlives the one it replaces.
+    private suspend fun connect() =
+        coroutineScope {
+            var attempt = 0
+            var next: RunningPass? = null
+            while (true) {
+                if (state.routes.value.isEmpty) {
+                    state.connection.value = Connection.Offline
+                    state.routes.first { !it.isEmpty }
+                }
+                val signIn = state.signIn.value ?: break
+                val running = next ?: firstSignedIn(this, signIn)
+                next = running?.let { follow(this, it) }
+                attempt = if (next == null) waitToRetry(attempt, running, signIn) else 0
             }
-            state.connection.value = Connection.Reconnecting
-            val signIn = state.signIn.value ?: return
-            attempt = if (pass(signIn)) 1 else attempt + 1
-            state.connection.value = if (state.routes.value.isEmpty) Connection.Offline else Connection.Reconnecting
-            // The frontend's own delay: a second per failed attempt, at most five; at once on a route change.
-            withTimeoutOrNull(attempt.coerceAtMost(MAX_DELAY_SECONDS).seconds) { state.routes.drop(1).first() }
         }
+
+    // Waits before the next attempt and returns its number. The delays start again once a pass has loaded the home,
+    // and when a route change, the return to the screen or an announcement of the server cuts the wait short.
+    private suspend fun waitToRetry(attempt: Int, ended: RunningPass?, signIn: SignIn): Int {
+        state.connection.value = if (state.routes.value.isEmpty) Connection.Offline else Connection.Reconnecting
+        val count = if (ended?.run { pass.loaded.isCompleted } == true) 1 else attempt + 1
+        val base = RETRY_DELAYS[(count - 1).coerceIn(minimumValue = 0, maximumValue = RETRY_DELAYS.lastIndex)]
+        val jitter = Random.nextDouble(from = 1 - JITTER, until = 1 + JITTER)
+        val cue = withTimeoutOrNull(base * jitter) { state.retryCue(signIn) }
+        return if (cue == null) count else 0
     }
 
-    // Serves the first candidate that signs in; true when one did.
-    @Suppress("TooGenericExceptionCaught") // A pass is the one boundary that catches (5.5): I/O and server data fail.
-    private suspend fun pass(signIn: SignIn): Boolean {
-        val (candidate, socket) = firstSignedIn(candidatesAfterDiscovery(signIn)) ?: return false
-        active = candidate
-        state.activeAddress.value = ActiveAddress(candidate.address, candidate.isInternal)
-        try {
-            withContext(serial) {
-                coroutineScope {
-                    launch { awaitRouteLost(candidate) }
-                    launch { awaitHomeAddress(candidate) }
-                    ConnectionPass(socket, state).serve()
-                }
+    // Tries each candidate in order and starts serving the first that signs in.
+    private suspend fun firstSignedIn(scope: CoroutineScope, signIn: SignIn): RunningPass? {
+        state.connection.value = Connection.Reconnecting
+        val (all, found) = candidatesAfterDiscovery(signIn)
+        for (candidate in found) {
+            val socket = authenticator.authenticate(candidate)
+            if (socket != null) {
+                return RunningPass.start(
+                    scope = scope + serial,
+                    state = state,
+                    candidate = candidate,
+                    socket = socket,
+                    isWriting = true,
+                )
             }
-        } catch (cancellation: CancellationException) {
-            throw cancellation
-        } catch (_: Exception) {
-            // An ordinary close: the loop reconnects.
-        } finally {
-            socket.close()
-            active = null
-            state.activeAddress.value = null
-            state.update(HomeInput.ConnectionLost)
         }
-        return true
+        val refused = authenticator.refused.value
+        val isEveryoneRefusing = all.isNotEmpty() && all.all { it.key in refused }
+        val isAway = all.isEmpty() && signIn.isHomeOnly && state.routes.value.local == null
+        state.homeOnlyAway.value = isEveryoneRefusing || isAway
+        return null
+    }
+
+    // Serves [running] until it ends, or until a home address has taken over; returns that one, or null.
+    private suspend fun follow(scope: CoroutineScope, running: RunningPass): RunningPass? {
+        active = running.candidate
+        state.activeAddress.value = ActiveAddress(running.candidate.address, running.candidate.isInternal)
+        state.homeOnlyAway.value = false
+        var next: RunningPass? = null
+        try {
+            next =
+                coroutineScope {
+                    val outcome = CompletableDeferred<RunningPass?>()
+                    launch {
+                        running.join()
+                        outcome.complete(null)
+                    }
+                    launch {
+                        state.awaitRouteLost(running.candidate)
+                        outcome.complete(null)
+                    }
+                    if (!running.candidate.isInternal) launch { outcome.complete(comeHome(scope, running.candidate)) }
+                    outcome.await().also { coroutineContext.cancelChildren() }
+                }
+        } finally {
+            running.end(state)
+            if (next == null) {
+                active = null
+                state.activeAddress.value = null
+            }
+        }
+        next?.run { pass.writing.complete(Unit) }
+        return next
+    }
+
+    // Coming home while connected from away: open the home socket, sign it in and load the home on it while the
+    // socket away keeps serving, and only then switch, so the connection never leaves Connected. A home address
+    // that fails is not tried again until the routes change, and the socket away stays.
+    private suspend fun comeHome(scope: CoroutineScope, away: AddressCandidate): RunningPass {
+        while (true) {
+            val home = state.awaitHomeCandidate(away = away, refused = authenticator.refused, failed = failedAtHome)
+            val socket = authenticator.authenticate(home)
+            val next =
+                socket?.let { signedIn ->
+                    RunningPass.start(
+                        scope = scope + serial,
+                        state = state,
+                        candidate = home,
+                        socket = signedIn,
+                        isWriting = false,
+                    )
+                }
+            var isTakingOver = false
+            try {
+                isTakingOver = next?.hasLoaded() == true
+            } finally {
+                if (!isTakingOver) next?.end(state)
+            }
+            if (next != null && isTakingOver) return next
+            failedAtHome.update { it + home.key }
+        }
     }
 
     // While the server may still announce itself on the local route, wait for it, up to the discovery window.
-    private suspend fun candidatesAfterDiscovery(signIn: SignIn): List<AddressCandidate> {
-        var found = emptyList<AddressCandidate>()
+    // Returns every candidate, and those not refused.
+    private suspend fun candidatesAfterDiscovery(signIn: SignIn): Pair<List<AddressCandidate>, List<AddressCandidate>> {
+        var all = emptyList<AddressCandidate>()
         var isWindowOver = false
-        while (found.isEmpty() && !isWindowOver) {
-            isWindowOver = localSince.elapsedNow() >= DISCOVERY_WINDOW
-            found =
+        while (all.isEmpty() && !isWindowOver) {
+            isWindowOver = isDiscoveryWindowOver
+            all =
                 candidates(
                     signIn = signIn,
                     routes = state.routes.value,
                     announcements = state.announcements.value,
                     localNetworkAllowed = state.localNetworkAllowed.value,
                     discoveryWindowOver = isWindowOver,
-                ).filter { it.address to it.route.id !in authenticator.refused.value }
-            if (found.isEmpty() && !isWindowOver) {
+                )
+            if (all.isEmpty() && !isWindowOver) {
                 withTimeoutOrNull(DISCOVERY_WINDOW - localSince.elapsedNow()) {
                     state.announcements.first { announcements -> announcements.any { it.isOf(signIn.server) } }
                 }
             }
         }
-        return found
-    }
-
-    private suspend fun firstSignedIn(candidates: List<AddressCandidate>): Pair<AddressCandidate, Socket>? {
-        for (candidate in candidates) {
-            val socket = authenticator.authenticate(candidate)
-            if (socket != null) return candidate to socket
-        }
-        return null
-    }
-
-    private suspend fun awaitRouteLost(candidate: AddressCandidate) {
-        state.routes.first { it.local?.id != candidate.route.id && it.internet?.id != candidate.route.id }
-        throw IOException("The route of the connection was lost")
-    }
-
-    // Coming home while connected from away: the next pass takes the home address (S9.4 trigger 2).
-    private suspend fun awaitHomeAddress(candidate: AddressCandidate) {
-        val server = state.signIn.value?.server
-        if (candidate.isInternal || server == null) return
-        state.announcements.first { announcements ->
-            val local = state.routes.value.local
-            local != null && announcements.any { it.isOf(server) && it.isOn(local) }
-        }
-        throw IOException("The server is reachable at home")
+        val refused = authenticator.refused.value
+        return all to all.filter { it.key !in refused }
     }
 }
 
+private suspend fun ClientState.awaitRouteLost(candidate: AddressCandidate) {
+    routes.first { it.local?.id != candidate.route.id && it.internet?.id != candidate.route.id }
+}
+
+// Returns when a route changes, the app returns to the screen, or discovery sees the server.
+private suspend fun ClientState.retryCue(signIn: SignIn) {
+    val routeChanged = routes.drop(1).map { }
+    val onScreen =
+        started
+            .drop(1)
+            .filter { it }
+            .map { }
+    val seen =
+        announcements
+            .drop(1)
+            .filter { list -> list.any { it.isOf(signIn.server) } }
+            .map { }
+    merge(routeChanged, onScreen, seen).first()
+}
+
+// The home address the candidates would try first, once the server announces itself on the local route; never
+// [away], a refused one or one that failed to take over.
+private suspend fun ClientState.awaitHomeCandidate(
+    away: AddressCandidate,
+    refused: StateFlow<Set<Pair<Address, Long>>>,
+    failed: StateFlow<Set<Pair<Address, Long>>>,
+): AddressCandidate =
+    combine(
+        flow = announcements,
+        flow2 = routes,
+        flow3 = localNetworkAllowed,
+        flow4 = refused,
+        flow5 = failed,
+    ) { announced, current, isAllowed, no, tried ->
+        val local = current.local
+        val first =
+            signIn.value?.let { signIn ->
+                val isHomeSeen = local != null && announced.any { it.isOn(local) && it.isOf(signIn.server) }
+                val ranked =
+                    if (isHomeSeen) {
+                        candidates(
+                            signIn = signIn,
+                            routes = current,
+                            announcements = announced,
+                            localNetworkAllowed = isAllowed,
+                            discoveryWindowOver = true,
+                        )
+                    } else {
+                        emptyList()
+                    }
+                ranked.firstOrNull { it.key !in no }
+            }
+        first?.takeIf { it.isInternal && it.route.id == local?.id && it.key !in tried && it != away }
+    }.filterNotNull().first()
+
+/** The address and route pair a refusal is recorded for. */
+internal val AddressCandidate.key: Pair<Address, Long> get() = address to route.id
+
 private val Routes.isEmpty: Boolean get() = local == null && internet == null
 
-// An entered server is known by an address until it is seen announcing its id (S9.5).
+// An entered server is known by an address until it is seen announcing its id.
 private fun Announcement.describes(server: Server): Boolean {
     val addresses = listOfNotNull(server.internalAddress) + server.externalAddresses
     val announced = listOfNotNull(text("internal_url"), text("external_url")).mapNotNull(Address::fromUrl)
@@ -182,4 +304,5 @@ private fun Announcement.describes(server: Server): Boolean {
 
 private val BACKGROUND_GRACE = 5.seconds
 private val DISCOVERY_WINDOW = 3.seconds
-private const val MAX_DELAY_SECONDS = 5
+private val RETRY_DELAYS: List<Duration> = listOf(1, 2, 4, 8, 16, 30).map { it.seconds }
+private const val JITTER = 0.2

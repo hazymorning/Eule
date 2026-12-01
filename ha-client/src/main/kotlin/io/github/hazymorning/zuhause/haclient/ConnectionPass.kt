@@ -43,8 +43,16 @@ import kotlin.time.Duration.Companion.seconds
 /**
  * The life of one authenticated socket (5.2.2 steps 4 to 7): subscribe, load, follow, and write commands. It runs
  * on one thread, so its fields need no locks. It ends only by failing or by being cancelled.
+ *
+ * A pass that is to take over from another one starts with [isWriting] false: it loads, but writes no command
+ * until [writing] completes.
  */
-internal class ConnectionPass(private val socket: Socket, private val state: ClientState) {
+internal class ConnectionPass(private val socket: Socket, private val state: ClientState, isWriting: Boolean) {
+    /** Completes once the first load has been applied. */
+    val loaded = CompletableDeferred<Unit>()
+
+    /** Completes when this pass may write commands; complete it to let a pass that took over write. */
+    val writing = CompletableDeferred<Unit>().apply { if (isWriting) complete(Unit) }
     private val requests = mutableMapOf<Int, CompletableDeferred<ResultMessage>>()
     private val commands = mutableMapOf<Int, Long>()
     private val events = mutableMapOf<Int, String>()
@@ -70,6 +78,8 @@ internal class ConnectionPass(private val socket: Socket, private val state: Cli
             subscribeEntities()
             // From here a command can be written (5.2.4 R3): the server handles messages in order.
             launch {
+                writing.await()
+                state.wake.trySend(Unit)
                 while (true) {
                     write()
                     state.wake.receive()
@@ -77,6 +87,7 @@ internal class ConnectionPass(private val socket: Socket, private val state: Cli
             }
             for (type in EVENT_TYPES) events[socket.send { SubscribeEventsMessage(it, type) }] = type
             val config = load()
+            loaded.complete(Unit)
             state.learn(config, request { NetworkUrlMessage(it) }?.let { decode(it) }, generation)
             awaitCancellation()
         }

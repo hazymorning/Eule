@@ -30,6 +30,7 @@ internal class ClientState(
     val signIn = MutableStateFlow<SignIn?>(null)
     val revocations = MutableStateFlow<List<Revocation>>(emptyList())
     val activeAddress = MutableStateFlow<ActiveAddress?>(null)
+    val homeOnlyAway = MutableStateFlow(false)
     val http: OkHttpClient =
         OkHttpClient
             .Builder()
@@ -121,6 +122,7 @@ internal class ClientState(
         signIn.value = null
         home.value = null
         activeAddress.value = null
+        homeOnlyAway.value = false
     }
 }
 

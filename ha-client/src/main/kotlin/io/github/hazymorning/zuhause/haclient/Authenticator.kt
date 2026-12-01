@@ -97,7 +97,7 @@ internal class Authenticator(private val state: ClientState) {
         when {
             refreshed != null -> state.signIn.value = refreshed
             answer.status == BAD_REQUEST && candidate.proof != AddressProof.Unproven -> state.forget()
-            isRefused -> refused.update { pairs -> pairs + (candidate.address to candidate.route.id) }
+            isRefused -> refused.update { pairs -> pairs + candidate.key }
         }
         return refreshed
     }
