@@ -69,6 +69,17 @@ class LayoutChangeTest {
         assertTrue(layout.group(BEDROOM).any { it.mainControl == plug && it.leftOut == null && !it.isAdded })
     }
 
+    @Test
+    fun `card placed in a group the threshold dissolves stays in that room`() {
+        val changes = generated(recorded("grown")).moved(AIR_CONDITIONER, into = KITCHEN)
+        val toKitchen = listOf("Kaffeemaschine", "Fernseher", "Markise", "Arbeitsplatte LED").map(::intoKitchen)
+        val grouped = generated(recorded("grown", toKitchen.reduce { a, b -> a then b })).with(changes)
+        val kitchen = grouped.rooms.single { it.id == RoomId("kuche") }.groups
+        assertTrue(kitchen.any { group -> group.cards.any { it.mainControl == ControlId(AIR_CONDITIONER) } })
+    }
+
+    private fun intoKitchen(device: String): RecordEdit = deviceMoved(device, area = "kuche")
+
     private fun generated(home: Home, use: UseRecord = UseRecord()): GeneratedLayout =
         SelfSetup.generate(home, inputFor(home, use))
 
@@ -89,6 +100,7 @@ class LayoutChangeTest {
     private companion object {
         val BEDROOM = GroupId("schlafzimmer/all")
         val LIVING_CLIMATE = GroupId("wohnzimmer/climate")
+        val KITCHEN = GroupId("kuche/all")
         const val FAN = "fan.ventilator_schlafzimmer"
         const val CEILING = "light.bedrom_ceiling"
         const val AIR_CONDITIONER = "climate.klimaanlage_schlafzimmer"

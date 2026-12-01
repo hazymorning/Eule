@@ -42,10 +42,8 @@ internal class Arrangement(val generated: GeneratedLayout, changes: List<LayoutC
                 items.filter { item -> containerOf(item) == container }.map { item -> container to item }
             }
         val placed =
-            index.moves.flatMap { move ->
-                val here = move.order.filter { item -> containerOf(item) == move.into }
-                val placedHere = here.filter { item -> generatedContainer(item) != move.into }
-                placedHere.map { item -> move.into to item }
+            latestMove.keys.mapNotNull { item ->
+                containerOf(item)?.takeIf { it != generatedContainer(item) }?.let { container -> container to item }
             }
         (staying + placed).groupBy({ it.first }, { it.second }).mapValues { (_, items) -> items.distinct() }
     }
