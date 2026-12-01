@@ -1,0 +1,62 @@
+payload app-release-unsigned.apk: versionCode 1, versionName 0.1.0-gate0, 1111158 bytes
+
+S1 no published release yet (404): up to date
+    server: /repos/hazymorning/Eule/releases/latest -> 404 (38 bytes)
+    result: ('up_to_date', None)
+
+S2 version comparison (release tag against installed versionName)
+    release 0.1.0  installed 0.1.0-gate0 -> newer: True
+    release 1.0.0  installed 1.0.0-rc.2  -> newer: True
+    release 1.0.0  installed 1.0.0       -> newer: False
+    release 1.0.1  installed 1.0.0       -> newer: True
+    release 1.0.0  installed 1.0.1       -> newer: False
+    release 1.10.0 installed 1.9.3       -> newer: True
+    release 2.0.0  installed nightly     -> newer: False
+
+S3 local manifest names 0.1.0, installed 0.1.0-gate0: noticed, downloaded through a 302, verified
+    server: /repos/hazymorning/Eule/releases/latest -> 200 (446 bytes)
+    check: newer Manifest(version_name='0.1.0', apk_url='http://127.0.0.1:<port>/hazymorning/Eule/releases/download/v0.1.0/Zuhause-0.1.0.apk', size=1111158, sha256='fb4bf85a47f308188f5e7a48bb835ada65fa16154c13cbb84a35c8394d3c9b57')
+    server: /hazymorning/Eule/releases/download/v0.1.0/Zuhause-0.1.0.apk -> 302
+    GET status 200, resuming at 0
+    server: /assets (Range None) -> 200, 1111158 bytes
+    verified: fb4bf85a47f308188f5e7a48bb835ada65fa16154c13cbb84a35c8394d3c9b57.apk
+    archive check with installed versionCode 1: refused (versionCode 1 is not above the installed 1)
+    archive check with installed versionCode 0: ('io.github.hazymorning.zuhause', 1, '0.1.0-gate0')
+
+S4 transfer cut after 300000 bytes, then resumed with Range
+    server: /hazymorning/Eule/releases/download/v0.1.0/Zuhause-0.1.0.apk -> 302
+    GET status 200, resuming at 0
+    server: /assets (Range None) -> 200, cut after 300000 of 1111158 bytes
+    first attempt: Incomplete: 300000 of 1111158 bytes, kept for the next attempt
+    left on disk: [('fb4bf85a47f308188f5e7a48bb835ada65fa16154c13cbb84a35c8394d3c9b57.part', 300000)]
+    server: /hazymorning/Eule/releases/download/v0.1.0/Zuhause-0.1.0.apk -> 302
+    GET status 206, resuming at 300000
+    server: /assets (Range bytes=300000-) -> 206, 811158 bytes
+    second attempt verified: fb4bf85a47f308188f5e7a48bb835ada65fa16154c13cbb84a35c8394d3c9b57.apk
+
+S5 server ignores Range: the partial file is discarded and the download starts over
+    server: /hazymorning/Eule/releases/download/v0.1.0/Zuhause-0.1.0.apk -> 302
+    GET status 200, resuming at 0
+    server: /assets (Range None) -> 200, cut after 400000 of 1111158 bytes
+    first attempt: Incomplete
+    server: /hazymorning/Eule/releases/download/v0.1.0/Zuhause-0.1.0.apk -> 302
+    GET status 200, resuming at 0
+    server: /assets (Range bytes=400000-) -> 200, 1111158 bytes
+    verified after restart: fb4bf85a47f308188f5e7a48bb835ada65fa16154c13cbb84a35c8394d3c9b57.apk
+
+S6 served bytes differ from the manifest's digest: refused, file deleted
+    server: /hazymorning/Eule/releases/download/v0.1.0/Zuhause-0.1.0.apk -> 302
+    GET status 200, resuming at 0
+    server: /assets (Range None) -> 200, 1111158 bytes
+    refused: size 1111158/1111158, sha256 differs; left on disk: []
+
+S7 manifest shapes that are refused
+    no digest (asset uploaded before GitHub computed digests): refused (asset has no sha256 digest)
+    two .apk assets: refused (expected exactly one .apk asset, found 2)
+    suffixed tag v1.0.0-rc.1: refused (not a plain published release: 'v1.0.0-rc.1')
+    plain-http download from a public host: refused (download address not allowed: http://example.com/Zuhause-0.1.0.apk)
+    plain-http update address on a public host allowed: False
+    plain-http update address 10.0.2.2 (emulator's host) allowed: True
+
+S8 the real repository's releases (api.github.com)
+    result: ('up_to_date', None)
