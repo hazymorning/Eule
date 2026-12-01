@@ -8,17 +8,21 @@ import java.io.File
 data class Render(
     val specimen: Specimen,
     val state: String,
-    val instance: Instance = Instance.Tidy,
+    val instance: Instance? = Instance.Tidy,
     val theme: Theme = Theme.Light,
     val fontScale: Float = 1f,
     val phone: Phone = Phone.Small,
 ) {
-    val content: @Composable (Home) -> Unit get() = specimen.states.getValue(state)
+    val content: @Composable (Home?) -> Unit get() = specimen.states.getValue(state)
 
-    val qualifiers: String get() = "${phone.size}-${theme.qualifier}-${phone.density}"
+    val qualifiers: String
+        get() {
+            val height = if (specimen.tall) TALL_HEIGHT else phone.height
+            return "w${phone.width}dp-h${height}dp-${theme.qualifier}-${phone.density}"
+        }
 
     override fun toString(): String =
-        listOf(specimen.name, state, instance.key, theme.key, fontScale, phone.key).joinToString("-")
+        listOfNotNull(specimen.name, state, instance?.key, theme.key, fontScale, phone.key).joinToString("-")
 
     enum class Instance(private val port: Int) {
         Tidy(port = 8123),
@@ -39,9 +43,9 @@ data class Render(
     }
 
     // Android Studio's Small Phone and the Pixel 10 Pro XL, from the SDK's device definitions.
-    enum class Phone(val size: String, val density: String) {
-        Small(size = "w360dp-h640dp", density = "xhdpi"),
-        Large(size = "w448dp-h997dp", density = "xxhdpi"),
+    enum class Phone(val width: Int, val height: Int, val density: String) {
+        Small(width = 360, height = 640, density = "xhdpi"),
+        Large(width = 448, height = 997, density = "xxhdpi"),
     }
 
     companion object {
@@ -49,11 +53,12 @@ data class Render(
          * The renders named by the system properties `render.specimen`, `render.state`, `render.instance`,
          * `render.theme`, `render.fontScale` and `render.phone`, each a comma-separated list. A property
          * left out means every value: every specimen and state, both instances, themes and phones, and
-         * the font scales 1.0 and 2.0.
+         * the font scales 1.0 and 2.0. A specimen value also names every specimen under it: `catalog`
+         * names `catalog.typeRamp` and the rest. A specimen that needs no home renders without an instance.
          */
         fun requested(): List<Render> {
             val specimenStates =
-                requested("specimen", specimens) { it.name }
+                requestedSpecimens()
                     .flatMap { specimen -> specimen.states.keys.map { Render(specimen = specimen, state = it) } }
             val states = requestedValues("state")
             val unknown = states.orEmpty() - specimenStates.map { it.state }.toSet()
@@ -62,11 +67,24 @@ data class Render(
             val fontScales = requestedValues("fontScale")?.map(String::toFloat) ?: listOf(1f, 2f)
             return renders
                 .asSequence()
-                .flatMap { render -> requested("instance", Instance.entries).map { render.copy(instance = it) } }
+                .flatMap { render -> render.instances().map { render.copy(instance = it) } }
                 .flatMap { render -> requested("theme", Theme.entries).map { render.copy(theme = it) } }
                 .flatMap { render -> fontScales.map { render.copy(fontScale = it) } }
                 .flatMap { render -> requested("phone", Phone.entries).map { render.copy(phone = it) } }
                 .toList()
+        }
+
+        private fun Render.instances(): List<Instance?> =
+            if (specimen.needHome) requested("instance", Instance.entries) else listOf(null)
+
+        private fun requestedSpecimens(): List<Specimen> {
+            val values = requestedValues("specimen") ?: return specimens
+            val known = specimens.joinToString { it.name }
+            return values.flatMap { value ->
+                specimens
+                    .filter { it.name == value || it.name.startsWith("$value.") }
+                    .ifEmpty { error("Unknown specimen $value. Known: $known") }
+            }
         }
 
         private fun requestedValues(property: String): List<String>? =
@@ -86,3 +104,6 @@ data class Render(
 }
 
 private val Enum<*>.key: String get() = name.lowercase()
+
+// Tall enough for the longest catalog page at font scale 2; the image is cut to the page.
+private const val TALL_HEIGHT = 4000

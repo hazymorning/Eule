@@ -4,9 +4,13 @@ import android.graphics.Bitmap
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import io.github.hazymorning.zuhause.design.AppTheme
 import kotlinx.coroutines.runBlocking
@@ -34,15 +38,22 @@ class RenderHarness(private val render: Render) {
 
     @Test
     fun render() {
-        val home = runBlocking { withTimeout(fetchTimeout) { render.instance.client().fetchHome() } }
+        val home = render.instance?.let { runBlocking { withTimeout(fetchTimeout) { it.client().fetchHome() } } }
         RuntimeEnvironment.setQualifiers(render.qualifiers)
         RuntimeEnvironment.setFontScale(render.fontScale)
         val image =
             Robolectric.buildActivity(ComponentActivity::class.java).use { controller ->
                 val activity = controller.setup().get()
                 activity.enableEdgeToEdge()
-                activity.setContent { AppTheme { render.content(home) } }
-                compose.onRoot().captureToImage().asAndroidBitmap()
+                activity.setContent {
+                    AppTheme { Box(Modifier.testTag(SPECIMEN)) { render.content(home) } }
+                }
+                val node = if (render.specimen.tall) compose.onNodeWithTag(SPECIMEN) else compose.onRoot()
+                val height = node.fetchSemanticsNode().size.height
+                check(height < activity.resources.displayMetrics.heightPixels || !render.specimen.tall) {
+                    "$render is as tall as the window and cut off: shorten it or split it into states"
+                }
+                node.captureToImage().asAndroidBitmap()
             }
         val directory = File(checkNotNull(System.getProperty("render.dir")) { "Run ./gradlew :app:render" })
         directory.mkdirs()
@@ -57,6 +68,8 @@ class RenderHarness(private val render: Render) {
 }
 
 private val fetchTimeout = 10.seconds
+
+private const val SPECIMEN = "specimen"
 
 // PNG is lossless; Bitmap.compress ignores the quality for it.
 private const val LOSSLESS = 100

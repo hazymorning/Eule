@@ -3,5 +3,14 @@ package io.github.hazymorning.zuhause.render
 import androidx.compose.runtime.Composable
 import io.github.hazymorning.zuhause.haclient.Home
 
-/** A screen or component the render harness shows: each named state turns the live home into it. */
-data class Specimen(val name: String, val states: Map<String, @Composable (Home) -> Unit>)
+/**
+ * A screen or component the render harness shows: each named state turns the live home into it. A
+ * specimen that does not [needHome] gets none and renders once, not once per instance. A specimen
+ * that is [tall] is rendered as tall as its content, at the phone's width.
+ */
+data class Specimen(
+    val name: String,
+    val states: Map<String, @Composable (Home?) -> Unit>,
+    val needHome: Boolean = true,
+    val tall: Boolean = false,
+)
