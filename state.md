@@ -66,7 +66,7 @@ Lead-maintained. Facts other agents need. Details live in the linked notes.
 
 ## Phase
 - Phase 0 (foundation): gate passed 2026-12-01 (builds, renders through the harness, reaches both instances from the harness and from the emulator; delivery route and keystore draft proven; glossary and all seven shaping decisions recorded).
-- Phase 1 (design): reference study, five directions, jury verdict (E as base) done; spec pass 1 and foundations in :design done; spec pass 2 and components running.
+- Phase 1 (design): stopped after critique round 1 on the owner's word (decisions.md 2026-12-01 "drafts first, design later"). The :design kit and spec/ are the base for the screens; design improves through draft feedback.
 - Phase 2 (core): :ha-client, :layout, :app core and backdrop pipeline done 2026-12-01 (each built, fresh review, fixes; live checks pass). Non-screen parts of phase 3 done 2026-12-01 (client follow-ups, App shape amendment 36, update mechanism without S7/S8; fresh review, 7 of 7 fixed; dev 44d227f). Next: the app shell with the room transition, after the phase 1 gate.
 
 ## Blockers
