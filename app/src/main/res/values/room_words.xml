@@ -1,10 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
 Self-setup's word classes and left-out words (layout decision 8.5). Every home gets both languages, merged per
-class, so each language lists its own words and the arrays differ in length. The layout tests read this file
-directly, which lint does not count as a use.
+class, so each language lists its own words and the arrays differ in length.
 -->
-<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="InconsistentArrays,UnusedResources">
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="InconsistentArrays">
     <string name="room_word_living_name">Living Room</string>
     <string-array name="room_word_living_words">
         <item>living</item>
@@ -124,4 +123,62 @@ directly, which lint does not count as a use.
     <string-array name="card_left_out_phrases">
         <item>do not use</item>
     </string-array>
+    <!-- Each word class's name, words and stems, in the order of the layout decision (8.5). -->
+    <array name="room_word_class_names" translatable="false">
+        <item>@string/room_word_living_name</item>
+        <item>@string/room_word_kitchen_name</item>
+        <item>@string/room_word_dining_name</item>
+        <item>@string/room_word_bedroom_name</item>
+        <item>@string/room_word_kids_name</item>
+        <item>@string/room_word_bath_name</item>
+        <item>@string/room_word_hallway_name</item>
+        <item>@string/room_word_stairs_name</item>
+        <item>@string/room_word_office_name</item>
+        <item>@string/room_word_basement_name</item>
+        <item>@string/room_word_utility_name</item>
+        <item>@string/room_word_garage_name</item>
+        <item>@string/room_word_garden_name</item>
+        <item>@string/room_word_terrace_name</item>
+        <item>@string/room_word_balcony_name</item>
+        <item>@string/room_word_guest_name</item>
+        <item>@string/room_word_attic_name</item>
+    </array>
+    <array name="room_word_class_words" translatable="false">
+        <item>@array/room_word_living_words</item>
+        <item>@array/room_word_kitchen_words</item>
+        <item>@array/room_word_dining_words</item>
+        <item>@array/room_word_bedroom_words</item>
+        <item>@array/room_word_kids_words</item>
+        <item>@array/room_word_bath_words</item>
+        <item>@array/room_word_hallway_words</item>
+        <item>@array/room_word_stairs_words</item>
+        <item>@array/room_word_office_words</item>
+        <item>@array/room_word_basement_words</item>
+        <item>@array/room_word_utility_words</item>
+        <item>@array/room_word_garage_words</item>
+        <item>@array/room_word_garden_words</item>
+        <item>@array/room_word_terrace_words</item>
+        <item>@array/room_word_balcony_words</item>
+        <item>@array/room_word_guest_words</item>
+        <item>@array/room_word_attic_words</item>
+    </array>
+    <array name="room_word_class_stems" translatable="false">
+        <item>@array/room_word_living_stems</item>
+        <item>@array/room_word_kitchen_stems</item>
+        <item>@array/room_word_dining_stems</item>
+        <item>@array/room_word_bedroom_stems</item>
+        <item>@array/room_word_kids_stems</item>
+        <item>@array/room_word_bath_stems</item>
+        <item>@array/room_word_hallway_stems</item>
+        <item>@array/room_word_stairs_stems</item>
+        <item>@array/room_word_office_stems</item>
+        <item>@array/room_word_basement_stems</item>
+        <item>@array/room_word_utility_stems</item>
+        <item>@array/room_word_garage_stems</item>
+        <item>@array/room_word_garden_stems</item>
+        <item>@array/room_word_terrace_stems</item>
+        <item>@array/room_word_balcony_stems</item>
+        <item>@array/room_word_guest_stems</item>
+        <item>@array/room_word_attic_stems</item>
+    </array>
 </resources>

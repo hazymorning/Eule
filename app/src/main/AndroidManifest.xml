@@ -8,6 +8,9 @@
     <!-- Discovery holds a multicast lock where the platform has no newer way to find servers. -->
     <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
     <application
+        android:name=".App"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupContent="@xml/backup_rules"
         android:icon="@mipmap/icon_launcher"
         android:label="@string/app_name"
         android:networkSecurityConfig="@xml/network_security_config"

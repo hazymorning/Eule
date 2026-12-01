@@ -1,10 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
 Self-setup's word classes and left-out words (layout decision 8.5). Every home gets both languages, merged per
-class, so each language lists its own words and the arrays differ in length. The layout tests read this file
-directly, which lint does not count as a use.
+class, so each language lists its own words and the arrays differ in length.
 -->
-<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="InconsistentArrays,UnusedResources">
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="InconsistentArrays">
     <string name="room_word_living_name">Wohnzimmer</string>
     <string-array name="room_word_living_words">
         <item>Wohnzimmer</item>

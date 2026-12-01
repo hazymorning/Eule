@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+Only the user's changes and use are backed up. The last known state is rebuilt on the next connection, and
+the backdrop images can pass the backup quota, which would fail the whole backup.
+-->
+<data-extraction-rules>
+    <cloud-backup>
+        <include domain="file" path="layout_changes.json" />
+        <include domain="file" path="use.json" />
+    </cloud-backup>
+    <device-transfer>
+        <include domain="file" path="layout_changes.json" />
+        <include domain="file" path="use.json" />
+    </device-transfer>
+</data-extraction-rules>

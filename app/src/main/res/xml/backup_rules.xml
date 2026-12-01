@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 10 and 11 read these instead of the data extraction rules. -->
+<full-backup-content>
+    <include domain="file" path="layout_changes.json" />
+    <include domain="file" path="use.json" />
+</full-backup-content>
