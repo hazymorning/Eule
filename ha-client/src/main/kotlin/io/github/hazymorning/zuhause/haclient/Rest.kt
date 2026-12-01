@@ -29,6 +29,7 @@ internal fun OkHttpClient.routed(route: Route, address: Address, timeout: Durati
         .connectTimeout(timeout.toJavaDuration())
         .readTimeout(timeout.toJavaDuration())
         .pingInterval(PING_INTERVAL.toJavaDuration())
+        .webSocketCloseTimeout(timeout.toJavaDuration())
         .build()
 
 /** The connect timeout of S9.3: short at home and on a VPN, longer on mobile data. */

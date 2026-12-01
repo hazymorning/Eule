@@ -30,9 +30,12 @@ internal class Socket private constructor(private val webSocket: WebSocket, val 
 
     suspend fun receive(): List<ServerMessage> = decodeFrame(frames.receive())
 
+    /**
+     * Ends the socket with code 1000. The server's answer is awaited for the route's timeout at most (OkHttp's
+     * close timeout, set in `routed`); a socket that has already failed is torn down at once.
+     */
     fun close() {
-        webSocket.close(NORMAL_CLOSURE, null)
-        webSocket.cancel()
+        if (!webSocket.close(NORMAL_CLOSURE, null)) webSocket.cancel()
     }
 
     private fun write(message: ClientMessage) {

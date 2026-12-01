@@ -53,6 +53,11 @@ internal class FakeServer : Dispatcher() {
             webSocket.send("""{"type":"auth_required"}""")
         }
 
+        // Answers the client's close, as Home Assistant does; an unanswered close would hold the shutdown up.
+        override fun onClosing(webSocket: WebSocket, code: Int, reason: String) {
+            webSocket.close(code, null)
+        }
+
         override fun onMessage(webSocket: WebSocket, text: String) {
             val message = Json.parseToJsonElement(text).jsonObject
             val id = (message["id"] as? JsonPrimitive)?.int ?: 0
