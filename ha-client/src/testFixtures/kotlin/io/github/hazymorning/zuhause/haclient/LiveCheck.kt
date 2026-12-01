@@ -18,12 +18,14 @@ import kotlin.time.TimeSource
 
 /**
  * Checks the client against the tidy and grown instances: sign-in, the first complete home, mapping, a light
- * toggled and its state confirmed, a forecast, and a restart of tidy survived. Prints what it measured. Run with
+ * toggled and its state confirmed, a forecast, tidy's TV, speakers, calendar and thermostat mapped and each of their
+ * commands followed by the server, and a restart of tidy survived. Prints what it measured. Run with
  * `./gradlew :ha-client:liveCheck`; `check` never runs it.
  */
 public fun main() {
     runBlocking {
         val tidy = checkInstance(name = "tidy", address = TIDY)
+        checkDevices(tidy)
         checkRestart(tidy)
         tidy.signOut()
         val grown = checkInstance(name = "grown", address = GROWN)
@@ -149,15 +151,15 @@ private fun instances(vararg arguments: String) {
 @Suppress("InjectDispatcher") // A tool's own scope.
 private fun newScope() = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
-private fun report(line: String) = System.out.println(line)
+internal fun report(line: String) = System.out.println(line)
 
-private const val TIDY = "http://127.0.0.1:8123"
+internal const val TIDY = "http://127.0.0.1:8123"
 private const val GROWN = "http://127.0.0.1:8124"
 private const val INSTANCES = "home-assistant-instances/instances.py"
 private const val USERNAME = "owner"
 private const val PASSWORD = "owner-test-password"
 private const val TOGGLES = 5
 private const val ROOMS_SHOWN = 4
-private val COMMAND_TIMEOUT = 15.seconds
+internal val COMMAND_TIMEOUT = 15.seconds
 private val RESTART_TIMEOUT = 3.minutes
 private val REVOKE_WAIT = 10.seconds
