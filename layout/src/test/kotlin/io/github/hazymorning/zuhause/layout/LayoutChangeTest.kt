@@ -87,6 +87,16 @@ class LayoutChangeTest {
         assertEquals("Klimaanlage", generated.with(renamed.changes).cardOf(AIR_CONDITIONER).name)
     }
 
+    @Test
+    fun `add card on Home brings back a card hidden from the favourites`() {
+        val generated = generated(recorded("grown"))
+        val spots = generated.with(emptyList()).cardOf(SPOTS).key
+        val hide = LayoutChange.Hide(LayoutKey.Card(spots), fromFavouritesOnly = true)
+        val hidden = LayoutChangeRecord().with(hide, generated)
+        val added = hidden.with(generated.addCard(hidden.changes, ControlId(SPOTS), Container.Favourites), generated)
+        assertTrue(generated.with(added.changes).favourites.any { it.key == spots })
+    }
+
     private fun intoKitchen(device: String): RecordEdit = deviceMoved(device, area = "kuche")
 
     private fun generated(home: Home, use: UseRecord = UseRecord()): GeneratedLayout =
@@ -112,6 +122,7 @@ class LayoutChangeTest {
         val KITCHEN = GroupId("kuche/all")
         const val FAN = "fan.ventilator_schlafzimmer"
         const val CEILING = "light.bedrom_ceiling"
+        const val SPOTS = "light.kuche_spots"
         const val AIR_CONDITIONER = "climate.klimaanlage_schlafzimmer"
     }
 }

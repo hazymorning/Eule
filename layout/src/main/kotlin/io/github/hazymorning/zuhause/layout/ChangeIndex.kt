@@ -27,13 +27,14 @@ internal class ChangeIndex(changes: List<LayoutChange>, aliases: Map<CardKey, Ca
     fun moveInto(container: Container): LayoutChange.Move? = moves.lastOrNull { it.into == container }
 }
 
-// Of the changes that set the same thing, only the latest counts.
+// Of the changes that set the same thing, only the latest counts. A pin and a hide from the favourites only both say
+// whether the card is a favourite, so the later one wins.
 private val LayoutChange.slot: Pair<String, Any?>
     get() =
         when (this) {
             is LayoutChange.Move -> "move" to into
             is LayoutChange.Resize -> "resize" to card
-            is LayoutChange.Hide -> (if (fromFavouritesOnly) "favourites" else "visibility") to subject
+            is LayoutChange.Hide -> (if (fromFavouritesOnly) "pin" else "visibility") to subject
             is LayoutChange.Show -> "visibility" to subject
             is LayoutChange.Rename -> "rename" to subject
             is LayoutChange.SetIcon -> "icon" to card
@@ -41,8 +42,8 @@ private val LayoutChange.slot: Pair<String, Any?>
             is LayoutChange.AddCard -> "add" to control
             is LayoutChange.CreateRoom -> "room" to room
             is LayoutChange.CreateGroup -> "group" to group
-            is LayoutChange.Pin -> "pin" to card
-            is LayoutChange.Unpin -> "pin" to card
+            is LayoutChange.Pin -> "pin" to LayoutKey.Card(card)
+            is LayoutChange.Unpin -> "pin" to LayoutKey.Card(card)
             is LayoutChange.SetBackdrop -> "backdrop" to room
             is LayoutChange.SetAccent -> "accent" to null
         }
