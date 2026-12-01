@@ -5,7 +5,8 @@ name: Release
 # which it makes before the first release, and uploads the signed APK as a workflow artifact. It
 # publishes the release v<versionName> only when versionName is a plain MAJOR.MINOR.PATCH (0.2.0)
 # with no release yet, with the update manifest update.json beside the APK. A versionName with a
-# suffix (0.1.0-gate0) is never published.
+# suffix (0.1.0-draft.1) becomes a draft release with the APK alone, for testing on a phone: drafts
+# are visible only with write access, and without update.json no installed app is offered it.
 on:
   push:
     branches: [dev]
@@ -149,7 +150,14 @@ jobs:
           CERTIFICATE: ${{ steps.sign.outputs.certificate }}
         run: |
           if [[ ! "$NAME" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-            echo "$NAME is not a plain MAJOR.MINOR.PATCH, so it is not published." | tee -a "$GITHUB_STEP_SUMMARY"
+            drafts="$(gh api "repos/$GITHUB_REPOSITORY/releases" --paginate --jq ".[] | select(.name == \"$NAME\") | .id")"
+            if [[ -n "$drafts" ]]; then
+              echo "A release named $NAME exists already."
+            else
+              gh release create "v$NAME" --draft --target "$GITHUB_SHA" --title "$NAME" \
+                --notes "Draft for testing on a phone. Signing certificate SHA-256: $CERTIFICATE" "$APK"
+              echo "$NAME is a draft release with the APK alone." | tee -a "$GITHUB_STEP_SUMMARY"
+            fi
           elif found="$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/v$NAME" --jq .html_url 2>&1)"; then
             echo "v$NAME is published already: $found"
           elif [[ "$found" == *"HTTP 404"* ]]; then
