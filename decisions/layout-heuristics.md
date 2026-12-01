@@ -493,22 +493,30 @@ Dormant changes are kept. Beyond `DORMANT_CAP`, the oldest dormant ones go first
 | **Home** | The `Move`s into `Home` and `Favourites`. Every Pin, Unpin and `fromFavouritesOnly` Hide. `AddCard` into Favourites. Hide and Show of rooms. `SetBackdrop(null)`. `SetAccent` |
 | **Everything** | Every change. Never the `ProposalAnswer`, never use |
 
-**Storage.** `LayoutChangeStore` in `:app` writes `layout_changes.json` through `AtomicFile`, on `Dispatchers.IO`, once per edit step:
+**Undo** (brightness and edit-mode decision §7.3). The changes, the undo steps and the proposal answer form one `LayoutChangeRecord`:
+- **Undo steps.** `undo` holds the compacted `changes` as they were before each of the latest edit steps, newest last, at most `UNDO_LIMIT` = 20. Each step is a compacted list, like `changes`.
+- **`with(change)` and `with(step)`** record one edit step: the current compacted `changes` go onto `undo` (the oldest beyond 20 is dropped), then the new `changes` are the old ones plus the step, compacted. The list form records an edit step that writes several changes (a drag across containers writes two `Move`s, a favourite drag a `Move` and a `Pin`) as one undo step.
+- **`reset(scope)`** is one edit step in the same way.
+- **Nothing to record.** When the result equals the current compacted `changes`, nothing is pushed and the record is returned unchanged.
+- **`undone()`** makes the newest undo step the `changes` and pops it. There is no redo. **`canUndo`** is true while `undo` holds a step.
+- The undo steps are kept across Done and restarts, and are dropped with the changes at sign-out or for a new server id. No reset touches the proposal answer, and undo never does either.
+
+**Storage.** `LayoutChangeStore` in `:app` writes the `LayoutChangeRecord` to `layout_changes.json` through `AtomicFile`, on `Dispatchers.IO`, once per edit step:
 
 ```json
-{"version": 1,
- "proposal": {"type": "confirmed", "rooms": [{"id": "proposal/bath", "classId": "bath", "name": "Bad"}]},
+{"version": 1, "serverId": "…",
+ "proposalAnswer": {"type": "confirmed", "rooms": [{"id": "proposal/bath", "classId": "bath", "name": "Bad"}]},
  "changes": [{"type": "move", "into": {"type": "in_group", "group": "kuche/all"},
               "order": [{"type": "card", "card": {"type": "device", "device": "d986…"}}, …],
               "moved": [{"type": "card", "card": {"type": "device", "device": "d986…"}}],
               "placed": []},
              {"type": "rename", "subject": {"type": "card", "card": {"type": "device", "device": "d986…"}},
               "name": "Kaffee"}],
- "undo": […]}
+ "undo": [[…], […]]}
 ```
 
-- **Decoding.** Each element of `changes` is decoded on its own (`Json { ignoreUnknownKeys = true }`, polymorphic by `type`). A damaged or unknown entry is skipped, and the next write leaves it out.
-- **Undo.** `undo` belongs to the edit-mode decision, in the same atomic write.
+- **Decoding.** Each element of `changes`, and of each undo step, is decoded on its own (`Json { ignoreUnknownKeys = true }`, polymorphic by `type`). A damaged or unknown entry is skipped, and the next write leaves it out.
+- **Undo.** `undo` is written in the same atomic write as `changes`.
 
 ### 8.8 Kotlin surface in `:layout`
 
@@ -525,6 +533,14 @@ public fun List<LayoutChange>.reset(scope: ResetScope, generated: GeneratedLayou
 public fun List<LayoutChange>.count(scope: ResetScope, generated: GeneratedLayout): Int
 public fun UseRecord.rerank(generated: GeneratedLayout, now: Instant): UseRecord   // room order and favourites snapshot
 public sealed interface ResetScope { Card(card: CardKey); Room(room: RoomId); Home; Everything }
+public class LayoutChangeRecord(version: Int, serverId: String, changes: List<LayoutChange>,
+                                undo: List<List<LayoutChange>>,   // compacted steps, newest last, at most UNDO_LIMIT = 20
+                                proposalAnswer: ProposalAnswer?)
+public fun LayoutChangeRecord.with(change: LayoutChange, generated: GeneratedLayout): LayoutChangeRecord
+public fun LayoutChangeRecord.with(step: List<LayoutChange>, generated: GeneratedLayout): LayoutChangeRecord
+public fun LayoutChangeRecord.reset(scope: ResetScope, generated: GeneratedLayout): LayoutChangeRecord
+public fun LayoutChangeRecord.undone(): LayoutChangeRecord
+public val LayoutChangeRecord.canUndo: Boolean
 public class HomeLayout(rooms: List<RoomLayout>, favourites: List<CardLayout>, weather: ControlId?,
                         statusCards: List<CardLayout>)   // statusCards: every generated card, hidden and left out included
 public class RoomLayout(id, name, generatedName, isCreated, leftOut: LeftOutReason?, isHidden, groups: List<GroupLayout>,
@@ -537,7 +553,8 @@ public class CardLayout(key: CardKey, cardType, mainControl: ControlId, controls
 ```
 
 - **Fields.** A null `icon`, `image` or `name` means automatic: `:app` resolves the icon from card type and kind, and the name from the card-type noun.
-- **Files:** `SelfSetup.kt`, `CardUnits.kt` (S2–S4), `LeftOut.kt`, `RoomWords.kt` (matching only, no words), `RoomProposal.kt`, `RoomOrder.kt`, `Favourites.kt`, `LayoutChange.kt`, `HomeLayout.kt` (`with`, `compact`, `reset`, `count`), `UseRecord.kt`.
+- **Undo.** `with` and `reset` on the record are §8.7's undo rules. `:app`'s `App.change(change)`, `App.change(step)`, `App.reset(scope)` and `App.undo()` call them and nothing else touches `undo`.
+- **Files:** `SelfSetup.kt`, `CardUnits.kt` (S2–S4), `LeftOut.kt`, `RoomWords.kt` (matching only, no words), `RoomProposal.kt`, `RoomOrder.kt`, `Favourites.kt`, `LayoutChange.kt`, `LayoutChangeRecord.kt` (the record and its undo), `HomeLayout.kt` (`with`, `compact`, `reset`, `count`), `UseRecord.kt`.
 - **Size:** about 1,350 lines.
 
 ### 8.9 Edge cases
@@ -623,3 +640,10 @@ Changes to existing rows:
 - **friendly_name; registry `name`, `original_name` (section 2):** `name` is the user's entity name and `original_name` is the integration's. A null or empty `original_name` on a device's entity marks its main feature.
 - **Includes:** also a scene's members (used only to place scenes).
 - **Favourite:** the number of slots comes from the specification.
+
+## Amendments
+
+### 2026-12-01: the undo model (brightness and edit-mode decision §9)
+
+- **What changed.** §8.7 gains the undo rules and the record's stored shape (`serverId`, `proposalAnswer`, `undo` as a list of compacted steps). §8.8 gains `LayoutChangeRecord` with `with(change)`, `with(step)`, `reset(scope)`, `undone()` and `canUndo`, and the file `LayoutChangeRecord.kt`.
+- **Why.** The brightness and edit-mode decision (§7.3, §9) moved undo from a snapshot cleared on Done to up to 20 steps kept across Done and restarts, recorded where the changes are recorded. An edit step that writes several changes must undo as one, so the record takes a step as a list. Undo steps are compacted like `changes`, so they hold no change that compaction would drop and cannot grow past what `changes` can.
