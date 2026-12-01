@@ -11,10 +11,6 @@ internal data class WarningRoles(
 internal fun warningRoles(theme: Theme, backdrop: BackdropRoles, accent: AccentRoles): WarningRoles {
     val context = ToneContext(theme = theme, scale = 1f, hue = WARNING_HUE)
     val light = theme == Theme.Light
-    val unlit =
-        with(backdrop) {
-            listOf(surface, surfacePressed, surfaceSheet, surfaceField, surfaceDisabled, backdropTop, backdropBottom)
-        }
     val lits = with(accent) { listOf(lit, litFill, litPressed, litDisabled) } + backdrop.coverBand
     val warningSurface =
         if (light) {
@@ -23,12 +19,22 @@ internal fun warningRoles(theme: Theme, backdrop: BackdropRoles, accent: AccentR
             warningSurfaceTone.colour(context)
         }
     return WarningRoles(
-        warning = warningTone.solved(context, unlit, Contrast.text),
+        warning = warning(theme = theme, backdrop = backdrop),
         warningOnLit = warningOnLitTone.solved(context, lits, Contrast.text),
         warningSurface = warningSurface,
         onWarningSurface =
         if (light) WHITE else onWarningSurfaceTone.solved(context, listOf(warningSurface), Contrast.text),
     )
+}
+
+/** `warning`: text on the nine unlit roles of foundations 9.4. */
+internal fun warning(theme: Theme, backdrop: BackdropRoles): Int {
+    val unlit =
+        with(backdrop) {
+            listOf(surface, surfacePressed, surfaceSheet, surfaceField, surfaceDisabled) +
+                listOf(backdropTop, backdropBottom, roomFaceStart, roomFaceEnd)
+        }
+    return warningTone.solved(ToneContext(theme = theme, scale = 1f, hue = WARNING_HUE), unlit, Contrast.text)
 }
 
 /** OKLCH L 0.84, C 0.10 at the warning hue, gamut-mapped: error text on a room card image. */

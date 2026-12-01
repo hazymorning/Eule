@@ -1,5 +1,6 @@
 package io.github.hazymorning.zuhause.design.palette
 
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.IntSize
@@ -34,20 +35,25 @@ class ContrastTest {
             Theme.entries.flatMap { theme ->
                 generatedSeeds.flatMap { seed ->
                     val palette = paletteOf(seed = seed, theme = theme, accent = Accent.Lamp)
-                    val wash =
-                        (0..WASH_SAMPLES).map { sample ->
-                            val fraction = sample / WASH_SAMPLES.toFloat()
-                            encodedMix(start = palette.backdropTop, stop = palette.backdropBottom, fraction = fraction)
-                        }
-                    val inks = listOf("onSurface" to palette.onSurface, "onSurfaceMuted" to palette.onSurfaceMuted)
+                    val wash = samples(start = palette.backdropTop, stop = palette.backdropBottom)
+                    val face = samples(start = palette.roomFaceStart, stop = palette.roomFaceEnd)
+                    val inks =
+                        listOf(
+                            "onSurface" to palette.onSurface,
+                            "onSurfaceMuted" to palette.onSurfaceMuted,
+                            "warning" to palette.warning,
+                        )
                     val onWash =
                         wash.flatMap { sample ->
                             inks.map { (name, ink) -> pair(name, ink to sample, TEXT) } +
                                 pair("outline", palette.outline to sample, NON_TEXT)
                         }
                     val onFace =
-                        listOf(palette.roomFaceStart, palette.roomFaceEnd).map {
-                            pair("onSurface on the room face", palette.onSurface to it, TEXT)
+                        face.flatMap { sample ->
+                            listOf(
+                                pair("onSurface on the room face", palette.onSurface to sample, TEXT),
+                                pair("warning on the room face", palette.warning to sample, TEXT),
+                            )
                         }
                     (onWash + onFace).filterNot { it.holds }.map { "$theme $seed: $it" }
                 }
@@ -140,6 +146,12 @@ class ContrastTest {
         assertTrue("needed ${needed.max()}", needed.all { it <= Scrims.nameVeilMax })
     }
 }
+
+// The two stops of a gradient and the samples between them, interpolated in encoded sRGB as drawn.
+private fun samples(start: Color, stop: Color): List<Color> =
+    (0..WASH_SAMPLES).map { sample ->
+        encodedMix(start = start, stop = stop, fraction = sample / WASH_SAMPLES.toFloat())
+    }
 
 private fun drawing(prepared: PreparedImage, pixels: IntArray, place: BackdropPlace, theme: Theme): ImageDrawing {
     val imageRange = prepared.fit.getValue(theme).imageRange

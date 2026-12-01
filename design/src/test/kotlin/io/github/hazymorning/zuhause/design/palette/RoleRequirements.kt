@@ -80,7 +80,7 @@ private fun warningRequirements(palette: Palette, dark: Boolean): List<Requireme
     val p = palette
     val unlit =
         listOf(p.surface, p.surfacePressed, p.surfaceSheet, p.surfaceField, p.surfaceDisabled) +
-            listOf(p.backdropTop, p.backdropBottom)
+            listOf(p.backdropTop, p.backdropBottom, p.roomFaceStart, p.roomFaceEnd)
     val lits = listOf(p.lit, p.litFill, p.litPressed, p.litDisabled, p.coverBand)
     return unlit.map { background -> pair("warning", p.warning to background, TEXT) } +
         lits.map { background -> pair("warningOnLit", p.warningOnLit to background, TEXT) } +
