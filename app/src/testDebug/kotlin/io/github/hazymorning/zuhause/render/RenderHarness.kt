@@ -38,7 +38,7 @@ class RenderHarness(private val render: Render) {
 
     @Test
     fun render() {
-        val home = render.instance?.let { runBlocking { withTimeout(fetchTimeout) { it.client().fetchHome() } } }
+        val home = render.instance?.let { runBlocking { withTimeout(fetchTimeout) { it.home() } } }
         RuntimeEnvironment.setQualifiers(render.qualifiers)
         RuntimeEnvironment.setFontScale(render.fontScale)
         val image =

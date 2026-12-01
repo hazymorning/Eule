@@ -1,0 +1,246 @@
+package io.github.hazymorning.zuhause.haclient
+
+import io.github.hazymorning.zuhause.haclient.protocol.AreaRegistryListMessage
+import io.github.hazymorning.zuhause.haclient.protocol.ClientMessage
+import io.github.hazymorning.zuhause.haclient.protocol.ContextJson
+import io.github.hazymorning.zuhause.haclient.protocol.DeviceRegistryListMessage
+import io.github.hazymorning.zuhause.haclient.protocol.EntityChangesJson
+import io.github.hazymorning.zuhause.haclient.protocol.EntityRegistryListMessage
+import io.github.hazymorning.zuhause.haclient.protocol.EventJson
+import io.github.hazymorning.zuhause.haclient.protocol.EventMessage
+import io.github.hazymorning.zuhause.haclient.protocol.FeaturesJson
+import io.github.hazymorning.zuhause.haclient.protocol.FloorRegistryListMessage
+import io.github.hazymorning.zuhause.haclient.protocol.ForecastEventJson
+import io.github.hazymorning.zuhause.haclient.protocol.GetConfigMessage
+import io.github.hazymorning.zuhause.haclient.protocol.NetworkUrlMessage
+import io.github.hazymorning.zuhause.haclient.protocol.ResultMessage
+import io.github.hazymorning.zuhause.haclient.protocol.ServerMessage
+import io.github.hazymorning.zuhause.haclient.protocol.SubscribeEntitiesMessage
+import io.github.hazymorning.zuhause.haclient.protocol.SubscribeEventsMessage
+import io.github.hazymorning.zuhause.haclient.protocol.SupportedFeaturesMessage
+import io.github.hazymorning.zuhause.haclient.protocol.UnsubscribeEventsMessage
+import io.github.hazymorning.zuhause.haclient.protocol.UsagePredictionCommonControlMessage
+import io.github.hazymorning.zuhause.haclient.protocol.UsagePredictionJson
+import io.github.hazymorning.zuhause.haclient.protocol.WeatherSubscribeForecastMessage
+import io.github.hazymorning.zuhause.haclient.protocol.expand
+import io.github.hazymorning.zuhause.haclient.protocol.protocolJson
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.decodeFromJsonElement
+import kotlinx.serialization.json.jsonObject
+import java.io.IOException
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
+
+/**
+ * The life of one authenticated socket (5.2.2 steps 4 to 7): subscribe, load, follow, and write commands. It runs
+ * on one thread, so its fields need no locks. It ends only by failing or by being cancelled.
+ */
+internal class ConnectionPass(private val socket: Socket, private val state: ClientState) {
+    private val requests = mutableMapOf<Int, CompletableDeferred<ResultMessage>>()
+    private val commands = mutableMapOf<Int, Long>()
+    private val events = mutableMapOf<Int, String>()
+    private val forecasts = mutableSetOf<Int>()
+    private val refetches = mutableMapOf<String, Job>()
+    private val changesWhileLoading = mutableListOf<EntityChangesJson>()
+    private var isLoading = true
+    private var entities = 0
+    private var snapshot = CompletableDeferred<EntityChangesJson>()
+
+    suspend fun serve(): Nothing =
+        coroutineScope {
+            launch {
+                while (true) {
+                    for (message in socket.receive()) receive(message)
+                }
+            }
+            socket.send { SupportedFeaturesMessage(it, FeaturesJson(coalesceMessages = 1)) }
+            subscribeEntities()
+            // From here a command can be written (5.2.4 R3): the server handles messages in order.
+            launch {
+                while (true) {
+                    write()
+                    state.wake.receive()
+                }
+            }
+            for (type in EVENT_TYPES) events[socket.send { SubscribeEventsMessage(it, type) }] = type
+            val config = load()
+            state.learn(config, request { NetworkUrlMessage(it) }?.let { decode(it) })
+            subscribeForecasts()
+            awaitCancellation()
+        }
+
+    private fun subscribeForecasts() {
+        val home = state.home.value ?: return
+        val control = home.weatherCandidates.firstOrNull() ?: return
+        for (kind in listOf(DAILY, HOURLY)) {
+            val entity = control.value
+            forecasts += socket.send { WeatherSubscribeForecastMessage(it, entityId = entity, forecastType = kind) }
+        }
+    }
+
+    private fun subscribeEntities() {
+        snapshot = CompletableDeferred()
+        isLoading = true
+        entities = socket.send { SubscribeEntitiesMessage(it) }
+    }
+
+    // The config, the lists and the state snapshot go in as one input; changes that came meanwhile follow.
+    private suspend fun load(): JsonObject =
+        coroutineScope {
+            val config = async { request { GetConfigMessage(it) }.required().jsonObject }
+            val floors = async { request { FloorRegistryListMessage(it) }.required() }
+            val areas = async { request { AreaRegistryListMessage(it) }.required() }
+            val devices = async { request { DeviceRegistryListMessage(it) }.required() }
+            val entityList = async { request { EntityRegistryListMessage(it) }.required() }
+            val parsed = config.await().toConfig()
+            val prior =
+                if (parsed.hasUsagePrediction()) {
+                    request { UsagePredictionCommonControlMessage(id = it, limit = PRIOR_LIMIT) }
+                } else {
+                    null
+                }
+            val last = state.home.value
+            val lastPrior = if (last == null) emptyList() else last.source.prior
+            val source =
+                Source(
+                    config = parsed,
+                    floors = decode(floors.await()),
+                    areas = decode(areas.await()),
+                    devices = decode(devices.await()),
+                    entities = decode(entityList.await()),
+                    states = snapshot.await().a.mapValues { (id, compressed) -> compressed.expand(id) },
+                    prior = prior?.let { decode<UsagePredictionJson>(it).entities } ?: lastPrior,
+                )
+            state.update(HomeInput.Loaded(source))
+            changesWhileLoading.forEach { state.update(HomeInput.StatesChanged(it)) }
+            changesWhileLoading.clear()
+            isLoading = false
+            state.loaded(isRunning = source.isRunning)
+            config.await()
+        }
+
+    // Writes every held call that can go now (R3, R4).
+    private fun write() {
+        val home = state.home.value ?: return
+        for (entry in home.commands.writable()) {
+            val id = socket.send { entry.call.toMessage(it) }
+            commands[id] = entry.key
+            state.update(HomeInput.Written(entry.key, id))
+            state.after(ANSWER_TIMEOUT, HomeInput.TimedOut(entry.key))
+            state.after(LATE_ANSWER, HomeInput.LateAnswerOver(entry.key))
+        }
+    }
+
+    private fun CoroutineScope.receive(message: ServerMessage) {
+        if (message is ResultMessage) answer(message)
+        if (message !is EventMessage) return
+        when (message.id) {
+            entities -> {
+                statesChanged(decode(message.event))
+            }
+
+            in forecasts -> {
+                val forecast = decode<ForecastEventJson>(message.event)
+                state.update(HomeInput.ForecastReceived(forecast.type, forecast.forecast.orEmpty()))
+            }
+
+            in events -> {
+                refetchLater(decode<EventJson>(message.event).eventType)
+            }
+        }
+    }
+
+    private fun answer(message: ResultMessage) {
+        requests.remove(message.id)?.complete(message)
+        val key = commands.remove(message.id) ?: return
+        val context = (message.result as? JsonObject)?.get("context")?.let { decode<ContextJson>(it) }
+        val answered =
+            HomeInput.Answered(
+                messageId = message.id,
+                isSuccess = message.success,
+                contextId = context?.id,
+                refusal = message.error?.message,
+            )
+        state.update(answered)
+        if (message.success) state.after(CONFIRMATION_WINDOW, HomeInput.WindowOver(key))
+        write()
+    }
+
+    private fun statesChanged(changes: EntityChangesJson) {
+        when {
+            !snapshot.isCompleted -> snapshot.complete(changes)
+            isLoading -> changesWhileLoading += changes
+            else -> state.update(HomeInput.StatesChanged(changes))
+        }
+    }
+
+    // A registry or the config changed: fetch it again 500 ms after the last event, as the frontend does.
+    private fun CoroutineScope.refetchLater(eventType: String) {
+        refetches.remove(eventType)?.cancel()
+        refetches[eventType] =
+            launch {
+                delay(REFETCH_DELAY)
+                val list = lists[eventType]?.let { build -> request(build).required() }
+                val input =
+                    when (eventType) {
+                        FLOORS -> HomeInput.Fetched(floors = list?.let { decode(it) })
+                        AREAS -> HomeInput.Fetched(areas = list?.let { decode(it) })
+                        DEVICES -> HomeInput.Fetched(devices = list?.let { decode(it) })
+                        ENTITIES -> HomeInput.Fetched(entities = list?.let { decode(it) })
+                        else -> configFetched(request { GetConfigMessage(it) }.required())
+                    }
+                if (input != null) state.update(input)
+            }
+    }
+
+    // When the server has just finished starting, the lists and a new state snapshot replace what was merged
+    // while it started (5.2.3); the new snapshot holds every state, so nothing between the two is missed.
+    private suspend fun configFetched(config: JsonElement): HomeInput? {
+        val parsed = config.toConfig()
+        val wasRunning = state.home.value?.isRunning == true
+        val isNowRunning = parsed.state == RUNNING && !wasRunning
+        if (!isNowRunning) return HomeInput.Fetched(config = parsed)
+        val old = entities
+        socket.send { UnsubscribeEventsMessage(id = it, subscription = old) }
+        subscribeEntities()
+        load()
+        return null
+    }
+
+    private suspend fun request(build: (Int) -> ClientMessage): JsonElement? {
+        val answer = CompletableDeferred<ResultMessage>()
+        requests[socket.send(build)] = answer
+        return answer.await().takeIf { it.success }?.result
+    }
+}
+
+private fun JsonElement?.required(): JsonElement = this ?: throw IOException("The server refused a request")
+
+private inline fun <reified T> decode(element: JsonElement): T = protocolJson.decodeFromJsonElement(element)
+
+private const val FLOORS = "floor_registry_updated"
+private const val AREAS = "area_registry_updated"
+private const val DEVICES = "device_registry_updated"
+private const val ENTITIES = "entity_registry_updated"
+private val EVENT_TYPES = listOf("core_config_updated", AREAS, FLOORS, DEVICES, ENTITIES)
+private val lists: Map<String, (Int) -> ClientMessage> =
+    mapOf(
+        FLOORS to ::FloorRegistryListMessage,
+        AREAS to ::AreaRegistryListMessage,
+        DEVICES to ::DeviceRegistryListMessage,
+        ENTITIES to ::EntityRegistryListMessage,
+    )
+private const val PRIOR_LIMIT = 24
+private val REFETCH_DELAY = 500.milliseconds
+private val ANSWER_TIMEOUT = 10.seconds
+private val LATE_ANSWER = 30.seconds
+private val CONFIRMATION_WINDOW = 5.seconds

@@ -2,8 +2,7 @@ package io.github.hazymorning.zuhause.render
 
 import androidx.compose.runtime.Composable
 import io.github.hazymorning.zuhause.haclient.Home
-import io.github.hazymorning.zuhause.haclient.HomeAssistantClient
-import java.io.File
+import io.github.hazymorning.zuhause.haclient.liveHome
 
 data class Render(
     val specimen: Specimen,
@@ -29,12 +28,9 @@ data class Render(
         Grown(port = 8124),
         ;
 
-        fun client(): HomeAssistantClient {
-            val directory = System.getenv("HOME_ASSISTANT_INSTANCES_DIR") ?: "/tmp/home-assistant-instances"
-            val file = File(directory, "$key.access_token")
-            check(file.exists()) { "No access token at $file. Build the instance: instances.py reset $key" }
-            return HomeAssistantClient(address = "http://127.0.0.1:$port", accessToken = file.readText().trim())
-        }
+        // Signs in as the instances' owner (home-assistant-instances/instances.py), reads the home, signs out.
+        suspend fun home(): Home =
+            liveHome(address = "http://127.0.0.1:$port", username = "owner", password = "owner-test-password")
     }
 
     enum class Theme(val qualifier: String) {

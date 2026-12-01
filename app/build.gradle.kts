@@ -109,6 +109,8 @@ dependencies {
     implementation(libs.profileinstaller)
     baselineProfile(project(":emulator-run"))
     testDebugImplementation(project(":ha-client"))
+    // The sign-in stand-in that reads the live home for each render.
+    testDebugImplementation(testFixtures(project(":ha-client")))
     testDebugImplementation(libs.junit)
     testDebugImplementation(libs.robolectric)
     testDebugImplementation(platform(libs.compose.bom))

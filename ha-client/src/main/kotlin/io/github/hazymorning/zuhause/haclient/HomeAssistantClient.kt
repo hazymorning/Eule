@@ -1,61 +1,275 @@
 package io.github.hazymorning.zuhause.haclient
 
-import io.github.hazymorning.zuhause.haclient.protocol.AuthInvalidMessage
-import io.github.hazymorning.zuhause.haclient.protocol.AuthMessage
-import io.github.hazymorning.zuhause.haclient.protocol.AuthOkMessage
-import io.github.hazymorning.zuhause.haclient.protocol.AuthRequiredMessage
-import io.github.hazymorning.zuhause.haclient.protocol.ClientMessage
-import io.github.hazymorning.zuhause.haclient.protocol.ConfigJson
-import io.github.hazymorning.zuhause.haclient.protocol.GetConfigMessage
-import io.github.hazymorning.zuhause.haclient.protocol.ResultMessage
-import io.github.hazymorning.zuhause.haclient.protocol.ServerMessage
-import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.channels.ReceiveChannel
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.decodeFromJsonElement
-import okhttp3.OkHttpClient
-import okhttp3.Request
-import okhttp3.WebSocket
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import java.net.Inet4Address
+import java.net.UnknownHostException
+import java.util.concurrent.atomic.AtomicLong
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.seconds
 
-/** Talks to the server over its WebSocket API. The address is like `http://homeassistant.local:8123`. */
-public class HomeAssistantClient(address: String, private val accessToken: String) {
-    private val request = Request.Builder().url("${address.trimEnd('/')}/api/websocket").build()
-    private val okHttpClient = OkHttpClient()
-    private val json = Json { ignoreUnknownKeys = true }
+/**
+ * The one link to the server: it signs in, keeps one WebSocket while the app is in use, and holds the live
+ * [home]. Commands are sent with [send] and show their expectation at once.
+ *
+ * [routes], [announcements] and [localNetworkAllowed] come from the phone; [isStarted] is true while the app is
+ * on screen. [errorDuration] is how long a command error shows. [scope] runs everything for the life of the process.
+ */
+@Suppress("LongParameterList") // The architecture and sign-in decisions fix these inputs.
+public class HomeAssistantClient(
+    lastKnown: HomeRecord?,
+    routes: StateFlow<Routes>,
+    announcements: StateFlow<List<Announcement>>,
+    localNetworkAllowed: StateFlow<Boolean>,
+    isStarted: StateFlow<Boolean>,
+    private val packageName: String,
+    errorDuration: Duration,
+    scope: CoroutineScope,
+) {
+    private val state =
+        ClientState(
+            routes = routes,
+            announcements = announcements,
+            localNetworkAllowed = localNetworkAllowed,
+            started = isStarted,
+            errorDuration = errorDuration,
+            scope = scope,
+        )
+    private val authenticator = Authenticator(state)
+    private val loop = ConnectionLoop(state, authenticator)
+    private val keys = AtomicLong()
+    private val revoking = Mutex()
 
-    /** Signs in and reads the home. Throws when the server cannot be reached or rejects the access token. */
-    public suspend fun fetchHome(): Home {
-        val frames = Channel<String>(Channel.UNLIMITED)
-        val webSocket = okHttpClient.newWebSocket(request, FrameListener(frames))
-        try {
-            val greeting = frames.receiveMessage()
-            check(greeting == AuthRequiredMessage) { "Expected auth_required, got $greeting" }
-            webSocket.sendMessage(AuthMessage(accessToken))
-            val reply = frames.receiveMessage()
-            if (reply is AuthInvalidMessage) error("The server rejected the access token: ${reply.message}")
-            check(reply == AuthOkMessage) { "Expected auth_ok, got $reply" }
-            webSocket.sendMessage(GetConfigMessage(GET_CONFIG_ID))
-            return frames.receiveResult<ConfigJson>(GET_CONFIG_ID).toHome()
-        } finally {
-            webSocket.close(NORMAL_CLOSURE, null)
+    /** Null only with no last known state and no load yet, or when signed out. */
+    public val home: StateFlow<Home?> = state.home.asStateFlow()
+    public val connection: StateFlow<Connection> = state.connection.asStateFlow()
+
+    /** The sign-in to store; null means signed out. */
+    public val signIn: StateFlow<SignIn?> = state.signIn.asStateFlow()
+
+    /** The revocations to store until they reach the server. */
+    public val revocations: StateFlow<List<Revocation>> = state.revocations.asStateFlow()
+    public val activeAddress: StateFlow<ActiveAddress?> = state.activeAddress.asStateFlow()
+
+    /** The servers discovery sees, one per server id. */
+    public val servers: StateFlow<List<Server>> =
+        announcements
+            .map { list -> list.mapNotNull { it.toServer() }.distinctBy { it.id } }
+            .stateIn(scope, SharingStarted.Eagerly, emptyList())
+
+    init {
+        state.home.value = lastKnown?.toHome()
+        scope.launch { loop.run() }
+        scope.launch { loop.followRoutes { retryRevocations() } }
+        scope.launch { loop.followAnnouncements { retryRevocations() } }
+    }
+
+    /** Shows the command's expectation at once, and writes it when the socket is ready (5.2.4 R1 to R4). */
+    public fun send(command: Command) {
+        val calls = command.toCalls(firstKey = keys.getAndAdd(command.controls.size.toLong()))
+        val isOffline = connection.value == Connection.Offline
+        state.update(HomeInput.Sent(calls, isOffline))
+        if (!isOffline) {
+            for (call in calls) state.after(HOLD, HomeInput.HoldOver(call.key))
+            state.wake.trySend(Unit)
         }
     }
 
-    private suspend fun ReceiveChannel<String>.receiveMessage(): ServerMessage =
-        json.decodeFromString<ServerMessage>(receive())
+    /** The home to store as the last known state: reported states only, never pending expectations. */
+    public fun lastKnown(): HomeRecord? = home.value?.toRecord(savedAt = System.currentTimeMillis())
 
-    private suspend inline fun <reified T> ReceiveChannel<String>.receiveResult(id: Int): T {
-        val reply = receiveMessage()
-        check(reply is ResultMessage && reply.id == id) { "Expected the result of command $id, got $reply" }
-        check(reply.success && reply.result != null) { "Command $id failed: $reply" }
-        return json.decodeFromJsonElement(reply.result)
+    /** Restores what was stored. The client connects by itself once there is a sign-in. */
+    public fun restore(signIn: SignIn?, revocations: List<Revocation>) {
+        state.signIn.value = signIn
+        state.revocations.value = revocations
+        state.scope.launch { retryRevocations() }
     }
 
-    private fun WebSocket.sendMessage(message: ClientMessage) {
-        check(send(json.encodeToString<ClientMessage>(message))) { "The WebSocket is closed" }
+    /** The address check of S4: asks every probe address at once and takes the best that is Home Assistant. */
+    public suspend fun check(parsed: ParsedAddress.Valid): CheckResult =
+        coroutineScope {
+            val probes = parsed.probeOrder.map { address -> async { state.probe(address) } }
+            val results = mutableListOf<CheckResult>()
+            for (probe in probes) {
+                if (results.none { it is CheckResult.HomeAssistant }) results += probe.await() else probe.cancel()
+            }
+            results.firstOrNull { it is CheckResult.HomeAssistant }
+                ?: results.filterIsInstance<CheckResult.Failed>().minBy { CHECK_ERROR_ORDER.indexOf(it.error) }
+        }
+
+    /** The sign-in page for a server discovery found: at home on its announced address, else away (S5.1). */
+    public fun signInRequest(server: Server): SignInRequest? {
+        val routes = state.routes.value
+        val local = routes.local?.takeIf { state.localNetworkAllowed.value }
+        val announcement = local?.let { route -> state.announcements.value.find { it.isOf(server) && it.isOn(route) } }
+        val home = announcement?.literalAddress()
+        val isHome = local != null && home != null
+        val origin = (if (isHome) home else server.externalAddresses.firstOrNull()) ?: return null
+        return SignInRequest.create(
+            origin = origin,
+            routeId = if (isHome) local.id else routes.internet?.id,
+            bindsToHome = isHome,
+            packageName = packageName,
+            server = server,
+        )
+    }
+
+    /** The sign-in page for an entered address that passed [check] (S5.1 rule 2). */
+    public suspend fun signInRequest(address: Address): SignInRequest {
+        val route = state.routes.value.routeFor(address)
+        val isLocalName = !address.isHttps && address.host.endsWith(".local")
+        val literal = if (isLocalName && route != null) privateAddressOf(route, address.host) else null
+        return SignInRequest.create(
+            origin = literal?.let { address.copy(host = it) } ?: address,
+            routeId = route?.id,
+            bindsToHome = address.isLocal,
+            packageName = packageName,
+            server = null,
+        )
+    }
+
+    /**
+     * Exchanges the code (once: any attempt uses it up), then waits for the first complete home. Returns the error
+     * to show, or null when signed in.
+     */
+    public suspend fun completeSignIn(request: SignInRequest, code: RedirectMatch.Code): SignInError? {
+        val form =
+            mapOf(
+                "grant_type" to "authorization_code",
+                "code" to code.code,
+                "client_id" to request.clientId,
+                "code_verifier" to request.verifier,
+            )
+        val route = state.routes.value.routeFor(request.origin)
+        val http = route?.let { state.http.routed(it, request.origin, EXCHANGE_TIMEOUT) }
+        val answer = http?.requestTokens(request.origin, form)
+        val tokens = answer?.tokens
+        val refreshToken = tokens?.refreshToken
+        val failure = if (answer?.status == null) SignInError.NotFound else SignInError.Refused
+        if (tokens == null || refreshToken == null) return failure
+        val now = System.currentTimeMillis()
+        state.signIn.value =
+            SignIn(
+                server = request.server ?: request.origin.toServer(),
+                clientId = request.clientId,
+                method = tokens.haAuthProvider,
+                isLocalOnly = false,
+                refreshToken = refreshToken,
+                accessToken = tokens.accessToken,
+                accessTokenExpiresAt = now + tokens.expiresIn.seconds.inWholeMilliseconds,
+                lastUsedAt = now,
+            )
+        home.first { it?.isRunning == true }
+        return null
+    }
+
+    /** Forgets the server at once and revokes the tokens in the background, now or later (S8). */
+    public fun signOut() {
+        val signIn = state.signIn.value ?: return
+        val revocation =
+            Revocation(
+                refreshToken = signIn.refreshToken,
+                clientId = signIn.clientId,
+                internalAddress = signIn.server.internalAddress,
+                externalAddresses = signIn.server.externalAddresses,
+                lastUsedAt = signIn.lastUsedAt,
+            )
+        state.revocations.update { it + revocation }
+        state.forget()
+        state.scope.launch { retryRevocations() }
+    }
+
+    /** An image the server serves, such as a room's [Room.image]; null when it cannot be fetched now. */
+    public suspend fun image(path: String): ByteArray? {
+        val candidate = loop.active ?: return null
+        return authenticator.withAccessToken(candidate) { http, accessToken ->
+            http.image(candidate.address, path, accessToken)
+        }
+    }
+
+    /** A camera's current still. */
+    public suspend fun still(control: ControlId): ByteArray? = image("/api/camera_proxy/${control.value}")
+
+    // Tries each revocation once; a revocation 90 days past its last use has lapsed on the server too.
+    private suspend fun retryRevocations() {
+        revoking.withLock {
+            val lapsedBefore = System.currentTimeMillis() - REVOCATION_LIFETIME.inWholeMilliseconds
+            val (due, lapsed) = state.revocations.value.partition { it.lastUsedAt > lapsedBefore }
+            val done = lapsed + due.filter { state.revoke(it) }
+            state.revocations.update { current -> current - done.toSet() }
+        }
     }
 }
 
-private const val GET_CONFIG_ID = 1
+private suspend fun ClientState.probe(address: Address): CheckResult {
+    val route = routes.value.routeFor(address)
+    return when {
+        route == null -> CheckResult.Failed(SignInError.NotFound)
+        address.isLocal && !localNetworkAllowed.value -> CheckResult.Failed(SignInError.NeedsLocalNetwork)
+        else -> http.routed(route, address, route.timeout).checkProviders(address)
+    }
+}
 
-private const val NORMAL_CLOSURE = 1000
+private suspend fun ClientState.revoke(revocation: Revocation): Boolean {
+    val current = routes.value
+    val internal = revocation.internalAddress
+    val homeRoute = internal?.let(current::routeFor)
+    val internet = current.internet
+    val attempts =
+        buildList {
+            if (internal != null && homeRoute != null) add(internal to homeRoute)
+            if (internet != null) revocation.externalAddresses.forEach { add(it to internet) }
+        }
+    return attempts.any { (address, route) ->
+        http.routed(route, address, REVOKE_TIMEOUT).revoke(address, revocation.refreshToken)
+    }
+}
+
+// Local hosts go on the local route, else a VPN; others on the internet route (S4).
+private fun Routes.routeFor(address: Address): Route? =
+    if (address.isLocal) local ?: internet?.takeIf { it.kind == RouteKind.Vpn } else internet
+
+@Suppress("InjectDispatcher") // A name lookup blocks; :app passes only its scope (5.2.1).
+private suspend fun privateAddressOf(route: Route, host: String): String? =
+    withContext(Dispatchers.IO) {
+        try {
+            route.resolve(host).firstOrNull { it is Inet4Address && it.isSiteLocalAddress }?.hostAddress
+        } catch (_: UnknownHostException) {
+            null
+        }
+    }
+
+private fun Address.toServer(): Server =
+    Server(
+        id = null,
+        homeName = "",
+        internalAddress = takeIf { isLocal },
+        externalAddresses = listOfNotNull(takeUnless { isLocal }),
+    )
+
+private val HOLD = 5.seconds
+private val EXCHANGE_TIMEOUT = 10.seconds
+private val REVOKE_TIMEOUT = 5.seconds
+private val REVOCATION_LIFETIME = 90.days
+private val CHECK_ERROR_ORDER =
+    listOf(
+        SignInError.NeedsLocalNetwork,
+        SignInError.NotSetUp,
+        SignInError.CertificateNotTrusted,
+        SignInError.NotHomeAssistant,
+        SignInError.NotFound,
+    )

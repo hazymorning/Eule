@@ -1,0 +1,148 @@
+package io.github.hazymorning.zuhause.haclient
+
+import io.github.hazymorning.zuhause.haclient.protocol.TokenJson
+import io.github.hazymorning.zuhause.haclient.protocol.protocolJson
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.jsonObject
+import okhttp3.Call
+import okhttp3.Callback
+import okhttp3.ConnectionSpec
+import okhttp3.FormBody
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.Response
+import java.io.IOException
+import javax.net.ssl.SSLException
+import kotlin.coroutines.resumeWithException
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.toJavaDuration
+
+/** The client for [address] on [route]: its sockets, its name lookup and its cleartext rule (S10). */
+internal fun OkHttpClient.routed(route: Route, address: Address, timeout: Duration): OkHttpClient =
+    newBuilder()
+        .socketFactory(route.socketFactory)
+        .dns(RouteDns(route, isCleartext = !address.isHttps))
+        .connectionSpecs(if (address.isHttps) listOf(ConnectionSpec.MODERN_TLS) else listOf(ConnectionSpec.CLEARTEXT))
+        .connectTimeout(timeout.toJavaDuration())
+        .readTimeout(timeout.toJavaDuration())
+        .pingInterval(PING_INTERVAL.toJavaDuration())
+        .build()
+
+/** The connect timeout of S9.3: short at home and on a VPN, longer on mobile data. */
+internal val Route.timeout: Duration get() = if (kind == RouteKind.Cellular) 10.seconds else 3.seconds
+
+/** The address check of S4: whether Home Assistant answers at [address]. */
+internal suspend fun OkHttpClient.checkProviders(address: Address): CheckResult {
+    val request = Request.Builder().url("${address.origin}/auth/providers").build()
+    return try {
+        newCall(request).await().use { response ->
+            val body = response.body.string()
+            when {
+                response.code == OK && body.hasProviders() -> {
+                    CheckResult.HomeAssistant(address)
+                }
+
+                response.code == BAD_REQUEST && "onboarding_required" in body -> {
+                    CheckResult.Failed(
+                        SignInError.NotSetUp,
+                    )
+                }
+
+                else -> {
+                    CheckResult.Failed(SignInError.NotHomeAssistant)
+                }
+            }
+        }
+    } catch (_: SSLException) {
+        CheckResult.Failed(SignInError.CertificateNotTrusted)
+    } catch (_: IOException) {
+        CheckResult.Failed(SignInError.NotFound)
+    }
+}
+
+/** The answer of `/auth/token`: the tokens on 200, otherwise the status, or null when nothing answered. */
+internal data class TokenAnswer(val tokens: TokenJson?, val status: Int?)
+
+internal suspend fun OkHttpClient.requestTokens(address: Address, form: Map<String, String>): TokenAnswer {
+    val body = FormBody.Builder().apply { form.forEach { (key, value) -> add(name = key, value = value) } }.build()
+    val request =
+        Request
+            .Builder()
+            .url("${address.origin}/auth/token")
+            .post(body)
+            .build()
+    return try {
+        newCall(request).await().use { response ->
+            val tokens =
+                if (response.code == OK) protocolJson.decodeFromString<TokenJson>(response.body.string()) else null
+            TokenAnswer(tokens, response.code)
+        }
+    } catch (_: IOException) {
+        TokenAnswer(null, null)
+    } catch (_: SerializationException) {
+        TokenAnswer(null, null)
+    }
+}
+
+/** Revokes a refresh token (S8); true once the server has answered 200. */
+internal suspend fun OkHttpClient.revoke(address: Address, refreshToken: String): Boolean {
+    val body = FormBody.Builder().add(name = "token", value = refreshToken).build()
+    val request =
+        Request
+            .Builder()
+            .url("${address.origin}/auth/revoke")
+            .post(body)
+            .build()
+    return try {
+        newCall(request).await().use { it.code == OK }
+    } catch (_: IOException) {
+        false
+    }
+}
+
+/** An image the server serves at [path], or null when it cannot be fetched. */
+internal suspend fun OkHttpClient.image(address: Address, path: String, accessToken: String): ByteArray? {
+    val url = "${address.origin}/${path.removePrefix("/")}"
+    val request =
+        Request
+            .Builder()
+            .url(url)
+            .header(name = "Authorization", value = "Bearer $accessToken")
+            .build()
+    return try {
+        newCall(request).await().use { response -> if (response.code == OK) response.body.bytes() else null }
+    } catch (_: IOException) {
+        null
+    }
+}
+
+private fun String.hasProviders(): Boolean =
+    try {
+        (protocolJson.parseToJsonElement(this).jsonObject["providers"] as? JsonArray)?.isNotEmpty() == true
+    } catch (_: SerializationException) {
+        false
+    } catch (_: IllegalArgumentException) {
+        false
+    }
+
+private suspend fun Call.await(): Response =
+    suspendCancellableCoroutine { continuation ->
+        continuation.invokeOnCancellation { cancel() }
+        enqueue(
+            object : Callback {
+                override fun onResponse(call: Call, response: Response) =
+                    continuation.resume(
+                        response,
+                    ) { _, _, _ -> response.close() }
+
+                override fun onFailure(call: Call, e: IOException) = continuation.resumeWithException(e)
+            },
+        )
+    }
+
+private val PING_INTERVAL = 10.seconds
+private const val OK = 200
+private const val BAD_REQUEST = 400
