@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -22,9 +23,12 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Dp
 import io.github.hazymorning.zuhause.design.Alphas
 import io.github.hazymorning.zuhause.design.AppTheme
 import io.github.hazymorning.zuhause.design.Counts
@@ -81,7 +85,12 @@ public fun HomeWeather(
         )
         Spacer(Modifier.width(Spacing.s3))
         NowAndDays(days = days, locale = locale) {
-            WeatherNow(now = now, condition = condition, isUnavailable = isUnavailable)
+            WeatherNow(
+                now = now,
+                condition = condition,
+                isUnavailable = isUnavailable,
+                modifier = Modifier.width(nowColumnWidth(locale)),
+            )
         }
     }
 }
@@ -109,8 +118,26 @@ private fun Modifier.weatherSurface(isEditing: Boolean, isHidden: Boolean, onEdi
         .drawBehind { drawRect(palette.surface) }
 }
 
+// The now column is fixed, not measured from the data, so the number of days depends only on the
+// window, the font scale and the locale (components 6.2): Sizes.weatherNowText, or the width of the
+// widest temperatures "−88°" and "888°" in headingL where that is wider.
 @Composable
-private fun WeatherNow(now: String, condition: String, isUnavailable: Boolean) {
+private fun nowColumnWidth(locale: Locale): Dp {
+    val measurer = rememberTextMeasurer()
+    val style = TextStyles.headingL
+    val density = LocalDensity.current
+    return remember(measurer, style, locale, density) {
+        val widest =
+            listOf(WIDEST_BELOW_ZERO, WIDEST_ABOVE_ZERO).maxOf { value ->
+                val text = Formats.weatherTemperature(value = value, locale = locale)
+                measurer.measure(text = text, style = style, softWrap = false).size.width
+            }
+        maxOf(a = Sizes.weatherNowText, b = with(density) { widest.toDp() })
+    }
+}
+
+@Composable
+private fun WeatherNow(now: String, condition: String, isUnavailable: Boolean, modifier: Modifier = Modifier) {
     val palette = AppTheme.palette
     if (isUnavailable) {
         AppText(
@@ -118,9 +145,10 @@ private fun WeatherNow(now: String, condition: String, isUnavailable: Boolean) {
             style = TextStyles.support,
             colour = palette.onSurfaceMuted,
             maxLines = 2,
+            modifier = modifier,
         )
     } else {
-        Column {
+        Column(modifier) {
             AppText(text = now, style = TextStyles.headingL, colour = palette.onSurface, maxLines = 1)
             AppText(text = condition, style = TextStyles.support, colour = palette.onSurfaceMuted, maxLines = 2)
         }
@@ -219,3 +247,5 @@ private fun weatherDescription(
 }
 
 private const val DEGREE = "°"
+private const val WIDEST_BELOW_ZERO = -88.0
+private const val WIDEST_ABOVE_ZERO = 888.0
