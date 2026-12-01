@@ -1,5 +1,6 @@
 package io.github.hazymorning.zuhause.design
 
+import java.math.BigDecimal
 import java.math.RoundingMode
 import java.text.DateFormatSymbols
 import java.text.DecimalFormat
@@ -115,11 +116,15 @@ public object Formats {
                 minimumFractionDigits = decimals
                 maximumFractionDigits = decimals
                 roundingMode = RoundingMode.HALF_UP
-                isGroupingUsed = abs(value) >= GROUPING_FROM
+                isGroupingUsed = rounded(value = value, decimals = decimals) >= GROUPING_FROM
                 groupingSize = GROUP
             }
         val text = format.format(abs(value))
         val isZero = text.none { it in '1'..'9' }
         return if (value < 0 && !isZero) MINUS + text else text
     }
+
+    // The size of value as it is shown, so 9999.6 shown as "10,000" is grouped too.
+    private fun rounded(value: Double, decimals: Int): Double =
+        BigDecimal.valueOf(abs(value)).setScale(decimals, RoundingMode.HALF_UP).toDouble()
 }
