@@ -121,7 +121,7 @@ private fun EntityJson.toControl(state: StateJson?): Control {
         room = areaId?.let(::RoomId),
         cardType = cardType(id.domain, attributes),
         kind = kind,
-        capabilities = capabilities(id.domain, attributes),
+        capabilities = capabilities(id.domain, attributes, options),
         includes = includes(id.domain, platform, attributes),
         isAuxiliary = isAuxiliary || id.domain.isAuxiliaryDomain,
         mainRank = if (deviceId != null && originalName.isNullOrEmpty()) 0 else mainRank(id.domain, kind),
@@ -140,7 +140,7 @@ private fun StateJson.toControl(): Control {
         room = null,
         cardType = cardType(id.domain, attributes),
         kind = kind,
-        capabilities = capabilities(id.domain, attributes),
+        capabilities = capabilities(id.domain, attributes, options = NO_DATA),
         includes = includes(id.domain, platform = "", attributes),
         isAuxiliary = id.domain.isAuxiliaryDomain,
         mainRank = mainRank(id.domain, kind),
@@ -163,7 +163,8 @@ private fun kind(domain: String, attributes: JsonObject): ControlKind? {
     return if (isEnum) ControlKind.Enum else deviceClass?.let(kinds::get)
 }
 
-private fun capabilities(domain: String, attributes: JsonObject): Capabilities =
+// options are the entity registry entry's.
+private fun capabilities(domain: String, attributes: JsonObject, options: JsonObject): Capabilities =
     when (domain) {
         "light" -> {
             lightCapabilities(attributes.strings("supported_color_modes"))
@@ -178,6 +179,12 @@ private fun capabilities(domain: String, attributes: JsonObject): Capabilities =
 
         "valve" -> {
             Capabilities(canSetPosition = attributes.hasFeature(VALVE_POSITION))
+        }
+
+        // Home Assistant fills in a default code set in the lock's options, and its frontend then asks for none.
+        "lock" -> {
+            val defaultCode = (options["lock"] as? JsonObject)?.string("default_code")
+            Capabilities(needsCode = attributes.string("code_format") != null && defaultCode.isNullOrEmpty())
         }
 
         else -> {

@@ -2,6 +2,7 @@ package io.github.hazymorning.zuhause.haclient.protocol
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonObject
 
 @Serializable
 internal data class EntityJson(
@@ -14,4 +15,5 @@ internal data class EntityJson(
     val platform: String = "",
     val name: String? = null,
     @SerialName("original_name") val originalName: String? = null,
+    val options: JsonObject = JsonObject(emptyMap()),
 )

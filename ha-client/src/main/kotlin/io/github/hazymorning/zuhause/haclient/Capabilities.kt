@@ -9,4 +9,6 @@ public data class Capabilities(
     public val canSetColourTemperature: Boolean = false,
     public val canSetPosition: Boolean = false,
     public val canTilt: Boolean = false,
+    /** A lock that asks for a code to lock or unlock. */
+    public val needsCode: Boolean = false,
 )
