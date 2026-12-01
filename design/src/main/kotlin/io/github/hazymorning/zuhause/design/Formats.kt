@@ -1,7 +1,7 @@
 package io.github.hazymorning.zuhause.design
 
-import android.text.format.DateFormat
 import java.math.RoundingMode
+import java.text.DateFormatSymbols
 import java.text.DecimalFormat
 import java.text.DecimalFormatSymbols
 import java.time.DayOfWeek
@@ -33,6 +33,9 @@ public object Formats {
     private const val HUNDRED = 100.0
     private const val GROUPING_FROM = 10_000.0
     private const val GROUP = 3
+    private const val NOON = 12
+    private val hours24: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm", Locale.ROOT)
+    private val hours12: DateTimeFormatter = DateTimeFormatter.ofPattern("h:mm", Locale.ROOT)
 
     /**
      * An address that breaks only after a "." and before a ":" (components 8.17), never inside a
@@ -82,12 +85,14 @@ public object Formats {
     }
 
     /**
-     * A time of day in the locale's short form, 24-hour unless the phone is set to 12-hour
-     * ([is24Hour], from `DateFormat.is24HourFormat`).
+     * A time of day: "18:32" when the phone is set to 24-hour ([is24Hour], from
+     * `DateFormat.is24HourFormat`), else "6:32" and the locale's day-period marker after a plain
+     * space ("6:32 PM"). Built from parts, so no narrow no-break space can occur.
      */
     public fun timeOfDay(time: LocalTime, locale: Locale, is24Hour: Boolean): String {
-        val pattern = DateFormat.getBestDateTimePattern(locale, if (is24Hour) "Hm" else "hm")
-        return DateTimeFormatter.ofPattern(pattern, locale).format(time)
+        if (is24Hour) return hours24.format(time)
+        val marker = DateFormatSymbols.getInstance(locale).amPmStrings[if (time.hour < NOON) 0 else 1]
+        return hours12.format(time) + " " + marker
     }
 
     /** A forecast day: the short stand-alone weekday without a trailing full stop ("Tue", "Di"). */
