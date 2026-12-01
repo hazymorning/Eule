@@ -18,6 +18,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.semantics.Role
 import io.github.hazymorning.zuhause.design.AppTheme
+import io.github.hazymorning.zuhause.design.Formats
 import io.github.hazymorning.zuhause.design.IconSizes
 import io.github.hazymorning.zuhause.design.R
 import io.github.hazymorning.zuhause.design.Radii
@@ -68,10 +69,16 @@ public fun ServerRow(
         horizontalArrangement = Arrangement.spacedBy(Spacing.s4),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        IconDisc(icon = R.drawable.icon_server)
+        // From scaleOneColumn the disc is dropped, so the text keeps its width (components 0.7).
+        if (TextStyles.fontScale < TextStyles.scaleOneColumn) IconDisc(icon = R.drawable.icon_server)
         Column(Modifier.weight(1f)) {
             AppText(text = homeName, style = TextStyles.strong, colour = palette.onSurface, maxLines = 2)
-            AppText(text = address, style = TextStyles.support, colour = palette.onSurfaceMuted, maxLines = 2)
+            AppText(
+                text = Formats.address(address),
+                style = TextStyles.support,
+                colour = palette.onSurfaceMuted,
+                maxLines = 2,
+            )
         }
         if (isSelected) {
             Icon(

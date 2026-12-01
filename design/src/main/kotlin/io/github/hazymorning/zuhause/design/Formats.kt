@@ -25,6 +25,7 @@ public object Formats {
     private const val DEGREE = "°"
     private const val MINUS = "\u2212"
     private const val NO_BREAK_SPACE = "\u00A0"
+    private const val ZERO_WIDTH_SPACE = "\u200B"
     private const val WATT = "W"
     private const val KILOWATT = "kW"
     private const val KILOWATT_FROM = 10_000.0
@@ -32,6 +33,15 @@ public object Formats {
     private const val HUNDRED = 100.0
     private const val GROUPING_FROM = 10_000.0
     private const val GROUP = 3
+
+    /**
+     * An address that breaks only after a "." and before a ":" (components 8.17), never inside a
+     * host label or the port: "homeassistant.local:8123" with an invisible break point at each.
+     */
+    public fun address(address: String): String =
+        address
+            .replace(oldValue = ".", newValue = ".$ZERO_WIDTH_SPACE")
+            .replace(oldValue = ":", newValue = "$ZERO_WIDTH_SPACE:")
 
     /** Room temperature, climate current, temperature sensor: one decimal, always ("21.3°", "20.0°"). */
     public fun measuredTemperature(value: Double, locale: Locale): String =
