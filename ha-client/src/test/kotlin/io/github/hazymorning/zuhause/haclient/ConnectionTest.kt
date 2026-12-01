@@ -2,15 +2,18 @@ package io.github.hazymorning.zuhause.haclient
 
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancelAndJoin
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withTimeout
 import mockwebserver3.MockResponse
 import org.junit.After
@@ -100,54 +103,41 @@ class ConnectionTest {
             assertEquals(1, server.sockets.size)
         }
 
+    @OptIn(ExperimentalCoroutinesApi::class) // advanceTimeBy, runCurrent
     @Test
-    fun `discovery is due at home while not connected, and never without the local network permission`() =
-        runBlocking<Unit> {
+    fun `discovery is due while not connected at home, and for a while after a local route appears on screen`() =
+        runTest {
+            val vpn = route(2, RouteKind.Vpn)
+            val routes = MutableStateFlow(Routes(local = route(1, RouteKind.Local), internet = null))
             val allowed = MutableStateFlow(true)
-            val atHome = client(MutableStateFlow(Routes(local = route(1, RouteKind.Local), internet = null)), allowed)
-            withTimeout(TIMEOUT) { atHome.discoveryDue.first { it } }
-            allowed.value = false
-            withTimeout(TIMEOUT) { atHome.discoveryDue.first { !it } }
-        }
-
-    @Test
-    fun `discovery is due when a local route appears while connected away`() =
-        runBlocking {
-            val vpn = route(2, RouteKind.Vpn)
-            val routes = MutableStateFlow(Routes(local = null, internet = vpn))
-            val away = client(routes, MutableStateFlow(true))
-            away.restore(signIn(server.home, accessToken = FRESH), emptyList())
-            withTimeout(TIMEOUT) { away.connection.first { it == Connection.Connected } }
-            assertFalse(away.discoveryDue.value)
-            routes.value = Routes(local = route(1, RouteKind.Local), internet = vpn)
-            withTimeout(TIMEOUT) { away.discoveryDue.first { it } }
-            assertEquals(Connection.Connected, away.connection.value)
-        }
-
-    @Test
-    fun `discovery is due when the app returns after a local route appeared in the background`() =
-        runBlocking<Unit> {
-            val vpn = route(2, RouteKind.Vpn)
-            val routes = MutableStateFlow(Routes(local = null, internet = vpn))
-            val started = MutableStateFlow(false)
-
-            @Suppress("InjectDispatcher") // The threads App's scope gives the client.
-            val scope = CoroutineScope(job + Dispatchers.Default)
+            val started = MutableStateFlow(true)
             val state =
                 ClientState(
                     routes = routes,
                     announcements = MutableStateFlow(emptyList()),
-                    localNetworkAllowed = MutableStateFlow(true),
+                    localNetworkAllowed = allowed,
                     started = started,
                     errorDuration = TIMEOUT,
-                    scope = scope,
+                    scope = backgroundScope,
                 )
-            state.connection.value = Connection.Connected
-            val due = state.discoveryDue().stateIn(scope, SharingStarted.Eagerly, initialValue = false)
-            routes.value = Routes(local = route(1, RouteKind.Local), internet = vpn)
-            delay(PAST_ROUTE_WINDOW)
-            started.value = true
-            withTimeout(TIMEOUT) { due.first { it } }
+            val due = state.discoveryDue().stateIn(backgroundScope, SharingStarted.Eagerly, initialValue = false)
+            val dueAfter = { change: () -> Unit ->
+                change()
+                runCurrent()
+                due.value
+            }
+            assertTrue(dueAfter {})
+            assertFalse(dueAfter { allowed.value = false })
+            assertTrue(dueAfter { allowed.value = true })
+            assertTrue(dueAfter { state.connection.value = Connection.Connected })
+            assertFalse(dueAfter { advanceTimeBy(PAST_ROUTE_WINDOW) })
+            assertFalse(dueAfter { routes.value = Routes(local = null, internet = vpn) })
+            assertTrue(dueAfter { routes.value = Routes(local = route(3, RouteKind.Local), internet = vpn) })
+            assertFalse(dueAfter { advanceTimeBy(PAST_ROUTE_WINDOW) })
+            started.value = false
+            routes.value = Routes(local = route(4, RouteKind.Local), internet = vpn)
+            assertFalse(dueAfter { advanceTimeBy(PAST_ROUTE_WINDOW) })
+            assertTrue(dueAfter { started.value = true })
         }
 
     @Test

@@ -56,6 +56,8 @@ dependencies {
     testImplementation(libs.junit)
     // A server that speaks WebSocket, for the reconnect and access token refresh tests.
     testImplementation(libs.okhttp.mockwebserver)
+    // Virtual time for the rules that wait without a server.
+    testImplementation(libs.kotlinx.coroutines.test)
     testFixturesImplementation(libs.kotlinx.coroutines.core)
     testFixturesImplementation(libs.kotlinx.serialization.json)
     detektPlugins(libs.detekt.rules.ktlint.wrapper)
