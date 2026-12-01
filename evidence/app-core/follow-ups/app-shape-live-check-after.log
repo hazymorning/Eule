@@ -1,0 +1,188 @@
+Picked up JAVA_TOOL_OPTIONS: -Djavax.net.ssl.trustStore=/etc/ssl/certs/java/cacerts -Djavax.net.ssl.trustStoreType=JKS -Dhttps.proxyHost=127.0.0.1 -Dhttps.proxyPort=34339 -Dhttp.nonProxyHosts=localhost|127.0.0.1|::1|127.*|0.*|::|169.254.*|api.anthropic.com|api-staging.anthropic.com|api-pr-preview.anthropic.com|mcp-proxy.anthropic.com|mcp-proxy-staging.anthropic.com|registry.npmjs.org|jsr.io|npm.jsr.io|pypi.org|files.pythonhosted.org|index.crates.io|proxy.golang.org|host.docker.internal|10.*|172.16.*|172.17.*|172.18.*|172.19.*|172.20.*|172.21.*|172.22.*|172.23.*|172.24.*|172.25.*|172.26.*|172.27.*|172.28.*|172.29.*|172.30.*|172.31.*|192.168.*|100.64.0.0/10|*.svc.cluster.local|*.svc.cluster.local -Djdk.http.auth.tunneling.disabledSchemes= -Djdk.http.auth.proxying.disabledSchemes=
+Picked up _JAVA_OPTIONS: -XX:+UnlockDiagnosticVMOptions -XX:DisableIntrinsic=_base64_encodeBlock,_base64_decodeBlock
+Reusing configuration cache.
+> Task :ha-client:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :ha-client:processResources NO-SOURCE
+> Task :layout:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :layout:processResources NO-SOURCE
+> Task :ha-client:processTestFixturesResources NO-SOURCE
+> Task :app:preBuild UP-TO-DATE
+> Task :app:generateDebugAssets UP-TO-DATE
+> Task :design:preBuild UP-TO-DATE
+> Task :app:preDebugUnitTestBuild UP-TO-DATE
+> Task :design:preDebugBuild UP-TO-DATE
+> Task :app:preDebugBuild UP-TO-DATE
+> Task :app:mapDebugSourceSetPaths UP-TO-DATE
+> Task :app:extractDebugSupportedLocales UP-TO-DATE
+> Task :design:extractDebugSupportedLocales UP-TO-DATE
+> Task :app:generateDebugResources UP-TO-DATE
+> Task :design:processDebugNavigationResources UP-TO-DATE
+> Task :ha-client:compileKotlin UP-TO-DATE
+> Task :ha-client:compileJava NO-SOURCE
+> Task :ha-client:classes UP-TO-DATE
+> Task :ha-client:jar UP-TO-DATE
+> Task :app:processDebugNavigationResources UP-TO-DATE
+> Task :ha-client:compileTestFixturesKotlin UP-TO-DATE
+> Task :ha-client:compileTestFixturesJava NO-SOURCE
+> Task :ha-client:testFixturesClasses UP-TO-DATE
+> Task :design:generateDebugResources UP-TO-DATE
+> Task :ha-client:testFixturesJar UP-TO-DATE
+> Task :design:packageDebugResources UP-TO-DATE
+> Task :design:javaPreCompileDebug UP-TO-DATE
+> Task :app:javaPreCompileDebug UP-TO-DATE
+> Task :design:parseDebugLocalResources UP-TO-DATE
+> Task :design:writeDebugAarMetadata UP-TO-DATE
+> Task :app:generateDebugLocaleConfig UP-TO-DATE
+> Task :app:checkDebugAarMetadata UP-TO-DATE
+> Task :design:generateDebugRFile UP-TO-DATE
+> Task :layout:compileKotlin UP-TO-DATE
+> Task :layout:compileJava NO-SOURCE
+> Task :layout:classes UP-TO-DATE
+> Task :app:packageDebugResources UP-TO-DATE
+> Task :app:compileDebugNavigationResources UP-TO-DATE
+> Task :app:parseDebugLocalResources UP-TO-DATE
+> Task :app:generateDebugRFile UP-TO-DATE
+> Task :app:createDebugCompatibleScreenManifests UP-TO-DATE
+> Task :layout:jar UP-TO-DATE
+> Task :app:extractDeepLinksDebug UP-TO-DATE
+> Task :design:extractDeepLinksDebug UP-TO-DATE
+> Task :design:processDebugManifest UP-TO-DATE
+> Task :design:mapDebugSourceSetPaths UP-TO-DATE
+> Task :design:compileDebugLibraryResources UP-TO-DATE
+> Task :app:mergeDebugResources UP-TO-DATE
+> Task :design:generateDebugAssets UP-TO-DATE
+> Task :app:javaPreCompileDebugUnitTest UP-TO-DATE
+> Task :design:mergeDebugAssets UP-TO-DATE
+> Task :app:processDebugMainManifest UP-TO-DATE
+> Task :app:processDebugManifest UP-TO-DATE
+> Task :app:processDebugManifestForPackage UP-TO-DATE
+> Task :app:mergeDebugAssets UP-TO-DATE
+> Task :app:mergeDebugUnitTestManifest UP-TO-DATE
+> Task :app:processDebugUnitTestManifest UP-TO-DATE
+> Task :design:compileDebugKotlin UP-TO-DATE
+> Task :design:compileDebugJavaWithJavac NO-SOURCE
+> Task :design:bundleLibRuntimeToJarDebug UP-TO-DATE
+> Task :design:compressDebugJavaRes UP-TO-DATE
+> Task :app:processDebugResources UP-TO-DATE
+> Task :design:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :app:packageDebugUnitTestForUnitTest UP-TO-DATE
+> Task :app:compileDebugKotlin UP-TO-DATE
+> Task :app:compileDebugJavaWithJavac NO-SOURCE
+> Task :app:bundleDebugClassesToRuntimeJar UP-TO-DATE
+> Task :app:compressDebugJavaRes UP-TO-DATE
+> Task :app:bundleDebugClassesToCompileJar UP-TO-DATE
+> Task :app:compileDebugUnitTestKotlin UP-TO-DATE
+> Task :app:compressDebugUnitTestJavaRes UP-TO-DATE
+> Task :app:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :app:extractDebugUnitTestJavaRes UP-TO-DATE
+> Task :app:generateDebugUnitTestConfig UP-TO-DATE
+
+> Task :app:liveCheck
+Picked up JAVA_TOOL_OPTIONS: -Djavax.net.ssl.trustStore=/etc/ssl/certs/java/cacerts -Djavax.net.ssl.trustStoreType=JKS -Dhttps.proxyHost=127.0.0.1 -Dhttps.proxyPort=34339 -Dhttp.nonProxyHosts=localhost|127.0.0.1|::1|127.*|0.*|::|169.254.*|api.anthropic.com|api-staging.anthropic.com|api-pr-preview.anthropic.com|mcp-proxy.anthropic.com|mcp-proxy-staging.anthropic.com|registry.npmjs.org|jsr.io|npm.jsr.io|pypi.org|files.pythonhosted.org|index.crates.io|proxy.golang.org|host.docker.internal|10.*|172.16.*|172.17.*|172.18.*|172.19.*|172.20.*|172.21.*|172.22.*|172.23.*|172.24.*|172.25.*|172.26.*|172.27.*|172.28.*|172.29.*|172.30.*|172.31.*|192.168.*|100.64.0.0/10|*.svc.cluster.local|*.svc.cluster.local -Djdk.http.auth.tunneling.disabledSchemes= -Djdk.http.auth.proxying.disabledSchemes=
+Picked up _JAVA_OPTIONS: -XX:+UnlockDiagnosticVMOptions -XX:DisableIntrinsic=_base64_encodeBlock,_base64_decodeBlock
+
+12-01 17:51:10.845 10376 10414 I HWUI    : Using FreeType backend (prop=Auto)
+
+> Task :app:liveCheck
+
+LiveCheck > [Tidy] > check[Tidy] STANDARD_OUT
+    == tidy (http://127.0.0.1:8123)
+    sign-in stored, encrypted: 937 bytes
+    restored without a last known state: 145 ms
+    connected with a layout: 387 ms
+    home 'Maple House' (en): 10 server rooms, 175 controls
+    layout: 11 rooms, 61 cards, weather weather.home_forecast
+    favourites: Good Morning, Good Night, Ceiling, Floor Lamp
+      Living Room: 6 groups, 11 cards shown
+        Light: Ceiling [Small], Floor Lamp [Small], TV Backlight [Small]
+        Scene: Movie Night [Small], Relax [Small]
+        Climate: Thermostat [Small]
+        Cover: Blinds [Small]
+        Media: Speaker [Wide], TV [Wide]
+        Safety: Patio Door [Small], Window [Small]
+      Kitchen: 1 groups, 5 cards shown
+        -: Ceiling [Small], Under Cabinet Lights [Small], Speaker [Wide], Coffee Machine [Small], Window [Small]
+      Dining Room: 1 groups, 2 cards shown
+        -: Pendant [Small], Dinner [Small]
+      Hallway: 1 groups, 5 cards shown
+        -: Ceiling [Small], Robot Vacuum [Small], Front Door Lock [Small], Front Door Camera [Wide], Motion [Small]
+      Bedroom: 1 groups, 6 cards shown
+        -: Bedside Lamp Left [Small], Bedside Lamp Right [Small], Ceiling [Small], Thermostat [Small], Shutter [Small], Fan [Small]
+      Kids Room: 1 groups, 4 cards shown
+        -: Ceiling [Small], Night Light [Small], Bedtime Story [Small], Thermostat [Small]
+      Bathroom: 1 groups, 5 cards shown
+        -: Ceiling [Small], Mirror Light [Small], Thermostat [Small], Towel Warmer [Small], Window [Small]
+      Office: 1 groups, 5 cards shown
+        -: Ceiling [Small], Desk Lamp [Small], Blind [Small], Speaker [Wide], Desk Plug [Small]
+      Utility Room: 1 groups, 2 cards shown
+        -: Washing Machine [Small], Water Leak Sensor [Small]
+      Garden: 1 groups, 5 cards shown
+        -: Path Lights [Small], Patio Wall Light [Small], Gate [Small], Irrigation [Small], Camera [Wide]
+      More: 1 groups, 2 cards shown
+        -: Good Morning [Small], Good Night [Small]
+    sent TurnOff to light.living_room_ceiling: shown off, pending true, after 12582 us
+    reconciled after 41 ms: reported off, error none; uses 0 -> 1
+    backdrop images stored for 4 area pictures: 865 ms
+    wifi lost: connection Offline, notice true, layout kept true, as of 2026-12-01T17:51:19.088Z
+    stopped; files: home.json 79666 bytes, sign_in.json 937 bytes
+    == cold start, network off
+    App.onCreate to a layout: 71 ms; restored true
+    connection Reconnecting, signed in true, as of 2026-12-01T17:51:19.089Z
+    same rooms as live: true
+    backdrop records before the first frame: 4
+    favourites after the cold start's re-rank: Ceiling, Good Morning, Good Night, Floor Lamp
+    network on to connected: 42 ms
+    signed out, revoked, both sign-in files gone: 2920 ms
+    home.json after sign-out: false
+
+LiveCheck > [Tidy] > check[Tidy] PASSED
+
+LiveCheck > [Grown] > check[Grown] STANDARD_OUT
+    == grown (http://127.0.0.1:8124)
+    sign-in stored, encrypted: 937 bytes
+    restored without a last known state: 32 ms
+    connected with a layout: 187 ms
+    home 'Haus Berger' (de): 3 server rooms, 329 controls
+    layout: 4 rooms, 78 cards, weather weather.haus_berger_vorhersage
+    favourites: Alles aus, Gute Nacht, Lichter, Spots
+      Wohnzimmer: 6 groups, 8 cards shown
+        Light: Lichter [Small]
+        Scene: Abendstimmung [Small], Kino [Small]
+        Climate: Thermostat [Small]
+        Cover: Rollladen [Small]
+        Other: CO2 [Small]
+        Safety: Fenster WZ links [Small], Fenster WZ rechts [Small]
+      Küche: 1 groups, 3 cards shown
+        -: Spots [Small], Sonos One [Wide], Dunstabzug [Small]
+      Schlafzimmer: 1 groups, 5 cards shown
+        -: Bedrom Ceiling [Small], Hue white lamp 1 [Small], Klimaanlage [Small], Rollo [Small], Ventilator [Small]
+      More: 9 groups, 40 cards shown
+        Kinderzimmer: Deckenleuchte Kinderzimmer mit Sternhimmel [Small], Kidsroom lamp [Small], TRV Kinderzimmer [Small]
+        Bad: Spot Bad 1 [Small], Spot Bad 2 [Small], Heizung Bad [Small]
+        Flur: Licht Flur [Small], Nachtlicht Flur [Small], Rauchmelder Flur [Small]
+        Light: (Light) [Small], Hue color lamp 2 [Small], Hue color lamp 3 [Small], Hue Go [Small], Livng Room Lamp [Small], Steckdose Weihnachtsbaum [Small], TRADFRI bulb E27 WS opal 980lm [Small]
+        Scene: Alles aus [Small], Gute Nacht [Small], Kaffee kochen [Small]
+        Cover: Bewässerung Hochbeet [Small], Garagen-Tor [Small], Markise [Small]
+        Media: Fernseher [Wide], LG webOS TV OLED55C1 [Wide], Sonos Arc [Wide]
+        Other: Arbeitsplatte LED [Small], Kaffeemaschine [Small], Nous A1T [Small], Shelly Plus 1PM [Small], Steckdose Arbeitszimmer Schreibtisch hinten [Small], Steckdose TV [Small], Steckdose Waschmaschine [Small], Luftreiniger [Small], Robi [Small]
+        Safety: Nuki Smart Lock 3.0 Pro [Small], Kamera Einfahrt [Wide], Reolink E1 Zoom [Wide], Haustür [Small], Terrassentür [Small], Wassermelder Keller [Small]
+    sent TurnOff to light.wohnzimmer_lichter: shown off, pending true, after 1437 us
+    reconciled after 8 ms: reported off, error none; uses 0 -> 1
+    backdrop images stored for 0 area pictures: 214 ms
+    wifi lost: connection Offline, notice true, layout kept true, as of 2026-12-01T17:51:34.981Z
+    stopped; files: home.json 135286 bytes, sign_in.json 937 bytes
+    == cold start, network off
+    App.onCreate to a layout: 114 ms; restored true
+    connection Reconnecting, signed in true, as of 2026-12-01T17:51:34.982Z
+    same rooms as live: true
+    backdrop records before the first frame: 0
+    favourites after the cold start's re-rank: Lichter, Alles aus, Gute Nacht, Spots
+    network on to connected: 33 ms
+    signed out, revoked, both sign-in files gone: 2875 ms
+    home.json after sign-out: false
+
+LiveCheck > [Grown] > check[Grown] PASSED
+
+BUILD SUCCESSFUL in 37s
+55 actionable tasks: 1 executed, 54 up-to-date
+Configuration cache entry reused.

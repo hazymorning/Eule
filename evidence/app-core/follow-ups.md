@@ -124,3 +124,35 @@ bytes is remembered; a failed fetch (null), a full disk or a failed prepare of t
 Reproduce a probe: copy it into the source set named above, run
 `flock /tmp/zuhause-gradle.lock ./gradlew :ha-client:test --tests '*Probe*'` (or `:app:testDebugUnitTest`), read the
 `PROBE` lines from the test result XML, delete the file.
+
+# App shape: room in App for the phase 3 verbs
+
+2026-12-01. Branch `local/app-shape`, integrated on `dev` by fast-forward (e0ed273..b688de9). Recorded as
+amendment 36 of `decisions/architecture-and-state.md`, which also says where each phase 3 verb goes.
+
+| # | Commit | What changed |
+|---|---|---|
+| 1 | dd4cd63 Move the client collectors out of App | `ClientCollectors.kt`: `CoroutineScope.collectClient(client, reduce)` launches the six collectors that reduce a client output into `AppState` (home, connection, active address, home only away, notice, unreachable) and holds `held`; `App.follow()` calls it with `::reduce`. The sign-in collector and the line feeding discovery stay in `App` |
+| 2 | b688de9 Remove an opt-in App does not need | `@OptIn(ExperimentalCoroutinesApi::class)` on `App`: nothing in the class used an experimental API (`held` carried its own) |
+
+Sizes: `App.kt` 295 → 264 lines, 10 → 10 functions (detekt 2.0.0-alpha.7 `TooManyFunctions` allows 11 per class:
+`allowedFunctionsPerClass` default 11, `if_icmple` in `TooManyFunctions.class`, so 11 pass and 12 fail; the brief
+for this task said 11 functions, the class has 10). `ClientCollectors.kt` 49 lines. No verb was added; the nine
+edit, use and proposal verbs go to `LayoutVerbs.kt` with their callers (amendment 36).
+
+Behaviour: the collectors are launched in the same order relative to each other and in the same scope as before; the
+discovery line now launches after them instead of between home only away and the notice, which reduces nothing.
+
+## Verification
+
+| What | Result |
+|---|---|
+| `./gradlew check` at each commit | passed |
+| `./gradlew :app:liveCheck` before (e0ed273) | 2 of 2 passed. Log: `follow-ups/app-shape-live-check-before.log` |
+| `./gradlew :app:liveCheck` after (b688de9), twice | 2 of 2 passed both times. Logs: `follow-ups/app-shape-live-check-after-first.log`, `follow-ups/app-shape-live-check-after.log` |
+| before and after compared | every reported line identical once milliseconds, microseconds and the "as of" time are masked: same layouts (rooms, groups, cards, sizes), favourites before and after the cold start's re-rank, command shown at once and reconciled with no error, uses 0 → 1, 4 and 0 area pictures stored, Offline with the notice and the layout kept, `home.json` written and deleted at sign-out, both sign-in files gone |
+| timings (before / after) | tidy cold start to a layout 83 / 71 ms, network on to Connected 40 / 42 ms; grown 121 / 114 ms, 32 / 33 ms. The first after run's grown "connected with a layout" took 3256 ms (before 126 ms); the second took 187 ms with the same code, so it was the shared sandbox (a render of another worktree was running) |
+| `./gradlew assembleRelease` | built, app-release-unsigned.apk 2 249 501 bytes (the same size as at e0ed273) |
+
+Reproduce the comparison: run `:app:liveCheck` on both commits into two logs, then for each
+`sed -n '/STANDARD_OUT/,/PASSED/p' <log> | sed -E 's/[0-9]+ (ms|us)/N \1/g; s/as of [0-9TZ:.-]+/as of T/'` and diff.
