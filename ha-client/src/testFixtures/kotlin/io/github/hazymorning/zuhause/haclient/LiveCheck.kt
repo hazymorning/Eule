@@ -4,15 +4,14 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
 import kotlin.system.exitProcess
 import kotlin.time.Duration
-import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
@@ -29,7 +28,11 @@ public fun main() {
         tidy.signOut()
         val grown = checkInstance(name = "grown", address = GROWN)
         grown.signOut()
-        delay(REVOKE_WAIT)
+        // A revoke waits until the server had its time to announce itself, so that its address is proven first.
+        withTimeoutOrNull(REVOKE_WAIT) {
+            tidy.revocations.first { it.isEmpty() }
+            grown.revocations.first { it.isEmpty() }
+        }
         report("revocations left: ${tidy.revocations.value.size + grown.revocations.value.size}")
     }
     // OkHttp keeps its idle threads for a minute.
@@ -157,4 +160,4 @@ private const val TOGGLES = 5
 private const val ROOMS_SHOWN = 4
 private val COMMAND_TIMEOUT = 15.seconds
 private val RESTART_TIMEOUT = 3.minutes
-private val REVOKE_WAIT = 500.milliseconds
+private val REVOKE_WAIT = 10.seconds
