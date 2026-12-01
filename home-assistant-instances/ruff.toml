@@ -26,7 +26,7 @@ ignore = [
 # Requests go only to the instances' own http addresses.
 "connection.py" = ["S310"]
 # Home Assistant fixes the signatures of the platform setups and entity methods these modules implement.
-"custom_components/simulated/{binary_sensor,button,camera,climate,config_flow,cover,event,fan,light,lock,media_player,number,remote,select,sensor,switch,update,vacuum,valve,weather}.py" = [
+"custom_components/simulated/{binary_sensor,button,calendar,camera,climate,config_flow,cover,event,fan,light,lock,media_player,number,remote,select,sensor,switch,update,vacuum,valve,weather}.py" = [
     "ARG001",
     "ARG002",
     "FBT001",
