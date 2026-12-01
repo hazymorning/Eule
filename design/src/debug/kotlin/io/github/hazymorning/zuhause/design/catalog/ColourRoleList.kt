@@ -86,9 +86,16 @@ private fun ImageRows(palette: Palette) {
             range.endInclusive,
         ),
     )
-    listOf("onSurface" to palette.onSurface, "onSurfaceMuted" to palette.onSurfaceMuted).forEach { (name, ink) ->
+    val inks =
+        listOf(
+            Triple("onSurface", palette.onSurface, TEXT),
+            Triple("onSurfaceMuted", palette.onSurfaceMuted, TEXT),
+            Triple("warning", palette.warning, TEXT),
+            Triple("outline", palette.outline, NON_TEXT),
+        )
+    inks.forEach { (name, ink, minimum) ->
         val ratio = contrastAgainst(luminance = luminance(ink.toArgb()), range = range)
-        PairRow(label = "$name on the worst soft pixel", ratio = ratio, minimum = TEXT) {
+        PairRow(label = "$name on the worst soft pixel", ratio = ratio, minimum = minimum) {
             BasicText("Aa", style = annotationStyles.strong, color = { ink })
         }
     }
