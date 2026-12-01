@@ -33,4 +33,5 @@ public val catalog: List<CatalogEntry> =
         statusLine,
         homeHeader,
         homeWeather,
+        roomTransitionUnresolved,
     )
