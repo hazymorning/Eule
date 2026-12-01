@@ -1,0 +1,76 @@
+package io.github.hazymorning.zuhause.haclient
+
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import mockwebserver3.MockResponse
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import kotlin.time.Duration.Companion.seconds
+
+class ConnectionTest {
+    private val server = FakeServer()
+    private val job = SupervisorJob()
+
+    @Suppress("InjectDispatcher") // The threads App's scope gives the client.
+    private val client = machineClient(CoroutineScope(job + Dispatchers.Default))
+
+    @After
+    fun close() {
+        runBlocking { job.cancelAndJoin() }
+        server.close()
+    }
+
+    @Test
+    fun `an access token about to expire is refreshed before the socket signs in`() =
+        connected(signIn(server.home, expiresAt = System.currentTimeMillis(), accessToken = "stale")) {
+            assertEquals(FRESH, client.signIn.value?.accessToken)
+            assertTrue(server.tokenRequests.single().contains("grant_type=refresh_token"))
+        }
+
+    @Test
+    fun `a refresh token the server refuses means signed out`() =
+        runBlocking {
+            server.tokenAnswer =
+                MockResponse
+                    .Builder()
+                    .code(BAD_REQUEST)
+                    .body("""{"error":"invalid_grant"}""")
+                    .build()
+            val stale = signIn(server.home, expiresAt = System.currentTimeMillis(), accessToken = "stale")
+            client.restore(stale, emptyList())
+            withTimeout(TIMEOUT) { client.signIn.first { it == null } }
+            assertNull(client.home.value)
+        }
+
+    @Test
+    fun `a closed socket reconnects by itself and keeps the home meanwhile`() =
+        connected(signIn(server.home, accessToken = FRESH)) {
+            val before = client.home.value?.run { controls.keys }
+            server.sockets.last().close(GOING_AWAY, null)
+            client.connection.first { it == Connection.Reconnecting }
+            assertEquals(before, client.home.value?.run { controls.keys })
+            client.connection.first { it == Connection.Connected }
+            assertEquals(2, server.sockets.size)
+        }
+
+    private fun connected(signIn: SignIn, block: suspend () -> Unit) =
+        runBlocking {
+            client.restore(signIn, emptyList())
+            withTimeout(TIMEOUT) {
+                client.connection.first { it == Connection.Connected }
+                block()
+            }
+        }
+}
+
+private val TIMEOUT = 10.seconds
+private const val BAD_REQUEST = 400
+private const val GOING_AWAY = 1001
