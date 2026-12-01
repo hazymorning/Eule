@@ -87,7 +87,7 @@ private val surfaceSheetTone =
     )
 private val surfaceFieldTone =
     Tone(
-        light = Shade(lightness = 0.915f, chroma = 0.45f),
+        light = Shade(lightness = 0.885f, chroma = 0.45f),
         dark = Shade(lightness = 0.33f, chroma = 0.40f),
     )
 private val surfaceDisabledTone =

@@ -47,8 +47,9 @@ private fun accentRequirements(palette: Palette, dark: Boolean): List<Requiremen
         Accent.entries.map { accent ->
             pair("accentSwatch($accent)", p.accentSwatch(accent) to p.surfaceSheet, NON_TEXT)
         } +
-        listOf(
+        listOfNotNull(
             pair("lit from surface", p.lit to p.surface, if (dark) NON_TEXT else LIT),
+            pair("lit from surfaceField", p.lit to p.surfaceField, LIT).takeUnless { dark },
             pair("litFill from lit", p.litFill to p.lit, LIT),
             pair("litPressed from litFill", p.litPressed to p.litFill, PRESSED),
             pair("onAction on action", p.onAction to p.action, TEXT),
