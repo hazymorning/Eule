@@ -4,21 +4,21 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import io.github.hazymorning.zuhause.design.R
-import io.github.hazymorning.zuhause.design.control.ControlButton
+import io.github.hazymorning.zuhause.design.control.RoundButton
 import io.github.hazymorning.zuhause.design.control.Slider
 import io.github.hazymorning.zuhause.design.control.heldTouch
 import io.github.hazymorning.zuhause.design.icon.Glyph
-import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
@@ -63,21 +63,24 @@ private fun LevelBar(level: CardLevel, name: String, isEnabled: Boolean, modifie
     )
 }
 
-// The target between − and +, as Home Assistant's target temperature feature has it; the buttons are as narrow as
-// the card's action, so that the target has room on a small card at a large font scale.
+// The target between round minus and plus buttons, each step ticking, as a sheet's stepper has them.
 @Composable
 private fun TargetSteps(target: CardControl.Target, isEnabled: Boolean, modifier: Modifier) {
+    val haptics = LocalHapticFeedback.current
+    val step = { onStep: () -> Unit ->
+        haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+        onStep()
+    }
     Row(
         modifier = modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Spacing.buttons),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.inline),
     ) {
-        ControlButton(
+        RoundButton(
             glyph = Glyph.Minus,
             description = stringResource(R.string.control_decrease),
-            onTap = target.onLower,
+            onTap = { step(target.onLower) },
             isEnabled = isEnabled && target.canLower,
-            modifier = Modifier.width(Sizes.action),
         )
         Text(
             text = target.value,
@@ -87,40 +90,41 @@ private fun TargetSteps(target: CardControl.Target, isEnabled: Boolean, modifier
             maxLines = 1,
             modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
         )
-        ControlButton(
+        RoundButton(
             glyph = Glyph.Plus,
             description = stringResource(R.string.control_increase),
-            onTap = target.onRaise,
+            onTap = { step(target.onRaise) },
             isEnabled = isEnabled && target.canRaise,
-            modifier = Modifier.width(Sizes.action),
         )
     }
 }
 
-// Open, Stop and Close side by side, as Home Assistant's cover feature has them.
+// Open, Stop and Close as round buttons in a row, each tap ticking, as a sheet's tray has them.
 @Composable
 private fun TravelButtons(travel: CardControl.Travel, isEnabled: Boolean, modifier: Modifier) {
-    Row(modifier = modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.buttons)) {
-        ControlButton(
+    val haptics = LocalHapticFeedback.current
+    val tap = { onTap: () -> Unit ->
+        haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+        onTap()
+    }
+    Row(modifier = modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.inline)) {
+        RoundButton(
             glyph = Glyph.ArrowUp,
             description = stringResource(R.string.control_open),
-            onTap = travel.onOpen,
+            onTap = { tap(travel.onOpen) },
             isEnabled = isEnabled,
-            modifier = Modifier.weight(1f),
         )
-        ControlButton(
+        RoundButton(
             glyph = Glyph.Stop,
             description = stringResource(R.string.control_stop),
-            onTap = travel.onStop,
+            onTap = { tap(travel.onStop) },
             isEnabled = isEnabled,
-            modifier = Modifier.weight(1f),
         )
-        ControlButton(
+        RoundButton(
             glyph = Glyph.ArrowDown,
             description = stringResource(R.string.control_close),
-            onTap = travel.onClose,
+            onTap = { tap(travel.onClose) },
             isEnabled = isEnabled,
-            modifier = Modifier.weight(1f),
         )
     }
 }
