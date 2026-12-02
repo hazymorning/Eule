@@ -7,7 +7,13 @@ import kotlin.time.Duration.Companion.seconds
 /** Behaviour timings that are not motion (components 0.2 and 0.3.2). */
 public object Timing {
     public val errorDwell: Duration = 8.seconds
+
+    /** How old a camera's still on its card grows before it is fetched again, while the card is on screen. */
     public val stillRefresh: Duration = 10.seconds
+
+    /** How old the larger still of a camera's open sheet grows before it is fetched again. */
+    public val stillRefreshOpen: Duration = 2.seconds
+
     public val climateDebounce: Duration = 600.milliseconds
     public val noticeDelay: Duration = 1.seconds
     public val unreachableAfter: Duration = 30.seconds

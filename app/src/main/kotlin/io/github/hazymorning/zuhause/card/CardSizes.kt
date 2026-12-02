@@ -9,8 +9,8 @@ private val smallOrWide = setOf(CardSize.Small, CardSize.Wide)
 /**
  * The size each card type is generated in and the sizes it may take (components 3.1: Large only where it shows more).
  * Small is a card two to a row, Wide one across the row; a speaker or TV across the row is the player card, Wide
- * without its volume and Large with it, which it starts with. A camera's card shows no still yet, so it starts small
- * (layout decision S5 had it wide).
+ * without its volume and Large with it, which it starts with. A camera's card starts small, a glance at its still
+ * that its sheet shows larger (layout decision S5 had it wide).
  */
 val sizeRules: SizeRules =
     SizeRules(

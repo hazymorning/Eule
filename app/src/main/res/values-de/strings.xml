@@ -169,6 +169,8 @@
     <string name="card_all_clear">Alles ruhig</string>
     <string name="card_scene">Szene</string>
     <string name="card_camera">Kamera</string>
+    <string name="card_camera_none">Kein Bild</string>
+    <string name="card_camera_still">%1$s, Standbild von %2$s</string>
     <string name="card_playing">Wiedergabe</string>
     <string name="card_paused">Pausiert</string>
     <string name="card_idle">Bereit</string>

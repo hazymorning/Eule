@@ -171,6 +171,8 @@
     <string name="card_all_clear">All clear</string>
     <string name="card_scene">Scene</string>
     <string name="card_camera">Camera</string>
+    <string name="card_camera_none">No picture</string>
+    <string name="card_camera_still">%1$s, still from %2$s</string>
     <string name="card_playing">Playing</string>
     <string name="card_paused">Paused</string>
     <string name="card_idle">Idle</string>

@@ -7,6 +7,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.CompositionLocalProvider
+import io.github.hazymorning.zuhause.card.LocalStills
 import io.github.hazymorning.zuhause.media.LocalVolumeKeys
 import io.github.hazymorning.zuhause.media.VolumeKeys
 import io.github.hazymorning.zuhause.design.R as DesignR
@@ -30,7 +31,11 @@ class MainActivity : ComponentActivity() {
         window.decorView.viewTreeObserver.addOnPreDrawListener {
             app.state.value.run { isRestored && !isReranking }
         }
-        setContent { CompositionLocalProvider(LocalVolumeKeys provides volumeKeys) { AppNavigation(app) } }
+        setContent {
+            CompositionLocalProvider(LocalVolumeKeys provides volumeKeys, LocalStills provides app.still) {
+                AppNavigation(app)
+            }
+        }
     }
 
     // The volume keys turn the volume of the player the remote or a speaker's sheet shows; elsewhere the phone's.

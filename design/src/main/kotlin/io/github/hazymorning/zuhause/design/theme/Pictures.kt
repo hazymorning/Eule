@@ -11,6 +11,9 @@ public object Pictures {
     /** How many decoded covers stay in memory, so a cover shown once appears at once when it shows again. */
     public val coversKept: Int = 12
 
+    /** How many cameras' last stills stay in memory, so a camera's sheet opens on what its card showed. */
+    public val stillsKept: Int = 8
+
     /** The long side a picked photo is opened at to choose its part: twice the stored one, so the part stays sharp. */
     public val pickedLongSide: Int = 2880
 
