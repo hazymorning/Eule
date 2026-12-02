@@ -15,30 +15,37 @@ import androidx.compose.ui.platform.LocalDensity
 class DragScroll internal constructor(internal val list: LazyListState) {
     private var top = 0f
     private var bottom = 0f
+    private var header: () -> Int = { 0 }
 
-    internal fun cover(top: Float, bottom: Float) {
+    internal fun cover(top: Float, bottom: Float, header: () -> Int) {
         this.top = top
         this.bottom = bottom
+        this.header = header
     }
 
     /**
      * How fast the list scrolls under a finger at [y] in the window, in pixels a second up to [fastest]: back near the
      * top, on near the bottom, faster the deeper into the [edge] it is.
      */
-    internal fun speedAt(y: Float, edge: Float, fastest: Float): Float =
-        when {
-            y < top + edge -> -fastest * ((top + edge - y) / edge).coerceAtMost(1f)
+    internal fun speedAt(y: Float, edge: Float, fastest: Float): Float {
+        val start = top + header()
+        return when {
+            y < start + edge -> -fastest * ((start + edge - y) / edge).coerceAtMost(1f)
             y > bottom - edge -> fastest * ((y - bottom + edge) / edge).coerceAtMost(1f)
             else -> 0f
         }
+    }
 }
 
 @Composable
 fun rememberDragScroll(list: LazyListState): DragScroll = remember(list) { DragScroll(list) }
 
-/** Marks where the list shows its items: its bounds in the window less [covered], what floats over its edges. */
+/**
+ * Marks where the list shows its items: its bounds in the window less [covered], what floats over its edges, and less
+ * [header] pixels at the top, a header over the list whose height is known once it is laid out.
+ */
 @Composable
-fun Modifier.dragScrollArea(scroll: DragScroll, covered: PaddingValues): Modifier {
+fun Modifier.dragScrollArea(scroll: DragScroll, covered: PaddingValues, header: () -> Int = { 0 }): Modifier {
     val density = LocalDensity.current
     return onGloballyPositioned { coordinates ->
         val bounds = coordinates.boundsInWindow()
@@ -46,6 +53,7 @@ fun Modifier.dragScrollArea(scroll: DragScroll, covered: PaddingValues): Modifie
             scroll.cover(
                 top = bounds.top + covered.calculateTopPadding().toPx(),
                 bottom = bounds.bottom - covered.calculateBottomPadding().toPx(),
+                header = header,
             )
         }
     }

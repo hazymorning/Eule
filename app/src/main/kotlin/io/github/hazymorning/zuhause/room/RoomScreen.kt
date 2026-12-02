@@ -96,7 +96,8 @@ fun RoomScreen(
     ) {
         LazyColumn(
             state = list,
-            modifier = Modifier.fillMaxSize().dragScrollArea(scroll, padding),
+            // A card being moved scrolls the list once it nears the header, which covers the list's top.
+            modifier = Modifier.fillMaxSize().dragScrollArea(scroll, padding) { header.intValue },
             contentPadding = padding,
         ) {
             item(key = HERO) { Hero(room = room, name = name, onBack = onBack, edit = edit) }
@@ -112,6 +113,7 @@ fun RoomScreen(
                     canUndo = edit.bar.canUndo,
                     onUndo = edit.bar.onUndo,
                     onDone = edit.bar.onDone,
+                    modifier = Modifier.onSizeChanged { header.intValue = it.height },
                     onBack = onBack,
                 )
             } else {
