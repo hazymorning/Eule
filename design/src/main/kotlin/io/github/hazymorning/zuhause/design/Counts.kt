@@ -16,4 +16,7 @@ public object Counts {
 
     /** A device's name or what it plays wraps to two lines at most. */
     public val nameLines: Int = 2
+
+    /** Cards to a row of a grid, where they fit. */
+    public val gridColumns: Int = 2
 }

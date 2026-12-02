@@ -91,4 +91,13 @@ public object Sizes {
 
     /** A camera still's width to its height. */
     public val stillAspect: Float = 16f / 9f
+
+    /** The corner of a card in edit mode, around its grip, where a touch picks the card up at once. */
+    public val gripZone: Dp = 64.dp
+
+    /** How near the top or bottom of a list a card being moved starts to scroll it. */
+    public val scrollEdge: Dp = 72.dp
+
+    /** How far a list scrolls in a second under a card being moved at its very edge. */
+    public val scrollSpeed: Dp = 900.dp
 }
