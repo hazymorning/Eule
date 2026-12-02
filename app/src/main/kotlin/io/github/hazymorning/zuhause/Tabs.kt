@@ -15,9 +15,13 @@ val NavKey.tab: Tab?
             else -> null
         }
 
+/** The tab the bottom navigation shows as chosen while [this] is on top: its own, or Home in a room. */
+val NavKey?.shownTab: Tab?
+    get() = this?.tab ?: Tab.Home.takeIf { this is RoomKey }
+
 /**
  * Shows [tab]: Home stays at the bottom of the stack and at most one other tab lies on it, so Back from any tab leads
- * Home and Home keeps its scroll position while another tab shows.
+ * Home. Home again closes the rooms on it.
  */
 fun MutableList<NavKey>.select(tab: Tab) {
     subList(fromIndex = indexOf(HomeKey) + 1, toIndex = size).clear()

@@ -126,6 +126,7 @@ private fun Screens(app: App) {
     val startOrder = rememberStartOrder(players)
     val accent by app.state.collectUiState { it.accent }
     val editMode = rememberEditMode()
+    val tabs = rememberTabStates()
     FollowSignIn(app, backStack)
     LeaveEffect(isSafe = backStack.lastOrNull().isLeaveSafe(), onLeave = app.update::leave)
     ZuhauseTheme(accent = accent) {
@@ -142,7 +143,11 @@ private fun Screens(app: App) {
                     // While a sheet is open it is the only thing TalkBack reaches.
                     modifier = if (sheets.shown != null) Modifier.clearAndSetSemantics {} else Modifier,
                     bar = {
-                        Bottom(app = app, top = backStack.lastOrNull(), onSelect = backStack::select) {
+                        val select = { tab: Tab ->
+                            if (tab == backStack.lastOrNull().shownTab) tabs.toTop(tab)
+                            backStack.select(tab)
+                        }
+                        Bottom(app = app, top = backStack.lastOrNull(), onSelect = select) {
                             PlayerBar(
                                 players = players,
                                 startOrder = startOrder,
@@ -167,6 +172,7 @@ private fun Screens(app: App) {
                         entries(
                             app = app,
                             backStack = backStack,
+                            tabs = tabs,
                             padding = padding,
                             players = players,
                             startOrder = startOrder,
@@ -182,35 +188,47 @@ private fun Screens(app: App) {
     }
 }
 
+@Suppress("LongParameterList") // The shell's state that the entries read, one parameter each.
 private fun entries(
     app: App,
     backStack: NavBackStack<NavKey>,
+    tabs: TabStates,
     padding: PaddingValues,
     players: List<PlayerUiState>,
     startOrder: List<ControlId>,
 ): (NavKey) -> NavEntry<NavKey> {
     val back: () -> Unit = { backStack.removeLastOrNull() }
     return entryProvider {
-        entry<HomeKey> { HomeEntry(app, backStack, padding) }
+        entry<HomeKey> { tabs.Content(Tab.Home) { HomeEntry(app, backStack, padding) } }
         entry<MusicKey> {
             val sheets = LocalSheets.current
-            MusicEntry(
-                app = app,
-                players = players,
-                startOrder = startOrder,
-                onBack = back,
-                onOpenPlayer = { control -> sheets.open(SheetKey.Player(control)) },
-                contentPadding = padding,
-            )
+            tabs.Content(Tab.Music) {
+                MusicEntry(
+                    app = app,
+                    players = players,
+                    startOrder = startOrder,
+                    onBack = back,
+                    onOpenPlayer = { control -> sheets.open(SheetKey.Player(control)) },
+                    contentPadding = padding,
+                )
+            }
         }
-        entry<RemoteKey> { RemoteEntry(app = app, players = players, onBack = back, contentPadding = padding) }
+        entry<RemoteKey> {
+            tabs.Content(Tab.Remote) {
+                RemoteEntry(app = app, players = players, onBack = back, contentPadding = padding)
+            }
+        }
         entry<LightsKey> {
             val state by app.state.collectUiState(::lightsUiState)
-            LightsScreen(state = state, onBack = back, onSend = app::send, contentPadding = padding)
+            tabs.Content(Tab.Lights) {
+                LightsScreen(state = state, onBack = back, onSend = app::send, contentPadding = padding)
+            }
         }
         entry<FavouritesKey> {
             val state by app.state.collectUiState(::favouritesUiState)
-            FavouritesScreen(state = state, onBack = back, onSend = app::send, contentPadding = padding)
+            tabs.Content(Tab.Favourites) {
+                FavouritesScreen(state = state, onBack = back, onSend = app::send, contentPadding = padding)
+            }
         }
         entry<RoomKey>(metadata = rise) { key ->
             RoomEntry(app = app, backStack = backStack, key = key, padding = padding)
@@ -289,7 +307,7 @@ private fun Bottom(
 ) {
     val notice by app.state.collectUiState { it.connectionNotice() }
     val sheets = LocalSheets.current
-    val tab = top?.tab ?: Tab.Home.takeIf { top is RoomKey }
+    val tab = top.shownTab
     val showsHome = tab != null
     Column(modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         notice?.takeIf { showsHome }?.let { shown ->

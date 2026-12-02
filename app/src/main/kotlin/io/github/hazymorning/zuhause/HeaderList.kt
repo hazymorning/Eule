@@ -15,7 +15,7 @@ import io.github.hazymorning.zuhause.design.theme.Zuhause
 
 /**
  * A sub view: its sections scroll under the frosted [header], which stays at the top. [contentPadding] keeps the
- * last section clear of what floats at the bottom.
+ * last section clear of what floats at the bottom. On a tab, a tap on the tab takes it back to the top.
  *
  * The header is a slot like any other; the list's items are the trailing lambda, as LazyColumn has them.
  */
@@ -27,9 +27,11 @@ fun HeaderList(
     modifier: Modifier = Modifier,
     content: LazyListScope.() -> Unit,
 ) {
+    val list = rememberLazyListState()
+    ScrollsToTop(list)
     BarOverlay(bar = header, modifier = modifier.fillMaxSize().background(Zuhause.colours.canvas)) { padding ->
         LazyColumn(
-            state = rememberLazyListState(),
+            state = list,
             modifier = Modifier.fillMaxSize(),
             contentPadding =
             PaddingValues(

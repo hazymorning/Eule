@@ -35,6 +35,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import io.github.hazymorning.zuhause.R
+import io.github.hazymorning.zuhause.ScrollsToTop
 import io.github.hazymorning.zuhause.SendCommand
 import io.github.hazymorning.zuhause.design.Formats
 import io.github.hazymorning.zuhause.design.TestTags
@@ -87,6 +88,7 @@ fun HomeScreen(
     edit: HomeEdit = HomeEdit(),
 ) {
     val list = rememberLazyListState()
+    ScrollsToTop(list)
     val scroll = rememberDragScroll(list)
     val bar = edit.bar
     val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
