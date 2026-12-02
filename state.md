@@ -73,7 +73,7 @@ Lead-maintained. Facts other agents need. Details live in the linked notes.
 - none
 
 ## Handover list
-- Draft releases to delete: 0.1.0-draft.2 (crashes after sign-in) and 0.1.0-draft.3 (Home scrolled under the status bar); deleting releases is refused to this environment (HTTP 403).
+- Draft releases to delete: 0.1.0-draft.2 to 0.1.0-draft.5; deleting releases is refused to this environment (HTTP 403).
 - Branches to delete: `claude/apk-acceptance-report-jbh44x` (remote, created by the environment, points at the initial commit), `workspace` (notes; contains third-party screenshots in history).
 
 ## Draft 1 (dev a0664ca, 0.1.0-draft.1, versionCode 2)
@@ -92,3 +92,10 @@ Lead-maintained. Facts other agents need. Details live in the linked notes.
 - Open: test code 13.7 % of app code (brief 8; phase 4); draft-1 installs keep filesDir/backdrops; the All rooms choice is lost on a cold start; the accent resets on sign-out; at font scale 2.0 a long address breaks mid-word; the calendar stand-in has no event after 23:45.
 - Draft 2 crashed after sign-in in the emulator run 46802337746: the client read HTTP bodies on the caller's thread, and pictures loaded from the main thread hit NetworkOnMainThreadException. 462a7ca reads every answer whole on OkHttp's thread; draft 3 (004f0eb, 0.1.0-draft.3, versionCode 4) carries the fix.
 - Draft 4 (ca53c8b, 0.1.0-draft.4, versionCode 5): a bar fades in behind the status bar once Home scrolls (design StatusBarScrim), the briefing breaks only between its phrases, and the tour scrolls Home to its top before tapping it. Check 46807710626 and emulator run 46807710547 green: the tour's 23 screenshots in light and dark.
+- Draft 5 (cb57ab5, 0.1.0-draft.5, versionCode 6): motion, the Kamea name and icon, the in-window sheet, edit mode, room pictures, grouping. The owner's verdict: sliders that jump back, Home that will not scroll to its end, no remove in edit mode, no language choice, editing only on Home.
+
+## Draft 6 (dev db2a510, 0.1.0-draft.6, versionCode 7)
+- Causes found by the emulator checks (emulator-run UseChecks, ScrollChecks, SliderChecks; run 46932135063): NavDisplay keeps an entry's content from when its key joined the back stack, so screens kept the bar padding and the players of that moment. Home after Settings kept a padding without the navigation (its end stayed under the bars); Music kept its players (a volume fell back to the old value once the slider's hold ended). 91f1c8f passes State and reads it when the entries show.
+- Slider value model rememberSliderValue: holds the value let go until Home Assistant reports, Timing.settle at most. The look stays the reference's thin track and round handle (decisions.md 2026-12-02 "The design reference binds the look").
+- Edit mode in every tab with remove badges and Removed; language and appearance in Settings; search; hourly forecast; thermostat and blind buttons on cards; camera stills; seek; volume keys; touchpad swipes; predictive back for sheets; tab re-tap to top; All off undo; launcher shortcuts with a per-install token.
+- Open: swipe between rooms, sensor history, haptics and TalkBack actions on cards (helpers still on them).

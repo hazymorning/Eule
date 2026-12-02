@@ -101,3 +101,11 @@ The owner tested draft 4 and judged it a buggy prototype for the effort spent. M
 - The app is called Kamea with the owner's icon and symbol. The application id stays io.github.hazymorning.zuhause for now, so installed drafts update in place.
 - The bottom sheet is the app's own, in its window: Material's sheet opened a window of its own that lingered after closing and swallowed touches.
 - Lint ignores release-dependent checks (NewerVersionAvailable and two like it): they failed every build once Kotlin 2.5.0 came out, without a change of ours.
+
+## 2026-12-02: The design reference binds the look; feedback changes behaviour only
+
+The owner reported sliders that jump back and pointed at Home Assistant's slider and Bubble Card as far better; they
+meant how those work. The lead's brief turned that into Home Assistant's 40 dp bar, and also kept an empty brightness
+bar on lights that are off. The owner rejected both as unasked changes to the design. From now on the owner's design
+reference is the look: a bug report or an app named as an example changes behaviour only. Every brief to a helper says
+so, and the lead checks every visible change against the reference before a draft.
