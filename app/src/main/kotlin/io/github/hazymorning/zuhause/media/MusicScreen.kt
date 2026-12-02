@@ -1,5 +1,6 @@
 package io.github.hazymorning.zuhause.media
 
+import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -29,13 +30,18 @@ import io.github.hazymorning.zuhause.design.navigation.ScreenHeader
 import io.github.hazymorning.zuhause.design.navigation.SectionHeader
 import io.github.hazymorning.zuhause.design.settings.SettingsGroup
 import io.github.hazymorning.zuhause.design.state.MessageState
+import io.github.hazymorning.zuhause.design.theme.Motion
 import io.github.hazymorning.zuhause.design.theme.Spacing
+import io.github.hazymorning.zuhause.edit.EditBar
+import io.github.hazymorning.zuhause.edit.MusicEdit
+import io.github.hazymorning.zuhause.edit.longPressToEdit
 import io.github.hazymorning.zuhause.haclient.Command
 import io.github.hazymorning.zuhause.haclient.ControlId
 
 /**
  * Music (reference phone4): what plays, each group as one card with its volume; the group's speakers, each with its
- * own volume, and those that could join it; then the other groups and speakers.
+ * own volume, and those that could join it; then the other groups and speakers. A long press opens edit mode ([edit]),
+ * where the speakers are listed one by one to move and to take out of Music.
  */
 @Composable
 fun MusicScreen(
@@ -44,6 +50,38 @@ fun MusicScreen(
     onSend: SendCommand,
     onOpenPlayer: (ControlId) -> Unit,
     contentPadding: PaddingValues,
+    edit: MusicEdit = MusicEdit(),
+) {
+    Crossfade(targetState = edit.bar.isEditing, animationSpec = Motion.fade(), label = "music") { isEditing ->
+        if (isEditing) {
+            MusicInEditMode(
+                state = state,
+                onBack = onBack,
+                onSend = onSend,
+                contentPadding = contentPadding,
+                edit = edit,
+            )
+        } else {
+            Playing(
+                state = state,
+                onBack = onBack,
+                onSend = onSend,
+                onOpenPlayer = onOpenPlayer,
+                contentPadding = contentPadding,
+                bar = edit.bar,
+            )
+        }
+    }
+}
+
+@Composable
+private fun Playing(
+    state: MusicUiState,
+    onBack: () -> Unit,
+    onSend: SendCommand,
+    onOpenPlayer: (ControlId) -> Unit,
+    contentPadding: PaddingValues,
+    bar: EditBar,
 ) {
     val subtitle =
         if (state.playingCount > 0) {
@@ -55,6 +93,7 @@ fun MusicScreen(
     HeaderList(
         header = { ScreenHeader(title = stringResource(R.string.music_title), onBack = onBack, subtitle = subtitle) },
         contentPadding = contentPadding,
+        modifier = Modifier.longPressToEdit(bar.isEditing, bar.onEdit),
     ) {
         if (state.isEmpty) {
             item {

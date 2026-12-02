@@ -12,8 +12,11 @@ import androidx.compose.runtime.setValue
 import io.github.hazymorning.zuhause.App
 import io.github.hazymorning.zuhause.collectUiState
 import io.github.hazymorning.zuhause.design.sheet.Pin
+import io.github.hazymorning.zuhause.edit.rememberMusicEdit
 import io.github.hazymorning.zuhause.haclient.ControlId
+import io.github.hazymorning.zuhause.layout.ViewLayout
 import io.github.hazymorning.zuhause.setPinned
+import io.github.hazymorning.zuhause.sheet.LocalSheets
 import io.github.hazymorning.zuhause.sheet.allCards
 
 /** The leaders as they started playing, the latest first; kept across rotation and process death. */
@@ -34,12 +37,14 @@ fun MusicEntry(
     onOpenPlayer: (ControlId) -> Unit,
     contentPadding: PaddingValues,
 ) {
+    val view by app.state.collectUiState { it.layout?.music ?: ViewLayout() }
     MusicScreen(
-        state = musicUiState(players, startOrder),
+        state = musicUiState(players, startOrder, view),
         onBack = onBack,
         onSend = app::send,
         onOpenPlayer = onOpenPlayer,
         contentPadding = contentPadding,
+        edit = rememberMusicEdit(app, LocalSheets.current),
     )
 }
 
