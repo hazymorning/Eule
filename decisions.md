@@ -90,3 +90,14 @@ The owner tested draft 1, found the design weak, and supplied their own referenc
 - Music grouping uses media_player.join and unjoin where the player reports the grouping feature.
 - The briefing line comes from live states only: the next calendar event today (calendar entities' message and start_time), open doors and windows, lights on.
 - The test instances gain what the new screens need through the simulated integration (TV with remote and sources, grouped speakers, a calendar event, weather details).
+
+## 2026-12-02: The owner's verdict on draft 4: effort into the app, not the process
+The owner tested draft 4 and judged it a buggy prototype for the effort spent. Measured (agent transcripts, 731 MB over 130 runs): 70.6 % design competition, specification, critique rounds and studies; 13.8 % decision documents with variants; 13.5 % product code; 1.6 % groundwork. Decision, binding from now on:
+- No specifications, variants, critique rounds, reviewer agents, evidence files or reports. Notes stay a short state and this log.
+- The lead writes code itself, in small steps; at most two helpers on clearly separate features, whose diffs the lead reads.
+- No new tests; the emulator run on each draft stays as the crash guard.
+- Motion is short and plain: rooms rise from the bottom and sink back (no shared-bounds growth), Settings slides in from the end edge, tabs crossfade, nothing zooms (presses dim), state changes crossfade in 200 ms.
+- Edit mode returns, as the brief has it: dropping it with the switch to the owner's reference was wrong (the reference fixes the look, not the features). Room pictures come from the photo picker, cropped, stored on the phone, with the Home Assistant area picture as the default.
+- The app is called Kamea with the owner's icon and symbol. The application id stays io.github.hazymorning.zuhause for now, so installed drafts update in place.
+- The bottom sheet is the app's own, in its window: Material's sheet opened a window of its own that lingered after closing and swallowed touches.
+- Lint ignores release-dependent checks (NewerVersionAvailable and two like it): they failed every build once Kotlin 2.5.0 came out, without a change of ours.
