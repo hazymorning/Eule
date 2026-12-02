@@ -41,6 +41,12 @@ GLYPHS = {
     "home": "house",
     "music": "music",
     "lights": "lightbulb",
+    # Edit mode
+    "undo": "undo-2",
+    "grip": "grip-vertical",
+    "image": "image",
+    "search": "search",
+    "hidden": "eye-off",
     # Devices
     "light_ceiling": "lamp-ceiling",
     "light_floor": "lamp-floor",
