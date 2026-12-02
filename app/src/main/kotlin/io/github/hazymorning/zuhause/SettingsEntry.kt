@@ -33,6 +33,7 @@ fun SettingsEntry(app: App, backStack: NavBackStack<NavKey>) {
     val context = LocalContext.current
     val activity = checkNotNull(LocalActivity.current)
     val choices = remember(activity) { Choices(activity) }
+    val add = rememberAdd(backStack)
     var language by remember(choices) { mutableStateOf(choices.language) }
     var appearance by remember(choices) { mutableStateOf(choices.appearance) }
     LaunchedEffect(Unit) { app.update.acknowledge() }
@@ -55,6 +56,7 @@ fun SettingsEntry(app: App, backStack: NavBackStack<NavKey>) {
             }
         },
         onAccent = app::setAccent,
+        onLicences = { add(LicencesKey) },
         onSignOut = app::signOut,
         contentPadding = WindowInsets.navigationBars.asPaddingValues(),
         actions =

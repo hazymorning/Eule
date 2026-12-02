@@ -35,7 +35,8 @@ import io.github.hazymorning.zuhause.update.UpdateState
 
 /**
  * Settings (light-phone6), full screen under its header: the home, its connection and server; the language; the
- * appearance and the accent, which apply at once; the version and the update; sign-out behind a confirmation.
+ * appearance and the accent, which apply at once; about the app: its version, the update and the open-source licences
+ * ([onLicences]); sign-out behind a confirmation.
  */
 @Composable
 fun SettingsScreen(
@@ -47,6 +48,7 @@ fun SettingsScreen(
     onLanguage: (Language) -> Unit,
     onAppearance: (Appearance) -> Unit,
     onAccent: (Accent) -> Unit,
+    onLicences: () -> Unit,
     onSignOut: () -> Unit,
     actions: UpdateActions,
     contentPadding: PaddingValues,
@@ -77,7 +79,8 @@ fun SettingsScreen(
             Group(title = stringResource(R.string.settings_appearance), rows = rows)
         }
         item {
-            Group(title = stringResource(R.string.settings_app), rows = appRows(update = update, actions = actions))
+            val title = stringResource(R.string.settings_about, stringResource(R.string.app_name))
+            Group(title = title, rows = aboutRows(update = update, actions = actions, onLicences = onLicences))
         }
         item {
             WarningButton(
@@ -186,12 +189,17 @@ private val Appearance.title: Int
         }
 
 @Composable
-private fun appRows(update: UpdateState, actions: UpdateActions): List<@Composable () -> Unit> {
+private fun aboutRows(
+    update: UpdateState,
+    actions: UpdateActions,
+    onLicences: () -> Unit,
+): List<@Composable () -> Unit> {
     val appName = stringResource(R.string.app_name)
     val version = stringResource(R.string.settings_version_value, appName, update.version)
     return listOf(
         { SettingsRow(label = stringResource(R.string.settings_version), value = version) },
         { UpdateRow(update.phase, actions) },
+        { SettingsRow(label = stringResource(R.string.settings_licences), onTap = onLicences) },
     )
 }
 

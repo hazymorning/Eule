@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
@@ -68,6 +69,8 @@ import io.github.hazymorning.zuhause.room.LocalOwnPictures
 import io.github.hazymorning.zuhause.room.LocalRoomPictures
 import io.github.hazymorning.zuhause.room.RoomScreen
 import io.github.hazymorning.zuhause.room.roomUiState
+import io.github.hazymorning.zuhause.settings.LicenceScreen
+import io.github.hazymorning.zuhause.settings.LicencesScreen
 import io.github.hazymorning.zuhause.sheet.LocalSheets
 import io.github.hazymorning.zuhause.sheet.SheetHost
 import io.github.hazymorning.zuhause.sheet.SheetKey
@@ -89,6 +92,8 @@ private val navKeyConfiguration =
                     subclass(LightsKey::class, LightsKey.serializer())
                     subclass(FavouritesKey::class, FavouritesKey.serializer())
                     subclass(SettingsKey::class, SettingsKey.serializer())
+                    subclass(LicencesKey::class, LicencesKey.serializer())
+                    subclass(LicenceKey::class, LicenceKey.serializer())
                     subclass(RoomProposalKey::class, RoomProposalKey.serializer())
                     subclass(RoomKey::class, RoomKey.serializer())
                     subclass(ConnectKey::class, ConnectKey.serializer())
@@ -211,6 +216,21 @@ private fun entries(
             RoomEntry(app = app, backStack = backStack, key = key, padding = padding)
         }
         entry<SettingsKey>(metadata = push) { SettingsEntry(app, backStack) }
+        entry<LicencesKey>(metadata = push) {
+            val add = rememberAdd(backStack)
+            LicencesScreen(
+                onBack = { backStack.remove(LicencesKey) },
+                onOpen = { notice -> add(LicenceKey(notice)) },
+                contentPadding = WindowInsets.navigationBars.asPaddingValues(),
+            )
+        }
+        entry<LicenceKey>(metadata = push) { key ->
+            LicenceScreen(
+                notice = key.notice,
+                onBack = { backStack.remove(key) },
+                contentPadding = WindowInsets.navigationBars.asPaddingValues(),
+            )
+        }
         entry<ConnectKey> { key -> ConnectEntry(app, key.server) }
         entry<RoomProposalKey> { RoomProposalEntry(app, onDone = { backStack.setAll(HomeKey) }) }
     }
@@ -307,9 +327,9 @@ private val push: Map<String, Any> =
         NavDisplay.popTransitionSpec { Motion.pushAway } +
         NavDisplay.predictivePopTransitionSpec { Motion.pushAway }
 
-// Adds a key only while the entry that asks is resumed, so a double tap during a transition cannot push twice.
+/** Adds a key only while the entry that asks is resumed, so a double tap during a transition cannot push twice. */
 @Composable
-private fun rememberAdd(backStack: NavBackStack<NavKey>): (NavKey) -> Unit {
+internal fun rememberAdd(backStack: NavBackStack<NavKey>): (NavKey) -> Unit {
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     return remember(backStack, lifecycle) {
         { key -> if (lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) backStack += key }

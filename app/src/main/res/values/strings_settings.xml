@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="settings_app">App</string>
     <string name="settings_server">Server</string>
     <string name="settings_version_value">%1$s %2$s</string>
     <string name="settings_check">Check</string>
@@ -15,6 +14,8 @@
     <string name="settings_appearance_light">Light</string>
     <string name="settings_appearance_dark">Dark</string>
     <string name="settings_accent">Accent colour</string>
+    <string name="settings_about">About %1$s</string>
+    <string name="settings_licences">Open-source licences</string>
     <string name="update_checking">Checking…</string>
     <string name="update_installing">Installing…</string>
     <string name="sign_out">Sign out</string>
