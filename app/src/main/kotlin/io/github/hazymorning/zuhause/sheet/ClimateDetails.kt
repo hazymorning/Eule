@@ -23,10 +23,9 @@ import io.github.hazymorning.zuhause.haclient.ControlState
 internal fun ClimateDetails(state: DetailsSheetUiState, send: (Command, Boolean) -> Unit) {
     val card = state.card
     val climate = card.state as? ControlState.Climate
-    val steps = rememberClimateSteps(climate?.targetTemperature, card.controls, send)
+    val steps = rememberClimateSteps(card, send)
     val target = steps.target
     val locale = LocalConfiguration.current.locales[0]
-    val canStep = target != null && !state.isDisabled
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.grid)) {
         Stepper(
             label = stringResource(R.string.sheet_target),
@@ -37,8 +36,8 @@ internal fun ClimateDetails(state: DetailsSheetUiState, send: (Command, Boolean)
             },
             onDecrease = steps.onCooler,
             onIncrease = steps.onWarmer,
-            canDecrease = canStep,
-            canIncrease = canStep,
+            canDecrease = steps.canCool && !state.isDisabled,
+            canIncrease = steps.canWarm && !state.isDisabled,
         )
         val modes = card.capabilities.climateModes.sortedBy { it == ClimateMode.Off }
         if (modes.isNotEmpty()) {
