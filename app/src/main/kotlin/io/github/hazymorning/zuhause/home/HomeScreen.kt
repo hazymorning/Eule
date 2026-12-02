@@ -71,7 +71,8 @@ import io.github.hazymorning.zuhause.room.roomName
 /**
  * Home: the greeting with the settings button and the briefing, today's weather, the favourites and the rooms, as a
  * carousel or, after "All rooms", as a grid. [updateVersion] names a ready update that needs the user. A long press
- * opens edit mode ([edit]): the greeting gives way to Undo and Done, the cards and rooms move, a tap changes them.
+ * opens edit mode ([edit]): the greeting gives way to Undo and Done, the cards and rooms move, a tap changes them, and
+ * their badges take them out of Home, which then lists them under Removed.
  */
 @Composable
 fun HomeScreen(
@@ -96,6 +97,8 @@ fun HomeScreen(
         PaddingValues(top = top + Spacing.section, bottom = contentPadding.calculateBottomPadding() + Spacing.section)
     val hasFavourites = state.favourites.isNotEmpty() || bar.isEditing
     val hasRooms = state.rooms.any { !it.isHidden } || bar.isEditing
+    val cards = (state.favourites + state.removedFavourites).associateBy { it.key }
+    val rooms = state.rooms.associateBy { it.id }
     val head =
         Head(
             updateVersion = updateVersion,
@@ -117,15 +120,24 @@ fun HomeScreen(
             }
             if (hasFavourites) {
                 item(key = FAVOURITES) {
-                    HomeFavourites(cards = state.favourites, onSend = onSend, edit = edit, scroll = scroll)
+                    HomeFavourites(
+                        cards = state.favourites,
+                        byKey = cards,
+                        onSend = onSend,
+                        edit = edit,
+                        scroll = scroll,
+                    )
                 }
             }
             if (hasRooms) {
                 item(key = ROOMS) {
-                    Rooms(rooms = state.rooms, onOpenRoom = onOpenRoom, onSend = onSend, edit = edit, scroll = scroll)
+                    Rooms(byId = rooms, onOpenRoom = onOpenRoom, onSend = onSend, edit = edit, scroll = scroll)
                 }
             }
-            if (bar.isEditing) item(key = RESET) { ResetEverything(edit.onReset) }
+            if (bar.isEditing) {
+                homeRemoved(state = state, byKey = cards, byId = rooms, onSend = onSend, edit = edit)
+                item(key = RESET) { ResetEverything(edit.onReset) }
+            }
         }
         StatusBarScrim(isShown = list.canScrollBackward)
         ScrolledEditHeader(bar = bar, isShown = list.canScrollBackward)
@@ -294,10 +306,11 @@ private fun Weather(weather: WeatherUiState, onOpen: () -> Unit, isEditing: Bool
     )
 }
 
-// The rooms as a carousel, or as tiles after "All rooms" and in edit mode, where "New room" takes the heading's action.
+// The rooms that are not hidden as a carousel, or as tiles after "All rooms" and in edit mode, where "New room" takes
+// the heading's action. [byId] holds the hidden ones as well.
 @Composable
 private fun Rooms(
-    rooms: List<RoomSummary>,
+    byId: Map<RoomId, RoomSummary>,
     onOpenRoom: (RoomId) -> Unit,
     onSend: SendCommand,
     edit: HomeEdit,
@@ -305,7 +318,7 @@ private fun Rooms(
 ) {
     var isGrid by rememberSaveable { mutableStateOf(false) }
     val isEditing = edit.bar.isEditing
-    val shown = if (isEditing) rooms else rooms.filter { !it.isHidden }
+    val shown = byId.values.filter { !it.isHidden }
     val toggle = { isGrid = !isGrid }
     val action =
         when {
@@ -322,7 +335,14 @@ private fun Rooms(
         )
         Crossfade(targetState = isGrid || isEditing, animationSpec = Motion.fade(), label = "rooms") { isTiles ->
             if (isTiles) {
-                RoomGrid(rooms = shown, onOpenRoom = onOpenRoom, onSend = onSend, edit = edit, scroll = scroll)
+                RoomGrid(
+                    rooms = shown,
+                    byId = byId,
+                    onOpenRoom = onOpenRoom,
+                    onSend = onSend,
+                    edit = edit,
+                    scroll = scroll,
+                )
             } else {
                 Carousel(shown, onOpenRoom, onSend)
             }

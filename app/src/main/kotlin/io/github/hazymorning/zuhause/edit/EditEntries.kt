@@ -12,7 +12,10 @@ import io.github.hazymorning.zuhause.layout.canUndo
 import io.github.hazymorning.zuhause.sheet.SheetKey
 import io.github.hazymorning.zuhause.sheet.Sheets
 
-/** Home's edit mode on the app: moves change the layout at once, taps and the headings' actions open the sheets. */
+/**
+ * Home's edit mode on the app: moves change the layout at once, taps and the headings' actions open the sheets. A
+ * favourite's badge takes it out of the favourites alone, a room's hides the room; each comes back from Removed.
+ */
 @Composable
 fun rememberHomeEdit(app: App, sheets: Sheets): HomeEdit {
     val bar = rememberEditBar(app)
@@ -25,6 +28,7 @@ fun rememberHomeEdit(app: App, sheets: Sheets): HomeEdit {
                 onMove = { card, before, _ ->
                     app.move(LayoutKey.Card(card), Container.Favourites, before?.let(LayoutKey::Card))
                 },
+                onRemove = { app.setFavourite(it, isFavourite = false) },
             ),
             rooms =
             GridActions(
@@ -32,7 +36,10 @@ fun rememberHomeEdit(app: App, sheets: Sheets): HomeEdit {
                 onMove = { room, before, _ ->
                     app.move(LayoutKey.Room(room), Container.Home, before?.let(LayoutKey::Room))
                 },
+                onRemove = { app.setShown(LayoutKey.Room(it), isShown = false) },
             ),
+            onRestoreFavourite = { app.setFavourite(it, isFavourite = true) },
+            onRestoreRoom = { app.setShown(LayoutKey.Room(it), isShown = true) },
             onAddCard = { sheets.open(SheetKey.AddCard(room = null)) },
             onNewRoom = { sheets.open(SheetKey.NewRoom) },
             onReset = { sheets.open(SheetKey.Reset(room = null)) },
@@ -40,7 +47,7 @@ fun rememberHomeEdit(app: App, sheets: Sheets): HomeEdit {
     }
 }
 
-/** A room's edit mode on the app, as Home's. */
+/** A room's edit mode on the app, as Home's; a card's badge hides the card. */
 @Composable
 fun rememberRoomEdit(app: App, sheets: Sheets, room: RoomId): RoomEdit {
     val bar = rememberEditBar(app)
@@ -53,7 +60,9 @@ fun rememberRoomEdit(app: App, sheets: Sheets, room: RoomId): RoomEdit {
                 onMove = { card, before, after ->
                     app.moveInRoom(room = room, card = card, before = before, after = after)
                 },
+                onRemove = { app.setShown(LayoutKey.Card(it), isShown = false) },
             ),
+            onRestore = { app.setShown(LayoutKey.Card(it), isShown = true) },
             onRoom = { sheets.open(SheetKey.EditRoom(room, canOpen = false)) },
             onAddCard = { sheets.open(SheetKey.AddCard(room)) },
             onReset = { sheets.open(SheetKey.Reset(room)) },

@@ -17,12 +17,16 @@ import io.github.hazymorning.zuhause.room.roomTones
 import java.time.Instant
 import java.time.ZoneId
 
-/** Home: the briefing, today's weather, the favourites and the rooms. */
+/**
+ * Home: the briefing, today's weather, the favourites and the rooms, the hidden ones among them; edit mode lists those
+ * and the [removedFavourites], each with the room it is in, last.
+ */
 data class HomeUiState(
     val briefing: Briefing,
     val weather: WeatherUiState?,
     val favourites: List<CardUiState>,
     val rooms: List<RoomSummary>,
+    val removedFavourites: List<CardUiState> = emptyList(),
 )
 
 fun homeUiState(state: AppState): HomeUiState {
@@ -32,18 +36,21 @@ fun homeUiState(state: AppState): HomeUiState {
         return HomeUiState(briefing = Briefing(), weather = null, favourites = emptyList(), rooms = emptyList())
     }
     val roomNames = layout.shownRooms().associate { it.id to it.name }
+    val allNames = layout.rooms.associate { it.id to it.name }
     return HomeUiState(
         briefing = briefing(layout, home),
         weather = weatherUiState(home).takeIf { layout.weather != null },
         favourites = layout.favourites.map { cardUiState(it, home, roomName = it.room?.let(roomNames::get)) },
         rooms = state.roomSummaries(layout.editableRooms(), home),
+        removedFavourites =
+        layout.removedFavourites.map { cardUiState(it, home, roomName = it.room?.let(allNames::get)) },
     )
 }
 
 /** The rooms Home, the room grid and Lights show: not hidden, and More only while it holds a shown card. */
 fun HomeLayout.shownRooms(): List<RoomLayout> = editableRooms().filter { !it.isHidden }
 
-/** The rooms edit mode shows: the hidden ones too, faintly, so that they can be shown again. */
+/** The rooms edit mode shows: the hidden ones too, under Removed, so that they can be shown again. */
 fun HomeLayout.editableRooms(): List<RoomLayout> =
     rooms.filter { room -> room.id != RoomId.More || room.shownCards().isNotEmpty() }
 

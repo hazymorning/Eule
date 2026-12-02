@@ -10,7 +10,6 @@
     <string name="edit_removed">Removed</string>
     <string name="edit_remove_action">Remove</string>
     <string name="edit_restore_action">Bring back</string>
-    <string name="edit_hidden">Hidden</string>
     <string name="edit_change_action">Change</string>
     <string name="edit_move_earlier_action">Move earlier</string>
     <string name="edit_move_later_action">Move later</string>

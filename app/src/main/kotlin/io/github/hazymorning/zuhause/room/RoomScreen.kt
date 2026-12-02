@@ -21,7 +21,6 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
@@ -45,26 +44,30 @@ import io.github.hazymorning.zuhause.design.navigation.SectionHeader
 import io.github.hazymorning.zuhause.design.room.RoomHero
 import io.github.hazymorning.zuhause.design.room.RoomLightCard
 import io.github.hazymorning.zuhause.design.state.MessageState
-import io.github.hazymorning.zuhause.design.theme.Alphas
 import io.github.hazymorning.zuhause.design.theme.Motion
 import io.github.hazymorning.zuhause.design.theme.Radii
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Zuhause
 import io.github.hazymorning.zuhause.edit.DragScroll
 import io.github.hazymorning.zuhause.edit.GridEdit
+import io.github.hazymorning.zuhause.edit.RemovedGrid
+import io.github.hazymorning.zuhause.edit.RemovedPart
+import io.github.hazymorning.zuhause.edit.RemovedSection
 import io.github.hazymorning.zuhause.edit.ReorderGrid
 import io.github.hazymorning.zuhause.edit.RoomEdit
 import io.github.hazymorning.zuhause.edit.dragScrollArea
 import io.github.hazymorning.zuhause.edit.longPressToEdit
 import io.github.hazymorning.zuhause.edit.rememberDragScroll
 import io.github.hazymorning.zuhause.haclient.Command
+import io.github.hazymorning.zuhause.layout.CardKey
 import io.github.hazymorning.zuhause.layout.CardSize
 
 /**
  * A room: the hero with its picture or tone, the light card of all its lights, then its cards in sections. Once the
  * hero has scrolled under the header, the header shows the room's name and light switch. [contentPadding] keeps the
  * last cards clear of what floats at the bottom. A long press opens edit mode ([edit]): the header holds Undo and
- * Done, the cards move within their sections, the hidden ones show faintly, and a tap changes a card or the room.
+ * Done, the cards move within their sections and their badges hide them, a tap changes a card or the room, and the
+ * hidden cards show faintly under Removed at the end.
  */
 @Composable
 fun RoomScreen(
@@ -88,7 +91,8 @@ fun RoomScreen(
     }
     val isEditing = edit.bar.isEditing
     val padding = PaddingValues(bottom = contentPadding.calculateBottomPadding() + Spacing.section)
-    val sections = state.sections.shownIn(isEditing)
+    val sections = state.sections.filter { section -> section.cards.any { !it.isHidden } }
+    val byKey = state.sections.flatMap { it.cards }.associateBy { it.key }
     Box(
         modifier
             .fillMaxSize()
@@ -105,8 +109,11 @@ fun RoomScreen(
             item(key = HERO) { Hero(room = room, name = name, onBack = onBack, edit = edit) }
             if (room.dimmableLights.isNotEmpty()) item(key = LIGHT) { LightCard(room, onSend, isEditing) }
             if (sections.isEmpty()) item(key = EMPTY) { Empty() }
-            sections.forEach { section(section = it, onSend = onSend, edit = edit, scroll = scroll) }
-            if (isEditing) item(key = EDIT) { EditActions(edit) }
+            sections.forEach { section(section = it, byKey = byKey, onSend = onSend, edit = edit, scroll = scroll) }
+            if (isEditing) {
+                removed(byKey = byKey, onSend = onSend, onRestore = edit.onRestore)
+                item(key = EDIT) { EditActions(edit) }
+            }
         }
         Crossfade(targetState = isEditing, animationSpec = Motion.fade(), label = "header") { isEditHeader ->
             if (isEditHeader) {
@@ -200,12 +207,13 @@ private fun LightLevel(room: RoomSummary, onSend: SendCommand) {
     )
 }
 
-// The sections as shown: in edit mode with their hidden cards, else without them, and only those left with a card.
-private fun List<RoomSection>.shownIn(isEditing: Boolean): List<RoomSection> =
-    map { section -> if (isEditing) section else section.copy(cards = section.cards.filter { !it.isHidden }) }
-        .filter { it.cards.isNotEmpty() }
-
-private fun LazyListScope.section(section: RoomSection, onSend: SendCommand, edit: RoomEdit, scroll: DragScroll) {
+private fun LazyListScope.section(
+    section: RoomSection,
+    byKey: Map<CardKey, CardUiState>,
+    onSend: SendCommand,
+    edit: RoomEdit,
+    scroll: DragScroll,
+) {
     item(key = section.kind.name) {
         SectionHeader(
             title = stringResource(section.kind.title),
@@ -219,18 +227,22 @@ private fun LazyListScope.section(section: RoomSection, onSend: SendCommand, edi
         )
     }
     item(key = "${section.kind.name}/cards") {
-        SectionCards(section = section, onSend = onSend, edit = edit, scroll = scroll)
+        SectionCards(section = section, byKey = byKey, onSend = onSend, edit = edit, scroll = scroll)
     }
 }
 
-// A section's cards: small ones two to a row, wide ones across it; a hidden one, shown in edit mode only, faintly.
+// A section's cards that are not hidden: small ones two to a row, wide ones across it. [byKey] holds every card of
+// the room, so that one on its way out still shows as it fades.
 @Composable
-private fun SectionCards(section: RoomSection, onSend: SendCommand, edit: RoomEdit, scroll: DragScroll) {
-    val isEditing = edit.bar.isEditing
-    val byKey = section.cards.associateBy { it.key }
-    val hidden = stringResource(R.string.edit_hidden)
+private fun SectionCards(
+    section: RoomSection,
+    byKey: Map<CardKey, CardUiState>,
+    onSend: SendCommand,
+    edit: RoomEdit,
+    scroll: DragScroll,
+) {
     ReorderGrid(
-        items = section.cards.map { it.key },
+        items = section.cards.filter { !it.isHidden }.map { it.key },
         isWide = { byKey[it]?.isWide == true },
         edit =
         GridEdit(
@@ -241,19 +253,59 @@ private fun SectionCards(section: RoomSection, onSend: SendCommand, edit: RoomEd
         ),
         shape = RoundedCornerShape(Radii.card),
         modifier = Modifier.padding(horizontal = Spacing.page),
-    ) { key ->
-        byKey[key]?.let { card ->
-            Card(
-                card = card,
-                onSend = { command, isUse -> onSend(command, card.subjects, isUse) },
-                modifier = if (card.isHidden) Modifier.alpha(Alphas.hidden) else Modifier,
-                isWide = card.isWide,
-                hasVolume = card.size == CardSize.Large,
-                isEditing = isEditing,
-                note = hidden.takeIf { card.isHidden },
-            )
+    ) { key -> byKey[key]?.let { RoomCard(card = it, onSend = onSend, isEditing = edit.bar.isEditing) } }
+}
+
+// The hidden cards, last in edit mode while there is any: faint, each with a plus that shows it again. [byKey] holds
+// every card of the room.
+private fun LazyListScope.removed(
+    byKey: Map<CardKey, CardUiState>,
+    onSend: SendCommand,
+    onRestore: (CardKey) -> Unit,
+) {
+    val cards = byKey.values.filter { it.isHidden }.map { it.key }
+    if (cards.isEmpty()) return
+    item(key = REMOVED) {
+        RoomRemoved(
+            cards = cards,
+            byKey = byKey,
+            onSend = onSend,
+            onRestore = onRestore,
+            modifier = Modifier.animateItem(fadeInSpec = Motion.fade(), fadeOutSpec = Motion.fade()),
+        )
+    }
+}
+
+@Composable
+private fun RoomRemoved(
+    cards: List<CardKey>,
+    byKey: Map<CardKey, CardUiState>,
+    onSend: SendCommand,
+    onRestore: (CardKey) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    RemovedSection(modifier = modifier.padding(start = Spacing.page, end = Spacing.page, top = Spacing.section)) {
+        RemovedPart(isShown = cards.isNotEmpty()) {
+            RemovedGrid(
+                items = cards,
+                isWide = { byKey[it]?.isWide == true },
+                label = { byKey[it]?.name.orEmpty() },
+                onRestore = onRestore,
+                shape = RoundedCornerShape(Radii.card),
+            ) { key -> byKey[key]?.let { RoomCard(card = it, onSend = onSend, isEditing = false) } }
         }
     }
+}
+
+@Composable
+private fun RoomCard(card: CardUiState, onSend: SendCommand, isEditing: Boolean) {
+    Card(
+        card = card,
+        onSend = { command, isUse -> onSend(command, card.subjects, isUse) },
+        isWide = card.isWide,
+        hasVolume = card.size == CardSize.Large,
+        isEditing = isEditing,
+    )
 }
 
 private val CardUiState.isWide: Boolean get() = size != CardSize.Small
@@ -301,4 +353,5 @@ private val stillInEditMode =
 private const val HERO = "hero"
 private const val LIGHT = "light"
 private const val EMPTY = "empty"
+private const val REMOVED = "removed"
 private const val EDIT = "edit"
