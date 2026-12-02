@@ -7,7 +7,6 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import io.github.hazymorning.zuhause.R
 import io.github.hazymorning.zuhause.card.rememberClimateSteps
-import io.github.hazymorning.zuhause.design.Counts
 import io.github.hazymorning.zuhause.design.Formats
 import io.github.hazymorning.zuhause.design.control.SegmentedChoice
 import io.github.hazymorning.zuhause.design.control.Stepper
@@ -18,7 +17,7 @@ import io.github.hazymorning.zuhause.haclient.ControlState
 
 /**
  * A thermostat's sheet (light-sheet3): the target between minus and plus with the room's temperature under it, then
- * the modes the thermostat reports, Off last, a few to a tray so that each keeps its word whole.
+ * the modes the thermostat reports, Off last.
  */
 @Composable
 internal fun ClimateDetails(state: DetailsSheetUiState, send: (Command, Boolean) -> Unit) {
@@ -41,11 +40,8 @@ internal fun ClimateDetails(state: DetailsSheetUiState, send: (Command, Boolean)
             canDecrease = canStep,
             canIncrease = canStep,
         )
-        val trays =
-            card.capabilities.climateModes
-                .sortedBy { it == ClimateMode.Off }
-                .chunked(Counts.modesPerTray)
-        trays.forEach { modes ->
+        val modes = card.capabilities.climateModes.sortedBy { it == ClimateMode.Off }
+        if (modes.isNotEmpty()) {
             SegmentedChoice(
                 options = modes.map { stringResource(modeText(it)) },
                 selected = modes.indexOf(climate?.mode).takeIf { it >= 0 },
