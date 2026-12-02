@@ -4,6 +4,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.BySelector
 import androidx.test.uiautomator.Direction
+import androidx.test.uiautomator.StaleObjectException
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
@@ -52,11 +53,19 @@ internal class AppDriver(private val scenario: String) {
     fun homeTop(): UiObject2 {
         // A room or a sheet that is still closing must not be taken for Home's list.
         device.waitForIdle()
-        val list = screenList()
         var flings = 0
-        while (list?.fling(Direction.UP) == true && flings < MAX_FLINGS) flings++
+        while (flings < MAX_FLINGS && flungUp()) flings++
         return await(By.res(AppTags.HOME_SETTINGS))
     }
+
+    // One fling up on the screen's list, found again each time: a screen that closes replaces it. True while it can
+    // still scroll, or when the list went away under the fling.
+    private fun flungUp(): Boolean =
+        try {
+            screenList()?.fling(Direction.UP) == true
+        } catch (_: StaleObjectException) {
+            true
+        }
 
     internal companion object {
         const val WAIT = 15_000L
