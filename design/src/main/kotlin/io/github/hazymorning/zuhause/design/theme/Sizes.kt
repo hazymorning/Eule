@@ -37,8 +37,12 @@ public object Sizes {
     public val pendingRing: Dp = 2.dp
     public val pendingRingInset: Dp = 3.dp
 
-    /** A thin bar of progress that cannot be set, such as that of a track that cannot be sought. */
+    /** A thin bar of a track's progress: the seek bar's, and the bar of a track that cannot be sought. */
     public val track: Dp = 6.dp
+
+    /** The round thumb of the seek bar, and the size it grows to while a finger drags it. */
+    public val seekThumb: Dp = 12.dp
+    public val seekThumbHeld: Dp = 18.dp
 
     /** A slider's bar, as thick as Home Assistant's control slider. */
     public val slider: Dp = 40.dp
