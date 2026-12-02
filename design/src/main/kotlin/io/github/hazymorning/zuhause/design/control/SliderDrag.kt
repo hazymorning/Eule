@@ -18,11 +18,13 @@ import io.github.hazymorning.zuhause.design.theme.Motion
 import kotlin.math.abs
 
 /**
- * Turns touches into values from 0 to 1 across the element. A direct slider follows a sideways drag or takes a tap. A
- * protected one keeps the touch from what lies under it and moves only once it was held still for `Motion.protectHold`,
- * which a tick marks; then it follows the finger. A tap, a scroll or a swipe before that leaves the value: let go or
- * dragged along the slider, the touch calls [onShortTouch]. Either ticks once each time the value reaches an end.
- * [onDragging] says when a drag starts and ends.
+ * Turns touches into values from 0 to 1 across the element, as Home Assistant's control slider does. A direct slider
+ * takes a tap where it lands and a drag that started sideways; the value then follows the finger. A protected one
+ * keeps the touch from what lies under it and moves only once it was held still for `Motion.protectHold`, which a tick
+ * marks; then the value moves by as much as the finger does, from where it was, so a hold far from the value does not
+ * jump it. A tap, a scroll or a swipe before that leaves the value: let go or dragged along the slider, the touch
+ * calls [onShortTouch]. Either ticks once each time the value reaches an end. [onDragging] says when a drag starts and
+ * ends.
  */
 @Composable
 internal fun Modifier.sliderDrag(
@@ -48,18 +50,14 @@ internal fun Modifier.sliderDrag(
                 if (isProtected) {
                     // The card around a protected slider neither sinks nor opens under its touch.
                     down.consume()
-                    awaitProtectedDrag(
-                        down = down,
-                        onHeld = { haptics.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate) },
-                        onShortTouch = shortTouch,
-                    )
+                    awaitProtectedDrag(down = down, onHeld = tick, onShortTouch = shortTouch)
                 } else {
                     awaitSidewaysDrag(down)
                 }
             if (drag != null) {
                 dragging(true)
                 try {
-                    follow(drag = drag, move = move)
+                    follow(drag = drag, from = current, isRelative = isProtected, move = move)
                 } finally {
                     dragging(false)
                 }
@@ -72,11 +70,26 @@ internal fun Modifier.sliderDrag(
     }
 }
 
-// Follows the finger of [drag] until it lifts.
-private suspend fun AwaitPointerEventScope.follow(drag: PointerInputChange, move: (Float) -> Unit) {
-    move(valueAt(drag.position.x))
+// Follows the finger of [drag] until it lifts: to the value under it, or, [isRelative], by as much as it moves from
+// the value it starts [from].
+private suspend fun AwaitPointerEventScope.follow(
+    drag: PointerInputChange,
+    from: Float,
+    isRelative: Boolean,
+    move: (Float) -> Unit,
+) {
+    val travel = (size.width - handleInset() * 2).coerceAtLeast(minimumValue = 1f)
+    var level = if (isRelative) from else valueAt(drag.position.x).also(move)
+    var x = drag.position.x
     horizontalDrag(drag.id) { next ->
-        move(valueAt(next.position.x))
+        level =
+            if (isRelative) {
+                (level + (next.position.x - x) / travel).coerceIn(minimumValue = 0f, maximumValue = 1f)
+            } else {
+                valueAt(next.position.x)
+            }
+        x = next.position.x
+        move(level)
         next.consume()
     }
 }
