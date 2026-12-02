@@ -12,31 +12,44 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalLayoutDirection
 import io.github.hazymorning.zuhause.design.control.HeldTouches
+import io.github.hazymorning.zuhause.design.edit.editBadgeTarget
 import io.github.hazymorning.zuhause.design.theme.Sizes
 
 /**
  * The touches of a grid's cards, watched before the cards see them: a long press picks a card up, opening edit mode
  * first with a haptic tick; in edit mode a touch on the grip picks it up at once and a tap opens its sheet. A touch
- * that moves away first is a scroll and stays the list's.
+ * that moves away first is a scroll and stays the list's. In edit mode a touch on a card's badge ([hasBadges]) is the
+ * badge's alone; in a grid whose order stays, a long press is left to whatever opens edit mode around it.
  */
 @Composable
-internal fun <K : Any> Modifier.reorderGestures(state: ReorderState<K>, edit: GridEdit<K>): Modifier {
+internal fun <K : Any> Modifier.reorderGestures(
+    state: ReorderState<K>,
+    edit: GridEdit<K>,
+    hasBadges: Boolean,
+): Modifier {
     val haptics = LocalHapticFeedback.current
+    val direction = LocalLayoutDirection.current
     val current by rememberUpdatedState(edit)
-    return pointerInput(state) {
+    val badges by rememberUpdatedState(hasBadges)
+    return pointerInput(state, direction) {
         val zone = Sizes.gripZone.toPx()
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-            val key = state.itemAt(down.position)
+            val gesture = current
+            val isOnBadge =
+                gesture.isEditing && badges && state.itemAt(down.position) { editBadgeTarget(it, direction) } != null
+            val key = state.itemAt(down.position)?.takeIf { !isOnBadge }
+            val canMove = gesture.actions.onMove != null
             if (key != null) {
-                GridTouches.take(down.id)
+                if (canMove) GridTouches.take(down.id)
                 try {
-                    touch(gesture = Gesture(down = down, key = key, edit = current), state = state, zone = zone) {
+                    touch(gesture = Gesture(down = down, key = key, edit = gesture), state = state, zone = zone) {
                         haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                     }
                 } finally {
-                    GridTouches.release(down.id)
+                    if (canMove) GridTouches.release(down.id)
                 }
             }
         }
@@ -55,13 +68,14 @@ private suspend fun <K : Any> AwaitPointerEventScope.touch(
     onPickUp: () -> Unit,
 ) {
     val (down, key, edit) = gesture
-    val isGrip = edit.isEditing && state.isOnGrip(key, down.position, zone)
+    val onMove = edit.actions.onMove
+    val isGrip = edit.isEditing && onMove != null && state.isOnGrip(key, down.position, zone)
     val press = if (isGrip) Press.Long else awaitPress(down)
     if (press == Press.Tap && edit.isEditing) edit.actions.onTap(key)
-    if (press == Press.Long && down.id !in HeldTouches) {
+    if (press == Press.Long && onMove != null && down.id !in HeldTouches) {
         onPickUp()
         if (!edit.isEditing) edit.bar.onEdit()
-        drag(down, key, state)?.let { (before, after) -> edit.actions.onMove(key, before, after) }
+        drag(down, key, state)?.let { (before, after) -> onMove(key, before, after) }
     }
 }
 

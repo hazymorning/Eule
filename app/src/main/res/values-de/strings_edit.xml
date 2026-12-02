@@ -7,6 +7,9 @@
     <string name="edit_new_room">Neuer Raum</string>
     <string name="edit_reset_everything">Alles auf automatisch zurücksetzen</string>
     <string name="edit_reset_room">Raum auf automatisch zurücksetzen</string>
+    <string name="edit_removed">Entfernt</string>
+    <string name="edit_remove_action">Entfernen</string>
+    <string name="edit_restore_action">Zurückholen</string>
     <string name="edit_hidden">Ausgeblendet</string>
     <string name="edit_change_action">Ändern</string>
     <string name="edit_move_earlier_action">Nach vorn</string>

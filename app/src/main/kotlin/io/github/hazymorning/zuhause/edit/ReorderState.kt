@@ -8,10 +8,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.round
 import androidx.compose.ui.unit.toOffset
+import androidx.compose.ui.unit.toRect
 import io.github.hazymorning.zuhause.design.theme.Motion
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -19,7 +21,8 @@ import kotlinx.coroutines.launch
 
 /**
  * The cards of one grid and the one being moved: it follows the finger, the others make room for it where it would
- * land, and once set down it settles into its place. Every place change of a card slides on a short spring.
+ * land, and once set down it settles into its place. Every place change of a card slides on a short spring. A card
+ * taken out fades where it was before the others close up ([leaving]).
  */
 @Stable
 internal class ReorderState<K : Any>(private val scope: CoroutineScope) {
@@ -54,14 +57,22 @@ internal class ReorderState<K : Any>(private val scope: CoroutineScope) {
     private val positions = mutableMapOf<K, Animatable<IntOffset, AnimationVector2D>>()
     private val targets = mutableMapOf<K, IntOffset>()
 
-    /** The cards to show for [items]: the order of a move under way, or of one just set down until it applies. */
+    /** The cards on their way out, fading where they were. */
+    val leaving: LeavingCards<K> = LeavingCards(scope)
+
+    /**
+     * The cards to show for [items]: the order of a move under way, or of one just set down until it applies, with
+     * the cards still fading out where they were.
+     */
     fun shownFor(items: List<K>): List<K> {
         val set = dropped
-        return when {
-            dragged != null -> order
-            set != null && items == droppedFrom -> set
-            else -> items
-        }
+        val shownItems =
+            when {
+                dragged != null -> order
+                set != null && items == droppedFrom -> set
+                else -> items
+            }
+        return leaving.around(items = shownItems, shown = shown)
     }
 
     fun measured(layout: GridLayout<K>) {
@@ -71,7 +82,12 @@ internal class ReorderState<K : Any>(private val scope: CoroutineScope) {
         targets.keys.retainAll(layout.slots.keys)
     }
 
-    fun itemAt(position: Offset): K? = layout?.run { slots.entries.find { it.value.contains(position.round()) }?.key }
+    /**
+     * The card whose [area], by default its place, holds [position], such as the square of its edit badge: the last
+     * laid out, which lies on top.
+     */
+    fun itemAt(position: Offset, area: (Rect) -> Rect = { it }): K? =
+        layout?.run { slots.entries.lastOrNull { area(it.value.toRect()).contains(position) }?.key }
 
     /** Whether [position] lies in the corner of [key] where its grip is in edit mode, [zone] wide. */
     fun isOnGrip(key: K, position: Offset, zone: Float): Boolean {
