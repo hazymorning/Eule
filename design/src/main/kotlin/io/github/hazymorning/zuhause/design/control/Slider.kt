@@ -28,11 +28,12 @@ import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Zuhause
 
 /**
- * A slider from 0 to 1, as thin as its track; Compose widens its touch area to 48 dp and the thumb
- * overhangs the track. A drag starts after a sideways move, so a vertical scroll over it scrolls; a
- * tap sets the value where it lands. A [isProtected] slider (speaker volume) moves only after it
- * was held for a moment; a shorter touch calls [onShortTouch] so the screen can say how. The ends
- * tick under the finger. [description] names it for TalkBack and [valueText] says its value.
+ * A slider from 0 to 1, as thin as its track; Compose widens its touch area to 48 dp. The thumb
+ * travels inside the track's ends and never overhangs what is beside it. A drag starts after a
+ * sideways move, so a vertical scroll over it scrolls; a tap sets the value where it lands. A
+ * [isProtected] slider (speaker volume) moves only after it was held for a moment; a shorter touch
+ * calls [onShortTouch] so the screen can say how. The ends tick under the finger. [description]
+ * names it for TalkBack and [valueText] says its value.
  */
 @Composable
 public fun Slider(
@@ -80,12 +81,13 @@ public fun Slider(
             },
     ) {
         val radius = CornerRadius(size.height / 2)
+        val thumb = thumbCentre(value = value, width = size.width, inset = Sizes.thumb.toPx() / 2)
         when (track) {
             SliderTrack.Level -> {
                 drawRoundRect(color = colours.iconWell, cornerRadius = radius)
                 drawRoundRect(
                     color = fill,
-                    size = Size(width = size.width * value, height = size.height),
+                    size = Size(width = thumb, height = size.height),
                     cornerRadius = radius,
                 )
             }
@@ -95,11 +97,21 @@ public fun Slider(
             }
         }
         drawThumb(
-            centre = Offset(x = size.width * value, y = size.height / 2),
+            centre = Offset(x = thumb, y = size.height / 2),
             fill = colours.surface,
             border = if (track == SliderTrack.Kelvin) FixedColours.kelvinThumb else fill,
         )
     }
+}
+
+/** Where the thumb's centre sits for [value] on a track [width] wide: one [inset] in from either end. */
+internal fun thumbCentre(value: Float, width: Float, inset: Float): Float =
+    inset + (width - inset * 2).coerceAtLeast(minimumValue = 0f) * value
+
+/** The value under [x] on a track [width] wide whose thumb stays one [inset] in from either end. */
+internal fun valueAt(x: Float, width: Float, inset: Float): Float {
+    val travel = width - inset * 2
+    return if (travel <= 0f) 0f else ((x - inset) / travel).coerceIn(minimumValue = 0f, maximumValue = 1f)
 }
 
 private val kelvinGradient =

@@ -14,6 +14,7 @@ import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalHapticFeedback
 import io.github.hazymorning.zuhause.design.theme.Motion
+import io.github.hazymorning.zuhause.design.theme.Sizes
 
 /**
  * Turns touches into values from 0 to 1 across the element. A direct slider follows a sideways
@@ -42,7 +43,8 @@ internal fun Modifier.sliderDrag(
                     onTick = { haptics.performHapticFeedback(HapticFeedbackType.SegmentTick) },
                     change = change,
                 )
-            val set = { x: Float -> move((x / size.width).coerceIn(minimumValue = 0f, maximumValue = 1f)) }
+            val inset = Sizes.thumb.toPx() / 2
+            val set = { x: Float -> move(valueAt(x = x, width = size.width.toFloat(), inset = inset)) }
             val drag =
                 if (isProtected) {
                     awaitProtectedDrag(
