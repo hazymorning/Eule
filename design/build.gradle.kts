@@ -21,6 +21,9 @@ android {
     lint {
         warningsAsErrors = true
         checkAllWarnings = true
+        // These compare the pinned versions with releases since, so a build would fail later for nothing it changed.
+        // Updating a dependency is a deliberate step of its own.
+        disable += listOf("NewerVersionAvailable", "GradleDependency", "AndroidGradlePluginVersion")
         // Each string key names its slot, so one word in two slots is two keys (glossary, section 3).
         disable += "DuplicateStrings"
     }

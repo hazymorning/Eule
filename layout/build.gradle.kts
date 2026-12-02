@@ -25,6 +25,9 @@ kotlin {
 lint {
     warningsAsErrors = true
     checkAllWarnings = true
+    // These compare the pinned versions with releases since, so a build would fail later for nothing it changed.
+    // Updating a dependency is a deliberate step of its own.
+    disable += listOf("NewerVersionAvailable", "GradleDependency", "AndroidGradlePluginVersion")
 }
 
 detekt {

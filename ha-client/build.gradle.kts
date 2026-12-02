@@ -26,6 +26,9 @@ kotlin {
 lint {
     warningsAsErrors = true
     checkAllWarnings = true
+    // These compare the pinned versions with releases since, so a build would fail later for nothing it changed.
+    // Updating a dependency is a deliberate step of its own.
+    disable += listOf("NewerVersionAvailable", "GradleDependency", "AndroidGradlePluginVersion")
     // It concerns SecureRandom on Android 4.3 and older; the app needs Android 10. It reads class files, so a
     // source annotation cannot suppress it.
     disable += "TrulyRandom"

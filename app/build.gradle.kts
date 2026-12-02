@@ -50,6 +50,9 @@ android {
     lint {
         warningsAsErrors = true
         checkAllWarnings = true
+        // These compare the pinned versions with releases since, so a build would fail later for nothing it changed.
+        // Updating a dependency is a deliberate step of its own.
+        disable += listOf("NewerVersionAvailable", "GradleDependency", "AndroidGradlePluginVersion")
         checkDependencies = true
         // It counts synthetic accessors against the 64K method limit, which the app is far from; with the
         // dependencies checked it also flags every private top-level function :ha-client and :layout call
