@@ -119,6 +119,18 @@ public object Sizes {
     /** The corner of a card in edit mode, around its grip, where a touch picks the card up at once. */
     public val gripZone: Dp = 64.dp
 
+    /** The edit badge at a card's top start corner, ring included, and the ring in the canvas around its disc. */
+    public val badge: Dp = 24.dp
+    public val badgeRing: Dp = 2.dp
+
+    /** The minus or plus on an edit badge: its length and its stroke. */
+    public val badgeMark: Dp = 10.dp
+    public val badgeStroke: Dp = 2.dp
+
+    /** An edit badge's touch target, a square around it, and how far inside the card's corner its centre sits. */
+    public val badgeTouch: Dp = 44.dp
+    public val badgeInset: Dp = 4.dp
+
     /** How near the top or bottom of a list a card being moved starts to scroll it. */
     public val scrollEdge: Dp = 72.dp
 
