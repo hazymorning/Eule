@@ -2,6 +2,8 @@ package io.github.hazymorning.zuhause.design.media
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -11,6 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import io.github.hazymorning.zuhause.design.R
 import io.github.hazymorning.zuhause.design.card.CardLevel
@@ -51,7 +54,7 @@ public fun MediaCard(
     ErrorHaptic(error)
     val shape = RoundedCornerShape(Radii.card)
     val face = if (error == null) Modifier.raised(shape) else Modifier.background(Zuhause.colours.warningSurface, shape)
-    Column(
+    BoxWithConstraints(
         modifier =
         modifier
             .fillMaxWidth()
@@ -59,22 +62,44 @@ public fun MediaCard(
             .then(face)
             .padding(horizontal = Spacing.card, vertical = Spacing.cardCompact),
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Spacing.mediaGap),
-        ) {
-            Artwork(cover = cover, size = Sizes.artwork, radius = Radii.artwork)
-            NowPlaying(source = source, title = title, detail = detail, error = error, modifier = Modifier.weight(1f))
+        // At a large font scale the transport leaves the title too little room, so it moves down beside the volume.
+        val buttons = if (onNext == null) Sizes.transport else Sizes.transport * 2 + Spacing.buttons
+        val textWidth = maxWidth - Sizes.artwork - buttons - Spacing.mediaGap * 2
+        val isStacked = textWidth / LocalDensity.current.fontScale < Sizes.cardColumn
+        val transport = @Composable {
             Transport(isPlaying = isPlaying, onPlayPause = onPlayPause, onNext = onNext, isPending = isPending)
         }
-        if (volume != null) {
-            SliderRow(
-                level = volume,
-                description = stringResource(R.string.control_volume),
-                isProtected = true,
-                leadingGlyph = Glyph.Volume,
-                modifier = Modifier.padding(top = Spacing.cardSlider),
-            )
+        Column {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Spacing.mediaGap),
+            ) {
+                Artwork(cover = cover, size = Sizes.artwork, radius = Radii.artwork)
+                NowPlaying(
+                    source = source,
+                    title = title,
+                    detail = detail,
+                    error = error,
+                    modifier = Modifier.weight(1f),
+                )
+                if (!isStacked) transport()
+            }
+            when {
+                volume != null -> {
+                    SliderRow(
+                        level = volume,
+                        description = stringResource(R.string.control_volume),
+                        isProtected = true,
+                        leadingGlyph = Glyph.Volume.takeIf { !isStacked },
+                        modifier = Modifier.padding(top = Spacing.cardSlider),
+                        content = transport.takeIf { isStacked },
+                    )
+                }
+
+                isStacked -> {
+                    Box(modifier = Modifier.padding(top = Spacing.cardSlider)) { transport() }
+                }
+            }
         }
     }
 }
