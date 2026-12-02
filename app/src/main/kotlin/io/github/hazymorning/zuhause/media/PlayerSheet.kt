@@ -115,6 +115,7 @@ private fun Playback(player: PlayerUiState, onSend: SendCommand) {
             }
         }
     }
+    TrackPosition(player = player, onSend = onSend)
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
