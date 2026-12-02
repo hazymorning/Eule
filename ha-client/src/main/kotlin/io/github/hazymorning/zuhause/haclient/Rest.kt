@@ -16,6 +16,7 @@ import okhttp3.Request
 import okhttp3.Response
 import java.io.IOException
 import javax.net.ssl.SSLException
+import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
@@ -40,8 +41,8 @@ internal val Route.timeout: Duration get() = if (kind == RouteKind.Cellular) 10.
 internal suspend fun OkHttpClient.checkProviders(address: Address): CheckResult {
     val request = Request.Builder().url("${address.origin}/auth/providers").build()
     return try {
-        newCall(request).await().use { response ->
-            val body = response.body.string()
+        newCall(request).await().let { response ->
+            val body = response.text()
             when {
                 response.code == OK && body.hasProviders() -> {
                     CheckResult.HomeAssistant(address)
@@ -77,9 +78,9 @@ internal suspend fun OkHttpClient.requestTokens(address: Address, form: Map<Stri
             .post(body)
             .build()
     return try {
-        newCall(request).await().use { response ->
+        newCall(request).await().let { response ->
             val tokens =
-                if (response.code == OK) protocolJson.decodeFromString<TokenJson>(response.body.string()) else null
+                if (response.code == OK) protocolJson.decodeFromString<TokenJson>(response.text()) else null
             TokenAnswer(tokens, response.code)
         }
     } catch (_: IOException) {
@@ -99,7 +100,7 @@ internal suspend fun OkHttpClient.revoke(address: Address, refreshToken: String)
             .post(body)
             .build()
     return try {
-        newCall(request).await().use { it.code == OK }
+        newCall(request).await().code == OK
     } catch (_: IOException) {
         false
     }
@@ -115,7 +116,7 @@ internal suspend fun OkHttpClient.image(address: Address, path: String, accessTo
             .header(name = "Authorization", value = "Bearer $accessToken")
             .build()
     return try {
-        newCall(request).await().use { response -> if (response.code == OK) response.body.bytes() else null }
+        newCall(request).await().let { response -> if (response.code == OK) response.bytes else null }
     } catch (_: IOException) {
         null
     }
@@ -130,15 +131,23 @@ private fun String.hasProviders(): Boolean =
         false
     }
 
-private suspend fun Call.await(): Response =
+// Resumes with the whole answer, read on OkHttp's thread: a body streams from the socket, and a caller on the main
+// thread must not read it there.
+private suspend fun Call.await(): Answer =
     suspendCancellableCoroutine { continuation ->
         continuation.invokeOnCancellation { cancel() }
         enqueue(
             object : Callback {
-                override fun onResponse(call: Call, response: Response) =
-                    continuation.resume(
-                        response,
-                    ) { _, _, _ -> response.close() }
+                override fun onResponse(call: Call, response: Response) {
+                    val answer =
+                        try {
+                            response.use { Answer(it.code, it.body.bytes()) }
+                        } catch (e: IOException) {
+                            continuation.resumeWithException(e)
+                            return
+                        }
+                    continuation.resume(answer)
+                }
 
                 override fun onFailure(call: Call, e: IOException) = continuation.resumeWithException(e)
             },
