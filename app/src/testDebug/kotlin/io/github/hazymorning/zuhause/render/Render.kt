@@ -17,7 +17,8 @@ data class Render(
     val qualifiers: String
         get() {
             val height = if (specimen.tall) TALL_HEIGHT else phone.height
-            return "w${phone.width}dp-h${height}dp-${theme.qualifier}-${phone.density}"
+            val locale = System.getProperty("render.locale")?.let { "$it-" }.orEmpty()
+            return "${locale}w${phone.width}dp-h${height}dp-${theme.qualifier}-${phone.density}"
         }
 
     override fun toString(): String =
@@ -52,6 +53,7 @@ data class Render(
          * the font scales 1.0 and 2.0. A specimen value also names every specimen under it: `catalog`
          * names `catalog.typeRamp` and the rest. A specimen that needs no home renders without an instance.
          * `render.photos` names a directory of area pictures that the palette's catalog entries also show.
+         * `render.locale` renders in that language, such as `de`.
          */
         fun requested(): List<Render> {
             val specimenStates =
