@@ -23,6 +23,7 @@ import io.github.hazymorning.zuhause.layout.SelfSetup
 import io.github.hazymorning.zuhause.layout.SetupInput
 import io.github.hazymorning.zuhause.layout.counted
 import io.github.hazymorning.zuhause.layout.with
+import io.github.hazymorning.zuhause.room.OwnPictures
 import io.github.hazymorning.zuhause.room.RoomPictures
 import io.github.hazymorning.zuhause.update.Update
 import kotlinx.coroutines.Dispatchers
@@ -87,6 +88,9 @@ class App : Application() {
     val roomPictures: RoomPictures by lazy {
         RoomPictures(directory = File(filesDir, "pictures"), image = { path -> client.image(path) }, scope = scope)
     }
+
+    /** The room pictures the user chose on the phone. */
+    val ownPictures: OwnPictures by lazy { OwnPictures(File(filesDir, "own-pictures")) }
 
     /** A camera's current still, or null when it does not load. */
     val still: suspend (ControlId) -> ByteArray? = { control -> client.still(control) }
