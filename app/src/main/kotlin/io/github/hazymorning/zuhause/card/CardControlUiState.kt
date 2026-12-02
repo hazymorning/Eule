@@ -13,7 +13,6 @@ import io.github.hazymorning.zuhause.haclient.CardType
 import io.github.hazymorning.zuhause.haclient.Command
 import io.github.hazymorning.zuhause.haclient.ControlKind
 import io.github.hazymorning.zuhause.haclient.ControlState
-import io.github.hazymorning.zuhause.haclient.CoverPhase
 
 /** The control a card shows under its name, and the card as it shows while the user sets that control. */
 internal data class CardControlUiState(val control: CardControl?, val shown: CardUiState)
@@ -58,7 +57,6 @@ private fun rememberBrightness(card: CardUiState, onSend: (Command, Boolean) -> 
             valueText = status(shown),
             onChange = brightness::change,
             onChangeFinished = brightness::finish,
-            isEmpty = !isOn && !brightness.isHeld,
         )
     return CardControlUiState(control = CardControl.Brightness(level), shown = shown)
 }
@@ -77,12 +75,11 @@ private fun rememberTarget(card: CardUiState, onSend: (Command, Boolean) -> Unit
     )
 }
 
-// A blind that reports a position shows it as a bar that sets it when the finger lifts, empty while the blind is
-// closed, as Home Assistant's cover position feature does; another one has Open, Stop and Close.
+// A blind that reports a position shows it as a slider that sets it when the finger lifts, as Home Assistant's cover
+// position feature does; another one has Open, Stop and Close.
 @Composable
 private fun rememberCover(card: CardUiState, onSend: (Command, Boolean) -> Unit): CardControlUiState {
-    val cover = card.state as? ControlState.Cover
-    val position = cover?.position
+    val position = (card.state as? ControlState.Cover)?.position
     if (!card.capabilities.canSetPosition || position == null) {
         val travel =
             CardControl.Travel(
@@ -104,7 +101,6 @@ private fun rememberCover(card: CardUiState, onSend: (Command, Boolean) -> Unit)
             valueText = status(shown),
             onChange = opening::change,
             onChangeFinished = opening::finish,
-            isEmpty = cover.phase == CoverPhase.Closed && !opening.isHeld,
         )
     return CardControlUiState(control = CardControl.Position(level), shown = shown)
 }

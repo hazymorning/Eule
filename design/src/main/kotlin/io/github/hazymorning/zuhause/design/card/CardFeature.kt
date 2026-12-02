@@ -58,7 +58,6 @@ private fun LevelBar(level: CardLevel, name: String, isEnabled: Boolean, modifie
         valueText = level.valueText,
         onValueChangeFinished = level.onChangeFinished,
         isEnabled = isEnabled,
-        isEmpty = level.isEmpty,
         modifier = modifier.heldTouch(),
     )
 }

@@ -12,6 +12,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import io.github.hazymorning.zuhause.design.R
 import io.github.hazymorning.zuhause.design.card.CardLevel
 import io.github.hazymorning.zuhause.design.icon.Glyph
@@ -33,6 +34,7 @@ public fun SliderRow(
     modifier: Modifier = Modifier,
     leadingGlyph: Glyph? = null,
     isProtected: Boolean = false,
+    trackHeight: Dp = Sizes.track,
     content: (@Composable () -> Unit)? = null,
 ) {
     val colours = Zuhause.colours
@@ -50,9 +52,9 @@ public fun SliderRow(
                 description = description,
                 valueText = level.valueText,
                 onValueChangeFinished = level.onChangeFinished,
+                trackHeight = trackHeight,
                 isProtected = isProtected,
                 onShortTouch = { isHintShown = true },
-                isEmpty = level.isEmpty,
                 modifier = Modifier.weight(1f),
             )
             Text(

@@ -22,6 +22,7 @@ import io.github.hazymorning.zuhause.design.control.SliderRow
 import io.github.hazymorning.zuhause.design.control.heldTouch
 import io.github.hazymorning.zuhause.design.theme.Motion
 import io.github.hazymorning.zuhause.design.theme.Radii
+import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
@@ -68,6 +69,7 @@ public fun RoomLightCard(
         SliderRow(
             level = level,
             description = title,
+            trackHeight = Sizes.trackLarge,
             modifier = Modifier.padding(top = Spacing.cardBody).heldTouch(),
         )
     }

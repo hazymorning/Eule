@@ -40,26 +40,17 @@ public object Sizes {
     public val pendingRing: Dp = 2.dp
     public val pendingRingInset: Dp = 3.dp
 
-    /** A thin bar of a track's progress: the seek bar's, and the bar of a track that cannot be sought. */
+    /** A slider's track, and the thin bar of a track's progress that the seek bar draws. */
     public val track: Dp = 6.dp
+    public val trackLarge: Dp = 8.dp
+    public val trackKelvin: Dp = 10.dp
+    public val thumb: Dp = 18.dp
+    public val thumbBorder: Dp = 2.dp
+    public val thumbShadow: Dp = 4.dp
 
     /** The round thumb of the seek bar, and the size it grows to while a finger drags it. */
     public val seekThumb: Dp = 12.dp
     public val seekThumbHeld: Dp = 18.dp
-
-    /** A slider's bar, as thick as Home Assistant's control slider. */
-    public val slider: Dp = 40.dp
-
-    /** The line inside the end of a slider's fill, and its distance from that end: an eighth of the bar. */
-    public val sliderHandle: Dp = 4.dp
-    public val sliderHandleMargin: Dp = 5.dp
-
-    /** How much of the bar's height the handle line takes. */
-    public val sliderHandleLength: Float = 0.5f
-
-    /** The blur of the shadow that sets the colour-temperature handle off its light track. */
-    public val sliderHandleShadow: Dp = 4.dp
-    public val thumbBorder: Dp = 2.dp
     public val sliderValue: Dp = 34.dp
     public val hairline: Dp = 1.dp
 
