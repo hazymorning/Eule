@@ -45,6 +45,9 @@ data class PlayerUiState(
 
     /** The player whose playback this one follows: the first of its group, or itself. */
     val leader: ControlId get() = media?.group.orEmpty().firstOrNull() ?: id
+
+    /** Where play and pause go: to the leader for a member that takes neither itself, as a Bluesound follower. */
+    val playback: ControlId get() = if (capabilities.canPlay || capabilities.canPause) id else leader
 }
 
 /** The home's players in the server's order, without those it hides or that only take a TV's keys. */

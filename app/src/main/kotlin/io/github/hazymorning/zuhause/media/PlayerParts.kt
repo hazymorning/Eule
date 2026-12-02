@@ -160,12 +160,12 @@ internal fun nameOf(group: SpeakerGroupUiState): String {
     }
 }
 
-/** Play or pause; a player that is off is turned on. */
+/** Play or pause, on the leader for a member that takes neither itself; a player that is off is turned on. */
 internal fun playPause(player: PlayerUiState): Command {
-    val controls = listOf(player.id)
+    val controls = listOf(player.playback)
     return when {
         player.isPlaying -> Command.Pause(controls)
-        player.isOff && player.capabilities.canSwitch -> Command.TurnOn(controls)
+        player.isOff && player.capabilities.canSwitch -> Command.TurnOn(listOf(player.id))
         else -> Command.Play(controls)
     }
 }
