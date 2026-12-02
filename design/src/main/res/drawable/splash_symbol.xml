@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+The Kamea symbol as the splash screen's icon: centred in the 288 dp the system gives an icon without a background, as
+large as on the launcher icon and well inside the circle of 192 dp the system may show of it. Its night variant follows
+the canvas.
+-->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:width="70.5dp"
+        android:height="115.5dp"
+        android:drawable="@drawable/kamea_symbol"
+        android:gravity="center" />
+</layer-list>

@@ -32,11 +32,15 @@
         <receiver
             android:name=".update.UpdateReceiver"
             android:exported="false" />
-        <!-- Landscape is not designed for the beta. From Android 16 on, large screens ignore the lock. -->
+        <!--
+        Landscape is not designed for the beta. From Android 16 on, large screens ignore the lock. The starting theme
+        shows the splash screen until the first frame.
+        -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
             android:screenOrientation="portrait"
+            android:theme="@style/Theme.App.Starting"
             tools:ignore="DiscouragedApi,LockedOrientationActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
