@@ -23,9 +23,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import io.github.hazymorning.zuhause.design.R
 import io.github.hazymorning.zuhause.design.control.RoundButton
 import io.github.hazymorning.zuhause.design.control.RoundTone
 import io.github.hazymorning.zuhause.design.control.holdToRun
@@ -53,8 +56,9 @@ import io.github.hazymorning.zuhause.design.theme.tappable
  * light is on, a thermostat shows its target between minus and plus, a blind its position or Open, Stop and Close. A
  * tap anywhere else opens the device's sheet. The screen flips [look] at once on a tap, and the card's colours and
  * glyphs move into it; [isPending] turns a ring around the action until the home confirms, and an [error] takes the
- * status line and tints the card terracotta when it did not. [isCompact] is the favourites' size. In edit mode
- * ([isEditing]) the grip stands where the action was.
+ * status line and tints the card terracotta when it did not. TalkBack offers its round button, its details and a
+ * light's brightness as actions of the card. [isCompact] is the favourites' size. In edit mode ([isEditing]) the grip
+ * stands where the action was.
  */
 @Composable
 public fun DeviceCard(
@@ -78,12 +82,14 @@ public fun DeviceCard(
     val shape = RoundedCornerShape(Radii.card)
     val isRaised = look == CardLook.Active && error == null
     val raise by animateFloatAsState(if (isRaised) 1f else 0f, Motion.state(), label = "raise")
+    val actions = cardActions(action = action, control = control, onTap = onTap, isOffline = look == CardLook.Offline)
     Column(
         modifier =
         modifier
             .fillMaxWidth()
             .heightIn(min = if (isCompact) Sizes.cardCompact else Sizes.card)
-            .tappable(onTap = onTap)
+            .tappable(onTap = onTap, label = stringResource(R.string.control_details))
+            .semantics { customActions = actions }
             .raisedBy(raise, face, shape)
             .padding(if (isCompact) Spacing.cardCompact else Spacing.card),
         verticalArrangement = Arrangement.SpaceBetween,

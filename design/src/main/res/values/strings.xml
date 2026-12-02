@@ -22,6 +22,9 @@
     <string name="control_kelvin_daylight">Daylight</string>
     <string name="control_decrease">Lower</string>
     <string name="control_increase">Higher</string>
+    <string name="control_details">Open details</string>
+    <string name="control_brighter">Brighter</string>
+    <string name="control_dimmer">Dimmer</string>
     <string name="room_light_title">Room light</string>
     <string name="room_all_off">All off</string>
     <string name="dpad_up">Up</string>
