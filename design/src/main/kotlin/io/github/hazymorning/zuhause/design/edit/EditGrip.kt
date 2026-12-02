@@ -1,5 +1,6 @@
 package io.github.hazymorning.zuhause.design.edit
 
+import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
@@ -11,6 +12,7 @@ import androidx.compose.ui.unit.Dp
 import io.github.hazymorning.zuhause.design.icon.Glyph
 import io.github.hazymorning.zuhause.design.icon.GlyphIcon
 import io.github.hazymorning.zuhause.design.theme.FixedColours
+import io.github.hazymorning.zuhause.design.theme.Motion
 import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Zuhause
 
@@ -33,5 +35,13 @@ public fun EditGrip(modifier: Modifier = Modifier, size: Dp = Sizes.action, isOn
             tint = if (isOnPicture) FixedColours.onPhoto else colours.inkMuted,
             size = if (size > Sizes.action) Sizes.icon else Sizes.iconSmall,
         )
+    }
+}
+
+/** [content], or in edit mode ([isEditing]) the [grip] in its place, the one fading quickly into the other. */
+@Composable
+internal fun GripOr(isEditing: Boolean, grip: @Composable () -> Unit, content: @Composable () -> Unit) {
+    Crossfade(targetState = isEditing, animationSpec = Motion.fade(), label = "grip") { isGrip ->
+        if (isGrip) grip() else content()
     }
 }

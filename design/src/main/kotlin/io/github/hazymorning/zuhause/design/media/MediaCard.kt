@@ -23,6 +23,7 @@ import io.github.hazymorning.zuhause.design.control.RoundTone
 import io.github.hazymorning.zuhause.design.control.SliderRow
 import io.github.hazymorning.zuhause.design.control.heldTouch
 import io.github.hazymorning.zuhause.design.edit.EditGrip
+import io.github.hazymorning.zuhause.design.edit.GripOr
 import io.github.hazymorning.zuhause.design.icon.Glyph
 import io.github.hazymorning.zuhause.design.theme.Radii
 import io.github.hazymorning.zuhause.design.theme.Sizes
@@ -145,10 +146,13 @@ private fun Transport(
     isPending: Boolean,
     isEditing: Boolean,
 ) {
-    if (isEditing) {
-        EditGrip(size = Sizes.transport)
-        return
+    GripOr(isEditing = isEditing, grip = { EditGrip(size = Sizes.transport) }) {
+        Buttons(isPlaying = isPlaying, onPlayPause = onPlayPause, onNext = onNext, isPending = isPending)
     }
+}
+
+@Composable
+private fun Buttons(isPlaying: Boolean, onPlayPause: () -> Unit, onNext: (() -> Unit)?, isPending: Boolean) {
     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.buttons)) {
         PlayPause(isPlaying = isPlaying, onPlayPause = onPlayPause, isPending = isPending)
         if (onNext != null) {

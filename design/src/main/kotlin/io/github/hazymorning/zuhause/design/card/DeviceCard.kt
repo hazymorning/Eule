@@ -41,6 +41,7 @@ import io.github.hazymorning.zuhause.design.control.holdToRun
 import io.github.hazymorning.zuhause.design.control.pendingRing
 import io.github.hazymorning.zuhause.design.control.rememberHoldProgress
 import io.github.hazymorning.zuhause.design.edit.EditGrip
+import io.github.hazymorning.zuhause.design.edit.GripOr
 import io.github.hazymorning.zuhause.design.icon.Glyph
 import io.github.hazymorning.zuhause.design.icon.GlyphIcon
 import io.github.hazymorning.zuhause.design.theme.Alphas
@@ -100,7 +101,9 @@ public fun DeviceCard(
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             GlyphIcon(glyph = glyph, tint = accent, modifier = Modifier.alpha(iconAlpha(look)))
-            if (isEditing) EditGrip() else Trailing(action = action, look = look, isPending = isPending)
+            GripOr(isEditing = isEditing, grip = { EditGrip() }) {
+                Trailing(action = action, look = look, isPending = isPending)
+            }
         }
         CardText(
             name = name,

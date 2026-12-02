@@ -17,6 +17,7 @@ import androidx.compose.ui.unit.Dp
 import io.github.hazymorning.zuhause.design.control.RoundButton
 import io.github.hazymorning.zuhause.design.control.RoundTone
 import io.github.hazymorning.zuhause.design.edit.EditGrip
+import io.github.hazymorning.zuhause.design.edit.GripOr
 import io.github.hazymorning.zuhause.design.icon.Glyph
 import io.github.hazymorning.zuhause.design.theme.Radii
 import io.github.hazymorning.zuhause.design.theme.RoomTone
@@ -96,9 +97,8 @@ private fun RoomFace(
 ) {
     // In edit mode the grip stands where the switch is, also in a room without lights.
     val switch: @Composable () -> Unit = {
-        when {
-            isEditing -> EditGrip(size = gripSize(isTile), isOnPicture = picture != null)
-            light != null -> LightSwitch(light = light, onPicture = picture != null, isTile = isTile)
+        GripOr(isEditing = isEditing, grip = { EditGrip(size = gripSize(isTile), isOnPicture = picture != null) }) {
+            if (light != null) LightSwitch(light = light, onPicture = picture != null, isTile = isTile)
         }
     }
     Box(
