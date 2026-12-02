@@ -66,6 +66,13 @@ class SimulatedMediaPlayer(SimulatedEntity, MediaPlayerEntity):
         self._attr_media_content_type = self.spec_options.get("content_type", MediaType.MUSIC)
         self._tracks: list[dict[str, Any]] = self.spec_options.get("tracks", [])
 
+    async def async_added_to_hass(self) -> None:
+        await super().async_added_to_hass()
+        # A group mate loaded earlier wrote its members while this player stood in for itself.
+        for unique_id in self._group:
+            if (mate := self.simulation.loaded(unique_id)) not in (None, self):
+                mate.async_write_ha_state()
+
     @property
     def _group(self) -> list[str]:
         return self.values.get("group") or [self.unique_id]
