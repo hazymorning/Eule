@@ -14,9 +14,9 @@ import java.util.regex.Pattern
 /**
  * A fresh install's way home and a tour of the app: the release app without a sign-in, an address typed on Connect,
  * Home Assistant's own sign-in page, the room proposal when self-setup makes one, then Home, each tab, a room, a
- * light's sheet, the weather sheet and Settings, first in the light theme and again in the dark one. Each step leaves
- * a screenshot `SignInScenario_<n>_<step>.png`. The app's controls are found by their test tags, the sign-in page by
- * its fields.
+ * light's sheet, edit mode opened by a long press in the room, the weather sheet and Settings, first in the light
+ * theme and again in the dark one. Each step leaves a screenshot `SignInScenario_<n>_<step>.png`. The app's controls
+ * are found by their test tags, the sign-in page by its fields.
  */
 class SignInScenario {
     private val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
@@ -83,6 +83,12 @@ class SignInScenario {
         check(device.wait(Until.gone(By.res(HOME_SETTINGS)), WAIT)) { "The room did not open over Home." }
         shot("room-$theme")
         sheet(scrolledTo(By.res(LIGHT)), "light-$theme")
+        // A long press on a card opens edit mode; Done closes it.
+        scrolledTo(By.res(LIGHT)).longClick()
+        await(By.res(EDIT_DONE))
+        shot("room-edit-$theme")
+        await(By.res(EDIT_DONE)).click()
+        check(device.wait(Until.gone(By.res(EDIT_DONE)), WAIT)) { "Edit mode did not close." }
         device.pressBack()
         // Home keeps its scroll, which took its top out of view.
         homeTop()
@@ -170,6 +176,7 @@ class SignInScenario {
         const val WEATHER = "home_weather"
         const val SETTINGS = "settings"
         const val SHEET_CLOSE = "sheet_close"
+        const val EDIT_DONE = "edit_done"
         const val TAB_HOME = "tab_home"
         val TABS =
             listOf(
