@@ -106,6 +106,10 @@ public object Motion {
     /** A screen or sheet leaving: it accelerates away, a little faster than it came. */
     public fun <T> leave(): FiniteAnimationSpec<T> = tween(durationMillis = LEAVE, easing = Accelerate)
 
+    /** A sheet the back gesture moved, springing back to its place when the gesture is let go: without bounce. */
+    public fun <T> springBack(): FiniteAnimationSpec<T> =
+        spring(dampingRatio = 1f, stiffness = Spring.StiffnessMediumLow)
+
     /** Cards making room for one being moved, and the moved one settling into its place: short, without bounce. */
     public fun <T> reorder(): FiniteAnimationSpec<T> = spring(dampingRatio = 1f, stiffness = Spring.StiffnessMedium)
 }

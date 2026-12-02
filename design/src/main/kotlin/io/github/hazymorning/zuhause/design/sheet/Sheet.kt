@@ -1,7 +1,8 @@
 package io.github.hazymorning.zuhause.design.sheet
 
-import androidx.activity.compose.BackHandler
+import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -23,11 +24,13 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.paneTitle
@@ -37,13 +40,16 @@ import io.github.hazymorning.zuhause.design.theme.FixedColours
 import io.github.hazymorning.zuhause.design.theme.Motion
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Zuhause
+import kotlinx.coroutines.flow.onCompletion
+import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
 /**
  * A bottom sheet over the whole screen, drawn in the app's own window: it slides up over a dimming scrim, follows a
  * drag down (also from the top of its scrolled content) and leaves on the close button, a tap on the scrim, Back or a
- * pull past the threshold, or once [isOpen] turns false, such as after its last step. [onDismiss] is called once, when
- * it is gone. Place it last in a box that fills the screen.
+ * pull past the threshold, or once [isOpen] turns false, such as after its last step. The back gesture moves it down
+ * and fades the scrim as far as the gesture has come; a gesture let go springs it back. [onDismiss] is called once,
+ * when it is gone. Place it last in a box that fills the screen.
  */
 @Composable
 public fun Sheet(
@@ -66,13 +72,21 @@ public fun Sheet(
     val dismiss by rememberUpdatedState(onDismiss)
     val isGone = isLeaving && shown.isIdle && !shown.currentState
     LaunchedEffect(isGone) { if (isGone) dismiss() }
-    BackHandler(enabled = !isLeaving, onBack = leave)
+    val back = remember { Animatable(0f) }
+    val scope = rememberCoroutineScope()
+    val springBack = { scope.launch { back.animateTo(targetValue = 0f, animationSpec = Motion.springBack()) } }
+    PredictiveBackHandler(enabled = !isLeaving) { progress ->
+        progress
+            .onCompletion { cancelled -> if (cancelled == null) leave() else springBack() }
+            .collect { event -> back.snapTo(event.progress) }
+    }
     val pull = rememberSheetPull(onClose = leave)
     Box(modifier.fillMaxSize()) {
         AnimatedVisibility(visibleState = shown, enter = fadeIn(Motion.arrive()), exit = fadeOut(Motion.leave())) {
             Box(
                 Modifier
                     .fillMaxSize()
+                    .graphicsLayer { alpha = 1f - back.value }
                     .background(FixedColours.sheetScrim)
                     .pointerInput(Unit) { detectTapGestures { leave() } },
             )
@@ -88,6 +102,7 @@ public fun Sheet(
                     .windowInsetsPadding(WindowInsets.statusBars)
                     .padding(top = Spacing.sheetAbove)
                     .offset { IntOffset(x = 0, y = pull.offset.roundToInt()) }
+                    .graphicsLayer { translationY = back.value * size.height }
                     .fillMaxWidth()
                     .clip(SheetShape)
                     .background(colours.surface)
