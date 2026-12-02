@@ -53,9 +53,6 @@ public object Sizes {
     public val seekThumbHeld: Dp = 18.dp
     public val sliderValue: Dp = 34.dp
     public val hairline: Dp = 1.dp
-
-    /** The line along the floating player's foot that shows how far the track has played. */
-    public val progressLine: Dp = 2.dp
     public val artwork: Dp = 48.dp
     public val artworkSmall: Dp = 40.dp
     public val weatherBriefing: Dp = 276.dp
