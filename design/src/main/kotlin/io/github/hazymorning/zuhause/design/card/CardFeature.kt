@@ -35,8 +35,16 @@ internal fun CardFeature(control: CardControl, name: String, isEnabled: Boolean)
             LevelBar(level = control.level, name = name, isEnabled = isEnabled, modifier = modifier)
         }
 
+        is CardControl.Position -> {
+            LevelBar(level = control.level, name = name, isEnabled = isEnabled, modifier = modifier)
+        }
+
         is CardControl.Target -> {
             TargetSteps(target = control, isEnabled = isEnabled, modifier = modifier)
+        }
+
+        is CardControl.Travel -> {
+            TravelButtons(travel = control, isEnabled = isEnabled, modifier = modifier)
         }
     }
 }
@@ -85,6 +93,34 @@ private fun TargetSteps(target: CardControl.Target, isEnabled: Boolean, modifier
             onTap = target.onRaise,
             isEnabled = isEnabled && target.canRaise,
             modifier = Modifier.width(Sizes.action),
+        )
+    }
+}
+
+// Open, Stop and Close side by side, as Home Assistant's cover feature has them.
+@Composable
+private fun TravelButtons(travel: CardControl.Travel, isEnabled: Boolean, modifier: Modifier) {
+    Row(modifier = modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.buttons)) {
+        ControlButton(
+            glyph = Glyph.ArrowUp,
+            description = stringResource(R.string.control_open),
+            onTap = travel.onOpen,
+            isEnabled = isEnabled,
+            modifier = Modifier.weight(1f),
+        )
+        ControlButton(
+            glyph = Glyph.Stop,
+            description = stringResource(R.string.control_stop),
+            onTap = travel.onStop,
+            isEnabled = isEnabled,
+            modifier = Modifier.weight(1f),
+        )
+        ControlButton(
+            glyph = Glyph.ArrowDown,
+            description = stringResource(R.string.control_close),
+            onTap = travel.onClose,
+            isEnabled = isEnabled,
+            modifier = Modifier.weight(1f),
         )
     }
 }

@@ -76,6 +76,7 @@ internal fun ColumnScope.CardsPage(photo: ImageBitmap?) {
                         look = CardLook.Inactive,
                         action = CardAction.Details,
                         onTap = {},
+                        control = CardControl.Travel(onOpen = {}, onStop = {}, onClose = {}),
                         modifier = modifier,
                     )
                 },

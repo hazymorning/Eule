@@ -11,15 +11,18 @@ import io.github.hazymorning.zuhause.design.card.percentOf
 import io.github.hazymorning.zuhause.design.control.rememberSliderValue
 import io.github.hazymorning.zuhause.haclient.CardType
 import io.github.hazymorning.zuhause.haclient.Command
+import io.github.hazymorning.zuhause.haclient.ControlKind
 import io.github.hazymorning.zuhause.haclient.ControlState
+import io.github.hazymorning.zuhause.haclient.CoverPhase
 
 /** The control a card shows under its name, and the card as it shows while the user sets that control. */
 internal data class CardControlUiState(val control: CardControl?, val shown: CardUiState)
 
 /**
  * The control of [card], as Home Assistant's tile card shows its features: a dimmable light's brightness, a
- * thermostat's target between − and +. It shows the user's value while they set it and until Home Assistant reports
- * one; [onSend] takes a command and whether it is a use of its own.
+ * thermostat's target between − and +, a blind's position where it takes one, else its Open, Stop and Close. It
+ * shows the user's value while they set it and until Home Assistant reports one; [onSend] takes a command and whether
+ * it is a use of its own. A garage door has none: it moves only after a hold of its round button.
  */
 @Composable
 internal fun rememberControl(card: CardUiState, onSend: (Command, Boolean) -> Unit): CardControlUiState =
@@ -27,6 +30,7 @@ internal fun rememberControl(card: CardUiState, onSend: (Command, Boolean) -> Un
         when {
             card.type == CardType.Light && card.capabilities.canSetBrightness -> rememberBrightness(card, onSend)
             card.type == CardType.Climate -> CardControlUiState(control = rememberTarget(card, onSend), shown = card)
+            card.type == CardType.Cover && card.kind != ControlKind.GarageDoor -> rememberCover(card, onSend)
             else -> CardControlUiState(control = null, shown = card)
         }
     }
@@ -71,4 +75,36 @@ private fun rememberTarget(card: CardUiState, onSend: (Command, Boolean) -> Unit
         canLower = steps.canCool,
         canRaise = steps.canWarm,
     )
+}
+
+// A blind that reports a position shows it as a bar that sets it when the finger lifts, empty while the blind is
+// closed, as Home Assistant's cover position feature does; another one has Open, Stop and Close.
+@Composable
+private fun rememberCover(card: CardUiState, onSend: (Command, Boolean) -> Unit): CardControlUiState {
+    val cover = card.state as? ControlState.Cover
+    val position = cover?.position
+    if (!card.capabilities.canSetPosition || position == null) {
+        val travel =
+            CardControl.Travel(
+                onOpen = { onSend(Command.Open(card.controls), true) },
+                onStop = { onSend(Command.Stop(card.controls), true) },
+                onClose = { onSend(Command.Close(card.controls), true) },
+            )
+        return CardControlUiState(control = travel, shown = card)
+    }
+    val opening =
+        rememberSliderValue(
+            reported = fractionOf(position),
+            commit = { onSend(Command.SetPosition(card.controls, percentOf(it)), true) },
+        )
+    val shown = if (opening.isHeld) card.copy(state = coverAt(percentOf(opening.value))) else card
+    val level =
+        CardLevel(
+            value = opening.value,
+            valueText = status(shown),
+            onChange = opening::change,
+            onChangeFinished = opening::finish,
+            isEmpty = cover.phase == CoverPhase.Closed && !opening.isHeld,
+        )
+    return CardControlUiState(control = CardControl.Position(level), shown = shown)
 }
