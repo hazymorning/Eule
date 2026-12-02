@@ -4,8 +4,9 @@ import kotlinx.serialization.Serializable
 
 /**
  * What `layout_changes.json` holds: the compacted changes, the undo steps (each the changes as they were before one
- * edit step, newest last) and the proposal answer, which no reset and no undo touches. A move's placements are a map
- * with structured keys, so the record is written by a Json that allows them.
+ * edit step, newest last), the proposal answer and whether Home shows all its rooms as a grid ([isRoomGrid]); no reset
+ * and no undo touches the last two. A move's placements are a map with structured keys, so the record is written by
+ * a Json that allows them.
  */
 @Serializable
 public data class LayoutChangeRecord(
@@ -18,6 +19,7 @@ public data class LayoutChangeRecord(
         List<LayoutChange>,
         > = emptyList(),
     public val proposalAnswer: ProposalAnswer? = null,
+    public val isRoomGrid: Boolean = false,
 )
 
 public fun LayoutChangeRecord.with(change: LayoutChange, generated: GeneratedLayout): LayoutChangeRecord =
