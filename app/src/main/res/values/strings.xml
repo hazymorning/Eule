@@ -139,6 +139,10 @@
         <item quantity="other">%1$d of %2$d lights on</item>
     </plurals>
     <string name="lights_all_off">All off</string>
+    <plurals name="lights_turned_off">
+        <item quantity="one">%d light turned off</item>
+        <item quantity="other">%d lights turned off</item>
+    </plurals>
     <string name="lights_all_on">All on</string>
     <string name="lights_empty_title">No lights</string>
     <string name="lights_empty_message">Home Assistant has no lights in a room.</string>

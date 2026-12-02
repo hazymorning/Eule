@@ -20,6 +20,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
@@ -29,8 +30,11 @@ import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import io.github.hazymorning.zuhause.R
 import io.github.hazymorning.zuhause.SendCommand
+import io.github.hazymorning.zuhause.card.AllOff
+import io.github.hazymorning.zuhause.card.AllOffNote
 import io.github.hazymorning.zuhause.card.Card
 import io.github.hazymorning.zuhause.card.CardUiState
+import io.github.hazymorning.zuhause.card.rememberAllOff
 import io.github.hazymorning.zuhause.design.Formats
 import io.github.hazymorning.zuhause.design.card.CardLevel
 import io.github.hazymorning.zuhause.design.card.fractionOf
@@ -58,7 +62,6 @@ import io.github.hazymorning.zuhause.edit.RoomEdit
 import io.github.hazymorning.zuhause.edit.dragScrollArea
 import io.github.hazymorning.zuhause.edit.longPressToEdit
 import io.github.hazymorning.zuhause.edit.rememberDragScroll
-import io.github.hazymorning.zuhause.haclient.Command
 import io.github.hazymorning.zuhause.layout.CardKey
 import io.github.hazymorning.zuhause.layout.CardSize
 
@@ -90,6 +93,7 @@ fun RoomScreen(
         }
     }
     val isEditing = edit.bar.isEditing
+    val allOff = rememberAllOff()
     val padding = PaddingValues(bottom = contentPadding.calculateBottomPadding() + Spacing.section)
     val sections = state.sections.filter { section -> section.cards.any { !it.isHidden } }
     val byKey = state.sections.flatMap { it.cards }.associateBy { it.key }
@@ -107,7 +111,9 @@ fun RoomScreen(
             contentPadding = padding,
         ) {
             item(key = HERO) { Hero(room = room, name = name, onBack = onBack, edit = edit) }
-            if (room.dimmableLights.isNotEmpty()) item(key = LIGHT) { LightCard(room, onSend, isEditing) }
+            if (room.dimmableLights.isNotEmpty()) {
+                item(key = LIGHT) { LightCard(room = room, onSend = onSend, allOff = allOff, isEditing = isEditing) }
+            }
             if (sections.isEmpty()) item(key = EMPTY) { Empty() }
             sections.forEach { section(section = it, byKey = byKey, onSend = onSend, edit = edit, scroll = scroll) }
             if (isEditing) {
@@ -115,6 +121,14 @@ fun RoomScreen(
                 item(key = EDIT) { EditActions(edit) }
             }
         }
+        AllOffNote(
+            allOff = allOff,
+            onSend = onSend,
+            modifier =
+            Modifier
+                .align(Alignment.BottomCenter)
+                .padding(bottom = contentPadding.calculateBottomPadding() + Spacing.floatingGap),
+        )
         Crossfade(targetState = isEditing, animationSpec = Motion.fade(), label = "header") { isEditHeader ->
             if (isEditHeader) {
                 EditHeader(
@@ -165,9 +179,9 @@ private fun Hero(room: RoomSummary, name: String, onBack: () -> Unit, edit: Room
 
 // The light card of all the room's lights; in edit mode nothing in the room is switched while it is arranged.
 @Composable
-private fun LightCard(room: RoomSummary, onSend: SendCommand, isEditing: Boolean) {
+private fun LightCard(room: RoomSummary, onSend: SendCommand, allOff: AllOff, isEditing: Boolean) {
     Box {
-        LightLevel(room, onSend)
+        LightLevel(room, onSend, allOff)
         if (isEditing) Box(Modifier.matchParentSize().then(stillInEditMode))
     }
 }
@@ -175,7 +189,7 @@ private fun LightCard(room: RoomSummary, onSend: SendCommand, isEditing: Boolean
 // The brightness of the room's lights: they follow the finger at most every `Timing.brightnessInterval`, and the
 // value where it lifts is sent once, as the use.
 @Composable
-private fun LightLevel(room: RoomSummary, onSend: SendCommand) {
+private fun LightLevel(room: RoomSummary, onSend: SendCommand, allOff: AllOff) {
     val send = { fraction: Float, isUse: Boolean -> onSend(room.brightness(percentOf(fraction)), room.subjects, isUse) }
     val brightness =
         key(room.id) {
@@ -188,7 +202,7 @@ private fun LightLevel(room: RoomSummary, onSend: SendCommand) {
     RoomLightCard(
         count = lightsLine(room),
         isAnyOn = room.isLightOn,
-        onAllOff = { onSend(Command.TurnOff(room.lights), room.subjects, true) },
+        onAllOff = { allOff.turnOff(room.lit, room.subjects, onSend) },
         level =
         CardLevel(
             value = brightness.value,

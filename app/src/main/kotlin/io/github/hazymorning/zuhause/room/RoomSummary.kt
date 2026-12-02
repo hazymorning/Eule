@@ -23,6 +23,8 @@ data class RoomSummary(
     val lights: List<ControlId>,
     val dimmableLights: List<ControlId>,
     val lightsOn: Int,
+    /** The lights that are on, each with its brightness where it can be set: what "All off" turns off. */
+    val lit: Map<ControlId, Int?> = emptyMap(),
     val brightness: Int?,
     val isLightPending: Boolean,
     val lightError: CommandError?,
@@ -53,13 +55,18 @@ fun roomSummary(room: RoomLayout, home: Home, tone: RoomTone, ownPicture: String
     val on = lights.mapNotNull { home.states[it] as? ControlState.Light }.filter { it.isOn }
     val brightness = on.mapNotNull { it.brightness }
     val level = home.rooms.find { it.id == room.id }?.level
+    val dimmable = lights.filter { home.controls[it]?.run { capabilities.canSetBrightness } == true }
     return RoomSummary(
         id = room.id,
         name = room.name,
         floor = home.levels.find { it.id == level }?.name,
         lights = lights,
-        dimmableLights = lights.filter { home.controls[it]?.run { capabilities.canSetBrightness } == true },
+        dimmableLights = dimmable,
         lightsOn = on.size,
+        lit =
+        lights
+            .mapNotNull { id -> (home.states[id] as? ControlState.Light)?.takeIf { it.isOn }?.let { id to it } }
+            .associate { (id, light) -> id to light.brightness?.takeIf { id in dimmable } },
         brightness = if (brightness.isEmpty()) null else brightness.average().toInt(),
         isLightPending = lights.any { it in home.pending },
         lightError = lights.firstNotNullOfOrNull { home.errors[it] },

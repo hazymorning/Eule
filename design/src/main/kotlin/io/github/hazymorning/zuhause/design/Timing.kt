@@ -28,6 +28,9 @@ public object Timing {
     /** How long a control keeps the value it was let go at while Home Assistant reports no new one. */
     public val settle: Duration = 3.seconds
 
+    /** How long the note after "All off" offers to undo it. */
+    public val undoDwell: Duration = 6.seconds
+
     /** How long a finger rests on the remote's touchpad after a swipe before its arrow repeats. */
     public val touchpadHold: Duration = 400.milliseconds
 

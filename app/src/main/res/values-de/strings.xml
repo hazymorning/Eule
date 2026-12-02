@@ -137,6 +137,10 @@
         <item quantity="other">%1$d von %2$d Lichtern an</item>
     </plurals>
     <string name="lights_all_off">Alle aus</string>
+    <plurals name="lights_turned_off">
+        <item quantity="one">%d Licht ausgeschaltet</item>
+        <item quantity="other">%d Lichter ausgeschaltet</item>
+    </plurals>
     <string name="lights_all_on">Alle an</string>
     <string name="lights_empty_title">Keine Lichter</string>
     <string name="lights_empty_message">Home Assistant hat keine Lichter in einem Raum.</string>

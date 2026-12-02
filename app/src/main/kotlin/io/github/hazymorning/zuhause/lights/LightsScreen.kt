@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -17,8 +18,12 @@ import androidx.compose.ui.res.stringResource
 import io.github.hazymorning.zuhause.HeaderList
 import io.github.hazymorning.zuhause.R
 import io.github.hazymorning.zuhause.SendCommand
+import io.github.hazymorning.zuhause.card.AllOff
+import io.github.hazymorning.zuhause.card.AllOffNote
 import io.github.hazymorning.zuhause.card.Card
 import io.github.hazymorning.zuhause.card.CardUiState
+import io.github.hazymorning.zuhause.card.litLights
+import io.github.hazymorning.zuhause.card.rememberAllOff
 import io.github.hazymorning.zuhause.design.control.Chip
 import io.github.hazymorning.zuhause.design.control.ChipTone
 import io.github.hazymorning.zuhause.design.edit.EditGrip
@@ -46,9 +51,10 @@ import io.github.hazymorning.zuhause.layout.CardKey
 import io.github.hazymorning.zuhause.room.roomName
 
 /**
- * Lights: every light by room, each room with its switch, and "All off" in the header while any light is on. A long
- * press opens edit mode ([edit]): the header holds Undo and Done, the rooms move by their grips into an order of
- * Lights' own, a light's badge takes it out of Lights alone, and the view ends with the lights taken out.
+ * Lights: every light by room, each room with its switch, and "All off" in the header while any light is on; a note at
+ * the foot offers to undo "All off" for a moment. A long press opens edit mode ([edit]): the header holds Undo and
+ * Done, the rooms move by their grips into an order of Lights' own, a light's badge takes it out of Lights alone, and
+ * the view ends with the lights taken out.
  */
 @Composable
 fun LightsScreen(
@@ -59,16 +65,51 @@ fun LightsScreen(
     modifier: Modifier = Modifier,
     edit: LightsEdit = LightsEdit(),
 ) {
+    val allOff = rememberAllOff()
+    BackHandler(enabled = edit.bar.isEditing, onBack = edit.bar.onDone)
+    Box(modifier.fillMaxSize()) {
+        Lights(
+            state = state,
+            onBack = onBack,
+            onSend = onSend,
+            contentPadding = contentPadding,
+            edit = edit,
+            allOff = allOff,
+        )
+        AllOffNote(
+            allOff = allOff,
+            onSend = onSend,
+            modifier =
+            Modifier
+                .align(Alignment.BottomCenter)
+                .padding(bottom = contentPadding.calculateBottomPadding() + Spacing.floatingGap),
+        )
+    }
+}
+
+// The list under its header: the rooms, and in edit mode the lights taken out.
+@Composable
+private fun Lights(
+    state: LightsUiState,
+    onBack: () -> Unit,
+    onSend: SendCommand,
+    contentPadding: PaddingValues,
+    edit: LightsEdit,
+    allOff: AllOff,
+) {
     val bar = edit.bar
     val scroll = rememberDragScroll(rememberLazyListState())
     // In edit mode a room stays while its lights leave, so that its last one fades out.
     val rooms = if (bar.isEditing) state.rooms else state.shownRooms
     val cards = state.rooms.flatMap { it.cards + it.removed }.associateBy { it.key }
-    BackHandler(enabled = bar.isEditing, onBack = bar.onDone)
     HeaderList(
-        header = { TabHeader(bar = bar, onBack = onBack) { Header(state = state, onBack = onBack, onSend = onSend) } },
+        header = {
+            TabHeader(bar = bar, onBack = onBack) {
+                Header(state = state, onBack = onBack, onSend = onSend, allOff = allOff)
+            }
+        },
         contentPadding = contentPadding,
-        modifier = modifier.longPressToEdit(bar.isEditing, bar.onEdit),
+        modifier = Modifier.longPressToEdit(bar.isEditing, bar.onEdit),
         scroll = scroll,
     ) {
         if (rooms.isEmpty()) {
@@ -81,7 +122,9 @@ fun LightsScreen(
             }
         }
         if (rooms.isNotEmpty()) {
-            item(key = ROOMS) { Rooms(rooms = rooms, cards = cards, onSend = onSend, edit = edit, scroll = scroll) }
+            item(key = ROOMS) {
+                Rooms(rooms = rooms, cards = cards, onSend = onSend, edit = edit, scroll = scroll, allOff = allOff)
+            }
         }
         val removed = state.removed
         if (bar.isEditing && removed.isNotEmpty()) {
@@ -99,7 +142,7 @@ fun LightsScreen(
 }
 
 @Composable
-private fun Header(state: LightsUiState, onBack: () -> Unit, onSend: SendCommand) {
+private fun Header(state: LightsUiState, onBack: () -> Unit, onSend: SendCommand, allOff: AllOff) {
     val on = state.lightsOn
     ScreenHeader(
         title = stringResource(R.string.lights_title),
@@ -118,9 +161,7 @@ private fun Header(state: LightsUiState, onBack: () -> Unit, onSend: SendCommand
             {
                 Chip(
                     text = stringResource(R.string.lights_all_off),
-                    onTap = {
-                        onSend(Command.TurnOff(on.flatMap { it.controls }), on.flatMap { it.subjects }, true)
-                    },
+                    onTap = { allOff.turnOff(litLights(on), on.flatMap { it.subjects }, onSend) },
                     tone = ChipTone.Solid,
                 )
             }
@@ -136,6 +177,7 @@ private fun Rooms(
     onSend: SendCommand,
     edit: LightsEdit,
     scroll: DragScroll,
+    allOff: AllOff,
 ) {
     val byId = rooms.associateBy { it.summary.id }
     val more = stringResource(R.string.room_more_name)
@@ -152,13 +194,19 @@ private fun Rooms(
         shape = RoundedCornerShape(Radii.card),
         modifier = Modifier.padding(horizontal = Spacing.page),
         holdsCards = true,
-    ) { id -> byId[id]?.let { Room(room = it, cards = cards, onSend = onSend, edit = edit) } }
+    ) { id -> byId[id]?.let { Room(room = it, cards = cards, onSend = onSend, edit = edit, allOff = allOff) } }
 }
 
 // A room with the switch of all its lights, or in edit mode the grip that moves it, then its lights, each wearing in
 // edit mode the badge that takes it out of Lights. The rooms lie a section apart.
 @Composable
-private fun Room(room: LightsRoom, cards: Map<CardKey, CardUiState>, onSend: SendCommand, edit: LightsEdit) {
+private fun Room(
+    room: LightsRoom,
+    cards: Map<CardKey, CardUiState>,
+    onSend: SendCommand,
+    edit: LightsEdit,
+    allOff: AllOff,
+) {
     val isEditing = edit.bar.isEditing
     Column(
         modifier = Modifier.padding(bottom = Spacing.section - Spacing.grid),
@@ -171,8 +219,11 @@ private fun Room(room: LightsRoom, cards: Map<CardKey, CardUiState>, onSend: Sen
                 stringResource(if (room.isAnyOn) R.string.lights_all_off else R.string.lights_all_on)
                     .takeIf { !isEditing },
                 onAction = {
-                    val command = if (room.isAnyOn) Command.TurnOff(room.controls) else Command.TurnOn(room.controls)
-                    onSend(command, room.summary.subjects, true)
+                    if (room.isAnyOn) {
+                        allOff.turnOff(litLights(room.cards), room.summary.subjects, onSend)
+                    } else {
+                        onSend(Command.TurnOn(room.controls), room.summary.subjects, true)
+                    }
                 },
                 isActionMuted = !room.isAnyOn,
             )
