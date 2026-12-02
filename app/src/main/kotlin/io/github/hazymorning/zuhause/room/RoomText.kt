@@ -7,6 +7,7 @@ import androidx.compose.ui.res.stringResource
 import io.github.hazymorning.zuhause.R
 import io.github.hazymorning.zuhause.SendCommand
 import io.github.hazymorning.zuhause.design.Formats
+import io.github.hazymorning.zuhause.design.control.rememberHaptics
 import io.github.hazymorning.zuhause.design.room.RoomLight
 
 @Composable
@@ -36,10 +37,14 @@ fun lightsLine(room: RoomSummary): String =
 fun roomLight(room: RoomSummary, onSend: SendCommand): RoomLight? {
     if (!room.hasLights) return null
     val name = roomName(room)
+    val haptics = rememberHaptics()
     return RoomLight(
         isOn = room.isLightOn,
         description = stringResource(R.string.room_light_switch, name),
-        onToggle = { onSend(room.toggleLight, room.subjects, true) },
+        onToggle = {
+            haptics.toggle(!room.isLightOn)
+            onSend(room.toggleLight, room.subjects, true)
+        },
         isPending = room.isLightPending,
     )
 }

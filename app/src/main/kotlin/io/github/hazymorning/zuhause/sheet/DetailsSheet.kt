@@ -13,6 +13,7 @@ import io.github.hazymorning.zuhause.card.status
 import io.github.hazymorning.zuhause.design.Formats
 import io.github.hazymorning.zuhause.design.control.SwitchBar
 import io.github.hazymorning.zuhause.design.control.WideButton
+import io.github.hazymorning.zuhause.design.control.rememberHaptics
 import io.github.hazymorning.zuhause.design.icon.Glyph
 import io.github.hazymorning.zuhause.design.settings.SettingsGroup
 import io.github.hazymorning.zuhause.design.settings.SettingsRow
@@ -35,6 +36,7 @@ fun DetailsSheet(
     still: suspend (ControlId) -> ByteArray?,
 ) {
     val card = state.card
+    val haptics = rememberHaptics()
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.controlGroup)) {
         card.error?.let { StatusNote(text = errorText(it), glyph = Glyph.Warning) }
         when {
@@ -82,7 +84,10 @@ fun DetailsSheet(
             card.type == CardType.Scene -> {
                 WideButton(
                     text = stringResource(R.string.sheet_start),
-                    onTap = { send(Command.Run(card.controls), true) },
+                    onTap = {
+                        haptics.confirm()
+                        send(Command.Run(card.controls), true)
+                    },
                     isPending = card.isPending,
                 )
             }

@@ -9,8 +9,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.style.TextAlign
 import io.github.hazymorning.zuhause.design.theme.Alphas
 import io.github.hazymorning.zuhause.design.theme.Radii
@@ -32,10 +30,10 @@ public fun ButtonTray(
     isEnabled: Boolean = true,
 ) {
     val colours = Zuhause.colours
-    val haptics = LocalHapticFeedback.current
+    val haptics = rememberHaptics()
     Tray(labels = labels, modifier = modifier.alpha(if (isEnabled) 1f else Alphas.disabled)) { index, segment ->
         val tap = {
-            haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+            haptics.tick()
             onTap(index)
         }
         Box(

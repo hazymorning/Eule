@@ -8,12 +8,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.AwaitPointerEventScope
 import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
-import androidx.compose.ui.platform.LocalHapticFeedback
 import io.github.hazymorning.zuhause.design.theme.Motion
 import kotlin.math.abs
 
@@ -35,7 +33,7 @@ internal fun Modifier.sliderDrag(
     onShortTouch: () -> Unit,
     onDragging: (Boolean) -> Unit,
 ): Modifier {
-    val haptics = LocalHapticFeedback.current
+    val haptics = rememberHaptics()
     val current by rememberUpdatedState(value)
     val change by rememberUpdatedState(onValueChange)
     val finished by rememberUpdatedState(onValueChangeFinished)
@@ -46,11 +44,10 @@ internal fun Modifier.sliderDrag(
             val down = awaitFirstDown(requireUnconsumed = false)
             // The card around a slider neither sinks nor opens under its touch.
             down.consume()
-            val tick = { haptics.performHapticFeedback(HapticFeedbackType.SegmentTick) }
-            val move = endTicking(start = current, onTick = tick, change = change)
+            val move = endTicking(start = current, onTick = haptics::tick, change = change)
             val drag =
                 if (isProtected) {
-                    awaitProtectedDrag(down = down, onHeld = tick, onShortTouch = shortTouch)
+                    awaitProtectedDrag(down = down, onHeld = haptics::tick, onShortTouch = shortTouch)
                 } else {
                     awaitSidewaysDrag(down)
                 }

@@ -18,6 +18,8 @@ import androidx.compose.ui.res.pluralStringResource
 import io.github.hazymorning.zuhause.R
 import io.github.hazymorning.zuhause.SendCommand
 import io.github.hazymorning.zuhause.design.Timing
+import io.github.hazymorning.zuhause.design.control.Haptics
+import io.github.hazymorning.zuhause.design.control.rememberHaptics
 import io.github.hazymorning.zuhause.design.state.UndoNote
 import io.github.hazymorning.zuhause.design.theme.Motion
 import io.github.hazymorning.zuhause.haclient.Command
@@ -31,7 +33,7 @@ import kotlinx.coroutines.delay
  * turn each of them on again at the brightness it had.
  */
 @Stable
-class AllOff internal constructor() {
+class AllOff internal constructor(internal val haptics: Haptics) {
     internal var undoable by mutableStateOf<Undoable?>(null)
 
     /**
@@ -39,6 +41,7 @@ class AllOff internal constructor() {
      */
     fun turnOff(lights: Map<ControlId, Int?>, subjects: List<LayoutKey>, onSend: SendCommand) {
         if (lights.isEmpty()) return
+        haptics.toggle(isOn = false)
         onSend(Command.TurnOff(lights.keys.toList()), subjects, true)
         undoable = Undoable(lights, subjects)
     }
@@ -48,7 +51,10 @@ class AllOff internal constructor() {
 }
 
 @Composable
-fun rememberAllOff(): AllOff = remember { AllOff() }
+fun rememberAllOff(): AllOff {
+    val haptics = rememberHaptics()
+    return remember(haptics) { AllOff(haptics) }
+}
 
 /** The lights of [cards] that are on, each with its brightness where it can be set: what "All off" turns off. */
 fun litLights(cards: List<CardUiState>): Map<ControlId, Int?> =
@@ -100,6 +106,7 @@ fun AllOffNote(allOff: AllOff, onSend: SendCommand, modifier: Modifier = Modifie
                 ),
                 onUndo = {
                     allOff.undoable = null
+                    allOff.haptics.toggle(isOn = true)
                     restore(shown, onSend)
                 },
             )

@@ -17,9 +17,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -43,13 +41,13 @@ public fun SegmentedChoice(
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val haptics = LocalHapticFeedback.current
+    val haptics = rememberHaptics()
     val segment = @Composable { index: Int, segmentModifier: Modifier ->
         Segment(
             option = options[index],
             isSelected = index == selected,
             onTap = {
-                haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                haptics.tick()
                 onSelect(index)
             },
             modifier = segmentModifier,

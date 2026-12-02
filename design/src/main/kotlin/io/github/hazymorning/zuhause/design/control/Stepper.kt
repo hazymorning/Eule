@@ -10,8 +10,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
@@ -42,7 +40,7 @@ public fun Stepper(
 ) {
     val colours = Zuhause.colours
     val type = Zuhause.type
-    val haptics = LocalHapticFeedback.current
+    val haptics = rememberHaptics()
     Row(
         modifier =
         modifier
@@ -57,7 +55,7 @@ public fun Stepper(
             description = stringResource(R.string.control_decrease),
             isEnabled = canDecrease,
         ) {
-            haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+            haptics.tick()
             onDecrease()
         }
         Column(
@@ -80,7 +78,7 @@ public fun Stepper(
             description = stringResource(R.string.control_increase),
             isEnabled = canIncrease,
         ) {
-            haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+            haptics.tick()
             onIncrease()
         }
     }

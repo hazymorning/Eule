@@ -12,8 +12,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
@@ -23,6 +21,7 @@ import io.github.hazymorning.zuhause.design.R
 import io.github.hazymorning.zuhause.design.control.RoundButton
 import io.github.hazymorning.zuhause.design.control.Slider
 import io.github.hazymorning.zuhause.design.control.heldTouch
+import io.github.hazymorning.zuhause.design.control.rememberHaptics
 import io.github.hazymorning.zuhause.design.icon.Glyph
 import io.github.hazymorning.zuhause.design.theme.Motion
 import io.github.hazymorning.zuhause.design.theme.Spacing
@@ -78,9 +77,9 @@ private fun LevelSlider(level: CardLevel, name: String, isEnabled: Boolean, modi
 // The target between round minus and plus buttons, each step ticking, as a sheet's stepper has them.
 @Composable
 private fun TargetSteps(target: CardControl.Target, isEnabled: Boolean, modifier: Modifier) {
-    val haptics = LocalHapticFeedback.current
+    val haptics = rememberHaptics()
     val step = { onStep: () -> Unit ->
-        haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+        haptics.tick()
         onStep()
     }
     Row(
@@ -114,9 +113,9 @@ private fun TargetSteps(target: CardControl.Target, isEnabled: Boolean, modifier
 // Open, Stop and Close as round buttons in a row, each tap ticking, as a sheet's tray has them.
 @Composable
 private fun TravelButtons(travel: CardControl.Travel, isEnabled: Boolean, modifier: Modifier) {
-    val haptics = LocalHapticFeedback.current
+    val haptics = rememberHaptics()
     val tap = { onTap: () -> Unit ->
-        haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+        haptics.tick()
         onTap()
     }
     Row(modifier = modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.inline)) {

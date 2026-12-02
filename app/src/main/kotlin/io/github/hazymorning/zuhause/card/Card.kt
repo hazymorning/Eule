@@ -9,6 +9,7 @@ import io.github.hazymorning.zuhause.design.TestTags
 import io.github.hazymorning.zuhause.design.card.CardAction
 import io.github.hazymorning.zuhause.design.card.CardLook
 import io.github.hazymorning.zuhause.design.card.DeviceCard
+import io.github.hazymorning.zuhause.design.control.rememberHaptics
 import io.github.hazymorning.zuhause.design.icon.Glyph
 import io.github.hazymorning.zuhause.haclient.CardType
 import io.github.hazymorning.zuhause.haclient.Command
@@ -117,13 +118,16 @@ private fun detectorLook(kind: ControlKind?, isDetected: Boolean): CardLook =
 
 private val presenceKinds = setOf(ControlKind.Motion, ControlKind.Occupancy, ControlKind.Presence)
 
+// The round button's action; it clicks as a toggle, or confirms that a scene or script started.
 @Composable
 private fun action(card: CardUiState, onSend: (Command, Boolean) -> Unit, onHold: () -> Unit): CardAction {
     val state = card.state
     val isOn = (state as? ControlState.Light)?.isOn ?: (state as? ControlState.Switch)?.isOn
+    val haptics = rememberHaptics()
     return when {
         card.type == CardType.Scene -> {
             CardAction.Tap(Glyph.Play, stringResource(R.string.card_start, card.name)) {
+                haptics.confirm()
                 onSend(Command.Run(card.controls), true)
             }
         }
@@ -136,7 +140,10 @@ private fun action(card: CardUiState, onSend: (Command, Boolean) -> Unit, onHold
             CardAction.Tap(
                 glyph = Glyph.Power,
                 description = stringResource(if (isOn) R.string.card_turn_off else R.string.card_turn_on, card.name),
-            ) { onSend(if (isOn) Command.TurnOff(card.controls) else Command.TurnOn(card.controls), true) }
+            ) {
+                haptics.toggle(!isOn)
+                onSend(if (isOn) Command.TurnOff(card.controls) else Command.TurnOn(card.controls), true)
+            }
         }
 
         state is ControlState.Lock -> {
@@ -186,10 +193,14 @@ private fun garageAction(card: CardUiState, phase: CoverPhase, onSend: (Command,
 @Composable
 private fun mediaAction(card: CardUiState, onSend: (Command, Boolean) -> Unit): CardAction {
     val player = card.player()
+    val haptics = rememberHaptics()
     return CardAction.Tap(
         glyph = if (player.isPlaying) Glyph.Pause else Glyph.Play,
         description = stringResource(if (player.isPlaying) R.string.card_pause else R.string.card_play, card.name),
-    ) { onSend(playPause(player), true) }
+    ) {
+        haptics.toggle(!player.isPlaying)
+        onSend(playPause(player), true)
+    }
 }
 
 // A speaker or TV is the full-width media card of Music, named and placed as its card is.

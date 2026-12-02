@@ -18,6 +18,7 @@ import io.github.hazymorning.zuhause.design.control.RoundTone
 import io.github.hazymorning.zuhause.design.control.SliderTrack
 import io.github.hazymorning.zuhause.design.control.SliderValue
 import io.github.hazymorning.zuhause.design.control.SwitchBar
+import io.github.hazymorning.zuhause.design.control.rememberHaptics
 import io.github.hazymorning.zuhause.design.control.rememberSliderValue
 import io.github.hazymorning.zuhause.design.control.swatchHueSaturation
 import io.github.hazymorning.zuhause.design.control.swatchOf
@@ -147,6 +148,7 @@ private fun Colours(card: CardUiState, send: (Command, Boolean) -> Unit) {
 // A group's lights, each with its own switch, in the accent while on.
 @Composable
 private fun IncludedLights(included: List<ListedControl>, send: (Command, Boolean) -> Unit) {
+    val haptics = rememberHaptics()
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.sectionHeader)) {
         SectionHeader(title = stringResource(R.string.sheet_included))
         SettingsGroup(
@@ -159,7 +161,10 @@ private fun IncludedLights(included: List<ListedControl>, send: (Command, Boolea
                             glyph = Glyph.Power,
                             description =
                             stringResource(if (isOn) R.string.card_turn_off else R.string.card_turn_on, listed.name),
-                            onTap = { send(toggle(isOn, listed.id), true) },
+                            onTap = {
+                                haptics.toggle(!isOn)
+                                send(toggle(isOn, listed.id), true)
+                            },
                             tone = if (isOn) RoundTone.On else RoundTone.Off,
                             isEnabled = listed.state != ControlState.Unavailable,
                         )

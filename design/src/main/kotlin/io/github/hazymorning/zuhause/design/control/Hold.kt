@@ -12,9 +12,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onLongClick
@@ -30,7 +28,7 @@ import kotlinx.coroutines.launch
 @Composable
 internal fun Modifier.holdToRun(progress: Animatable<Float, *>, description: String, onHeld: () -> Unit): Modifier {
     val scope = rememberCoroutineScope()
-    val haptics = LocalHapticFeedback.current
+    val haptics = rememberHaptics()
     val held by rememberUpdatedState(onHeld)
     return semantics {
         contentDescription = description
@@ -45,7 +43,7 @@ internal fun Modifier.holdToRun(progress: Animatable<Float, *>, description: Str
             val fill =
                 scope.launch {
                     progress.animateTo(1f, tween(Motion.lockHold.inWholeMilliseconds.toInt(), easing = LinearEasing))
-                    haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+                    haptics.confirm()
                     held()
                 }
             waitForUpOrCancellation()

@@ -26,9 +26,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.progressBarRangeInfo
@@ -117,7 +115,7 @@ private fun Modifier.blindDrag(
     onChange: (Float) -> Unit,
     onChangeFinished: () -> Unit,
 ): Modifier {
-    val haptics = LocalHapticFeedback.current
+    val haptics = rememberHaptics()
     val current by rememberUpdatedState(fraction)
     val change by rememberUpdatedState(onChange)
     val finished by rememberUpdatedState(onChangeFinished)
@@ -134,7 +132,7 @@ private fun Modifier.blindDrag(
             onVerticalDrag = { pointer, _ ->
                 val next = at(pointer.position.y)
                 val isEnd = next == 0f || next == 1f
-                if (isEnd && next != current) haptics.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
+                if (isEnd && next != current) haptics.tick()
                 change(next)
             },
         )

@@ -12,8 +12,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import io.github.hazymorning.zuhause.design.theme.Motion
 import io.github.hazymorning.zuhause.design.theme.Radii
@@ -31,7 +29,7 @@ public fun SwitchBar(
     value: String? = null,
 ) {
     val colours = Zuhause.colours
-    val haptics = LocalHapticFeedback.current
+    val haptics = rememberHaptics()
     val fill by animateColorAsState(if (isOn) colours.accent else colours.surfaceMuted, Motion.state(), label = "fill")
     val ink by animateColorAsState(if (isOn) colours.onAccent else colours.ink, Motion.state(), label = "ink")
     Row(
@@ -41,7 +39,7 @@ public fun SwitchBar(
             .background(color = fill, shape = RoundedCornerShape(Radii.block))
             .padding(horizontal = Spacing.sheetHead, vertical = Spacing.card)
             .toggleable(value = isOn, interactionSource = null, indication = null, role = Role.Switch) { on ->
-                haptics.performHapticFeedback(if (on) HapticFeedbackType.ToggleOn else HapticFeedbackType.ToggleOff)
+                haptics.toggle(on)
                 onToggle(on)
             },
         verticalAlignment = Alignment.CenterVertically,
