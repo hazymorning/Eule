@@ -64,10 +64,7 @@ internal class SliderChecks(private val app: AppDriver) {
 
     // The bounds of the first slider on screen whose value is a percentage: a volume on the Music tab.
     private fun volume(): Rect? =
-        root()
-            .all { it.className == SEEK_BAR && PERCENTAGE.matcher(it.stateDescription ?: "").find() }
-            .firstOrNull()
-            ?.bounds()
+        sliders().firstOrNull { PERCENTAGE.matcher(it.stateDescription ?: "").find() }?.bounds()
 
     // After a touch on [bar] that moved its value from [before] towards [near]: the bar shows the new value as the
     // finger lifts, and the same value for longer than the app waits for Home Assistant's report.
@@ -89,15 +86,16 @@ internal class SliderChecks(private val app: AppDriver) {
     // The value the slider over [bar]'s centre reports to TalkBack, from 0 to 1: what its bar shows.
     private fun valueAt(bar: Rect): Float {
         val centre = bar.centerX() to bar.centerY()
-        val slider =
-            root()
-                .all { it.className == SEEK_BAR && it.bounds().contains(centre.first, centre.second) }
-                .lastOrNull()
+        val slider = sliders().lastOrNull { it.bounds().contains(centre.first, centre.second) }
         checkNotNull(slider) { "No slider is at $bar." }.refresh()
         return checkNotNull(slider.rangeInfo) { "The slider at $bar reports no value." }.current
     }
 
-    private fun root(): AccessibilityNodeInfo = checkNotNull(automation.rootInActiveWindow) { "No window is active." }
+    // The sliders in every window on screen, as UiAutomator searches them: the active one is not always the app's.
+    private fun sliders(): List<AccessibilityNodeInfo> {
+        val roots = automation.windows.mapNotNull { it.root }.ifEmpty { listOfNotNull(automation.rootInActiveWindow) }
+        return roots.flatMap { root -> root.all { it.className == SEEK_BAR } }
+    }
 
     private companion object {
         const val SEEK_BAR = "android.widget.SeekBar"
