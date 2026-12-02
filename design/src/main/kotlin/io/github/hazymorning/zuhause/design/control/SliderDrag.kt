@@ -2,19 +2,21 @@ package io.github.hazymorning.zuhause.design.control
 
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.gestures.awaitHorizontalTouchSlopOrCancellation
 import androidx.compose.foundation.gestures.horizontalDrag
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.AwaitPointerEventScope
 import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.platform.LocalHapticFeedback
 import io.github.hazymorning.zuhause.design.theme.Motion
 import io.github.hazymorning.zuhause.design.theme.Sizes
+import kotlin.math.abs
 
 /**
  * Turns touches into values from 0 to 1 across the element. A direct slider follows a sideways
@@ -53,7 +55,7 @@ internal fun Modifier.sliderDrag(
                         onShortTouch = shortTouch,
                     )
                 } else {
-                    awaitHorizontalTouchSlopOrCancellation(down.id) { slop, _ -> slop.consume() }
+                    awaitSidewaysDrag(down)
                 }
             val start = drag ?: down.takeIf { !isProtected && isTap(down) }
             if (start != null) {
@@ -81,6 +83,31 @@ private fun endTicking(start: Float, onTick: () -> Unit, change: (Float) -> Unit
 }
 
 private fun isEnd(value: Float): Boolean = value <= 0f || value >= 1f
+
+// The drag of a direct slider: it starts once the finger has moved sideways past the touch slop before it moved as
+// far up or down. A move that is more up or down than sideways is the list's scroll and leaves the slider alone, also
+// when it drifts sideways later.
+private suspend fun AwaitPointerEventScope.awaitSidewaysDrag(down: PointerInputChange): PointerInputChange? {
+    val slop = viewConfiguration.touchSlop
+    var moved = Offset.Zero
+    var change = nextMove(down)
+    while (change != null && !isScroll(moved, slop)) {
+        moved += change.positionChange()
+        if (abs(moved.x) > slop && !isScroll(moved, slop)) {
+            change.consume()
+            return change
+        }
+        change = nextMove(down)
+    }
+    return null
+}
+
+// The next move of the finger that went [down]; null once it lifted or something else took it.
+private suspend fun AwaitPointerEventScope.nextMove(down: PointerInputChange): PointerInputChange? =
+    awaitPointerEvent().changes.firstOrNull { it.id == down.id }?.takeIf { it.pressed && !it.isConsumed }
+
+// A move more up or down than sideways, past the touch slop: the list scrolls.
+private fun isScroll(moved: Offset, slop: Float): Boolean = abs(moved.y) > slop && abs(moved.y) >= abs(moved.x)
 
 // A tap: the finger lifted where it went down, and nothing else took the touch.
 private fun AwaitPointerEventScope.isTap(down: PointerInputChange): Boolean =
