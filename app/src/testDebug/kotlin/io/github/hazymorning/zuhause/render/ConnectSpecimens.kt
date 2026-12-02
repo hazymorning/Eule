@@ -8,6 +8,7 @@ import io.github.hazymorning.zuhause.connect.ConnectDiscovery
 import io.github.hazymorning.zuhause.connect.ConnectScreen
 import io.github.hazymorning.zuhause.connect.ConnectStep
 import io.github.hazymorning.zuhause.connect.ConnectUiState
+import io.github.hazymorning.zuhause.design.theme.ZuhauseTheme
 import io.github.hazymorning.zuhause.haclient.Address
 import io.github.hazymorning.zuhause.haclient.Home
 import io.github.hazymorning.zuhause.haclient.ParsedAddress
@@ -46,15 +47,17 @@ private fun connectState(change: (ConnectUiState) -> ConnectUiState): @Composabl
 
 @Composable
 private fun Connect(state: ConnectUiState) {
-    ConnectScreen(
-        state = state,
-        onAskLocalNetwork = {},
-        onShow = {},
-        onChoose = {},
-        onEnter = {},
-        onSignIn = {},
-        onLeave = { _, _ -> },
-    )
+    ZuhauseTheme {
+        ConnectScreen(
+            state = state,
+            onAskLocalNetwork = {},
+            onShow = {},
+            onChoose = {},
+            onEnter = {},
+            onSignIn = {},
+            onLeave = { _, _ -> },
+        )
+    }
 }
 
 private fun connect(home: Home?): ConnectUiState {
@@ -90,9 +93,11 @@ private fun Proposal(instance: String) {
     val words = LocalContext.current.setupWords()
     val state = AppState(isSignedIn = true, home = home).withSetupInput(old = AppState(), words = words)
     val generated = state.copy(generated = SelfSetup.generate(home, checkNotNull(state.setupInput)))
-    RoomProposalScreen(
-        state = roomProposalUiState(generated) ?: error("no proposal for $instance"),
-        onUse = {},
-        onSkip = {},
-    )
+    ZuhauseTheme {
+        RoomProposalScreen(
+            state = roomProposalUiState(generated) ?: error("no proposal for $instance"),
+            onUse = {},
+            onSkip = {},
+        )
+    }
 }

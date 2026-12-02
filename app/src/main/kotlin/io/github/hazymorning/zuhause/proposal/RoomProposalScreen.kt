@@ -3,41 +3,37 @@ package io.github.hazymorning.zuhause.proposal
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import io.github.hazymorning.zuhause.R
-import io.github.hazymorning.zuhause.design.AppTheme
-import io.github.hazymorning.zuhause.design.Spacing
-import io.github.hazymorning.zuhause.design.Strokes
 import io.github.hazymorning.zuhause.design.TestTags
-import io.github.hazymorning.zuhause.design.TextStyles
-import io.github.hazymorning.zuhause.design.component.AppText
-import io.github.hazymorning.zuhause.design.component.GeneratedBackdrop
-import io.github.hazymorning.zuhause.design.component.MainButton
-import io.github.hazymorning.zuhause.design.component.ProposedRoomRow
-import io.github.hazymorning.zuhause.design.component.QuietButton
-import io.github.hazymorning.zuhause.design.palette.Backdrop
-import io.github.hazymorning.zuhause.design.palette.Seed
+import io.github.hazymorning.zuhause.design.control.WideButton
+import io.github.hazymorning.zuhause.design.navigation.BarOverlay
+import io.github.hazymorning.zuhause.design.settings.ListRow
+import io.github.hazymorning.zuhause.design.settings.SettingsGroup
+import io.github.hazymorning.zuhause.design.theme.Spacing
+import io.github.hazymorning.zuhause.design.theme.Text
+import io.github.hazymorning.zuhause.design.theme.Zuhause
 import io.github.hazymorning.zuhause.layout.ProposalRoom
 
-/** After the first sign-in of a home without rooms (screens 8): the rooms self-setup proposes, to use or skip. */
+/**
+ * After the first sign-in of a home without rooms: the rooms self-setup proposes, each with the devices it would hold,
+ * to use or skip from the bar at the bottom.
+ */
 @Composable
 fun RoomProposalScreen(
     state: RoomProposalUiState,
@@ -45,65 +41,74 @@ fun RoomProposalScreen(
     onSkip: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    AppTheme(backdrop = Backdrop.Generated(Seed.Connect)) {
-        val palette = AppTheme.palette
-        GeneratedBackdrop()
-        Column(modifier.fillMaxSize()) {
-            LazyColumn(
-                Modifier.weight(1f).fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars),
-                verticalArrangement = Arrangement.spacedBy(Spacing.cardGap),
-            ) {
-                item {
-                    Column(
-                        Modifier
-                            .padding(horizontal = Spacing.screenMargin)
-                            .padding(top = Spacing.s8, bottom = Spacing.s2),
-                    ) {
-                        AppText(
-                            text = stringResource(R.string.proposal_heading, state.homeName),
-                            style = TextStyles.headingL,
-                            colour = palette.onSurface,
-                        )
-                        Spacer(Modifier.height(Spacing.s2))
-                        AppText(
-                            text = stringResource(R.string.proposal_body),
-                            style = TextStyles.body,
-                            colour = palette.onSurfaceMuted,
-                        )
-                    }
-                }
-                items(state.rooms) { room ->
-                    ProposedRoomRow(
-                        name = room.name ?: stringResource(R.string.room_more_name),
-                        devices = devicesLine(room),
-                        modifier = Modifier.padding(horizontal = Spacing.screenMargin),
+    val colours = Zuhause.colours
+    BarOverlay(
+        bar = { Answers(onUse = { onUse(state.proposal) }, onSkip = onSkip) },
+        modifier = modifier.fillMaxSize().background(colours.canvas),
+        isTop = false,
+    ) { padding ->
+        val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding =
+            PaddingValues(
+                start = Spacing.page,
+                end = Spacing.page,
+                top = top + Spacing.section,
+                bottom = padding.calculateBottomPadding() + Spacing.section,
+            ),
+            verticalArrangement = Arrangement.spacedBy(Spacing.section),
+        ) {
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(Spacing.buttons)) {
+                    Text(
+                        text = stringResource(R.string.proposal_heading, state.homeName),
+                        style = Zuhause.type.greeting,
+                        colour = colours.ink,
+                        modifier = Modifier.semantics { heading() },
+                    )
+                    Text(
+                        text = stringResource(R.string.proposal_body),
+                        style = Zuhause.type.body,
+                        colour = colours.inkMuted,
                     )
                 }
-                item { Spacer(Modifier.height(Spacing.s4)) }
             }
-            Column(
-                Modifier
-                    .fillMaxWidth()
-                    .background(palette.backdropBottom)
-                    .topHairline(palette.hairline)
-                    .navigationBarsPadding()
-                    .padding(horizontal = Spacing.screenMargin)
-                    .padding(top = Spacing.s4, bottom = Spacing.s4),
-            ) {
-                MainButton(
-                    text = stringResource(R.string.proposal_use),
-                    onTap = { onUse(state.proposal) },
-                    isLarge = true,
-                    modifier = Modifier.testTag(TestTags.PROPOSAL_USE).fillMaxWidth(),
-                )
-                QuietButton(
-                    text = stringResource(R.string.proposal_skip),
-                    onTap = onSkip,
-                    fill = false,
-                    modifier = Modifier.fillMaxWidth(),
+            item {
+                SettingsGroup(
+                    rows =
+                    state.rooms.map { room ->
+                        @Composable {
+                            ListRow(
+                                title = room.name ?: stringResource(R.string.room_more_name),
+                                detail = devicesLine(room),
+                            )
+                        }
+                    },
                 )
             }
         }
+    }
+}
+
+// The bar at the bottom: use the rooms, or skip them.
+@Composable
+private fun Answers(onUse: () -> Unit, onSkip: () -> Unit) {
+    Column(
+        modifier =
+        Modifier
+            .fillMaxWidth()
+            .background(Zuhause.colours.canvas)
+            .navigationBarsPadding()
+            .padding(horizontal = Spacing.page, vertical = Spacing.grid),
+        verticalArrangement = Arrangement.spacedBy(Spacing.buttons),
+    ) {
+        WideButton(
+            text = stringResource(R.string.proposal_use),
+            onTap = onUse,
+            modifier = Modifier.testTag(TestTags.PROPOSAL_USE),
+        )
+        WideButton(text = stringResource(R.string.proposal_skip), onTap = onSkip, isQuiet = true)
     }
 }
 
@@ -130,13 +135,3 @@ private fun devicesLine(room: ProposalRoomCards): String {
         }
     return pluralStringResource(id = R.plurals.proposal_devices, count = room.count, room.count, names)
 }
-
-private fun Modifier.topHairline(colour: Color): Modifier =
-    drawBehind {
-        drawLine(
-            color = colour,
-            start = Offset.Zero,
-            end = Offset(x = size.width, y = 0f),
-            strokeWidth = Strokes.hairline.toPx(),
-        )
-    }
