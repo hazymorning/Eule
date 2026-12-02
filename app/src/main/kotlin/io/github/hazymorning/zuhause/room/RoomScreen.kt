@@ -141,7 +141,16 @@ private fun Hero(room: RoomSummary, name: String, onBack: () -> Unit, edit: Room
             floor = room.floor,
             climate = roomLine(room, withHumidity = true).ifEmpty { null },
         )
-        if (edit.bar.isEditing) Box(Modifier.matchParentSize().clickable(onClick = edit.onRoom))
+        if (edit.bar.isEditing) {
+            Box(
+                Modifier.matchParentSize().clickable(
+                    interactionSource = null,
+                    indication = null,
+                    onClickLabel = stringResource(R.string.edit_change_action),
+                    onClick = edit.onRoom,
+                ),
+            )
+        }
     }
 }
 
