@@ -24,6 +24,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -163,6 +164,12 @@ private fun Screens(app: App) {
                     },
                     isTop = false,
                 ) { padding ->
+                    // NavDisplay keeps each entry's content from when its key joined the back stack, so the entries
+                    // read the padding and the players when they show: values taken then would stay as they were,
+                    // such as a padding without the navigation that slides back in after Settings.
+                    val shownPadding = rememberUpdatedState(padding)
+                    val shownPlayers = rememberUpdatedState(players)
+                    val shownOrder = rememberUpdatedState(startOrder)
                     NavDisplay(
                         backStack = backStack,
                         onBack = { backStack.removeLastOrNull() },
@@ -174,9 +181,9 @@ private fun Screens(app: App) {
                             app = app,
                             backStack = backStack,
                             tabs = tabs,
-                            padding = padding,
-                            players = players,
-                            startOrder = startOrder,
+                            padding = shownPadding,
+                            players = shownPlayers,
+                            startOrder = shownOrder,
                         ),
                     )
                 }
@@ -194,39 +201,41 @@ private fun entries(
     app: App,
     backStack: NavBackStack<NavKey>,
     tabs: TabStates,
-    padding: PaddingValues,
-    players: List<PlayerUiState>,
-    startOrder: List<ControlId>,
+    padding: State<PaddingValues>,
+    players: State<List<PlayerUiState>>,
+    startOrder: State<List<ControlId>>,
 ): (NavKey) -> NavEntry<NavKey> {
     val back: () -> Unit = { backStack.removeLastOrNull() }
     return entryProvider {
-        entry<HomeKey> { tabs.Content(Tab.Home) { HomeEntry(app, backStack, padding) } }
+        entry<HomeKey> { tabs.Content(Tab.Home) { HomeEntry(app, backStack, padding.value) } }
         entry<MusicKey> {
             val sheets = LocalSheets.current
             tabs.Content(Tab.Music) {
                 MusicEntry(
                     app = app,
-                    players = players,
-                    startOrder = startOrder,
+                    players = players.value,
+                    startOrder = startOrder.value,
                     onBack = back,
                     onOpenPlayer = { control -> sheets.open(SheetKey.Player(control)) },
-                    contentPadding = padding,
+                    contentPadding = padding.value,
                 )
             }
         }
         entry<RemoteKey> {
             tabs.Content(Tab.Remote) {
-                RemoteEntry(app = app, players = players, onBack = back, contentPadding = padding)
+                RemoteEntry(app = app, players = players.value, onBack = back, contentPadding = padding.value)
             }
         }
         entry<LightsKey> {
-            tabs.Content(Tab.Lights) { LightsEntry(app = app, onBack = back, contentPadding = padding) }
+            tabs.Content(Tab.Lights) { LightsEntry(app = app, onBack = back, contentPadding = padding.value) }
         }
         entry<FavouritesKey> {
-            tabs.Content(Tab.Favourites) { FavouritesEntry(app = app, onBack = back, contentPadding = padding) }
+            tabs.Content(Tab.Favourites) {
+                FavouritesEntry(app = app, onBack = back, contentPadding = padding.value)
+            }
         }
         entry<RoomKey>(metadata = rise) { key ->
-            RoomEntry(app = app, backStack = backStack, key = key, padding = padding)
+            RoomEntry(app = app, backStack = backStack, key = key, padding = padding.value)
         }
         entry<SettingsKey>(metadata = push) { SettingsEntry(app, backStack) }
         entry<SearchKey> { SearchEntry(app, backStack) }
