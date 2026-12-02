@@ -13,6 +13,9 @@ public object Timing {
     public val unreachableAfter: Duration = 30.seconds
     public val discoveryWait: Duration = 6.seconds
 
-    /** At least this long between brightness or volume commands during a drag. */
-    public val brightnessInterval: Duration = 150.milliseconds
+    /** At least this long between the brightnesses a drag shows on the light before the finger lifts. */
+    public val brightnessInterval: Duration = 300.milliseconds
+
+    /** How long a control keeps the value it was let go at while Home Assistant reports no new one. */
+    public val settle: Duration = 3.seconds
 }

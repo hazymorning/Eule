@@ -1,6 +1,6 @@
 package io.github.hazymorning.zuhause.design.control
 
-import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -58,31 +59,23 @@ public fun CoverOpening(
 ) {
     val colours = Zuhause.colours
     val type = Zuhause.type
-    val haptics = LocalHapticFeedback.current
-    var dragged by remember { mutableStateOf<Float?>(null) }
-    val animated by animateFloatAsState(fraction, Motion.state(), label = "opening")
-    val shown = dragged ?: animated
-    val change by rememberUpdatedState(onChange)
-    val finished by rememberUpdatedState(onChangeFinished)
+    var isDragging by remember { mutableStateOf(false) }
+    val animated = remember { Animatable(fraction) }
+    // The blind follows the finger at once and moves to any other value.
+    LaunchedEffect(fraction, isDragging) {
+        if (isDragging) animated.snapTo(fraction) else animated.animateTo(fraction, Motion.state())
+    }
     val shape = RoundedCornerShape(Radii.block)
     val drag =
         if (onChange == null) {
             Modifier
         } else {
-            Modifier.pointerInput(Unit) {
-                val at = { y: Float -> (1f - y / size.height).coerceIn(minimumValue = 0f, maximumValue = 1f) }
-                val end = {
-                    dragged = null
-                    finished()
-                }
-                detectVerticalDragGestures(onDragEnd = end, onDragCancel = end) { pointer, _ ->
-                    val next = at(pointer.position.y)
-                    val isEnd = next == 0f || next == 1f
-                    if (isEnd && next != dragged) haptics.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
-                    dragged = next
-                    change?.invoke(next)
-                }
-            }
+            Modifier.blindDrag(
+                fraction = fraction,
+                onDragging = { isDragging = it },
+                onChange = onChange,
+                onChangeFinished = onChangeFinished,
+            )
         }
     val meaning =
         Modifier.semantics {
@@ -111,7 +104,39 @@ public fun CoverOpening(
                 .clip(shape)
                 .background(weatherGradient(colours))
                 .border(Sizes.hairline, colours.rim, shape)
-                .drawBehind { drawBlind(colours, open = shown) },
+                .drawBehind { drawBlind(colours, open = if (isDragging) fraction else animated.value) },
+        )
+    }
+}
+
+// A drag up or down sets the opening under the finger, ticking at either end; the finger lifting finishes it.
+@Composable
+private fun Modifier.blindDrag(
+    fraction: Float,
+    onDragging: (Boolean) -> Unit,
+    onChange: (Float) -> Unit,
+    onChangeFinished: () -> Unit,
+): Modifier {
+    val haptics = LocalHapticFeedback.current
+    val current by rememberUpdatedState(fraction)
+    val change by rememberUpdatedState(onChange)
+    val finished by rememberUpdatedState(onChangeFinished)
+    return pointerInput(Unit) {
+        val at = { y: Float -> (1f - y / size.height).coerceIn(minimumValue = 0f, maximumValue = 1f) }
+        val end = {
+            onDragging(false)
+            finished()
+        }
+        detectVerticalDragGestures(
+            onDragStart = { onDragging(true) },
+            onDragEnd = end,
+            onDragCancel = end,
+            onVerticalDrag = { pointer, _ ->
+                val next = at(pointer.position.y)
+                val isEnd = next == 0f || next == 1f
+                if (isEnd && next != current) haptics.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
+                change(next)
+            },
         )
     }
 }

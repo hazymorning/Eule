@@ -4,11 +4,10 @@ import android.graphics.BitmapFactory
 import android.util.LruCache
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.ImageBitmap
@@ -18,54 +17,45 @@ import androidx.compose.ui.res.stringResource
 import io.github.hazymorning.zuhause.R
 import io.github.hazymorning.zuhause.SendCommand
 import io.github.hazymorning.zuhause.design.Formats
-import io.github.hazymorning.zuhause.design.Timing
 import io.github.hazymorning.zuhause.design.card.CardLevel
+import io.github.hazymorning.zuhause.design.control.rememberSliderValue
 import io.github.hazymorning.zuhause.design.share
 import io.github.hazymorning.zuhause.design.theme.Pictures
 import io.github.hazymorning.zuhause.haclient.Command
 import io.github.hazymorning.zuhause.haclient.MediaPhase
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.withContext
 
 /** Fetches a picture from Home Assistant by its path; outside the app's screens (a render) there is none. */
 val LocalPictures = staticCompositionLocalOf<suspend (String) -> ByteArray?> { { null } }
 
 /**
- * [player]'s volume as a slider. A drag moves it at once and sends at most once per `Timing.brightnessInterval`, as no
- * use of its own; its end is sent as one.
+ * [player]'s volume as a slider. It moves with the finger and is sent once, when the finger lifts; until the player
+ * reports the new volume, the slider stays where it was let go.
  */
 @Composable
 internal fun rememberVolume(player: PlayerUiState, onSend: SendCommand): CardLevel {
-    val dragged = remember(player.id) { MutableStateFlow<Float?>(null) }
-    val send by rememberUpdatedState { volume: Float, isUse: Boolean ->
-        onSend(Command.SetVolume(listOf(player.id), volume.toDouble()), player.subjects, isUse)
-    }
-    LaunchedEffect(dragged) {
-        dragged.filterNotNull().collect { volume ->
-            send(volume, false)
-            delay(Timing.brightnessInterval)
+    val volume =
+        key(player.id) {
+            rememberSliderValue(
+                reported = player.media?.volume?.toFloat() ?: 0f,
+                commit = { level ->
+                    onSend(Command.SetVolume(listOf(player.id), level.toDouble()), player.subjects, true)
+                },
+            )
         }
-    }
-    val drag by dragged.collectAsState()
-    val value = drag ?: player.media?.volume?.toFloat() ?: 0f
     return CardLevel(
-        value = value,
-        valueText = Formats.share(value.toDouble(), LocalConfiguration.current.locales[0]),
-        onChange = { dragged.value = it },
-        onChangeFinished = {
-            dragged.value?.let { send(it, true) }
-            dragged.value = null
-        },
+        value = volume.value,
+        valueText = Formats.share(volume.value.toDouble(), LocalConfiguration.current.locales[0]),
+        onChange = volume::change,
+        onChangeFinished = volume::finish,
     )
 }
 
 /**
- * The volume of a [group] that plays together: its loudest speaker's. A drag scales each speaker's volume by one
- * factor from where it began, so their balance stays and none is cut off at the top; it sends as [rememberVolume]
+ * The volume of a [group] that plays together: its loudest speaker's. When the finger lifts, each speaker's volume is
+ * scaled by one factor, so their balance stays and none is cut off at the top; it moves and sends as [rememberVolume]
  * does. A group player has a volume of its own, which it spreads over its members itself. Null when no volume can be
  * set.
  */
@@ -86,36 +76,23 @@ private fun rememberSpeakersVolume(speakers: List<PlayerUiState>, onSend: SendCo
             .filter { it.capabilities.canSetVolume }
             .mapNotNull { speaker -> speaker.media?.volume?.let { speaker to it } }
             .toMap()
-    val start = remember { mutableStateOf<Map<PlayerUiState, Double>?>(null) }
-    val dragged = remember { MutableStateFlow<Float?>(null) }
-    val send by rememberUpdatedState { level: Float, isUse: Boolean ->
-        scaled(start.value ?: volumes, level.toDouble()).entries.forEachIndexed { index, (speaker, volume) ->
-            onSend(Command.SetVolume(listOf(speaker.id), volume), speaker.subjects, isUse && index == 0)
-        }
-    }
-    LaunchedEffect(dragged) {
-        dragged.filterNotNull().collect { level ->
-            send(level, false)
-            delay(Timing.brightnessInterval)
-        }
-    }
-    val drag by dragged.collectAsState()
-    val value = drag ?: volumes.values.maxOrNull()?.toFloat()
+    val loudest = volumes.values.maxOrNull()
+    val volume =
+        rememberSliderValue(
+            reported = loudest?.toFloat() ?: 0f,
+            commit = { level ->
+                scaled(volumes, level.toDouble()).entries.forEachIndexed { index, (speaker, toVolume) ->
+                    onSend(Command.SetVolume(listOf(speaker.id), toVolume), speaker.subjects, index == 0)
+                }
+            },
+        )
     val locale = LocalConfiguration.current.locales[0]
-    return value?.let { shown ->
+    return loudest?.let {
         CardLevel(
-            value = shown,
-            valueText = Formats.share(shown.toDouble(), locale),
-            onChange = { level ->
-                if (start.value == null) start.value = volumes
-                dragged.value = level
-            },
-            onChangeFinished = {
-                val end = dragged.value
-                if (end != null) send(end, true)
-                dragged.value = null
-                start.value = null
-            },
+            value = volume.value,
+            valueText = Formats.share(volume.value.toDouble(), locale),
+            onChange = volume::change,
+            onChangeFinished = volume::finish,
         )
     }
 }

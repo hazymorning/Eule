@@ -1,8 +1,7 @@
 package io.github.hazymorning.zuhause.card
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
@@ -16,6 +15,7 @@ import io.github.hazymorning.zuhause.design.card.CardLook
 import io.github.hazymorning.zuhause.design.card.DeviceCard
 import io.github.hazymorning.zuhause.design.card.fractionOf
 import io.github.hazymorning.zuhause.design.card.percentOf
+import io.github.hazymorning.zuhause.design.control.rememberSliderValue
 import io.github.hazymorning.zuhause.design.icon.Glyph
 import io.github.hazymorning.zuhause.haclient.CardType
 import io.github.hazymorning.zuhause.haclient.Command
@@ -32,11 +32,11 @@ import io.github.hazymorning.zuhause.sheet.SheetKey
 
 /**
  * A card of Home's favourites, a room, Lights or Favourites, every type through the one device card: a tap opens its
- * sheet, the round button runs its main action. [onSend] takes a command and whether it is a use of its own; a
- * brightness drag sends its steps as none and its end as one. The face follows the home's state, which already holds
- * the expectation of a tap, so it turns at once. A speaker or TV across the row ([isWide]) is the player card, with
- * its volume unless not [hasVolume], else a device card with play and pause. In edit mode ([isEditing]) the grip stands for the card's action, and a [note]
- * such as "Hidden" takes the status line.
+ * sheet, the round button runs its main action. [onSend] takes a command and whether it is a use of its own; what a
+ * brightness drag shows on the light meanwhile is none, and its end is one. The face follows the home's state, which
+ * already holds the expectation of a tap, so it turns at once. A speaker or TV across the row ([isWide]) is the player
+ * card, with its volume unless not [hasVolume], else a device card with play and pause. In edit mode ([isEditing])
+ * the grip stands for the card's action, and a [note] such as "Hidden" takes the status line.
  */
 @Composable
 fun Card(
@@ -176,21 +176,29 @@ private fun garageAction(card: CardUiState, phase: CoverPhase, onSend: (Command,
     ) { onSend(if (isClosed) Command.Open(card.controls) else Command.Close(card.controls), true) }
 }
 
-// The slider of a dimmable light that is on; the last step a drag sent is sent again as the use when it ends.
+// The slider of a dimmable light that is on. The light follows the finger at most every `Timing.brightnessInterval`,
+// and the value where the finger lifts is sent once, as the use.
 @Composable
 private fun brightness(card: CardUiState, onSend: (Command, Boolean) -> Unit): CardLevel? {
     val light = card.state as? ControlState.Light
     val percent = light?.brightness
-    val last = remember(card.key) { mutableIntStateOf(percent ?: 0) }
+    val send = { fraction: Float, isUse: Boolean ->
+        onSend(Command.SetBrightness(card.controls, percentOf(fraction)), isUse)
+    }
+    val level =
+        key(card.key) {
+            rememberSliderValue(
+                reported = fractionOf(percent ?: 0),
+                commit = { send(it, true) },
+                preview = { send(it, false) },
+            )
+        }
     if (light?.isOn != true || percent == null || !card.capabilities.canSetBrightness) return null
     return CardLevel(
-        value = fractionOf(percent),
-        valueText = Formats.percentage(percent, LocalConfiguration.current.locales[0]),
-        onChange = { fraction ->
-            last.intValue = percentOf(fraction)
-            onSend(Command.SetBrightness(card.controls, last.intValue), false)
-        },
-        onChangeFinished = { onSend(Command.SetBrightness(card.controls, last.intValue), true) },
+        value = level.value,
+        valueText = Formats.percentage(percentOf(level.value), LocalConfiguration.current.locales[0]),
+        onChange = level::change,
+        onChangeFinished = level::finish,
     )
 }
 

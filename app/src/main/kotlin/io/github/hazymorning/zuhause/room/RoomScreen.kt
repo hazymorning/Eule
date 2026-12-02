@@ -17,6 +17,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -36,6 +37,7 @@ import io.github.hazymorning.zuhause.design.card.CardLevel
 import io.github.hazymorning.zuhause.design.card.fractionOf
 import io.github.hazymorning.zuhause.design.card.percentOf
 import io.github.hazymorning.zuhause.design.control.WideButton
+import io.github.hazymorning.zuhause.design.control.rememberSliderValue
 import io.github.hazymorning.zuhause.design.edit.EditHeader
 import io.github.hazymorning.zuhause.design.icon.Glyph
 import io.github.hazymorning.zuhause.design.navigation.RoomHeader
@@ -163,23 +165,29 @@ private fun LightCard(room: RoomSummary, onSend: SendCommand, isEditing: Boolean
     }
 }
 
+// The brightness of the room's lights: they follow the finger at most every `Timing.brightnessInterval`, and the
+// value where it lifts is sent once, as the use.
 @Composable
 private fun LightLevel(room: RoomSummary, onSend: SendCommand) {
-    val brightness = room.brightness ?: 0
-    val last = remember(room.id) { mutableIntStateOf(brightness) }
+    val send = { fraction: Float, isUse: Boolean -> onSend(room.brightness(percentOf(fraction)), room.subjects, isUse) }
+    val brightness =
+        key(room.id) {
+            rememberSliderValue(
+                reported = fractionOf(room.brightness ?: 0),
+                commit = { send(it, true) },
+                preview = { send(it, false) },
+            )
+        }
     RoomLightCard(
         count = lightsLine(room),
         isAnyOn = room.isLightOn,
         onAllOff = { onSend(Command.TurnOff(room.lights), room.subjects, true) },
         level =
         CardLevel(
-            value = fractionOf(brightness),
-            valueText = Formats.percentage(brightness, LocalConfiguration.current.locales[0]),
-            onChange = { fraction ->
-                last.intValue = percentOf(fraction)
-                onSend(room.brightness(last.intValue), room.subjects, false)
-            },
-            onChangeFinished = { onSend(room.brightness(last.intValue), room.subjects, true) },
+            value = brightness.value,
+            valueText = Formats.percentage(percentOf(brightness.value), LocalConfiguration.current.locales[0]),
+            onChange = brightness::change,
+            onChangeFinished = brightness::finish,
         ),
         modifier = Modifier.padding(start = Spacing.page, end = Spacing.page, top = Spacing.card),
     )

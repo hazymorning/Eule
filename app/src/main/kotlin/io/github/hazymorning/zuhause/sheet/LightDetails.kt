@@ -3,8 +3,7 @@ package io.github.hazymorning.zuhause.sheet
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.key
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import io.github.hazymorning.zuhause.R
@@ -17,7 +16,9 @@ import io.github.hazymorning.zuhause.design.control.LabelledSlider
 import io.github.hazymorning.zuhause.design.control.RoundButton
 import io.github.hazymorning.zuhause.design.control.RoundTone
 import io.github.hazymorning.zuhause.design.control.SliderTrack
+import io.github.hazymorning.zuhause.design.control.SliderValue
 import io.github.hazymorning.zuhause.design.control.SwitchBar
+import io.github.hazymorning.zuhause.design.control.rememberSliderValue
 import io.github.hazymorning.zuhause.design.control.swatchHueSaturation
 import io.github.hazymorning.zuhause.design.control.swatchOf
 import io.github.hazymorning.zuhause.design.icon.Glyph
@@ -35,7 +36,8 @@ import kotlin.math.roundToInt
 
 /**
  * A light's sheet (light-sheet2): the on bar with its brightness, the brightness, the colour temperature over the
- * lamp's own range and the six muted colours, each where the lamp takes it; then the lights of a group.
+ * lamp's own range and the six muted colours, each where the lamp takes it; then the lights of a group. The light
+ * follows the brightness while the finger moves; the value where it lifts is sent once, as are the others.
  */
 @Composable
 internal fun LightDetails(state: DetailsSheetUiState, send: (Command, Boolean) -> Unit) {
@@ -44,36 +46,45 @@ internal fun LightDetails(state: DetailsSheetUiState, send: (Command, Boolean) -
     val capabilities = card.capabilities
     val isOn = light?.isOn == true
     val locale = LocalConfiguration.current.locales[0]
-    val percent = light?.brightness?.takeIf { isOn }
-    val percentText = percent?.let { Formats.percentage(it, locale) }
+    val brightness = rememberBrightness(card, send)
+    val isReported = isOn && light.brightness != null
+    val percent = percentOf(brightness.value).takeIf { brightness.isHeld || isReported }
     SwitchBar(
         label = stringResource(if (isOn) R.string.card_on else R.string.card_off),
-        value = percentText,
+        value = percent?.let { Formats.percentage(it, locale) },
         isOn = isOn,
         onToggle = { send(if (it) Command.TurnOn(card.controls) else Command.TurnOff(card.controls), true) },
     )
-    if (capabilities.canSetBrightness) Brightness(state, percent, send)
+    if (capabilities.canSetBrightness) {
+        LabelledSlider(
+            label = stringResource(R.string.sheet_brightness),
+            valueText = Formats.percentage(percentOf(brightness.value), locale),
+            value = brightness.value,
+            onValueChange = brightness::change,
+            onValueChangeFinished = brightness::finish,
+            isEnabled = !state.isDisabled,
+        )
+    }
     ColourTemperature(state, send)
     if (capabilities.canSetColour) Colours(card, send)
     if (state.included.isNotEmpty()) IncludedLights(state.included, send)
 }
 
+// The brightness of a light that is on, 0 while it is off; the light shows it at most every
+// `Timing.brightnessInterval` while the finger moves.
 @Composable
-private fun Brightness(state: DetailsSheetUiState, percent: Int?, send: (Command, Boolean) -> Unit) {
-    val card = state.card
-    val locale = LocalConfiguration.current.locales[0]
-    val last = remember(card.key) { mutableIntStateOf(percent ?: 0) }
-    LabelledSlider(
-        label = stringResource(R.string.sheet_brightness),
-        valueText = Formats.percentage(percent ?: 0, locale),
-        value = fractionOf(percent ?: 0),
-        onValueChange = { fraction ->
-            last.intValue = percentOf(fraction)
-            send(Command.SetBrightness(card.controls, last.intValue), false)
-        },
-        onValueChangeFinished = { send(Command.SetBrightness(card.controls, last.intValue), true) },
-        isEnabled = !state.isDisabled,
-    )
+private fun rememberBrightness(card: CardUiState, send: (Command, Boolean) -> Unit): SliderValue<Float> {
+    val light = card.state as? ControlState.Light
+    val set = { fraction: Float, isUse: Boolean ->
+        send(Command.SetBrightness(card.controls, percentOf(fraction)), isUse)
+    }
+    return key(card.key) {
+        rememberSliderValue(
+            reported = fractionOf(light?.brightness?.takeIf { light.isOn } ?: 0),
+            commit = { set(it, true) },
+            preview = { set(it, false) },
+        )
+    }
 }
 
 // Over the lamp's own kelvin range, where it reports one.
@@ -86,16 +97,25 @@ private fun ColourTemperature(state: DetailsSheetUiState, send: (Command, Boolea
     if (!capabilities.canSetColourTemperature || max <= min) return
     val reported = (card.state as? ControlState.Light)?.colourTemperature
     val kelvin = reported?.coerceIn(minimumValue = min, maximumValue = max)
-    val chosen = remember(card.key) { mutableIntStateOf(kelvin ?: min) }
+    val kelvinAt = { fraction: Float -> min + ((max - min) * fraction).roundToInt() }
+    val chosen =
+        key(card.key) {
+            rememberSliderValue(
+                reported = ((kelvin ?: min) - min).toFloat() / (max - min),
+                commit = { send(Command.SetColourTemperature(card.controls, kelvinAt(it)), true) },
+            )
+        }
     LabelledSlider(
         label = stringResource(R.string.sheet_colour_temperature),
-        valueText = kelvin?.let { stringResource(R.string.sheet_kelvin, it) } ?: Formats.UNKNOWN_NUMBER,
-        value = ((kelvin ?: min) - min).toFloat() / (max - min),
-        onValueChange = { fraction ->
-            chosen.intValue = min + ((max - min) * fraction).roundToInt()
-            send(Command.SetColourTemperature(card.controls, chosen.intValue), false)
+        valueText =
+        if (kelvin != null || chosen.isHeld) {
+            stringResource(R.string.sheet_kelvin, kelvinAt(chosen.value))
+        } else {
+            Formats.UNKNOWN_NUMBER
         },
-        onValueChangeFinished = { send(Command.SetColourTemperature(card.controls, chosen.intValue), true) },
+        value = chosen.value,
+        onValueChange = chosen::change,
+        onValueChangeFinished = chosen::finish,
         track = SliderTrack.Kelvin,
         isEnabled = !state.isDisabled,
     )
