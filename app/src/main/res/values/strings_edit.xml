@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="edit_change_action">Change</string>
+    <string name="edit_move_earlier_action">Move earlier</string>
+    <string name="edit_move_later_action">Move later</string>
+</resources>
