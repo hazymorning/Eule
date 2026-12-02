@@ -1,5 +1,6 @@
 package io.github.hazymorning.zuhause.design.media
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -13,6 +14,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.res.stringResource
 import io.github.hazymorning.zuhause.design.R
 import io.github.hazymorning.zuhause.design.card.CardLevel
+import io.github.hazymorning.zuhause.design.card.ErrorHaptic
 import io.github.hazymorning.zuhause.design.control.RoundButton
 import io.github.hazymorning.zuhause.design.control.RoundTone
 import io.github.hazymorning.zuhause.design.control.SliderRow
@@ -28,7 +30,8 @@ import io.github.hazymorning.zuhause.design.theme.tappable
 /**
  * A speaker or TV across the full width: cover, [source] line in the accent, [title] and [detail],
  * play or pause and next as 36 dp buttons, and a protected [volume] slider that moves only after a
- * short hold. A short touch on it says how. A tap elsewhere opens the player's sheet.
+ * short hold. A short touch on it says how. A tap elsewhere opens the player's sheet. An [error] takes
+ * the source line and tints the card terracotta.
  */
 @Composable
 public fun MediaCard(
@@ -43,13 +46,17 @@ public fun MediaCard(
     onNext: (() -> Unit)? = null,
     volume: CardLevel? = null,
     isPending: Boolean = false,
+    error: String? = null,
 ) {
+    ErrorHaptic(error)
+    val shape = RoundedCornerShape(Radii.card)
+    val face = if (error == null) Modifier.raised(shape) else Modifier.background(Zuhause.colours.warningSurface, shape)
     Column(
         modifier =
         modifier
             .fillMaxWidth()
             .tappable(onTap = onTap)
-            .raised(RoundedCornerShape(Radii.card))
+            .then(face)
             .padding(horizontal = Spacing.card, vertical = Spacing.cardCompact),
     ) {
         Row(
@@ -57,7 +64,7 @@ public fun MediaCard(
             horizontalArrangement = Arrangement.spacedBy(Spacing.mediaGap),
         ) {
             Artwork(cover = cover, size = Sizes.artwork, radius = Radii.artwork)
-            NowPlaying(source = source, title = title, detail = detail, modifier = Modifier.weight(1f))
+            NowPlaying(source = source, title = title, detail = detail, error = error, modifier = Modifier.weight(1f))
             Transport(isPlaying = isPlaying, onPlayPause = onPlayPause, onNext = onNext, isPending = isPending)
         }
         if (volume != null) {
@@ -73,11 +80,16 @@ public fun MediaCard(
 }
 
 @Composable
-private fun NowPlaying(source: String, title: String, detail: String?, modifier: Modifier) {
+private fun NowPlaying(source: String, title: String, detail: String?, error: String?, modifier: Modifier) {
     val colours = Zuhause.colours
     val type = Zuhause.type
     Column(modifier = modifier) {
-        Text(text = source, style = type.overline, colour = colours.accent, maxLines = 1)
+        Text(
+            text = error ?: source,
+            style = type.overline,
+            colour = if (error == null) colours.accent else colours.warning,
+            maxLines = if (error == null) 1 else 2,
+        )
         Text(
             text = title,
             style = type.nameLarge,

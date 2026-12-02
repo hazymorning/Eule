@@ -26,7 +26,8 @@ import io.github.hazymorning.zuhause.design.theme.Zuhause
 
 /**
  * A speaker in the group view of Music: a tap on its name adds it to the group or takes it out;
- * while grouped, its own protected volume slider shows. Rows go in a `SettingsGroup`.
+ * while grouped, its own protected volume slider shows. An [error] says under the name why the last
+ * change did not take. Rows go in a `SettingsGroup`.
  */
 @Composable
 public fun SpeakerRow(
@@ -35,6 +36,7 @@ public fun SpeakerRow(
     onToggle: () -> Unit,
     volume: CardLevel,
     modifier: Modifier = Modifier,
+    error: String? = null,
 ) {
     var isHintShown by rememberHint()
     Column(modifier = modifier.fillMaxWidth().padding(vertical = Spacing.row)) {
@@ -53,6 +55,14 @@ public fun SpeakerRow(
         ) {
             SpeakerName(name = name, isGrouped = isGrouped, modifier = Modifier.weight(1f))
             if (isGrouped) HoldValue(valueText = volume.valueText, isHintShown = isHintShown)
+        }
+        if (error != null) {
+            Text(
+                text = error,
+                style = Zuhause.type.status,
+                colour = Zuhause.colours.warning,
+                modifier = Modifier.padding(top = Spacing.status),
+            )
         }
         if (isGrouped) {
             Slider(

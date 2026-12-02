@@ -107,7 +107,7 @@ public fun DeviceCard(
 
 // A failed tap is felt as well as read.
 @Composable
-private fun ErrorHaptic(error: String?) {
+internal fun ErrorHaptic(error: String?) {
     val haptics = LocalHapticFeedback.current
     LaunchedEffect(error) {
         if (error != null) haptics.performHapticFeedback(HapticFeedbackType.Reject)
