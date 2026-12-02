@@ -1,5 +1,6 @@
 package io.github.hazymorning.zuhause.settings
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -18,6 +19,8 @@ import io.github.hazymorning.zuhause.design.TestTags
 import io.github.hazymorning.zuhause.design.navigation.ScreenHeader
 import io.github.hazymorning.zuhause.design.navigation.SectionHeader
 import io.github.hazymorning.zuhause.design.settings.AccentChoice
+import io.github.hazymorning.zuhause.design.settings.ListRow
+import io.github.hazymorning.zuhause.design.settings.RowMark
 import io.github.hazymorning.zuhause.design.settings.SettingsGroup
 import io.github.hazymorning.zuhause.design.settings.SettingsRow
 import io.github.hazymorning.zuhause.design.settings.WarningButton
@@ -30,14 +33,16 @@ import io.github.hazymorning.zuhause.design.theme.Zuhause
 import io.github.hazymorning.zuhause.update.UpdateState
 
 /**
- * Settings (light-phone6), full screen under its header: the home, its connection and server; the version, the update
- * and the accent, which applies at once; sign-out behind a confirmation.
+ * Settings (light-phone6), full screen under its header: the home, its connection and server; the language; the
+ * version, the update and the accent, which applies at once; sign-out behind a confirmation.
  */
 @Composable
 fun SettingsScreen(
     state: SettingsUiState,
     update: UpdateState,
+    language: Language,
     onBack: () -> Unit,
+    onLanguage: (Language) -> Unit,
     onAccent: (Accent) -> Unit,
     onSignOut: () -> Unit,
     actions: UpdateActions,
@@ -57,6 +62,7 @@ fun SettingsScreen(
                 note = stringResource(R.string.connect_cleartext).takeIf { state.isCleartext },
             )
         }
+        item { Group(title = stringResource(R.string.settings_language), rows = languageRows(language, onLanguage)) }
         item {
             val rows = appRows(state = state, update = update, actions = actions, onAccent = onAccent)
             Group(title = stringResource(R.string.settings_app), rows = rows)
@@ -110,6 +116,28 @@ private fun connectionRows(state: SettingsUiState): List<@Composable () -> Unit>
         },
     )
 }
+
+// The phone's language, then English and German, each named in its own language as Android's lists name them.
+@Composable
+private fun languageRows(selected: Language, onSelect: (Language) -> Unit): List<@Composable () -> Unit> =
+    Language.entries.map { language ->
+        {
+            ListRow(
+                title = stringResource(language.title),
+                mark = if (language == selected) RowMark.Selected else RowMark.Unselected,
+                onTap = { onSelect(language) },
+            )
+        }
+    }
+
+@get:StringRes
+private val Language.title: Int
+    get() =
+        when (this) {
+            Language.System -> R.string.settings_language_system
+            Language.English -> R.string.settings_language_english
+            Language.German -> R.string.settings_language_german
+        }
 
 @Composable
 private fun appRows(

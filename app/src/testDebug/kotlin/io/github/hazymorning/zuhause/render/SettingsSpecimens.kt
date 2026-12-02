@@ -9,6 +9,7 @@ import io.github.hazymorning.zuhause.haclient.ActiveAddress
 import io.github.hazymorning.zuhause.haclient.Address
 import io.github.hazymorning.zuhause.haclient.Home
 import io.github.hazymorning.zuhause.haclient.ParsedAddress
+import io.github.hazymorning.zuhause.settings.Language
 import io.github.hazymorning.zuhause.settings.SettingsScreen
 import io.github.hazymorning.zuhause.settings.UpdateActions
 import io.github.hazymorning.zuhause.settings.settingsUiState
@@ -46,7 +47,9 @@ private fun Settings(state: AppState, phase: UpdatePhase, accent: Accent) {
         SettingsScreen(
             state = settingsUiState(state).copy(accent = accent),
             update = UpdateState(CURRENT, phase),
+            language = Language.System,
             onBack = {},
+            onLanguage = {},
             onAccent = {},
             onSignOut = {},
             actions = UpdateActions(fetch = {}, install = {}, allow = {}),

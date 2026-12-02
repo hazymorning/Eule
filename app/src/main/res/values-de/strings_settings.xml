@@ -6,6 +6,8 @@
     <string name="settings_check">Prüfen</string>
     <string name="settings_connected_home">Lokal verbunden</string>
     <string name="settings_connected_away">Unterwegs verbunden</string>
+    <string name="settings_language">Sprache</string>
+    <string name="settings_language_system">Systemstandard</string>
     <string name="settings_accent">Akzentfarbe</string>
     <string name="update_checking">Wird geprüft …</string>
     <string name="update_installing">Wird installiert …</string>
