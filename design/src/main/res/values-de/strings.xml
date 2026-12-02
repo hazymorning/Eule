@@ -7,6 +7,8 @@
     <string name="navigation_favourites">Favoriten</string>
     <string name="control_back">Zurück</string>
     <string name="control_close">Schließen</string>
+    <string name="control_undo">Rückgängig</string>
+    <string name="control_done">Fertig</string>
     <string name="control_pin">Zu Favoriten hinzufügen</string>
     <string name="control_unpin">Aus Favoriten entfernen</string>
     <string name="control_play">Wiedergabe</string>
