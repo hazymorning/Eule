@@ -1,0 +1,77 @@
+package io.github.hazymorning.zuhause.design.theme
+
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+
+public object Sizes {
+    public val card: Dp = 108.dp
+
+    /** The narrowest card column, at font scale 1, that keeps two cards to a row. */
+    public val cardColumn: Dp = 110.dp
+
+    /** The narrowest column of stat boxes, at font scale 1, that keeps three to a row. */
+    public val statColumn: Dp = 80.dp
+    public val cardCompact: Dp = 100.dp
+
+    /** The shared centre line of a card's icon and its action. */
+    public val cardTop: Dp = 32.dp
+    public val icon: Dp = 20.dp
+    public val iconNavigation: Dp = 22.dp
+    public val iconWeather: Dp = 28.dp
+    public val iconSmall: Dp = 16.dp
+    public val iconArrow: Dp = 14.dp
+    public val chevronWidth: Dp = 20.dp
+
+    /** The round action of a card. */
+    public val action: Dp = 32.dp
+
+    /** Transport buttons, the sheet's close button and the floating player's buttons. */
+    public val transport: Dp = 36.dp
+
+    /** Header buttons and the light switch on room cards. */
+    public val header: Dp = 40.dp
+    public val stepper: Dp = 48.dp
+
+    /** Every control's touch target, whatever it shows. */
+    public val touch: Dp = 48.dp
+    public val pendingRing: Dp = 2.dp
+    public val pendingRingInset: Dp = 3.dp
+    public val track: Dp = 6.dp
+    public val trackLarge: Dp = 8.dp
+    public val trackKelvin: Dp = 10.dp
+    public val thumb: Dp = 18.dp
+    public val thumbBorder: Dp = 2.dp
+    public val thumbShadow: Dp = 4.dp
+    public val sliderValue: Dp = 34.dp
+    public val hairline: Dp = 1.dp
+    public val artwork: Dp = 48.dp
+    public val artworkSmall: Dp = 40.dp
+    public val weatherBriefing: Dp = 276.dp
+    public val roomCard: Dp = 220.dp
+
+    /** A room carousel card's share of the screen width, so the next room peeks in. */
+    public val roomCardWidth: Float = 0.8f
+    public val roomTile: Dp = 134.dp
+    public val roomHero: Dp = 233.dp
+    public val barTab: Dp = 46.dp
+    public val barCapsuleWidth: Dp = 48.dp
+    public val barCapsuleHeight: Dp = 36.dp
+    public val handleWidth: Dp = 36.dp
+    public val handleHeight: Dp = 3.5.dp
+    public val handleBottom: Dp = 14.dp
+    public val swatch: Dp = 38.dp
+    public val selection: Dp = 2.dp
+    public val dpadRing: Dp = 156.dp
+    public val dpadOk: Dp = 56.dp
+    public val dpadFooter: Dp = 42.dp
+    public val shadowOffset: Dp = 2.dp
+    public val shadowRadius: Dp = 10.dp
+    public val shadowRadiusDark: Dp = 12.dp
+    public val floatingShadowOffset: Dp = 8.dp
+    public val floatingShadowRadius: Dp = 24.dp
+    public val okShadowOffset: Dp = 3.dp
+    public val okShadowRadius: Dp = 10.dp
+    public val textShadowOffset: Dp = 1.dp
+    public val textShadowRadius: Dp = 3.dp
+    public val stateIcon: Dp = 28.dp
+}

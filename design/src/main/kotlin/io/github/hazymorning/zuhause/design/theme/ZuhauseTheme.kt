@@ -1,0 +1,43 @@
+package io.github.hazymorning.zuhause.design.theme
+
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
+
+/**
+ * Provides the colours of the system theme with [accent] and the type scale. The density follows
+ * the phone again, font scale included, also where an outer theme had fixed the font scale at 1.
+ */
+@Composable
+public fun ZuhauseTheme(
+    accent: Accent = Accent.NordicMoss,
+    isDark: Boolean = isSystemInDarkTheme(),
+    content: @Composable () -> Unit,
+) {
+    val colours = remember(isDark, accent) { Colours.forTheme(isDark = isDark, accent = accent) }
+    val context = LocalContext.current
+    val configuration = LocalConfiguration.current
+    val density = remember(configuration) { Density(context) }
+    CompositionLocalProvider(
+        LocalColours provides colours,
+        LocalDensity provides density,
+        content = content,
+    )
+}
+
+public object Zuhause {
+    public val colours: Colours
+        @Composable @ReadOnlyComposable
+        get() = LocalColours.current
+
+    public val type: TextStyles = TextStyles
+}
+
+private val LocalColours = staticCompositionLocalOf { Colours.forTheme(isDark = false, accent = Accent.NordicMoss) }
