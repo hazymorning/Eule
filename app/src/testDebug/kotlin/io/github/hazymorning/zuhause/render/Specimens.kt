@@ -9,6 +9,7 @@ import java.io.File
 
 val specimens: List<Specimen> =
     screenSpecimens +
+        editSpecimens +
         settingsSpecimens +
         sheetSpecimens +
         mediaSpecimens +
