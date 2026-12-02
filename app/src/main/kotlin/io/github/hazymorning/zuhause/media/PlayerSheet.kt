@@ -152,7 +152,7 @@ private fun Playback(player: PlayerUiState, onSend: SendCommand) {
             level = rememberVolume(player, onSend),
             description = stringResource(R.string.player_volume),
             leadingGlyph = Glyph.Volume,
-            isProtected = !player.isTv,
+            isProtected = true,
         )
     }
     Sources(player = player, onSend = onSend)

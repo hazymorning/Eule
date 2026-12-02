@@ -183,6 +183,7 @@ private fun Playback(tv: PlayerUiState, onSend: SendCommand) {
             SliderRow(
                 level = rememberVolume(tv, onSend),
                 description = stringResource(R.string.player_volume),
+                isProtected = true,
                 content =
                 if (capabilities.canPlay || capabilities.canPause) {
                     {

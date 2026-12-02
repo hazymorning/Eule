@@ -76,6 +76,7 @@ internal fun ColumnScope.RemotePage() {
         SliderRow(
             level = level(start = 0.28f),
             description = "Lautstärke",
+            isProtected = true,
             content = { PlayPause(isPlaying = true, onPlayPause = {}) },
             modifier = Modifier.raised(RoundedCornerShape(Radii.card)).then(panel),
         )
