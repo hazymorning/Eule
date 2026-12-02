@@ -1,0 +1,34 @@
+package io.github.hazymorning.zuhause.design.settings
+
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import io.github.hazymorning.zuhause.design.theme.Radii
+import io.github.hazymorning.zuhause.design.theme.Sizes
+import io.github.hazymorning.zuhause.design.theme.Spacing
+import io.github.hazymorning.zuhause.design.theme.Zuhause
+import io.github.hazymorning.zuhause.design.theme.raised
+
+/** A raised card of [rows] with hairlines between them: a Settings group, the speaker group. */
+@Composable
+public fun SettingsGroup(rows: List<@Composable () -> Unit>, modifier: Modifier = Modifier) {
+    val divider = Zuhause.colours.divider
+    Column(
+        modifier = modifier.fillMaxWidth().raised(RoundedCornerShape(Radii.card)).padding(horizontal = Spacing.card),
+    ) {
+        rows.forEachIndexed { index, row ->
+            Column(
+                modifier =
+                if (index == 0) {
+                    Modifier
+                } else {
+                    Modifier.drawBehind { drawRect(divider, size = size.copy(height = Sizes.hairline.toPx())) }
+                },
+            ) { row() }
+        }
+    }
+}
