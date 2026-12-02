@@ -89,6 +89,8 @@ def hue(simulated_id: str, name: str, area: str, main: Spec, model: str = "Hue W
 
 
 SPEAKER = ["play", "pause", "stop", "next", "previous", "seek", "volume", "mute", "power", "grouping"]
+# A speaker that sets its volume without steps of its own.
+SPEAKER_SET_VOLUME = [feature if feature != "volume" else "volume_set" for feature in SPEAKER]
 GROUP = ["living_speaker-main", "office_speaker-main"]
 
 
@@ -148,8 +150,8 @@ DEVICES = [
     device("under_cabinet", "Under Cabinet Lights", light(("onoff",), on=False), rssi(-55),
            manufacturer="Shelly", model="Shelly Plus 1", model_id="SNSW-001X16EU", area="Kitchen"),
     plug("coffee_machine", "Coffee Machine", "Kitchen", 0.4, 41.7, on=False),
-    sonos("kitchen_speaker", "Kitchen Speaker", "Kitchen", player("idle", tracks=NEWS, features=SPEAKER, volume=0.35),
-          "One SL"),
+    sonos("kitchen_speaker", "Kitchen Speaker", "Kitchen",
+          player("idle", tracks=NEWS, features=SPEAKER_SET_VOLUME, volume=0.35), "One SL"),
     climate_sensor("kitchen_climate", "Kitchen Climate Sensor", "Kitchen", 22.1, 52, 91),
     contact("kitchen_window", "Kitchen Window", "Kitchen", "window", level=58),
     hue("dining_pendant", "Dining Pendant", "Dining Room", light(("color_temp",), 200, 2200, on=False)),

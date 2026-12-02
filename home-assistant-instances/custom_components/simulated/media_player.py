@@ -33,6 +33,7 @@ FEATURES = {
     "next": MediaPlayerEntityFeature.NEXT_TRACK,
     "previous": MediaPlayerEntityFeature.PREVIOUS_TRACK,
     "volume": MediaPlayerEntityFeature.VOLUME_SET | MediaPlayerEntityFeature.VOLUME_STEP,
+    "volume_set": MediaPlayerEntityFeature.VOLUME_SET,
     "seek": MediaPlayerEntityFeature.SEEK,
     "mute": MediaPlayerEntityFeature.VOLUME_MUTE,
     "power": MediaPlayerEntityFeature.TURN_ON | MediaPlayerEntityFeature.TURN_OFF,
@@ -58,7 +59,7 @@ class SimulatedMediaPlayer(SimulatedEntity, MediaPlayerEntity):
     """A player stepping through the tracks in its options; artwork is drawn locally.
 
     While it plays, its position moves on from where it was reported, and at the end of a track the next one starts,
-    the first after the last.
+    the first after the last. "volume_set" sets the volume without steps of the player's own, as some speakers do.
 
     Players that support grouping keep their group in the value "group" (unique ids, leader first) and group as Sonos
     speakers do: every member reports the whole group, the leader first, and plays what the leader plays; a playback
