@@ -36,7 +36,7 @@ import io.github.hazymorning.zuhause.haclient.Command
 
 /**
  * A player's sheet: what it plays with previous, play or pause and next, its protected volume and its sources; for a
- * speaker that can group, a switch to the group it plays in.
+ * speaker that can group, a switch to the group it plays in, with the group's volume and each speaker's.
  */
 @Composable
 fun PlayerSheet(
@@ -76,7 +76,8 @@ internal fun PlayerDetails(
             )
         }
         if (group != null && showsGroup) {
-            SpeakerGroup(group = group, onSend = onSend)
+            val volume = rememberGroupVolume(group, onSend)?.takeIf { group.isGroup }
+            SpeakerGroup(group = group, onSend = onSend, volume = volume)
         } else {
             Playback(player = player, onSend = onSend)
         }

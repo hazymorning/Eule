@@ -19,8 +19,10 @@ import io.github.hazymorning.zuhause.HeaderList
 import io.github.hazymorning.zuhause.R
 import io.github.hazymorning.zuhause.SendCommand
 import io.github.hazymorning.zuhause.card.errorText
+import io.github.hazymorning.zuhause.design.card.CardLevel
 import io.github.hazymorning.zuhause.design.control.Chip
 import io.github.hazymorning.zuhause.design.control.ChipTone
+import io.github.hazymorning.zuhause.design.control.SliderRow
 import io.github.hazymorning.zuhause.design.icon.Glyph
 import io.github.hazymorning.zuhause.design.media.SpeakerRow
 import io.github.hazymorning.zuhause.design.navigation.ScreenHeader
@@ -31,7 +33,10 @@ import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.haclient.Command
 import io.github.hazymorning.zuhause.haclient.ControlId
 
-/** Music (reference phone4): what plays, the speaker group with a volume per speaker, and the other speakers. */
+/**
+ * Music (reference phone4): what plays, each group as one card with its volume; the group's speakers, each with its
+ * own volume, and those that could join it; then the other groups and speakers.
+ */
 @Composable
 fun MusicScreen(
     state: MusicUiState,
@@ -60,27 +65,33 @@ fun MusicScreen(
                 )
             }
         }
-        state.nowPlaying?.let { player ->
+        state.top?.let { group ->
             item(key = "playing") {
                 PlayerCard(
-                    player = player,
+                    player = group.leader,
                     onSend = onSend,
-                    onOpen = { onOpenPlayer(player.id) },
+                    onOpen = { onOpenPlayer(group.leader.id) },
                     modifier = page,
-                    source = nameWithGroup(player),
-                    hasVolume = player !in state.group?.members.orEmpty(),
+                    source = nameOf(group),
+                    // A speaker alone has its volume in its row below.
+                    hasVolume = group.isGroup || !group.isEditable,
+                    group = group,
                 )
             }
-        }
-        state.group?.let { group ->
-            item(key = "group") { SpeakerGroup(group = group, onSend = onSend, modifier = page) }
+            if (group.isEditable) item(key = "group") { SpeakerGroup(group = group, onSend = onSend, modifier = page) }
         }
         if (state.others.isNotEmpty()) {
             item(key = "others") {
                 Section(modifier = page) {
                     SectionHeader(title = stringResource(R.string.music_others))
-                    state.others.forEach { player ->
-                        PlayerCard(player = player, onSend = onSend, onOpen = { onOpenPlayer(player.id) })
+                    state.others.forEach { group ->
+                        PlayerCard(
+                            player = group.leader,
+                            onSend = onSend,
+                            onOpen = { onOpenPlayer(group.leader.id) },
+                            source = nameOf(group),
+                            group = group,
+                        )
                     }
                 }
             }
@@ -95,13 +106,20 @@ internal fun Section(modifier: Modifier = Modifier, content: @Composable ColumnS
 }
 
 /**
- * The speaker group: a tap on a speaker adds it to the group or takes it out, All adds every speaker, Ungroup leaves
- * the first one playing alone. Each grouped speaker has its own protected volume.
+ * A speaker group: each speaker that plays in it, with its own protected volume, and each that could join it. A tap on
+ * a speaker that plays along takes it out, a tap on one that could join adds it; All adds every one, Ungroup leaves
+ * the leader playing alone. The leader itself stays: the others follow it. [volume] is the group's, where no card
+ * above shows it.
  */
 @Composable
-internal fun SpeakerGroup(group: SpeakerGroupUiState, onSend: SendCommand, modifier: Modifier = Modifier) {
+internal fun SpeakerGroup(
+    group: SpeakerGroupUiState,
+    onSend: SendCommand,
+    modifier: Modifier = Modifier,
+    volume: CardLevel? = null,
+) {
     val leader = group.leader
-    val others = group.members.drop(1).map { it.id }
+    val leaving = group.speakers.filter { it.id != leader.id && it.capabilities.canGroup }.map { it.id }
     Section(modifier = modifier) {
         // The chips move under the title when both do not fit on one line, as at a large font scale.
         FlowRow(
@@ -112,40 +130,41 @@ internal fun SpeakerGroup(group: SpeakerGroupUiState, onSend: SendCommand, modif
         ) {
             SectionHeader(title = stringResource(R.string.music_group), modifier = Modifier.width(IntrinsicSize.Max))
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.buttons)) {
-                if (others.isNotEmpty()) {
+                // A group player is a lasting group: it is turned off, not taken apart.
+                if (leaving.isNotEmpty() && !leader.capabilities.isGroup) {
                     Chip(
                         text = stringResource(R.string.music_group_ungroup),
-                        onTap = { onSend(Command.Unjoin(others), leader.subjects, true) },
+                        onTap = { onSend(Command.Unjoin(leaving), leader.subjects, true) },
                         tone = ChipTone.Quiet,
                     )
                 }
-                if (group.ungrouped.isNotEmpty()) {
+                if (group.candidates.isNotEmpty()) {
+                    val all = Command.Join(leader.id, group.candidates.map { it.id })
                     Chip(
                         text = stringResource(R.string.music_group_all),
-                        onTap = {
-                            onSend(Command.Join(leader.id, group.ungrouped.map { it.id }), leader.subjects, true)
-                        },
+                        onTap = { onSend(all, leader.subjects, true) },
                     )
                 }
             }
         }
-        val rows = group.members.map { it to true } + group.ungrouped.map { it to false }
+        if (volume != null) {
+            SliderRow(
+                level = volume,
+                description = stringResource(R.string.player_group_volume),
+                leadingGlyph = Glyph.Volume,
+                isProtected = true,
+            )
+        }
+        val rows = group.speakers.map { it to true } + group.candidates.map { it to false }
         SettingsGroup(
             rows =
             rows.map { (speaker, isGrouped) ->
                 {
+                    val tap = toggle(speaker, isGrouped = isGrouped, group = group)
                     SpeakerRow(
                         name = speaker.name,
                         isGrouped = isGrouped,
-                        onToggle = {
-                            val command =
-                                when {
-                                    !isGrouped -> Command.Join(leader.id, listOf(speaker.id))
-                                    group.members.size > 1 -> Command.Unjoin(listOf(speaker.id))
-                                    else -> null
-                                }
-                            command?.let { onSend(it, speaker.subjects, true) }
-                        },
+                        onToggle = tap?.let { command -> { onSend(command, speaker.subjects, true) } },
                         volume = rememberVolume(speaker, onSend),
                         error = speaker.error?.let { errorText(it) },
                     )
@@ -154,3 +173,12 @@ internal fun SpeakerGroup(group: SpeakerGroupUiState, onSend: SendCommand, modif
         )
     }
 }
+
+// What a tap on a speaker's row does: one that could join joins the leader, one that plays along leaves; the leader
+// itself stays, and so does a speaker that cannot leave by itself.
+private fun toggle(speaker: PlayerUiState, isGrouped: Boolean, group: SpeakerGroupUiState): Command? =
+    when {
+        !isGrouped -> Command.Join(group.leader.id, listOf(speaker.id))
+        speaker.id != group.leader.id && speaker.capabilities.canGroup -> Command.Unjoin(listOf(speaker.id))
+        else -> null
+    }

@@ -61,6 +61,69 @@ internal fun rememberVolume(player: PlayerUiState, onSend: SendCommand): CardLev
     )
 }
 
+/**
+ * The volume of a [group] that plays together: its loudest speaker's. A drag scales each speaker's volume by one
+ * factor from where it began, so their balance stays and none is cut off at the top; it sends as [rememberVolume]
+ * does. A group player has a volume of its own, which it spreads over its members itself. Null when no volume can be
+ * set.
+ */
+@Composable
+internal fun rememberGroupVolume(group: SpeakerGroupUiState, onSend: SendCommand): CardLevel? =
+    if (group.leader.capabilities.isGroup || !group.isGroup) {
+        val leader = group.leader
+        val canSet = leader.capabilities.canSetVolume && leader.media?.volume != null
+        rememberVolume(leader, onSend).takeIf { canSet }
+    } else {
+        rememberSpeakersVolume(group.speakers, onSend)
+    }
+
+@Composable
+private fun rememberSpeakersVolume(speakers: List<PlayerUiState>, onSend: SendCommand): CardLevel? {
+    val volumes =
+        speakers
+            .filter { it.capabilities.canSetVolume }
+            .mapNotNull { speaker -> speaker.media?.volume?.let { speaker to it } }
+            .toMap()
+    val start = remember { mutableStateOf<Map<PlayerUiState, Double>?>(null) }
+    val dragged = remember { MutableStateFlow<Float?>(null) }
+    val send by rememberUpdatedState { level: Float, isUse: Boolean ->
+        scaled(start.value ?: volumes, level.toDouble()).entries.forEachIndexed { index, (speaker, volume) ->
+            onSend(Command.SetVolume(listOf(speaker.id), volume), speaker.subjects, isUse && index == 0)
+        }
+    }
+    LaunchedEffect(dragged) {
+        dragged.filterNotNull().collect { level ->
+            send(level, false)
+            delay(Timing.brightnessInterval)
+        }
+    }
+    val drag by dragged.collectAsState()
+    val value = drag ?: volumes.values.maxOrNull()?.toFloat()
+    val locale = LocalConfiguration.current.locales[0]
+    return value?.let { shown ->
+        CardLevel(
+            value = shown,
+            valueText = Formats.share(shown.toDouble(), locale),
+            onChange = { level ->
+                if (start.value == null) start.value = volumes
+                dragged.value = level
+            },
+            onChangeFinished = {
+                val end = dragged.value
+                if (end != null) send(end, true)
+                dragged.value = null
+                start.value = null
+            },
+        )
+    }
+}
+
+// Each volume by the factor that takes the loudest to [level]; from silence, each takes [level].
+private fun <T> scaled(volumes: Map<T, Double>, level: Double): Map<T, Double> {
+    val loudest = volumes.values.maxOrNull() ?: 0.0
+    return volumes.mapValues { (_, volume) -> if (loudest > 0.0) volume * level / loudest else level }
+}
+
 /** The cover at [path], fetched off the main thread; the last one stays until the next has arrived. */
 @Composable
 internal fun rememberCover(path: String?): ImageBitmap? {
@@ -86,14 +149,16 @@ internal fun titleOf(player: PlayerUiState): String =
             },
         )
 
-/** [player]'s name, with how many play along with it. */
+/** A [group]'s name: its leader's, with how many more speakers play along; a group player's own. */
 @Composable
-internal fun nameWithGroup(player: PlayerUiState): String =
-    if (player.groupSize > 1) {
-        stringResource(R.string.player_with_others, player.name, player.groupSize - 1)
+internal fun nameOf(group: SpeakerGroupUiState): String {
+    val more = group.speakers.size - 1
+    return if (more > 0 && !group.leader.capabilities.isGroup) {
+        stringResource(R.string.player_with_others, group.leader.name, more)
     } else {
-        player.name
+        group.leader.name
     }
+}
 
 /** Play or pause; a player that is off is turned on. */
 internal fun playPause(player: PlayerUiState): Command {

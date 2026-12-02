@@ -26,30 +26,29 @@ import io.github.hazymorning.zuhause.design.theme.Zuhause
 
 /**
  * A speaker in the group view of Music: a tap on its name adds it to the group or takes it out;
- * while grouped, its own protected volume slider shows. An [error] says under the name why the last
- * change did not take. Rows go in a `SettingsGroup`.
+ * while grouped, its own protected volume slider shows. Without [onToggle] it stays as it is, as
+ * the group's leader does. An [error] says under the name why the last change did not take. Rows go
+ * in a `SettingsGroup`.
  */
 @Composable
 public fun SpeakerRow(
     name: String,
     isGrouped: Boolean,
-    onToggle: () -> Unit,
+    onToggle: (() -> Unit)?,
     volume: CardLevel,
     modifier: Modifier = Modifier,
     error: String? = null,
 ) {
     var isHintShown by rememberHint()
+    val toggle =
+        onToggle?.let { tap ->
+            Modifier.toggleable(value = isGrouped, interactionSource = null, indication = null, role = Role.Checkbox) {
+                tap()
+            }
+        }
     Column(modifier = modifier.fillMaxWidth().padding(vertical = Spacing.row)) {
         Row(
-            modifier =
-            Modifier
-                .fillMaxWidth()
-                .toggleable(
-                    value = isGrouped,
-                    interactionSource = null,
-                    indication = null,
-                    role = Role.Checkbox,
-                ) { onToggle() },
+            modifier = Modifier.fillMaxWidth().then(toggle ?: Modifier),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Spacing.buttons),
         ) {

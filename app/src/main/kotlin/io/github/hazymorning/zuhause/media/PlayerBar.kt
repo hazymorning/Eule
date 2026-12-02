@@ -41,17 +41,26 @@ fun PlayerBar(
         enter = slideInVertically(Motion.state()) { it } + fadeIn(Motion.fade()),
         exit = slideOutVertically(Motion.state()) { it } + fadeOut(Motion.fade()),
     ) {
-        shown?.let { bar -> Bar(bar = bar, onSend = onSend, onHide = { hidden = playback }, onOpen = onOpen) }
+        shown?.let { bar ->
+            val group = speakerGroups(players).find { it.leader.id == bar.id } ?: SpeakerGroupUiState(listOf(bar))
+            Bar(bar = bar, name = nameOf(group), onSend = onSend, onHide = { hidden = playback }, onOpen = onOpen)
+        }
     }
 }
 
 @Composable
-private fun Bar(bar: PlayerUiState, onSend: SendCommand, onHide: () -> Unit, onOpen: (ControlId) -> Unit) {
+private fun Bar(
+    bar: PlayerUiState,
+    name: String,
+    onSend: SendCommand,
+    onHide: () -> Unit,
+    onOpen: (ControlId) -> Unit,
+) {
     val media = bar.media
     NowPlayingBar(
         title = titleOf(bar),
         detail =
-        listOfNotNull(nameWithGroup(bar), media?.artist)
+        listOfNotNull(name, media?.artist)
             .joinToString(Formats.SEPARATOR),
         isPlaying = bar.isPlaying,
         onPlayPause = { onSend(playPause(bar), bar.subjects, true) },

@@ -18,7 +18,8 @@ import io.github.hazymorning.zuhause.layout.LayoutKey
 /**
  * A speaker, TV or receiver as Music, the remote, the player bar and the speaker sheet show it: by the name the user
  * gave its card, else by its full name, since these places do not show its room. [media] is null while the player is
- * unavailable. [subjects] are what a command on it is a use of: its card and room.
+ * unavailable. [subjects] are what a command on it is a use of: its card and room. [integration] names what provides
+ * it; players group only with others of theirs.
  */
 data class PlayerUiState(
     val id: ControlId,
@@ -31,6 +32,7 @@ data class PlayerUiState(
     val isPending: Boolean,
     val error: CommandError?,
     val subjects: List<LayoutKey>,
+    val integration: String = "",
 ) {
     val isPlaying: Boolean get() = media?.phase == MediaPhase.Playing
 
@@ -43,9 +45,6 @@ data class PlayerUiState(
 
     /** The player whose playback this one follows: the first of its group, or itself. */
     val leader: ControlId get() = media?.group.orEmpty().firstOrNull() ?: id
-
-    /** How many play together with this one, itself included. */
-    val groupSize: Int get() = maxOf(a = 1, b = media?.group.orEmpty().size)
 }
 
 /** The home's players in the server's order, without those it hides or that only take a TV's keys. */
@@ -63,17 +62,6 @@ fun startOrder(previous: List<ControlId>, players: List<PlayerUiState>): List<Co
     return active.filter { it !in previous } + previous.filter { it in active }
 }
 
-/**
- * Whether [member] plays with [leader]. A join changes the leader's state first and a leave the member's, so while a
- * command on the member is under way its own state says it.
- */
-fun isGroupedWith(member: PlayerUiState, leader: PlayerUiState): Boolean =
-    when {
-        member.id == leader.id -> true
-        member.isPending -> leader.id in member.media?.group.orEmpty()
-        else -> member.id in leader.media?.group.orEmpty()
-    }
-
 private fun Home.player(control: Control, card: CardLayout?, layout: HomeLayout?): PlayerUiState {
     val device = devices.firstOrNull { it.id == control.device }
     val roomId = card?.room ?: control.room ?: device?.room
@@ -89,6 +77,7 @@ private fun Home.player(control: Control, card: CardLayout?, layout: HomeLayout?
         isPending = control.id in pending,
         error = errors[control.id],
         subjects = listOfNotNull(card?.let { LayoutKey.Card(it.key) }, roomId?.let(LayoutKey::Room)),
+        integration = control.integration,
     )
 }
 
