@@ -92,6 +92,7 @@ private val navKeyConfiguration =
                     subclass(LightsKey::class, LightsKey.serializer())
                     subclass(FavouritesKey::class, FavouritesKey.serializer())
                     subclass(SettingsKey::class, SettingsKey.serializer())
+                    subclass(SearchKey::class, SearchKey.serializer())
                     subclass(LicencesKey::class, LicencesKey.serializer())
                     subclass(LicenceKey::class, LicenceKey.serializer())
                     subclass(RoomProposalKey::class, RoomProposalKey.serializer())
@@ -228,6 +229,7 @@ private fun entries(
             RoomEntry(app = app, backStack = backStack, key = key, padding = padding)
         }
         entry<SettingsKey>(metadata = push) { SettingsEntry(app, backStack) }
+        entry<SearchKey> { SearchEntry(app, backStack) }
         entry<LicencesKey>(metadata = push) {
             val add = rememberAdd(backStack)
             LicencesScreen(
@@ -261,6 +263,7 @@ private fun HomeEntry(app: App, backStack: NavBackStack<NavKey>, padding: Paddin
             app.countUse(room)
         },
         onOpenSettings = { add(SettingsKey) },
+        onOpenSearch = { add(SearchKey) },
         onOpenWeather = { sheets.open(SheetKey.Weather) },
         onOpenStatus = { sheets.open(SheetKey.Status) },
         onSend = app::send,

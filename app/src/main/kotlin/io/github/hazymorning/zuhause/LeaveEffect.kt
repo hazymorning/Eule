@@ -30,6 +30,11 @@ fun LeaveEffect(isSafe: Boolean, onLeave: () -> Unit) {
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { if (hasLeft[0] && currentIsSafe) currentOnLeave() }
 }
 
-/** A leave may install from the tabs, a room, Settings and its licences; Connect and the proposal never do. */
+/** A leave may install from the tabs, a room, search, Settings and its licences; Connect and the proposal never do. */
 fun NavKey?.isLeaveSafe(): Boolean =
-    this?.tab != null || this is RoomKey || this is SettingsKey || this is LicencesKey || this is LicenceKey
+    this?.tab != null ||
+        this is RoomKey ||
+        this is SearchKey ||
+        this is SettingsKey ||
+        this is LicencesKey ||
+        this is LicenceKey

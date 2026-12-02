@@ -10,6 +10,8 @@ public object TestTags {
     public const val CONNECT: String = "connect"
     public const val PROPOSAL_USE: String = "proposal_use"
     public const val HOME_SETTINGS: String = "home_settings"
+    public const val HOME_SEARCH: String = "home_search"
+    public const val SEARCH_FIELD: String = "search_field"
     public const val HOME_WEATHER: String = "home_weather"
     public const val SETTINGS: String = "settings"
     public const val SHEET: String = "sheet"

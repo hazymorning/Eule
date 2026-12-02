@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="search_title">Suchen</string>
+    <string name="search_placeholder">Geräte, Räume und Szenen</string>
+    <string name="search_hint_title">Dein Zuhause durchsuchen</string>
+    <string name="search_hint">Finde Geräte, Räume und Szenen über ihren Namen oder ihren Raum.</string>
+    <string name="search_no_match_title">Keine Treffer</string>
+    <string name="search_no_match">Nichts passt zu „%1$s“.</string>
+    <string name="search_rooms">Räume</string>
+    <plurals name="search_more">
+        <item quantity="one">%1$d weiterer Treffer. Such genauer, um ihn zu finden.</item>
+        <item quantity="other">%1$d weitere Treffer. Such genauer, um sie einzugrenzen.</item>
+    </plurals>
+</resources>

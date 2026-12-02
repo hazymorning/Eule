@@ -68,7 +68,8 @@ import io.github.hazymorning.zuhause.room.roomName
  * Home: the greeting with the settings button and the briefing, today's weather, the favourites and the rooms, as a
  * carousel or, after "All rooms" ([onRoomGrid]), as a grid. [updateVersion] names a ready update that needs the user.
  * A long press opens edit mode ([edit]): the greeting gives way to Undo and Done, the cards and rooms move, a tap
- * changes them, and their badges take them out of Home, which then lists them under Removed.
+ * changes them, and their badges take them out of Home, which then lists them under Removed. Search opens from the
+ * button beside Settings ([onOpenSearch]).
  */
 @Composable
 fun HomeScreen(
@@ -83,6 +84,7 @@ fun HomeScreen(
     updateVersion: String? = null,
     onOpenUpdate: () -> Unit = {},
     onRoomGrid: (Boolean) -> Unit = {},
+    onOpenSearch: () -> Unit = {},
     edit: HomeEdit = HomeEdit(),
 ) {
     val list = rememberLazyListState()
@@ -102,6 +104,7 @@ fun HomeScreen(
             onOpenSettings = onOpenSettings,
             onOpenStatus = onOpenStatus,
             onOpenUpdate = onOpenUpdate,
+            onOpenSearch = onOpenSearch,
         )
     BackHandler(enabled = bar.isEditing, onBack = bar.onDone)
     Box(modifier.fillMaxSize().background(Zuhause.colours.canvas).longPressToEdit(bar.isEditing, bar.onEdit)) {
@@ -155,6 +158,7 @@ private data class Head(
     val onOpenSettings: () -> Unit,
     val onOpenStatus: () -> Unit,
     val onOpenUpdate: () -> Unit,
+    val onOpenSearch: () -> Unit,
 )
 
 // The greeting, or in edit mode what the screen is now, with Undo and Done.
@@ -170,6 +174,7 @@ private fun HomeHead(briefing: Briefing, bar: EditBar, head: Head) {
                 onOpenSettings = head.onOpenSettings,
                 onOpenStatus = head.onOpenStatus,
                 onOpenUpdate = head.onOpenUpdate,
+                onOpenSearch = head.onOpenSearch,
             )
         }
     }
@@ -209,18 +214,30 @@ private fun Greeting(
     onOpenSettings: () -> Unit,
     onOpenStatus: () -> Unit,
     onOpenUpdate: () -> Unit,
+    onOpenSearch: () -> Unit,
 ) {
     val colours = Zuhause.colours
     Column(
         modifier = Modifier.padding(horizontal = Spacing.page),
         verticalArrangement = Arrangement.spacedBy(Spacing.buttons),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Spacing.buttons),
+        ) {
             Text(
                 text = stringResource(R.string.home_greeting),
                 style = Zuhause.type.greeting,
                 colour = colours.ink,
                 modifier = Modifier.weight(1f),
+            )
+            RoundButton(
+                glyph = Glyph.Search,
+                description = stringResource(R.string.search_title),
+                onTap = onOpenSearch,
+                tone = RoundTone.Muted,
+                size = Sizes.header,
+                modifier = Modifier.testTag(TestTags.HOME_SEARCH),
             )
             RoundButton(
                 glyph = Glyph.Settings,
