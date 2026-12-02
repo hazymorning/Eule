@@ -17,6 +17,9 @@ public object Alphas {
     /** A control that does nothing right now. */
     public val disabled: Float = 0.38f
 
+    /** A card or room that is hidden, as edit mode shows it so that it can be shown again. */
+    public val hidden: Float = 0.45f
+
     /** The round buttons and labels on a room picture: enough for white text on a white picture. */
     public val photoControl: Float = 0.6f
 

@@ -22,6 +22,7 @@ import io.github.hazymorning.zuhause.design.control.RoundButton
 import io.github.hazymorning.zuhause.design.control.RoundTone
 import io.github.hazymorning.zuhause.design.control.SliderRow
 import io.github.hazymorning.zuhause.design.control.heldTouch
+import io.github.hazymorning.zuhause.design.edit.EditGrip
 import io.github.hazymorning.zuhause.design.icon.Glyph
 import io.github.hazymorning.zuhause.design.theme.Radii
 import io.github.hazymorning.zuhause.design.theme.Sizes
@@ -35,7 +36,8 @@ import io.github.hazymorning.zuhause.design.theme.tappable
  * A speaker or TV across the full width: cover, [source] line in the accent, [title] and [detail],
  * play or pause and next as 36 dp buttons, and a protected [volume] slider that moves only after a
  * short hold. A short touch on it says how. A tap elsewhere opens the player's sheet. An [error] takes
- * the source line and tints the card terracotta.
+ * the source line and tints the card terracotta. In edit mode ([isEditing]) the grip stands where the
+ * transport was.
  */
 @Composable
 public fun MediaCard(
@@ -51,6 +53,7 @@ public fun MediaCard(
     volume: CardLevel? = null,
     isPending: Boolean = false,
     error: String? = null,
+    isEditing: Boolean = false,
 ) {
     ErrorHaptic(error)
     val shape = RoundedCornerShape(Radii.card)
@@ -68,7 +71,13 @@ public fun MediaCard(
         val textWidth = maxWidth - Sizes.artwork - buttons - Spacing.mediaGap * 2
         val isStacked = textWidth / LocalDensity.current.fontScale < Sizes.cardColumn
         val transport = @Composable {
-            Transport(isPlaying = isPlaying, onPlayPause = onPlayPause, onNext = onNext, isPending = isPending)
+            Transport(
+                isPlaying = isPlaying,
+                onPlayPause = onPlayPause,
+                onNext = onNext,
+                isPending = isPending,
+                isEditing = isEditing,
+            )
         }
         Column {
             Row(
@@ -127,8 +136,19 @@ private fun NowPlaying(source: String, title: String, detail: String?, error: St
     }
 }
 
+// Play or pause and next; in edit mode the grip stands in their place.
 @Composable
-private fun Transport(isPlaying: Boolean, onPlayPause: () -> Unit, onNext: (() -> Unit)?, isPending: Boolean) {
+private fun Transport(
+    isPlaying: Boolean,
+    onPlayPause: () -> Unit,
+    onNext: (() -> Unit)?,
+    isPending: Boolean,
+    isEditing: Boolean,
+) {
+    if (isEditing) {
+        EditGrip(size = Sizes.transport)
+        return
+    }
     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.buttons)) {
         PlayPause(isPlaying = isPlaying, onPlayPause = onPlayPause, isPending = isPending)
         if (onNext != null) {

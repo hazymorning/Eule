@@ -40,6 +40,7 @@ import io.github.hazymorning.zuhause.design.control.heldTouch
 import io.github.hazymorning.zuhause.design.control.holdToRun
 import io.github.hazymorning.zuhause.design.control.pendingRing
 import io.github.hazymorning.zuhause.design.control.rememberHoldProgress
+import io.github.hazymorning.zuhause.design.edit.EditGrip
 import io.github.hazymorning.zuhause.design.icon.Glyph
 import io.github.hazymorning.zuhause.design.icon.GlyphIcon
 import io.github.hazymorning.zuhause.design.theme.Alphas
@@ -58,7 +59,8 @@ import io.github.hazymorning.zuhause.design.theme.tappable
  * (two lines at most) and [status] sit below. A tap anywhere else opens the device's sheet. The
  * screen flips [look] at once on a tap; [isPending] turns a ring around the action until the home
  * confirms, and an [error] takes the status line and tints the card terracotta when it did not. A
- * [level] folds out as a slider while the card is active. [isCompact] is the favourites' size.
+ * [level] folds out as a slider while the card is active. [isCompact] is the favourites' size. In edit
+ * mode ([isEditing]) the grip stands where the action was.
  */
 @Composable
 public fun DeviceCard(
@@ -73,6 +75,7 @@ public fun DeviceCard(
     error: String? = null,
     level: CardLevel? = null,
     isCompact: Boolean = false,
+    isEditing: Boolean = false,
 ) {
     val colours = Zuhause.colours
     ErrorHaptic(error)
@@ -97,7 +100,7 @@ public fun DeviceCard(
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             GlyphIcon(glyph = glyph, tint = accent, modifier = Modifier.alpha(iconAlpha(look)))
-            Trailing(action = action, look = look, isPending = isPending)
+            if (isEditing) EditGrip() else Trailing(action = action, look = look, isPending = isPending)
         }
         CardText(
             name = name,

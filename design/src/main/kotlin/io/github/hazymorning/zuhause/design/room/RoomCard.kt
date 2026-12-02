@@ -13,8 +13,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.unit.Dp
 import io.github.hazymorning.zuhause.design.control.RoundButton
 import io.github.hazymorning.zuhause.design.control.RoundTone
+import io.github.hazymorning.zuhause.design.edit.EditGrip
 import io.github.hazymorning.zuhause.design.icon.Glyph
 import io.github.hazymorning.zuhause.design.theme.Radii
 import io.github.hazymorning.zuhause.design.theme.RoomTone
@@ -26,7 +28,8 @@ import io.github.hazymorning.zuhause.design.theme.tappable
 
 /**
  * A room in Home's carousel: its [picture] or [tone], the [name] and [summary] at the foot and the
- * room's [light] switch beside them. Give it 80 % of the screen width so the next room peeks in.
+ * room's [light] switch beside them. Give it 80 % of the screen width so the next room peeks in. In
+ * edit mode ([isEditing]) the grip stands where the switch was.
  */
 @Composable
 public fun RoomCard(
@@ -37,6 +40,7 @@ public fun RoomCard(
     modifier: Modifier = Modifier,
     picture: ImageBitmap? = null,
     light: RoomLight? = null,
+    isEditing: Boolean = false,
 ) {
     RoomFace(
         name = name,
@@ -46,11 +50,12 @@ public fun RoomCard(
         light = light,
         onTap = onTap,
         isTile = false,
+        isEditing = isEditing,
         modifier = modifier,
     )
 }
 
-/** A room in the grid of all rooms: the carousel card, smaller, two to a row. */
+/** A room in the grid of all rooms: the carousel card, smaller, two to a row; [isEditing] as the card's. */
 @Composable
 public fun RoomTile(
     name: String,
@@ -60,6 +65,7 @@ public fun RoomTile(
     modifier: Modifier = Modifier,
     picture: ImageBitmap? = null,
     light: RoomLight? = null,
+    isEditing: Boolean = false,
 ) {
     RoomFace(
         name = name,
@@ -69,6 +75,7 @@ public fun RoomTile(
         light = light,
         onTap = onTap,
         isTile = true,
+        isEditing = isEditing,
         modifier = modifier,
     )
 }
@@ -84,10 +91,15 @@ private fun RoomFace(
     light: RoomLight?,
     onTap: () -> Unit,
     isTile: Boolean,
+    isEditing: Boolean,
     modifier: Modifier,
 ) {
+    // In edit mode the grip stands where the switch is, also in a room without lights.
     val switch: @Composable () -> Unit = {
-        if (light != null) LightSwitch(light = light, onPicture = picture != null, isTile = isTile)
+        when {
+            isEditing -> EditGrip(size = gripSize(isTile), isOnPicture = picture != null)
+            light != null -> LightSwitch(light = light, onPicture = picture != null, isTile = isTile)
+        }
     }
     Box(
         modifier =
@@ -133,6 +145,8 @@ private fun RoomName(name: String, summary: String, onPicture: Boolean, isTile: 
         Text(text = summary, style = ink.style(Zuhause.type.small), colour = ink.muted, maxLines = 2)
     }
 }
+
+private fun gripSize(isTile: Boolean): Dp = if (isTile) Sizes.transport else Sizes.header
 
 @Composable
 private fun LightSwitch(light: RoomLight, onPicture: Boolean, isTile: Boolean) {
