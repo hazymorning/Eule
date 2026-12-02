@@ -73,7 +73,7 @@ Lead-maintained. Facts other agents need. Details live in the linked notes.
 - none
 
 ## Handover list
-- Draft release to delete: 0.1.0-draft.2 holds an APK that crashes after sign-in; deleting releases is refused to this environment (HTTP 403).
+- Draft releases to delete: 0.1.0-draft.2 (crashes after sign-in) and 0.1.0-draft.3 (Home scrolled under the status bar); deleting releases is refused to this environment (HTTP 403).
 - Branches to delete: `claude/apk-acceptance-report-jbh44x` (remote, created by the environment, points at the initial commit), `workspace` (notes; contains third-party screenshots in history).
 
 ## Draft 1 (dev a0664ca, 0.1.0-draft.1, versionCode 2)
@@ -91,3 +91,4 @@ Lead-maintained. Facts other agents need. Details live in the linked notes.
 - Numbers before and after the CI work: evidence/ci/proof.md.
 - Open: test code 13.7 % of app code (brief 8; phase 4); draft-1 installs keep filesDir/backdrops; the All rooms choice is lost on a cold start; the accent resets on sign-out; at font scale 2.0 a long address breaks mid-word; the calendar stand-in has no event after 23:45.
 - Draft 2 crashed after sign-in in the emulator run 46802337746: the client read HTTP bodies on the caller's thread, and pictures loaded from the main thread hit NetworkOnMainThreadException. 462a7ca reads every answer whole on OkHttp's thread; draft 3 (004f0eb, 0.1.0-draft.3, versionCode 4) carries the fix.
+- Draft 4 (ca53c8b, 0.1.0-draft.4, versionCode 5): a bar fades in behind the status bar once Home scrolls (design StatusBarScrim), the briefing breaks only between its phrases, and the tour scrolls Home to its top before tapping it. Check 46807710626 and emulator run 46807710547 green: the tour's 23 screenshots in light and dark.
