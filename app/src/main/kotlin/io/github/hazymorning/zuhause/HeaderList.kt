@@ -12,10 +12,13 @@ import androidx.compose.ui.Modifier
 import io.github.hazymorning.zuhause.design.navigation.BarOverlay
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Zuhause
+import io.github.hazymorning.zuhause.edit.DragScroll
+import io.github.hazymorning.zuhause.edit.dragScrollArea
 
 /**
  * A sub view: its sections scroll under the frosted [header], which stays at the top. [contentPadding] keeps the
- * last section clear of what floats at the bottom. On a tab, a tap on the tab takes it back to the top.
+ * last section clear of what floats at the bottom. On a tab, a tap on the tab takes it back to the top. With
+ * [scroll], the list scrolls under a card being moved near its edges.
  *
  * The header is a slot like any other; the list's items are the trailing lambda, as LazyColumn has them.
  */
@@ -25,14 +28,19 @@ fun HeaderList(
     header: @Composable () -> Unit,
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
+    scroll: DragScroll? = null,
     content: LazyListScope.() -> Unit,
 ) {
-    val list = rememberLazyListState()
+    val own = rememberLazyListState()
+    val list = scroll?.list ?: own
     ScrollsToTop(list)
     BarOverlay(bar = header, modifier = modifier.fillMaxSize().background(Zuhause.colours.canvas)) { padding ->
+        val covered =
+            PaddingValues(top = padding.calculateTopPadding(), bottom = contentPadding.calculateBottomPadding())
+        val area = if (scroll == null) Modifier else Modifier.dragScrollArea(scroll, covered)
         LazyColumn(
             state = list,
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize().then(area),
             contentPadding =
             PaddingValues(
                 top = padding.calculateTopPadding() + Spacing.section,

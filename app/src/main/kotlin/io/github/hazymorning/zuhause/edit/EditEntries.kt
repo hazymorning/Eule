@@ -71,7 +71,7 @@ fun rememberRoomEdit(app: App, sheets: Sheets, room: RoomId): RoomEdit {
 }
 
 @Composable
-private fun rememberEditBar(app: App): EditBar {
+internal fun rememberEditBar(app: App): EditBar {
     val mode = LocalEditMode.current
     val canUndo by app.state.collectUiState { it.changes.canUndo }
     val isEditing = mode.isOn

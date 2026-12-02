@@ -49,8 +49,7 @@ import io.github.hazymorning.zuhause.edit.LocalEditMode
 import io.github.hazymorning.zuhause.edit.rememberEditMode
 import io.github.hazymorning.zuhause.edit.rememberHomeEdit
 import io.github.hazymorning.zuhause.edit.rememberRoomEdit
-import io.github.hazymorning.zuhause.favourites.FavouritesScreen
-import io.github.hazymorning.zuhause.favourites.favouritesUiState
+import io.github.hazymorning.zuhause.favourites.FavouritesEntry
 import io.github.hazymorning.zuhause.haclient.Connection
 import io.github.hazymorning.zuhause.haclient.ControlId
 import io.github.hazymorning.zuhause.home.HomeScreen
@@ -225,10 +224,7 @@ private fun entries(
             }
         }
         entry<FavouritesKey> {
-            val state by app.state.collectUiState(::favouritesUiState)
-            tabs.Content(Tab.Favourites) {
-                FavouritesScreen(state = state, onBack = back, onSend = app::send, contentPadding = padding)
-            }
+            tabs.Content(Tab.Favourites) { FavouritesEntry(app = app, onBack = back, contentPadding = padding) }
         }
         entry<RoomKey>(metadata = rise) { key ->
             RoomEntry(app = app, backStack = backStack, key = key, padding = padding)

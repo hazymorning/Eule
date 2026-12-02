@@ -2,6 +2,7 @@
 <resources>
     <string name="edit_home_heading">Zuhause bearbeiten</string>
     <string name="edit_room_heading">Bearbeiten</string>
+    <string name="edit_tab_heading">Bearbeiten</string>
     <string name="edit_hint">Halte eine Kachel gedrückt, um sie zu verschieben. Tippe sie an, um sie zu ändern.</string>
     <string name="edit_add_card">Kachel hinzufügen</string>
     <string name="edit_new_room">Neuer Raum</string>
