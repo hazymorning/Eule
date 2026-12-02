@@ -76,7 +76,8 @@ public fun Sheet(
     LaunchedEffect(isGone) { if (isGone) dismiss() }
     val back = remember { Animatable(0f) }
     val scope = rememberCoroutineScope()
-    val springBack = { scope.launch { back.animateTo(targetValue = 0f, animationSpec = Motion.springBack()) } }
+    // Let go, it settles back as a moved card settles into its place.
+    val springBack = { scope.launch { back.animateTo(targetValue = 0f, animationSpec = Motion.reorder()) } }
     PredictiveBackHandler(enabled = !isLeaving) { progress ->
         progress
             .onCompletion { cancelled -> if (cancelled == null) leave() else springBack() }
