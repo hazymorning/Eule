@@ -18,13 +18,13 @@ import io.github.hazymorning.zuhause.design.theme.Motion
 import kotlin.math.abs
 
 /**
- * Turns touches into values from 0 to 1 across the element, as Home Assistant's control slider does. A direct slider
- * takes a tap where it lands and a drag that started sideways; the value then follows the finger. A protected one
- * keeps the touch from what lies under it and moves only once it was held still for `Motion.protectHold`, which a tick
- * marks; then the value moves by as much as the finger does, from where it was, so a hold far from the value does not
- * jump it. A tap, a scroll or a swipe before that leaves the value: let go or dragged along the slider, the touch
- * calls [onShortTouch]. Either ticks once each time the value reaches an end. [onDragging] says when a drag starts and
- * ends.
+ * Turns touches into values from 0 to 1 across the element, as Home Assistant's control slider does, and keeps them
+ * from what lies under it, so a card neither sinks nor opens under them. A direct slider takes a tap where it lands
+ * and a drag that started sideways; the value then follows the finger. A protected one moves only once it was held
+ * still for `Motion.protectHold`, which a tick marks; then the value moves by as much as the finger does, from where
+ * it was, so a hold far from the value does not jump it. A tap, a scroll or a swipe before that leaves the value: let
+ * go or dragged along the slider, the touch calls [onShortTouch]. Either ticks once each time the value reaches an
+ * end. [onDragging] says when a drag starts and ends.
  */
 @Composable
 internal fun Modifier.sliderDrag(
@@ -44,12 +44,12 @@ internal fun Modifier.sliderDrag(
     return pointerInput(isProtected) {
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false)
+            // The card around a slider neither sinks nor opens under its touch.
+            down.consume()
             val tick = { haptics.performHapticFeedback(HapticFeedbackType.SegmentTick) }
             val move = endTicking(start = current, onTick = tick, change = change)
             val drag =
                 if (isProtected) {
-                    // The card around a protected slider neither sinks nor opens under its touch.
-                    down.consume()
                     awaitProtectedDrag(down = down, onHeld = tick, onShortTouch = shortTouch)
                 } else {
                     awaitSidewaysDrag(down)
@@ -63,6 +63,7 @@ internal fun Modifier.sliderDrag(
                 }
                 finished()
             } else if (!isProtected && isTap(down)) {
+                currentEvent.changes.forEach { if (it.id == down.id) it.consume() }
                 move(valueAt(down.position.x))
                 finished()
             }
