@@ -7,6 +7,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
@@ -48,7 +49,12 @@ public suspend fun liveHome(address: String, username: String, password: String)
     val scope = toolScope()
     try {
         val client = signedInClient(address = address, username = username, password = password, scope = scope)
-        val home = checkNotNull(client.home.value)
+        // The forecast comes by subscription after the first home; a home without weather has none to wait for.
+        val withForecast =
+            withTimeoutOrNull(forecastWait) {
+                client.home.first { home -> home != null && home.weather?.run { daily.isNotEmpty() } != false }
+            }
+        val home = checkNotNull(withForecast ?: client.home.value)
         client.signOut()
         client.revocations.first { it.isEmpty() }
         return home
@@ -118,3 +124,5 @@ private fun JsonObject.text(key: String): String = (get(key) as? JsonPrimitive)?
 
 private const val BAD_REQUEST = 400
 private const val CLIENT_ID = "client_id"
+
+private val forecastWait = 5.seconds
