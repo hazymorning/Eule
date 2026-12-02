@@ -57,14 +57,7 @@ fun Card(
         return
     }
     if (card.type == CardType.Camera) {
-        CameraCard(
-            card = card,
-            modifier = modifier,
-            isWide = isWide,
-            isCompact = isCompact,
-            isEditing = isEditing,
-            note = note,
-        )
+        CameraCard(card = card, modifier = modifier, isCompact = isCompact, isEditing = isEditing, note = note)
         return
     }
     val sheet = if (card.type == CardType.Media) SheetKey.Player(card.main) else SheetKey.Details(card.key)

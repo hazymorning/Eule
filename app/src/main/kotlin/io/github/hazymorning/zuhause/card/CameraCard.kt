@@ -1,6 +1,7 @@
 package io.github.hazymorning.zuhause.card
 
 import android.text.format.DateFormat
+import androidx.compose.animation.Crossfade
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
@@ -11,7 +12,11 @@ import io.github.hazymorning.zuhause.R
 import io.github.hazymorning.zuhause.design.Formats
 import io.github.hazymorning.zuhause.design.TestTags
 import io.github.hazymorning.zuhause.design.Timing
+import io.github.hazymorning.zuhause.design.card.CardAction
+import io.github.hazymorning.zuhause.design.card.CardLook
+import io.github.hazymorning.zuhause.design.card.DeviceCard
 import io.github.hazymorning.zuhause.design.media.CameraCard
+import io.github.hazymorning.zuhause.design.theme.Motion
 import io.github.hazymorning.zuhause.haclient.ControlState
 import io.github.hazymorning.zuhause.sheet.LocalSheets
 import io.github.hazymorning.zuhause.sheet.SheetKey
@@ -19,20 +24,15 @@ import java.time.Instant
 import java.time.ZoneId
 
 /**
- * A camera's card: its latest still, fetched at once and whenever it is `Timing.stillRefresh` old while the card is on
- * screen, with the time it was taken; a tap opens the camera's sheet with a larger one. [isWide] spans the row, and
- * [isCompact], [isEditing] and [note] are as on any card.
+ * A camera's card: the device card until a still has come, then the still, fetched at once and again whenever it is
+ * `Timing.stillRefresh` old while the card is on screen, with the time it was taken; a tap opens the camera's sheet
+ * with a larger one. While the camera cannot be reached it is the device card again. [isCompact], [isEditing] and
+ * [note] are as on any card.
  */
 @Composable
-internal fun CameraCard(
-    card: CardUiState,
-    modifier: Modifier,
-    isWide: Boolean,
-    isCompact: Boolean,
-    isEditing: Boolean,
-    note: String?,
-) {
+internal fun CameraCard(card: CardUiState, modifier: Modifier, isCompact: Boolean, isEditing: Boolean, note: String?) {
     val sheets = LocalSheets.current
+    val open = { sheets.open(SheetKey.Details(card.key)) }
     val isOffline = card.state == ControlState.Unavailable
     val state =
         rememberStill(
@@ -41,26 +41,38 @@ internal fun CameraCard(
             fetch = LocalStills.current,
             isActive = !isOffline,
         )
-    val still = state.still
-    val taken = still?.let { stillTime(it) }
-    CameraCard(
-        name = card.name,
-        caption =
-        note ?: when {
-            isOffline -> stringResource(R.string.connection_unreachable)
-            taken != null -> taken
-            state.isMissing -> stringResource(R.string.card_camera_none)
-            else -> stringResource(R.string.card_camera)
-        },
-        still = still?.image,
-        onTap = { sheets.open(SheetKey.Details(card.key)) },
+    Crossfade(
+        targetState = state.still != null && !isOffline,
+        animationSpec = Motion.fade(),
         modifier = modifier.testTag(TestTags.card(card.main.value)),
-        description = taken?.let { stringResource(R.string.card_camera_still, card.name, it) },
-        isWide = isWide,
-        isCompact = isCompact,
-        isOffline = isOffline,
-        isEditing = isEditing,
-    )
+        label = "still",
+    ) { isShown ->
+        val still = state.still
+        if (isShown && still != null) {
+            val taken = stillTime(still)
+            CameraCard(
+                name = card.name,
+                caption = note ?: taken,
+                still = still.image,
+                onTap = open,
+                description = stringResource(R.string.card_camera_still, card.name, taken),
+                isCompact = isCompact,
+                isEditing = isEditing,
+            )
+        } else {
+            val isMissing = state.isMissing && !isOffline
+            DeviceCard(
+                glyph = cardGlyph(card),
+                name = card.name,
+                status = note ?: if (isMissing) stringResource(R.string.card_camera_none) else status(card),
+                look = if (isOffline) CardLook.Offline else CardLook.Inactive,
+                action = CardAction.Details,
+                onTap = open,
+                isCompact = isCompact,
+                isEditing = isEditing,
+            )
+        }
+    }
 }
 
 /** The time of day [still] was taken, as the phone shows times. */
