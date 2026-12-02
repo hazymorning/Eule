@@ -50,14 +50,14 @@ fun Card(
         )
         return
     }
-    val isUnavailable = card.state == ControlState.Unavailable
+    val open = { sheets.open(SheetKey.Details(card.key)) }
     DeviceCard(
         glyph = cardGlyph(card),
         name = card.name,
         status = status(card),
         look = look(card),
-        action = action(card, onSend, onHold = { sheets.open(SheetKey.HoldConfirm(card.key)) }),
-        onTap = { sheets.open(if (isUnavailable) SheetKey.Unavailable(card.key) else SheetKey.Details(card.key)) },
+        action = action(card, onSend, onHold = open),
+        onTap = open,
         modifier = modifier,
         isPending = card.isPending,
         error = card.error?.let { errorText(it) },

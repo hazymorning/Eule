@@ -1,42 +1,42 @@
 package io.github.hazymorning.zuhause.sheet
 
 import io.github.hazymorning.zuhause.AppState
-import io.github.hazymorning.zuhause.areControlsDisabled
 import io.github.hazymorning.zuhause.card.CardUiState
 import io.github.hazymorning.zuhause.card.cardUiState
-import io.github.hazymorning.zuhause.design.component.StatusPart
+import io.github.hazymorning.zuhause.design.Formats
 import io.github.hazymorning.zuhause.home.StatusKind
-import io.github.hazymorning.zuhause.home.kind
 import io.github.hazymorning.zuhause.home.statusCards
-import io.github.hazymorning.zuhause.home.statusParts
-import io.github.hazymorning.zuhause.layout.CardLayout
 
 /**
- * What a status sheet shows (components 7.11): its parts and, per room in room order, the room's name (null for More)
- * and the concerned cards.
+ * The house at a glance: per kind that applies, warnings first, the cards concerned; a name that repeats carries its
+ * room.
  */
-data class StatusSheetUiState(
-    val parts: List<StatusPart>,
-    val rooms: List<Pair<String?, List<CardUiState>>>,
-    val isDisabled: Boolean,
-)
+data class StatusSheetUiState(val homeName: String, val sections: List<Pair<StatusKind, List<CardUiState>>>)
 
-/** The status sheet of [kinds]; null when none of them is left to show. */
-fun statusSheetUiState(state: AppState, kinds: List<StatusKind>): StatusSheetUiState? {
+fun statusSheetUiState(state: AppState): StatusSheetUiState? {
     val home = state.home
     val layout = state.layout
     if (home == null || layout == null) return null
-    val parts = statusParts(layout.statusCards, home).filter { it.kind in kinds }
-    val cards = statusCards(layout.statusCards, home, kinds).groupBy { it.room }
-    val shown = { card: CardLayout -> cardUiState(card = card, home = home, roomName = null) }
-    val rooms = layout.rooms.mapNotNull { room -> cards[room.id]?.let { room.name to it.map(shown) } }
-    return if (parts.isEmpty()) {
-        null
-    } else {
-        StatusSheetUiState(
-            parts = parts,
-            rooms = rooms,
-            isDisabled = state.areControlsDisabled,
-        )
-    }
+    val roomNames = layout.rooms.associate { it.id to it.name }
+    val sections =
+        StatusKind.entries.mapNotNull { kind ->
+            statusCards(layout.statusCards, home, listOf(kind))
+                .takeIf { it.isNotEmpty() }
+                ?.let { cards -> kind to cards.map { cardUiState(it, home, roomName = roomNames[it.room]) } }
+        }
+    val repeated =
+        sections
+            .flatMap { it.second }
+            .groupBy { it.name }
+            .filterValues { it.size > 1 }
+            .keys
+    val named =
+        sections.map { (kind, cards) ->
+            kind to cards.map { card -> if (card.name in repeated) card.copy(name = card.roomQualifiedName) else card }
+        }
+    return StatusSheetUiState(homeName = home.name, sections = named)
 }
+
+// "Ceiling · Living Room": a name that more than one card of the sheet has, told apart by the room.
+private val CardUiState.roomQualifiedName: String
+    get() = listOfNotNull(name, roomName).joinToString(Formats.SEPARATOR)

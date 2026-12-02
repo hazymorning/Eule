@@ -22,23 +22,27 @@ fun status(card: CardUiState): String =
         card.state == ControlState.Unavailable -> stringResource(R.string.connection_unreachable)
         card.type == CardType.Scene -> stringResource(R.string.card_scene)
         card.type == CardType.Camera -> stringResource(R.string.card_camera)
-        else -> stateStatus(card, LocalConfiguration.current.locales[0])
+        else -> controlStatus(card.state, card.kind, card.unit)
     }
 
+/** A control's [state] in a few words: a card's status, a row of a sheet. */
 @Composable
-private fun stateStatus(card: CardUiState, locale: Locale): String =
-    when (val state = card.state) {
+fun controlStatus(state: ControlState, kind: ControlKind?, unit: String?): String {
+    val locale = LocalConfiguration.current.locales[0]
+    return when (state) {
         is ControlState.Light -> lightStatus(state, locale)
         is ControlState.Switch -> onOff(state.isOn)
         is ControlState.Climate -> climateStatus(state, locale)
         is ControlState.Cover -> coverStatus(state, locale)
         is ControlState.Lock -> lockStatus(state.phase)
         is ControlState.Media -> mediaStatus(state)
-        is ControlState.Detector -> detectorStatus(card.kind, state.isDetected)
-        is ControlState.Value -> valueStatus(state, card.unit, locale)
+        is ControlState.Detector -> detectorStatus(kind, state.isDetected)
+        is ControlState.Value -> valueStatus(state, unit, locale)
         is ControlState.Calendar -> state.event?.title ?: stringResource(R.string.card_unknown)
-        ControlState.Unavailable, ControlState.Unknown -> stringResource(R.string.card_unknown)
+        ControlState.Unavailable -> stringResource(R.string.connection_unreachable)
+        ControlState.Unknown -> stringResource(R.string.card_unknown)
     }
+}
 
 private fun valueStatus(value: ControlState.Value, unit: String?, locale: Locale): String {
     val number = value.number ?: return value.text

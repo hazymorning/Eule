@@ -12,9 +12,12 @@ import io.github.hazymorning.zuhause.design.state.StatusNote
 import java.time.LocalTime
 import java.util.Locale
 
-/** The discreet note while the home is out of reach: the screen stays, the note says since when its state is. */
+/**
+ * The discreet note while the home is out of reach: the screen stays, the note says since when its state is; [onTap]
+ * opens the explanation.
+ */
 @Composable
-fun ConnectionNote(notice: ConnectionNotice, modifier: Modifier = Modifier) {
+fun ConnectionNote(notice: ConnectionNotice, modifier: Modifier = Modifier, onTap: (() -> Unit)? = null) {
     val is24Hour = DateFormat.is24HourFormat(LocalContext.current)
     val time = { asOf: LocalTime -> Formats.timeOfDay(asOf, Locale.getDefault(), is24Hour) }
     StatusNote(
@@ -28,5 +31,6 @@ fun ConnectionNote(notice: ConnectionNotice, modifier: Modifier = Modifier) {
         },
         glyph = if (notice == ConnectionNotice.Starting) Glyph.Retry else Glyph.Offline,
         modifier = modifier,
+        onTap = onTap,
     )
 }

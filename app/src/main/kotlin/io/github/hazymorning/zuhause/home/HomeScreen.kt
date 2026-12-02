@@ -1,6 +1,7 @@
 package io.github.hazymorning.zuhause.home
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -26,6 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import io.github.hazymorning.zuhause.R
 import io.github.hazymorning.zuhause.SendCommand
 import io.github.hazymorning.zuhause.card.Card
@@ -62,6 +64,7 @@ fun HomeScreen(
     onOpenRoom: (RoomId) -> Unit,
     onOpenSettings: () -> Unit,
     onOpenWeather: () -> Unit,
+    onOpenStatus: () -> Unit,
     onSend: SendCommand,
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
@@ -85,6 +88,7 @@ fun HomeScreen(
                 briefing = state.briefing,
                 updateVersion = updateVersion,
                 onOpenSettings = onOpenSettings,
+                onOpenStatus = onOpenStatus,
                 onOpenUpdate = onOpenUpdate,
             )
         }
@@ -101,7 +105,13 @@ fun HomeScreen(
 }
 
 @Composable
-private fun Greeting(briefing: Briefing, updateVersion: String?, onOpenSettings: () -> Unit, onOpenUpdate: () -> Unit) {
+private fun Greeting(
+    briefing: Briefing,
+    updateVersion: String?,
+    onOpenSettings: () -> Unit,
+    onOpenStatus: () -> Unit,
+    onOpenUpdate: () -> Unit,
+) {
     val colours = Zuhause.colours
     Column(
         modifier = Modifier.padding(horizontal = Spacing.page),
@@ -128,7 +138,16 @@ private fun Greeting(briefing: Briefing, updateVersion: String?, onOpenSettings:
                 text = text,
                 style = Zuhause.type.briefing,
                 colour = colours.inkMuted,
-                modifier = Modifier.widthIn(max = Sizes.weatherBriefing),
+                modifier =
+                Modifier
+                    .widthIn(max = Sizes.weatherBriefing)
+                    .clickable(
+                        interactionSource = null,
+                        indication = null,
+                        onClickLabel = stringResource(R.string.status_title),
+                        role = Role.Button,
+                        onClick = onOpenStatus,
+                    ),
             )
         }
         if (updateVersion != null) {

@@ -79,6 +79,7 @@ private fun Home(state: AppState, updateVersion: String? = null) {
             onOpenRoom = {},
             onOpenSettings = {},
             onOpenWeather = {},
+            onOpenStatus = {},
             onSend = { _, _, _ -> },
             contentPadding = padding,
             updateVersion = updateVersion,

@@ -1,49 +1,62 @@
 package io.github.hazymorning.zuhause.render
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import io.github.hazymorning.zuhause.AppState
-import io.github.hazymorning.zuhause.card.Card
-import io.github.hazymorning.zuhause.card.CardUiState
-import io.github.hazymorning.zuhause.design.AppTheme
-import io.github.hazymorning.zuhause.design.Radii
-import io.github.hazymorning.zuhause.design.Spacing
-import io.github.hazymorning.zuhause.design.component.StatusSheet
-import io.github.hazymorning.zuhause.design.component.UnavailableSheet
-import io.github.hazymorning.zuhause.design.component.statusSheetName
+import io.github.hazymorning.zuhause.R
+import io.github.hazymorning.zuhause.design.component.ConnectionNotice
+import io.github.hazymorning.zuhause.design.sheet.Pin
+import io.github.hazymorning.zuhause.design.sheet.SheetFrame
+import io.github.hazymorning.zuhause.design.sheet.SheetShape
+import io.github.hazymorning.zuhause.design.theme.Sizes
+import io.github.hazymorning.zuhause.design.theme.Spacing
+import io.github.hazymorning.zuhause.design.theme.Text
+import io.github.hazymorning.zuhause.design.theme.Zuhause
+import io.github.hazymorning.zuhause.design.theme.ZuhauseTheme
 import io.github.hazymorning.zuhause.haclient.CardType
 import io.github.hazymorning.zuhause.haclient.ControlState
 import io.github.hazymorning.zuhause.haclient.Home
-import io.github.hazymorning.zuhause.home.StatusKind
 import io.github.hazymorning.zuhause.sheet.DetailsSheet
 import io.github.hazymorning.zuhause.sheet.DetailsSheetUiState
-import io.github.hazymorning.zuhause.sheet.HoldConfirm
+import io.github.hazymorning.zuhause.sheet.StatusContent
+import io.github.hazymorning.zuhause.sheet.WeatherContent
+import io.github.hazymorning.zuhause.sheet.connectionTexts
 import io.github.hazymorning.zuhause.sheet.detailsSheetUiState
 import io.github.hazymorning.zuhause.sheet.statusSheetUiState
+import io.github.hazymorning.zuhause.sheet.subtitle
+import java.time.LocalTime
 
-// The sheets outside edit mode on the live home, each for the first card of its type (the one with the most included
-// lights for "light"), drawn in place: Material's modal lives in a window of its own, which a render does not capture.
+// The sheets on the live home, drawn in place on the canvas: Material's modal lives in a window of its own, which a
+// render does not capture. A device sheet is the first of its type, the light the one that takes the most; with nothing
+// unavailable, "offline" shows the first device as if it were.
 val sheetSpecimens: List<Specimen> =
     listOf(
         Specimen(
             name = "sheet",
             states =
             mapOf(
-                "light" to { home: Home? -> Details(appState(checkNotNull(home)), CardType.Light) },
-                "climate" to { home: Home? -> Details(appState(checkNotNull(home)), CardType.Climate) },
-                "cover" to { home: Home? -> Details(appState(checkNotNull(home)), CardType.Cover) },
-                "camera" to { home: Home? -> Details(appState(checkNotNull(home)), CardType.Camera) },
-                "sensor" to { home: Home? -> Details(appState(checkNotNull(home)), CardType.Sensor) },
-                "detector" to { home: Home? -> Details(appState(checkNotNull(home)), CardType.Detector) },
-                "generic" to { home: Home? -> Details(appState(checkNotNull(home)), CardType.Generic) },
-                "hold" to { home: Home? -> Hold(appState(checkNotNull(home))) },
-                "unavailable" to { home: Home? -> Unavailable(appState(checkNotNull(home))) },
+                "weather" to { home: Home? -> Weather(checkNotNull(home)) },
+                "light" to { home: Home? -> Device(appState(checkNotNull(home))) { it.richestLight() } },
+                "climate" to { home: Home? -> Device(appState(checkNotNull(home))) { it.firstOf(CardType.Climate) } },
+                "cover" to { home: Home? -> Device(appState(checkNotNull(home))) { it.firstOf(CardType.Cover) } },
+                "lock" to { home: Home? -> Device(appState(checkNotNull(home))) { it.firstOf(CardType.Lock) } },
+                "camera" to { home: Home? -> Device(appState(checkNotNull(home))) { it.firstOf(CardType.Camera) } },
+                "sensor" to { home: Home? -> Device(appState(checkNotNull(home))) { it.firstOf(CardType.Sensor) } },
+                "generic" to { home: Home? -> Device(appState(checkNotNull(home))) { it.firstOf(CardType.Generic) } },
+                "offline" to { home: Home? ->
+                    Device(appState(checkNotNull(home))) { sheets ->
+                        sheets.firstOrNull { it.card.state == ControlState.Unavailable }
+                            ?: sheets.first().run { copy(card = card.copy(state = ControlState.Unavailable)) }
+                    }
+                },
                 "status" to { home: Home? -> Status(appState(checkNotNull(home))) },
+                "connection" to { _: Home? -> Connection() },
             ),
             tall = true,
         ),
@@ -51,55 +64,68 @@ val sheetSpecimens: List<Specimen> =
 
 @Composable
 private fun Frame(content: @Composable () -> Unit) {
-    val palette = AppTheme.palette
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .background(palette.surfaceSheet, RoundedCornerShape(topStart = Radii.sheet, topEnd = Radii.sheet))
-            .padding(horizontal = Spacing.screenMargin)
-            .padding(top = Spacing.screenMargin, bottom = Spacing.sheetBottom),
-    ) { content() }
+    ZuhauseTheme {
+        val colours = Zuhause.colours
+        Column(Modifier.background(colours.canvas).padding(top = Spacing.section)) {
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .background(colours.surface, SheetShape)
+                    .border(Sizes.hairline, colours.rim, SheetShape),
+            ) { content() }
+        }
+    }
 }
 
-private fun AppState.sheets(): List<DetailsSheetUiState> =
-    checkNotNull(layout).statusCards.mapNotNull { detailsSheetUiState(this, it.key) }
+private fun List<DetailsSheetUiState>.firstOf(type: CardType): DetailsSheetUiState? =
+    firstOrNull { it.card.type == type && it.card.state != ControlState.Unavailable }
+
+private fun List<DetailsSheetUiState>.richestLight(): DetailsSheetUiState? =
+    filter { it.card.type == CardType.Light && it.card.state != ControlState.Unavailable }.maxByOrNull { sheet ->
+        val capabilities = sheet.card.capabilities
+        listOf(capabilities.canSetBrightness, capabilities.canSetColourTemperature, capabilities.canSetColour)
+            .count { can -> can }
+    }
 
 @Composable
-private fun Details(state: AppState, type: CardType) {
-    val sheets = state.sheets().filter { it.card.type == type && it.card.state != ControlState.Unavailable }
-    val sheet = sheets.maxBy { it.included.size }
-    Frame { DetailsSheet(state = sheet, send = { _, _ -> }, still = { null }) }
-}
-
-@Composable
-private fun Hold(state: AppState) {
-    val sheet = state.sheets().firstOrNull { it.card.type == CardType.Lock } ?: return
-    val withCode = sheet.card.copy(capabilities = sheet.card.capabilities.copy(needsCode = true))
-    Frame { HoldConfirm(card = withCode, send = {}, onClose = {}) }
-}
-
-@Composable
-private fun Unavailable(state: AppState) {
-    val sheets = state.sheets()
-    val sheet = sheets.firstOrNull { it.card.state == ControlState.Unavailable } ?: sheets.first()
-    Frame { UnavailableSheet(name = sheet.card.name, hasBattery = false, onClose = {}) }
-}
-
-@Composable
-private fun Status(state: AppState) {
-    val status = statusSheetUiState(state, StatusKind.entries) ?: return
+private fun Device(state: AppState, pick: (List<DetailsSheetUiState>) -> DetailsSheetUiState?) {
+    val sheets = checkNotNull(state.layout).statusCards.mapNotNull { detailsSheetUiState(state, it.key) }
+    val sheet = checkNotNull(pick(sheets)) { "No card of this kind in this home" }
     Frame {
-        StatusSheet(
-            name = statusSheetName(status.parts),
-            rooms =
-            status.rooms.map { (room, cards) ->
-                (room ?: "More") to cards.map { card -> @Composable { _ -> SmallCard(card) } }
-            },
-        )
+        SheetFrame(
+            title = sheet.card.name,
+            subtitle = subtitle(sheet),
+            pin = Pin(isPinned = sheet.isPinned, onChange = {}),
+            onClose = {},
+        ) { DetailsSheet(state = sheet, send = { _, _ -> }, still = { null }) }
     }
 }
 
 @Composable
-private fun SmallCard(card: CardUiState) {
-    Card(card = card, onSend = { _, _ -> })
+private fun Weather(home: Home) {
+    Frame {
+        SheetFrame(title = stringResource(R.string.weather_title), subtitle = home.name, onClose = {}) {
+            WeatherContent(home)
+        }
+    }
+}
+
+@Composable
+private fun Status(state: AppState) {
+    val status = checkNotNull(statusSheetUiState(state))
+    Frame {
+        SheetFrame(title = stringResource(R.string.status_title), subtitle = status.homeName, onClose = {}) {
+            StatusContent(status) { _, _, _ -> }
+        }
+    }
+}
+
+@Composable
+private fun Connection() {
+    val (title, message) = connectionTexts(ConnectionNotice.Unreachable(LocalTime.now()))
+    Frame {
+        SheetFrame(title = title, onClose = {}) {
+            Text(text = message, style = Zuhause.type.body, colour = Zuhause.colours.inkMuted)
+        }
+    }
 }

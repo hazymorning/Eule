@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sheet_brightness">Brightness</string>
+    <string name="sheet_colour_temperature">Colour temperature</string>
+    <string name="sheet_kelvin">%1$d K</string>
+    <string name="sheet_colour">Colour</string>
+    <string name="sheet_included">In this group</string>
+    <string name="sheet_target">Target temperature</string>
+    <string name="sheet_current">Currently %1$s</string>
+    <string name="sheet_mode_heat">Heat</string>
+    <string name="sheet_mode_cool">Cool</string>
+    <string name="sheet_mode_heat_cool">Heat &amp; cool</string>
+    <string name="sheet_mode_auto">Auto</string>
+    <string name="sheet_mode_dry">Dehumidify</string>
+    <string name="sheet_mode_fan_only">Fan</string>
+    <string name="sheet_opening">Position</string>
+    <string name="sheet_hold_open">Hold to open</string>
+    <string name="sheet_hold_close">Hold to close</string>
+    <string name="sheet_hold_unlock">Hold to unlock</string>
+    <string name="sheet_hold_lock">Hold to lock</string>
+    <string name="sheet_code">Code</string>
+    <string name="sheet_start">Start</string>
+    <string name="sheet_camera_taken">Taken at %1$s</string>
+    <string name="sheet_camera_none">No picture from this camera right now</string>
+    <string name="sheet_offline_message">Home Assistant cannot reach %1$s right now. Check its power and signal; it comes back here by itself.</string>
+    <string name="weather_feels">Feels like</string>
+    <string name="weather_wind">Wind</string>
+    <string name="weather_humidity">Humidity</string>
+    <string name="status_title">House status</string>
+    <string name="status_water">Water</string>
+    <string name="status_smoke">Smoke</string>
+    <string name="status_gas">Gas</string>
+    <string name="status_lights_on">Lights on</string>
+    <string name="status_calm_message">No door or window open, every lock locked, no light on.</string>
+    <string name="offline_starting">Home Assistant is restarting or updating. You see the last known state; the app connects by itself once it is up.</string>
+    <string name="offline_reconnecting">The connection to Home Assistant broke off. The app reconnects by itself.</string>
+    <string name="offline_no_network">This phone has no network. You see the state as of %1$s; the app reconnects as soon as the network is back.</string>
+    <string name="offline_home_only_title">Reachable at home only</string>
+    <string name="offline_home_only">Home Assistant has no address outside your home network. You see the state as of %1$s; at home the app connects by itself.</string>
+    <string name="offline_unreachable">Home Assistant does not answer. You see the state as of %1$s; the app keeps trying by itself.</string>
+</resources>

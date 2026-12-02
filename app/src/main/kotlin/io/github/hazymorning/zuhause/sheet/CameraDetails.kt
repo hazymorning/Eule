@@ -12,19 +12,19 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import io.github.hazymorning.zuhause.R
 import io.github.hazymorning.zuhause.card.CardUiState
 import io.github.hazymorning.zuhause.design.Formats
 import io.github.hazymorning.zuhause.design.Timing
-import io.github.hazymorning.zuhause.design.component.CameraSheet
+import io.github.hazymorning.zuhause.design.media.CameraStill
 import io.github.hazymorning.zuhause.haclient.ControlId
-import io.github.hazymorning.zuhause.haclient.ControlState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import java.time.LocalTime
-import kotlin.time.toJavaDuration
 
-/** A camera's sheet (components 7.8): its still, fetched at once and every `Timing.stillRefresh` while open. */
+/** A camera's sheet: its still, fetched at once and every `Timing.stillRefresh` while open. */
 @Composable
 @Suppress("InjectDispatcher") // Decoding a still is CPU work, put on Default here.
 internal fun CameraDetails(card: CardUiState, still: suspend (ControlId) -> ByteArray?) {
@@ -47,14 +47,18 @@ internal fun CameraDetails(card: CardUiState, still: suspend (ControlId) -> Byte
     }
     val locale = LocalConfiguration.current.locales[0]
     val is24Hour = DateFormat.is24HourFormat(LocalContext.current)
-    CameraSheet(
-        name = card.name,
-        room = card.roomName,
+    val taken = takenAt?.let { Formats.timeOfDay(it, locale, is24Hour) }
+    val caption =
+        if (isError && shown == null) {
+            stringResource(R.string.sheet_camera_none)
+        } else {
+            taken?.let { stringResource(R.string.sheet_camera_taken, it) }
+        }
+    CameraStill(
         still = shown,
-        stillTime = takenAt?.let { Formats.timeOfDay(it, locale, is24Hour) },
-        isError = isError,
-        isRefreshing = isLoading && takenAt?.isBefore(LocalTime.now() - Timing.stillStale.toJavaDuration()) != false,
-        isUnavailable = card.state == ControlState.Unavailable,
+        description = card.name,
+        caption = caption,
+        isLoading = isLoading && shown == null,
     )
 }
 

@@ -8,10 +8,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import io.github.hazymorning.zuhause.design.Steps
 import io.github.hazymorning.zuhause.design.Timing
-import io.github.hazymorning.zuhause.design.component.ClimateActivity
 import io.github.hazymorning.zuhause.haclient.Command
 import io.github.hazymorning.zuhause.haclient.ControlId
-import io.github.hazymorning.zuhause.haclient.ControlState
 import kotlinx.coroutines.delay
 
 /** The climate target shown on a card or sheet, and its Warmer and Cooler taps. */
@@ -44,15 +42,4 @@ internal fun rememberClimateSteps(
         onWarmer = { target?.let { stepped = it + Steps.temperature } },
         onCooler = { target?.let { stepped = it - Steps.temperature } },
     )
-}
-
-/** What a thermostat is doing: off, heating while its target is above the room, else idle. */
-internal fun climateActivity(climate: ControlState.Climate?): ClimateActivity {
-    val current = climate?.temperature
-    val target = climate?.targetTemperature
-    return when {
-        climate?.isOn != true -> ClimateActivity.Off
-        current != null && target != null && target > current -> ClimateActivity.Heating
-        else -> ClimateActivity.Idle
-    }
 }

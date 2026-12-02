@@ -117,23 +117,20 @@ private fun Screens(app: App) {
     val sheets = rememberSheets()
     val players by app.state.collectUiState(::players)
     val startOrder = rememberStartOrder(players)
+    val accent by app.state.collectUiState { it.accent }
     FollowSignIn(app, backStack)
     LeaveEffect(isSafe = backStack.lastOrNull().isLeaveSafe(), onLeave = app.update::leave)
-    CompositionLocalProvider(
-        LocalBackdropImages provides app.backdropImages,
-        LocalSheets provides sheets,
-        LocalPictures provides app.picture,
-    ) {
-        // The emulator scenarios find controls by their test tags (TestTags).
-        Box(Modifier.fillMaxSize().semantics { testTagsAsResourceId = true }) {
-            BarOverlay(
-                bar = {
-                    ZuhauseTheme {
-                        Bottom(
-                            app = app,
-                            top = backStack.lastOrNull(),
-                            onSelect = backStack::select,
-                        ) {
+    ZuhauseTheme(accent = accent) {
+        CompositionLocalProvider(
+            LocalBackdropImages provides app.backdropImages,
+            LocalSheets provides sheets,
+            LocalPictures provides app.picture,
+        ) {
+            // The emulator scenarios find controls by their test tags (TestTags).
+            Box(Modifier.fillMaxSize().semantics { testTagsAsResourceId = true }) {
+                BarOverlay(
+                    bar = {
+                        Bottom(app = app, top = backStack.lastOrNull(), onSelect = backStack::select) {
                             PlayerBar(
                                 players = players,
                                 startOrder = startOrder,
@@ -145,32 +142,32 @@ private fun Screens(app: App) {
                                     .padding(bottom = Spacing.floatingGap),
                             )
                         }
-                    }
-                },
-                isTop = false,
-            ) { padding ->
-                SharedTransitionLayout {
-                    CompositionLocalProvider(LocalRoomTransition provides this) {
-                        NavDisplay(
-                            backStack = backStack,
-                            onBack = { backStack.removeLastOrNull() },
-                            sharedTransitionScope = this,
-                            transitionSpec = { fade },
-                            popTransitionSpec = { fade },
-                            predictivePopTransitionSpec = { fade },
-                            entryProvider =
-                            entries(
-                                app = app,
+                    },
+                    isTop = false,
+                ) { padding ->
+                    SharedTransitionLayout {
+                        CompositionLocalProvider(LocalRoomTransition provides this) {
+                            NavDisplay(
                                 backStack = backStack,
-                                padding = padding,
-                                players = players,
-                                startOrder = startOrder,
-                            ),
-                        )
+                                onBack = { backStack.removeLastOrNull() },
+                                sharedTransitionScope = this,
+                                transitionSpec = { fade },
+                                popTransitionSpec = { fade },
+                                predictivePopTransitionSpec = { fade },
+                                entryProvider =
+                                entries(
+                                    app = app,
+                                    backStack = backStack,
+                                    padding = padding,
+                                    players = players,
+                                    startOrder = startOrder,
+                                ),
+                            )
+                        }
                     }
                 }
+                SheetHost(app, sheets, players)
             }
-            SheetHost(app, sheets, players)
         }
     }
 }
@@ -236,6 +233,7 @@ private fun HomeEntry(app: App, backStack: NavBackStack<NavKey>, padding: Paddin
         },
         onOpenSettings = { add(SettingsKey) },
         onOpenWeather = { sheets.open(SheetKey.Weather) },
+        onOpenStatus = { sheets.open(SheetKey.Status) },
         onSend = app::send,
         contentPadding = padding,
         updateVersion = updateVersion,
@@ -267,11 +265,16 @@ private fun Bottom(
     content: @Composable () -> Unit,
 ) {
     val notice by app.state.collectUiState { it.connectionNotice() }
+    val sheets = LocalSheets.current
     val tab = top?.tab
     val showsHome = tab != null || top is RoomKey
     Column(modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-        notice?.takeIf { showsHome }?.let {
-            ConnectionNote(it, modifier = Modifier.padding(bottom = Spacing.floatingGap))
+        notice?.takeIf { showsHome }?.let { shown ->
+            ConnectionNote(
+                shown,
+                modifier = Modifier.padding(bottom = Spacing.floatingGap),
+                onTap = { sheets.open(SheetKey.Connection) },
+            )
         }
         if (showsHome) content()
         AnimatedVisibility(
