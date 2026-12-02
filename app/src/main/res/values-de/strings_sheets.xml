@@ -22,6 +22,11 @@
     <string name="sheet_start">Starten</string>
     <string name="sheet_camera_taken">Aufgenommen um %1$s</string>
     <string name="sheet_camera_none">Gerade kein Bild von dieser Kamera</string>
+    <string name="sheet_history">Letzte 24 Stunden</string>
+    <string name="sheet_history_temperature">Temperatur, letzte 24 Stunden</string>
+    <string name="sheet_history_range">%1$s: niedrigster Wert %2$s, höchster %3$s</string>
+    <string name="sheet_history_none">Keine Werte in den letzten 24 Stunden</string>
+    <string name="sheet_history_unavailable">Der Verlauf lässt sich gerade nicht laden</string>
     <string name="sheet_offline_message">Home Assistant erreicht %1$s gerade nicht. Prüfe Strom und Empfang – das Gerät erscheint hier von selbst wieder.</string>
     <string name="weather_feels">Gefühlt</string>
     <string name="weather_wind">Wind</string>

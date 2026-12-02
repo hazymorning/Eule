@@ -22,6 +22,11 @@
     <string name="sheet_start">Start</string>
     <string name="sheet_camera_taken">Taken at %1$s</string>
     <string name="sheet_camera_none">No picture from this camera right now</string>
+    <string name="sheet_history">Last 24 hours</string>
+    <string name="sheet_history_temperature">Temperature, last 24 hours</string>
+    <string name="sheet_history_range">%1$s: lowest %2$s, highest %3$s</string>
+    <string name="sheet_history_none">No values in the last 24 hours</string>
+    <string name="sheet_history_unavailable">The history cannot be loaded right now</string>
     <string name="sheet_offline_message">Home Assistant cannot reach %1$s right now. Check its power and signal; it comes back here by itself.</string>
     <string name="weather_feels">Feels like</string>
     <string name="weather_wind">Wind</string>

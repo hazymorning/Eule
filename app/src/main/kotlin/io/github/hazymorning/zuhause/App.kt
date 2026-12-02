@@ -13,10 +13,12 @@ import io.github.hazymorning.zuhause.haclient.Connection
 import io.github.hazymorning.zuhause.haclient.ControlId
 import io.github.hazymorning.zuhause.haclient.Home
 import io.github.hazymorning.zuhause.haclient.HomeAssistantClient
+import io.github.hazymorning.zuhause.haclient.Reading
 import io.github.hazymorning.zuhause.haclient.Revocation
 import io.github.hazymorning.zuhause.haclient.Routes
 import io.github.hazymorning.zuhause.haclient.SignIn
 import io.github.hazymorning.zuhause.haclient.hasSameStructure
+import io.github.hazymorning.zuhause.haclient.history
 import io.github.hazymorning.zuhause.layout.LayoutKey
 import io.github.hazymorning.zuhause.layout.RERANK_BACKGROUND_MINUTES
 import io.github.hazymorning.zuhause.layout.SelfSetup
@@ -107,6 +109,9 @@ class App : Application() {
             send = { command, subjects -> send(command, subjects) },
         )
     }
+
+    /** What a control measured since a time, or null when its history does not load. */
+    val history: suspend (ControlId, Instant) -> List<Reading>? = { control, since -> client.history(control, since) }
 
     /** A picture the home serves, such as a cover, or null when it does not load. */
     val picture: suspend (String) -> ByteArray? = { path -> client.image(path) }

@@ -1,6 +1,7 @@
 package io.github.hazymorning.zuhause.design
 
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
@@ -13,6 +14,10 @@ public object Timing {
 
     /** How old the larger still of a camera's open sheet grows before it is fetched again. */
     public val stillRefreshOpen: Duration = 2.seconds
+
+    /** How far back a sensor's graph reaches, and how long its sheet waits to ask again when no history came. */
+    public val historySpan: Duration = 24.hours
+    public val historyRetry: Duration = 5.seconds
 
     public val climateDebounce: Duration = 600.milliseconds
     public val noticeDelay: Duration = 1.seconds

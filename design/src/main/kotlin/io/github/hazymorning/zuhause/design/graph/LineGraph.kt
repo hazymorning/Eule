@@ -1,0 +1,157 @@
+package io.github.hazymorning.zuhause.design.graph
+
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.TextMeasurer
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.rememberTextMeasurer
+import io.github.hazymorning.zuhause.design.theme.Colours
+import io.github.hazymorning.zuhause.design.theme.Motion
+import io.github.hazymorning.zuhause.design.theme.Radii
+import io.github.hazymorning.zuhause.design.theme.Sizes
+import io.github.hazymorning.zuhause.design.theme.Spacing
+import io.github.hazymorning.zuhause.design.theme.Zuhause
+
+/**
+ * A value over the hours from [start] to [end], in epoch milliseconds, in the muted 16:9 block of a camera's still: a
+ * line in the accent, straight from one of the [points] to the next, held from the last before a gap and from the last
+ * until [end], and broken where a point has no value. Hairlines mark the highest and the lowest value, each labelled
+ * at its end by [valueText], and the time of day ([timeText]) stands at the foot under every sixth hour. While
+ * [points] is null the block holds its place with the hours alone, and the line fades in; [empty] says why there is
+ * no line when no point has a value. [description] is what TalkBack says.
+ */
+@Composable
+public fun LineGraph(
+    points: List<GraphPoint>?,
+    start: Long,
+    end: Long,
+    valueText: (Double) -> String,
+    timeText: (Long) -> String,
+    description: String,
+    modifier: Modifier = Modifier,
+    empty: String? = null,
+) {
+    val colours = Zuhause.colours
+    val style = Zuhause.type.small.merge(color = colours.inkMuted)
+    val measurer = rememberTextMeasurer()
+    val presence by animateFloatAsState(if (points == null) 0f else 1f, Motion.fade(), label = "line")
+    val values = points.orEmpty().mapNotNull { it.value }
+    val range = values.minOrNull()?.let { low -> low..values.max() }
+    val labels = range?.let { listOf(valueText(it.endInclusive), valueText(it.start)).distinct() }.orEmpty()
+    val hours = hoursBetween(start, end).map { it to timeText(it) }
+    val shape = RoundedCornerShape(Radii.block)
+    Box(
+        modifier =
+        modifier
+            .fillMaxWidth()
+            .aspectRatio(Sizes.stillAspect)
+            .clip(shape)
+            .background(colours.surfaceMuted)
+            .border(Sizes.hairline, colours.rim, shape)
+            .semantics { contentDescription = description },
+    ) {
+        Canvas(modifier = Modifier.fillMaxSize().padding(Spacing.card)) {
+            val measured = labels.map { measurer.measure(it, style) }
+            val hourText = measurer.measure(hours.firstOrNull()?.second.orEmpty(), style)
+            val lineHeight = hourText.size.height.toFloat()
+            val gutter = (measured.maxOfOrNull { it.size.width } ?: 0) + Spacing.label.toPx()
+            val plot =
+                Rect(
+                    left = 0f,
+                    top = lineHeight / 2,
+                    right = size.width - gutter,
+                    bottom = size.height - lineHeight * 2 - Spacing.label.toPx(),
+                )
+            val frame = Frame(plot = plot, start = start, end = end, range = range)
+            drawHours(frame = frame, hours = hours, measurer = measurer, style = style)
+            drawLevels(frame = frame, labels = measured, colours = colours, presence = presence)
+            val segments = points?.let { frame.segments(it) }.orEmpty()
+            if (segments.isNotEmpty()) {
+                drawReadings(segments = segments, colours = colours, presence = presence)
+            } else if (points != null && empty != null) {
+                val text = measurer.measure(empty, style)
+                drawText(text, topLeft = plot.center - Offset(x = text.size.width / 2f, y = text.size.height / 2f))
+            }
+        }
+    }
+}
+
+// The time under each sixth hour that has room beside the last.
+private fun DrawScope.drawHours(
+    frame: Frame,
+    hours: List<Pair<Long, String>>,
+    measurer: TextMeasurer,
+    style: TextStyle,
+) {
+    var free = 0f
+    for ((time, text) in hours) {
+        val label = measurer.measure(text, style)
+        val width = label.size.width.toFloat()
+        val room = (frame.plot.right - width).coerceAtLeast(minimumValue = 0f)
+        val left = (frame.across(time) - width / 2).coerceIn(minimumValue = 0f, maximumValue = room)
+        if (left >= free) {
+            drawText(label, topLeft = Offset(x = left, y = size.height - label.size.height))
+            free = left + width + Spacing.label.toPx()
+        }
+    }
+}
+
+// The hairlines of the highest and the lowest value, each labelled at its end; one in the middle when they are one,
+// and none without a value.
+private fun DrawScope.drawLevels(frame: Frame, labels: List<TextLayoutResult>, colours: Colours, presence: Float) {
+    val levels =
+        when (labels.size) {
+            0 -> emptyList()
+            1 -> listOf(frame.plot.center.y)
+            else -> listOf(frame.plot.top, frame.plot.bottom)
+        }
+    levels.forEachIndexed { index, y ->
+        drawLine(
+            color = colours.divider,
+            start = Offset(x = frame.plot.left, y = y),
+            end = Offset(x = frame.plot.right, y = y),
+            strokeWidth = Sizes.hairline.toPx(),
+        )
+        labels.getOrNull(index)?.let { label ->
+            drawText(
+                label,
+                topLeft = Offset(x = size.width - label.size.width, y = y - label.size.height / 2f),
+                alpha = presence,
+            )
+        }
+    }
+}
+
+// The line, segment by segment, in the accent as wide as a pending ring.
+private fun DrawScope.drawReadings(segments: List<List<Offset>>, colours: Colours, presence: Float) {
+    val stroke = Stroke(width = Sizes.pendingRing.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+    for (segment in segments) {
+        val line = Path()
+        line.moveTo(x = segment.first().x, y = segment.first().y)
+        for (point in segment.drop(1)) line.lineTo(x = point.x, y = point.y)
+        drawPath(line, color = colours.accent.copy(alpha = presence), style = stroke)
+    }
+}

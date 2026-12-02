@@ -11,6 +11,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import io.github.hazymorning.zuhause.card.LocalStills
 import io.github.hazymorning.zuhause.media.LocalVolumeKeys
 import io.github.hazymorning.zuhause.media.VolumeKeys
+import io.github.hazymorning.zuhause.sheet.LocalHistory
 
 class MainActivity : ComponentActivity() {
     private val volumeKeys = VolumeKeys()
@@ -32,7 +33,11 @@ class MainActivity : ComponentActivity() {
         // A configuration change creates the activity again with the intent that opened it, already run.
         if (savedInstanceState == null) app.shortcuts.openedWith(intent)
         setContent {
-            CompositionLocalProvider(LocalVolumeKeys provides volumeKeys, LocalStills provides app.still) {
+            CompositionLocalProvider(
+                LocalVolumeKeys provides volumeKeys,
+                LocalStills provides app.still,
+                LocalHistory provides app.history,
+            ) {
                 AppNavigation(app)
             }
         }

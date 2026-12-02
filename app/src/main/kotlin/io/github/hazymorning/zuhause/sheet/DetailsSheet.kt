@@ -3,8 +3,10 @@ package io.github.hazymorning.zuhause.sheet
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import io.github.hazymorning.zuhause.R
+import io.github.hazymorning.zuhause.card.CardUiState
 import io.github.hazymorning.zuhause.card.controlStatus
 import io.github.hazymorning.zuhause.card.errorText
 import io.github.hazymorning.zuhause.card.status
@@ -50,6 +52,7 @@ fun DetailsSheet(
 
             card.type == CardType.Climate -> {
                 ClimateDetails(state, send)
+                ClimateHistory(card)
             }
 
             card.type == CardType.Cover -> {
@@ -85,6 +88,7 @@ fun DetailsSheet(
             }
 
             else -> {
+                SensorHistory(card)
                 Readings(state, isMainShown = true)
             }
         }
@@ -117,4 +121,24 @@ private fun Readings(state: DetailsSheetUiState, isMainShown: Boolean) {
             }
         },
     )
+}
+
+// A numeric sensor's last day, in the values its card shows.
+@Composable
+private fun SensorHistory(card: CardUiState) {
+    val locale = LocalConfiguration.current.locales[0]
+    if (card.type != CardType.Sensor || (card.state as? ControlState.Value)?.number == null) return
+    History(control = card.main, label = stringResource(R.string.sheet_history)) { value ->
+        Formats.valueWithUnit(value = value, unit = card.unit, precision = null, locale = locale)
+    }
+}
+
+// A thermostat's room temperature over the last day.
+@Composable
+private fun ClimateHistory(card: CardUiState) {
+    val locale = LocalConfiguration.current.locales[0]
+    if ((card.state as? ControlState.Climate)?.temperature == null) return
+    History(control = card.main, label = stringResource(R.string.sheet_history_temperature)) { value ->
+        Formats.measuredTemperature(value, locale)
+    }
 }
