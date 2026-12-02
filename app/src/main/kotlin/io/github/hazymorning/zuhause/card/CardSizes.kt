@@ -7,8 +7,9 @@ import io.github.hazymorning.zuhause.layout.SizeRules
 private val smallOrWide = setOf(CardSize.Small, CardSize.Wide)
 
 /**
- * The size each card type is generated in (layout decision S5: Wide for media and cameras) and the sizes it may take
- * (components 3.1: Large only where it shows more).
+ * The size each card type is generated in and the sizes it may take (components 3.1: Large only where it shows more).
+ * Wide is a card across the row: speakers and TVs start there as the player card; a camera's card shows no still
+ * yet, so it starts small (layout decision S5 had it wide).
  */
 val sizeRules: SizeRules =
     SizeRules(
@@ -16,7 +17,7 @@ val sizeRules: SizeRules =
         allowed = CardType.entries.associateWith { if (it.mayBeLarge) CardSize.entries.toSet() else smallOrWide },
     )
 
-private val CardType.isWideAtFirst: Boolean get() = this == CardType.Media || this == CardType.Camera
+private val CardType.isWideAtFirst: Boolean get() = this == CardType.Media
 
 private val CardType.mayBeLarge: Boolean
     get() =
