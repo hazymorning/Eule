@@ -21,7 +21,7 @@ import io.github.hazymorning.zuhause.design.theme.artworkGradient
 
 /** A cover with a fine inner rim; without [cover], a calm gradient with a note. */
 @Composable
-internal fun Artwork(cover: ImageBitmap?, size: Dp, radius: Dp) {
+public fun Artwork(cover: ImageBitmap?, size: Dp, radius: Dp) {
     val shape = RoundedCornerShape(radius)
     Box(
         modifier =

@@ -22,4 +22,7 @@ public object Counts {
 
     /** Device names a proposed room's line shows before it counts the rest (screens 8). */
     public val proposalNames: Int = 2
+
+    /** A device's name or what it plays wraps to two lines at most. */
+    public val nameLines: Int = 2
 }
