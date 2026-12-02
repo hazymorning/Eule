@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -23,8 +22,8 @@ import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
 
 /**
- * The hours ahead side by side on a muted block that scrolls sideways, as the stat boxes above it are drawn: each
- * hour over its condition and its temperature, the first, the hour now, in ink.
+ * The hours ahead side by side on a muted block that scrolls sideways, drawn as the stat boxes above it are, its rows
+ * spaced as the weather card's: each hour over its condition and its temperature, the first, the hour now, in ink.
  */
 @Composable
 public fun HourlyForecast(hours: List<ForecastHour>, modifier: Modifier = Modifier) {
@@ -38,7 +37,7 @@ public fun HourlyForecast(hours: List<ForecastHour>, modifier: Modifier = Modifi
             .border(Sizes.hairline, colours.rim, shape)
             .clip(shape),
         contentPadding = PaddingValues(all = Spacing.statBox),
-        horizontalArrangement = Arrangement.spacedBy(Spacing.inline),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.grid),
     ) {
         itemsIndexed(hours) { index, hour -> Hour(hour = hour, isNow = index == 0) }
     }
@@ -48,9 +47,9 @@ public fun HourlyForecast(hours: List<ForecastHour>, modifier: Modifier = Modifi
 private fun Hour(hour: ForecastHour, isNow: Boolean) {
     val colours = Zuhause.colours
     Column(
-        modifier = Modifier.widthIn(min = Sizes.forecastHour).semantics(mergeDescendants = true) {},
+        modifier = Modifier.semantics(mergeDescendants = true) {},
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(Spacing.forecastHour),
+        verticalArrangement = Arrangement.spacedBy(Spacing.weatherRow),
     ) {
         Text(text = hour.hour, style = Zuhause.type.small, colour = if (isNow) colours.ink else colours.inkMuted)
         GlyphIcon(glyph = hour.glyph, tint = colours.ink, description = hour.condition)

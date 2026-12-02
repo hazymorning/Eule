@@ -11,9 +11,6 @@ public object Sizes {
 
     /** The narrowest column of stat boxes, at font scale 1, that keeps three to a row. */
     public val statColumn: Dp = 80.dp
-
-    /** The narrowest hour of the weather sheet's hourly forecast, so the hours stand evenly apart. */
-    public val forecastHour: Dp = 44.dp
     public val cardCompact: Dp = 100.dp
 
     /** The shared centre line of a card's icon and its action. */
