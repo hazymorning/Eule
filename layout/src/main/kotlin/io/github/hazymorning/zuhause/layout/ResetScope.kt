@@ -39,6 +39,7 @@ private val LayoutChange.isHomeWide: Boolean
             is LayoutChange.Move -> into == Container.Home || into == Container.Favourites
             is LayoutChange.Hide -> fromFavouritesOnly || subject is LayoutKey.Room
             is LayoutChange.Show -> subject is LayoutKey.Room
+            is LayoutChange.HideIn, is LayoutChange.ShowIn -> false
             is LayoutChange.AddCard -> into == Container.Favourites
             is LayoutChange.SetBackdrop -> room == null
             is LayoutChange.Pin, is LayoutChange.Unpin, is LayoutChange.SetAccent -> true
@@ -67,13 +68,14 @@ private fun ChangedLayout.withoutRoom(room: RoomId): List<LayoutChange> {
     }
 }
 
-// Whether a room reset drops this change, [inRoom] being the room, its groups and its cards.
+// Whether a room reset drops this change, [inRoom] being the room, its groups and its cards. What a tab leaves out
+// belongs to the tab.
 private fun LayoutChange.isIn(inRoom: Set<LayoutKey>): Boolean {
     val isAbout = subjects.any { it in inRoom }
     return when (this) {
         is LayoutChange.Move -> into.owner in inRoom
         is LayoutChange.Hide, is LayoutChange.Show -> isAbout && subjects.none { it is LayoutKey.Room }
-        is LayoutChange.Pin, is LayoutChange.Unpin -> false
+        is LayoutChange.Pin, is LayoutChange.Unpin, is LayoutChange.HideIn, is LayoutChange.ShowIn -> false
         is LayoutChange.Resize, is LayoutChange.Rename, is LayoutChange.SetIcon, is LayoutChange.SetImage -> isAbout
         is LayoutChange.AddCard, is LayoutChange.CreateRoom, is LayoutChange.CreateGroup -> isAbout
         is LayoutChange.SetBackdrop, is LayoutChange.SetAccent -> isAbout
@@ -86,5 +88,5 @@ private val Container.owner: LayoutKey?
         when (this) {
             is Container.InRoom -> LayoutKey.Room(room)
             is Container.InGroup -> LayoutKey.Group(group)
-            Container.Home, Container.Favourites -> null
+            Container.Home, Container.Favourites, Container.Lights, Container.Music, Container.Remote -> null
         }

@@ -16,6 +16,13 @@ internal class ChangeIndex(changes: List<LayoutChange>, private val linkedKeys: 
     val hidden: Set<LayoutKey> = hides[false].orEmpty().toSet()
     val hiddenFromFavourites: Set<LayoutKey> = hides[true].orEmpty().toSet()
     val shown: Set<LayoutKey> = latest.filterIsInstance<LayoutChange.Show>().mapTo(mutableSetOf()) { it.subject }
+
+    /** What each tab leaves out of its own list, in the order it was left out. */
+    val hiddenIn: Map<Container, Set<LayoutKey>> =
+        latest
+            .filterIsInstance<LayoutChange.HideIn>()
+            .groupBy({ it.view }, { it.subject })
+            .mapValues { (_, subjects) -> subjects.toSet() }
     private val renames = latest.filterIsInstance<LayoutChange.Rename>().filter { it.name.isNotBlank() }
     val names: Map<LayoutKey, String> = renames.associate { it.subject to it.name }
     val icons: Map<CardKey, String> = latest.filterIsInstance<LayoutChange.SetIcon>().associate { it.card to it.icon }
@@ -54,6 +61,8 @@ private val LayoutChange.slot: Pair<String, Any?>
             is LayoutChange.Resize -> "resize" to card
             is LayoutChange.Hide -> (if (fromFavouritesOnly) "pin" else "visibility") to subject
             is LayoutChange.Show -> "visibility" to subject
+            is LayoutChange.HideIn -> "view" to (view to subject)
+            is LayoutChange.ShowIn -> "view" to (view to subject)
             is LayoutChange.Rename -> "rename" to subject
             is LayoutChange.SetIcon -> "icon" to card
             is LayoutChange.SetImage -> "image" to card
@@ -86,6 +95,14 @@ private fun LayoutChange.merged(linkedKeys: Map<CardKey, CardKey>): LayoutChange
         }
 
         is LayoutChange.Show -> {
+            copy(subject = subject.merged(linkedKeys))
+        }
+
+        is LayoutChange.HideIn -> {
+            copy(subject = subject.merged(linkedKeys))
+        }
+
+        is LayoutChange.ShowIn -> {
             copy(subject = subject.merged(linkedKeys))
         }
 

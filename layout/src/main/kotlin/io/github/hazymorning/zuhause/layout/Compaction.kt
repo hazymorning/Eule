@@ -29,8 +29,9 @@ private fun ChangedLayout.isGenerated(change: LayoutChange, current: ChangedLayo
         is LayoutChange.Resize -> cardLayouts[change.card]?.generatedSize == change.size
         is LayoutChange.Rename -> change.name.isBlank() || change.name == current.generatedName(change.subject)
         is LayoutChange.Show -> isGeneratedShown(change.subject)
-        is LayoutChange.Unpin -> true
+        is LayoutChange.Unpin, is LayoutChange.ShowIn -> true
         is LayoutChange.Move, is LayoutChange.Hide, is LayoutChange.SetIcon, is LayoutChange.SetImage -> false
+        is LayoutChange.HideIn -> false
         is LayoutChange.AddCard, is LayoutChange.CreateRoom, is LayoutChange.CreateGroup, is LayoutChange.Pin -> false
         is LayoutChange.SetBackdrop, is LayoutChange.SetAccent -> false
     }
@@ -40,6 +41,7 @@ private fun ChangedLayout.generatedName(subject: LayoutKey): String? =
         is LayoutKey.Card -> cardLayouts[subject.card]?.generatedName
         is LayoutKey.Group -> groups[subject.group]?.run { first.name }
         is LayoutKey.Room -> rooms[subject.room]?.name
+        is LayoutKey.Player, is LayoutKey.Source -> null
     }
 
 private fun ChangedLayout.isGeneratedShown(subject: LayoutKey): Boolean =
@@ -47,6 +49,7 @@ private fun ChangedLayout.isGeneratedShown(subject: LayoutKey): Boolean =
         is LayoutKey.Card -> cards[subject.card]?.isVisible == true
         is LayoutKey.Group -> subject.group in groups
         is LayoutKey.Room -> roomLayouts.any { it.id == subject.room && it.leftOut == null }
+        is LayoutKey.Player, is LayoutKey.Source -> true
     }
 
 // Whether [move], without its lapsed placements, leaves its container as generated.
@@ -68,6 +71,7 @@ private fun ChangedLayout.isDormant(change: LayoutChange): Boolean {
         is LayoutChange.Move -> !exists(change.into)
         is LayoutChange.Resize -> isMissing || change.size !in cardLayouts.getValue(change.card).allowedSizes
         is LayoutChange.Hide, is LayoutChange.Show, is LayoutChange.Rename, is LayoutChange.SetIcon -> isMissing
+        is LayoutChange.HideIn, is LayoutChange.ShowIn -> isMissing
         is LayoutChange.SetImage, is LayoutChange.AddCard, is LayoutChange.CreateRoom -> isMissing
         is LayoutChange.CreateGroup, is LayoutChange.Pin, is LayoutChange.Unpin -> isMissing
         is LayoutChange.SetBackdrop, is LayoutChange.SetAccent -> isMissing
@@ -79,11 +83,13 @@ private fun ChangedLayout.exists(subject: LayoutKey): Boolean =
         is LayoutKey.Card -> isPresent(subject.card)
         is LayoutKey.Group -> subject.group in groups
         is LayoutKey.Room -> subject.room in rooms
+        is LayoutKey.Player -> subject.control in generated.home.controls
+        is LayoutKey.Source -> subject.player in generated.home.controls
     }
 
 private fun ChangedLayout.exists(container: Container): Boolean =
     when (container) {
-        Container.Home, Container.Favourites -> true
+        Container.Home, Container.Favourites, Container.Lights, Container.Music, Container.Remote -> true
         is Container.InRoom -> container.room in rooms
         is Container.InGroup -> container.group in groups
     }

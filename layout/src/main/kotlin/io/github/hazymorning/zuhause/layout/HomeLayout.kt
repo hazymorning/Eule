@@ -4,7 +4,8 @@ import io.github.hazymorning.zuhause.haclient.ControlId
 
 /**
  * The layout shown: the generated layout plus the user's changes. [statusCards] holds every card, hidden or not;
- * [removedFavourites] the cards taken out of the favourites, in the order they were taken out.
+ * [removedFavourites] the cards taken out of the favourites, in the order they were taken out. [lights], [music] and
+ * [remote] are how those tabs arrange their own lists.
  */
 public data class HomeLayout(
     public val rooms: List<RoomLayout>,
@@ -12,6 +13,9 @@ public data class HomeLayout(
     public val weather: ControlId?,
     public val statusCards: List<CardLayout>,
     public val removedFavourites: List<CardLayout> = emptyList(),
+    public val lights: ViewLayout = ViewLayout(),
+    public val music: ViewLayout = ViewLayout(),
+    public val remote: ViewLayout = ViewLayout(),
 )
 
 /** The generated layout with [changes] applied: placements, visibility, order, names, then favourites. */
@@ -25,14 +29,14 @@ public fun GeneratedLayout.move(
     before: LayoutKey?,
 ): List<LayoutChange> {
     val changed = ChangedLayout(this, changes)
-    val from = if (into == Container.Favourites) into else changed.containerOf(subject)
+    val from = if (into.places) changed.containerOf(subject) else into
     val shown = changed.order(into)
     val rest = shown - subject
     val at = rest.indexOf(before).takeIf { it >= 0 } ?: rest.size
     val order = rest.take(at) + subject + rest.drop(at)
     if (from == into && order == shown) return emptyList()
-    // The favourites place nothing, so a card dragged there keeps its own container.
-    val isPlaced = into != Container.Favourites && changed.generatedContainer(subject) != into
+    // The favourites and a tab's list place nothing, so a card dragged there keeps its own container.
+    val isPlaced = into.places && changed.generatedContainer(subject) != into
     val generatedRoom = changed.generatedContainer(subject)?.takeIf { isPlaced }?.let(changed::roomOf)
     val kept = changed.moveOf(into, order)
     val destination =

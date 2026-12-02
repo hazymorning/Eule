@@ -1,5 +1,6 @@
 package io.github.hazymorning.zuhause.layout
 
+import io.github.hazymorning.zuhause.haclient.ControlId
 import io.github.hazymorning.zuhause.haclient.RoomId
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -18,4 +19,14 @@ public sealed interface LayoutKey {
     @Serializable
     @SerialName("room")
     public data class Room(public val room: RoomId) : LayoutKey
+
+    /** A speaker, TV or receiver as Music and the remote list it, whether it has a card or not. */
+    @Serializable
+    @SerialName("player")
+    public data class Player(public val control: ControlId) : LayoutKey
+
+    /** An input of a TV or receiver, by the name its [player] gives it. */
+    @Serializable
+    @SerialName("source")
+    public data class Source(public val player: ControlId, public val name: String) : LayoutKey
 }

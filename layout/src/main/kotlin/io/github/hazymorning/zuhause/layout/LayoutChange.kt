@@ -33,6 +33,16 @@ public sealed interface LayoutChange {
     @SerialName("show")
     public data class Show(public val subject: LayoutKey) : LayoutChange
 
+    /** [subject] left out of [view], a tab's own list, while it shows everywhere else as before. */
+    @Serializable
+    @SerialName("hide_in")
+    public data class HideIn(public val subject: LayoutKey, public val view: Container) : LayoutChange
+
+    /** [subject] back in [view]. */
+    @Serializable
+    @SerialName("show_in")
+    public data class ShowIn(public val subject: LayoutKey, public val view: Container) : LayoutChange
+
     @Serializable
     @SerialName("rename")
     public data class Rename(public val subject: LayoutKey, public val name: String) : LayoutChange
@@ -92,6 +102,8 @@ internal val LayoutChange.subjects: Set<LayoutKey>
             is LayoutChange.Unpin -> setOf(LayoutKey.Card(card))
             is LayoutChange.Hide -> setOf(subject)
             is LayoutChange.Show -> setOf(subject)
+            is LayoutChange.HideIn -> setOf(subject)
+            is LayoutChange.ShowIn -> setOf(subject)
             is LayoutChange.Rename -> setOf(subject)
             is LayoutChange.AddCard -> setOf(LayoutKey.Card(CardKey.OfControl(control)))
             is LayoutChange.CreateRoom -> setOf(LayoutKey.Room(room))
