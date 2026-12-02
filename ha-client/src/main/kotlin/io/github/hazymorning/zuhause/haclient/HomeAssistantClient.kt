@@ -53,7 +53,7 @@ public class HomeAssistantClient(
             scope = scope,
         )
     private val authenticator = Authenticator(state)
-    private val loop = ConnectionLoop(state, authenticator)
+    internal val loop = ConnectionLoop(state, authenticator)
     private val keys = AtomicLong()
     private val revoking = Mutex()
 

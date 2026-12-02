@@ -1,0 +1,64 @@
+[
+ {
+  "id": 30,
+  "type": "result",
+  "success": true,
+  "result": {
+   "sensor.living_room_climate_sensor_temperature": [
+    {
+     "s": "21.3",
+     "lu": 1796172416.4803276
+    },
+    {
+     "s": "20.8",
+     "lu": 1796230220.9381711
+    },
+    {
+     "s": "21.1",
+     "lu": 1796230222.08881
+    },
+    {
+     "s": "unavailable",
+     "lu": 1796230235.8330152
+    },
+    {
+     "s": "21.1",
+     "lu": 1796230237.9167616
+    }
+   ]
+  }
+ },
+ {
+  "id": 31,
+  "type": "result",
+  "success": true,
+  "result": {
+   "climate.living_room_thermostat": [
+    {
+     "s": "heat",
+     "a": {
+      "current_temperature": 20.6,
+      "temperature_unit": "°C",
+      "temperature": 21.0,
+      "hvac_action": "heating",
+      "preset_mode": "home",
+      "friendly_name": "Living Room Thermostat"
+     },
+     "lu": 1796223600.0
+    },
+    {
+     "s": "heat",
+     "a": {
+      "current_temperature": 20.9,
+      "temperature_unit": "°C",
+      "temperature": 21.0,
+      "hvac_action": "idle",
+      "preset_mode": "home",
+      "friendly_name": "Living Room Thermostat"
+     },
+     "lu": 1796230223.165913
+    }
+   ]
+  }
+ }
+]

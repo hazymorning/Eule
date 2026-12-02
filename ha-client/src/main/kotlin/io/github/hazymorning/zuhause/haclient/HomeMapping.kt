@@ -10,6 +10,8 @@ import io.github.hazymorning.zuhause.haclient.protocol.ConfigJson
 import io.github.hazymorning.zuhause.haclient.protocol.DeviceJson
 import io.github.hazymorning.zuhause.haclient.protocol.EntityJson
 import io.github.hazymorning.zuhause.haclient.protocol.ForecastJson
+import io.github.hazymorning.zuhause.haclient.protocol.HistoryDuringPeriodMessage
+import io.github.hazymorning.zuhause.haclient.protocol.HistoryStateJson
 import io.github.hazymorning.zuhause.haclient.protocol.NetworkUrlJson
 import io.github.hazymorning.zuhause.haclient.protocol.StateJson
 import io.github.hazymorning.zuhause.haclient.protocol.TargetJson
@@ -24,6 +26,7 @@ import kotlinx.serialization.json.decodeFromJsonElement
 import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.longOrNull
 import java.time.DateTimeException
+import java.time.Instant
 import java.time.LocalDateTime
 import java.time.OffsetDateTime
 import java.time.ZoneId
@@ -519,6 +522,32 @@ private fun ForecastJson.toForecast(): Forecast? =
         null
     }
 
+/**
+ * The history of [control] since [from]: a thermostat's states with their attributes, which hold its current
+ * temperature, else the bare states.
+ */
+internal fun historyMessage(id: Int, control: ControlId, from: Instant): HistoryDuringPeriodMessage =
+    HistoryDuringPeriodMessage(
+        id = id,
+        startTime = from.toString(),
+        entityIds = listOf(control.value),
+        minimalResponse = true,
+        noAttributes = control.domain !in THERMOSTAT_DOMAINS,
+    )
+
+/**
+ * What [control] measured, oldest first, from the answer to [historyMessage]: a thermostat's current temperature, else
+ * its state as a number.
+ */
+internal fun JsonElement.toReadings(control: ControlId): List<Reading> {
+    val states = (this as? JsonObject)?.get(control.value) ?: return emptyList()
+    val isThermostat = control.domain in THERMOSTAT_DOMAINS
+    return protocolJson.decodeFromJsonElement<List<HistoryStateJson>>(states).map { state ->
+        val value = if (isThermostat) state.a?.double("current_temperature") else state.s.toDoubleOrNull()
+        Reading(time = (state.lu * MILLIS_PER_SECOND).toLong(), value = value)
+    }
+}
+
 /** The `call_service` messages for a command: one per domain, since a service belongs to one domain. */
 internal fun Command.toCalls(firstKey: Long): List<Call> =
     controls.groupBy { it.domain }.entries.mapIndexed { index, (domain, targets) ->
@@ -770,6 +799,7 @@ private val SWITCH_DOMAINS = setOf("switch", "input_boolean", "fan", "siren", "h
 private val TURN_ON_DOMAINS =
     setOf("light", "switch", "input_boolean", "fan", "siren", "humidifier", "remote", "media_player", "climate")
 private val GROUPED_DOMAINS = setOf("light", "switch", "cover")
+private val THERMOSTAT_DOMAINS = setOf("climate", "water_heater")
 private val AUXILIARY_CATEGORIES = setOf("config", "diagnostic")
 private val AUXILIARY_PLATFORMS = setOf("backup", "mobile_app")
 
@@ -853,6 +883,7 @@ private const val MEDIA_GROUPING = 524_288L
 private val LOCAL_TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")
 
 private const val FULL_BRIGHTNESS = 255.0
+private const val MILLIS_PER_SECOND = 1000
 private const val FULL = 100
 internal const val DAILY = "daily"
 internal const val HOURLY = "hourly"

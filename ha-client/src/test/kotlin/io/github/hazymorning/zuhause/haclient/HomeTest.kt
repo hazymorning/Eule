@@ -3,6 +3,7 @@ package io.github.hazymorning.zuhause.haclient
 import io.github.hazymorning.zuhause.haclient.protocol.AuthInvalidMessage
 import io.github.hazymorning.zuhause.haclient.protocol.AuthOkMessage
 import io.github.hazymorning.zuhause.haclient.protocol.AuthRequiredMessage
+import io.github.hazymorning.zuhause.haclient.protocol.ClientMessage
 import io.github.hazymorning.zuhause.haclient.protocol.CompressedStateJson
 import io.github.hazymorning.zuhause.haclient.protocol.ConfigJson
 import io.github.hazymorning.zuhause.haclient.protocol.ContextJson
@@ -21,6 +22,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.decodeFromJsonElement
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -145,6 +148,24 @@ class HomeTest {
         val elapsed = listOf(noon, noon + TEN_SECONDS, noon + ONE_HOUR).map { playing.elapsedAt(it) }
         assertEquals(listOf(30.0, 40.0, 485.0), elapsed)
         assertEquals(30.0, playing.copy(phase = MediaPhase.Paused).elapsedAt(noon + ONE_HOUR))
+    }
+
+    @Test
+    fun `a recorded sensor and thermostat history reads as values over time, the unreachable stretch as none`() {
+        val sensor = ControlId("sensor.living_room_climate_sensor_temperature")
+        val thermostat = ControlId("climate.living_room_thermostat")
+        val asked =
+            listOf(sensor, thermostat).map { control ->
+                val request: ClientMessage = historyMessage(id = 1, control = control, from = NOW)
+                val message = protocolJson.parseToJsonElement(protocolJson.encodeToString(request)).jsonObject
+                listOf("type", "minimal_response", "no_attributes").map { message.getValue(it).jsonPrimitive.content }
+            }
+        assertEquals(listOf(listOf(HISTORY, "true", "true"), listOf(HISTORY, "true", "false")), asked)
+        val (sensorAnswer, thermostatAnswer) = recorded("history_during_period").map { (it as ResultMessage).result }
+        val readings = checkNotNull(sensorAnswer).toReadings(sensor)
+        assertEquals(listOf(21.3, 20.8, 21.1, null, 21.1), readings.map { it.value })
+        assertEquals(SENSOR_START, readings.first().time)
+        assertEquals(listOf(20.6, 20.9), checkNotNull(thermostatAnswer).toReadings(thermostat).map { it.value })
     }
 
     @Test
@@ -346,3 +367,6 @@ private const val THREE_HOURS = 10_800L
 private const val NOON = "2026-12-02T12:00:00"
 private const val TEN_SECONDS = 10_000L
 private const val ONE_HOUR = 3_600_000L
+private const val SENSOR_START = 1_796_172_416_480L
+private val NOW = Instant.parse("${NOON}Z")
+private const val HISTORY = "history/history_during_period"

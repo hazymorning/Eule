@@ -257,7 +257,8 @@ internal class ConnectionPass(private val socket: Socket, private val state: Cli
         return null
     }
 
-    private suspend fun request(build: (Int) -> ClientMessage): JsonElement? {
+    /** Asks the server [build]'s question on this socket and waits for its answer; null when it refused. */
+    suspend fun request(build: (Int) -> ClientMessage): JsonElement? {
         val answer = CompletableDeferred<ResultMessage>()
         requests[socket.send(build)] = answer
         return answer.await().takeIf { it.success }?.result
