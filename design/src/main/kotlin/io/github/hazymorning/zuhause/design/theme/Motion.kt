@@ -17,7 +17,6 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.IntSize
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -39,9 +38,6 @@ public object Motion {
 
     /** How far a pressed card or button dims. */
     public val pressDim: Float = 0.82f
-
-    /** A part folding out or in, such as the slider of a light that comes on. */
-    public val fold: FiniteAnimationSpec<IntSize> = tween(durationMillis = STATE, easing = FastOutSlowInEasing)
 
     /** How long a protected slider must be held before it drags. */
     public val protectHold: Duration = 300.milliseconds

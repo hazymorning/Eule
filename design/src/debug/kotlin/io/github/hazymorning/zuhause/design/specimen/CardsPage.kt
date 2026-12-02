@@ -8,6 +8,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.ImageBitmap
 import io.github.hazymorning.zuhause.design.card.CardAction
+import io.github.hazymorning.zuhause.design.card.CardControl
 import io.github.hazymorning.zuhause.design.card.CardLevel
 import io.github.hazymorning.zuhause.design.card.CardLook
 import io.github.hazymorning.zuhause.design.card.DeviceCard
@@ -31,7 +32,7 @@ internal fun ColumnScope.CardsPage(photo: ImageBitmap?) {
                         look = CardLook.Active,
                         action = CardAction.Tap(Glyph.Power, SWITCH_OFF) {},
                         onTap = {},
-                        level = level(start = 0.72f),
+                        control = CardControl.Brightness(level(start = 0.72f)),
                         modifier = modifier,
                     )
                 },

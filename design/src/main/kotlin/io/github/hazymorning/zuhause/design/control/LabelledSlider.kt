@@ -26,7 +26,8 @@ import kotlinx.coroutines.delay
 
 /**
  * A slider under its [label] and [valueText]. The colour-temperature track says Warm and Daylight
- * under its ends. A protected slider says "Hold briefly" beside its value after a short touch.
+ * under its ends. A protected slider says "Hold briefly" beside its value after a short touch. An [isEmpty] slider
+ * shows neither fill nor handle: the brightness of a light that is off.
  */
 @Composable
 public fun LabelledSlider(
@@ -39,6 +40,7 @@ public fun LabelledSlider(
     track: SliderTrack = SliderTrack.Level,
     isProtected: Boolean = false,
     isEnabled: Boolean = true,
+    isEmpty: Boolean = false,
 ) {
     val colours = Zuhause.colours
     val type = Zuhause.type
@@ -67,6 +69,7 @@ public fun LabelledSlider(
             isProtected = isProtected,
             onShortTouch = { isHintShown = true },
             isEnabled = isEnabled,
+            isEmpty = isEmpty,
         )
         if (track == SliderTrack.Kelvin) {
             Row(modifier = Modifier.fillMaxWidth().padding(top = Spacing.buttons)) {

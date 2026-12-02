@@ -1,21 +1,14 @@
 package io.github.hazymorning.zuhause.card
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import io.github.hazymorning.zuhause.R
-import io.github.hazymorning.zuhause.design.Formats
 import io.github.hazymorning.zuhause.design.TestTags
 import io.github.hazymorning.zuhause.design.card.CardAction
-import io.github.hazymorning.zuhause.design.card.CardLevel
 import io.github.hazymorning.zuhause.design.card.CardLook
 import io.github.hazymorning.zuhause.design.card.DeviceCard
-import io.github.hazymorning.zuhause.design.card.fractionOf
-import io.github.hazymorning.zuhause.design.card.percentOf
-import io.github.hazymorning.zuhause.design.control.rememberSliderValue
 import io.github.hazymorning.zuhause.design.icon.Glyph
 import io.github.hazymorning.zuhause.haclient.CardType
 import io.github.hazymorning.zuhause.haclient.Command
@@ -32,11 +25,12 @@ import io.github.hazymorning.zuhause.sheet.SheetKey
 
 /**
  * A card of Home's favourites, a room, Lights or Favourites, every type through the one device card: a tap opens its
- * sheet, the round button runs its main action. [onSend] takes a command and whether it is a use of its own; what a
- * brightness drag shows on the light meanwhile is none, and its end is one. The face follows the home's state, which
- * already holds the expectation of a tap, so it turns at once. A speaker or TV across the row ([isWide]) is the player
- * card, with its volume unless not [hasVolume], else a device card with play and pause. In edit mode ([isEditing])
- * the grip stands for the card's action, and a [note] such as "Hidden" takes the status line.
+ * sheet, the round button runs its main action and its control, such as a light's brightness bar, sets it. [onSend]
+ * takes a command and whether it is a use of its own; what a brightness drag shows on the light meanwhile is none,
+ * and its end is one. The face follows the home's state, which already holds the expectation of a tap, so it turns at
+ * once. A speaker or TV across the row ([isWide]) is the player card, with its volume unless not [hasVolume], else a
+ * device card with play and pause. In edit mode ([isEditing]) the grip stands for the card's action, and a [note]
+ * such as "Hidden" takes the status line.
  */
 @Composable
 fun Card(
@@ -63,17 +57,18 @@ fun Card(
     }
     val sheet = if (card.type == CardType.Media) SheetKey.Player(card.main) else SheetKey.Details(card.key)
     val open = { sheets.open(sheet) }
+    val controlled = rememberControl(card, onSend)
     DeviceCard(
         glyph = cardGlyph(card),
         name = card.name,
-        status = note ?: status(card),
+        status = note ?: status(controlled.shown),
         look = look(card),
         action = action(card, onSend, onHold = open),
         onTap = open,
         modifier = modifier.testTag(TestTags.card(card.main.value)),
         isPending = card.isPending,
         error = card.error?.let { errorText(it) },
-        level = brightness(card, onSend),
+        control = controlled.control,
         isCompact = isCompact,
         isEditing = isEditing,
     )
@@ -174,32 +169,6 @@ private fun garageAction(card: CardUiState, phase: CoverPhase, onSend: (Command,
         glyph = Glyph.Garage,
         description = stringResource(if (isClosed) R.string.card_hold_open else R.string.card_hold_close, card.name),
     ) { onSend(if (isClosed) Command.Open(card.controls) else Command.Close(card.controls), true) }
-}
-
-// The slider of a dimmable light that is on. The light follows the finger at most every `Timing.brightnessInterval`,
-// and the value where the finger lifts is sent once, as the use.
-@Composable
-private fun brightness(card: CardUiState, onSend: (Command, Boolean) -> Unit): CardLevel? {
-    val light = card.state as? ControlState.Light
-    val percent = light?.brightness
-    val send = { fraction: Float, isUse: Boolean ->
-        onSend(Command.SetBrightness(card.controls, percentOf(fraction)), isUse)
-    }
-    val level =
-        key(card.key) {
-            rememberSliderValue(
-                reported = fractionOf(percent ?: 0),
-                commit = { send(it, true) },
-                preview = { send(it, false) },
-            )
-        }
-    if (light?.isOn != true || percent == null || !card.capabilities.canSetBrightness) return null
-    return CardLevel(
-        value = level.value,
-        valueText = Formats.percentage(percentOf(level.value), LocalConfiguration.current.locales[0]),
-        onChange = level::change,
-        onChangeFinished = level::finish,
-    )
 }
 
 // A speaker or TV that is not across the row plays and pauses from its round button, as the player card does.

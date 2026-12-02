@@ -1,13 +1,8 @@
 package io.github.hazymorning.zuhause.design.card
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -56,12 +51,13 @@ import io.github.hazymorning.zuhause.design.theme.raisedBy
 import io.github.hazymorning.zuhause.design.theme.tappable
 
 /**
- * A device card: the free-standing [glyph] and the [action] share one 32 dp centre line, the [name]
- * (two lines at most) and [status] sit below. A tap anywhere else opens the device's sheet. The
- * screen flips [look] at once on a tap; [isPending] turns a ring around the action until the home
- * confirms, and an [error] takes the status line and tints the card terracotta when it did not. A
- * [level] folds out as a slider while the card is active. [isCompact] is the favourites' size. In edit
- * mode ([isEditing]) the grip stands where the action was.
+ * A device card: the free-standing [glyph] and the [action] share one 32 dp centre line, the [name] (two lines at
+ * most) and its [status] line sit below, and under them its [control], as Home Assistant's tile card shows its
+ * features: a light's brightness bar is there whether the light is on or off, so a card keeps its height whatever
+ * its state. A tap anywhere else opens the device's sheet. The screen flips [look] at once on a tap and the card's
+ * colours and bar move into it; [isPending] turns a ring around the action until the home confirms, and an
+ * [error] takes the status line and tints the card terracotta when it did not. [isCompact] is the favourites' size.
+ * In edit mode ([isEditing]) the grip stands where the action was.
  */
 @Composable
 public fun DeviceCard(
@@ -74,7 +70,7 @@ public fun DeviceCard(
     modifier: Modifier = Modifier,
     isPending: Boolean = false,
     error: String? = null,
-    level: CardLevel? = null,
+    control: CardControl? = null,
     isCompact: Boolean = false,
     isEditing: Boolean = false,
 ) {
@@ -105,13 +101,16 @@ public fun DeviceCard(
                 Trailing(action = action, look = look, isPending = isPending)
             }
         }
-        CardText(
-            name = name,
-            status = error ?: status,
-            statusColour = if (error != null) colours.warning else accent,
-            isOffline = look == CardLook.Offline,
-            level = level.takeIf { look == CardLook.Active },
-        )
+        Column {
+            CardText(
+                name = name,
+                status = error ?: status,
+                statusColour = if (error != null) colours.warning else accent,
+                isOffline = look == CardLook.Offline,
+                isError = error != null,
+            )
+            if (control != null) Control(control = control, name = name, isEnabled = look != CardLook.Offline)
+        }
     }
 }
 
@@ -126,8 +125,9 @@ internal fun ErrorHaptic(error: String?) {
 
 private fun iconAlpha(look: CardLook): Float = if (look == CardLook.Offline) Alphas.offline else 1f
 
+// The name and the status line; the status takes a second line only to say why a command failed.
 @Composable
-private fun CardText(name: String, status: String, statusColour: Color, isOffline: Boolean, level: CardLevel?) {
+private fun CardText(name: String, status: String, statusColour: Color, isOffline: Boolean, isError: Boolean) {
     val colours = Zuhause.colours
     Column(modifier = Modifier.padding(top = Spacing.cardBody)) {
         Text(
@@ -142,23 +142,27 @@ private fun CardText(name: String, status: String, statusColour: Color, isOfflin
             modifier = Modifier.padding(top = Spacing.status).semantics { liveRegion = LiveRegionMode.Polite },
             label = "status",
         ) { shown ->
-            Text(text = shown, style = Zuhause.type.status, colour = statusColour, maxLines = 2)
+            Text(text = shown, style = Zuhause.type.status, colour = statusColour, maxLines = if (isError) 2 else 1)
         }
-        AnimatedVisibility(
-            visible = level != null,
-            enter = expandVertically(Motion.fold, clip = false) + fadeIn(Motion.fade()),
-            exit = shrinkVertically(Motion.fold, clip = false) + fadeOut(Motion.fade()),
-        ) {
-            if (level != null) {
-                Slider(
-                    value = level.value,
-                    onValueChange = level.onChange,
-                    description = name,
-                    valueText = level.valueText,
-                    onValueChangeFinished = level.onChangeFinished,
-                    modifier = Modifier.padding(top = Spacing.cardSlider).heldTouch(),
-                )
-            }
+    }
+}
+
+// The card's control under its text; a device that cannot be reached shows it, but it takes no touch.
+@Composable
+private fun Control(control: CardControl, name: String, isEnabled: Boolean) {
+    when (control) {
+        is CardControl.Brightness -> {
+            val level = control.level
+            Slider(
+                value = level.value,
+                onValueChange = level.onChange,
+                description = name,
+                valueText = level.valueText,
+                onValueChangeFinished = level.onChangeFinished,
+                isEnabled = isEnabled,
+                isEmpty = level.isEmpty,
+                modifier = Modifier.padding(top = Spacing.cardSlider).heldTouch(),
+            )
         }
     }
 }

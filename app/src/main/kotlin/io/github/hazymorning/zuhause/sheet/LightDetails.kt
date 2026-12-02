@@ -56,13 +56,20 @@ internal fun LightDetails(state: DetailsSheetUiState, send: (Command, Boolean) -
         onToggle = { send(if (it) Command.TurnOn(card.controls) else Command.TurnOff(card.controls), true) },
     )
     if (capabilities.canSetBrightness) {
+        val isEmpty = !isOn && !brightness.isHeld
         LabelledSlider(
             label = stringResource(R.string.sheet_brightness),
-            valueText = Formats.percentage(percentOf(brightness.value), locale),
+            valueText =
+            if (isEmpty) {
+                stringResource(R.string.card_off)
+            } else {
+                Formats.percentage(percentOf(brightness.value), locale)
+            },
             value = brightness.value,
             onValueChange = brightness::change,
             onValueChangeFinished = brightness::finish,
             isEnabled = !state.isDisabled,
+            isEmpty = isEmpty,
         )
     }
     ColourTemperature(state, send)
@@ -80,7 +87,7 @@ private fun rememberBrightness(card: CardUiState, send: (Command, Boolean) -> Un
     }
     return key(card.key) {
         rememberSliderValue(
-            reported = fractionOf(light?.brightness?.takeIf { light.isOn } ?: 0),
+            reported = fractionOf(light?.brightness?.takeIf { light.isOn }?.coerceAtLeast(1) ?: 0),
             commit = { set(it, true) },
             preview = { set(it, false) },
         )

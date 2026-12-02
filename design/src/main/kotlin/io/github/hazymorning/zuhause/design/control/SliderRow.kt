@@ -52,6 +52,7 @@ public fun SliderRow(
                 onValueChangeFinished = level.onChangeFinished,
                 isProtected = isProtected,
                 onShortTouch = { isHintShown = true },
+                isEmpty = level.isEmpty,
                 modifier = Modifier.weight(1f),
             )
             Text(

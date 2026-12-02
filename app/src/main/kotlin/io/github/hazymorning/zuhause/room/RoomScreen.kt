@@ -178,6 +178,7 @@ private fun LightLevel(room: RoomSummary, onSend: SendCommand) {
                 preview = { send(it, false) },
             )
         }
+    val isEmpty = !room.isLightOn && !brightness.isHeld
     RoomLightCard(
         count = lightsLine(room),
         isAnyOn = room.isLightOn,
@@ -185,9 +186,15 @@ private fun LightLevel(room: RoomSummary, onSend: SendCommand) {
         level =
         CardLevel(
             value = brightness.value,
-            valueText = Formats.percentage(percentOf(brightness.value), LocalConfiguration.current.locales[0]),
+            valueText =
+            if (isEmpty) {
+                stringResource(R.string.card_off)
+            } else {
+                Formats.percentage(percentOf(brightness.value), LocalConfiguration.current.locales[0])
+            },
             onChange = brightness::change,
             onChangeFinished = brightness::finish,
+            isEmpty = isEmpty,
         ),
         modifier = Modifier.padding(start = Spacing.page, end = Spacing.page, top = Spacing.card),
     )
