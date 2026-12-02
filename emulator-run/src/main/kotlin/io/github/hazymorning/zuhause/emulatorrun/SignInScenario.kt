@@ -66,7 +66,7 @@ class SignInScenario {
 
     // From Home and back to it: Home, the tabs, a room and a light's sheet, the weather sheet, Settings.
     private fun tour(theme: String) {
-        screenList()?.fling(Direction.UP)
+        homeTop()
         shot("home-$theme")
         for ((tab, name) in TABS) {
             await(By.res(tab)).click()
@@ -77,21 +77,23 @@ class SignInScenario {
         await(By.res(HOME_SETTINGS))
 
         // The room card's light button sits at its foot, away from the centre that opens the room.
-        room().click()
+        val room = room()
+        shot("home-end-$theme")
+        room.click()
         check(device.wait(Until.gone(By.res(HOME_SETTINGS)), WAIT)) { "The room did not open over Home." }
         shot("room-$theme")
         sheet(scrolledTo(By.res(LIGHT)), "light-$theme")
         device.pressBack()
-        // Home keeps its scroll, which may have taken its top out of view.
-        scrolledTo(By.res(HOME_SETTINGS))
+        // Home keeps its scroll, which took its top out of view.
+        homeTop()
 
-        sheet(scrolledTo(By.res(WEATHER)), "weather-$theme")
+        sheet(await(By.res(WEATHER)), "weather-$theme")
 
-        scrolledTo(By.res(HOME_SETTINGS)).click()
+        homeTop().click()
         await(By.res(SETTINGS))
         shot("settings-$theme")
         device.pressBack()
-        scrolledTo(By.res(HOME_SETTINGS))
+        homeTop()
     }
 
     // Opens the sheet of [card] by a tap on its icon, away from its buttons and slider, and closes it with Back.
@@ -102,6 +104,17 @@ class SignInScenario {
         shot(name)
         device.pressBack()
         check(device.wait(Until.gone(By.res(SHEET_CLOSE)), WAIT)) { "The $name sheet did not close." }
+    }
+
+    // Home's settings button with Home at its very top: the list scrolls under the status bar, which takes a tap on
+    // anything below it.
+    private fun homeTop(): UiObject2 {
+        // A room or a sheet that is still closing must not be taken for Home's list.
+        device.waitForIdle()
+        val list = screenList()
+        var flings = 0
+        while (list?.fling(Direction.UP) == true && flings < MAX_FLINGS) flings++
+        return await(By.res(HOME_SETTINGS))
     }
 
     // Home's room card at the end of Home, where it is clear of the player and the navigation that float over the list.
@@ -176,5 +189,6 @@ class SignInScenario {
         const val FIND_WAIT = 2_000L
         const val SETTLE = 600L
         const val QUARTER = 4
+        const val MAX_FLINGS = 10
     }
 }
