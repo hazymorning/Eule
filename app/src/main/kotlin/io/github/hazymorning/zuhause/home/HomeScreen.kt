@@ -181,7 +181,7 @@ private fun Weather(weather: WeatherUiState, onOpen: () -> Unit) {
         low = degrees(weather.low),
         high = degrees(weather.high),
         onTap = onOpen,
-        modifier = Modifier.padding(horizontal = Spacing.page),
+        modifier = Modifier.padding(horizontal = Spacing.page).testTag(TestTags.HOME_WEATHER),
     )
 }
 

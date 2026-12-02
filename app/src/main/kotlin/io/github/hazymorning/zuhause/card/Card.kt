@@ -5,9 +5,11 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import io.github.hazymorning.zuhause.R
 import io.github.hazymorning.zuhause.design.Formats
+import io.github.hazymorning.zuhause.design.TestTags
 import io.github.hazymorning.zuhause.design.card.CardAction
 import io.github.hazymorning.zuhause.design.card.CardLevel
 import io.github.hazymorning.zuhause.design.card.CardLook
@@ -58,7 +60,7 @@ fun Card(
         look = look(card),
         action = action(card, onSend, onHold = open),
         onTap = open,
-        modifier = modifier,
+        modifier = modifier.testTag(TestTags.card(card.main.value)),
         isPending = card.isPending,
         error = card.error?.let { errorText(it) },
         level = brightness(card, onSend),

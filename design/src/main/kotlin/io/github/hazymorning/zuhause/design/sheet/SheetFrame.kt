@@ -16,10 +16,12 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import io.github.hazymorning.zuhause.design.R
+import io.github.hazymorning.zuhause.design.TestTags
 import io.github.hazymorning.zuhause.design.control.RoundButton
 import io.github.hazymorning.zuhause.design.control.RoundTone
 import io.github.hazymorning.zuhause.design.icon.Glyph
@@ -86,6 +88,7 @@ public fun SheetFrame(
                 onTap = onClose,
                 tone = RoundTone.Muted,
                 size = Sizes.transport,
+                modifier = Modifier.testTag(TestTags.SHEET_CLOSE),
             )
         }
         content()

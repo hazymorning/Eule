@@ -8,6 +8,8 @@ import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import io.github.hazymorning.zuhause.design.theme.FixedColours
 import io.github.hazymorning.zuhause.design.theme.Zuhause
 import kotlinx.coroutines.launch
@@ -31,7 +33,8 @@ public fun Sheet(
     val colours = Zuhause.colours
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        modifier = modifier,
+        // The sheet is a window of its own: the emulator scenarios find its controls only if it exposes their tags.
+        modifier = modifier.semantics { testTagsAsResourceId = true },
         sheetState = state,
         shape = SheetShape,
         containerColor = colours.surface,

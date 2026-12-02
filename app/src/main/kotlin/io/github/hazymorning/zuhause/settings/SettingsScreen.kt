@@ -10,9 +10,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import io.github.hazymorning.zuhause.HeaderList
 import io.github.hazymorning.zuhause.R
+import io.github.hazymorning.zuhause.design.TestTags
 import io.github.hazymorning.zuhause.design.navigation.ScreenHeader
 import io.github.hazymorning.zuhause.design.navigation.SectionHeader
 import io.github.hazymorning.zuhause.design.settings.AccentChoice
@@ -46,7 +48,7 @@ fun SettingsScreen(
     HeaderList(
         header = { ScreenHeader(title = stringResource(R.string.settings_heading), onBack = onBack) },
         contentPadding = contentPadding,
-        modifier = modifier,
+        modifier = modifier.testTag(TestTags.SETTINGS),
     ) {
         item {
             Group(

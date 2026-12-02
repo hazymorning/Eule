@@ -10,6 +10,9 @@ public object TestTags {
     public const val CONNECT: String = "connect"
     public const val PROPOSAL_USE: String = "proposal_use"
     public const val HOME_SETTINGS: String = "home_settings"
+    public const val HOME_WEATHER: String = "home_weather"
+    public const val SETTINGS: String = "settings"
+    public const val SHEET_CLOSE: String = "sheet_close"
     public const val TAB_HOME: String = "tab_home"
     public const val TAB_MUSIC: String = "tab_music"
     public const val TAB_REMOTE: String = "tab_remote"
@@ -18,4 +21,7 @@ public object TestTags {
 
     /** Home's card of the room with the id [room]. */
     public fun room(room: String): String = "room_$room"
+
+    /** The device card whose main control has the id [control]. */
+    public fun card(control: String): String = "card_$control"
 }
