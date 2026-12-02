@@ -1,6 +1,7 @@
 package io.github.hazymorning.zuhause.design.card
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.expandVertically
@@ -128,13 +129,14 @@ private fun CardText(name: String, status: String, statusColour: Color, isOfflin
             colour = if (isOffline) colours.inkMuted else colours.ink,
             maxLines = 2,
         )
-        Text(
-            text = status,
-            style = Zuhause.type.status,
-            colour = statusColour,
-            maxLines = 2,
+        Crossfade(
+            targetState = status,
+            animationSpec = Motion.fade(),
             modifier = Modifier.padding(top = Spacing.status).semantics { liveRegion = LiveRegionMode.Polite },
-        )
+            label = "status",
+        ) { shown ->
+            Text(text = shown, style = Zuhause.type.status, colour = statusColour, maxLines = 2)
+        }
         AnimatedVisibility(
             visible = level != null,
             enter = expandVertically(Motion.fold, clip = false) + fadeIn(Motion.fade()),
