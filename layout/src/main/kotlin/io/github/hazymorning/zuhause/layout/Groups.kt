@@ -108,7 +108,7 @@ private val typeOrder =
         CardType.Detector,
     )
 
-internal val CardType.topic: GroupTopic
+public val CardType.topic: GroupTopic
     get() =
         when (this) {
             CardType.Light -> GroupTopic.Light
