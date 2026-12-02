@@ -120,13 +120,18 @@ GLYPHS = {
     "weather_exceptional": "cloud-alert",
 }
 
-# Drawn here because Lucide has no remote control; same grid, stroke and corner style.
+# Drawn here because Lucide has no remote control, and its square fills the grid where a stop sits as small as the
+# arrows beside it; same grid, stroke and corner style.
 OWN_GLYPHS = {
     "remote": (
         '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">'
         '<rect x="7" y="2" width="10" height="20" rx="3"/>'
         '<circle cx="12" cy="7.5" r="2"/>'
         '<path d="M10.5 13h3"/><path d="M10.5 16.5h3"/></svg>'
+    ),
+    "stop": (
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">'
+        '<rect x="6" y="6" width="12" height="12" rx="2"/></svg>'
     ),
 }
 

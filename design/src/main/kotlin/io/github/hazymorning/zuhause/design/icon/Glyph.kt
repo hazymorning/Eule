@@ -23,6 +23,7 @@ public enum class Glyph(@param:DrawableRes internal val drawable: Int) {
     Settings(R.drawable.glyph_settings),
     Play(R.drawable.glyph_play),
     Pause(R.drawable.glyph_pause),
+    Stop(R.drawable.glyph_stop),
     Next(R.drawable.glyph_next),
     Previous(R.drawable.glyph_previous),
     Volume(R.drawable.glyph_volume),
