@@ -19,15 +19,25 @@ import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
+import io.github.hazymorning.zuhause.design.theme.tappable
 
-/** The discreet note over a screen whose home is out of reach: "Reconnecting…". The screen stays. */
+/**
+ * The discreet note over a screen whose home is out of reach: "Reconnecting…". The screen stays;
+ * [onTap] opens what explains it.
+ */
 @Composable
-public fun StatusNote(text: String, modifier: Modifier = Modifier, glyph: Glyph = Glyph.Offline) {
+public fun StatusNote(
+    text: String,
+    modifier: Modifier = Modifier,
+    glyph: Glyph = Glyph.Offline,
+    onTap: (() -> Unit)? = null,
+) {
     val colours = Zuhause.colours
     val shape = RoundedCornerShape(Radii.chip)
     Row(
         modifier =
         modifier
+            .then(if (onTap != null) Modifier.tappable(onTap = onTap) else Modifier)
             .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }
             .background(colours.surfaceMuted, shape)
             .border(Sizes.hairline, colours.rim, shape)
