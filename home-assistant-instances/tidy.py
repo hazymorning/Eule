@@ -88,7 +88,7 @@ def hue(simulated_id: str, name: str, area: str, main: Spec, model: str = "Hue W
                   via="hue_bridge", area=area)
 
 
-SPEAKER = ["play", "pause", "stop", "next", "previous", "volume", "mute", "power", "grouping"]
+SPEAKER = ["play", "pause", "stop", "next", "previous", "seek", "volume", "mute", "power", "grouping"]
 GROUP = ["living_speaker-main", "office_speaker-main"]
 
 

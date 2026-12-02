@@ -10,7 +10,7 @@ from homeassistant.components.media_player import (
     MediaPlayerState,
     MediaType,
 )
-from homeassistant.core import callback
+from homeassistant.core import CALLBACK_TYPE, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.event import async_call_later
 from homeassistant.util import dt as dt_util
@@ -33,6 +33,7 @@ FEATURES = {
     "next": MediaPlayerEntityFeature.NEXT_TRACK,
     "previous": MediaPlayerEntityFeature.PREVIOUS_TRACK,
     "volume": MediaPlayerEntityFeature.VOLUME_SET | MediaPlayerEntityFeature.VOLUME_STEP,
+    "seek": MediaPlayerEntityFeature.SEEK,
     "mute": MediaPlayerEntityFeature.VOLUME_MUTE,
     "power": MediaPlayerEntityFeature.TURN_ON | MediaPlayerEntityFeature.TURN_OFF,
     "source": MediaPlayerEntityFeature.SELECT_SOURCE,
@@ -56,6 +57,9 @@ async def async_setup_entry(
 class SimulatedMediaPlayer(SimulatedEntity, MediaPlayerEntity):
     """A player stepping through the tracks in its options; artwork is drawn locally.
 
+    While it plays, its position moves on from where it was reported, and at the end of a track the next one starts,
+    the first after the last.
+
     Players that support grouping keep their group in the value "group" (unique ids, leader first) and group as Sonos
     speakers do: every member reports the whole group, the leader first, and plays what the leader plays; a playback
     command to any of them goes to the leader, while each keeps its own volume. A join makes the target lead the
@@ -75,13 +79,23 @@ class SimulatedMediaPlayer(SimulatedEntity, MediaPlayerEntity):
         self._attr_source_list = self.spec_options.get("sources")
         self._attr_media_content_type = self.spec_options.get("content_type", MediaType.MUSIC)
         self._tracks: list[dict[str, Any]] = self.spec_options.get("tracks", [])
+        self._track_end: CALLBACK_TYPE | None = None
 
     async def async_added_to_hass(self) -> None:
         await super().async_added_to_hass()
-        # A group mate loaded earlier wrote its members while this player stood in for itself.
+        # A player that plays from its first start plays from that moment.
+        if self.values.get("state") == MediaPlayerState.PLAYING and "position_at" not in self.values:
+            self.values["position_at"] = dt_util.utcnow().isoformat()
+        self.follow_track()
+        # A group mate loaded earlier wrote its members, and followed its track, while this player stood in for itself.
         for unique_id in self._group:
-            if (mate := self.simulation.loaded(unique_id)) not in (None, self):
+            if (mate := self.player(unique_id)) is not self:
                 mate.async_write_ha_state()
+                mate.follow_track()
+
+    async def async_will_remove_from_hass(self) -> None:
+        self._end_follow()
+        await super().async_will_remove_from_hass()
 
     @property
     def _group(self) -> list[str]:
@@ -197,9 +211,29 @@ class SimulatedMediaPlayer(SimulatedEntity, MediaPlayerEntity):
         self.playback.update(values)
         self._write_group(self._group)
 
+    def follow_track(self) -> None:
+        """Start the next track when this one ends, while this player leads and plays."""
+        self._end_follow()
+        duration = self._track.get("duration")
+        if self.leader is not self or self.state != MediaPlayerState.PLAYING or not duration:
+            return
+        remaining = max(duration - self._position_now(), 0)
+        self._track_end = async_call_later(self.hass, remaining, callback(lambda _: self._next_track()))
+
+    def _end_follow(self) -> None:
+        if self._track_end is not None:
+            self._track_end()
+            self._track_end = None
+
+    def _next_track(self) -> None:
+        self._track_end = None
+        self._play(track=self.playback.get("track", 0) + 1, position=0)
+
     def _write_group(self, group: list[str]) -> None:
         for unique_id in group:
-            self.player(unique_id).async_write_ha_state()
+            player = self.player(unique_id)
+            player.async_write_ha_state()
+            player.follow_track()
 
     def _play(self, **values: Any) -> None:
         self._set_playback(state=MediaPlayerState.PLAYING.value, position_at=dt_util.utcnow().isoformat(), **values)
@@ -225,6 +259,9 @@ class SimulatedMediaPlayer(SimulatedEntity, MediaPlayerEntity):
     async def async_media_previous_track(self) -> None:
         self._play(track=max(self.playback.get("track", 0) - 1, 0), position=0)
 
+    async def async_media_seek(self, position: float) -> None:
+        self._set_playback(position=round(position), position_at=dt_util.utcnow().isoformat())
+
     async def async_join_players(self, group_members: list[str]) -> None:
         joining = []
         for entity_id in group_members:
@@ -246,7 +283,10 @@ class SimulatedMediaPlayer(SimulatedEntity, MediaPlayerEntity):
             else:
                 self.leave_group()
         if values:
+            if values.get("state") == MediaPlayerState.PLAYING and "position_at" not in values:
+                values["position_at"] = dt_util.utcnow().isoformat()
             super().report(values)
+            self.follow_track()
 
     def lead(self, joining: list[str]) -> None:
         """Lead the given players, each leaving its own group; a player that follows another leaves that group first."""
