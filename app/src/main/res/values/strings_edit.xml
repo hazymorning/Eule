@@ -1,6 +1,54 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="edit_home_heading">Edit Home</string>
+    <string name="edit_room_heading">Edit room</string>
+    <string name="edit_hint">Hold a card to move it, tap it to change it.</string>
+    <string name="edit_add_card">Add card</string>
+    <string name="edit_new_room">New room</string>
+    <string name="edit_reset_everything">Reset everything to automatic</string>
+    <string name="edit_reset_room">Reset room to automatic</string>
+    <string name="edit_hidden">Hidden</string>
     <string name="edit_change_action">Change</string>
     <string name="edit_move_earlier_action">Move earlier</string>
     <string name="edit_move_later_action">Move later</string>
+    <string name="edit_name">Name</string>
+    <string name="edit_size">Size</string>
+    <string name="edit_size_small">Small</string>
+    <string name="edit_size_wide">Wide</string>
+    <string name="edit_room">Room</string>
+    <string name="edit_favourite">In favourites</string>
+    <string name="edit_hide">Hide</string>
+    <string name="edit_show">Show</string>
+    <string name="edit_open_room">Open room</string>
+    <string name="edit_picture">Picture</string>
+    <string name="edit_choose_picture">Choose picture</string>
+    <string name="edit_remove_picture">Remove your picture</string>
+    <string name="edit_hide_room">Hide room</string>
+    <string name="edit_show_room">Show room</string>
+    <string name="edit_crop_heading">Choose the part to show</string>
+    <string name="edit_crop_hint">Drag the picture to place it.</string>
+    <string name="edit_crop_use">Use picture</string>
+    <string name="edit_crop_failed">This picture could not be opened.</string>
+    <string name="edit_create">Create</string>
+    <string name="edit_room_exists">There is already a room with this name.</string>
+    <string name="edit_add_card_to">To %1$s</string>
+    <string name="edit_add_card_to_favourites">To favourites</string>
+    <string name="edit_search">Search by name or room</string>
+    <string name="edit_added">Added</string>
+    <string name="edit_no_match">Nothing matches “%1$s”.</string>
+    <plurals name="edit_more_matches">
+        <item quantity="one">%1$d more. Search to narrow it down.</item>
+        <item quantity="other">%1$d more. Search to narrow them down.</item>
+    </plurals>
+    <string name="edit_reset_heading">Reset to automatic</string>
+    <string name="edit_reset_room_body">Names, sizes, order, hidden cards and the picture of %1$s go back to what the app arranges by itself. Home Assistant stays as it is.</string>
+    <string name="edit_reset_everything_body">Everything you changed in the app goes back to what it arranges by itself: names, sizes, order, hidden cards, favourites, your own rooms and pictures. Home Assistant stays as it is.</string>
+    <plurals name="edit_reset_count">
+        <item quantity="one">1 change. Undo brings it back.</item>
+        <item quantity="other">%d changes. Undo brings them back.</item>
+    </plurals>
+    <string name="edit_reset_none">Nothing is changed here yet.</string>
+    <string name="edit_reset_button">Reset</string>
+    <string name="card_play">Play %1$s</string>
+    <string name="card_pause">Pause %1$s</string>
 </resources>

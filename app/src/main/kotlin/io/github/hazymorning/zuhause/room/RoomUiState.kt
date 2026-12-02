@@ -4,10 +4,10 @@ import io.github.hazymorning.zuhause.AppState
 import io.github.hazymorning.zuhause.card.cardUiState
 import io.github.hazymorning.zuhause.haclient.CardType
 import io.github.hazymorning.zuhause.haclient.RoomId
+import io.github.hazymorning.zuhause.home.editableCards
 import io.github.hazymorning.zuhause.home.roomSummaries
-import io.github.hazymorning.zuhause.home.shownCards
 
-/** A room: its hero and light card, then its cards in sections. */
+/** A room: its hero and light card, then its cards in sections, with the hidden ones that edit mode shows faintly. */
 data class RoomUiState(val summary: RoomSummary, val sections: List<RoomSection>)
 
 /** [room] in [state]; null once the room is gone. */
@@ -15,7 +15,7 @@ fun roomUiState(state: AppState, room: RoomId): RoomUiState? {
     val home = state.home
     val layout = state.layout?.run { rooms.find { it.id == room } }
     if (home == null || layout == null) return null
-    val cards = layout.shownCards().map { cardUiState(it, home, roomName = null) }
+    val cards = layout.editableCards().map { cardUiState(it, home, roomName = null) }
     return RoomUiState(
         summary = state.roomSummaries(listOf(layout), home).single(),
         sections =

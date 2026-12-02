@@ -9,12 +9,14 @@ import io.github.hazymorning.zuhause.haclient.ControlState
 import io.github.hazymorning.zuhause.haclient.Home
 import io.github.hazymorning.zuhause.layout.CardKey
 import io.github.hazymorning.zuhause.layout.CardLayout
+import io.github.hazymorning.zuhause.layout.CardSize
 import io.github.hazymorning.zuhause.layout.LayoutKey
 
 /**
  * One card as Home, a room, Lights and Favourites show it: the state of its main control, or the expectation of a
  * command under way, and whether a command on it is pending or why it failed. [subjects] are what a command from it
- * counts as a use of: the card and its room.
+ * counts as a use of: the card and its room. [size] and [isHidden] are as the layout has them; edit mode shows a hidden
+ * card faintly.
  */
 data class CardUiState(
     val key: CardKey,
@@ -30,6 +32,8 @@ data class CardUiState(
     val error: CommandError?,
     val roomName: String?,
     val subjects: List<LayoutKey>,
+    val size: CardSize = CardSize.Small,
+    val isHidden: Boolean = false,
 ) {
     val isError: Boolean get() = error != null
 }
@@ -51,5 +55,7 @@ fun cardUiState(card: CardLayout, home: Home, roomName: String?): CardUiState {
         error = card.controls.firstNotNullOfOrNull { home.errors[it] },
         roomName = roomName,
         subjects = listOfNotNull(LayoutKey.Card(card.key), card.room?.let(LayoutKey::Room)),
+        size = card.size,
+        isHidden = card.isHidden,
     )
 }

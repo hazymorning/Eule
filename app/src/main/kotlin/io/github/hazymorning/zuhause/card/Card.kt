@@ -26,6 +26,7 @@ import io.github.hazymorning.zuhause.haclient.LockPhase
 import io.github.hazymorning.zuhause.haclient.MediaPhase
 import io.github.hazymorning.zuhause.media.PlayerCard
 import io.github.hazymorning.zuhause.media.PlayerUiState
+import io.github.hazymorning.zuhause.media.playPause
 import io.github.hazymorning.zuhause.sheet.LocalSheets
 import io.github.hazymorning.zuhause.sheet.SheetKey
 
@@ -33,7 +34,9 @@ import io.github.hazymorning.zuhause.sheet.SheetKey
  * A card of Home's favourites, a room, Lights or Favourites, every type through the one device card: a tap opens its
  * sheet, the round button runs its main action. [onSend] takes a command and whether it is a use of its own; a
  * brightness drag sends its steps as none and its end as one. The face follows the home's state, which already holds
- * the expectation of a tap, so it turns at once.
+ * the expectation of a tap, so it turns at once. A speaker or TV across the row ([isWide]) is the player card, else a
+ * device card with play and pause. In edit mode ([isEditing]) the grip stands for the card's action, and a [note]
+ * such as "Hidden" takes the status line.
  */
 @Composable
 fun Card(
@@ -41,22 +44,27 @@ fun Card(
     onSend: (Command, Boolean) -> Unit,
     modifier: Modifier = Modifier,
     isCompact: Boolean = false,
+    isWide: Boolean = card.type == CardType.Media,
+    isEditing: Boolean = false,
+    note: String? = null,
 ) {
     val sheets = LocalSheets.current
-    if (card.type == CardType.Media) {
+    if (card.type == CardType.Media && isWide) {
         PlayerCard(
             player = card.player(),
             onSend = { command, _, isUse -> onSend(command, isUse) },
             onOpen = { sheets.open(SheetKey.Player(card.main)) },
             modifier = modifier,
+            isEditing = isEditing,
         )
         return
     }
-    val open = { sheets.open(SheetKey.Details(card.key)) }
+    val sheet = if (card.type == CardType.Media) SheetKey.Player(card.main) else SheetKey.Details(card.key)
+    val open = { sheets.open(sheet) }
     DeviceCard(
         glyph = cardGlyph(card),
         name = card.name,
-        status = status(card),
+        status = note ?: status(card),
         look = look(card),
         action = action(card, onSend, onHold = open),
         onTap = open,
@@ -65,6 +73,7 @@ fun Card(
         error = card.error?.let { errorText(it) },
         level = brightness(card, onSend),
         isCompact = isCompact,
+        isEditing = isEditing,
     )
 }
 
@@ -109,6 +118,10 @@ private fun action(card: CardUiState, onSend: (Command, Boolean) -> Unit, onHold
             CardAction.Tap(Glyph.Play, stringResource(R.string.card_start, card.name)) {
                 onSend(Command.Run(card.controls), true)
             }
+        }
+
+        card.type == CardType.Media -> {
+            mediaAction(card, onSend)
         }
 
         isOn != null -> {
@@ -177,6 +190,16 @@ private fun brightness(card: CardUiState, onSend: (Command, Boolean) -> Unit): C
         },
         onChangeFinished = { onSend(Command.SetBrightness(card.controls, last.intValue), true) },
     )
+}
+
+// A speaker or TV that is not across the row plays and pauses from its round button, as the player card does.
+@Composable
+private fun mediaAction(card: CardUiState, onSend: (Command, Boolean) -> Unit): CardAction {
+    val player = card.player()
+    return CardAction.Tap(
+        glyph = if (player.isPlaying) Glyph.Pause else Glyph.Play,
+        description = stringResource(if (player.isPlaying) R.string.card_pause else R.string.card_play, card.name),
+    ) { onSend(playPause(player), true) }
 }
 
 // A speaker or TV is the full-width media card of Music, named and placed as its card is.

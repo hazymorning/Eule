@@ -19,4 +19,7 @@ public object Counts {
 
     /** Cards to a row of a grid, where they fit. */
     public val gridColumns: Int = 2
+
+    /** Matches the search of Add card lists at most; a longer search narrows them. */
+    public val searchResults: Int = 40
 }

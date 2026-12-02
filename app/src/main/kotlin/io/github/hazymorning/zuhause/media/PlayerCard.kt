@@ -11,6 +11,7 @@ import io.github.hazymorning.zuhause.haclient.Command
  * A player across the full width, on Music, in a room and among the favourites: [source] names it, a tap opens its
  * sheet through [onOpen]. Play, pause, next and the volume show their effect at once; [hasVolume] is false where the
  * volume shows elsewhere on the screen. On Music a group plays as one: its leader's card, with the [group]'s volume.
+ * In edit mode ([isEditing]) the grip stands for the transport.
  */
 @Composable
 fun PlayerCard(
@@ -21,6 +22,7 @@ fun PlayerCard(
     source: String = player.name,
     hasVolume: Boolean = true,
     group: SpeakerGroupUiState = SpeakerGroupUiState(listOf(player)),
+    isEditing: Boolean = false,
 ) {
     val capabilities = player.capabilities
     MediaCard(
@@ -38,5 +40,6 @@ fun PlayerCard(
         volume = rememberGroupVolume(group, onSend)?.takeIf { hasVolume },
         isPending = player.isPending,
         error = player.error?.let { errorText(it) },
+        isEditing = isEditing,
     )
 }

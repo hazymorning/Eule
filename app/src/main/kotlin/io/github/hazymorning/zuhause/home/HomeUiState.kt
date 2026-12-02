@@ -9,6 +9,7 @@ import io.github.hazymorning.zuhause.haclient.RoomId
 import io.github.hazymorning.zuhause.haclient.nextEvent
 import io.github.hazymorning.zuhause.layout.CardLayout
 import io.github.hazymorning.zuhause.layout.HomeLayout
+import io.github.hazymorning.zuhause.layout.LayoutChange
 import io.github.hazymorning.zuhause.layout.RoomLayout
 import io.github.hazymorning.zuhause.room.RoomSummary
 import io.github.hazymorning.zuhause.room.roomSummary
@@ -30,29 +31,45 @@ fun homeUiState(state: AppState): HomeUiState {
     if (home == null || layout == null) {
         return HomeUiState(briefing = Briefing(), weather = null, favourites = emptyList(), rooms = emptyList())
     }
-    val rooms = layout.shownRooms()
-    val roomNames = rooms.associate { it.id to it.name }
+    val roomNames = layout.shownRooms().associate { it.id to it.name }
     return HomeUiState(
         briefing = briefing(layout, home),
         weather = weatherUiState(home).takeIf { layout.weather != null },
         favourites = layout.favourites.map { cardUiState(it, home, roomName = it.room?.let(roomNames::get)) },
-        rooms = state.roomSummaries(rooms, home),
+        rooms = state.roomSummaries(layout.editableRooms(), home),
     )
 }
 
 /** The rooms Home, the room grid and Lights show: not hidden, and More only while it holds a shown card. */
-fun HomeLayout.shownRooms(): List<RoomLayout> =
-    rooms.filter { room -> !room.isHidden && (room.id != RoomId.More || room.shownCards().isNotEmpty()) }
+fun HomeLayout.shownRooms(): List<RoomLayout> = editableRooms().filter { !it.isHidden }
+
+/** The rooms edit mode shows: the hidden ones too, faintly, so that they can be shown again. */
+fun HomeLayout.editableRooms(): List<RoomLayout> =
+    rooms.filter { room -> room.id != RoomId.More || room.shownCards().isNotEmpty() }
 
 /** The cards a room shows: neither hidden nor left out. */
-fun RoomLayout.shownCards(): List<CardLayout> =
-    groups.filter { !it.isHidden }.flatMap { group -> group.cards.filter { !it.isHidden && it.leftOut == null } }
+fun RoomLayout.shownCards(): List<CardLayout> = editableCards().filter { !it.isHidden }
 
-/** The summaries of [rooms], each with its tone. */
+/** The cards a room shows in edit mode: the hidden ones too, faintly; never those left out. */
+fun RoomLayout.editableCards(): List<CardLayout> =
+    groups.filter { !it.isHidden }.flatMap { group -> group.cards.filter { it.leftOut == null } }
+
+/** The summaries of [rooms], each with its tone and the picture the user chose for it. */
 fun AppState.roomSummaries(rooms: List<RoomLayout>, home: Home): List<RoomSummary> {
     val tones = roomTones(home.rooms, changes)
-    return rooms.map { room -> roomSummary(room = room, home = home, tone = tones[room.id] ?: RoomTone.WarmSand) }
+    val own = ownPictures()
+    return rooms.map { room ->
+        roomSummary(room = room, home = home, tone = tones[room.id] ?: RoomTone.WarmSand, ownPicture = own[room.id])
+    }
 }
+
+/** The picture the user chose for each room that has one: the latest the changes name. */
+fun AppState.ownPictures(): Map<RoomId, String> =
+    changes.changes
+        .filterIsInstance<LayoutChange.SetBackdrop>()
+        .mapNotNull { change -> change.room?.let { it to change.image } }
+        .toMap()
+        .filterValues { it.isNotEmpty() }
 
 private fun briefing(layout: HomeLayout, home: Home): Briefing =
     briefingParts(layout.statusCards, home).copy(event = home.nextEvent(Instant.now(), ZoneId.systemDefault()))

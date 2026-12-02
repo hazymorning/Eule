@@ -13,7 +13,8 @@ import io.github.hazymorning.zuhause.layout.RoomLayout
 /**
  * What a room card, a room tile, a room's hero and its light card show of a room: its name (null for More), its
  * floor, its lights as one, its temperature and humidity, and its picture or tone. They read the same states as the
- * room's cards, so they move with a tap.
+ * room's cards, so they move with a tap. [ownPicture] is the picture the user chose, which goes before Home
+ * Assistant's; edit mode shows a hidden room faintly.
  */
 data class RoomSummary(
     val id: RoomId,
@@ -30,6 +31,8 @@ data class RoomSummary(
     /** The key of its stored picture; null without one. */
     val picture: String?,
     val tone: RoomTone,
+    val ownPicture: String? = null,
+    val isHidden: Boolean = false,
 ) {
     val hasLights: Boolean get() = lights.isNotEmpty()
     val isLightOn: Boolean get() = lightsOn > 0
@@ -45,7 +48,7 @@ data class RoomSummary(
 /** A brightness for the room's lights: the lights that can set it take it. */
 fun RoomSummary.brightness(percent: Int): Command = Command.SetBrightness(dimmableLights, percent)
 
-fun roomSummary(room: RoomLayout, home: Home, tone: RoomTone): RoomSummary {
+fun roomSummary(room: RoomLayout, home: Home, tone: RoomTone, ownPicture: String? = null): RoomSummary {
     val lights = room.roomLight
     val on = lights.mapNotNull { home.states[it] as? ControlState.Light }.filter { it.isOn }
     val brightness = on.mapNotNull { it.brightness }
@@ -64,6 +67,8 @@ fun roomSummary(room: RoomLayout, home: Home, tone: RoomTone): RoomSummary {
         humidity = room.humiditySources.firstNotNullOfOrNull { home.number(it) }?.toInt(),
         picture = home.rooms.find { it.id == room.id }?.let(::pictureKey),
         tone = tone,
+        ownPicture = ownPicture,
+        isHidden = room.isHidden,
     )
 }
 

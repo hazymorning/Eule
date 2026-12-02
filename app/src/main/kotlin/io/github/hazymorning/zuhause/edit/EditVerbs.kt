@@ -1,0 +1,50 @@
+package io.github.hazymorning.zuhause.edit
+
+import io.github.hazymorning.zuhause.App
+import io.github.hazymorning.zuhause.change
+import io.github.hazymorning.zuhause.haclient.RoomId
+import io.github.hazymorning.zuhause.layout.CardKey
+import io.github.hazymorning.zuhause.layout.CardSize
+import io.github.hazymorning.zuhause.layout.LayoutChange
+import io.github.hazymorning.zuhause.layout.LayoutKey
+import io.github.hazymorning.zuhause.layout.undone
+import java.util.UUID
+
+/** Undoes the latest edit step: the changes as they were before it. There is no redo. */
+fun App.undo() {
+    reduce { it.copy(changes = it.changes.undone()) }
+}
+
+/** A name of the user's own for a card or a room; an empty one, or the automatic one, brings the automatic one back. */
+fun App.rename(subject: LayoutKey, name: String) {
+    change(LayoutChange.Rename(subject, name.trim()))
+}
+
+fun App.resize(card: CardKey, size: CardSize) {
+    change(LayoutChange.Resize(card, size))
+}
+
+/** Shows or hides a card or a room. */
+fun App.setShown(subject: LayoutKey, isShown: Boolean) {
+    change(if (isShown) LayoutChange.Show(subject) else LayoutChange.Hide(subject))
+}
+
+/** Pins [card] ahead of the other favourites, or keeps it out of them, also where use would bring it in. */
+fun App.setFavourite(card: CardKey, isFavourite: Boolean) {
+    val subject = LayoutKey.Card(card)
+    change(if (isFavourite) LayoutChange.Pin(card) else LayoutChange.Hide(subject, fromFavouritesOnly = true))
+}
+
+/** A room's own picture, a file of the own pictures; null brings Home Assistant's picture back. */
+fun App.setRoomPicture(room: RoomId, picture: String?) {
+    change(LayoutChange.SetBackdrop(room, picture.orEmpty()))
+}
+
+/** A room of the app's own named [name], placed after the rooms of the floors; the cards named after it move in. */
+fun App.createRoom(name: String): RoomId {
+    val room = RoomId(CREATED_ROOM + UUID.randomUUID())
+    change(LayoutChange.CreateRoom(room, name, words = listOf(name)))
+    return room
+}
+
+private const val CREATED_ROOM = "created/"

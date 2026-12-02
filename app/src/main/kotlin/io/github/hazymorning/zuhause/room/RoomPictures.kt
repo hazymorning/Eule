@@ -110,14 +110,19 @@ class RoomPictures(
 /** The places that draw room pictures load them here; absent where no app runs, such as in a render. */
 val LocalRoomPictures = staticCompositionLocalOf<RoomPictures?> { null }
 
-/** The room's picture once it is loaded; null while it loads and for a room without one, which shows its tone. */
+/**
+ * The room's picture once it is loaded: the one the user chose, else Home Assistant's; null while it loads and for a
+ * room without one, which shows its tone.
+ */
 @Composable
 fun rememberRoomPicture(room: RoomSummary): ImageBitmap? {
     val pictures = LocalRoomPictures.current ?: return null
+    val own = LocalOwnPictures.current
     val stored by pictures.stored.collectAsStateWithLifecycle()
     val key = room.picture?.takeIf { it in stored }
-    val picture by produceState<ImageBitmap?>(initialValue = null, key, pictures) {
-        value = key?.let { pictures.load(it) }
+    val chosen = room.ownPicture
+    val picture by produceState<ImageBitmap?>(initialValue = null, key1 = key, key2 = chosen, key3 = own) {
+        value = chosen?.let { own?.load(it) } ?: key?.let { pictures.load(it) }
     }
     return picture
 }

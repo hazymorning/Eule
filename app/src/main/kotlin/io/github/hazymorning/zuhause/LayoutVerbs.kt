@@ -47,6 +47,6 @@ val AppState.accent: Accent
         return Accent.entries.find { it.name == chosen } ?: Accent.NordicMoss
     }
 
-private fun App.change(change: LayoutChange) {
+internal fun App.change(change: LayoutChange) {
     reduce { state -> state.generated?.let { state.copy(changes = state.changes.with(change, it)) } ?: state }
 }

@@ -44,6 +44,10 @@ import io.github.hazymorning.zuhause.design.navigation.Tab
 import io.github.hazymorning.zuhause.design.theme.Motion
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.ZuhauseTheme
+import io.github.hazymorning.zuhause.edit.LocalEditMode
+import io.github.hazymorning.zuhause.edit.rememberEditMode
+import io.github.hazymorning.zuhause.edit.rememberHomeEdit
+import io.github.hazymorning.zuhause.edit.rememberRoomEdit
 import io.github.hazymorning.zuhause.favourites.FavouritesScreen
 import io.github.hazymorning.zuhause.favourites.favouritesUiState
 import io.github.hazymorning.zuhause.haclient.Connection
@@ -60,6 +64,7 @@ import io.github.hazymorning.zuhause.media.PlayerUiState
 import io.github.hazymorning.zuhause.media.RemoteEntry
 import io.github.hazymorning.zuhause.media.players
 import io.github.hazymorning.zuhause.media.rememberStartOrder
+import io.github.hazymorning.zuhause.room.LocalOwnPictures
 import io.github.hazymorning.zuhause.room.LocalRoomPictures
 import io.github.hazymorning.zuhause.room.RoomScreen
 import io.github.hazymorning.zuhause.room.roomUiState
@@ -115,13 +120,16 @@ private fun Screens(app: App) {
     val players by app.state.collectUiState(::players)
     val startOrder = rememberStartOrder(players)
     val accent by app.state.collectUiState { it.accent }
+    val editMode = rememberEditMode()
     FollowSignIn(app, backStack)
     LeaveEffect(isSafe = backStack.lastOrNull().isLeaveSafe(), onLeave = app.update::leave)
     ZuhauseTheme(accent = accent) {
         CompositionLocalProvider(
             LocalRoomPictures provides app.roomPictures,
+            LocalOwnPictures provides app.ownPictures,
             LocalSheets provides sheets,
             LocalPictures provides app.picture,
+            LocalEditMode provides editMode,
         ) {
             // The emulator scenarios find controls by their test tags (TestTags).
             Box(Modifier.fillMaxSize().semantics { testTagsAsResourceId = true }) {
@@ -160,7 +168,10 @@ private fun Screens(app: App) {
                         ),
                     )
                 }
-                SheetHost(app, sheets, players)
+                SheetHost(app, sheets, players) { room ->
+                    backStack += RoomKey(room)
+                    app.countUse(room)
+                }
             }
         }
     }
@@ -224,6 +235,7 @@ private fun HomeEntry(app: App, backStack: NavBackStack<NavKey>, padding: Paddin
         contentPadding = padding,
         updateVersion = updateVersion,
         onOpenUpdate = { add(SettingsKey) },
+        edit = rememberHomeEdit(app, sheets),
     )
 }
 
@@ -235,7 +247,13 @@ private fun RoomEntry(app: App, backStack: NavBackStack<NavKey>, key: RoomKey, p
     if (shown == null) {
         LaunchedEffect(key) { backStack.remove(key) }
     } else {
-        RoomScreen(state = shown, onBack = { backStack.remove(key) }, onSend = app::send, contentPadding = padding)
+        RoomScreen(
+            state = shown,
+            onBack = { backStack.remove(key) },
+            onSend = app::send,
+            contentPadding = padding,
+            edit = rememberRoomEdit(app, LocalSheets.current, key.roomId),
+        )
     }
 }
 

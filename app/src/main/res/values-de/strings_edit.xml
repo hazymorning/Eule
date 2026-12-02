@@ -1,6 +1,54 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="edit_home_heading">Zuhause bearbeiten</string>
+    <string name="edit_room_heading">Raum bearbeiten</string>
+    <string name="edit_hint">Halte eine Kachel, um sie zu verschieben. Tippe sie an, um sie zu ändern.</string>
+    <string name="edit_add_card">Kachel hinzufügen</string>
+    <string name="edit_new_room">Neuer Raum</string>
+    <string name="edit_reset_everything">Alles auf automatisch zurücksetzen</string>
+    <string name="edit_reset_room">Raum auf automatisch zurücksetzen</string>
+    <string name="edit_hidden">Ausgeblendet</string>
     <string name="edit_change_action">Ändern</string>
     <string name="edit_move_earlier_action">Nach vorn</string>
     <string name="edit_move_later_action">Nach hinten</string>
+    <string name="edit_name">Name</string>
+    <string name="edit_size">Größe</string>
+    <string name="edit_size_small">Klein</string>
+    <string name="edit_size_wide">Breit</string>
+    <string name="edit_room">Raum</string>
+    <string name="edit_favourite">In den Favoriten</string>
+    <string name="edit_hide">Ausblenden</string>
+    <string name="edit_show">Einblenden</string>
+    <string name="edit_open_room">Raum öffnen</string>
+    <string name="edit_picture">Bild</string>
+    <string name="edit_choose_picture">Bild wählen</string>
+    <string name="edit_remove_picture">Eigenes Bild entfernen</string>
+    <string name="edit_hide_room">Raum ausblenden</string>
+    <string name="edit_show_room">Raum einblenden</string>
+    <string name="edit_crop_heading">Ausschnitt wählen</string>
+    <string name="edit_crop_hint">Zieh das Bild zurecht.</string>
+    <string name="edit_crop_use">Bild verwenden</string>
+    <string name="edit_crop_failed">Dieses Bild lässt sich nicht öffnen.</string>
+    <string name="edit_create">Erstellen</string>
+    <string name="edit_room_exists">Es gibt schon einen Raum mit diesem Namen.</string>
+    <string name="edit_add_card_to">Für %1$s</string>
+    <string name="edit_add_card_to_favourites">Für die Favoriten</string>
+    <string name="edit_search">Nach Name oder Raum suchen</string>
+    <string name="edit_added">Hinzugefügt</string>
+    <string name="edit_no_match">Nichts passt zu „%1$s“.</string>
+    <plurals name="edit_more_matches">
+        <item quantity="one">%1$d weiterer Treffer. Such genauer, um ihn zu finden.</item>
+        <item quantity="other">%1$d weitere Treffer. Such genauer, um sie einzugrenzen.</item>
+    </plurals>
+    <string name="edit_reset_heading">Auf automatisch zurücksetzen</string>
+    <string name="edit_reset_room_body">Namen, Größen, Reihenfolge, ausgeblendete Kacheln und das Bild von %1$s gehen zurück zu dem, was die App selbst anordnet. Home Assistant bleibt, wie es ist.</string>
+    <string name="edit_reset_everything_body">Alles, was du in der App geändert hast, geht zurück zu dem, was sie selbst anordnet: Namen, Größen, Reihenfolge, ausgeblendete Kacheln, Favoriten, eigene Räume und Bilder. Home Assistant bleibt, wie es ist.</string>
+    <plurals name="edit_reset_count">
+        <item quantity="one">1 Änderung. Mit Rückgängig holst du sie zurück.</item>
+        <item quantity="other">%d Änderungen. Mit Rückgängig holst du sie zurück.</item>
+    </plurals>
+    <string name="edit_reset_none">Hier ist noch nichts geändert.</string>
+    <string name="edit_reset_button">Zurücksetzen</string>
+    <string name="card_play">%1$s abspielen</string>
+    <string name="card_pause">%1$s pausieren</string>
 </resources>
