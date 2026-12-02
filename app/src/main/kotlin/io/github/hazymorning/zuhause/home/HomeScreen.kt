@@ -3,6 +3,7 @@ package io.github.hazymorning.zuhause.home
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
@@ -40,6 +41,7 @@ import io.github.hazymorning.zuhause.design.control.RoundButton
 import io.github.hazymorning.zuhause.design.control.RoundTone
 import io.github.hazymorning.zuhause.design.icon.Glyph
 import io.github.hazymorning.zuhause.design.navigation.SectionHeader
+import io.github.hazymorning.zuhause.design.navigation.StatusBarScrim
 import io.github.hazymorning.zuhause.design.room.RoomCard
 import io.github.hazymorning.zuhause.design.room.RoomTile
 import io.github.hazymorning.zuhause.design.theme.Sizes
@@ -74,34 +76,38 @@ fun HomeScreen(
 ) {
     var isGrid by rememberSaveable { mutableStateOf(false) }
     val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-    LazyColumn(
-        state = rememberLazyListState(),
-        modifier = modifier.fillMaxSize().background(Zuhause.colours.canvas),
-        contentPadding =
-        PaddingValues(
-            top = top + Spacing.section,
-            bottom = contentPadding.calculateBottomPadding() + Spacing.section,
-        ),
-        verticalArrangement = Arrangement.spacedBy(Spacing.section),
-    ) {
-        item(key = GREETING) {
-            Greeting(
-                briefing = state.briefing,
-                updateVersion = updateVersion,
-                onOpenSettings = onOpenSettings,
-                onOpenStatus = onOpenStatus,
-                onOpenUpdate = onOpenUpdate,
+    val list = rememberLazyListState()
+    Box(modifier.fillMaxSize().background(Zuhause.colours.canvas)) {
+        LazyColumn(
+            state = list,
+            modifier = Modifier.fillMaxSize(),
+            contentPadding =
+            PaddingValues(
+                top = top + Spacing.section,
+                bottom = contentPadding.calculateBottomPadding() + Spacing.section,
+            ),
+            verticalArrangement = Arrangement.spacedBy(Spacing.section),
+        ) {
+            item(key = GREETING) {
+                Greeting(
+                    briefing = state.briefing,
+                    updateVersion = updateVersion,
+                    onOpenSettings = onOpenSettings,
+                    onOpenStatus = onOpenStatus,
+                    onOpenUpdate = onOpenUpdate,
+                )
+            }
+            state.weather?.let { weather -> item(key = WEATHER) { Weather(weather, onOpenWeather) } }
+            if (state.favourites.isNotEmpty()) item(key = FAVOURITES) { Favourites(state, onSend) }
+            rooms(
+                rooms = state.rooms,
+                isGrid = isGrid,
+                onToggleGrid = { isGrid = !isGrid },
+                onOpenRoom = onOpenRoom,
+                onSend = onSend,
             )
         }
-        state.weather?.let { weather -> item(key = WEATHER) { Weather(weather, onOpenWeather) } }
-        if (state.favourites.isNotEmpty()) item(key = FAVOURITES) { Favourites(state, onSend) }
-        rooms(
-            rooms = state.rooms,
-            isGrid = isGrid,
-            onToggleGrid = { isGrid = !isGrid },
-            onOpenRoom = onOpenRoom,
-            onSend = onSend,
-        )
+        StatusBarScrim(isShown = list.canScrollBackward)
     }
 }
 
