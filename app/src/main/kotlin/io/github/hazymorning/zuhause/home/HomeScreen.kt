@@ -52,7 +52,6 @@ import io.github.hazymorning.zuhause.design.weather.WeatherCard
 import io.github.hazymorning.zuhause.haclient.RoomId
 import io.github.hazymorning.zuhause.room.RoomSummary
 import io.github.hazymorning.zuhause.room.rememberRoomPicture
-import io.github.hazymorning.zuhause.room.roomBounds
 import io.github.hazymorning.zuhause.room.roomLight
 import io.github.hazymorning.zuhause.room.roomLine
 import io.github.hazymorning.zuhause.room.roomName
@@ -229,7 +228,7 @@ private fun LazyListScope.rooms(
                         summary = roomLine(room, withHumidity = false),
                         tone = room.tone,
                         onTap = { onOpenRoom(room.id) },
-                        modifier = modifier.roomBounds(room.id),
+                        modifier = modifier,
                         picture = rememberRoomPicture(room),
                         light = roomLight(room, onSend),
                     )
@@ -256,7 +255,6 @@ private fun Carousel(rooms: List<RoomSummary>, onOpenRoom: (RoomId) -> Unit, onS
                 modifier =
                 Modifier
                     .fillParentMaxWidth(Sizes.roomCardWidth)
-                    .roomBounds(room.id)
                     .testTag(TestTags.room(room.id.value)),
                 picture = rememberRoomPicture(room),
                 light = roomLight(room, onSend),

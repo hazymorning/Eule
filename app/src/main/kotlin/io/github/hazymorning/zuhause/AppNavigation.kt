@@ -1,10 +1,7 @@
 package io.github.hazymorning.zuhause
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.ContentTransform
-import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -64,7 +61,6 @@ import io.github.hazymorning.zuhause.media.RemoteEntry
 import io.github.hazymorning.zuhause.media.players
 import io.github.hazymorning.zuhause.media.rememberStartOrder
 import io.github.hazymorning.zuhause.room.LocalRoomPictures
-import io.github.hazymorning.zuhause.room.LocalRoomTransition
 import io.github.hazymorning.zuhause.room.RoomScreen
 import io.github.hazymorning.zuhause.room.roomUiState
 import io.github.hazymorning.zuhause.sheet.LocalSheets
@@ -148,26 +144,21 @@ private fun Screens(app: App) {
                     },
                     isTop = false,
                 ) { padding ->
-                    SharedTransitionLayout {
-                        CompositionLocalProvider(LocalRoomTransition provides this) {
-                            NavDisplay(
-                                backStack = backStack,
-                                onBack = { backStack.removeLastOrNull() },
-                                sharedTransitionScope = this,
-                                transitionSpec = { fade },
-                                popTransitionSpec = { fade },
-                                predictivePopTransitionSpec = { fade },
-                                entryProvider =
-                                entries(
-                                    app = app,
-                                    backStack = backStack,
-                                    padding = padding,
-                                    players = players,
-                                    startOrder = startOrder,
-                                ),
-                            )
-                        }
-                    }
+                    NavDisplay(
+                        backStack = backStack,
+                        onBack = { backStack.removeLastOrNull() },
+                        transitionSpec = { Motion.crossfade },
+                        popTransitionSpec = { Motion.crossfade },
+                        predictivePopTransitionSpec = { Motion.crossfade },
+                        entryProvider =
+                        entries(
+                            app = app,
+                            backStack = backStack,
+                            padding = padding,
+                            players = players,
+                            startOrder = startOrder,
+                        ),
+                    )
                 }
                 SheetHost(app, sheets, players)
             }
@@ -205,10 +196,10 @@ private fun entries(
             val state by app.state.collectUiState(::favouritesUiState)
             FavouritesScreen(state = state, onBack = back, onSend = app::send, contentPadding = padding)
         }
-        entry<RoomKey>(metadata = roomTransition) { key ->
+        entry<RoomKey>(metadata = rise) { key ->
             RoomEntry(app = app, backStack = backStack, key = key, padding = padding)
         }
-        entry<SettingsKey> { SettingsEntry(app, backStack) }
+        entry<SettingsKey>(metadata = push) { SettingsEntry(app, backStack) }
         entry<ConnectKey> { key -> ConnectEntry(app, key.server) }
         entry<RoomProposalKey> { RoomProposalEntry(app, onDone = { backStack.setAll(HomeKey) }) }
     }
@@ -249,8 +240,7 @@ private fun RoomEntry(app: App, backStack: NavBackStack<NavKey>, key: RoomKey, p
 }
 
 // What floats at the bottom: the connection note and the player ([content]) over the screens that show the home, and
-// on the tabs the bottom navigation, which slides away while a room or Settings covers Home. Rooms and Settings open
-// from Home only, so the navigation leaves and returns showing Home.
+// the bottom navigation on the tabs and in rooms, which open from Home; it slides away while Settings covers Home.
 @Composable
 private fun Bottom(
     app: App,
@@ -261,8 +251,8 @@ private fun Bottom(
 ) {
     val notice by app.state.collectUiState { it.connectionNotice() }
     val sheets = LocalSheets.current
-    val tab = top?.tab
-    val showsHome = tab != null || top is RoomKey
+    val tab = top?.tab ?: Tab.Home.takeIf { top is RoomKey }
+    val showsHome = tab != null
     Column(modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         notice?.takeIf { showsHome }?.let { shown ->
             ConnectionNote(
@@ -283,18 +273,21 @@ private fun Bottom(
     }
 }
 
-// Tabs, Settings and the screens before Home fade into each other.
-private val fade: ContentTransform = fadeIn(Motion.fade()) togetherWith fadeOut(Motion.fade())
-
-// A room grows out of its card over Home, which stays still beneath it, and shrinks back into it.
-// KeepUntilTransitionsFinished is the transition scope's extension; the companion's member of that name is internal.
+// A room rises from the bottom edge over Home, which stays still beneath it, and sinks back down, also under the
+// finger of the back gesture. KeepUntilTransitionsFinished is the transition scope's extension; the companion's member
+// of that name is internal.
 @Suppress("MemberExtensionConflict")
-private val roomTransition: Map<String, Any> =
-    NavDisplay.transitionSpec { EnterTransition.None togetherWith ExitTransition.KeepUntilTransitionsFinished } +
-        NavDisplay.popTransitionSpec { EnterTransition.None togetherWith ExitTransition.KeepUntilTransitionsFinished } +
-        NavDisplay.predictivePopTransitionSpec {
-            EnterTransition.None togetherWith ExitTransition.KeepUntilTransitionsFinished
-        }
+private val rise: Map<String, Any> =
+    NavDisplay.transitionSpec { Motion.riseIn togetherWith ExitTransition.KeepUntilTransitionsFinished } +
+        NavDisplay.popTransitionSpec { Motion.sinkAway } +
+        NavDisplay.predictivePopTransitionSpec { Motion.sinkAway }
+
+// Settings slides in from the end edge over Home and back out.
+@Suppress("MemberExtensionConflict")
+private val push: Map<String, Any> =
+    NavDisplay.transitionSpec { Motion.pushIn togetherWith ExitTransition.KeepUntilTransitionsFinished } +
+        NavDisplay.popTransitionSpec { Motion.pushAway } +
+        NavDisplay.predictivePopTransitionSpec { Motion.pushAway }
 
 // Adds a key only while the entry that asks is resumed, so a double tap during a transition cannot push twice.
 @Composable

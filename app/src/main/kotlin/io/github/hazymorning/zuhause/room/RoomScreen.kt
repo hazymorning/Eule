@@ -62,7 +62,6 @@ fun RoomScreen(
     }
     Box(
         modifier
-            .roomBounds(room.id)
             .fillMaxSize()
             .background(Zuhause.colours.canvas)
             .semantics { paneTitle = name },
