@@ -10,6 +10,9 @@ from homeassistant.components.media_player import (
     MediaPlayerState,
     MediaType,
 )
+from homeassistant.core import callback
+from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers.event import async_call_later
 from homeassistant.util import dt as dt_util
 
 from . import pictures
@@ -38,6 +41,9 @@ FEATURES = {
 }
 DEFAULT_FEATURES = ["play", "pause", "stop", "next", "previous", "volume", "mute", "power"]
 
+# How long after a join or unjoin the speakers report their new group, as a topology event would.
+REGROUP_DELAY = 0.5
+
 
 async def async_setup_entry(
     hass: HomeAssistant,
@@ -50,8 +56,12 @@ async def async_setup_entry(
 class SimulatedMediaPlayer(SimulatedEntity, MediaPlayerEntity):
     """A player stepping through the tracks in its options; artwork is drawn locally.
 
-    Players that support grouping keep their group in the value "group" (unique ids, leader first); the members play
-    what the leader plays, and a playback command to any of them goes to the leader.
+    Players that support grouping keep their group in the value "group" (unique ids, leader first) and group as Sonos
+    speakers do: every member reports the whole group, the leader first, and plays what the leader plays; a playback
+    command to any of them goes to the leader, while each keeps its own volume. A join makes the target lead the
+    players it names, each leaving its own group, and a target that follows another leaves that group first; an
+    unjoin takes the player out alone. The players report their new group a moment after the call, as after a
+    topology event, and a group reported through simulated.report regroups them at once, as if changed elsewhere.
     """
 
     def __init__(self, *args: Any) -> None:
@@ -216,7 +226,32 @@ class SimulatedMediaPlayer(SimulatedEntity, MediaPlayerEntity):
         self._play(track=max(self.playback.get("track", 0) - 1, 0), position=0)
 
     async def async_join_players(self, group_members: list[str]) -> None:
-        joining = [self.simulation.entity(entity_id).unique_id for entity_id in group_members]
+        joining = []
+        for entity_id in group_members:
+            player = self.simulation.entity(entity_id)
+            if not isinstance(player, SimulatedMediaPlayer) or player.group_members is None:
+                raise HomeAssistantError(f"{entity_id} cannot play in a group")
+            joining.append(player.unique_id)
+        async_call_later(self.hass, REGROUP_DELAY, callback(lambda _: self.lead(joining)))
+
+    async def async_unjoin_player(self) -> None:
+        async_call_later(self.hass, REGROUP_DELAY, callback(lambda _: self.leave_group()))
+
+    def report(self, values: dict[str, Any]) -> None:
+        values = dict(values)
+        if "group" in values:
+            group = values.pop("group") or [self.unique_id]
+            if len(group) > 1:
+                self.player(group[0]).lead(group[1:])
+            else:
+                self.leave_group()
+        if values:
+            super().report(values)
+
+    def lead(self, joining: list[str]) -> None:
+        """Lead the given players, each leaving its own group; a player that follows another leaves that group first."""
+        if self._group[0] != self.unique_id:
+            self.leave_group()
         for unique_id in joining:
             if unique_id not in self._group:
                 self.player(unique_id).leave_group()
@@ -224,9 +259,6 @@ class SimulatedMediaPlayer(SimulatedEntity, MediaPlayerEntity):
         for unique_id in group:
             self.player(unique_id).values["group"] = group
         self._write_group(group)
-
-    async def async_unjoin_player(self) -> None:
-        self.leave_group()
 
     def leave_group(self) -> None:
         """Leave the group stopped; when the leader leaves, the next member carries on with its playback."""
