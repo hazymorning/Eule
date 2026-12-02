@@ -56,6 +56,9 @@ public object Spacing {
     public val chipHorizontal: Dp = 12.dp
     public val row: Dp = 13.dp
     public val forecastRow: Dp = 9.dp
+
+    /** Between an hour of the hourly forecast, its glyph and its temperature. */
+    public val forecastHour: Dp = 8.dp
     public val statBox: Dp = 10.dp
     public val statValue: Dp = 3.dp
     public val segment: Dp = 6.dp

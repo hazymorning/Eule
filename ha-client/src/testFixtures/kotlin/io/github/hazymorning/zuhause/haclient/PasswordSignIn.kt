@@ -49,10 +49,12 @@ public suspend fun liveHome(address: String, username: String, password: String)
     val scope = toolScope()
     try {
         val client = signedInClient(address = address, username = username, password = password, scope = scope)
-        // The forecast comes by subscription after the first home; a home without weather has none to wait for.
+        // The forecasts come by subscription after the first home; a home without weather has none to wait for.
         val withForecast =
             withTimeoutOrNull(forecastWait) {
-                client.home.first { home -> home != null && home.weather?.run { daily.isNotEmpty() } != false }
+                client.home.first { home ->
+                    home != null && home.weather?.run { daily.isNotEmpty() && hourly.isNotEmpty() } != false
+                }
             }
         val home = checkNotNull(withForecast ?: client.home.value)
         client.signOut()

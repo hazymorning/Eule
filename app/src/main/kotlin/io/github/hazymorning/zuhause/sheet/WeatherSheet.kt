@@ -1,11 +1,13 @@
 package io.github.hazymorning.zuhause.sheet
 
+import android.text.format.DateFormat
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import io.github.hazymorning.zuhause.App
 import io.github.hazymorning.zuhause.R
@@ -13,10 +15,13 @@ import io.github.hazymorning.zuhause.collectUiState
 import io.github.hazymorning.zuhause.design.Counts
 import io.github.hazymorning.zuhause.design.Formats
 import io.github.hazymorning.zuhause.design.card.CardGrid
+import io.github.hazymorning.zuhause.design.hour
 import io.github.hazymorning.zuhause.design.sheet.Sheet
 import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
+import io.github.hazymorning.zuhause.design.weather.ForecastHour
 import io.github.hazymorning.zuhause.design.weather.ForecastRow
+import io.github.hazymorning.zuhause.design.weather.HourlyForecast
 import io.github.hazymorning.zuhause.design.weather.StatBox
 import io.github.hazymorning.zuhause.design.weather.WeatherCard
 import io.github.hazymorning.zuhause.haclient.ControlState
@@ -26,6 +31,8 @@ import io.github.hazymorning.zuhause.home.weatherGlyph
 import io.github.hazymorning.zuhause.home.weatherText
 import java.time.Instant
 import java.time.ZoneId
+import java.time.ZonedDateTime
+import java.time.temporal.ChronoUnit
 import kotlin.math.roundToInt
 
 /** The weather sheet (light-sheet1), from Home's weather card. */
@@ -42,7 +49,7 @@ fun WeatherSheet(app: App, onDismiss: () -> Unit) {
     }
 }
 
-/** Today in the atmospheric card, how it feels, the wind and the humidity, then the days ahead. */
+/** Today in the atmospheric card, how it feels, the wind and the humidity, the hours ahead, then the days ahead. */
 @Composable
 fun WeatherContent(home: Home) {
     val weather = checkNotNull(home.weather)
@@ -69,6 +76,8 @@ fun WeatherContent(home: Home) {
         CardGrid(count = stats.size, columns = stats.size, minColumn = Sizes.statColumn) { index, modifier ->
             StatBox(label = stats[index].first, value = stats[index].second, modifier = modifier)
         }
+        val hours = hours(weather)
+        if (hours.isNotEmpty()) HourlyForecast(hours = hours)
         Column {
             val days = weather.daily.take(Counts.forecastDays)
             days.forEachIndexed { index, day ->
@@ -82,6 +91,31 @@ fun WeatherContent(home: Home) {
                 )
             }
         }
+    }
+}
+
+// The hourly forecast from the hour now on, which the client follows by its own subscription, for the day ahead.
+@Composable
+private fun hours(weather: Weather): List<ForecastHour> {
+    val locale = LocalConfiguration.current.locales[0]
+    val is24Hour = DateFormat.is24HourFormat(LocalContext.current)
+    val zone = ZoneId.systemDefault()
+    val thisHour =
+        ZonedDateTime
+            .now(zone)
+            .truncatedTo(ChronoUnit.HOURS)
+            .toInstant()
+            .toEpochMilli()
+    val ahead = weather.hourly.filter { it.time >= thisHour }.take(Counts.forecastHours)
+    val now = stringResource(R.string.weather_now)
+    return ahead.map { hour ->
+        val time = Instant.ofEpochMilli(hour.time).atZone(zone).toLocalTime()
+        ForecastHour(
+            hour = if (hour.time == thisHour) now else Formats.hour(time, locale, is24Hour),
+            glyph = weatherGlyph(hour.condition),
+            condition = weatherText(hour.condition)?.let { stringResource(it) },
+            temperature = hour.temperature?.let { Formats.weatherTemperature(it, locale) } ?: Formats.UNKNOWN_NUMBER,
+        )
     }
 }
 

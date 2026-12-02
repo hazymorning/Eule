@@ -116,6 +116,7 @@
     <string name="weather_feels_like">Gefühlt %1$s</string>
     <string name="weather_title">Wetter</string>
     <string name="weather_today">Heute</string>
+    <string name="weather_now">Jetzt</string>
     <plurals name="room_lights_on">
         <item quantity="one">%d Licht an</item>
         <item quantity="other">%d Lichter an</item>

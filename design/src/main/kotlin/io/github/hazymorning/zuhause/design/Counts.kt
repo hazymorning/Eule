@@ -11,6 +11,9 @@ public object Counts {
     /** Most forecast days in the weather block. */
     public val forecastDays: Int = 5
 
+    /** The hours the weather sheet's hourly forecast shows from the hour now: the day ahead. */
+    public val forecastHours: Int = 24
+
     /** Device names a proposed room's line shows before it counts the rest (screens 8). */
     public val proposalNames: Int = 2
 
