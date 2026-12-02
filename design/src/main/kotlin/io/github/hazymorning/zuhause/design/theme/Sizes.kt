@@ -60,6 +60,9 @@ public object Sizes {
     public val handleHeight: Dp = 3.5.dp
     public val handleBottom: Dp = 14.dp
 
+    /** The Kamea symbol's height above the name on the Connect screen. */
+    public val symbol: Dp = 56.dp
+
     /** How far a sheet is pulled down before letting go closes it. */
     public val sheetPullToClose: Dp = 96.dp
 
