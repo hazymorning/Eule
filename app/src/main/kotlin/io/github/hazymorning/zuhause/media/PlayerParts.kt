@@ -1,6 +1,7 @@
 package io.github.hazymorning.zuhause.media
 
 import android.graphics.BitmapFactory
+import android.util.LruCache
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -20,6 +21,7 @@ import io.github.hazymorning.zuhause.design.Formats
 import io.github.hazymorning.zuhause.design.Timing
 import io.github.hazymorning.zuhause.design.card.CardLevel
 import io.github.hazymorning.zuhause.design.share
+import io.github.hazymorning.zuhause.design.theme.Pictures
 import io.github.hazymorning.zuhause.haclient.Command
 import io.github.hazymorning.zuhause.haclient.MediaPhase
 import kotlinx.coroutines.CoroutineDispatcher
@@ -124,14 +126,23 @@ private fun <T> scaled(volumes: Map<T, Double>, level: Double): Map<T, Double> {
     return volumes.mapValues { (_, volume) -> if (loudest > 0.0) volume * level / loudest else level }
 }
 
-/** The cover at [path], fetched off the main thread; the last one stays until the next has arrived. */
+/**
+ * The cover at [path], fetched and decoded off the main thread once and then kept for a while, so it shows at once
+ * wherever it appears again; the last one stays until the next has arrived.
+ */
 @Composable
 internal fun rememberCover(path: String?): ImageBitmap? {
     val pictures = LocalPictures.current
-    var cover by remember { mutableStateOf<ImageBitmap?>(null) }
-    LaunchedEffect(path) { cover = path?.let { pictures(it) }?.let { decoded(it) } }
+    var cover by remember { mutableStateOf(path?.let(covers::get)) }
+    LaunchedEffect(path) { cover = path?.let { covers.get(it) ?: fetched(it, pictures) } }
     return cover
 }
+
+// Decoded covers by path, shared by the player bar, the cards and the sheet.
+private val covers = LruCache<String, ImageBitmap>(Pictures.coversKept)
+
+private suspend fun fetched(path: String, pictures: suspend (String) -> ByteArray?): ImageBitmap? =
+    pictures(path)?.let { decoded(it) }?.also { covers.put(path, it) }
 
 private suspend fun decoded(bytes: ByteArray, dispatcher: CoroutineDispatcher = Dispatchers.Default): ImageBitmap? =
     withContext(dispatcher) { BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap() }

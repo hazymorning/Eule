@@ -7,4 +7,7 @@ public object Pictures {
 
     /** The JPEG quality of the stored picture. */
     public val storedQuality: Int = 90
+
+    /** How many decoded covers stay in memory, so a cover shown once appears at once when it shows again. */
+    public val coversKept: Int = 12
 }
