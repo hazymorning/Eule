@@ -25,6 +25,8 @@ import io.github.hazymorning.zuhause.layout.counted
 import io.github.hazymorning.zuhause.layout.with
 import io.github.hazymorning.zuhause.room.OwnPictures
 import io.github.hazymorning.zuhause.room.RoomPictures
+import io.github.hazymorning.zuhause.shortcut.LauncherShortcuts
+import io.github.hazymorning.zuhause.shortcut.Shortcuts
 import io.github.hazymorning.zuhause.update.Update
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.MainScope
@@ -94,6 +96,17 @@ class App : Application() {
 
     /** A camera's current still, or null when it does not load. */
     val still: suspend (ControlId) -> ByteArray? = { control -> client.still(control) }
+
+    /** The launcher's shortcuts to the home, offered and run once the state is restored. */
+    val shortcuts: Shortcuts by lazy {
+        Shortcuts(
+            launcher = LauncherShortcuts(this),
+            state = state,
+            started = isStarted,
+            locale = { resources.configuration.locales[0] },
+            send = { command, subjects -> send(command, subjects) },
+        )
+    }
 
     /** A picture the home serves, such as a cover, or null when it does not load. */
     val picture: suspend (String) -> ByteArray? = { path -> client.image(path) }
@@ -285,6 +298,7 @@ class App : Application() {
                 .collect { (rooms) -> if (rooms != null) roomPictures.store(rooms) }
         }
         scope.collectClient(client, ::reduce)
+        shortcuts.follow(scope)
         // Connect shows the servers on the network, never without the permission to look for them.
         val connectLooks = combine(flow = isConnectShown, flow2 = localNetworkAllowed, transform = Boolean::and)
         scope.launch {

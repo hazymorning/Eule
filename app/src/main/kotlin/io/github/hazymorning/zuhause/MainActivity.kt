@@ -1,6 +1,7 @@
 package io.github.hazymorning.zuhause
 
 import android.content.Context
+import android.content.Intent
 import android.os.Bundle
 import android.view.KeyEvent
 import androidx.activity.ComponentActivity
@@ -31,11 +32,18 @@ class MainActivity : ComponentActivity() {
         window.decorView.viewTreeObserver.addOnPreDrawListener {
             app.state.value.run { isRestored && !isReranking }
         }
+        // A configuration change creates the activity again with the intent that opened it, already run.
+        if (savedInstanceState == null) app.shortcuts.openedWith(intent)
         setContent {
             CompositionLocalProvider(LocalVolumeKeys provides volumeKeys, LocalStills provides app.still) {
                 AppNavigation(app)
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        (application as App).shortcuts.openedWith(intent)
     }
 
     // The volume keys turn the volume of the player the remote or a speaker's sheet shows; elsewhere the phone's.

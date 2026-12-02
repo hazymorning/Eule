@@ -189,4 +189,6 @@
     <string name="card_error_timed_out">No answer, try again</string>
     <string name="card_error_no_effect">Did not respond</string>
     <string name="card_error_rejected">Home Assistant refused</string>
+    <string name="shortcut_lights_off">Lights off</string>
+    <string name="shortcut_lights_off_long">Turn all lights off</string>
 </resources>

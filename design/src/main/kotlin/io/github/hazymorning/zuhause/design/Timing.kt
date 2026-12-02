@@ -22,6 +22,9 @@ public object Timing {
     /** At least this long between the brightnesses a drag shows on the light before the finger lifts. */
     public val brightnessInterval: Duration = 300.milliseconds
 
+    /** How long a shortcut tapped on the launcher waits for the home to be live; later it would act by surprise. */
+    public val shortcutWait: Duration = 20.seconds
+
     /** How long a control keeps the value it was let go at while Home Assistant reports no new one. */
     public val settle: Duration = 3.seconds
 

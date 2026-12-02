@@ -187,4 +187,6 @@
     <string name="card_error_timed_out">Keine Antwort, bitte erneut versuchen</string>
     <string name="card_error_no_effect">Hat nicht reagiert</string>
     <string name="card_error_rejected">Home Assistant hat abgelehnt</string>
+    <string name="shortcut_lights_off">Licht aus</string>
+    <string name="shortcut_lights_off_long">Alle Lichter ausschalten</string>
 </resources>
