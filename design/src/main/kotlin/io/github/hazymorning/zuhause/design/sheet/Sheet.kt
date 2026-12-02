@@ -33,9 +33,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntOffset
+import io.github.hazymorning.zuhause.design.TestTags
 import io.github.hazymorning.zuhause.design.theme.FixedColours
 import io.github.hazymorning.zuhause.design.theme.Motion
 import io.github.hazymorning.zuhause.design.theme.Spacing
@@ -107,6 +109,7 @@ public fun Sheet(
                     .clip(SheetShape)
                     .background(colours.surface)
                     .semantics { paneTitle = title }
+                    .testTag(TestTags.SHEET)
                     .windowInsetsPadding(WindowInsets.navigationBars)
                     .imePadding()
                     .nestedScroll(pull.connection),

@@ -26,6 +26,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
@@ -39,6 +40,7 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.ui.NavDisplay
 import androidx.savedstate.serialization.SavedStateConfiguration
+import io.github.hazymorning.zuhause.design.TestTags
 import io.github.hazymorning.zuhause.design.navigation.BarOverlay
 import io.github.hazymorning.zuhause.design.navigation.BottomNavigation
 import io.github.hazymorning.zuhause.design.navigation.Tab
@@ -302,7 +304,7 @@ private fun Bottom(
     val sheets = LocalSheets.current
     val tab = top.shownTab
     val showsHome = tab != null
-    Column(modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(modifier.fillMaxWidth().testTag(TestTags.BARS), horizontalAlignment = Alignment.CenterHorizontally) {
         notice?.takeIf { showsHome }?.let { shown ->
             ConnectionNote(
                 shown,

@@ -9,13 +9,15 @@ import io.github.hazymorning.zuhause.emulatorrun.AppTags.EDIT_DONE
 import io.github.hazymorning.zuhause.emulatorrun.AppTags.HOME_SETTINGS
 import io.github.hazymorning.zuhause.emulatorrun.AppTags.SHEET_CLOSE
 import org.junit.Test
+import java.io.File
 import java.util.regex.Pattern
 
 /**
  * A fresh install's way home and a tour of the app: the release app without a sign-in, an address typed on Connect,
  * Home Assistant's own sign-in page, the room proposal when self-setup makes one, then Home, each tab, a room, a
  * light's sheet, edit mode opened by a long press in the room, the weather sheet and Settings, first in the light
- * theme and again in the dark one. Each step leaves a screenshot `SignInScenario_<n>_<step>.png`.
+ * theme and again in the dark one. Each step leaves a screenshot `SignInScenario_<n>_<step>.png`. Between the two
+ * tours the [UseChecks] run while the screen is recorded into `SignInScenario_checks.mp4`.
  */
 class SignInScenario {
     private val app = AppDriver(scenario = "SignInScenario")
@@ -53,6 +55,8 @@ class SignInScenario {
         app.await(By.res(HOME_SETTINGS))
         try {
             tour(theme = "light")
+            recordScreen(File(outputDirectory(), "SignInScenario_checks.mp4")) { UseChecks(app).run() }
+            app.homeTop()
             device.executeShellCommand("cmd uimode night yes")
             // The activity is created again in the dark theme, on the same screen.
             device.wait(Until.gone(By.res(HOME_SETTINGS)), THEME_WAIT)
