@@ -13,6 +13,7 @@ public object TestTags {
     public const val HOME_WEATHER: String = "home_weather"
     public const val SETTINGS: String = "settings"
     public const val SHEET_CLOSE: String = "sheet_close"
+    public const val EDIT_DONE: String = "edit_done"
     public const val TAB_HOME: String = "tab_home"
     public const val TAB_MUSIC: String = "tab_music"
     public const val TAB_REMOTE: String = "tab_remote"

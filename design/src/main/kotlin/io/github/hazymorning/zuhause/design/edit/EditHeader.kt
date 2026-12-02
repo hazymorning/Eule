@@ -11,10 +11,12 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import io.github.hazymorning.zuhause.design.R
+import io.github.hazymorning.zuhause.design.TestTags
 import io.github.hazymorning.zuhause.design.control.Chip
 import io.github.hazymorning.zuhause.design.control.ChipTone
 import io.github.hazymorning.zuhause.design.control.RoundButton
@@ -87,6 +89,11 @@ public fun EditActions(canUndo: Boolean, onUndo: () -> Unit, onDone: () -> Unit,
             size = Sizes.header,
             isEnabled = canUndo,
         )
-        Chip(text = stringResource(R.string.control_done), onTap = onDone, tone = ChipTone.Solid)
+        Chip(
+            text = stringResource(R.string.control_done),
+            onTap = onDone,
+            tone = ChipTone.Solid,
+            modifier = Modifier.testTag(TestTags.EDIT_DONE),
+        )
     }
 }
