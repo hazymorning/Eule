@@ -25,6 +25,7 @@ import io.github.hazymorning.zuhause.design.control.SliderRow
 import io.github.hazymorning.zuhause.design.icon.Glyph
 import io.github.hazymorning.zuhause.design.media.Artwork
 import io.github.hazymorning.zuhause.design.media.PlayPause
+import io.github.hazymorning.zuhause.design.sheet.Pin
 import io.github.hazymorning.zuhause.design.sheet.Sheet
 import io.github.hazymorning.zuhause.design.theme.Radii
 import io.github.hazymorning.zuhause.design.theme.Sizes
@@ -38,9 +39,15 @@ import io.github.hazymorning.zuhause.haclient.Command
  * speaker that can group, a switch to the group it plays in.
  */
 @Composable
-fun PlayerSheet(player: PlayerUiState, group: SpeakerGroupUiState?, onSend: SendCommand, onClose: () -> Unit) {
+fun PlayerSheet(
+    player: PlayerUiState,
+    group: SpeakerGroupUiState?,
+    onSend: SendCommand,
+    onClose: () -> Unit,
+    pin: Pin? = null,
+) {
     var showsGroup by rememberSaveable { mutableStateOf(false) }
-    Sheet(title = player.name, subtitle = player.room, onDismiss = onClose) {
+    Sheet(title = player.name, subtitle = player.room, onDismiss = onClose, pin = pin) {
         PlayerDetails(
             player = player,
             group = group,

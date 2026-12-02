@@ -9,6 +9,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import io.github.hazymorning.zuhause.AppState
 import io.github.hazymorning.zuhause.design.navigation.Tab
+import io.github.hazymorning.zuhause.design.sheet.Pin
 import io.github.hazymorning.zuhause.design.sheet.SheetFrame
 import io.github.hazymorning.zuhause.design.sheet.SheetShape
 import io.github.hazymorning.zuhause.design.theme.Spacing
@@ -110,6 +111,7 @@ private fun Sheet(players: List<PlayerUiState>, showsGroup: Boolean) {
                 subtitle = player.room,
                 onClose = {},
                 modifier = Modifier.background(Zuhause.colours.surface, SheetShape),
+                pin = Pin(isPinned = false, onChange = {}),
             ) {
                 PlayerDetails(
                     player = player,

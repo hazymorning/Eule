@@ -55,7 +55,8 @@ private fun Home.listedControl(id: ControlId): ListedControl? =
         ListedControl(id = id, name = name, control = control, state = states[id] ?: ControlState.Unknown)
     }
 
-private fun HomeLayout.allCards(): Sequence<CardLayout> =
+/** Every card of the layout: the rooms', the favourites and the status cards. */
+fun HomeLayout.allCards(): Sequence<CardLayout> =
     rooms.asSequence().flatMap { room -> room.groups.flatMap { it.cards } } + favourites + statusCards
 
 private fun HomeLayout?.roomName(card: CardLayout): String? = this?.rooms?.firstOrNull { it.id == card.room }?.name
