@@ -1,0 +1,32 @@
+package io.github.hazymorning.zuhause
+
+import android.text.format.DateFormat
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import io.github.hazymorning.zuhause.design.Formats
+import io.github.hazymorning.zuhause.design.component.ConnectionNotice
+import io.github.hazymorning.zuhause.design.icon.Glyph
+import io.github.hazymorning.zuhause.design.state.StatusNote
+import java.time.LocalTime
+import java.util.Locale
+
+/** The discreet note while the home is out of reach: the screen stays, the note says since when its state is. */
+@Composable
+fun ConnectionNote(notice: ConnectionNotice, modifier: Modifier = Modifier) {
+    val is24Hour = DateFormat.is24HourFormat(LocalContext.current)
+    val time = { asOf: LocalTime -> Formats.timeOfDay(asOf, Locale.getDefault(), is24Hour) }
+    StatusNote(
+        text =
+        when (notice) {
+            ConnectionNotice.Starting -> stringResource(R.string.notice_starting)
+            ConnectionNotice.Reconnecting -> stringResource(R.string.notice_reconnecting)
+            is ConnectionNotice.Offline -> stringResource(R.string.notice_offline, time(notice.asOf))
+            is ConnectionNotice.HomeOnly -> stringResource(R.string.notice_home_only, time(notice.asOf))
+            is ConnectionNotice.Unreachable -> stringResource(R.string.notice_unreachable, time(notice.asOf))
+        },
+        glyph = if (notice == ConnectionNotice.Starting) Glyph.Retry else Glyph.Offline,
+        modifier = modifier,
+    )
+}

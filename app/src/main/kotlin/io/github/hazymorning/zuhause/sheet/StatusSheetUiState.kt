@@ -10,7 +10,6 @@ import io.github.hazymorning.zuhause.home.kind
 import io.github.hazymorning.zuhause.home.statusCards
 import io.github.hazymorning.zuhause.home.statusParts
 import io.github.hazymorning.zuhause.layout.CardLayout
-import io.github.hazymorning.zuhause.design.component.CardSize as DesignCardSize
 
 /**
  * What a status sheet shows (components 7.11): its parts and, per room in room order, the room's name (null for More)
@@ -29,8 +28,7 @@ fun statusSheetUiState(state: AppState, kinds: List<StatusKind>): StatusSheetUiS
     if (home == null || layout == null) return null
     val parts = statusParts(layout.statusCards, home).filter { it.kind in kinds }
     val cards = statusCards(layout.statusCards, home, kinds).groupBy { it.room }
-    val small = DesignCardSize.Small
-    val shown = { card: CardLayout -> cardUiState(card = card, home = home, size = small, roomName = null) }
+    val shown = { card: CardLayout -> cardUiState(card = card, home = home, roomName = null) }
     val rooms = layout.rooms.mapNotNull { room -> cards[room.id]?.let { room.name to it.map(shown) } }
     return if (parts.isEmpty()) {
         null

@@ -5,13 +5,13 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import io.github.hazymorning.zuhause.card.cardIcon
 import io.github.hazymorning.zuhause.card.climateActivity
-import io.github.hazymorning.zuhause.card.detectorKind
 import io.github.hazymorning.zuhause.card.rememberClimateSteps
 import io.github.hazymorning.zuhause.design.Formats
 import io.github.hazymorning.zuhause.design.R
 import io.github.hazymorning.zuhause.design.Steps
 import io.github.hazymorning.zuhause.design.component.ClimateSheet
 import io.github.hazymorning.zuhause.design.component.CoverSheet
+import io.github.hazymorning.zuhause.design.component.DetectorKind
 import io.github.hazymorning.zuhause.design.component.DetectorSheet
 import io.github.hazymorning.zuhause.design.component.GenericSheet
 import io.github.hazymorning.zuhause.design.component.IncludedLight
@@ -24,6 +24,7 @@ import io.github.hazymorning.zuhause.haclient.CardType
 import io.github.hazymorning.zuhause.haclient.Colour
 import io.github.hazymorning.zuhause.haclient.Command
 import io.github.hazymorning.zuhause.haclient.ControlId
+import io.github.hazymorning.zuhause.haclient.ControlKind
 import io.github.hazymorning.zuhause.haclient.ControlState
 import io.github.hazymorning.zuhause.haclient.MediaPhase
 
@@ -268,4 +269,20 @@ private fun stateText(state: ControlState): String =
         ControlState.Unknown, is ControlState.Climate, is ControlState.Cover, is ControlState.Lock,
         is ControlState.Media, is ControlState.Detector, is ControlState.Calendar,
         -> stringResource(R.string.card_unknown)
+    }
+
+private fun detectorKind(kind: ControlKind?): DetectorKind =
+    when (kind) {
+        ControlKind.Door, ControlKind.Opening -> DetectorKind.Door
+        ControlKind.GarageDoor -> DetectorKind.GarageDoor
+        ControlKind.Window -> DetectorKind.Window
+        ControlKind.Motion, ControlKind.Occupancy, ControlKind.Presence -> DetectorKind.Motion
+        ControlKind.Moisture -> DetectorKind.Moisture
+        ControlKind.Smoke -> DetectorKind.Smoke
+        ControlKind.Gas -> DetectorKind.Gas
+        ControlKind.CarbonMonoxide -> DetectorKind.CarbonMonoxide
+        ControlKind.Safety, ControlKind.Temperature, ControlKind.Humidity -> DetectorKind.Other
+        ControlKind.CarbonDioxide -> DetectorKind.Other
+        ControlKind.Pm25, ControlKind.Illuminance, ControlKind.Enum, ControlKind.Pressure -> DetectorKind.Other
+        ControlKind.Outlet, ControlKind.Tv, ControlKind.Speaker, ControlKind.Receiver, null -> DetectorKind.Other
     }

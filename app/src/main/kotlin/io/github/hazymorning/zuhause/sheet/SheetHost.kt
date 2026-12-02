@@ -19,6 +19,7 @@ import io.github.hazymorning.zuhause.design.component.Sheet
 import io.github.hazymorning.zuhause.design.component.StatusSheet
 import io.github.hazymorning.zuhause.design.component.UnavailableSheet
 import io.github.hazymorning.zuhause.design.component.statusSheetName
+import io.github.hazymorning.zuhause.design.theme.ZuhauseTheme
 import io.github.hazymorning.zuhause.haclient.CardType
 import io.github.hazymorning.zuhause.haclient.Command
 import io.github.hazymorning.zuhause.haclient.ControlState
@@ -33,6 +34,10 @@ import io.github.hazymorning.zuhause.layout.CardKey
 @Composable
 fun SheetHost(app: App, sheets: Sheets) {
     val shown = sheets.shown ?: return
+    if (shown == SheetKey.Weather) {
+        ZuhauseTheme { WeatherSheet(app, onDismiss = sheets::close) }
+        return
+    }
     AppTheme {
         Sheet(shown = shown, onDismiss = sheets::close) { key ->
             when (key) {
@@ -59,6 +64,8 @@ fun SheetHost(app: App, sheets: Sheets) {
                 is SheetKey.Status -> {
                     SheetForStatus(app, sheets, key)
                 }
+
+                SheetKey.Weather -> {}
             }
         }
     }
@@ -94,12 +101,8 @@ private fun SheetForStatus(app: App, sheets: Sheets, key: SheetKey.Status) {
         shown.rooms.map { (room, cards) ->
             (room ?: stringResource(R.string.room_more_name)) to
                 cards.map { card ->
-                    @Composable { size ->
-                        Card(
-                            card = card.copy(size = size),
-                            isDisabled = shown.isDisabled,
-                            onSend = { command, isUse -> app.send(command, card.subjects, isUse) },
-                        )
+                    @Composable { _ ->
+                        Card(card = card, onSend = { command, isUse -> app.send(command, card.subjects, isUse) })
                     }
                 }
         },

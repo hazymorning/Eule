@@ -1,0 +1,143 @@
+package io.github.hazymorning.zuhause.card
+
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.stringResource
+import io.github.hazymorning.zuhause.R
+import io.github.hazymorning.zuhause.design.Formats
+import io.github.hazymorning.zuhause.design.card.percentOf
+import io.github.hazymorning.zuhause.haclient.CardType
+import io.github.hazymorning.zuhause.haclient.CommandError
+import io.github.hazymorning.zuhause.haclient.ControlKind
+import io.github.hazymorning.zuhause.haclient.ControlState
+import io.github.hazymorning.zuhause.haclient.CoverPhase
+import io.github.hazymorning.zuhause.haclient.LockPhase
+import io.github.hazymorning.zuhause.haclient.MediaPhase
+import java.util.Locale
+
+/** The status line of a card: its state in a few words. */
+@Composable
+fun status(card: CardUiState): String =
+    when {
+        card.state == ControlState.Unavailable -> stringResource(R.string.connection_unreachable)
+        card.type == CardType.Scene -> stringResource(R.string.card_scene)
+        card.type == CardType.Camera -> stringResource(R.string.card_camera)
+        else -> stateStatus(card, LocalConfiguration.current.locales[0])
+    }
+
+@Composable
+private fun stateStatus(card: CardUiState, locale: Locale): String =
+    when (val state = card.state) {
+        is ControlState.Light -> lightStatus(state, locale)
+        is ControlState.Switch -> onOff(state.isOn)
+        is ControlState.Climate -> climateStatus(state, locale)
+        is ControlState.Cover -> coverStatus(state, locale)
+        is ControlState.Lock -> lockStatus(state.phase)
+        is ControlState.Media -> mediaStatus(state)
+        is ControlState.Detector -> detectorStatus(card.kind, state.isDetected)
+        is ControlState.Value -> valueStatus(state, card.unit, locale)
+        is ControlState.Calendar -> state.event?.title ?: stringResource(R.string.card_unknown)
+        ControlState.Unavailable, ControlState.Unknown -> stringResource(R.string.card_unknown)
+    }
+
+private fun valueStatus(value: ControlState.Value, unit: String?, locale: Locale): String {
+    val number = value.number ?: return value.text
+    return Formats.valueWithUnit(value = number, unit = unit, precision = null, locale = locale)
+}
+
+@Composable
+private fun onOff(isOn: Boolean): String = stringResource(if (isOn) R.string.card_on else R.string.card_off)
+
+@Composable
+private fun lightStatus(light: ControlState.Light, locale: Locale): String {
+    val brightness = light.brightness
+    return if (light.isOn && brightness != null) Formats.percentage(brightness, locale) else onOff(light.isOn)
+}
+
+@Composable
+private fun climateStatus(climate: ControlState.Climate, locale: Locale): String {
+    val current = climate.temperature
+    return when {
+        !climate.isOn -> stringResource(R.string.card_off)
+        current != null -> Formats.measuredTemperature(current, locale)
+        else -> stringResource(R.string.card_on)
+    }
+}
+
+@Composable
+private fun coverStatus(cover: ControlState.Cover, locale: Locale): String {
+    val position = cover.position
+    return when (cover.phase) {
+        CoverPhase.Opening -> {
+            stringResource(R.string.card_opening)
+        }
+
+        CoverPhase.Closing -> {
+            stringResource(R.string.card_closing)
+        }
+
+        CoverPhase.Closed -> {
+            stringResource(R.string.card_closed)
+        }
+
+        CoverPhase.Open -> {
+            if (position == null || position >= percentOf(1f)) {
+                stringResource(R.string.card_open)
+            } else {
+                stringResource(R.string.card_open_percent, Formats.percentage(position, locale))
+            }
+        }
+    }
+}
+
+@Composable
+private fun lockStatus(phase: LockPhase): String =
+    stringResource(
+        when (phase) {
+            LockPhase.Locked -> R.string.card_locked
+            LockPhase.Unlocked -> R.string.card_unlocked
+            LockPhase.Locking -> R.string.card_locking
+            LockPhase.Unlocking, LockPhase.Opening -> R.string.card_unlocking
+            LockPhase.Jammed -> R.string.card_jammed
+            LockPhase.Open -> R.string.card_open
+        },
+    )
+
+@Composable
+private fun mediaStatus(media: ControlState.Media): String =
+    when (media.phase) {
+        MediaPhase.Playing -> media.title ?: stringResource(R.string.card_playing)
+        MediaPhase.Paused -> stringResource(R.string.card_paused)
+        MediaPhase.Idle -> stringResource(R.string.card_idle)
+        MediaPhase.Off -> stringResource(R.string.card_off)
+    }
+
+// What a detector says when it detects and when not; smoke, gas and the rest raise an alarm.
+@Composable
+private fun detectorStatus(kind: ControlKind?, isDetected: Boolean): String {
+    val (detected, clear) = detectorTexts[kind] ?: R.string.card_alarm to R.string.card_all_clear
+    return stringResource(if (isDetected) detected else clear)
+}
+
+private val detectorTexts =
+    mapOf(
+        ControlKind.Door to (R.string.card_open to R.string.card_closed),
+        ControlKind.Window to (R.string.card_open to R.string.card_closed),
+        ControlKind.GarageDoor to (R.string.card_open to R.string.card_closed),
+        ControlKind.Opening to (R.string.card_open to R.string.card_closed),
+        ControlKind.Moisture to (R.string.card_water to R.string.card_dry),
+        ControlKind.Motion to (R.string.card_detected to R.string.card_clear),
+        ControlKind.Occupancy to (R.string.card_detected to R.string.card_clear),
+        ControlKind.Presence to (R.string.card_detected to R.string.card_clear),
+    )
+
+/** Why a command on a card did not take effect, in the card's status line. */
+@Composable
+fun errorText(error: CommandError): String =
+    when (error) {
+        CommandError.NotConnected -> stringResource(R.string.card_error_not_connected)
+        CommandError.ConnectionLost -> stringResource(R.string.card_error_connection_lost)
+        CommandError.TimedOut -> stringResource(R.string.card_error_timed_out)
+        CommandError.NoEffect -> stringResource(R.string.card_error_no_effect)
+        is CommandError.Rejected -> error.reason ?: stringResource(R.string.card_error_rejected)
+    }

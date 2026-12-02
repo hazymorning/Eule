@@ -22,6 +22,11 @@ sealed interface SheetKey {
     @SerialName("hold_confirm")
     data class HoldConfirm(val card: CardKey) : SheetKey
 
+    /** Today's weather and the days ahead, from Home's weather card. */
+    @Serializable
+    @SerialName("weather")
+    data object Weather : SheetKey
+
     /** What a status part opens: the cards of these kinds, per room. */
     @Serializable
     @SerialName("status")

@@ -12,7 +12,6 @@ import io.github.hazymorning.zuhause.haclient.Home
 import io.github.hazymorning.zuhause.layout.CardKey
 import io.github.hazymorning.zuhause.layout.CardLayout
 import io.github.hazymorning.zuhause.layout.HomeLayout
-import io.github.hazymorning.zuhause.design.component.CardSize as DesignCardSize
 
 /**
  * What a sheet about one card shows (screens 4): the card with its room's name, the controls it includes (a light
@@ -35,7 +34,7 @@ fun detailsSheetUiState(state: AppState, key: CardKey): DetailsSheetUiState? {
     val included = main?.run { includes.mapNotNull { home.listedControl(it) }.sortedBy { it.name } }
     val roomName = state.layout.roomName(card)
     return DetailsSheetUiState(
-        card = cardUiState(card = card, home = home, size = DesignCardSize.Small, roomName = roomName),
+        card = cardUiState(card = card, home = home, roomName = roomName),
         included = included.orEmpty(),
         deviceControls = deviceControls.sortedBy { it.mainRank }.mapNotNull { home.listedControl(it.id) },
         isDisabled = state.areControlsDisabled,

@@ -1,172 +1,252 @@
 package io.github.hazymorning.zuhause.home
 
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.windowInsetsBottomHeight
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import io.github.hazymorning.zuhause.R
 import io.github.hazymorning.zuhause.SendCommand
-import io.github.hazymorning.zuhause.backdrop.rememberBackdrop
-import io.github.hazymorning.zuhause.card.CardRow
-import io.github.hazymorning.zuhause.card.isOneColumn
-import io.github.hazymorning.zuhause.card.rows
-import io.github.hazymorning.zuhause.design.AppTheme
-import io.github.hazymorning.zuhause.design.Counts
+import io.github.hazymorning.zuhause.card.Card
 import io.github.hazymorning.zuhause.design.Formats
-import io.github.hazymorning.zuhause.design.Spacing
-import io.github.hazymorning.zuhause.design.component.GeneratedBackdrop
-import io.github.hazymorning.zuhause.design.component.HomeBackdrop
-import io.github.hazymorning.zuhause.design.component.HomeEmpty
-import io.github.hazymorning.zuhause.design.component.HomeHeader
-import io.github.hazymorning.zuhause.design.component.HomeWeather
-import io.github.hazymorning.zuhause.design.component.RoomRow
-import io.github.hazymorning.zuhause.design.component.SectionHeading
-import io.github.hazymorning.zuhause.design.component.TimeOfDay
-import io.github.hazymorning.zuhause.design.component.TopBar
-import io.github.hazymorning.zuhause.design.palette.BackdropImage
+import io.github.hazymorning.zuhause.design.TestTags
+import io.github.hazymorning.zuhause.design.card.CardGrid
+import io.github.hazymorning.zuhause.design.control.Chip
+import io.github.hazymorning.zuhause.design.control.RoundButton
+import io.github.hazymorning.zuhause.design.control.RoundTone
+import io.github.hazymorning.zuhause.design.icon.Glyph
+import io.github.hazymorning.zuhause.design.navigation.SectionHeader
+import io.github.hazymorning.zuhause.design.room.RoomCard
+import io.github.hazymorning.zuhause.design.room.RoomTile
+import io.github.hazymorning.zuhause.design.theme.Sizes
+import io.github.hazymorning.zuhause.design.theme.Spacing
+import io.github.hazymorning.zuhause.design.theme.Text
+import io.github.hazymorning.zuhause.design.theme.Zuhause
+import io.github.hazymorning.zuhause.design.weather.WeatherCard
 import io.github.hazymorning.zuhause.haclient.RoomId
-import io.github.hazymorning.zuhause.room.HomeRoomCard
-import io.github.hazymorning.zuhause.room.coveredByRoom
-import io.github.hazymorning.zuhause.sheet.LocalSheets
-import io.github.hazymorning.zuhause.sheet.SheetKey
-import java.time.LocalTime
+import io.github.hazymorning.zuhause.room.RoomSummary
+import io.github.hazymorning.zuhause.room.rememberRoomPicture
+import io.github.hazymorning.zuhause.room.roomBounds
+import io.github.hazymorning.zuhause.room.roomLight
+import io.github.hazymorning.zuhause.room.roomLine
+import io.github.hazymorning.zuhause.room.roomName
 
 /**
- * Home (screens 1), on Home's palette, as one list: the greeting or a notice and the status line, the favourites, the
- * weather and the room row. Scrolled past the greeting while not connected, the notice stays pinned at the top.
- * [updateVersion] fills the greeting's slot while a ready update needs the user (screens 9.1).
+ * Home: the greeting with the settings button and the briefing, today's weather, the favourites and the rooms, as a
+ * carousel or, after "All rooms", as a grid. [updateVersion] names a ready update that needs the user.
  */
 @Composable
 fun HomeScreen(
     state: HomeUiState,
     onOpenRoom: (RoomId) -> Unit,
-    onOpenAllRooms: () -> Unit,
+    onOpenSettings: () -> Unit,
+    onOpenWeather: () -> Unit,
     onSend: SendCommand,
+    contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
     updateVersion: String? = null,
     onOpenUpdate: () -> Unit = {},
-    onOpenSettings: (() -> Unit)? = null,
 ) {
-    val backdrop = rememberBackdrop(state.backdrop)
-    AppTheme(backdrop = backdrop) {
-        Box(modifier.fillMaxSize().coveredByRoom()) {
-            if (backdrop is BackdropImage) HomeBackdrop(backdrop) else GeneratedBackdrop()
-            val list = rememberLazyListState()
-            val isScrolled by remember { derivedStateOf { list.firstVisibleItemIndex > 0 } }
-            val oneColumn = isOneColumn
-            val sheets = LocalSheets.current
-            LazyColumn(Modifier.fillMaxSize(), state = list) {
-                item(key = HEADER) {
-                    HomeHeader(
-                        timeOfDay = TimeOfDay.from(LocalTime.now()),
-                        statusParts = state.statusParts,
-                        onOpenStatus = { parts -> sheets.open(SheetKey.Status(parts.map { it.kind })) },
-                        onEdit = null,
-                        connection = state.notice,
-                        updateVersion = updateVersion,
-                        onOpenUpdate = onOpenUpdate,
-                        onOpenSettings = onOpenSettings,
-                    )
-                }
-                if (state.isEmpty) item(key = EMPTY) { Empty() }
-                favourites(state = state, isOneColumn = oneColumn, onSend = onSend)
-                state.weather?.let { weather -> item(key = WEATHER) { Weather(weather) } }
-                rooms(state = state, onOpenRoom = onOpenRoom, onOpenAllRooms = onOpenAllRooms, onSend = onSend)
-                item(key = END) { End() }
-            }
-            if (isScrolled && state.notice != null) TopBar(onBack = null, connection = state.notice, isFilled = true)
+    var isGrid by rememberSaveable { mutableStateOf(false) }
+    val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    LazyColumn(
+        state = rememberLazyListState(),
+        modifier = modifier.fillMaxSize().background(Zuhause.colours.canvas),
+        contentPadding =
+        PaddingValues(
+            top = top + Spacing.section,
+            bottom = contentPadding.calculateBottomPadding() + Spacing.section,
+        ),
+        verticalArrangement = Arrangement.spacedBy(Spacing.section),
+    ) {
+        item(key = GREETING) {
+            Greeting(
+                briefing = state.briefing,
+                updateVersion = updateVersion,
+                onOpenSettings = onOpenSettings,
+                onOpenUpdate = onOpenUpdate,
+            )
+        }
+        state.weather?.let { weather -> item(key = WEATHER) { Weather(weather, onOpenWeather) } }
+        if (state.favourites.isNotEmpty()) item(key = FAVOURITES) { Favourites(state, onSend) }
+        rooms(
+            rooms = state.rooms,
+            isGrid = isGrid,
+            onToggleGrid = { isGrid = !isGrid },
+            onOpenRoom = onOpenRoom,
+            onSend = onSend,
+        )
+    }
+}
+
+@Composable
+private fun Greeting(briefing: Briefing, updateVersion: String?, onOpenSettings: () -> Unit, onOpenUpdate: () -> Unit) {
+    val colours = Zuhause.colours
+    Column(
+        modifier = Modifier.padding(horizontal = Spacing.page),
+        verticalArrangement = Arrangement.spacedBy(Spacing.buttons),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = stringResource(R.string.home_greeting),
+                style = Zuhause.type.greeting,
+                colour = colours.ink,
+                modifier = Modifier.weight(1f),
+            )
+            RoundButton(
+                glyph = Glyph.Settings,
+                description = stringResource(R.string.settings_heading),
+                onTap = onOpenSettings,
+                tone = RoundTone.Muted,
+                size = Sizes.header,
+                modifier = Modifier.testTag(TestTags.HOME_SETTINGS),
+            )
+        }
+        briefingText(briefing)?.let { text ->
+            Text(
+                text = text,
+                style = Zuhause.type.briefing,
+                colour = colours.inkMuted,
+                modifier = Modifier.widthIn(max = Sizes.weatherBriefing),
+            )
+        }
+        if (updateVersion != null) {
+            Chip(
+                text = stringResource(R.string.home_update, updateVersion),
+                onTap = onOpenUpdate,
+                modifier = Modifier.padding(top = Spacing.buttons),
+            )
         }
     }
 }
 
-private fun LazyListScope.favourites(state: HomeUiState, isOneColumn: Boolean, onSend: SendCommand) {
-    if (state.favourites.isEmpty()) return
-    item(key = FAVOURITES) {
-        SectionHeading(text = stringResource(R.string.home_favourites), modifier = Modifier.heading())
-    }
-    state.favourites.rows(isOneColumn).forEachIndexed { index, row ->
-        item(key = "$FAVOURITES/$index") {
-            CardRow(
-                row = row,
-                isDisabled = state.isDisabled,
-                onSend = { card, command, isUse -> onSend(command, card.subjects, isUse) },
-                modifier =
-                Modifier
-                    .padding(horizontal = Spacing.screenMargin)
-                    .then(if (index == 0) Modifier else Modifier.padding(top = Spacing.cardGap)),
+@Composable
+private fun Weather(weather: WeatherUiState, onOpen: () -> Unit) {
+    val locale = LocalConfiguration.current.locales[0]
+    val condition =
+        if (weather.isUnavailable) {
+            stringResource(R.string.connection_unreachable)
+        } else {
+            weatherText(weather.condition)?.let { stringResource(it) } ?: Formats.UNKNOWN_NUMBER
+        }
+    val feels =
+        weather.apparentTemperature?.let {
+            stringResource(R.string.weather_feels_like, Formats.weatherTemperature(it, locale))
+        }
+    val degrees = { value: Double? -> value?.let { Formats.weatherTemperature(it, locale) } ?: Formats.UNKNOWN_NUMBER }
+    WeatherCard(
+        temperature = weather.temperature?.let { Formats.measuredTemperature(it, locale) } ?: Formats.UNKNOWN_NUMBER,
+        glyph = weatherGlyph(weather.condition),
+        condition = listOfNotNull(condition, feels).joinToString(Formats.SEPARATOR),
+        low = degrees(weather.low),
+        high = degrees(weather.high),
+        onTap = onOpen,
+        modifier = Modifier.padding(horizontal = Spacing.page),
+    )
+}
+
+@Composable
+private fun Favourites(state: HomeUiState, onSend: SendCommand) {
+    Column(
+        modifier = Modifier.padding(horizontal = Spacing.page),
+        verticalArrangement = Arrangement.spacedBy(Spacing.sectionHeader),
+    ) {
+        SectionHeader(title = stringResource(R.string.home_favourites))
+        CardGrid(count = state.favourites.size) { index, modifier ->
+            val card = state.favourites[index]
+            Card(
+                card = card,
+                onSend = { command, isUse -> onSend(command, card.subjects, isUse) },
+                modifier = modifier,
+                isCompact = true,
             )
         }
     }
 }
 
 private fun LazyListScope.rooms(
-    state: HomeUiState,
+    rooms: List<RoomSummary>,
+    isGrid: Boolean,
+    onToggleGrid: () -> Unit,
     onOpenRoom: (RoomId) -> Unit,
-    onOpenAllRooms: () -> Unit,
     onSend: SendCommand,
 ) {
-    if (state.rooms.isEmpty()) return
+    if (rooms.isEmpty()) return
     item(key = ROOMS) {
-        SectionHeading(
-            text = stringResource(R.string.home_rooms),
-            modifier = Modifier.heading(),
-            link = stringResource(R.string.home_all_rooms).takeIf { state.rooms.size >= Counts.allRoomsFrom },
-            onLink = onOpenAllRooms,
-        )
-    }
-    item(key = ROOM_ROW) {
-        RoomRow(rooms = state.rooms, key = { it.id.value }) { room ->
-            HomeRoomCard(room = room, isDisabled = state.isDisabled, onOpen = onOpenRoom, onSend = onSend)
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.sectionHeader)) {
+            SectionHeader(
+                title = stringResource(R.string.home_rooms),
+                action = stringResource(if (isGrid) R.string.home_fewer_rooms else R.string.home_all_rooms),
+                onAction = onToggleGrid,
+                modifier = Modifier.padding(horizontal = Spacing.page),
+            )
+            if (isGrid) {
+                val grid = Modifier.padding(horizontal = Spacing.page)
+                CardGrid(count = rooms.size, modifier = grid) { index, modifier ->
+                    val room = rooms[index]
+                    RoomTile(
+                        name = roomName(room),
+                        summary = roomLine(room, withHumidity = false),
+                        tone = room.tone,
+                        onTap = { onOpenRoom(room.id) },
+                        modifier = modifier.roomBounds(room.id),
+                        picture = rememberRoomPicture(room),
+                        light = roomLight(room, onSend),
+                    )
+                }
+            } else {
+                Carousel(rooms, onOpenRoom, onSend)
+            }
         }
     }
 }
 
-private fun Modifier.heading(): Modifier =
-    padding(start = Spacing.screenMargin, end = Spacing.screenMargin, top = Spacing.s3)
-
 @Composable
-private fun Weather(weather: WeatherUiState) {
-    HomeWeather(
-        icon = weatherIcon(weather.condition),
-        temperature = weather.temperature,
-        condition = weatherText(weather.condition)?.let { stringResource(it) } ?: Formats.UNKNOWN_NUMBER,
-        forecast = weather.forecast,
-        modifier = Modifier.padding(start = Spacing.screenMargin, end = Spacing.screenMargin, top = Spacing.blockGap),
-        isUnavailable = weather.isUnavailable,
-    )
-}
-
-@Composable
-private fun Empty() {
-    Box(Modifier.padding(top = Spacing.s24)) { HomeEmpty(onAddCard = null) }
-}
-
-@Composable
-private fun End() {
-    Column {
-        Spacer(Modifier.height(Spacing.listBottom))
-        Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
+private fun Carousel(rooms: List<RoomSummary>, onOpenRoom: (RoomId) -> Unit, onSend: SendCommand) {
+    LazyRow(
+        contentPadding = PaddingValues(horizontal = Spacing.page),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.grid),
+    ) {
+        items(rooms, key = { it.id.value }) { room ->
+            RoomCard(
+                name = roomName(room),
+                summary = roomLine(room, withHumidity = false),
+                tone = room.tone,
+                onTap = { onOpenRoom(room.id) },
+                modifier =
+                Modifier
+                    .fillParentMaxWidth(Sizes.roomCardWidth)
+                    .roomBounds(room.id)
+                    .testTag(TestTags.room(room.id.value)),
+                picture = rememberRoomPicture(room),
+                light = roomLight(room, onSend),
+            )
+        }
     }
 }
 
-private const val HEADER = "header"
-private const val EMPTY = "empty"
-private const val FAVOURITES = "favourites"
+private const val GREETING = "greeting"
 private const val WEATHER = "weather"
+private const val FAVOURITES = "favourites"
 private const val ROOMS = "rooms"
-private const val ROOM_ROW = "roomRow"
-private const val END = "end"

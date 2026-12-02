@@ -13,7 +13,6 @@ import io.github.hazymorning.zuhause.card.CardUiState
 import io.github.hazymorning.zuhause.design.AppTheme
 import io.github.hazymorning.zuhause.design.Radii
 import io.github.hazymorning.zuhause.design.Spacing
-import io.github.hazymorning.zuhause.design.component.CardSize
 import io.github.hazymorning.zuhause.design.component.StatusSheet
 import io.github.hazymorning.zuhause.design.component.UnavailableSheet
 import io.github.hazymorning.zuhause.design.component.statusSheetName
@@ -95,13 +94,13 @@ private fun Status(state: AppState) {
             name = statusSheetName(status.parts),
             rooms =
             status.rooms.map { (room, cards) ->
-                (room ?: "More") to cards.map { card -> @Composable { size -> SmallCard(card, size) } }
+                (room ?: "More") to cards.map { card -> @Composable { _ -> SmallCard(card) } }
             },
         )
     }
 }
 
 @Composable
-private fun SmallCard(card: CardUiState, size: CardSize) {
-    Card(card = card.copy(size = size), isDisabled = false, onSend = { _, _ -> })
+private fun SmallCard(card: CardUiState) {
+    Card(card = card, onSend = { _, _ -> })
 }

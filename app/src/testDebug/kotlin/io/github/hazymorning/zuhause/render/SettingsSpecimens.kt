@@ -6,9 +6,6 @@ import io.github.hazymorning.zuhause.haclient.ActiveAddress
 import io.github.hazymorning.zuhause.haclient.Address
 import io.github.hazymorning.zuhause.haclient.Home
 import io.github.hazymorning.zuhause.haclient.ParsedAddress
-import io.github.hazymorning.zuhause.home.HomeScreen
-import io.github.hazymorning.zuhause.home.homeUiState
-import io.github.hazymorning.zuhause.home.updateNotice
 import io.github.hazymorning.zuhause.settings.SettingsScreen
 import io.github.hazymorning.zuhause.settings.UpdateActions
 import io.github.hazymorning.zuhause.settings.settingsUiState
@@ -31,22 +28,6 @@ val settingsSpecimens: List<Specimen> =
                 "allow" to UpdatePhase.Ready(NEXT, InstallPath.NeedsAllow, isNoticeDue = true),
                 "noSpace" to UpdatePhase.Failed(UpdateError.NoSpace),
             ).mapValues { (_, phase) -> { home: Home? -> Settings(appState(checkNotNull(home)).atHome(), phase) } },
-        ),
-        Specimen(
-            name = "homeUpdate",
-            states =
-            mapOf(
-                "notice" to { home: Home? ->
-                    val ready = UpdatePhase.Ready(NEXT, InstallPath.SystemDialog, isNoticeDue = true)
-                    HomeScreen(
-                        state = homeUiState(appState(checkNotNull(home))),
-                        onOpenRoom = {},
-                        onOpenAllRooms = {},
-                        onSend = { _, _, _ -> },
-                        updateVersion = updateNotice(UpdateState(CURRENT, ready)),
-                    )
-                },
-            ),
         ),
     )
 

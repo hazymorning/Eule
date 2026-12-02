@@ -1,63 +1,50 @@
 package io.github.hazymorning.zuhause.home
 
-import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import io.github.hazymorning.zuhause.R
-import io.github.hazymorning.zuhause.design.component.ForecastDay
+import io.github.hazymorning.zuhause.design.icon.Glyph
 import io.github.hazymorning.zuhause.haclient.ControlState
 import io.github.hazymorning.zuhause.haclient.Home
 import io.github.hazymorning.zuhause.haclient.WeatherCondition
-import java.time.Instant
-import java.time.LocalDate
-import java.time.ZoneId
-import io.github.hazymorning.zuhause.design.R as DesignR
 
-/** The weather block (screens 1.5): the weather now and the days from tomorrow. */
+/** Today's weather as Home's card shows it: now, how it feels, and the day's low and high. */
 data class WeatherUiState(
     val condition: WeatherCondition?,
     val temperature: Double?,
-    val forecast: List<ForecastDay>,
+    val apparentTemperature: Double?,
+    val low: Double?,
+    val high: Double?,
     val isUnavailable: Boolean,
 )
 
-/** The weather of [home] on [today], or null without a weather control. */
-fun weatherUiState(home: Home, today: LocalDate, zone: ZoneId): WeatherUiState? {
+/** The weather of [home], or null without a weather control. */
+fun weatherUiState(home: Home): WeatherUiState? {
     val weather = home.weather ?: return null
-    val days =
-        weather.daily.mapNotNull { forecast ->
-            val date = Instant.ofEpochMilli(forecast.time).atZone(zone).toLocalDate()
-            ForecastDay(
-                day = date.dayOfWeek,
-                icon = weatherIcon(forecast.condition),
-                high = forecast.temperature,
-                low = forecast.lowTemperature,
-            ).takeIf { date.isAfter(today) }
-        }
     return WeatherUiState(
         condition = weather.condition,
         temperature = weather.temperature,
-        forecast = days,
+        apparentTemperature = weather.apparentTemperature,
+        low = weather.low,
+        high = weather.high,
         isUnavailable = home.states[weather.control] == ControlState.Unavailable,
     )
 }
 
-@DrawableRes
-fun weatherIcon(condition: WeatherCondition?): Int =
+fun weatherGlyph(condition: WeatherCondition?): Glyph =
     when (condition) {
-        WeatherCondition.ClearNight -> DesignR.drawable.icon_weather_clear_night
-        WeatherCondition.Cloudy -> DesignR.drawable.icon_weather_cloudy
-        WeatherCondition.Exceptional -> DesignR.drawable.icon_weather_exceptional
-        WeatherCondition.Fog -> DesignR.drawable.icon_weather_fog
-        WeatherCondition.Hail -> DesignR.drawable.icon_weather_hail
-        WeatherCondition.Lightning, WeatherCondition.LightningRainy -> DesignR.drawable.icon_weather_lightning
-        WeatherCondition.PartlyCloudy -> DesignR.drawable.icon_weather_partly_cloudy
-        WeatherCondition.Pouring -> DesignR.drawable.icon_weather_pouring
-        WeatherCondition.Rainy -> DesignR.drawable.icon_weather_rainy
-        WeatherCondition.Snowy -> DesignR.drawable.icon_weather_snowy
-        WeatherCondition.SnowyRainy -> DesignR.drawable.icon_weather_sleet
-        WeatherCondition.Sunny -> DesignR.drawable.icon_weather_sunny
-        WeatherCondition.Windy, WeatherCondition.WindyVariant -> DesignR.drawable.icon_weather_windy
-        null -> DesignR.drawable.icon_weather_unknown
+        WeatherCondition.ClearNight -> Glyph.WeatherClearNight
+        WeatherCondition.Cloudy -> Glyph.WeatherCloudy
+        WeatherCondition.Exceptional -> Glyph.WeatherExceptional
+        WeatherCondition.Fog -> Glyph.WeatherFog
+        WeatherCondition.Hail -> Glyph.WeatherHail
+        WeatherCondition.Lightning, WeatherCondition.LightningRainy -> Glyph.WeatherLightning
+        WeatherCondition.PartlyCloudy -> Glyph.WeatherPartlyCloudy
+        WeatherCondition.Pouring -> Glyph.WeatherPouring
+        WeatherCondition.Rainy -> Glyph.WeatherRainy
+        WeatherCondition.Snowy, WeatherCondition.SnowyRainy -> Glyph.WeatherSnowy
+        WeatherCondition.Sunny -> Glyph.WeatherSunny
+        WeatherCondition.Windy, WeatherCondition.WindyVariant -> Glyph.WeatherWindy
+        null -> Glyph.WeatherCloudy
     }
 
 /** The condition in words; null for an unknown condition, which shows as "–". */

@@ -1,11 +1,24 @@
 package io.github.hazymorning.zuhause.render
 
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import io.github.hazymorning.zuhause.AppState
-import io.github.hazymorning.zuhause.allrooms.AllRoomsScreen
-import io.github.hazymorning.zuhause.allrooms.allRoomsUiState
+import io.github.hazymorning.zuhause.ConnectionNote
+import io.github.hazymorning.zuhause.connectionNotice
+import io.github.hazymorning.zuhause.design.navigation.BarOverlay
+import io.github.hazymorning.zuhause.design.navigation.BottomNavigation
+import io.github.hazymorning.zuhause.design.navigation.Tab
+import io.github.hazymorning.zuhause.design.theme.Spacing
+import io.github.hazymorning.zuhause.design.theme.ZuhauseTheme
+import io.github.hazymorning.zuhause.favourites.FavouritesScreen
+import io.github.hazymorning.zuhause.favourites.favouritesUiState
 import io.github.hazymorning.zuhause.generatedAtStart
 import io.github.hazymorning.zuhause.haclient.Connection
 import io.github.hazymorning.zuhause.haclient.Home
@@ -14,6 +27,8 @@ import io.github.hazymorning.zuhause.home.homeUiState
 import io.github.hazymorning.zuhause.home.shownCards
 import io.github.hazymorning.zuhause.home.shownRooms
 import io.github.hazymorning.zuhause.layout.with
+import io.github.hazymorning.zuhause.lights.LightsScreen
+import io.github.hazymorning.zuhause.lights.lightsUiState
 import io.github.hazymorning.zuhause.restored
 import io.github.hazymorning.zuhause.room.RoomScreen
 import io.github.hazymorning.zuhause.room.roomUiState
@@ -21,21 +36,19 @@ import io.github.hazymorning.zuhause.setupWords
 import io.github.hazymorning.zuhause.withSetupInput
 import java.time.Instant
 
-// Home, All rooms and a room on the live home, through the same derivations the app runs. "offline" shows the notice
-// as after a lost connection; a room is the first one in the row, or the one with the most cards.
+// Home, a room, Lights and Favourites on the live home, through the same derivations the app runs, under what floats
+// at the bottom in the app. "offline" shows the note as after a lost connection, "update" a ready update; a room is
+// the first one in the carousel, or the one with the most cards.
 val screenSpecimens: List<Specimen> =
     listOf(
         Specimen(
             name = "home",
             states =
             mapOf(
-                "connected" to { home: Home? -> Home(appState(checkNotNull(home))) },
+                CONNECTED to { home: Home? -> Home(appState(checkNotNull(home))) },
                 "offline" to { home: Home? -> Home(appState(checkNotNull(home)).offline()) },
+                "update" to { home: Home? -> Home(appState(checkNotNull(home)), updateVersion = UPDATE) },
             ),
-        ),
-        Specimen(
-            name = "allRooms",
-            states = mapOf("connected" to { home: Home? -> AllRooms(appState(checkNotNull(home))) }),
         ),
         Specimen(
             name = "room",
@@ -45,23 +58,80 @@ val screenSpecimens: List<Specimen> =
                 "largest" to { home: Home? -> Room(appState(checkNotNull(home)), isLargest = true) },
             ),
         ),
+        Specimen(
+            name = "lights",
+            states = mapOf(CONNECTED to { home: Home? -> Lights(appState(checkNotNull(home))) }),
+        ),
+        Specimen(
+            name = "favourites",
+            states = mapOf(CONNECTED to { home: Home? -> Favourites(appState(checkNotNull(home))) }),
+        ),
     )
 
 @Composable
-private fun Home(state: AppState) {
-    HomeScreen(state = homeUiState(state), onOpenRoom = {}, onOpenAllRooms = {}, onSend = { _, _, _ -> })
-}
-
-@Composable
-private fun AllRooms(state: AppState) {
-    AllRoomsScreen(state = allRoomsUiState(state), onBack = {}, onOpenRoom = {}, onSend = { _, _, _ -> })
+private fun Home(state: AppState, updateVersion: String? = null) {
+    Shell(state, Tab.Home) { padding ->
+        HomeScreen(
+            state = homeUiState(state),
+            onOpenRoom = {},
+            onOpenSettings = {},
+            onOpenWeather = {},
+            onSend = { _, _, _ -> },
+            contentPadding = padding,
+            updateVersion = updateVersion,
+        )
+    }
 }
 
 @Composable
 private fun Room(state: AppState, isLargest: Boolean) {
     val rooms = checkNotNull(state.layout).shownRooms()
     val room = if (isLargest) rooms.maxBy { it.shownCards().size } else rooms.first()
-    RoomScreen(state = checkNotNull(roomUiState(state, room.id)), onBack = {}, onSend = { _, _, _ -> })
+    Shell(state, tab = null) { padding ->
+        RoomScreen(
+            state = checkNotNull(roomUiState(state, room.id)),
+            onBack = {},
+            onSend = { _, _, _ -> },
+            contentPadding = padding,
+        )
+    }
+}
+
+@Composable
+private fun Lights(state: AppState) {
+    Shell(state, Tab.Lights) { padding ->
+        LightsScreen(state = lightsUiState(state), onBack = {}, onSend = { _, _, _ -> }, contentPadding = padding)
+    }
+}
+
+@Composable
+private fun Favourites(state: AppState) {
+    Shell(state, Tab.Favourites) { padding ->
+        FavouritesScreen(
+            state = favouritesUiState(state),
+            onBack = {},
+            onSend = { _, _, _ -> },
+            contentPadding = padding,
+        )
+    }
+}
+
+// The screen under what floats at the bottom in the app: the connection note, and the navigation on a tab.
+@Composable
+private fun Shell(state: AppState, tab: Tab?, screen: @Composable (PaddingValues) -> Unit) {
+    ZuhauseTheme {
+        BarOverlay(
+            bar = {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    state.connectionNotice()?.let { ConnectionNote(it, Modifier.padding(bottom = Spacing.floatingGap)) }
+                    if (tab != null) BottomNavigation(selected = tab, onSelect = {})
+                }
+            },
+            modifier = Modifier.fillMaxSize(),
+            isTop = false,
+            content = screen,
+        )
+    }
 }
 
 @Composable
@@ -81,3 +151,6 @@ internal fun appState(home: Home): AppState {
 
 private fun AppState.offline(): AppState =
     copy(connection = Connection.Offline, isNoticeShown = true, lastKnownAt = Instant.now().toEpochMilli())
+
+private const val UPDATE = "0.2.0"
+private const val CONNECTED = "connected"

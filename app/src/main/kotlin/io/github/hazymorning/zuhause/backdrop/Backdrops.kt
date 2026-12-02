@@ -4,6 +4,7 @@ import io.github.hazymorning.zuhause.design.palette.Backdrop
 import io.github.hazymorning.zuhause.design.palette.BackdropImage
 import io.github.hazymorning.zuhause.design.palette.Seed
 import io.github.hazymorning.zuhause.design.palette.generatedSeeds
+import io.github.hazymorning.zuhause.design.theme.RoomTone
 import io.github.hazymorning.zuhause.haclient.Room
 import io.github.hazymorning.zuhause.haclient.RoomId
 import io.github.hazymorning.zuhause.layout.LayoutChange
@@ -32,12 +33,22 @@ fun backdropOf(record: BackdropRecord?, image: BackdropImage?, generated: Seed):
  * confirmed proposal's rooms, then More.
  */
 fun generatedRoomSeeds(rooms: List<Room>, changes: LayoutChangeRecord): Map<RoomId, Seed> {
+    val ids = roomOrder(rooms, changes)
+    val seeds = generatedSeeds(ids.map(::seedKey))
+    return ids.associateWith { seeds.getValue(seedKey(it)) }
+}
+
+/** The canvas tone of every room for when it shows no picture, in turn by the same order as the seeds. */
+fun roomTones(rooms: List<Room>, changes: LayoutChangeRecord): Map<RoomId, RoomTone> =
+    roomOrder(rooms, changes).withIndex().associate { (index, room) ->
+        room to RoomTone.entries[index % RoomTone.entries.size]
+    }
+
+private fun roomOrder(rooms: List<Room>, changes: LayoutChangeRecord): List<RoomId> {
     val serverRooms = rooms.sortedWith(compareBy<Room>({ it.createdAt }, { it.id.value })).map(Room::id)
     val created = changes.changes.mapNotNull { (it as? LayoutChange.CreateRoom)?.room }
     val proposed = (changes.proposalAnswer as? ProposalAnswer.Confirmed)?.rooms.orEmpty().map { it.id }
-    val ids = (serverRooms + created + proposed + RoomId.More).distinct()
-    val seeds = generatedSeeds(ids.map(::seedKey))
-    return ids.associateWith { seeds.getValue(seedKey(it)) }
+    return (serverRooms + created + proposed + RoomId.More).distinct()
 }
 
 // The More room's key is "more"; the others are their ids.
