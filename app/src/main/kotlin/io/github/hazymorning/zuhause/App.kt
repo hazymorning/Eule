@@ -99,6 +99,9 @@ class App : Application() {
     /** A camera's current still, or null when it does not load. */
     val still: suspend (ControlId) -> ByteArray? = { control -> client.still(control) }
 
+    /** A picture the home serves, such as a cover, or null when it does not load. */
+    val picture: suspend (String) -> ByteArray? = { path -> client.image(path) }
+
     /** Sign-in and connection; read only once the state is restored. */
     val connect: Connect by lazy {
         Connect(

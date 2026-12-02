@@ -1,5 +1,6 @@
 package io.github.hazymorning.zuhause.sheet
 
+import io.github.hazymorning.zuhause.haclient.ControlId
 import io.github.hazymorning.zuhause.home.StatusKind
 import io.github.hazymorning.zuhause.layout.CardKey
 import kotlinx.serialization.SerialName
@@ -26,6 +27,11 @@ sealed interface SheetKey {
     @Serializable
     @SerialName("weather")
     data object Weather : SheetKey
+
+    /** A speaker's or TV's sheet, from its card, Music or the player bar. */
+    @Serializable
+    @SerialName("player")
+    data class Player(val control: ControlId) : SheetKey
 
     /** What a status part opens: the cards of these kinds, per room. */
     @Serializable

@@ -26,18 +26,35 @@ import io.github.hazymorning.zuhause.haclient.ControlState
 import io.github.hazymorning.zuhause.haclient.CoverPhase
 import io.github.hazymorning.zuhause.haclient.LockPhase
 import io.github.hazymorning.zuhause.layout.CardKey
+import io.github.hazymorning.zuhause.media.PlayerSheetEntry
+import io.github.hazymorning.zuhause.media.PlayerUiState
 
 /**
  * The sheet [sheets] has open, over whichever screen is shown, live with the home's state. A sheet whose card or
  * status is gone closes itself.
  */
 @Composable
-fun SheetHost(app: App, sheets: Sheets) {
-    val shown = sheets.shown ?: return
-    if (shown == SheetKey.Weather) {
-        ZuhauseTheme { WeatherSheet(app, onDismiss = sheets::close) }
-        return
+fun SheetHost(app: App, sheets: Sheets, players: List<PlayerUiState>) {
+    when (val shown = sheets.shown) {
+        null -> {}
+
+        SheetKey.Weather -> {
+            ZuhauseTheme { WeatherSheet(app, onDismiss = sheets::close) }
+        }
+
+        is SheetKey.Player -> {
+            PlayerSheetEntry(app = app, players = players, control = shown.control, onClose = sheets::close)
+        }
+
+        is SheetKey.Details, is SheetKey.Unavailable, is SheetKey.HoldConfirm, is SheetKey.Status -> {
+            CardSheet(app, sheets, shown)
+        }
     }
+}
+
+// The sheets about one card or the status, still drawn with the earlier kit.
+@Composable
+private fun CardSheet(app: App, sheets: Sheets, shown: SheetKey) {
     AppTheme {
         Sheet(shown = shown, onDismiss = sheets::close) { key ->
             when (key) {
@@ -65,7 +82,7 @@ fun SheetHost(app: App, sheets: Sheets) {
                     SheetForStatus(app, sheets, key)
                 }
 
-                SheetKey.Weather -> {}
+                SheetKey.Weather, is SheetKey.Player -> {}
             }
         }
     }

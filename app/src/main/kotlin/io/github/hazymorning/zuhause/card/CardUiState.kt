@@ -18,6 +18,7 @@ import io.github.hazymorning.zuhause.layout.LayoutKey
  */
 data class CardUiState(
     val key: CardKey,
+    val main: ControlId,
     val type: CardType,
     val kind: ControlKind?,
     val name: String,
@@ -38,6 +39,7 @@ fun cardUiState(card: CardLayout, home: Home, roomName: String?): CardUiState {
     val main = home.controls[card.mainControl]
     return CardUiState(
         key = card.key,
+        main = card.mainControl,
         type = card.cardType,
         kind = main?.kind,
         name = card.name ?: main?.name.orEmpty(),

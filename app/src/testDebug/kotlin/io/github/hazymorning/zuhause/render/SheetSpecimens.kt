@@ -37,7 +37,6 @@ val sheetSpecimens: List<Specimen> =
                 "light" to { home: Home? -> Details(appState(checkNotNull(home)), CardType.Light) },
                 "climate" to { home: Home? -> Details(appState(checkNotNull(home)), CardType.Climate) },
                 "cover" to { home: Home? -> Details(appState(checkNotNull(home)), CardType.Cover) },
-                "media" to { home: Home? -> Details(appState(checkNotNull(home)), CardType.Media) },
                 "camera" to { home: Home? -> Details(appState(checkNotNull(home)), CardType.Camera) },
                 "sensor" to { home: Home? -> Details(appState(checkNotNull(home)), CardType.Sensor) },
                 "detector" to { home: Home? -> Details(appState(checkNotNull(home)), CardType.Detector) },

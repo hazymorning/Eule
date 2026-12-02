@@ -28,7 +28,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.lifecycle.Lifecycle
@@ -42,7 +41,6 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.ui.NavDisplay
 import androidx.savedstate.serialization.SavedStateConfiguration
 import io.github.hazymorning.zuhause.backdrop.LocalBackdropImages
-import io.github.hazymorning.zuhause.design.icon.Glyph
 import io.github.hazymorning.zuhause.design.navigation.BarOverlay
 import io.github.hazymorning.zuhause.design.navigation.BottomNavigation
 import io.github.hazymorning.zuhause.design.navigation.Tab
@@ -52,11 +50,19 @@ import io.github.hazymorning.zuhause.design.theme.ZuhauseTheme
 import io.github.hazymorning.zuhause.favourites.FavouritesScreen
 import io.github.hazymorning.zuhause.favourites.favouritesUiState
 import io.github.hazymorning.zuhause.haclient.Connection
+import io.github.hazymorning.zuhause.haclient.ControlId
 import io.github.hazymorning.zuhause.home.HomeScreen
 import io.github.hazymorning.zuhause.home.homeUiState
 import io.github.hazymorning.zuhause.home.updateNotice
 import io.github.hazymorning.zuhause.lights.LightsScreen
 import io.github.hazymorning.zuhause.lights.lightsUiState
+import io.github.hazymorning.zuhause.media.LocalPictures
+import io.github.hazymorning.zuhause.media.MusicEntry
+import io.github.hazymorning.zuhause.media.PlayerBar
+import io.github.hazymorning.zuhause.media.PlayerUiState
+import io.github.hazymorning.zuhause.media.RemoteEntry
+import io.github.hazymorning.zuhause.media.players
+import io.github.hazymorning.zuhause.media.rememberStartOrder
 import io.github.hazymorning.zuhause.room.LocalRoomTransition
 import io.github.hazymorning.zuhause.room.RoomScreen
 import io.github.hazymorning.zuhause.room.roomUiState
@@ -109,14 +115,37 @@ fun AppNavigation(app: App) {
 private fun Screens(app: App) {
     val backStack = rememberNavBackStack(navKeyConfiguration, remember { startKey(app.state.value) })
     val sheets = rememberSheets()
+    val players by app.state.collectUiState(::players)
+    val startOrder = rememberStartOrder(players)
     FollowSignIn(app, backStack)
     LeaveEffect(isSafe = backStack.lastOrNull().isLeaveSafe(), onLeave = app.update::leave)
-    CompositionLocalProvider(LocalBackdropImages provides app.backdropImages, LocalSheets provides sheets) {
+    CompositionLocalProvider(
+        LocalBackdropImages provides app.backdropImages,
+        LocalSheets provides sheets,
+        LocalPictures provides app.picture,
+    ) {
         // The emulator scenarios find controls by their test tags (TestTags).
         Box(Modifier.fillMaxSize().semantics { testTagsAsResourceId = true }) {
             BarOverlay(
                 bar = {
-                    ZuhauseTheme { Bottom(app = app, top = backStack.lastOrNull(), onSelect = backStack::select) }
+                    ZuhauseTheme {
+                        Bottom(
+                            app = app,
+                            top = backStack.lastOrNull(),
+                            onSelect = backStack::select,
+                        ) {
+                            PlayerBar(
+                                players = players,
+                                startOrder = startOrder,
+                                onSend = app::send,
+                                onOpen = { control -> sheets.open(SheetKey.Player(control)) },
+                                modifier =
+                                Modifier
+                                    .padding(horizontal = Spacing.page)
+                                    .padding(bottom = Spacing.floatingGap),
+                            )
+                        }
+                    }
                 },
                 isTop = false,
             ) { padding ->
@@ -129,39 +158,48 @@ private fun Screens(app: App) {
                             transitionSpec = { fade },
                             popTransitionSpec = { fade },
                             predictivePopTransitionSpec = { fade },
-                            entryProvider = entries(app, backStack, padding),
+                            entryProvider =
+                            entries(
+                                app = app,
+                                backStack = backStack,
+                                padding = padding,
+                                players = players,
+                                startOrder = startOrder,
+                            ),
                         )
                     }
                 }
             }
-            SheetHost(app, sheets)
+            SheetHost(app, sheets, players)
         }
     }
 }
 
-private fun entries(app: App, backStack: NavBackStack<NavKey>, padding: PaddingValues): (NavKey) -> NavEntry<NavKey> {
+private fun entries(
+    app: App,
+    backStack: NavBackStack<NavKey>,
+    padding: PaddingValues,
+    players: List<PlayerUiState>,
+    startOrder: List<ControlId>,
+): (NavKey) -> NavEntry<NavKey> {
     val back: () -> Unit = { backStack.removeLastOrNull() }
     return entryProvider {
         entry<HomeKey> { ZuhauseTheme { HomeEntry(app, backStack, padding) } }
         entry<MusicKey> {
             ZuhauseTheme {
-                StandInScreen(
-                    title = stringResource(R.string.music_title),
-                    glyph = Glyph.Music,
+                val sheets = LocalSheets.current
+                MusicEntry(
+                    app = app,
+                    players = players,
+                    startOrder = startOrder,
                     onBack = back,
+                    onOpenPlayer = { control -> sheets.open(SheetKey.Player(control)) },
                     contentPadding = padding,
                 )
             }
         }
         entry<RemoteKey> {
-            ZuhauseTheme {
-                StandInScreen(
-                    title = stringResource(R.string.remote_title),
-                    glyph = Glyph.Remote,
-                    onBack = back,
-                    contentPadding = padding,
-                )
-            }
+            ZuhauseTheme { RemoteEntry(app = app, players = players, onBack = back, contentPadding = padding) }
         }
         entry<LightsKey> {
             ZuhauseTheme {
@@ -217,17 +255,25 @@ private fun RoomEntry(app: App, backStack: NavBackStack<NavKey>, key: RoomKey, p
     }
 }
 
-// What floats at the bottom: the connection note over the screens that show the home, and on the tabs the bottom
-// navigation, which slides away while a room or Settings covers Home. Rooms and Settings open from Home only, so the
-// navigation leaves and returns showing Home.
+// What floats at the bottom: the connection note and the player ([content]) over the screens that show the home, and
+// on the tabs the bottom navigation, which slides away while a room or Settings covers Home. Rooms and Settings open
+// from Home only, so the navigation leaves and returns showing Home.
 @Composable
-private fun Bottom(app: App, top: NavKey?, onSelect: (Tab) -> Unit, modifier: Modifier = Modifier) {
+private fun Bottom(
+    app: App,
+    top: NavKey?,
+    onSelect: (Tab) -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
     val notice by app.state.collectUiState { it.connectionNotice() }
     val tab = top?.tab
+    val showsHome = tab != null || top is RoomKey
     Column(modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-        notice?.takeIf { tab != null || top is RoomKey }?.let {
+        notice?.takeIf { showsHome }?.let {
             ConnectionNote(it, modifier = Modifier.padding(bottom = Spacing.floatingGap))
         }
+        if (showsHome) content()
         AnimatedVisibility(
             visible = tab != null,
             enter = slideInVertically(Motion.state()) { it } + fadeIn(Motion.fade()),

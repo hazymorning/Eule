@@ -16,8 +16,6 @@ import io.github.hazymorning.zuhause.design.component.DetectorSheet
 import io.github.hazymorning.zuhause.design.component.GenericSheet
 import io.github.hazymorning.zuhause.design.component.IncludedLight
 import io.github.hazymorning.zuhause.design.component.LightSheet
-import io.github.hazymorning.zuhause.design.component.MediaSheet
-import io.github.hazymorning.zuhause.design.component.Playback
 import io.github.hazymorning.zuhause.design.component.SensorSheet
 import io.github.hazymorning.zuhause.design.component.detectorText
 import io.github.hazymorning.zuhause.haclient.CardType
@@ -26,7 +24,6 @@ import io.github.hazymorning.zuhause.haclient.Command
 import io.github.hazymorning.zuhause.haclient.ControlId
 import io.github.hazymorning.zuhause.haclient.ControlKind
 import io.github.hazymorning.zuhause.haclient.ControlState
-import io.github.hazymorning.zuhause.haclient.MediaPhase
 
 /**
  * The details sheet of [state]'s card by its type (screens 4). Every control sends through [send] with whether the
@@ -52,9 +49,8 @@ fun DetailsSheet(
             CoverDetails(state, send)
         }
 
-        CardType.Media -> {
-            MediaDetails(state, send)
-        }
+        // A player's card opens SheetKey.Player.
+        CardType.Media -> {}
 
         CardType.Camera -> {
             CameraDetails(card, still)
@@ -187,38 +183,6 @@ private fun CoverDetails(state: DetailsSheetUiState, send: (Command, Boolean) ->
         onStop = { send(Command.Stop(card.controls), true) },
         onClose = { send(Command.Close(card.controls), true) },
         isPending = card.isPending,
-        isError = card.isError,
-        isUnavailable = card.state == ControlState.Unavailable,
-        isDisabled = state.isDisabled,
-    )
-}
-
-@Composable
-private fun MediaDetails(state: DetailsSheetUiState, send: (Command, Boolean) -> Unit) {
-    val card = state.card
-    val media = card.state as? ControlState.Media
-    MediaSheet(
-        name = card.name,
-        room = card.roomName,
-        icon = cardIcon(card),
-        playback =
-        when (media?.phase) {
-            MediaPhase.Playing -> Playback.Playing
-            MediaPhase.Paused -> Playback.Paused
-            MediaPhase.Idle -> Playback.Idle
-            MediaPhase.Off, null -> Playback.Off
-        },
-        title = media?.title,
-        artist = null,
-        onPlay = { send(Command.Play(card.controls), true) },
-        onPause = { send(Command.Pause(card.controls), true) },
-        onTurnOff =
-        {
-            send(
-                Command.TurnOff(card.controls),
-                true,
-            )
-        }.takeIf { media != null && media.phase != MediaPhase.Off },
         isError = card.isError,
         isUnavailable = card.state == ControlState.Unavailable,
         isDisabled = state.isDisabled,

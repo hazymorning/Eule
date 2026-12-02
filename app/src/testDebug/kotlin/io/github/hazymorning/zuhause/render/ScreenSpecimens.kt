@@ -29,6 +29,9 @@ import io.github.hazymorning.zuhause.home.shownRooms
 import io.github.hazymorning.zuhause.layout.with
 import io.github.hazymorning.zuhause.lights.LightsScreen
 import io.github.hazymorning.zuhause.lights.lightsUiState
+import io.github.hazymorning.zuhause.media.PlayerBar
+import io.github.hazymorning.zuhause.media.players
+import io.github.hazymorning.zuhause.media.startOrder
 import io.github.hazymorning.zuhause.restored
 import io.github.hazymorning.zuhause.room.RoomScreen
 import io.github.hazymorning.zuhause.room.roomUiState
@@ -116,14 +119,25 @@ private fun Favourites(state: AppState) {
     }
 }
 
-// The screen under what floats at the bottom in the app: the connection note, and the navigation on a tab.
+// The screen under what floats at the bottom in the app: the connection note, the player, and the navigation on a tab.
 @Composable
-private fun Shell(state: AppState, tab: Tab?, screen: @Composable (PaddingValues) -> Unit) {
+internal fun Shell(state: AppState, tab: Tab?, screen: @Composable (PaddingValues) -> Unit) {
+    val players = players(state)
     ZuhauseTheme {
         BarOverlay(
             bar = {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     state.connectionNotice()?.let { ConnectionNote(it, Modifier.padding(bottom = Spacing.floatingGap)) }
+                    PlayerBar(
+                        players = players,
+                        startOrder = startOrder(previous = emptyList(), players = players),
+                        onSend = { _, _, _ -> },
+                        onOpen = {},
+                        modifier =
+                        Modifier
+                            .padding(horizontal = Spacing.page)
+                            .padding(bottom = Spacing.floatingGap),
+                    )
                     if (tab != null) BottomNavigation(selected = tab, onSelect = {})
                 }
             },

@@ -152,7 +152,6 @@
     <string name="favourites_empty_message">Pin a device with the star in its sheet.</string>
     <string name="music_title">Music</string>
     <string name="remote_title">Remote</string>
-    <string name="stand_in_message">This part of the app arrives with the next build.</string>
     <string name="notice_starting">Home Assistant is starting</string>
     <string name="notice_reconnecting">Reconnecting…</string>
     <string name="notice_offline">Offline · as of %1$s</string>
@@ -185,8 +184,6 @@
     <string name="card_turn_on">Turn on %1$s</string>
     <string name="card_turn_off">Turn off %1$s</string>
     <string name="card_start">Start %1$s</string>
-    <string name="card_play">Play %1$s</string>
-    <string name="card_pause">Pause %1$s</string>
     <string name="card_hold_unlock">Hold to unlock %1$s</string>
     <string name="card_hold_lock">Hold to lock %1$s</string>
     <string name="card_hold_open">Hold to open %1$s</string>

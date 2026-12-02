@@ -15,6 +15,7 @@ val specimens: List<Specimen> =
     screenSpecimens +
         settingsSpecimens +
         sheetSpecimens +
+        mediaSpecimens +
         backdropSpecimens +
         connectSpecimens +
         catalogSpecimens() +

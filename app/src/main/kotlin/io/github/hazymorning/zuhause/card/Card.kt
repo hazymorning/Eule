@@ -22,6 +22,8 @@ import io.github.hazymorning.zuhause.haclient.ControlState
 import io.github.hazymorning.zuhause.haclient.CoverPhase
 import io.github.hazymorning.zuhause.haclient.LockPhase
 import io.github.hazymorning.zuhause.haclient.MediaPhase
+import io.github.hazymorning.zuhause.media.PlayerCard
+import io.github.hazymorning.zuhause.media.PlayerUiState
 import io.github.hazymorning.zuhause.sheet.LocalSheets
 import io.github.hazymorning.zuhause.sheet.SheetKey
 
@@ -39,6 +41,15 @@ fun Card(
     isCompact: Boolean = false,
 ) {
     val sheets = LocalSheets.current
+    if (card.type == CardType.Media) {
+        PlayerCard(
+            player = card.player(),
+            onSend = { command, _, isUse -> onSend(command, isUse) },
+            onOpen = { sheets.open(SheetKey.Player(card.main)) },
+            modifier = modifier,
+        )
+        return
+    }
     val isUnavailable = card.state == ControlState.Unavailable
     DeviceCard(
         glyph = cardGlyph(card),
@@ -98,15 +109,11 @@ private fun action(card: CardUiState, onSend: (Command, Boolean) -> Unit, onHold
             }
         }
 
-        isOn != null && card.type != CardType.Media -> {
+        isOn != null -> {
             CardAction.Tap(
                 glyph = Glyph.Power,
                 description = stringResource(if (isOn) R.string.card_turn_off else R.string.card_turn_on, card.name),
             ) { onSend(if (isOn) Command.TurnOff(card.controls) else Command.TurnOn(card.controls), true) }
-        }
-
-        card.type == CardType.Media -> {
-            mediaAction(card, state as? ControlState.Media, onSend)
         }
 
         state is ControlState.Lock -> {
@@ -121,16 +128,6 @@ private fun action(card: CardUiState, onSend: (Command, Boolean) -> Unit, onHold
             CardAction.Details
         }
     }
-}
-
-// A speaker or TV plays and pauses from its round button.
-@Composable
-private fun mediaAction(card: CardUiState, media: ControlState.Media?, onSend: (Command, Boolean) -> Unit): CardAction {
-    val isPlaying = media?.phase == MediaPhase.Playing
-    return CardAction.Tap(
-        glyph = if (isPlaying) Glyph.Pause else Glyph.Play,
-        description = stringResource(if (isPlaying) R.string.card_pause else R.string.card_play, card.name),
-    ) { onSend(if (isPlaying) Command.Pause(card.controls) else Command.Play(card.controls), true) }
 }
 
 @Composable
@@ -179,3 +176,18 @@ private fun brightness(card: CardUiState, onSend: (Command, Boolean) -> Unit): C
         onChangeFinished = { onSend(Command.SetBrightness(card.controls, last.intValue), true) },
     )
 }
+
+// A speaker or TV is the full-width media card of Music, named and placed as its card is.
+private fun CardUiState.player(): PlayerUiState =
+    PlayerUiState(
+        id = main,
+        name = name,
+        room = roomName,
+        kind = kind,
+        media = state as? ControlState.Media,
+        capabilities = capabilities,
+        remote = null,
+        isPending = isPending,
+        error = error,
+        subjects = subjects,
+    )

@@ -150,7 +150,6 @@
     <string name="favourites_empty_message">Hefte ein Gerät mit dem Stern in seinem Fenster an.</string>
     <string name="music_title">Musik</string>
     <string name="remote_title">Fernbedienung</string>
-    <string name="stand_in_message">Dieser Teil der App kommt mit der nächsten Version.</string>
     <string name="notice_starting">Home Assistant startet</string>
     <string name="notice_reconnecting">Verbindet neu…</string>
     <string name="notice_offline">Offline · Stand %1$s</string>
@@ -183,8 +182,6 @@
     <string name="card_turn_on">%1$s einschalten</string>
     <string name="card_turn_off">%1$s ausschalten</string>
     <string name="card_start">%1$s starten</string>
-    <string name="card_play">%1$s abspielen</string>
-    <string name="card_pause">%1$s anhalten</string>
     <string name="card_hold_unlock">Halten, um %1$s zu entriegeln</string>
     <string name="card_hold_lock">Halten, um %1$s zu verriegeln</string>
     <string name="card_hold_open">Halten, um %1$s zu öffnen</string>
