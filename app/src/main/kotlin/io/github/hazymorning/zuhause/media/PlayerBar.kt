@@ -57,6 +57,8 @@ private fun Bar(
     onOpen: (ControlId) -> Unit,
 ) {
     val media = bar.media
+    val elapsed = rememberElapsed(media)
+    val duration = media?.takeIf { it.hasProgress }?.duration
     NowPlayingBar(
         title = titleOf(bar),
         detail =
@@ -67,5 +69,6 @@ private fun Bar(
         onHide = onHide,
         onTap = { onOpen(bar.id) },
         cover = rememberCover(media?.picture),
+        progress = duration?.let { length -> { ((elapsed.value ?: 0.0) / length).toFloat() } },
     )
 }
