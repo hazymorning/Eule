@@ -1,5 +1,6 @@
 package io.github.hazymorning.zuhause.design.control
 
+import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -74,7 +75,10 @@ public fun RoundButton(
             },
         contentAlignment = Alignment.Center,
     ) {
-        GlyphIcon(glyph = glyph, tint = content, size = if (size > Sizes.action) Sizes.icon else Sizes.iconSmall)
+        // A glyph that changes, such as play to pause, crossfades.
+        Crossfade(targetState = glyph, animationSpec = Motion.fade(), label = "glyph") { shown ->
+            GlyphIcon(glyph = shown, tint = content, size = if (size > Sizes.action) Sizes.icon else Sizes.iconSmall)
+        }
     }
 }
 

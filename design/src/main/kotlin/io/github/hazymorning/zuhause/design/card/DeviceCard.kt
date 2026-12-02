@@ -55,7 +55,7 @@ import io.github.hazymorning.zuhause.design.theme.tappable
  * most) and its [status] line sit below, and under them its [control], as Home Assistant's tile card shows its
  * features: a light's brightness bar is there whether the light is on or off, so a card keeps its height whatever
  * its state. A tap anywhere else opens the device's sheet. The screen flips [look] at once on a tap and the card's
- * colours and bar move into it; [isPending] turns a ring around the action until the home confirms, and an
+ * colours, glyphs and bar move into it; [isPending] turns a ring around the action until the home confirms, and an
  * [error] takes the status line and tints the card terracotta when it did not. [isCompact] is the favourites' size.
  * In edit mode ([isEditing]) the grip stands where the action was.
  */
@@ -96,7 +96,9 @@ public fun DeviceCard(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            GlyphIcon(glyph = glyph, tint = accent, modifier = Modifier.alpha(iconAlpha(look)))
+            Crossfade(targetState = glyph, animationSpec = Motion.fade(), label = "glyph") { shown ->
+                GlyphIcon(glyph = shown, tint = accent, modifier = Modifier.alpha(iconAlpha(look)))
+            }
             GripOr(isEditing = isEditing, grip = { EditGrip() }) {
                 Trailing(action = action, look = look, isPending = isPending)
             }
@@ -167,6 +169,7 @@ private fun Control(control: CardControl, name: String, isEnabled: Boolean) {
     }
 }
 
+// The action at the top right; a change between a button and the chevron crossfades.
 @Composable
 private fun Trailing(action: CardAction, look: CardLook, isPending: Boolean) {
     val tone =
@@ -175,27 +178,30 @@ private fun Trailing(action: CardAction, look: CardLook, isPending: Boolean) {
             CardLook.Warning -> RoundTone.Warning
             CardLook.Inactive, CardLook.Offline -> RoundTone.Off
         }
-    when {
-        look == CardLook.Offline || action is CardAction.Details -> {
-            Chevron()
-        }
+    val isChevron = look == CardLook.Offline || action is CardAction.Details
+    Crossfade(targetState = isChevron, animationSpec = Motion.fade(), label = "action") { chevron ->
+        when {
+            chevron || action is CardAction.Details -> {
+                Chevron()
+            }
 
-        action is CardAction.Tap -> {
-            RoundButton(
-                glyph = action.glyph,
-                description = action.description,
-                onTap = action.onTap,
-                tone = tone,
-                isPending = isPending,
-            )
-        }
+            action is CardAction.Tap -> {
+                RoundButton(
+                    glyph = action.glyph,
+                    description = action.description,
+                    onTap = action.onTap,
+                    tone = tone,
+                    isPending = isPending,
+                )
+            }
 
-        action is CardAction.Hold -> {
-            HoldAction(
-                action = action,
-                isWarning = tone == RoundTone.Warning,
-                isPending = isPending,
-            )
+            action is CardAction.Hold -> {
+                HoldAction(
+                    action = action,
+                    isWarning = tone == RoundTone.Warning,
+                    isPending = isPending,
+                )
+            }
         }
     }
 }
@@ -205,7 +211,11 @@ private fun Trailing(action: CardAction, look: CardLook, isPending: Boolean) {
 private fun HoldAction(action: CardAction.Hold, isWarning: Boolean, isPending: Boolean) {
     val colours = Zuhause.colours
     val progress = rememberHoldProgress()
-    val disc = if (isWarning) colours.warning else colours.iconWell
+    val disc by animateColorAsState(
+        targetValue = if (isWarning) colours.warning else colours.iconWell,
+        animationSpec = Motion.state(),
+        label = "disc",
+    )
     val fill = if (isWarning) colours.onWarning.copy(alpha = HOLD_FILL) else colours.accent
     val ink = if (isWarning) colours.onWarning else colours.inkMuted
     Box(
@@ -218,11 +228,10 @@ private fun HoldAction(action: CardAction.Hold, isWarning: Boolean, isPending: B
             .drawBehind { drawCircle(color = fill, radius = size.minDimension / 2 * progress.value) },
         contentAlignment = Alignment.Center,
     ) {
-        GlyphIcon(
-            glyph = action.glyph,
-            tint = if (progress.value > HOLD_SWAP) colours.onAccent else ink,
-            size = Sizes.iconSmall,
-        )
+        val tint = if (progress.value > HOLD_SWAP) colours.onAccent else ink
+        Crossfade(targetState = action.glyph, animationSpec = Motion.fade(), label = "glyph") { shown ->
+            GlyphIcon(glyph = shown, tint = tint, size = Sizes.iconSmall)
+        }
     }
 }
 
