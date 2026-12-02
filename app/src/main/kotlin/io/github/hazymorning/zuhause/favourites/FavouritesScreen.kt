@@ -10,9 +10,8 @@ import androidx.compose.ui.res.stringResource
 import io.github.hazymorning.zuhause.HeaderList
 import io.github.hazymorning.zuhause.R
 import io.github.hazymorning.zuhause.SendCommand
-import io.github.hazymorning.zuhause.card.Card
 import io.github.hazymorning.zuhause.card.CardUiState
-import io.github.hazymorning.zuhause.design.card.CardGrid
+import io.github.hazymorning.zuhause.card.DeviceCards
 import io.github.hazymorning.zuhause.design.icon.Glyph
 import io.github.hazymorning.zuhause.design.navigation.ScreenHeader
 import io.github.hazymorning.zuhause.design.navigation.SectionHeader
@@ -56,10 +55,7 @@ private fun Cards(title: String?, cards: List<CardUiState>, onSend: SendCommand)
         verticalArrangement = Arrangement.spacedBy(Spacing.sectionHeader),
     ) {
         if (title != null) SectionHeader(title = title)
-        CardGrid(count = cards.size) { index, modifier ->
-            val card = cards[index]
-            Card(card = card, onSend = { command, isUse -> onSend(command, card.subjects, isUse) }, modifier = modifier)
-        }
+        DeviceCards(cards = cards, onSend = onSend)
     }
 }
 

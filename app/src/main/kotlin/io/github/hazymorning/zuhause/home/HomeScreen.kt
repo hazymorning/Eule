@@ -30,7 +30,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import io.github.hazymorning.zuhause.R
 import io.github.hazymorning.zuhause.SendCommand
-import io.github.hazymorning.zuhause.card.Card
+import io.github.hazymorning.zuhause.card.DeviceCards
 import io.github.hazymorning.zuhause.design.Formats
 import io.github.hazymorning.zuhause.design.TestTags
 import io.github.hazymorning.zuhause.design.card.CardGrid
@@ -192,15 +192,7 @@ private fun Favourites(state: HomeUiState, onSend: SendCommand) {
         verticalArrangement = Arrangement.spacedBy(Spacing.sectionHeader),
     ) {
         SectionHeader(title = stringResource(R.string.home_favourites))
-        CardGrid(count = state.favourites.size) { index, modifier ->
-            val card = state.favourites[index]
-            Card(
-                card = card,
-                onSend = { command, isUse -> onSend(command, card.subjects, isUse) },
-                modifier = modifier,
-                isCompact = true,
-            )
-        }
+        DeviceCards(cards = state.favourites, onSend = onSend, isCompact = true)
     }
 }
 

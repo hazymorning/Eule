@@ -22,9 +22,8 @@ import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import io.github.hazymorning.zuhause.R
 import io.github.hazymorning.zuhause.SendCommand
-import io.github.hazymorning.zuhause.card.Card
+import io.github.hazymorning.zuhause.card.DeviceCards
 import io.github.hazymorning.zuhause.design.Formats
-import io.github.hazymorning.zuhause.design.card.CardGrid
 import io.github.hazymorning.zuhause.design.card.CardLevel
 import io.github.hazymorning.zuhause.design.card.fractionOf
 import io.github.hazymorning.zuhause.design.card.percentOf
@@ -133,22 +132,7 @@ private fun LazyListScope.section(section: RoomSection, onSend: SendCommand) {
         )
     }
     item(key = "${section.kind.name}/cards") {
-        val cards = section.cards
-        val grid = Modifier.padding(horizontal = Spacing.page)
-        val card: @Composable (Int, Modifier) -> Unit = { index, modifier ->
-            val shown = cards[index]
-            Card(
-                card = shown,
-                onSend = { command, isUse -> onSend(command, shown.subjects, isUse) },
-                modifier = modifier,
-            )
-        }
-        // A speaker or TV takes the full width.
-        if (section.kind == SectionKind.Media) {
-            CardGrid(count = cards.size, modifier = grid, columns = 1, item = card)
-        } else {
-            CardGrid(count = cards.size, modifier = grid, item = card)
-        }
+        DeviceCards(cards = section.cards, onSend = onSend, modifier = Modifier.padding(horizontal = Spacing.page))
     }
 }
 
