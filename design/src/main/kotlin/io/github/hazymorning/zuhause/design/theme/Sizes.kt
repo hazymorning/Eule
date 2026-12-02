@@ -85,6 +85,12 @@ public object Sizes {
     public val swatch: Dp = 38.dp
     public val selection: Dp = 2.dp
     public val dpadRing: Dp = 156.dp
+
+    /** How far a finger moves on the remote's touchpad before its swipe sends an arrow. */
+    public val touchpadSwipe: Dp = 24.dp
+
+    /** How much further a long swipe on the remote's touchpad moves for each more arrow. */
+    public val touchpadStep: Dp = 80.dp
     public val dpadOk: Dp = 56.dp
     public val dpadFooter: Dp = 42.dp
     public val shadowOffset: Dp = 2.dp

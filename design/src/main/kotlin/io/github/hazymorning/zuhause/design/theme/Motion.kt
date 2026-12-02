@@ -55,6 +55,9 @@ public object Motion {
     /** One turn of the pending ring. */
     public val pendingTurn: Int = 900
 
+    /** How long a key of the remote that a swipe or a tap on its touchpad sent stays lit. */
+    public val keyLit: Duration = 150.milliseconds
+
     /** A room or a sheet rising from the bottom edge. */
     public val riseIn: EnterTransition = slideInVertically(arrive<IntOffset>()) { it }
 
