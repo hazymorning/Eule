@@ -13,11 +13,12 @@ import java.time.Instant
 import java.time.ZoneId
 
 /**
- * The briefing as one sentence: "Dinner with Sam at 18:30 · The front door is open · 3 lights are on."; null when
- * there is nothing to tell.
+ * The briefing as one sentence in phrases: "Dinner with Sam at 18:30 · ", "The front door is open · ", "3 lights are
+ * on."; each phrase carries the separator or the full stop after it, so a line can break between phrases only. Null
+ * when there is nothing to tell.
  */
 @Composable
-fun briefingText(briefing: Briefing): String? {
+fun briefingPhrases(briefing: Briefing): List<String>? {
     val parts =
         listOfNotNull(
             briefing.event?.let { eventText(it) },
@@ -25,7 +26,7 @@ fun briefingText(briefing: Briefing): String? {
             lightsText(briefing),
         )
     if (parts.isEmpty()) return null
-    return stringResource(R.string.briefing_sentence, parts.joinToString(Formats.SEPARATOR))
+    return parts.dropLast(1).map { it + Formats.SEPARATOR } + stringResource(R.string.briefing_sentence, parts.last())
 }
 
 @Composable

@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -133,11 +134,8 @@ private fun Greeting(
                 modifier = Modifier.testTag(TestTags.HOME_SETTINGS),
             )
         }
-        briefingText(briefing)?.let { text ->
-            Text(
-                text = text,
-                style = Zuhause.type.briefing,
-                colour = colours.inkMuted,
+        briefingPhrases(briefing)?.let { phrases ->
+            FlowRow(
                 modifier =
                 Modifier
                     .widthIn(max = Sizes.weatherBriefing)
@@ -148,7 +146,11 @@ private fun Greeting(
                         role = Role.Button,
                         onClick = onOpenStatus,
                     ),
-            )
+            ) {
+                phrases.forEach { phrase ->
+                    Text(text = phrase, style = Zuhause.type.briefing, colour = colours.inkMuted)
+                }
+            }
         }
         if (updateVersion != null) {
             Chip(
