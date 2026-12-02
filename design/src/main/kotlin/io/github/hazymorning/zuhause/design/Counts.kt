@@ -25,4 +25,7 @@ public object Counts {
 
     /** A device's name or what it plays wraps to two lines at most. */
     public val nameLines: Int = 2
+
+    /** Climate modes in one tray of a thermostat's sheet. */
+    public val modesPerTray: Int = 3
 }

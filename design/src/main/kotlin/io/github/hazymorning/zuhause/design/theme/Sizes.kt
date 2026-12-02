@@ -74,4 +74,12 @@ public object Sizes {
     public val textShadowOffset: Dp = 1.dp
     public val textShadowRadius: Dp = 3.dp
     public val stateIcon: Dp = 28.dp
+
+    /** The window of a blind's sheet and the gap between its slats. */
+    public val coverOpening: Dp = 132.dp
+    public val coverSlat: Dp = 10.dp
+    public val coverRail: Dp = 3.dp
+
+    /** A camera still's width to its height. */
+    public val stillAspect: Float = 16f / 9f
 }

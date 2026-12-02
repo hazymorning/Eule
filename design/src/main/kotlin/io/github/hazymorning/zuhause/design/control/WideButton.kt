@@ -1,0 +1,44 @@
+package io.github.hazymorning.zuhause.design.control
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextAlign
+import io.github.hazymorning.zuhause.design.theme.Radii
+import io.github.hazymorning.zuhause.design.theme.Sizes
+import io.github.hazymorning.zuhause.design.theme.Spacing
+import io.github.hazymorning.zuhause.design.theme.Text
+import io.github.hazymorning.zuhause.design.theme.Zuhause
+import io.github.hazymorning.zuhause.design.theme.tappable
+
+/**
+ * The one main action of a screen across its width, filled with the accent. While [isPending] a
+ * ring turns beside its text and further taps do nothing.
+ */
+@Composable
+public fun WideButton(text: String, onTap: () -> Unit, modifier: Modifier = Modifier, isPending: Boolean = false) {
+    val colours = Zuhause.colours
+    Row(
+        modifier =
+        modifier
+            .fillMaxWidth()
+            .heightIn(min = Sizes.touch)
+            .tappable(onTap = onTap, isEnabled = !isPending)
+            .background(colours.accent, RoundedCornerShape(Radii.block))
+            .padding(horizontal = Spacing.sheetHead, vertical = Spacing.card),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.inline, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(text = text, style = Zuhause.type.block, colour = colours.onAccent, align = TextAlign.Center)
+        if (isPending) Box(Modifier.size(Sizes.iconSmall).pendingRing(isPending = true, colour = colours.onAccent))
+    }
+}

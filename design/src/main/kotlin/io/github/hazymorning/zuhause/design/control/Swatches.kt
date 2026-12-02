@@ -15,6 +15,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
@@ -29,6 +30,8 @@ import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Zuhause
 import io.github.hazymorning.zuhause.design.theme.tappable
+import kotlin.math.abs
+import android.graphics.Color as AndroidColor
 
 /** The light sheet's six muted colours (`FixedColours.swatches`); the [selected] one wears an accent ring. */
 @Composable
@@ -84,3 +87,27 @@ private fun Modifier.selectionRing(isSelected: Boolean, colour: Color): Modifier
             )
         }
     }
+
+/** The hue (0 to 360) and saturation (0 to 1) of swatch [index], to send to a light. */
+public fun swatchHueSaturation(index: Int): Pair<Float, Float> =
+    hsv(FixedColours.swatches[index]).let { it[0] to it[1] }
+
+/** The swatch close to a light's [hue] (0 to 360) and [saturation] (0 to 1), if one is. */
+public fun swatchOf(hue: Float, saturation: Float): Int? {
+    val distances =
+        FixedColours.swatches.map { colour ->
+            val (swatchHue, swatchSaturation) = hsv(colour).let { it[0] to it[1] }
+            val around = abs(swatchHue - hue).let { minOf(a = it, b = FULL_CIRCLE - it) } / FULL_CIRCLE
+            around + abs(swatchSaturation - saturation)
+        }
+    val nearest = distances.indices.minBy { distances[it] }
+    return nearest.takeIf { distances[it] <= SWATCH_MATCH }
+}
+
+private fun hsv(colour: Color): FloatArray = FloatArray(HSV).also { AndroidColor.colorToHSV(colour.toArgb(), it) }
+
+private const val HSV = 3
+private const val FULL_CIRCLE = 360f
+
+// How far from a swatch a light's colour may be and still count as that swatch.
+private const val SWATCH_MATCH = 0.12f
