@@ -1,8 +1,8 @@
-"""Writes design/src/main/res/drawable/icon_<name>.xml from the lucide-static 1.84.0 tarball.
+"""Writes design/src/main/res/drawable/glyph_<name>.xml from the lucide-static 1.84.0 tarball.
 
 Run by hand, never by the build: python3 design/icons/convert.py <path to lucide-static-1.84.0.tgz>
-Every shape becomes one stroked path at stroke width 1.75 with round caps and joins; the colour is
-set where the icon is drawn. The table below is the icon list of the specification (foundations 6.4).
+Every shape becomes one stroked path at stroke width 1.6 with round caps and joins; the colour is
+set where the glyph is drawn. The table lists every glyph of the Glyph enum.
 """
 
 import pathlib
@@ -12,20 +12,50 @@ import xml.etree.ElementTree as ElementTree
 
 VERSION = "1.84.0"
 
-ICONS = {
+GLYPHS = {
+    # Controls and navigation
+    "back": "arrow-left",
+    "close": "x",
+    "chevron_right": "chevron-right",
+    "chevron_left": "chevron-left",
+    "chevron_up": "chevron-up",
+    "chevron_down": "chevron-down",
+    "settings": "settings",
+    "play": "play",
+    "pause": "pause",
+    "next": "skip-forward",
+    "previous": "skip-back",
+    "volume": "volume-1",
+    "volume_off": "volume-x",
+    "power": "power",
+    "check": "check",
+    "star": "star",
+    "plus": "plus",
+    "minus": "minus",
+    "arrow_down": "arrow-down",
+    "arrow_up": "arrow-up",
+    "warning": "triangle-alert",
+    "offline": "wifi-off",
+    "retry": "rotate-cw",
+    "grid": "layout-grid",
+    "home": "house",
+    "music": "music",
+    "lights": "lightbulb",
+    # Devices
     "light_ceiling": "lamp-ceiling",
     "light_floor": "lamp-floor",
     "light_desk": "lamp-desk",
     "light_table": "lamp",
     "light_wall": "lamp-wall-up",
-    "light_bulb": "lightbulb",
     "light_strip": "blend",
     "outlet": "plug",
-    "switch": "power",
+    "switch": "toggle-right",
     "heating": "flame",
+    "heater": "heater",
     "thermostat": "thermometer",
     "cooling": "snowflake",
     "fan": "fan",
+    "air_purifier": "air-vent",
     "blind": "blinds",
     "curtain": "panel-top-open",
     "garage": "warehouse",
@@ -33,10 +63,10 @@ ICONS = {
     "speaker": "speaker",
     "tv": "tv",
     "receiver": "radio",
-    "scene": "circle-play",
+    "scene": "sparkles",
     "humidity": "droplet",
     "air": "wind",
-    "power": "zap",
+    "energy": "zap",
     "battery": "battery-medium",
     "illuminance": "sun-dim",
     "sensor": "gauge",
@@ -46,11 +76,15 @@ ICONS = {
     "motion": "footprints",
     "leak": "droplets",
     "smoke": "alarm-smoke",
-    "detector": "circle-dot",
     "lock_closed": "lock",
     "lock_open": "lock-open",
     "camera": "cctv",
+    "vacuum": "bot",
+    "washer": "washing-machine",
+    "presence": "user",
+    "calendar": "calendar",
     "generic": "circle-dot",
+    # Scenes
     "scene_movie": "clapperboard",
     "scene_night": "moon",
     "scene_morning": "sunrise",
@@ -58,74 +92,40 @@ ICONS = {
     "scene_dinner": "utensils",
     "scene_relax": "sofa",
     "scene_reading": "book-open",
-    "scene_music": "music",
-    "scene_off": "power-off",
-    "scene_leave": "log-out",
-    "scene_arrive": "house",
-    "scene_bath": "bath",
+    "scene_sleep": "bed",
     "scene_coffee": "coffee",
-    "scene_sleep": "bed-double",
+    "scene_bath": "bath",
+    "scene_leave": "log-out",
+    "scene_arrive": "log-in",
+    # Weather conditions
+    "weather_sunny": "sun",
     "weather_clear_night": "moon",
     "weather_cloudy": "cloud",
-    "weather_exceptional": "triangle-alert",
+    "weather_partly_cloudy": "cloud-sun",
+    "weather_partly_cloudy_night": "cloud-moon",
     "weather_fog": "cloud-fog",
     "weather_hail": "cloud-hail",
     "weather_lightning": "cloud-lightning",
-    "weather_partly_cloudy": "cloud-sun",
-    "weather_partly_cloudy_night": "cloud-moon",
     "weather_pouring": "cloud-rain-wind",
     "weather_rainy": "cloud-rain",
+    "weather_drizzle": "cloud-drizzle",
     "weather_snowy": "cloud-snow",
-    "weather_sleet": "cloud-drizzle",
-    "weather_sunny": "sun",
     "weather_windy": "wind",
-    "weather_unknown": "cloud-off",
-    "details": "sliders-horizontal",
-    "chevron": "chevron-right",
-    "back": "arrow-left",
-    "close": "x",
-    "search": "search",
-    "add": "plus",
-    "rename": "pencil",
-    "move": "grip-vertical",
-    "hide": "eye-off",
-    "show": "eye",
-    "pin": "pin",
-    "unpin": "pin-off",
-    "reset": "rotate-ccw",
-    "undo": "undo-2",
-    "backdrop": "image",
-    "choose_image": "image-plus",
-    "settings": "settings",
-    "rooms": "layout-grid",
-    "hint": "hand",
-    "warning": "triangle-alert",
-    "unavailable": "circle-off",
-    "no_network": "wifi-off",
-    "server_unreachable": "server-off",
-    "server": "house",
-    "address": "globe",
-    "home_network": "house-wifi",
-    "check": "check",
-    "update": "download",
-    "sign_out": "log-out",
-    "brightness": "sun-medium",
-    "volume": "volume-1",
-    "play": "play",
-    "pause": "pause",
-    "previous": "skip-back",
-    "next": "skip-forward",
-    "open": "arrow-up",
-    "stop": "square",
-    "close_cover": "arrow-down",
-    "warmer": "plus",
-    "cooler": "minus",
-    "mode_auto": "thermometer-sun",
-    "mode_off": "power-off",
-    "cleartext": "shield-alert",
+    "weather_exceptional": "cloud-alert",
 }
 
-STROKE_WIDTH = "1.75"
+# Drawn here because Lucide has no remote control; same grid, stroke and corner style.
+OWN_GLYPHS = {
+    "remote": (
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">'
+        '<rect x="7" y="2" width="10" height="20" rx="3"/>'
+        '<circle cx="12" cy="7.5" r="2"/>'
+        '<path d="M10.5 13h3"/><path d="M10.5 16.5h3"/></svg>'
+    ),
+}
+
+# The reference draws its 24-unit icons at stroke 1.6.
+STROKE_WIDTH = "1.6"
 SVG = "{http://www.w3.org/2000/svg}"
 
 
@@ -194,12 +194,12 @@ def path_data(element):
     raise ValueError(f"Unknown shape {tag}")
 
 
-def drawable(svg_text):
+def drawable(svg_text, origin):
     root = ElementTree.fromstring(svg_text)
     paths = [path_data(element) for element in root.iter() if element is not root]
     lines = [
         '<?xml version="1.0" encoding="utf-8"?>',
-        f"<!-- Lucide {VERSION}, ISC licence: assets/licences/lucide-isc.txt. Written by design/icons/convert.py. -->",
+        f"<!-- {origin}. Written by design/icons/convert.py. -->",
         '<vector xmlns:android="http://schemas.android.com/apk/res/android"',
         '    android:width="24dp"',
         '    android:height="24dp"',
@@ -223,14 +223,17 @@ def drawable(svg_text):
 def main():
     tarball = pathlib.Path(sys.argv[1])
     output = pathlib.Path(__file__).resolve().parent.parent / "src" / "main" / "res" / "drawable"
+    lucide = f"Lucide {VERSION}, ISC licence: assets/licences/lucide-isc.txt"
     with tarfile.open(tarball) as archive:
         package = archive.extractfile("package/package.json").read().decode()
         if f'"version": "{VERSION}"' not in package:
             raise SystemExit(f"Expected lucide-static {VERSION}")
-        for name, source in sorted(ICONS.items()):
+        for name, source in sorted(GLYPHS.items()):
             svg = archive.extractfile(f"package/icons/{source}.svg").read().decode()
-            (output / f"icon_{name}.xml").write_text(drawable(svg))
-    print(f"Wrote {len(ICONS)} icons to {output}")
+            (output / f"glyph_{name}.xml").write_text(drawable(svg, lucide))
+    for name, svg in OWN_GLYPHS.items():
+        (output / f"glyph_{name}.xml").write_text(drawable(svg, "Drawn for Zuhause in the Lucide style"))
+    print(f"Wrote {len(GLYPHS) + len(OWN_GLYPHS)} glyphs to {output}")
 
 
 if __name__ == "__main__":
