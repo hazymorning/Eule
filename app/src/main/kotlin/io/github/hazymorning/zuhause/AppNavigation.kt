@@ -273,6 +273,7 @@ private fun HomeEntry(app: App, backStack: NavBackStack<NavKey>, padding: Paddin
         contentPadding = padding,
         updateVersion = updateVersion,
         onOpenUpdate = { add(SettingsKey) },
+        onRoomGrid = app::setRoomGrid,
         edit = rememberHomeEdit(app, sheets),
     )
 }

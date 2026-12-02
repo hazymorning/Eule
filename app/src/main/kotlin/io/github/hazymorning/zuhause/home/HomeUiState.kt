@@ -19,7 +19,7 @@ import java.time.ZoneId
 
 /**
  * Home: the briefing, today's weather, the favourites and the rooms, the hidden ones among them; edit mode lists those
- * and the [removedFavourites], each with the room it is in, last.
+ * and the [removedFavourites], each with the room it is in, last. [isRoomGrid] shows all rooms as a grid.
  */
 data class HomeUiState(
     val briefing: Briefing,
@@ -27,13 +27,20 @@ data class HomeUiState(
     val favourites: List<CardUiState>,
     val rooms: List<RoomSummary>,
     val removedFavourites: List<CardUiState> = emptyList(),
+    val isRoomGrid: Boolean = false,
 )
 
 fun homeUiState(state: AppState): HomeUiState {
     val home = state.home
     val layout = state.layout
     if (home == null || layout == null) {
-        return HomeUiState(briefing = Briefing(), weather = null, favourites = emptyList(), rooms = emptyList())
+        return HomeUiState(
+            briefing = Briefing(),
+            weather = null,
+            favourites = emptyList(),
+            rooms = emptyList(),
+            isRoomGrid = state.changes.isRoomGrid,
+        )
     }
     val roomNames = layout.shownRooms().associate { it.id to it.name }
     val allNames = layout.rooms.associate { it.id to it.name }
@@ -44,6 +51,7 @@ fun homeUiState(state: AppState): HomeUiState {
         rooms = state.roomSummaries(layout.editableRooms(), home),
         removedFavourites =
         layout.removedFavourites.map { cardUiState(it, home, roomName = it.room?.let(allNames::get)) },
+        isRoomGrid = state.changes.isRoomGrid,
     )
 }
 

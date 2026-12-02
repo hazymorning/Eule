@@ -26,6 +26,11 @@ fun App.skipProposal() {
     reduce { it.copy(changes = it.changes.copy(proposalAnswer = ProposalAnswer.Skipped)) }
 }
 
+/** Home's rooms as a grid, or the carousel again: a choice kept beside the changes, out of reach of reset and undo. */
+fun App.setRoomGrid(isGrid: Boolean) {
+    reduce { it.copy(changes = it.changes.copy(isRoomGrid = isGrid)) }
+}
+
 /** The star of a device's sheet: [card] joins the favourites ahead of the ranked ones, or leaves them. */
 fun App.setPinned(card: CardKey, isPinned: Boolean) {
     change(if (isPinned) LayoutChange.Pin(card) else LayoutChange.Unpin(card))

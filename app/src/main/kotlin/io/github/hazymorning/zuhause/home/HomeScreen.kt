@@ -24,10 +24,6 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
@@ -70,9 +66,9 @@ import io.github.hazymorning.zuhause.room.roomName
 
 /**
  * Home: the greeting with the settings button and the briefing, today's weather, the favourites and the rooms, as a
- * carousel or, after "All rooms", as a grid. [updateVersion] names a ready update that needs the user. A long press
- * opens edit mode ([edit]): the greeting gives way to Undo and Done, the cards and rooms move, a tap changes them, and
- * their badges take them out of Home, which then lists them under Removed.
+ * carousel or, after "All rooms" ([onRoomGrid]), as a grid. [updateVersion] names a ready update that needs the user.
+ * A long press opens edit mode ([edit]): the greeting gives way to Undo and Done, the cards and rooms move, a tap
+ * changes them, and their badges take them out of Home, which then lists them under Removed.
  */
 @Composable
 fun HomeScreen(
@@ -86,6 +82,7 @@ fun HomeScreen(
     modifier: Modifier = Modifier,
     updateVersion: String? = null,
     onOpenUpdate: () -> Unit = {},
+    onRoomGrid: (Boolean) -> Unit = {},
     edit: HomeEdit = HomeEdit(),
 ) {
     val list = rememberLazyListState()
@@ -131,7 +128,15 @@ fun HomeScreen(
             }
             if (hasRooms) {
                 item(key = ROOMS) {
-                    Rooms(byId = rooms, onOpenRoom = onOpenRoom, onSend = onSend, edit = edit, scroll = scroll)
+                    Rooms(
+                        byId = rooms,
+                        isGrid = state.isRoomGrid,
+                        onGrid = onRoomGrid,
+                        onOpenRoom = onOpenRoom,
+                        onSend = onSend,
+                        edit = edit,
+                        scroll = scroll,
+                    )
                 }
             }
             if (bar.isEditing) {
@@ -306,20 +311,21 @@ private fun Weather(weather: WeatherUiState, onOpen: () -> Unit, isEditing: Bool
     )
 }
 
-// The rooms that are not hidden as a carousel, or as tiles after "All rooms" and in edit mode, where "New room" takes
-// the heading's action. [byId] holds the hidden ones as well.
+// The rooms that are not hidden as a carousel, or as tiles after "All rooms" ([isGrid], which [onGrid] changes) and in
+// edit mode, where "New room" takes the heading's action. [byId] holds the hidden ones as well.
 @Composable
 private fun Rooms(
     byId: Map<RoomId, RoomSummary>,
+    isGrid: Boolean,
+    onGrid: (Boolean) -> Unit,
     onOpenRoom: (RoomId) -> Unit,
     onSend: SendCommand,
     edit: HomeEdit,
     scroll: DragScroll,
 ) {
-    var isGrid by rememberSaveable { mutableStateOf(false) }
     val isEditing = edit.bar.isEditing
     val shown = byId.values.filter { !it.isHidden }
-    val toggle = { isGrid = !isGrid }
+    val toggle = { onGrid(!isGrid) }
     val action =
         when {
             isEditing -> R.string.edit_new_room
