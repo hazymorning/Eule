@@ -10,6 +10,10 @@
     <string name="settings_language_system">System default</string>
     <string name="settings_language_english" translatable="false">English</string>
     <string name="settings_language_german" translatable="false">Deutsch</string>
+    <string name="settings_appearance">Appearance</string>
+    <string name="settings_appearance_system">System</string>
+    <string name="settings_appearance_light">Light</string>
+    <string name="settings_appearance_dark">Dark</string>
     <string name="settings_accent">Accent colour</string>
     <string name="update_checking">Checking…</string>
     <string name="update_installing">Installing…</string>

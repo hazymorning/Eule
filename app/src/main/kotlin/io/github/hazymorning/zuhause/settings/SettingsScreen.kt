@@ -16,6 +16,7 @@ import androidx.compose.ui.res.stringResource
 import io.github.hazymorning.zuhause.HeaderList
 import io.github.hazymorning.zuhause.R
 import io.github.hazymorning.zuhause.design.TestTags
+import io.github.hazymorning.zuhause.design.control.SegmentedChoice
 import io.github.hazymorning.zuhause.design.navigation.ScreenHeader
 import io.github.hazymorning.zuhause.design.navigation.SectionHeader
 import io.github.hazymorning.zuhause.design.settings.AccentChoice
@@ -34,15 +35,17 @@ import io.github.hazymorning.zuhause.update.UpdateState
 
 /**
  * Settings (light-phone6), full screen under its header: the home, its connection and server; the language; the
- * version, the update and the accent, which applies at once; sign-out behind a confirmation.
+ * appearance and the accent, which apply at once; the version and the update; sign-out behind a confirmation.
  */
 @Composable
 fun SettingsScreen(
     state: SettingsUiState,
     update: UpdateState,
     language: Language,
+    appearance: Appearance,
     onBack: () -> Unit,
     onLanguage: (Language) -> Unit,
+    onAppearance: (Appearance) -> Unit,
     onAccent: (Accent) -> Unit,
     onSignOut: () -> Unit,
     actions: UpdateActions,
@@ -64,8 +67,17 @@ fun SettingsScreen(
         }
         item { Group(title = stringResource(R.string.settings_language), rows = languageRows(language, onLanguage)) }
         item {
-            val rows = appRows(state = state, update = update, actions = actions, onAccent = onAccent)
-            Group(title = stringResource(R.string.settings_app), rows = rows)
+            val rows =
+                appearanceRows(
+                    appearance = appearance,
+                    accent = state.accent,
+                    onAppearance = onAppearance,
+                    onAccent = onAccent,
+                )
+            Group(title = stringResource(R.string.settings_appearance), rows = rows)
+        }
+        item {
+            Group(title = stringResource(R.string.settings_app), rows = appRows(update = update, actions = actions))
         }
         item {
             WarningButton(
@@ -139,22 +151,47 @@ private val Language.title: Int
             Language.German -> R.string.settings_language_german
         }
 
+// The look as the phone has it, always light or always dark, in a tray of three; the accent under it.
 @Composable
-private fun appRows(
-    state: SettingsUiState,
-    update: UpdateState,
-    actions: UpdateActions,
+private fun appearanceRows(
+    appearance: Appearance,
+    accent: Accent,
+    onAppearance: (Appearance) -> Unit,
     onAccent: (Accent) -> Unit,
 ): List<@Composable () -> Unit> {
+    val options = Appearance.entries.map { stringResource(it.title) }
+    return listOf(
+        {
+            SegmentedChoice(
+                options = options,
+                selected = appearance.ordinal,
+                onSelect = { onAppearance(Appearance.entries[it]) },
+                modifier = Modifier.padding(vertical = Spacing.row),
+            )
+        },
+        {
+            SettingsRow(label = stringResource(R.string.settings_accent), value = accentName(accent))
+            AccentChoice(selected = accent, onSelect = onAccent)
+        },
+    )
+}
+
+@get:StringRes
+private val Appearance.title: Int
+    get() =
+        when (this) {
+            Appearance.System -> R.string.settings_appearance_system
+            Appearance.Light -> R.string.settings_appearance_light
+            Appearance.Dark -> R.string.settings_appearance_dark
+        }
+
+@Composable
+private fun appRows(update: UpdateState, actions: UpdateActions): List<@Composable () -> Unit> {
     val appName = stringResource(R.string.app_name)
     val version = stringResource(R.string.settings_version_value, appName, update.version)
     return listOf(
         { SettingsRow(label = stringResource(R.string.settings_version), value = version) },
         { UpdateRow(update.phase, actions) },
-        {
-            SettingsRow(label = stringResource(R.string.settings_accent), value = accentName(state.accent))
-            AccentChoice(selected = state.accent, onSelect = onAccent)
-        },
     )
 }
 

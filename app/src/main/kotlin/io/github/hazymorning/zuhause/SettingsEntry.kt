@@ -24,7 +24,7 @@ import io.github.hazymorning.zuhause.settings.settingsUiState
 /**
  * Settings on its key. Opening it acknowledges a due update notice (update decision S7). Allow opens Android's
  * "Install unknown apps" page for this app, marked as no user action so that it is not read as a leave (S6). A language
- * shows as chosen at once, and the activity follows as soon as its configuration does.
+ * or an appearance shows as chosen at once, and the activity follows as soon as its configuration does.
  */
 @Composable
 fun SettingsEntry(app: App, backStack: NavBackStack<NavKey>) {
@@ -34,15 +34,23 @@ fun SettingsEntry(app: App, backStack: NavBackStack<NavKey>) {
     val activity = checkNotNull(LocalActivity.current)
     val choices = remember(activity) { Choices(activity) }
     var language by remember(choices) { mutableStateOf(choices.language) }
+    var appearance by remember(choices) { mutableStateOf(choices.appearance) }
     LaunchedEffect(Unit) { app.update.acknowledge() }
     SettingsScreen(
         state = state,
         update = update,
         language = language,
+        appearance = appearance,
         onBack = { backStack.remove(SettingsKey) },
         onLanguage = { chosen ->
             if (chosen != language) {
                 language = chosen
+                choices.choose(chosen, activity)
+            }
+        },
+        onAppearance = { chosen ->
+            if (chosen != appearance) {
+                appearance = chosen
                 choices.choose(chosen, activity)
             }
         },
