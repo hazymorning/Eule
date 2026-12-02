@@ -32,7 +32,7 @@ internal fun ColumnScope.CardsPage(photo: ImageBitmap?) {
                         look = CardLook.Active,
                         action = CardAction.Tap(Glyph.Power, SWITCH_OFF) {},
                         onTap = {},
-                        control = CardControl.Brightness(level(start = 0.72f)),
+                        control = CardControl.Brightness(level(start = 0.72f), isShown = true),
                         modifier = modifier,
                     )
                 },

@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -51,12 +50,12 @@ import io.github.hazymorning.zuhause.design.theme.tappable
 
 /**
  * A device card: the free-standing [glyph] and the [action] share one 32 dp centre line, the [name] (two lines at
- * most) and its [status] line sit below, and under them its [control], as Home Assistant's tile card shows its
- * features: a light's brightness bar is there whether the light is on or off, so a card keeps its height whatever
- * its state. A tap anywhere else opens the device's sheet. The screen flips [look] at once on a tap and the card's
- * colours, glyphs and bar move into it; [isPending] turns a ring around the action until the home confirms, and an
- * [error] takes the status line and tints the card terracotta when it did not. [isCompact] is the favourites' size.
- * In edit mode ([isEditing]) the grip stands where the action was.
+ * most) and [status] sit below, and under them its [control]: a light's brightness folds out as a slider while the
+ * light is on, a thermostat shows its target between minus and plus, a blind its position or Open, Stop and Close. A
+ * tap anywhere else opens the device's sheet. The screen flips [look] at once on a tap, and the card's colours and
+ * glyphs move into it; [isPending] turns a ring around the action until the home confirms, and an [error] takes the
+ * status line and tints the card terracotta when it did not. [isCompact] is the favourites' size. In edit mode
+ * ([isEditing]) the grip stands where the action was.
  */
 @Composable
 public fun DeviceCard(
@@ -108,7 +107,6 @@ public fun DeviceCard(
                 status = error ?: status,
                 statusColour = if (error != null) colours.warning else accent,
                 isOffline = look == CardLook.Offline,
-                isError = error != null,
             )
             if (control != null) CardFeature(control = control, name = name, isEnabled = look != CardLook.Offline)
         }
@@ -126,9 +124,8 @@ internal fun ErrorHaptic(error: String?) {
 
 private fun iconAlpha(look: CardLook): Float = if (look == CardLook.Offline) Alphas.offline else 1f
 
-// The name and the status line; the status takes a second line only to say why a command failed.
 @Composable
-private fun CardText(name: String, status: String, statusColour: Color, isOffline: Boolean, isError: Boolean) {
+private fun CardText(name: String, status: String, statusColour: Color, isOffline: Boolean) {
     val colours = Zuhause.colours
     Column(modifier = Modifier.padding(top = Spacing.cardBody)) {
         Text(
@@ -143,7 +140,7 @@ private fun CardText(name: String, status: String, statusColour: Color, isOfflin
             modifier = Modifier.padding(top = Spacing.status).semantics { liveRegion = LiveRegionMode.Polite },
             label = "status",
         ) { shown ->
-            Text(text = shown, style = Zuhause.type.status, colour = statusColour, maxLines = if (isError) 2 else 1)
+            Text(text = shown, style = Zuhause.type.status, colour = statusColour, maxLines = 2)
         }
     }
 }

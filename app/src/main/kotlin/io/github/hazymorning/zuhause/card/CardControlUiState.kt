@@ -34,19 +34,18 @@ internal fun rememberControl(card: CardUiState, onSend: (Command, Boolean) -> Un
         }
     }
 
-// A dimmable light's brightness bar, empty while the light is off; a drag or a tap turns the light on at that
-// brightness, as Home Assistant's tile card does. The light follows the finger at most every
-// `Timing.brightnessInterval`, and the value where the finger lifts is sent once, as the use.
+// A dimmable light's brightness, shown while the light is on and its brightness known, and while the user sets it.
+// The light follows the finger at most every `Timing.brightnessInterval`, and the value where the finger lifts is
+// sent once, as the use. It keeps the last brightness while it folds away.
 @Composable
 private fun rememberBrightness(card: CardUiState, onSend: (Command, Boolean) -> Unit): CardControlUiState {
     val light = card.state as? ControlState.Light
-    val isOn = light?.isOn == true
     val send = { fraction: Float, isUse: Boolean ->
         onSend(Command.SetBrightness(card.controls, percentOf(fraction)), isUse)
     }
     val brightness =
         rememberSliderValue(
-            reported = if (isOn) fractionOf((light.brightness ?: percentOf(1f)).coerceAtLeast(1)) else 0f,
+            reported = fractionOf(light?.brightness ?: 0),
             commit = { send(it, true) },
             preview = { send(it, false) },
         )
@@ -58,7 +57,9 @@ private fun rememberBrightness(card: CardUiState, onSend: (Command, Boolean) -> 
             onChange = brightness::change,
             onChangeFinished = brightness::finish,
         )
-    return CardControlUiState(control = CardControl.Brightness(level), shown = shown)
+    val isReported = light?.isOn == true && light.brightness != null
+    val isShown = brightness.isHeld || isReported
+    return CardControlUiState(control = CardControl.Brightness(level, isShown = isShown), shown = shown)
 }
 
 // The target between − and +, by the thermostat's own step and debounced as its sheet's.

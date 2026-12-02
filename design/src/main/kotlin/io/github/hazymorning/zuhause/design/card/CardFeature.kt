@@ -1,5 +1,10 @@
 package io.github.hazymorning.zuhause.design.card
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -19,24 +24,32 @@ import io.github.hazymorning.zuhause.design.control.RoundButton
 import io.github.hazymorning.zuhause.design.control.Slider
 import io.github.hazymorning.zuhause.design.control.heldTouch
 import io.github.hazymorning.zuhause.design.icon.Glyph
+import io.github.hazymorning.zuhause.design.theme.Motion
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
 
 /**
- * A card's [control] under its text, as Home Assistant's tile card shows a feature; a device that cannot be reached
- * shows it, but it takes no touch. [name] names a bar for TalkBack.
+ * A card's [control] under its text; a device that cannot be reached shows it, but it takes no touch. A light's
+ * brightness folds out while the light is on and folds back in when it goes off, so what lies below moves with it.
+ * [name] names a slider for TalkBack.
  */
 @Composable
 internal fun CardFeature(control: CardControl, name: String, isEnabled: Boolean) {
     val modifier = Modifier.padding(top = Spacing.cardSlider)
     when (control) {
         is CardControl.Brightness -> {
-            LevelBar(level = control.level, name = name, isEnabled = isEnabled, modifier = modifier)
+            AnimatedVisibility(
+                visible = control.isShown,
+                enter = expandVertically(Motion.fold, clip = false) + fadeIn(Motion.fade()),
+                exit = shrinkVertically(Motion.fold, clip = false) + fadeOut(Motion.fade()),
+            ) {
+                LevelSlider(level = control.level, name = name, isEnabled = isEnabled, modifier = modifier)
+            }
         }
 
         is CardControl.Position -> {
-            LevelBar(level = control.level, name = name, isEnabled = isEnabled, modifier = modifier)
+            LevelSlider(level = control.level, name = name, isEnabled = isEnabled, modifier = modifier)
         }
 
         is CardControl.Target -> {
@@ -50,7 +63,7 @@ internal fun CardFeature(control: CardControl, name: String, isEnabled: Boolean)
 }
 
 @Composable
-private fun LevelBar(level: CardLevel, name: String, isEnabled: Boolean, modifier: Modifier) {
+private fun LevelSlider(level: CardLevel, name: String, isEnabled: Boolean, modifier: Modifier) {
     Slider(
         value = level.value,
         onValueChange = level.onChange,
