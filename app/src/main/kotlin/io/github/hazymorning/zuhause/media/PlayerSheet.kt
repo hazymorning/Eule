@@ -70,7 +70,7 @@ internal fun PlayerDetails(
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.controlGroup)) {
         if (group != null) {
             SegmentedChoice(
-                options = listOf(stringResource(R.string.card_playing), stringResource(R.string.player_group)),
+                options = listOf(stringResource(R.string.player_playback), stringResource(R.string.player_group)),
                 selected = if (showsGroup) 1 else 0,
                 onSelect = { onShowGroup(it == 1) },
             )

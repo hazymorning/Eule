@@ -55,6 +55,8 @@ android {
         // dependencies checked it also flags every private top-level function :ha-client and :layout call
         // from a lambda.
         disable += "SyntheticAccessor"
+        // Each string key names its slot, so one word in two slots is two keys (glossary, section 3).
+        disable += "DuplicateStrings"
     }
     testOptions {
         unitTests {
