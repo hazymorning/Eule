@@ -43,9 +43,7 @@ public fun SegmentedChoice(
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val colours = Zuhause.colours
     val haptics = LocalHapticFeedback.current
-    val measurer = rememberTextMeasurer()
     val segment = @Composable { index: Int, segmentModifier: Modifier ->
         Segment(
             option = options[index],
@@ -57,28 +55,38 @@ public fun SegmentedChoice(
             modifier = segmentModifier,
         )
     }
+    Tray(labels = options, modifier = modifier, segment = segment)
+}
+
+/**
+ * Segments side by side on a muted tray, one under the other when a word of a [labels] entry would not fit its share
+ * of the width. [segment] draws segment index with the modifier that sizes it.
+ */
+@Composable
+internal fun Tray(labels: List<String>, modifier: Modifier, segment: @Composable (Int, Modifier) -> Unit) {
+    val measurer = rememberTextMeasurer()
     BoxWithConstraints(
         modifier =
         modifier
             .fillMaxWidth()
-            .background(color = colours.surfaceMuted, shape = RoundedCornerShape(Radii.block))
+            .background(color = Zuhause.colours.surfaceMuted, shape = RoundedCornerShape(Radii.block))
             .padding(Spacing.segment),
     ) {
-        val share = (maxWidth - Spacing.segment * (options.size - 1)) / options.size - Spacing.buttons * 2
+        val share = (maxWidth - Spacing.segment * (labels.size - 1)) / labels.size - Spacing.buttons * 2
         val widest =
-            options.flatMap { it.split(' ') }.maxOfOrNull { word ->
+            labels.flatMap { it.split(' ') }.maxOfOrNull { word ->
                 measurer.measure(word, Zuhause.type.chip).size.width
             } ?: 0
         if (widest > with(LocalDensity.current) { share.roundToPx() }) {
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.segment)) {
-                options.indices.forEach { segment(it, Modifier.fillMaxWidth()) }
+                labels.indices.forEach { segment(it, Modifier.fillMaxWidth()) }
             }
         } else {
             Row(
                 modifier = Modifier.height(IntrinsicSize.Min),
                 horizontalArrangement = Arrangement.spacedBy(Spacing.segment),
             ) {
-                options.indices.forEach { segment(it, Modifier.weight(1f).fillMaxHeight()) }
+                labels.indices.forEach { segment(it, Modifier.weight(1f).fillMaxHeight()) }
             }
         }
     }

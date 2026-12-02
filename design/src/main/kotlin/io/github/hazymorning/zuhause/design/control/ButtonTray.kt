@@ -1,13 +1,7 @@
 package io.github.hazymorning.zuhause.design.control
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -26,7 +20,10 @@ import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
 import io.github.hazymorning.zuhause.design.theme.tappable
 
-/** Buttons side by side in one muted tray, as a blind's Open, Stop and Close; each tap ticks. */
+/**
+ * Buttons side by side in one muted tray, as a blind's Open, Stop and Close, one under the other when a word would
+ * break; each tap ticks.
+ */
 @Composable
 public fun ButtonTray(
     labels: List<String>,
@@ -36,34 +33,21 @@ public fun ButtonTray(
 ) {
     val colours = Zuhause.colours
     val haptics = LocalHapticFeedback.current
-    Row(
-        modifier =
-        modifier
-            .fillMaxWidth()
-            .height(IntrinsicSize.Min)
-            .alpha(if (isEnabled) 1f else Alphas.disabled)
-            .background(color = colours.surfaceMuted, shape = RoundedCornerShape(Radii.block))
-            .padding(Spacing.segment),
-        horizontalArrangement = Arrangement.spacedBy(Spacing.segment),
-    ) {
-        labels.forEachIndexed { index, label ->
-            val tap = {
-                haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
-                onTap(index)
-            }
-            Box(
-                modifier =
-                Modifier
-                    .weight(1f)
-                    .fillMaxHeight()
-                    .heightIn(min = Sizes.touch)
-                    .tappable(onTap = tap, isEnabled = isEnabled)
-                    .background(color = colours.surface, shape = RoundedCornerShape(Radii.segment))
-                    .padding(vertical = Spacing.segmentVertical, horizontal = Spacing.buttons),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(text = label, style = Zuhause.type.chip, colour = colours.ink, align = TextAlign.Center)
-            }
+    Tray(labels = labels, modifier = modifier.alpha(if (isEnabled) 1f else Alphas.disabled)) { index, segment ->
+        val tap = {
+            haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+            onTap(index)
+        }
+        Box(
+            modifier =
+            segment
+                .heightIn(min = Sizes.touch)
+                .tappable(onTap = tap, isEnabled = isEnabled)
+                .background(color = colours.surface, shape = RoundedCornerShape(Radii.segment))
+                .padding(vertical = Spacing.segmentVertical, horizontal = Spacing.buttons),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(text = labels[index], style = Zuhause.type.chip, colour = colours.ink, align = TextAlign.Center)
         }
     }
 }
