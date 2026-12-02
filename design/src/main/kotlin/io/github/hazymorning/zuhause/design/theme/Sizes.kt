@@ -59,6 +59,12 @@ public object Sizes {
     public val handleWidth: Dp = 36.dp
     public val handleHeight: Dp = 3.5.dp
     public val handleBottom: Dp = 14.dp
+
+    /** How far a sheet is pulled down before letting go closes it. */
+    public val sheetPullToClose: Dp = 96.dp
+
+    /** How fast a sheet is flung down, per second, to close it whatever the distance. */
+    public val sheetFlingToClose: Dp = 1000.dp
     public val swatch: Dp = 38.dp
     public val selection: Dp = 2.dp
     public val dpadRing: Dp = 156.dp

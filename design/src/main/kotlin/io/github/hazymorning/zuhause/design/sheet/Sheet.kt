@@ -1,24 +1,49 @@
 package io.github.hazymorning.zuhause.design.sheet
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.MutableTransitionState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.SheetValue
-import androidx.compose.material3.rememberBottomSheetState
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.testTagsAsResourceId
+import androidx.compose.ui.unit.IntOffset
 import io.github.hazymorning.zuhause.design.theme.FixedColours
+import io.github.hazymorning.zuhause.design.theme.Motion
+import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Zuhause
-import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
 
 /**
- * A modal bottom sheet holding a [SheetFrame]: it rises on a spring, follows a drag down and closes
- * on the close button, the scrim or Back, each calling [onDismiss] once it is gone.
+ * A bottom sheet over the whole screen, drawn in the app's own window: it slides up over a dimming scrim, follows a
+ * drag down (also from the top of its scrolled content) and leaves on the close button, a tap on the scrim, Back or a
+ * pull past the threshold. [onDismiss] is called once, when it is gone. Place it last in a box that fills the screen.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 public fun Sheet(
     title: String,
@@ -28,26 +53,49 @@ public fun Sheet(
     pin: Pin? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val state = rememberBottomSheetState(SheetValue.Hidden, setOf(SheetValue.Hidden, SheetValue.Expanded))
-    val scope = rememberCoroutineScope()
     val colours = Zuhause.colours
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        // The sheet is a window of its own: the emulator scenarios find its controls only if it exposes their tags.
-        modifier = modifier.semantics { testTagsAsResourceId = true },
-        sheetState = state,
-        shape = SheetShape,
-        containerColor = colours.surface,
-        contentColor = colours.ink,
-        scrimColor = FixedColours.sheetScrim,
-        dragHandle = null,
-    ) {
-        SheetFrame(
-            title = title,
-            subtitle = subtitle,
-            pin = pin,
-            onClose = { scope.launch { state.hide() }.invokeOnCompletion { onDismiss() } },
-            content = content,
-        )
+    val shown = remember { MutableTransitionState(false) }
+    var isLeaving by remember { mutableStateOf(false) }
+    val leave = {
+        isLeaving = true
+        shown.targetState = false
+    }
+    LaunchedEffect(Unit) { shown.targetState = true }
+    val dismiss by rememberUpdatedState(onDismiss)
+    val isGone = isLeaving && shown.isIdle && !shown.currentState
+    LaunchedEffect(isGone) { if (isGone) dismiss() }
+    BackHandler(enabled = !isLeaving, onBack = leave)
+    val pull = rememberSheetPull(onClose = leave)
+    Box(modifier.fillMaxSize()) {
+        AnimatedVisibility(visibleState = shown, enter = fadeIn(Motion.arrive()), exit = fadeOut(Motion.leave())) {
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .background(FixedColours.sheetScrim)
+                    .pointerInput(Unit) { detectTapGestures { leave() } },
+            )
+        }
+        AnimatedVisibility(
+            visibleState = shown,
+            modifier = Modifier.align(Alignment.BottomCenter),
+            enter = Motion.riseIn,
+            exit = Motion.sinkOut,
+        ) {
+            Box(
+                Modifier
+                    .windowInsetsPadding(WindowInsets.statusBars)
+                    .padding(top = Spacing.sheetAbove)
+                    .offset { IntOffset(x = 0, y = pull.offset.roundToInt()) }
+                    .fillMaxWidth()
+                    .clip(SheetShape)
+                    .background(colours.surface)
+                    .semantics { paneTitle = title }
+                    .windowInsetsPadding(WindowInsets.navigationBars)
+                    .imePadding()
+                    .nestedScroll(pull.connection),
+            ) {
+                SheetFrame(title = title, subtitle = subtitle, pin = pin, onClose = leave, content = content)
+            }
+        }
     }
 }

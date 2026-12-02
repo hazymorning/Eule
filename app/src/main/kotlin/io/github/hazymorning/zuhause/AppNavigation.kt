@@ -28,6 +28,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.lifecycle.Lifecycle
@@ -129,6 +130,8 @@ private fun Screens(app: App) {
             // The emulator scenarios find controls by their test tags (TestTags).
             Box(Modifier.fillMaxSize().semantics { testTagsAsResourceId = true }) {
                 BarOverlay(
+                    // While a sheet is open it is the only thing TalkBack reaches.
+                    modifier = if (sheets.shown != null) Modifier.clearAndSetSemantics {} else Modifier,
                     bar = {
                         Bottom(app = app, top = backStack.lastOrNull(), onSelect = backStack::select) {
                             PlayerBar(

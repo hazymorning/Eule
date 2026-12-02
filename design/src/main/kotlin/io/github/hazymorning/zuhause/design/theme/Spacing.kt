@@ -47,6 +47,9 @@ public object Spacing {
     public val barBottom: Dp = 16.dp
     public val barTabs: Dp = 4.dp
     public val sheetTop: Dp = 14.dp
+
+    /** The least room above a sheet, below the status bar, where the screen beneath shows. */
+    public val sheetAbove: Dp = 24.dp
     public val sheetBottom: Dp = 20.dp
     public val sheetHead: Dp = 16.dp
     public val chipVertical: Dp = 7.dp

@@ -54,7 +54,6 @@ dependencies {
     api(libs.compose.ui.text)
     api(libs.compose.foundation)
     // Material 3 runs underneath the theme only; feature code never sees it.
-    implementation(libs.compose.material3)
     // A back gesture cancels a move in edit mode (Move.kt).
     implementation(libs.activity.compose)
     testImplementation(libs.junit)

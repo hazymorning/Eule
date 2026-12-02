@@ -3,7 +3,6 @@ package io.github.hazymorning.zuhause.design.theme
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.text.selection.LocalTextSelectionColors
 import androidx.compose.foundation.text.selection.TextSelectionColors
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
@@ -17,8 +16,7 @@ import androidx.compose.ui.unit.Density
 /**
  * Provides the colours of the system theme with [accent] and the type scale. The density follows
  * the phone again, font scale included, also where an outer theme had fixed the font scale at 1.
- * A theme inside another keeps the outer one's accent unless given its own. Material's sheet moves
- * on [SheetMotion].
+ * A theme inside another keeps the outer one's accent unless given its own.
  */
 @Composable
 public fun ZuhauseTheme(
@@ -37,15 +35,13 @@ public fun ZuhauseTheme(
                 backgroundColor = colours.accent.copy(alpha = Alphas.textSelection),
             )
         }
-    MaterialTheme(motionScheme = SheetMotion) {
-        CompositionLocalProvider(
-            LocalColours provides colours,
-            LocalAccent provides accent,
-            LocalDensity provides density,
-            LocalTextSelectionColors provides selection,
-            content = content,
-        )
-    }
+    CompositionLocalProvider(
+        LocalColours provides colours,
+        LocalAccent provides accent,
+        LocalDensity provides density,
+        LocalTextSelectionColors provides selection,
+        content = content,
+    )
 }
 
 public object Zuhause {
