@@ -5,6 +5,7 @@ import io.github.hazymorning.zuhause.change
 import io.github.hazymorning.zuhause.haclient.RoomId
 import io.github.hazymorning.zuhause.layout.CardKey
 import io.github.hazymorning.zuhause.layout.CardSize
+import io.github.hazymorning.zuhause.layout.Container
 import io.github.hazymorning.zuhause.layout.LayoutChange
 import io.github.hazymorning.zuhause.layout.LayoutKey
 import io.github.hazymorning.zuhause.layout.undone
@@ -27,6 +28,11 @@ fun App.resize(card: CardKey, size: CardSize) {
 /** Shows or hides a card or a room. */
 fun App.setShown(subject: LayoutKey, isShown: Boolean) {
     change(if (isShown) LayoutChange.Show(subject) else LayoutChange.Hide(subject))
+}
+
+/** Brings [subject] back into [view], a tab's own list, or takes it out of there alone. */
+fun App.setShownIn(view: Container, subject: LayoutKey, isShown: Boolean) {
+    change(if (isShown) LayoutChange.ShowIn(subject, view) else LayoutChange.HideIn(subject, view))
 }
 
 /** Pins [card] ahead of the other favourites, or keeps it out of them, also where use would bring it in. */

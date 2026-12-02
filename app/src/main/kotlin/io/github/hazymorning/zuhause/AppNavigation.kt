@@ -55,8 +55,7 @@ import io.github.hazymorning.zuhause.haclient.ControlId
 import io.github.hazymorning.zuhause.home.HomeScreen
 import io.github.hazymorning.zuhause.home.homeUiState
 import io.github.hazymorning.zuhause.home.updateNotice
-import io.github.hazymorning.zuhause.lights.LightsScreen
-import io.github.hazymorning.zuhause.lights.lightsUiState
+import io.github.hazymorning.zuhause.lights.LightsEntry
 import io.github.hazymorning.zuhause.media.LocalPictures
 import io.github.hazymorning.zuhause.media.MusicEntry
 import io.github.hazymorning.zuhause.media.PlayerBar
@@ -218,10 +217,7 @@ private fun entries(
             }
         }
         entry<LightsKey> {
-            val state by app.state.collectUiState(::lightsUiState)
-            tabs.Content(Tab.Lights) {
-                LightsScreen(state = state, onBack = back, onSend = app::send, contentPadding = padding)
-            }
+            tabs.Content(Tab.Lights) { LightsEntry(app = app, onBack = back, contentPadding = padding) }
         }
         entry<FavouritesKey> {
             tabs.Content(Tab.Favourites) { FavouritesEntry(app = app, onBack = back, contentPadding = padding) }
