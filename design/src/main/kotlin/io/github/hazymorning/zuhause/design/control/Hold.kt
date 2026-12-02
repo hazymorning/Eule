@@ -39,7 +39,7 @@ internal fun Modifier.holdToRun(progress: Animatable<Float, *>, description: Str
             held()
             true
         }
-    }.pointerInput(Unit) {
+    }.heldTouch().pointerInput(Unit) {
         awaitEachGesture {
             awaitFirstDown()
             val fill =

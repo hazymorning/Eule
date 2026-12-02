@@ -36,6 +36,7 @@ import androidx.compose.ui.semantics.semantics
 import io.github.hazymorning.zuhause.design.control.RoundButton
 import io.github.hazymorning.zuhause.design.control.RoundTone
 import io.github.hazymorning.zuhause.design.control.Slider
+import io.github.hazymorning.zuhause.design.control.heldTouch
 import io.github.hazymorning.zuhause.design.control.holdToRun
 import io.github.hazymorning.zuhause.design.control.pendingRing
 import io.github.hazymorning.zuhause.design.control.rememberHoldProgress
@@ -149,7 +150,7 @@ private fun CardText(name: String, status: String, statusColour: Color, isOfflin
                     description = name,
                     valueText = level.valueText,
                     onValueChangeFinished = level.onChangeFinished,
-                    modifier = Modifier.padding(top = Spacing.cardSlider),
+                    modifier = Modifier.padding(top = Spacing.cardSlider).heldTouch(),
                 )
             }
         }
