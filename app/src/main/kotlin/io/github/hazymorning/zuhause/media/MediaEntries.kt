@@ -46,8 +46,10 @@ fun MusicEntry(
 @Composable
 fun RemoteEntry(app: App, players: List<PlayerUiState>, onBack: () -> Unit, contentPadding: PaddingValues) {
     var picked by rememberSaveable(stateSaver = idSaver) { mutableStateOf<ControlId?>(null) }
+    val state = remoteUiState(players, picked)
+    VolumeKeysTo(state.tv?.let { tv -> volumeKeysOf(tv, app::send) })
     RemoteScreen(
-        state = remoteUiState(players, picked),
+        state = state,
         onBack = onBack,
         onPick = { picked = it },
         onSend = app::send,

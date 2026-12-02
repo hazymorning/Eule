@@ -58,7 +58,10 @@ fun PlayerSheet(
     }
 }
 
-/** What [PlayerSheet] holds: playback, or the [group] while [showsGroup]. */
+/**
+ * What [PlayerSheet] holds: playback, or the [group] while [showsGroup]. The phone's volume keys turn the volume shown:
+ * the group's, else the player's.
+ */
 @Composable
 internal fun PlayerDetails(
     player: PlayerUiState,
@@ -77,8 +80,10 @@ internal fun PlayerDetails(
         }
         if (group != null && showsGroup) {
             val volume = rememberGroupVolume(group, onSend)?.takeIf { group.isGroup }
+            VolumeKeysTo(volume?.let { level -> volumeKeysOf(level) } ?: volumeKeysOf(player, onSend))
             SpeakerGroup(group = group, onSend = onSend, volume = volume)
         } else {
+            VolumeKeysTo(volumeKeysOf(player, onSend))
             Playback(player = player, onSend = onSend)
         }
     }

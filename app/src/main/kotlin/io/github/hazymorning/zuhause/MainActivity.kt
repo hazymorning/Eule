@@ -2,11 +2,17 @@ package io.github.hazymorning.zuhause
 
 import android.content.Context
 import android.os.Bundle
+import android.view.KeyEvent
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.CompositionLocalProvider
+import io.github.hazymorning.zuhause.media.LocalVolumeKeys
+import io.github.hazymorning.zuhause.media.VolumeKeys
 
 class MainActivity : ComponentActivity() {
+    private val volumeKeys = VolumeKeys()
+
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(newBase)
         Choices(newBase).applyTo(this)
@@ -21,8 +27,15 @@ class MainActivity : ComponentActivity() {
         window.decorView.viewTreeObserver.addOnPreDrawListener {
             app.state.value.run { isRestored && !isReranking }
         }
-        setContent { AppNavigation(app) }
+        setContent { CompositionLocalProvider(LocalVolumeKeys provides volumeKeys) { AppNavigation(app) } }
     }
+
+    // The volume keys turn the volume of the player the remote or a speaker's sheet shows; elsewhere the phone's.
+    override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean =
+        volumeKeys.onKeyDown(event) || super.onKeyDown(keyCode, event)
+
+    override fun onKeyUp(keyCode: Int, event: KeyEvent): Boolean =
+        volumeKeys.onKeyUp(event) || super.onKeyUp(keyCode, event)
 
     override fun onStart() {
         super.onStart()
