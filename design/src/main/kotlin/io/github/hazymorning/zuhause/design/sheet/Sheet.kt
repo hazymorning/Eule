@@ -42,7 +42,8 @@ import kotlin.math.roundToInt
 /**
  * A bottom sheet over the whole screen, drawn in the app's own window: it slides up over a dimming scrim, follows a
  * drag down (also from the top of its scrolled content) and leaves on the close button, a tap on the scrim, Back or a
- * pull past the threshold. [onDismiss] is called once, when it is gone. Place it last in a box that fills the screen.
+ * pull past the threshold, or once [isOpen] turns false, such as after its last step. [onDismiss] is called once, when
+ * it is gone. Place it last in a box that fills the screen.
  */
 @Composable
 public fun Sheet(
@@ -51,6 +52,7 @@ public fun Sheet(
     modifier: Modifier = Modifier,
     subtitle: String? = null,
     pin: Pin? = null,
+    isOpen: Boolean = true,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val colours = Zuhause.colours
@@ -60,7 +62,7 @@ public fun Sheet(
         isLeaving = true
         shown.targetState = false
     }
-    LaunchedEffect(Unit) { shown.targetState = true }
+    LaunchedEffect(isOpen) { if (isOpen) shown.targetState = true else leave() }
     val dismiss by rememberUpdatedState(onDismiss)
     val isGone = isLeaving && shown.isIdle && !shown.currentState
     LaunchedEffect(isGone) { if (isGone) dismiss() }
