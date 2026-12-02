@@ -23,6 +23,21 @@ internal fun UpdateState.failed(error: UpdateError): UpdateState {
     return if (isKept) this else copy(phase = UpdatePhase.Failed(error))
 }
 
+/** A check shows itself only where nothing more telling stands: a ready, installing or installed update stays. */
+internal fun UpdateState.checking(): UpdateState =
+    if (phase == UpdatePhase.UpToDate || phase is UpdatePhase.Failed) copy(phase = UpdatePhase.Checking) else this
+
+internal fun UpdateState.installing(): UpdateState {
+    val ready = phase as? UpdatePhase.Ready ?: return this
+    return copy(phase = UpdatePhase.Installing(ready.versionName))
+}
+
+/** The installer answered without installing: the update is ready again on [path]. */
+internal fun UpdateState.installEnded(path: InstallPath): UpdateState {
+    val installing = phase as? UpdatePhase.Installing ?: return this
+    return ready(installing.versionName, path)
+}
+
 /** Nothing newer than this version: an installed update stays news for the life of the process. */
 internal fun UpdateState.upToDate(): UpdateState =
     if (phase is UpdatePhase.Installed) this else copy(phase = UpdatePhase.UpToDate)

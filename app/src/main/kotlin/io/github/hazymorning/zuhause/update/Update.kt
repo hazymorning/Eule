@@ -124,10 +124,15 @@ class Update(
         }
     }
 
-    /** The "Download" tap on a metered network. */
-    fun download() {
-        val manifest = available ?: return
-        if (job?.isActive != true) job = scope.launch { download(manifest) }
+    /**
+     * The update row's tap: downloads the update that waits on a metered network, else checks now. Nothing starts while
+     * a check or a download is under way.
+     */
+    fun fetch() {
+        if (job?.isActive == true) return
+        val manifest = available
+        if (manifest == null) mutableState.update { it.checking() }
+        job = scope.launch { if (manifest == null) check() else download(manifest) }
     }
 
     /** "Update now" (Silent) or "Install" (SystemDialog): commits the staged session. */
@@ -167,6 +172,10 @@ class Update(
             val code = status.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)
             val wasTapped = isTapped
             isTapped = false
+            if (code != PackageInstaller.STATUS_SUCCESS) {
+                val path = installPath
+                mutableState.update { it.installEnded(path) }
+            }
             @SuppressLint("InlinedApi") // A key of an extra: below API 36.1 the extra is simply absent.
             val isVerificationFailure = status.hasExtra(PackageInstaller.EXTRA_DEVELOPER_VERIFICATION_FAILURE_REASON)
             when {
@@ -326,6 +335,7 @@ class Update(
         val status = PendingIntent.getBroadcast(context, id, Intent(context, UpdateReceiver::class.java), flags)
         try {
             installer.openSession(id).use { it.commit(status.intentSender) }
+            mutableState.update { it.installing() }
         } catch (_: IOException) {
             installer.abandonIfOpen(id)
             stage()

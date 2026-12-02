@@ -1,13 +1,11 @@
 package io.github.hazymorning.zuhause.settings
 
 import io.github.hazymorning.zuhause.AppState
-import io.github.hazymorning.zuhause.backdrop.BackdropUiState
-import io.github.hazymorning.zuhause.backdrop.backdropUiState
-import io.github.hazymorning.zuhause.connectionNotice
-import io.github.hazymorning.zuhause.design.component.ConnectionNotice
+import io.github.hazymorning.zuhause.accent
+import io.github.hazymorning.zuhause.design.theme.Accent
 import io.github.hazymorning.zuhause.haclient.Connection
 
-/** Settings (screens 6): the server's rows and the connection; the update section reads the update's own state. */
+/** Settings (light-phone6): the home and its connection, and the accent; the update row reads the update's state. */
 data class SettingsUiState(
     val homeName: String,
     /** The address in use without its scheme ("homeassistant.local:8123"); null before the first connection. */
@@ -15,8 +13,7 @@ data class SettingsUiState(
     val isAtHome: Boolean,
     val isCleartext: Boolean,
     val connection: SettingsConnection,
-    val notice: ConnectionNotice?,
-    val backdrop: BackdropUiState,
+    val accent: Accent,
 )
 
 fun settingsUiState(state: AppState): SettingsUiState {
@@ -35,8 +32,7 @@ fun settingsUiState(state: AppState): SettingsUiState {
             state.isUnreachable || state.homeOnlyAway -> SettingsConnection.Unreachable
             else -> SettingsConnection.Reconnecting
         },
-        notice = state.connectionNotice(),
-        backdrop = state.backdropUiState(room = null, seeds = emptyMap()),
+        accent = state.accent,
     )
 }
 

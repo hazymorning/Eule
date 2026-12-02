@@ -1,137 +1,152 @@
 package io.github.hazymorning.zuhause.settings
 
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.windowInsetsBottomHeight
-import androidx.compose.foundation.layout.windowInsetsTopHeight
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
+import io.github.hazymorning.zuhause.HeaderList
 import io.github.hazymorning.zuhause.R
-import io.github.hazymorning.zuhause.backdrop.rememberBackdrop
-import io.github.hazymorning.zuhause.design.AppTheme
-import io.github.hazymorning.zuhause.design.Sizes
-import io.github.hazymorning.zuhause.design.Spacing
-import io.github.hazymorning.zuhause.design.TextStyles
-import io.github.hazymorning.zuhause.design.component.AppText
-import io.github.hazymorning.zuhause.design.component.CleartextLine
-import io.github.hazymorning.zuhause.design.component.GeneratedBackdrop
-import io.github.hazymorning.zuhause.design.component.HomeBackdrop
-import io.github.hazymorning.zuhause.design.component.QuietButton
-import io.github.hazymorning.zuhause.design.component.SectionHeading
-import io.github.hazymorning.zuhause.design.component.Sheet
-import io.github.hazymorning.zuhause.design.component.SignOutSheet
-import io.github.hazymorning.zuhause.design.component.TopBar
-import io.github.hazymorning.zuhause.design.component.ValueRow
-import io.github.hazymorning.zuhause.design.palette.BackdropImage
+import io.github.hazymorning.zuhause.design.navigation.ScreenHeader
+import io.github.hazymorning.zuhause.design.navigation.SectionHeader
+import io.github.hazymorning.zuhause.design.settings.AccentChoice
+import io.github.hazymorning.zuhause.design.settings.SettingsGroup
+import io.github.hazymorning.zuhause.design.settings.SettingsRow
+import io.github.hazymorning.zuhause.design.settings.WarningButton
+import io.github.hazymorning.zuhause.design.settings.accentName
+import io.github.hazymorning.zuhause.design.sheet.Sheet
+import io.github.hazymorning.zuhause.design.theme.Accent
+import io.github.hazymorning.zuhause.design.theme.Spacing
+import io.github.hazymorning.zuhause.design.theme.Text
+import io.github.hazymorning.zuhause.design.theme.Zuhause
 import io.github.hazymorning.zuhause.update.UpdateState
-import io.github.hazymorning.zuhause.design.R as DesignR
 
 /**
- * Settings (screens 6), on Home's palette: the server and its connection, the version and the update, and sign-out
- * behind its sheet. There is nothing to set.
+ * Settings (light-phone6), full screen under its header: the home, its connection and server; the version, the update
+ * and the accent, which applies at once; sign-out behind a confirmation.
  */
 @Composable
 fun SettingsScreen(
     state: SettingsUiState,
     update: UpdateState,
     onBack: () -> Unit,
+    onAccent: (Accent) -> Unit,
     onSignOut: () -> Unit,
     actions: UpdateActions,
+    contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
 ) {
-    val backdrop = rememberBackdrop(state.backdrop)
     var isSigningOut by rememberSaveable { mutableStateOf(false) }
-    AppTheme(backdrop = backdrop) {
-        Box(modifier.fillMaxSize()) {
-            if (backdrop is BackdropImage) HomeBackdrop(backdrop) else GeneratedBackdrop()
-            val scroll = rememberScrollState()
-            val isScrolled by remember { derivedStateOf { scroll.value > 0 } }
-            Column(
-                Modifier
-                    .fillMaxSize()
-                    .verticalScroll(scroll)
-                    .padding(horizontal = Spacing.screenMargin),
-            ) {
-                Spacer(Modifier.windowInsetsTopHeight(WindowInsets.statusBars))
-                Spacer(Modifier.height(Sizes.topBarHeight + Spacing.s2))
-                AppText(
-                    text = stringResource(R.string.settings_heading),
-                    style = TextStyles.headingL,
-                    colour = AppTheme.palette.onSurface,
-                    modifier = Modifier.semantics { heading() },
+    HeaderList(
+        header = { ScreenHeader(title = stringResource(R.string.settings_heading), onBack = onBack) },
+        contentPadding = contentPadding,
+        modifier = modifier,
+    ) {
+        item {
+            Group(
+                title = stringResource(R.string.settings_connection),
+                rows = connectionRows(state),
+                note = stringResource(R.string.connect_cleartext).takeIf { state.isCleartext },
+            )
+        }
+        item {
+            val rows = appRows(state = state, update = update, actions = actions, onAccent = onAccent)
+            Group(title = stringResource(R.string.settings_app), rows = rows)
+        }
+        item {
+            WarningButton(
+                text = stringResource(R.string.sign_out),
+                onTap = { isSigningOut = true },
+                modifier = Modifier.padding(horizontal = Spacing.page),
+            )
+        }
+    }
+    if (isSigningOut) {
+        Sheet(
+            title = stringResource(R.string.sign_out_title, state.homeName),
+            onDismiss = { isSigningOut = false },
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.controlGroup)) {
+                Text(
+                    text = stringResource(R.string.sign_out_body),
+                    style = Zuhause.type.body,
+                    colour = Zuhause.colours.inkMuted,
                 )
-                Server(state, Modifier.padding(top = Spacing.sectionGap))
-                UpdateSection(update = update, actions = actions, modifier = Modifier.padding(top = Spacing.sectionGap))
-                QuietButton(
-                    text = stringResource(DesignR.string.settings_sign_out),
-                    onTap = { isSigningOut = true },
-                    icon = DesignR.drawable.icon_sign_out,
-                    isLarge = true,
-                    modifier = Modifier.padding(top = Spacing.sectionGap).fillMaxWidth(),
-                )
-                Spacer(Modifier.height(Spacing.listBottom))
-                Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
-            }
-            TopBar(onBack = onBack, connection = state.notice, isFilled = isScrolled)
-            if (isSigningOut) {
-                Sheet(onDismiss = { isSigningOut = false }) {
-                    SignOutSheet(
-                        homeName = state.homeName,
-                        onSignOut = {
-                            isSigningOut = false
-                            onSignOut()
-                        },
-                        onCancel = { isSigningOut = false },
-                    )
-                }
+                WarningButton(text = stringResource(R.string.sign_out), onTap = onSignOut)
             }
         }
     }
 }
 
+// A section of rows under its header, and a [note] under the rows.
 @Composable
-private fun Server(state: SettingsUiState, modifier: Modifier) {
-    SectionHeading(text = stringResource(R.string.settings_home_assistant), modifier = modifier)
-    ValueRow(name = stringResource(R.string.settings_home), value = state.homeName)
-    state.address?.let { address ->
-        val where = if (state.isAtHome) R.string.settings_address_internal else R.string.settings_address_external
-        ValueRow(
-            name = stringResource(R.string.connect_address),
-            value = stringResource(where, address),
-            isAddress = true,
-        )
+private fun Group(title: String, rows: List<@Composable () -> Unit>, note: String? = null) {
+    Column(
+        modifier = Modifier.padding(horizontal = Spacing.page),
+        verticalArrangement = Arrangement.spacedBy(Spacing.sectionHeader),
+    ) {
+        SectionHeader(title = title)
+        SettingsGroup(rows = rows)
+        if (note != null) Text(text = note, style = Zuhause.type.label, colour = Zuhause.colours.inkMuted)
     }
-    ValueRow(
-        name = stringResource(R.string.settings_connection),
-        value = stringResource(connectionText(state.connection)),
-    )
-    if (state.isCleartext) CleartextLine(text = stringResource(R.string.connect_cleartext))
 }
 
-private fun connectionText(connection: SettingsConnection): Int =
+@Composable
+private fun connectionRows(state: SettingsUiState): List<@Composable () -> Unit> {
+    val connection = stringResource(connectionText(state.connection, state.isAtHome))
+    return listOfNotNull(
+        { SettingsRow(label = stringResource(R.string.settings_home), value = state.homeName, isStrong = true) },
+        { SettingsRow(label = stringResource(R.string.settings_connection), value = connection, isStrong = true) },
+        state.address?.let { address ->
+            { SettingsRow(label = stringResource(R.string.settings_server), value = address) }
+        },
+    )
+}
+
+@Composable
+private fun appRows(
+    state: SettingsUiState,
+    update: UpdateState,
+    actions: UpdateActions,
+    onAccent: (Accent) -> Unit,
+): List<@Composable () -> Unit> {
+    val appName = stringResource(R.string.app_name)
+    val version = stringResource(R.string.settings_version_value, appName, update.version)
+    return listOf(
+        { SettingsRow(label = stringResource(R.string.settings_version), value = version) },
+        { UpdateRow(update.phase, actions) },
+        {
+            SettingsRow(label = stringResource(R.string.settings_accent), value = accentName(state.accent))
+            AccentChoice(selected = state.accent, onSelect = onAccent)
+        },
+    )
+}
+
+private fun connectionText(connection: SettingsConnection, isAtHome: Boolean): Int =
     when (connection) {
-        SettingsConnection.Connected -> R.string.connection_connected
-        SettingsConnection.Starting -> R.string.connection_starting
-        SettingsConnection.Reconnecting -> R.string.connection_reconnecting
-        SettingsConnection.Unreachable -> R.string.connection_unreachable
-        SettingsConnection.Offline -> R.string.connect_no_network
+        SettingsConnection.Connected -> {
+            if (isAtHome) R.string.settings_connected_home else R.string.settings_connected_away
+        }
+
+        SettingsConnection.Starting -> {
+            R.string.connection_starting
+        }
+
+        SettingsConnection.Reconnecting -> {
+            R.string.connection_reconnecting
+        }
+
+        SettingsConnection.Unreachable -> {
+            R.string.connection_unreachable
+        }
+
+        SettingsConnection.Offline -> {
+            R.string.connect_no_network
+        }
     }

@@ -3,6 +3,9 @@ package io.github.hazymorning.zuhause
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -28,10 +31,12 @@ fun SettingsEntry(app: App, backStack: NavBackStack<NavKey>) {
         state = state,
         update = update,
         onBack = { backStack.remove(SettingsKey) },
+        onAccent = app::setAccent,
         onSignOut = app::signOut,
+        contentPadding = WindowInsets.navigationBars.asPaddingValues(),
         actions =
         UpdateActions(
-            download = app.update::download,
+            fetch = app.update::fetch,
             install = app.update::install,
             allow = {
                 val page = Uri.fromParts("package", context.packageName, null)

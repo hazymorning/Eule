@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_app">App</string>
+    <string name="settings_server">Server</string>
+    <string name="settings_version_value">%1$s %2$s</string>
+    <string name="settings_check">Prüfen</string>
+    <string name="settings_connected_home">Lokal verbunden</string>
+    <string name="settings_connected_away">Unterwegs verbunden</string>
+    <string name="settings_accent">Akzentfarbe</string>
+    <string name="update_checking">Wird geprüft …</string>
+    <string name="update_installing">Wird installiert …</string>
+    <string name="sign_out">Abmelden</string>
+    <string name="sign_out_title">Von %1$s abmelden?</string>
+    <string name="sign_out_body">Dieses Telefon vergisst den Server, die Anordnung deiner Räume und deine Favoriten. Home Assistant behält alles; du kannst dich jederzeit wieder anmelden.</string>
+</resources>
