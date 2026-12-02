@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name" translatable="false">Zuhause</string>
+    <string name="app_name" translatable="false">Kamea</string>
     <string name="connect_tagline">Your home, from Home Assistant.</string>
     <string name="connect_search">Search</string>
     <string name="connect_looking">Looking for Home Assistant</string>

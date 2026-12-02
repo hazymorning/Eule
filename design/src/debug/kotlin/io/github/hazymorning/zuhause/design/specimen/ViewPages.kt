@@ -173,7 +173,7 @@ internal fun ColumnScope.SettingsPage() {
             SettingsGroup(
                 rows =
                 listOf(
-                    { SettingsRow(label = "Version", value = "Zuhause 0.1.0") },
+                    { SettingsRow(label = "Version", value = "Kamea 0.1.0") },
                     { SettingsRow(label = "Update", content = { Chip(text = "Prüfen", onTap = {}) }) },
                 ),
             )

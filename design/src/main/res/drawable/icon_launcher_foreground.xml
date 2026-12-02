@@ -1,9 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Kamea: 108dp adaptive-icon layer, artwork sits in the central 72dp (safe zone respected). -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="108dp"
-    android:height="108dp"
-    android:viewportWidth="108"
-    android:viewportHeight="108">
-    <path
-        android:fillColor="#FFF4F1EC"
-        android:pathData="M54,36L36,52V72H48V60H60V72H72V52Z" />
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <group android:scaleX="0.140625" android:scaleY="0.140625"
+        android:translateX="18" android:translateY="18">
+        <path android:fillColor="#263024" android:pathData="M208,126 L208,386 Q208,395.113 201.556,401.556 Q195.113,408 186,408 Q176.887,408 170.444,401.556 Q164,395.113 164,386 L164,126 Q164,116.887 170.444,110.444 Q176.887,104 186,104 Q195.113,104 201.556,110.444 Q208,116.887 208,126 Z"/>
+        <path android:fillColor="#263024" android:pathData="M338.958,231.779 L245.352,300 L338.958,368.221 Q346.322,373.588 347.734,382.591 Q349.146,391.593 343.779,398.958 Q338.412,406.322 329.409,407.734 Q320.407,409.146 313.042,403.779 L195.042,317.779 Q192.253,315.747 190.221,312.958 Q184.854,305.593 186.266,296.591 Q187.678,287.588 195.042,282.221 L313.042,196.221 Q320.407,190.854 329.409,192.266 Q338.412,193.678 343.779,201.042 Q349.146,208.407 347.734,217.409 Q346.322,226.412 338.958,231.779 Z"/>
+        <path android:fillColor="#FBF6E9" android:pathData="M280,140 A32,32 0 1,0 344,140 A32,32 0 1,0 280,140 Z"/>
+    </group>
 </vector>
