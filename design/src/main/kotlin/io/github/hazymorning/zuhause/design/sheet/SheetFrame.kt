@@ -9,8 +9,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -30,7 +32,8 @@ import io.github.hazymorning.zuhause.design.theme.Zuhause
 
 /**
  * What a sheet shows: the handle, [title] and [subtitle], the star that pins the device when [pin]
- * is given, the round close button, then [content] in a column with the sheet's margins.
+ * is given, the round close button, then [content] in a column with the sheet's margins. It scrolls
+ * when taller than the screen allows.
  */
 @Composable
 public fun SheetFrame(
@@ -47,6 +50,7 @@ public fun SheetFrame(
         modifier =
         modifier
             .fillMaxWidth()
+            .verticalScroll(rememberScrollState())
             .padding(
                 start = Spacing.page,
                 end = Spacing.page,
