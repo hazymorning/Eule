@@ -16,6 +16,7 @@ import androidx.compose.ui.res.stringResource
 import io.github.hazymorning.zuhause.HeaderList
 import io.github.hazymorning.zuhause.R
 import io.github.hazymorning.zuhause.design.TestTags
+import io.github.hazymorning.zuhause.design.control.Chip
 import io.github.hazymorning.zuhause.design.control.SegmentedChoice
 import io.github.hazymorning.zuhause.design.navigation.ScreenHeader
 import io.github.hazymorning.zuhause.design.navigation.SectionHeader
@@ -199,7 +200,11 @@ private fun aboutRows(
     return listOf(
         { SettingsRow(label = stringResource(R.string.settings_version), value = version) },
         { UpdateRow(update.phase, actions) },
-        { SettingsRow(label = stringResource(R.string.settings_licences), onTap = onLicences) },
+        {
+            SettingsRow(label = stringResource(R.string.settings_licences)) {
+                Chip(text = stringResource(R.string.settings_licences_show), onTap = onLicences)
+            }
+        },
     )
 }
 

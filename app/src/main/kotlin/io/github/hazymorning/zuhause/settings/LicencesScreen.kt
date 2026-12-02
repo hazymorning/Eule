@@ -14,7 +14,6 @@ import io.github.hazymorning.zuhause.HeaderList
 import io.github.hazymorning.zuhause.R
 import io.github.hazymorning.zuhause.design.navigation.ScreenHeader
 import io.github.hazymorning.zuhause.design.settings.ListRow
-import io.github.hazymorning.zuhause.design.settings.RowMark
 import io.github.hazymorning.zuhause.design.settings.SettingsGroup
 import io.github.hazymorning.zuhause.design.settings.licenceParagraphs
 import io.github.hazymorning.zuhause.design.theme.Spacing
@@ -41,12 +40,7 @@ fun LicencesScreen(
                 rows =
                 Notice.entries.map { notice ->
                     {
-                        ListRow(
-                            title = notice.title,
-                            detail = notice.licence,
-                            mark = RowMark.Opens,
-                            onTap = { onOpen(notice) },
-                        )
+                        ListRow(title = notice.title, detail = notice.licence, onTap = { onOpen(notice) })
                     }
                 },
                 modifier = Modifier.padding(horizontal = Spacing.page),

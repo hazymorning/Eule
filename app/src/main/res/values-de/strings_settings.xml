@@ -14,6 +14,7 @@
     <string name="settings_accent">Akzentfarbe</string>
     <string name="settings_about">Über %1$s</string>
     <string name="settings_licences">Open-Source-Lizenzen</string>
+    <string name="settings_licences_show">Anzeigen</string>
     <string name="update_checking">Wird geprüft …</string>
     <string name="update_installing">Wird installiert …</string>
     <string name="sign_out">Abmelden</string>
