@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- backdropBottom of Home's generated palette (palette/Palette.kt, Seed.Home), so that the window and the first frame match. -->
-    <color name="window_backdrop">#FFE8DCCD</color>
+    <!-- The canvas (theme/Palette.kt), so that the window and the first frame match. -->
+    <color name="window_canvas">#FFF3F0EA</color>
     <style name="Theme.App" parent="android:Theme.Material.Light.NoActionBar">
-        <item name="android:windowBackground">@color/window_backdrop</item>
+        <item name="android:windowBackground">@color/window_canvas</item>
     </style>
 </resources>

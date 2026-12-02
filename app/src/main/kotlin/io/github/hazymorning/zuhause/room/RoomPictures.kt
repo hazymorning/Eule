@@ -1,0 +1,159 @@
+package io.github.hazymorning.zuhause.room
+
+import android.graphics.Bitmap
+import android.graphics.ColorSpace
+import android.graphics.ImageDecoder
+import android.util.AtomicFile
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.hazymorning.zuhause.design.theme.Pictures
+import io.github.hazymorning.zuhause.haclient.Room
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
+import java.io.IOException
+import java.nio.ByteBuffer
+import java.util.UUID
+import kotlin.math.roundToInt
+
+/**
+ * The area pictures of the rooms, kept in [directory], which it alone writes, so that a cold start shows the pictures
+ * last seen: each fetched once through [image], scaled down and stored, and deleted once no room has it any more.
+ */
+class RoomPictures(
+    private val directory: File,
+    private val image: suspend (path: String) -> ByteArray?,
+    private val scope: CoroutineScope,
+    private val worker: CoroutineDispatcher = Dispatchers.IO,
+) {
+    private val mutableStored = MutableStateFlow(emptySet<String>())
+
+    /** The keys of the stored pictures. */
+    val stored: StateFlow<Set<String>> = mutableStored
+
+    private val requests = Channel<List<Room>>(Channel.CONFLATED)
+
+    // Pictures that downloaded but did not decode: fetching them again would bring the same bytes. Only the store loop
+    // reads and writes it.
+    private val undecodable = HashSet<String>()
+
+    /** Lists the stored pictures, once, before the first frame; storing starts after it. */
+    suspend fun restore() {
+        mutableStored.value = withContext(worker) { storedFiles().mapNotNull(::keyOf).toSet() }
+        scope.launch(worker) {
+            for (rooms in requests) storeAll(rooms)
+        }
+    }
+
+    /**
+     * Stores the pictures of [rooms], the rooms of the home shown, that are not stored yet, and deletes the others. A
+     * picture that cannot be fetched now is tried again at the next call; a newer call replaces one that has not
+     * started.
+     */
+    fun store(rooms: List<Room>) {
+        requests.trySend(rooms)
+    }
+
+    /** The stored picture of [key], decoded off the main thread; null when it is gone. */
+    suspend fun load(key: String): ImageBitmap? =
+        withContext(worker) {
+            try {
+                val bitmap =
+                    ImageDecoder.decodeBitmap(ImageDecoder.createSource(fileOf(key))) { decoder, _, _ ->
+                        decoder.setTargetColorSpace(ColorSpace.get(ColorSpace.Named.SRGB))
+                    }
+                bitmap.prepareToDraw()
+                bitmap.asImageBitmap()
+            } catch (_: IOException) {
+                null
+            }
+        }
+
+    private suspend fun storeAll(rooms: List<Room>) {
+        val paths = rooms.mapNotNull { room -> room.image?.let { path -> pictureKey(room, path) to path } }.toMap()
+        mutableStored.update { it intersect paths.keys }
+        storedFiles().filter { keyOf(it) !in paths.keys }.forEach(File::delete)
+        paths.filterKeys { it !in mutableStored.value && it !in undecodable }.forEach { (key, path) ->
+            val bytes = image(path)
+            if (bytes != null) storeOne(key, bytes)
+        }
+    }
+
+    private fun storeOne(key: String, bytes: ByteArray) {
+        try {
+            storeScaled(bytes, fileOf(key))
+            mutableStored.update { it + key }
+        } catch (_: ImageDecoder.DecodeException) {
+            undecodable += key
+        } catch (_: IOException) {
+            // A full disk: the room shows its tone, and the picture is tried again at the next call.
+        }
+    }
+
+    private fun fileOf(key: String) = File(directory, "$key$SUFFIX")
+
+    private fun storedFiles(): List<File> = directory.listFiles().orEmpty().toList()
+}
+
+/** The places that draw room pictures load them here; absent where no app runs, such as in a render. */
+val LocalRoomPictures = staticCompositionLocalOf<RoomPictures?> { null }
+
+/** The room's picture once it is loaded; null while it loads and for a room without one, which shows its tone. */
+@Composable
+fun rememberRoomPicture(room: RoomSummary): ImageBitmap? {
+    val pictures = LocalRoomPictures.current ?: return null
+    val stored by pictures.stored.collectAsStateWithLifecycle()
+    val key = room.picture?.takeIf { it in stored }
+    val picture by produceState<ImageBitmap?>(initialValue = null, key, pictures) {
+        value = key?.let { pictures.load(it) }
+    }
+    return picture
+}
+
+/** The key of [room]'s picture: a new one when the server's picture changes. Null without a picture. */
+fun pictureKey(room: Room): String? = room.image?.let { pictureKey(room, it) }
+
+private fun pictureKey(room: Room, path: String): String =
+    UUID.nameUUIDFromBytes("${room.id.value}\n$path".encodeToByteArray()).toString()
+
+private const val SUFFIX = ".jpg"
+
+// The key of a stored picture; null for a temporary file and anything else.
+private fun keyOf(file: File): String? = file.name.removeSuffix(SUFFIX).takeIf { it != file.name }
+
+// Decodes [bytes], scaled so that its long side is at most Pictures.storedLongSide, and stores it in [file] as JPEG.
+private fun storeScaled(bytes: ByteArray, file: File) {
+    val bitmap =
+        ImageDecoder.decodeBitmap(ImageDecoder.createSource(ByteBuffer.wrap(bytes))) { decoder, info, _ ->
+            val longSide = maxOf(a = info.size.width, b = info.size.height)
+            val scale = minOf(a = 1f, b = Pictures.storedLongSide.toFloat() / longSide)
+            decoder.setTargetSize((info.size.width * scale).roundToInt(), (info.size.height * scale).roundToInt())
+            decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+            decoder.setTargetColorSpace(ColorSpace.get(ColorSpace.Named.SRGB))
+        }
+    val atomic = AtomicFile(file)
+    val stream = atomic.startWrite()
+    try {
+        if (!bitmap.compress(Bitmap.CompressFormat.JPEG, Pictures.storedQuality, stream)) {
+            throw IOException("Cannot encode the picture")
+        }
+        atomic.finishWrite(stream)
+    } catch (failure: IOException) {
+        atomic.failWrite(stream)
+        throw failure
+    } finally {
+        bitmap.recycle()
+    }
+}

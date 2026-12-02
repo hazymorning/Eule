@@ -9,8 +9,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import io.github.hazymorning.zuhause.AppState
+import io.github.hazymorning.zuhause.ConnectionNotice
 import io.github.hazymorning.zuhause.R
-import io.github.hazymorning.zuhause.design.component.ConnectionNotice
 import io.github.hazymorning.zuhause.design.sheet.Pin
 import io.github.hazymorning.zuhause.design.sheet.SheetFrame
 import io.github.hazymorning.zuhause.design.sheet.SheetShape

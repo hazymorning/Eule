@@ -4,7 +4,6 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import io.github.hazymorning.zuhause.design.AppTheme
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -16,11 +15,7 @@ class MainActivity : ComponentActivity() {
         window.decorView.viewTreeObserver.addOnPreDrawListener {
             app.state.value.run { isRestored && !isReranking }
         }
-        setContent {
-            AppTheme {
-                AppNavigation(app)
-            }
-        }
+        setContent { AppNavigation(app) }
     }
 
     override fun onStart() {

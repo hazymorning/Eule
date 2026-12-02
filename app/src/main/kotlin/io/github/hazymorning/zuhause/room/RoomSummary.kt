@@ -1,6 +1,5 @@
 package io.github.hazymorning.zuhause.room
 
-import io.github.hazymorning.zuhause.backdrop.BackdropUiState
 import io.github.hazymorning.zuhause.design.theme.RoomTone
 import io.github.hazymorning.zuhause.haclient.Command
 import io.github.hazymorning.zuhause.haclient.CommandError
@@ -28,7 +27,8 @@ data class RoomSummary(
     val lightError: CommandError?,
     val temperature: Double?,
     val humidity: Int?,
-    val backdrop: BackdropUiState,
+    /** The key of its stored picture; null without one. */
+    val picture: String?,
     val tone: RoomTone,
 ) {
     val hasLights: Boolean get() = lights.isNotEmpty()
@@ -45,7 +45,7 @@ data class RoomSummary(
 /** A brightness for the room's lights: the lights that can set it take it. */
 fun RoomSummary.brightness(percent: Int): Command = Command.SetBrightness(dimmableLights, percent)
 
-fun roomSummary(room: RoomLayout, home: Home, backdrop: BackdropUiState, tone: RoomTone): RoomSummary {
+fun roomSummary(room: RoomLayout, home: Home, tone: RoomTone): RoomSummary {
     val lights = room.roomLight
     val on = lights.mapNotNull { home.states[it] as? ControlState.Light }.filter { it.isOn }
     val brightness = on.mapNotNull { it.brightness }
@@ -62,7 +62,7 @@ fun roomSummary(room: RoomLayout, home: Home, backdrop: BackdropUiState, tone: R
         lightError = lights.firstNotNullOfOrNull { home.errors[it] },
         temperature = room.temperatureSources.firstNotNullOfOrNull { home.number(it) },
         humidity = room.humiditySources.firstNotNullOfOrNull { home.number(it) }?.toInt(),
-        backdrop = backdrop,
+        picture = home.rooms.find { it.id == room.id }?.let(::pictureKey),
         tone = tone,
     )
 }

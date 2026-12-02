@@ -11,6 +11,9 @@ public object Alphas {
     /** The handle of a sheet. */
     public val handle: Float = 0.2f
 
+    /** Selected text behind its handles. */
+    public val textSelection: Float = 0.3f
+
     /** A control that does nothing right now. */
     public val disabled: Float = 0.38f
 

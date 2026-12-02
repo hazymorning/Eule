@@ -8,15 +8,6 @@ public object Counts {
     /** From this many visible cards a room shows one group per topic. */
     public val groupingMinCards: Int = 7
 
-    /** "All rooms" is offered from this many visible rooms. */
-    public val allRoomsFrom: Int = 6
-
-    /** Parts the status line shows. */
-    public val statusParts: Int = 3
-
-    /** Parts the status line shows from `TextStyles.scaleFewerStatusParts`. */
-    public val statusPartsScaled: Int = 2
-
     /** Most forecast days in the weather block. */
     public val forecastDays: Int = 5
 

@@ -12,7 +12,7 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
-import io.github.hazymorning.zuhause.design.AppTheme
+import io.github.hazymorning.zuhause.design.theme.ZuhauseTheme
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.Rule
@@ -46,7 +46,7 @@ class RenderHarness(private val render: Render) {
                 val activity = controller.setup().get()
                 activity.enableEdgeToEdge()
                 activity.setContent {
-                    AppTheme { Box(Modifier.testTag(SPECIMEN)) { render.content(home) } }
+                    ZuhauseTheme { Box(Modifier.testTag(SPECIMEN)) { render.content(home) } }
                 }
                 val node = if (render.specimen.tall) compose.onNodeWithTag(SPECIMEN) else compose.onRoot()
                 val height = node.fetchSemanticsNode().size.height

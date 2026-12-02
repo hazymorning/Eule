@@ -40,7 +40,6 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.ui.NavDisplay
 import androidx.savedstate.serialization.SavedStateConfiguration
-import io.github.hazymorning.zuhause.backdrop.LocalBackdropImages
 import io.github.hazymorning.zuhause.design.navigation.BarOverlay
 import io.github.hazymorning.zuhause.design.navigation.BottomNavigation
 import io.github.hazymorning.zuhause.design.navigation.Tab
@@ -63,6 +62,7 @@ import io.github.hazymorning.zuhause.media.PlayerUiState
 import io.github.hazymorning.zuhause.media.RemoteEntry
 import io.github.hazymorning.zuhause.media.players
 import io.github.hazymorning.zuhause.media.rememberStartOrder
+import io.github.hazymorning.zuhause.room.LocalRoomPictures
 import io.github.hazymorning.zuhause.room.LocalRoomTransition
 import io.github.hazymorning.zuhause.room.RoomScreen
 import io.github.hazymorning.zuhause.room.roomUiState
@@ -122,7 +122,7 @@ private fun Screens(app: App) {
     LeaveEffect(isSafe = backStack.lastOrNull().isLeaveSafe(), onLeave = app.update::leave)
     ZuhauseTheme(accent = accent) {
         CompositionLocalProvider(
-            LocalBackdropImages provides app.backdropImages,
+            LocalRoomPictures provides app.roomPictures,
             LocalSheets provides sheets,
             LocalPictures provides app.picture,
         ) {
@@ -181,37 +181,29 @@ private fun entries(
 ): (NavKey) -> NavEntry<NavKey> {
     val back: () -> Unit = { backStack.removeLastOrNull() }
     return entryProvider {
-        entry<HomeKey> { ZuhauseTheme { HomeEntry(app, backStack, padding) } }
+        entry<HomeKey> { HomeEntry(app, backStack, padding) }
         entry<MusicKey> {
-            ZuhauseTheme {
-                val sheets = LocalSheets.current
-                MusicEntry(
-                    app = app,
-                    players = players,
-                    startOrder = startOrder,
-                    onBack = back,
-                    onOpenPlayer = { control -> sheets.open(SheetKey.Player(control)) },
-                    contentPadding = padding,
-                )
-            }
+            val sheets = LocalSheets.current
+            MusicEntry(
+                app = app,
+                players = players,
+                startOrder = startOrder,
+                onBack = back,
+                onOpenPlayer = { control -> sheets.open(SheetKey.Player(control)) },
+                contentPadding = padding,
+            )
         }
-        entry<RemoteKey> {
-            ZuhauseTheme { RemoteEntry(app = app, players = players, onBack = back, contentPadding = padding) }
-        }
+        entry<RemoteKey> { RemoteEntry(app = app, players = players, onBack = back, contentPadding = padding) }
         entry<LightsKey> {
-            ZuhauseTheme {
-                val state by app.state.collectUiState(::lightsUiState)
-                LightsScreen(state = state, onBack = back, onSend = app::send, contentPadding = padding)
-            }
+            val state by app.state.collectUiState(::lightsUiState)
+            LightsScreen(state = state, onBack = back, onSend = app::send, contentPadding = padding)
         }
         entry<FavouritesKey> {
-            ZuhauseTheme {
-                val state by app.state.collectUiState(::favouritesUiState)
-                FavouritesScreen(state = state, onBack = back, onSend = app::send, contentPadding = padding)
-            }
+            val state by app.state.collectUiState(::favouritesUiState)
+            FavouritesScreen(state = state, onBack = back, onSend = app::send, contentPadding = padding)
         }
         entry<RoomKey>(metadata = roomTransition) { key ->
-            ZuhauseTheme { RoomEntry(app = app, backStack = backStack, key = key, padding = padding) }
+            RoomEntry(app = app, backStack = backStack, key = key, padding = padding)
         }
         entry<SettingsKey> { SettingsEntry(app, backStack) }
         entry<ConnectKey> { key -> ConnectEntry(app, key.server) }

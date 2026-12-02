@@ -106,8 +106,8 @@ class LiveCheck(private val instance: Instance) {
         describe(checkNotNull(app.state.value.layout), app.home)
         sendOne(app)
         val pictures = app.home.rooms.count { it.image != null }
-        awaitMain("the backdrop images", CONNECT_TIMEOUT) { app.state.value.backdrops.size >= pictures }
-        report("backdrop images stored for $pictures area pictures: ${start.elapsedNow().inWholeMilliseconds} ms")
+        awaitMain("the room pictures", CONNECT_TIMEOUT) { app.roomPictures.stored.value.size >= pictures }
+        report("room pictures stored for $pictures area pictures: ${start.elapsedNow().inWholeMilliseconds} ms")
         app.stop()
         awaitMain("home.json") { homeFile.exists() }
         idle(BACKGROUND_GRACE)
@@ -133,7 +133,7 @@ class LiveCheck(private val instance: Instance) {
         report("App.onCreate to a layout: ${elapsed.inWholeMilliseconds} ms; restored ${state.isRestored}")
         report("connection ${state.connection}, signed in ${state.isSignedIn}, as of ${state.lastKnownAt.asTime}")
         report("same rooms as live: ${layout.rooms.map { it.id } == live.rooms.map { it.id }}")
-        report("backdrop records before the first frame: ${state.backdrops.size}")
+        report("room pictures before the first frame: ${app.roomPictures.stored.value.size}")
         report("favourites after the cold start's re-rank: ${layout.favourites.joinToString { it.label }}")
         app.start()
         setWifi(isOn = true)

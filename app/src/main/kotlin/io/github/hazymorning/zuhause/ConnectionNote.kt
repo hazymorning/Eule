@@ -6,7 +6,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import io.github.hazymorning.zuhause.design.Formats
-import io.github.hazymorning.zuhause.design.component.ConnectionNotice
 import io.github.hazymorning.zuhause.design.icon.Glyph
 import io.github.hazymorning.zuhause.design.state.StatusNote
 import java.time.LocalTime

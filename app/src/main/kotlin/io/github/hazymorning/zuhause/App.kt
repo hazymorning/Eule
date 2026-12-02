@@ -2,9 +2,6 @@ package io.github.hazymorning.zuhause
 
 import android.app.Application
 import android.os.SystemClock
-import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.IntSize
-import io.github.hazymorning.zuhause.backdrop.BackdropImages
 import io.github.hazymorning.zuhause.connect.Connect
 import io.github.hazymorning.zuhause.connect.announcements
 import io.github.hazymorning.zuhause.connect.isLocalNetworkAllowed
@@ -26,6 +23,7 @@ import io.github.hazymorning.zuhause.layout.SelfSetup
 import io.github.hazymorning.zuhause.layout.SetupInput
 import io.github.hazymorning.zuhause.layout.counted
 import io.github.hazymorning.zuhause.layout.with
+import io.github.hazymorning.zuhause.room.RoomPictures
 import io.github.hazymorning.zuhause.update.Update
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.MainScope
@@ -85,15 +83,9 @@ class App : Application() {
     @Suppress("LateinitUsage") // It is built on the last known state, which is read after onCreate returns.
     private lateinit var client: HomeAssistantClient
 
-    /** The backdrop images of the rooms; read only once the state is restored. */
-    val backdropImages: BackdropImages by lazy {
-        BackdropImages(
-            directory = File(filesDir, "backdrops"),
-            image = { path -> client.image(path) },
-            windowPixels = resources.displayMetrics.run { IntSize(width = widthPixels, height = heightPixels) },
-            density = Density(this),
-            scope = scope,
-        )
+    /** The area pictures of the rooms; read only once the state is restored. */
+    val roomPictures: RoomPictures by lazy {
+        RoomPictures(directory = File(filesDir, "pictures"), image = { path -> client.image(path) }, scope = scope)
     }
 
     /** A camera's current still, or null when it does not load. */
@@ -222,7 +214,7 @@ class App : Application() {
                 val changes = async { layoutChangeStore.read() }
                 val use = async { useStore.read() }
                 val signedIn = async(Dispatchers.IO) { signInStore.exists() }
-                val backdrops = async { backdropImages.restore() }
+                val pictures = async { roomPictures.restore() }
                 val setupWords = withContext(Dispatchers.IO) { setupWords() }.also { words = it }
                 // Building the client sets up TLS, which loads the certificate stores.
                 client =
@@ -249,8 +241,8 @@ class App : Application() {
                 val withInput = restored.withSetupInput(old = AppState(), words = setupWords)
                 val ready = withContext(Dispatchers.Default) { withInput.generatedAtStart(Instant.now()) }
                 isRerankDue = ready.generated == null
-                backdrops.await()
-                reduce { ready.copy(backdrops = backdropImages.state.value.records) }
+                pictures.await()
+                reduce { ready }
             } finally {
                 reduce { it.copy(isRestored = true) }
             }
@@ -275,23 +267,18 @@ class App : Application() {
         )
     }
 
-    // The writers, and the collectors, each reducing on the main thread. The backdrop images are prepared for the rooms
-    // of the home shown, and again once it is live, because a picture can be fetched only then.
+    // The writers, and the collectors, each reducing on the main thread. The room pictures are stored for the rooms of
+    // the home shown, and again once it is live, because a picture can be fetched only then.
     private fun follow() {
         scope.persist(state, layoutChangeStore) { it.changes }
         scope.persist(state, useStore) { it.use }
         scope.persistHome(state, homeStore, client::lastKnown)
         scope.launch {
-            backdropImages.state.map { it.records }.distinctUntilChanged().collect { records ->
-                reduce { it.copy(backdrops = records) }
-            }
-        }
-        scope.launch {
             state
                 .filter { it.isRestored }
-                .map { Triple(it.home?.rooms, it.changes, it.connection == Connection.Connected) }
+                .map { it.home?.rooms to (it.connection == Connection.Connected) }
                 .distinctUntilChanged()
-                .collect { (rooms, changes) -> if (rooms != null) backdropImages.prepare(rooms, changes) }
+                .collect { (rooms) -> if (rooms != null) roomPictures.store(rooms) }
         }
         scope.collectClient(client, ::reduce)
         // Connect shows the servers on the network, never without the permission to look for them.

@@ -10,7 +10,6 @@ import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import io.github.hazymorning.zuhause.App
-import io.github.hazymorning.zuhause.design.theme.ZuhauseTheme
 import io.github.hazymorning.zuhause.haclient.ControlId
 
 /** The leaders as they started playing, the latest first; kept across rotation and process death. */
@@ -59,9 +58,7 @@ fun PlayerSheetEntry(app: App, players: List<PlayerUiState>, control: ControlId,
     if (player == null) {
         LaunchedEffect(control) { onClose() }
     } else {
-        ZuhauseTheme {
-            PlayerSheet(player = player, group = groupOf(player, players), onSend = app::send, onClose = onClose)
-        }
+        PlayerSheet(player = player, group = groupOf(player, players), onSend = app::send, onClose = onClose)
     }
 }
 

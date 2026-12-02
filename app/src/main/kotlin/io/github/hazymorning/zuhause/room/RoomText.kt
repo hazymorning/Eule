@@ -1,15 +1,12 @@
 package io.github.hazymorning.zuhause.room
 
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import io.github.hazymorning.zuhause.R
 import io.github.hazymorning.zuhause.SendCommand
-import io.github.hazymorning.zuhause.backdrop.rememberBackdrop
 import io.github.hazymorning.zuhause.design.Formats
-import io.github.hazymorning.zuhause.design.palette.BackdropImage
 import io.github.hazymorning.zuhause.design.room.RoomLight
 
 @Composable
@@ -46,7 +43,3 @@ fun roomLight(room: RoomSummary, onSend: SendCommand): RoomLight? {
         isPending = room.isLightPending,
     )
 }
-
-/** The room's picture once it is loaded; null while it loads and for a room without one, which shows its tone. */
-@Composable
-fun rememberRoomPicture(room: RoomSummary): ImageBitmap? = (rememberBackdrop(room.backdrop) as? BackdropImage)?.sharp

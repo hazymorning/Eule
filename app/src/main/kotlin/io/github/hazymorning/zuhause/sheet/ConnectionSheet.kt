@@ -8,11 +8,11 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import io.github.hazymorning.zuhause.App
+import io.github.hazymorning.zuhause.ConnectionNotice
 import io.github.hazymorning.zuhause.R
 import io.github.hazymorning.zuhause.collectUiState
 import io.github.hazymorning.zuhause.connectionNotice
 import io.github.hazymorning.zuhause.design.Formats
-import io.github.hazymorning.zuhause.design.component.ConnectionNotice
 import io.github.hazymorning.zuhause.design.sheet.Sheet
 import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
