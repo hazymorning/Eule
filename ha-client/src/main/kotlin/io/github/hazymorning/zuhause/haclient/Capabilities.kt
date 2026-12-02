@@ -24,6 +24,8 @@ public data class Capabilities(
     public val canSelectSource: Boolean = false,
     /** A media player that can be turned on and off. */
     public val canSwitch: Boolean = false,
-    /** A media player that can play together with others ([Command.Join]). */
+    /** A media player that can play together with others of its integration ([Command.Join]). */
     public val canGroup: Boolean = false,
+    /** A media player that is a group of others, such as a Music Assistant group player: it plays through them. */
+    public val isGroup: Boolean = false,
 )

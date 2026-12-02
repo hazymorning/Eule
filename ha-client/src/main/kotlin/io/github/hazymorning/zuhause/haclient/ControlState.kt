@@ -50,7 +50,8 @@ public sealed interface ControlState {
     /**
      * [picture] is the server's path of the cover or still, for [HomeAssistantClient.image]; [volume] is 0 to 1.
      * [group] holds the players that play together with this one, the leader first; it is empty while it plays alone.
-     * A player that is off reports little more than that.
+     * Every member holds the same group, whichever of them its integration reports it on. A player that is off
+     * reports little more than that.
      */
     @Serializable
     @SerialName("media")

@@ -5,7 +5,8 @@ import kotlinx.serialization.Serializable
 /**
  * One thing the app can show or operate. [room] is set only when the control itself is placed in a room,
  * apart from its device. A lower [mainRank] means the control stands for its device more. [remote] is set for a media
- * player whose keys can be pressed.
+ * player whose keys can be pressed. [integration] names what provides it, such as `sonos`; it is empty for a control
+ * the server keeps no entry for.
  */
 @Serializable
 public data class Control(
@@ -22,4 +23,5 @@ public data class Control(
     public val isUserNamed: Boolean,
     public val unit: String?,
     public val remote: Remote? = null,
+    public val integration: String = "",
 )

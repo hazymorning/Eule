@@ -103,7 +103,8 @@ private fun Home.loaded(newSource: Source): Home {
     val newStructure = if (merged == structure) structure else merged
     val zone = newSource.zone
     val states = newSource.states.mapKeys { ControlId(it.key) }.mapValues { it.value.toControlState(zone) }
-    val newReported = if (newSource.isRunning) states else reported + states
+    val known = if (newSource.isRunning) states else reported + states
+    val newReported = known + regrouped(known, newSource.states, newStructure.controls)
     val home =
         Home(
             structure = newStructure,
@@ -133,9 +134,15 @@ private fun Home.statesChanged(changes: EntityChangesJson): Home {
     val removed = if (source.isRunning) changes.r.filter { states.remove(it) != null } else emptyList()
     val newSource = source.copy(states = states)
     if (isStructural || removed.isNotEmpty()) return loaded(newSource)
-    val changed = (changes.a.keys + changes.c.keys).filter { it in states }.map(::ControlId)
     val zone = newSource.zone
-    val newReported = reported + changed.associateWith { states.getValue(it.value).toControlState(zone) }
+    val updated =
+        (changes.a.keys + changes.c.keys)
+            .filter { it in states }
+            .associate { ControlId(it) to states.getValue(it).toControlState(zone) }
+    // A player's group can change with another player's report.
+    val regrouped = regrouped(reported + updated, states, controls)
+    val newReported = reported + updated + regrouped
+    val changed = updated.keys + regrouped.keys
     val weatherControl = weatherControls.firstOrNull()
     val home =
         Home(

@@ -37,6 +37,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.decodeFromJsonElement
 import kotlinx.serialization.json.jsonObject
 import java.io.IOException
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
@@ -54,7 +55,7 @@ internal class ConnectionPass(private val socket: Socket, private val state: Cli
     /** Completes when this pass may write commands; complete it to let a pass that took over write. */
     val writing = CompletableDeferred<Unit>().apply { if (isWriting) complete(Unit) }
     private val requests = mutableMapOf<Int, CompletableDeferred<ResultMessage>>()
-    private val commands = mutableMapOf<Int, Long>()
+    private val commands = mutableMapOf<Int, Call>()
     private val events = mutableMapOf<Int, String>()
     private val forecasts = mutableSetOf<Int>()
     private var forecastControl: ControlId? = null
@@ -171,7 +172,7 @@ internal class ConnectionPass(private val socket: Socket, private val state: Cli
             val after = state.update(HomeInput.Written(entry.key, id), generation)
             val isClaimed = after?.run { commands.entries.any { it.key == entry.key && it.messageId == id } } == true
             if (!isClaimed) continue
-            commands[id] = entry.key
+            commands[id] = entry.call
             socket.send(entry.call.toMessage(id))
             state.after(ANSWER_TIMEOUT, HomeInput.TimedOut(entry.key))
             state.after(LATE_ANSWER, HomeInput.LateAnswerOver(entry.key))
@@ -199,7 +200,7 @@ internal class ConnectionPass(private val socket: Socket, private val state: Cli
 
     private fun answer(message: ResultMessage) {
         requests.remove(message.id)?.complete(message)
-        val key = commands.remove(message.id) ?: return
+        val call = commands.remove(message.id) ?: return
         val context = (message.result as? JsonObject)?.get("context")?.let { decode<ContextJson>(it) }
         val answered =
             HomeInput.Answered(
@@ -209,7 +210,7 @@ internal class ConnectionPass(private val socket: Socket, private val state: Cli
                 refusal = message.error?.message,
             )
         state.update(answered, generation)
-        if (message.success) state.after(CONFIRMATION_WINDOW, HomeInput.WindowOver(key))
+        if (message.success) state.after(call.command.confirmationWindow, HomeInput.WindowOver(call.key))
         write()
     }
 
@@ -284,3 +285,10 @@ private val REFETCH_DELAY = 500.milliseconds
 private val ANSWER_TIMEOUT = 10.seconds
 private val LATE_ANSWER = 30.seconds
 private val CONFIRMATION_WINDOW = 5.seconds
+
+// A group changes once each member has followed, and some integrations report it only at their next poll (LinkPlay
+// and Squeezebox every 5 seconds).
+private val GROUP_WINDOW = 15.seconds
+
+private val Command.confirmationWindow: Duration
+    get() = if (this is Command.Join || this is Command.Unjoin) GROUP_WINDOW else CONFIRMATION_WINDOW

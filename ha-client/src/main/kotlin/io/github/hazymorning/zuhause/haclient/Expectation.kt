@@ -1,11 +1,14 @@
+@file:Suppress("TooManyFunctions") // One expectation per command, with small helpers per kind of state.
+
 package io.github.hazymorning.zuhause.haclient
 
 /**
- * What the card of [control] shows while the command is pending, from its [reported] state; null when nothing can be
+ * What the card of [control] shows while the command is pending, from the [states] reported; null when nothing can be
  * said.
  */
-internal fun Command.expect(control: ControlId, reported: ControlState?): ControlState? =
-    when (this) {
+internal fun Command.expect(control: ControlId, states: Map<ControlId, ControlState>): ControlState? {
+    val reported = states[control]
+    return when (this) {
         is Command.TurnOn -> reported.turned(isOn = true)
         is Command.TurnOff -> reported.turned(isOn = false)
         is Command.SetBrightness -> reported.light()?.dimmed(brightness)
@@ -23,10 +26,22 @@ internal fun Command.expect(control: ControlId, reported: ControlState?): Contro
         is Command.SetVolume -> reported.media()?.copy(volume = volume)
         is Command.SetMuted -> reported.media()?.copy(isMuted = isMuted)
         is Command.SelectSource -> reported.media()?.copy(source = source)
-        is Command.Join -> reported.media()?.run { copy(group = (listOf(control) + group + members).distinct()) }
+        is Command.Join -> reported.media()?.copy(group = joined(states))
         is Command.Unjoin -> reported.media()?.copy(group = emptyList())
         is Command.Stop, is Command.Run, is Command.SkipNext, is Command.SkipPrevious, is Command.PressKey -> null
     }
+}
+
+/** The controls whose state the command changes: its targets, and the players that join a group. */
+internal val Command.affected: List<ControlId>
+    get() = if (this is Command.Join) (controls + members).distinct() else controls
+
+// The leader's group, grown; a leader that follows another leaves that group to lead (as Sonos does).
+private fun Command.Join.joined(states: Map<ControlId, ControlState>): List<ControlId> {
+    val group = states[leader].media()?.group.orEmpty()
+    val led = if (group.firstOrNull() == leader) group else emptyList()
+    return (listOf(leader) + led + members).distinct()
+}
 
 private fun ControlState?.turned(isOn: Boolean): ControlState? =
     light()?.copy(isOn = isOn)

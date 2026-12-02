@@ -24,9 +24,13 @@ internal fun Commands.writable(): List<CommandEntry> {
     return entries.filter { entry -> entry.isHeld && entry.call.targets.none { it in inFlight } }
 }
 
-/** A tap: offline it fails at once; otherwise its expectation shows, and it replaces an earlier held call. */
+/**
+ * A tap: offline it fails at once; otherwise its expectation shows, and it replaces an earlier held call. The players
+ * a join takes in are pending with its call.
+ */
 internal fun Commands.sent(calls: List<Call>, isOffline: Boolean, reported: Map<ControlId, ControlState>): Commands {
     val targets = calls.flatMap { it.targets }.toSet()
+    val others = calls.firstOrNull()?.run { command.affected - targets }.orEmpty()
     val key = calls.firstOrNull()?.key
     return when {
         key == null -> {
@@ -34,14 +38,13 @@ internal fun Commands.sent(calls: List<Call>, isOffline: Boolean, reported: Map<
         }
 
         isOffline -> {
-            copy(errors = errors + targets.associateWith { ErrorEntry(CommandError.NotConnected, key, null) })
+            val failed = (targets + others).associateWith { ErrorEntry(CommandError.NotConnected, key, null) }
+            copy(errors = errors + failed)
         }
 
         else -> {
-            Commands(
-                entries.mapNotNull { it.without(targets) } + calls.map { it.toEntry(reported) },
-                errors - targets,
-            )
+            val sent = listOf(calls.first().toEntry(reported, others)) + calls.drop(1).map { it.toEntry(reported) }
+            Commands(entries.mapNotNull { it.without(targets) } + sent, errors - targets - others.toSet())
         }
     }
 }
@@ -59,10 +62,7 @@ internal fun Commands.answered(answer: HomeInput.Answered, contexts: (ControlId)
 
         !answer.isSuccess -> {
             val rejected = CommandError.Rejected(answer.refusal)
-            Commands(
-                entries - entry,
-                errors + entry.call.targets.associateWith { ErrorEntry(rejected, entry.key, entry.expectations[it]) },
-            )
+            Commands(entries - entry, errors + entry.covered.associateWith { entry.error(rejected, it) })
         }
 
         else -> {
@@ -83,23 +83,13 @@ internal fun Commands.reported(
         entries.mapNotNull { entry ->
             val confirmed =
                 entry.pending.filter { control ->
-                    control in changed &&
-                        (
-                            entry.isCausing(
-                                contexts(control),
-                            ) ||
-                                entry.expectations[control].isReachedIn(control, reported)
-                            )
+                    control in changed && (entry.isCausing(contexts(control)) || entry.isReachedIn(control, reported))
                 }
             entry.copy(pending = entry.pending - confirmed.toSet()).takeUnless { it.isAnswered && it.pending.isEmpty() }
         }
     val cleared =
         errors.filterNot { (control, error) ->
-            control in changed &&
-                error.expectation.isReachedIn(
-                    control,
-                    reported,
-                )
+            control in changed && error.expectation.isReachedIn(control, reported, error.command)
         }
     return Commands(updated, cleared)
 }
@@ -107,15 +97,8 @@ internal fun Commands.reported(
 /** The confirmation window after a successful answer is over. */
 internal fun Commands.windowOver(key: Long, reported: Map<ControlId, ControlState>): Commands {
     val entry = entries.find { it.key == key } ?: return this
-    val noEffect =
-        entry.pending.filter { control ->
-            val expected = entry.expectations[control]
-            expected != null && !expected.isReachedIn(control, reported)
-        }
-    return Commands(
-        entries - entry,
-        errors + noEffect.associateWith { ErrorEntry(CommandError.NoEffect, key, entry.expectations[it]) },
-    )
+    val noEffect = entry.pending.filter { it in entry.expectations && !entry.isReachedIn(it, reported) }
+    return Commands(entries - entry, errors + noEffect.associateWith { entry.error(CommandError.NoEffect, it) })
 }
 
 /** Written, and neither answered nor confirmed in time. The entry stays for a late refusal. */
@@ -123,7 +106,7 @@ internal fun Commands.timedOut(key: Long): Commands {
     val entry = entries.find { it.key == key && it.isInFlight } ?: return this
     return Commands(
         replace(old = entry, new = entry.copy(isTimedOut = true, pending = emptySet())).entries,
-        errors + entry.pending.associateWith { ErrorEntry(CommandError.TimedOut, key, entry.expectations[it]) },
+        errors + entry.pending.associateWith { entry.error(CommandError.TimedOut, it) },
     )
 }
 
@@ -160,10 +143,14 @@ internal fun Commands.keeping(controls: Map<ControlId, Control>): Commands =
         errors.filterKeys { it in controls },
     )
 
-private fun Call.toEntry(reported: Map<ControlId, ControlState>): CommandEntry {
-    val expectations = targets.associateWith { command.expect(it, reported[it]) }
-    return CommandEntry(call = this, pending = targets.toSet(), expectations = expectations.filterNotNullValues())
+private fun Call.toEntry(reported: Map<ControlId, ControlState>, others: List<ControlId> = emptyList()): CommandEntry {
+    val covered = (targets + others).toSet()
+    val expectations = covered.associateWith { command.expect(it, reported) }
+    return CommandEntry(call = this, pending = covered, expectations = expectations.filterNotNullValues())
 }
+
+private fun CommandEntry.error(error: CommandError, control: ControlId): ErrorEntry =
+    ErrorEntry(error = error, key = key, expectation = expectations[control], command = call.command)
 
 // A newer command takes its targets from an earlier one that is still held.
 private fun CommandEntry.without(targets: Set<ControlId>): CommandEntry? {
@@ -178,12 +165,25 @@ private fun CommandEntry.without(targets: Set<ControlId>): CommandEntry? {
 private fun CommandEntry.lost(): ErrorEntry =
     ErrorEntry(error = CommandError.ConnectionLost, key = key, expectation = null)
 
+// A group changes in steps, and the leader's state can be written for the call before its group is: only the group
+// reached confirms a join or a leave.
 private fun CommandEntry.isCausing(context: ContextJson?): Boolean =
-    contextId != null && context != null && (context.id == contextId || context.parentId == contextId)
+    contextId != null &&
+        context != null &&
+        (context.id == contextId || context.parentId == contextId) &&
+        call.command !is Command.Join &&
+        call.command !is Command.Unjoin
 
-private fun ControlState?.isReachedIn(control: ControlId, reported: Map<ControlId, ControlState>): Boolean {
+private fun CommandEntry.isReachedIn(control: ControlId, reported: Map<ControlId, ControlState>): Boolean =
+    expectations[control].isReachedIn(control, reported, call.command)
+
+private fun ControlState?.isReachedIn(
+    control: ControlId,
+    reported: Map<ControlId, ControlState>,
+    command: Command?,
+): Boolean {
     val state = reported[control]
-    return this != null && state != null && isReachedBy(state)
+    return this != null && state != null && isReachedBy(state, command)
 }
 
 private fun Commands.replace(old: CommandEntry, new: CommandEntry): Commands =
@@ -197,14 +197,14 @@ private fun Commands.replace(old: CommandEntry, new: CommandEntry): Commands =
 private fun <K, V : Any> Map<K, V?>.filterNotNullValues(): Map<K, V> =
     entries.mapNotNull { (key, value) -> value?.let { key to it } }.toMap()
 
-// Whether the reported state is what this expectation asked for, allowing for the server's rounding.
-private fun ControlState.isReachedBy(reported: ControlState): Boolean =
+// Whether the reported state is what this expectation of [command] asked for, allowing for the server's rounding.
+private fun ControlState.isReachedBy(reported: ControlState, command: Command?): Boolean =
     when (this) {
         is ControlState.Light -> reported is ControlState.Light && reported.hasLightOf(this)
         is ControlState.Cover -> reported is ControlState.Cover && reported.hasPositionOf(this)
         is ControlState.Lock -> reported is ControlState.Lock && reported.phase in phase.reachedBy()
         is ControlState.Climate -> reported is ControlState.Climate && reported.hasTargetOf(this)
-        is ControlState.Media -> reported is ControlState.Media && reported.hasPlaybackOf(this)
+        is ControlState.Media -> reported is ControlState.Media && reported.hasPlaybackOf(this, command)
         is ControlState.Switch, is ControlState.Detector, is ControlState.Value -> reported == this
         is ControlState.Calendar, ControlState.Unavailable, ControlState.Unknown -> reported == this
     }
@@ -227,15 +227,19 @@ private fun ControlState.Climate.hasTargetOf(expected: ControlState.Climate): Bo
         (expected.targetTemperature == null || targetTemperature == expected.targetTemperature) &&
         (expected.mode == null || mode == expected.mode)
 
-// A player that is off reports neither volume nor source, and one turned on reports what it has: such values, unknown
-// to the expectation, cannot fail it.
-private fun ControlState.Media.hasPlaybackOf(expected: ControlState.Media): Boolean {
-    val isVolumeReached = expected.volume == null || volume.isAboutVolume(expected.volume)
-    val isMutedReached = expected.isMuted == null || isMuted == expected.isMuted
-    val isSourceReached = expected.source == null || source == expected.source
-    val isOnReached = isVolumeReached && isMutedReached && isSourceReached && group.toSet() == expected.group.toSet()
-    return phase == expected.phase && (phase == MediaPhase.Off || isOnReached)
-}
+// Only what the command changes counts: a player that joins or leaves a group plays what the group plays, or stops,
+// and one turned on may resume. A player that is off reports neither volume nor source, so a change to either cannot
+// fail it.
+@Suppress("ElseCaseInsteadOfExhaustiveWhen") // Of the rest, only play, pause and turning off expect a player's state.
+private fun ControlState.Media.hasPlaybackOf(expected: ControlState.Media, command: Command?): Boolean =
+    when (command) {
+        is Command.Join, is Command.Unjoin -> group.toSet() == expected.group.toSet()
+        is Command.TurnOn -> phase != MediaPhase.Off
+        is Command.SetVolume -> phase == MediaPhase.Off || volume.isAboutVolume(command.volume)
+        is Command.SetMuted -> phase == MediaPhase.Off || isMuted == command.isMuted
+        is Command.SelectSource -> phase == MediaPhase.Off || source == command.source
+        else -> phase == expected.phase
+    }
 
 private fun LockPhase.reachedBy(): Set<LockPhase> =
     when (this) {

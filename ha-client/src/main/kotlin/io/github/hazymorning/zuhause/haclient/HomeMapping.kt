@@ -136,6 +136,7 @@ private fun EntityJson.toControl(state: StateJson?): Control {
         name = name ?: originalName.orEmpty(),
         isUserNamed = name != null,
         unit = attributes.string("unit_of_measurement"),
+        integration = platform,
     )
 }
 
@@ -256,6 +257,7 @@ private fun mediaCapabilities(attributes: JsonObject): Capabilities =
         canSelectSource = attributes.hasFeature(MEDIA_SELECT_SOURCE),
         canSwitch = attributes.hasFeature(MEDIA_TURN_ON) && attributes.hasFeature(MEDIA_TURN_OFF),
         canGroup = attributes.hasFeature(MEDIA_GROUPING),
+        isGroup = attributes.isGroupPlayer,
     )
 
 private fun includes(domain: String, platform: String, attributes: JsonObject): List<ControlId> {
@@ -332,7 +334,7 @@ private fun StateJson.toClimateState(domain: String): ControlState.Climate =
     )
 
 // A picture elsewhere than on the server is left out: the app talks to no one else. The player's own copy of such a
-// picture is entity_picture_local.
+// picture is entity_picture_local. The group comes from all players' reports together (regrouped).
 private fun StateJson.toMediaState(phase: MediaPhase): ControlState.Media =
     ControlState.Media(
         phase = phase,
@@ -343,8 +345,92 @@ private fun StateJson.toMediaState(phase: MediaPhase): ControlState.Media =
         isMuted = attributes.boolean("is_volume_muted"),
         source = attributes.string("source"),
         sources = attributes.strings("source_list"),
-        group = attributes.strings("group_members").let { if (it.size > 1) it.map(::ControlId) else emptyList() },
     )
+
+/**
+ * The players whose group, as all players' reports give it, differs from what [reported] holds. Most integrations
+ * list the whole group in group_members on every member, the leader first (Sonos, Music Assistant, WiiM, HEOS,
+ * Bluesound, LinkPlay); Squeezebox lists its leader last and Snapcast has none; a Bang & Olufsen listener lists only
+ * its leader and itself, and a Music Assistant group player its members but not itself. Alone, a player lists itself,
+ * nothing or null. Each member gets the whole group, the same leader first. [controls] tell each player's integration.
+ */
+internal fun regrouped(
+    reported: Map<ControlId, ControlState>,
+    states: Map<String, StateJson>,
+    controls: Map<ControlId, Control>,
+): Map<ControlId, ControlState.Media> {
+    val players = reported.mapNotNull { (id, state) -> (state as? ControlState.Media)?.let { id to it } }.toMap()
+    val lists =
+        players.keys.associateWith { id ->
+            val isLeaderLast = controls[id]?.integration == SQUEEZEBOX
+            states[id.value]?.groupMembers(players.keys, isLeaderLast).orEmpty()
+        }
+    val leaders = groupLeaders(players, lists, states)
+    val groups = players.keys.groupBy { leaders[it] ?: it }
+    return buildMap {
+        for ((id, state) in players) {
+            val leader = leaders[id] ?: id
+            val members = groups.getValue(leader) - leader
+            val listed = lists.getValue(leader)
+            val order = members.sortedBy { member -> listed.indexOf(member).takeIf { it >= 0 } ?: listed.size }
+            val group = if (members.isEmpty()) emptyList() else listOf(leader) + order
+            if (group != state.group) put(id, state.copy(group = group))
+        }
+    }
+}
+
+// Each player's leader. A group player that is on leads the players it lists; a player that lists itself among
+// others follows the first it lists; one that lists no group of its own follows a group that lists it, as its
+// leader reports it if it does. A leader that follows another passes its followers on.
+private fun groupLeaders(
+    players: Map<ControlId, ControlState.Media>,
+    lists: Map<ControlId, List<ControlId>>,
+    states: Map<String, StateJson>,
+): Map<ControlId, ControlId> {
+    val leaders = mutableMapOf<ControlId, ControlId>()
+    val groupPlayers =
+        players.filter { (id, state) -> state.phase != MediaPhase.Off && states[id.value].isGroupPlayer }
+    for (group in groupPlayers.keys) {
+        val members = lists.getValue(group).filter { it !in groupPlayers && it !in leaders }
+        if (members.isNotEmpty()) (members + group).forEach { leaders[it] = group }
+    }
+    val claims = lists.filter { (id, list) -> id !in groupPlayers && id in list && list.size > 1 }
+    for ((id, list) in claims) if (id !in leaders) leaders[id] = list.first()
+    for (id in players.keys - leaders.keys) {
+        val listing = claims.entries.filter { (_, list) -> id in list }
+        val claim = listing.firstOrNull { (claimer, list) -> claimer == list.first() } ?: listing.firstOrNull()
+        if (claim != null) leaders[id] = claim.value.first()
+    }
+    return leaders.mapValues { (_, leader) -> leaders.root(leader) }
+}
+
+// The leader a chain of leaders ends at. Reports that contradict each other, as while a group changes, can lead in
+// a circle, whose members all take the first of them by id.
+private fun Map<ControlId, ControlId>.root(start: ControlId): ControlId {
+    val chain = mutableListOf(start)
+    var next = get(start)
+    while (next != null && next != chain.last() && next !in chain) {
+        chain += next
+        next = get(next)
+    }
+    return if (next != null && next != chain.last() && next in chain) {
+        chain.subList(fromIndex = chain.indexOf(next), toIndex = chain.size).minBy { it.value }
+    } else {
+        chain.last()
+    }
+}
+
+// The players a report lists, the leader first.
+private fun StateJson.groupMembers(players: Set<ControlId>, isLeaderLast: Boolean): List<ControlId> {
+    val listed = attributes.strings("group_members")
+    val ordered = if (isLeaderLast) listed.takeLast(1) + listed.dropLast(1) else listed
+    return ordered.mapNotNull { ControlId(it).takeIf(players::contains) }.distinct()
+}
+
+// Music Assistant names the kind of each of its players; a group player plays through its members.
+private val JsonObject.isGroupPlayer: Boolean get() = string("mass_player_type") == "group"
+
+private val StateJson?.isGroupPlayer: Boolean get() = this?.run { attributes.isGroupPlayer } == true
 
 private fun String?.onServer(): String? = this?.takeIf { it.startsWith("/") }
 
@@ -594,6 +680,7 @@ private val remoteKeys: Map<String, Map<RemoteKey, String>> =
 private val webOsButtons =
     keys("UP", "DOWN", "LEFT", "RIGHT", "ENTER", "BACK", "HOME", "MENU", "CHANNELUP", "CHANNELDOWN")
 private const val WEBOS = "webostv"
+private const val SQUEEZEBOX = "squeezebox"
 
 private fun keys(vararg names: String): Map<RemoteKey, String> = RemoteKey.entries.zip(names).toMap()
 
@@ -707,6 +794,7 @@ private val STRUCTURAL_ATTRIBUTES =
         "min_color_temp_kelvin",
         "max_color_temp_kelvin",
         "hvac_modes",
+        "mass_player_type",
     )
 
 // ClimateEntityFeature TARGET_TEMPERATURE and TARGET_TEMPERATURE_RANGE, WaterHeaterEntityFeature TARGET_TEMPERATURE,

@@ -1,6 +1,9 @@
 package io.github.hazymorning.zuhause.haclient
 
-/** A call on its way: held until it can be written, then written, then answered. */
+/**
+ * A call on its way: held until it can be written, then written, then answered. [pending] starts as everything it
+ * changes: its targets, and the players a join takes in.
+ */
 internal data class CommandEntry(
     val call: Call,
     val pending: Set<ControlId>,
@@ -11,6 +14,7 @@ internal data class CommandEntry(
     val isTimedOut: Boolean = false,
 ) {
     val key: Long get() = call.key
+    val covered: Set<ControlId> get() = call.targets.toSet() + expectations.keys
     val isHeld: Boolean get() = messageId == null
     val isInFlight: Boolean get() = messageId != null && !isAnswered && !isTimedOut
 }

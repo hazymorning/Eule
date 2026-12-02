@@ -7,6 +7,7 @@ import io.github.hazymorning.zuhause.haclient.protocol.CompressedStateJson
 import io.github.hazymorning.zuhause.haclient.protocol.ConfigJson
 import io.github.hazymorning.zuhause.haclient.protocol.ContextJson
 import io.github.hazymorning.zuhause.haclient.protocol.EntityChangesJson
+import io.github.hazymorning.zuhause.haclient.protocol.EntityJson
 import io.github.hazymorning.zuhause.haclient.protocol.EventMessage
 import io.github.hazymorning.zuhause.haclient.protocol.ForecastEventJson
 import io.github.hazymorning.zuhause.haclient.protocol.ResultMessage
@@ -133,6 +134,84 @@ class HomeTest {
     }
 
     @Test
+    fun `every player of a group gets the whole group, its leader first, however its integration reports it`() {
+        // Squeezebox lists its leader last, a Bang & Olufsen listener only its leader and itself, a LinkPlay follower
+        // nothing; a Music Assistant group player lists its members but not itself.
+        val reports =
+            mapOf(
+                "sb_one" to player("sb_one", "sb_two", "sb_lead"),
+                "sb_two" to player("sb_one", "sb_two", "sb_lead"),
+                "sb_lead" to player("sb_one", "sb_two", "sb_lead"),
+                "bo_lead" to player("bo_lead", "bo_one", "bo_two", "listener_not_in_hass-1"),
+                "bo_one" to player("bo_lead", "bo_one"),
+                "bo_two" to player("bo_lead", "bo_two"),
+                "lp_lead" to player("lp_lead", "lp_follower"),
+                "lp_follower" to player(),
+                "ma_group" to player("ma_one", "ma_two", type = "group"),
+                "ma_one" to player("ma_one", "ma_two"),
+                "ma_two" to player("ma_one", "ma_two"),
+                "heos" to """{"s": "idle", "a": {"group_members": null}}""",
+                "snapcast" to player("snapcast"),
+            )
+        val squeezebox =
+            listOf("sb_one", "sb_two", "sb_lead").map { EntityJson("media_player.$it", platform = "squeezebox") }
+        val home =
+            loaded()
+                .run { apply(HomeInput.Fetched(entities = source.entities + squeezebox)) }
+                .apply(HomeInput.StatesChanged(changes("a", reports)))
+        val groups = reports.keys.associateWith { home.group(it).map { member -> member.value.substringAfter('.') } }
+        val expected =
+            mapOf(
+                "sb" to listOf("sb_lead", "sb_one", "sb_two"),
+                "bo" to listOf("bo_lead", "bo_one", "bo_two"),
+                "lp" to listOf("lp_lead", "lp_follower"),
+                "ma" to listOf("ma_group", "ma_one", "ma_two"),
+            )
+        for ((id, group) in groups) assertEquals(id, expected[id.substringBefore('_')].orEmpty(), group)
+        assertTrue(home.capabilities(ControlId("media_player.ma_group")).isGroup)
+        // A group player that is off leads no one: its members play on as their own group.
+        val off = home.apply(HomeInput.StatesChanged(changes("c", mapOf("ma_group" to """{"+": {"s": "off"}}"""))))
+        assertEquals(listOf("ma_one", "ma_two").map { ControlId("media_player.$it") }, off.group("ma_two"))
+        assertTrue(off.group("ma_group").isEmpty())
+    }
+
+    @Test
+    fun `a join and a leave show at once and end when the members report their group, not by the call's context`() {
+        val group = listOf(LIVING_SPEAKER, OFFICE_SPEAKER, KITCHEN_SPEAKER)
+        val joining = loaded().sent(Command.Join(LIVING_SPEAKER, listOf(KITCHEN_SPEAKER)))
+        assertEquals(listOf(group, group), listOf(joining.group(LIVING_SPEAKER), joining.group(KITCHEN_SPEAKER)))
+        assertEquals(setOf(LIVING_SPEAKER, KITCHEN_SPEAKER), joining.pending)
+        // The leader's state is written in the call's context before its group has changed.
+        val answered =
+            joining
+                .apply(HomeInput.Written(KEY, messageId = 1))
+                .apply(answer(messageId = 1, contextId = "join"))
+                .apply(HomeInput.StatesChanged(changes("c", mapOf("living_room_speaker" to diff(context = "join")))))
+        assertEquals(setOf(LIVING_SPEAKER, KITCHEN_SPEAKER), answered.pending)
+        val reports = listOf("living_room_speaker", "kitchen_speaker").associateWith { diff(group) }
+        val joined = answered.apply(HomeInput.StatesChanged(changes("c", reports)))
+        assertTrue(joined.pending.isEmpty() && joined.errors.isEmpty())
+        // The speaker that leaves stops playing, which the leave did not expect of it and which does not fail it.
+        val left = listOf(LIVING_SPEAKER, KITCHEN_SPEAKER)
+        val leaving = joined.sent(Command.Unjoin(listOf(OFFICE_SPEAKER)), key = 2)
+        assertTrue(leaving.group(OFFICE_SPEAKER).isEmpty())
+        val after =
+            mapOf(
+                "office_speaker" to diff(listOf(OFFICE_SPEAKER), state = "idle"),
+                "living_room_speaker" to diff(left),
+                "kitchen_speaker" to diff(left),
+            )
+        val done =
+            leaving
+                .apply(HomeInput.Written(2, messageId = 2))
+                .apply(answer(messageId = 2, contextId = "unjoin"))
+                .apply(HomeInput.StatesChanged(changes("c", after)))
+                .apply(HomeInput.WindowOver(2))
+        assertTrue(done.pending.isEmpty() && done.errors.isEmpty())
+        assertEquals(listOf(emptyList(), left), listOf(done.group(OFFICE_SPEAKER), done.group(KITCHEN_SPEAKER)))
+    }
+
+    @Test
     fun `a recorded forecast fills the weather`() {
         val event = recorded("weather_subscribe_forecast").filterIsInstance<EventMessage>().single()
         val forecast = protocolJson.decodeFromJsonElement<ForecastEventJson>(event.event)
@@ -165,6 +244,34 @@ class HomeTest {
     }
 
     private fun Home.capabilities(control: ControlId) = controls.getValue(control).capabilities
+
+    private fun Home.group(id: String): List<ControlId> = group(ControlId("media_player.$id"))
+
+    private fun Home.group(control: ControlId): List<ControlId> = (states.getValue(control) as ControlState.Media).group
+
+    // A player that plays and can group, as it reports itself: its group_members, and its Music Assistant type.
+    private fun player(vararg members: String, type: String? = null): String {
+        val list = members.joinToString { "\"media_player.$it\"" }
+        val kind = type?.let { """, "mass_player_type": "$it"""" }.orEmpty()
+        return """{"s": "playing", "a": {"supported_features": $GROUPING, "group_members": [$list]$kind}}"""
+    }
+
+    // A change to a player's report: its group, its state, the context it was written in.
+    private fun diff(group: List<ControlId>? = null, state: String? = null, context: String? = null): String {
+        val parts =
+            listOfNotNull(
+                group?.let { members -> """"a": {"group_members": [${members.joinToString { "\"${it.value}\"" }}]}""" },
+                state?.let { """"s": "$it"""" },
+                context?.let { """"c": "$it"""" },
+            )
+        return """{"+": {${parts.joinToString()}}}"""
+    }
+
+    // A subscribe_entities event that adds ("a") or changes ("c") the media players named by their object ids.
+    private fun changes(kind: String, players: Map<String, String>): EntityChangesJson {
+        val entries = players.entries.joinToString { (id, json) -> "\"media_player.$id\": $json" }
+        return protocolJson.decodeFromString("""{"$kind": {$entries}}""")
+    }
 
     private fun Home.sent(command: Command, key: Long = KEY) =
         apply(HomeInput.Sent(command.toCalls(key), isOffline = false))
@@ -215,6 +322,10 @@ class HomeTest {
 
 private val CEILING = ControlId("light.living_room_ceiling")
 private val TV = ControlId("media_player.living_room_tv")
+private val LIVING_SPEAKER = ControlId("media_player.living_room_speaker")
+private val OFFICE_SPEAKER = ControlId("media_player.office_speaker")
+private val KITCHEN_SPEAKER = ControlId("media_player.kitchen_speaker")
+private const val GROUPING = 524_288
 private const val KEY = 1L
 private const val TWO_HOURS = 7200L
 private const val THREE_HOURS = 10_800L
