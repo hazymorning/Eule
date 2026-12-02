@@ -345,6 +345,9 @@ private fun StateJson.toMediaState(phase: MediaPhase): ControlState.Media =
         isMuted = attributes.boolean("is_volume_muted"),
         source = attributes.string("source"),
         sources = attributes.strings("source_list"),
+        duration = attributes.double("media_duration"),
+        position = attributes.double("media_position"),
+        positionAt = attributes.instant("media_position_updated_at"),
     )
 
 /**
@@ -455,6 +458,14 @@ private fun JsonObject.localTime(key: String, zone: ZoneId): Long? {
         }
     return time?.run { atZone(zone).toInstant().toEpochMilli() }
 }
+
+// A time the server writes as ISO 8601 with its offset, in epoch milliseconds.
+private fun JsonObject.instant(key: String): Long? =
+    try {
+        string(key)?.let { OffsetDateTime.parse(it).toInstant().toEpochMilli() }
+    } catch (_: DateTimeParseException) {
+        null
+    }
 
 private fun StateJson.coverPosition(): Int? =
     (attributes.double("current_position") ?: attributes.double("current_valve_position"))?.roundToInt()

@@ -118,6 +118,8 @@ class HomeTest {
         val group = listOf("media_player.living_room_speaker", "media_player.office_speaker").map(::ControlId)
         assertEquals(listOf("Weightless", "Marconi Union", group), listOf(speaker.title, speaker.artist, speaker.group))
         assertTrue(speaker.picture.orEmpty().startsWith("/api/media_player_proxy/media_player.office_speaker?token="))
+        // Without the time it stood there, a position does not move on.
+        assertEquals(listOf(485.0, 120.0, null), listOf(speaker.duration, speaker.position, speaker.elapsedAt(0)))
         val thermostat = ControlId("climate.living_room_thermostat")
         val modes = listOf(ClimateMode.Heat, ClimateMode.Off, ClimateMode.Auto)
         assertEquals(modes, home.capabilities(thermostat).climateModes)
@@ -131,6 +133,17 @@ class HomeTest {
         val dinner = CalendarEvent(title = "Dinner with Sam", start = start.toEpochMilli(), end = end, isAllDay = false)
         assertEquals(dinner, home.nextEvent(start.minusSeconds(60), ZoneId.of("Europe/Berlin")))
         assertNull(home.nextEvent(start.minusSeconds(THREE_HOURS), ZoneId.of("Europe/Berlin")))
+    }
+
+    @Test
+    fun `a playing track moves on from the position it reported, to its end, and a paused one stays`() {
+        val report = """{"+": {"a": {"media_position": 30, "media_position_updated_at": "$NOON+00:00"}}}"""
+        val home = loaded().apply(HomeInput.StatesChanged(changes("c", mapOf("living_room_speaker" to report))))
+        val playing = home.states.getValue(LIVING_SPEAKER) as ControlState.Media
+        val noon = Instant.parse("${NOON}Z").toEpochMilli()
+        val elapsed = listOf(noon, noon + TEN_SECONDS, noon + ONE_HOUR).map { playing.elapsedAt(it) }
+        assertEquals(listOf(30.0, 40.0, 485.0), elapsed)
+        assertEquals(30.0, playing.copy(phase = MediaPhase.Paused).elapsedAt(noon + ONE_HOUR))
     }
 
     @Test
@@ -329,3 +342,6 @@ private const val GROUPING = 524_288
 private const val KEY = 1L
 private const val TWO_HOURS = 7200L
 private const val THREE_HOURS = 10_800L
+private const val NOON = "2026-12-02T12:00:00"
+private const val TEN_SECONDS = 10_000L
+private const val ONE_HOUR = 3_600_000L

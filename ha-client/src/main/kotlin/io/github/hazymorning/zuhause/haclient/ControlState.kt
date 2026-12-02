@@ -50,8 +50,9 @@ public sealed interface ControlState {
     /**
      * [picture] is the server's path of the cover or still, for [HomeAssistantClient.image]; [volume] is 0 to 1.
      * [group] holds the players that play together with this one, the leader first; it is empty while it plays alone.
-     * Every member holds the same group, whichever of them its integration reports it on. A player that is off
-     * reports little more than that.
+     * Every member holds the same group, whichever of them its integration reports it on. [duration] and [position]
+     * are in seconds: playback stood at [position] at [positionAt], in epoch milliseconds, and moves on from there
+     * while it plays ([elapsedAt]). A player that is off reports little more than its group.
      */
     @Serializable
     @SerialName("media")
@@ -65,6 +66,9 @@ public sealed interface ControlState {
         public val source: String? = null,
         public val sources: List<String> = emptyList(),
         public val group: List<ControlId> = emptyList(),
+        public val duration: Double? = null,
+        public val position: Double? = null,
+        public val positionAt: Long? = null,
     ) : ControlState
 
     /** A calendar and its event under way or next to come, if any. */
