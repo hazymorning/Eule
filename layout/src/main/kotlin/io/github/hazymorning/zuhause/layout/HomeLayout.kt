@@ -2,12 +2,16 @@ package io.github.hazymorning.zuhause.layout
 
 import io.github.hazymorning.zuhause.haclient.ControlId
 
-/** The layout shown: the generated layout plus the user's changes. [statusCards] holds every card, hidden or not. */
+/**
+ * The layout shown: the generated layout plus the user's changes. [statusCards] holds every card, hidden or not;
+ * [removedFavourites] the cards taken out of the favourites, in the order they were taken out.
+ */
 public data class HomeLayout(
     public val rooms: List<RoomLayout>,
     public val favourites: List<CardLayout>,
     public val weather: ControlId?,
     public val statusCards: List<CardLayout>,
+    public val removedFavourites: List<CardLayout> = emptyList(),
 )
 
 /** The generated layout with [changes] applied: placements, visibility, order, names, then favourites. */

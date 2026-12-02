@@ -129,7 +129,14 @@ internal class ChangedLayout(val generated: GeneratedLayout, changes: List<Layou
             favourites = order(Container.Favourites).mapNotNull { cardLayouts[(it as LayoutKey.Card).card] },
             weather = generated.home.weatherControls.firstOrNull(),
             statusCards = cardLayouts.values.toList(),
+            removedFavourites = removedFavourites(),
         )
+
+    // The cards taken out of the favourites that could be brought back: present, and neither hidden nor left out.
+    private fun removedFavourites(): List<CardLayout> =
+        index.hiddenFromFavourites
+            .mapNotNull { key -> (key as? LayoutKey.Card)?.let { cardLayouts[it.card] } }
+            .filter { card -> isPresent(card.key) && !card.isHidden && card.leftOut == null }
 
     private fun GeneratedGroup.presentCards(): List<LayoutKey> = cards.filter(::isPresent).map { LayoutKey.Card(it) }
 }
