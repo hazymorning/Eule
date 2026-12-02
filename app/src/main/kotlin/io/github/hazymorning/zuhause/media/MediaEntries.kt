@@ -13,6 +13,7 @@ import io.github.hazymorning.zuhause.App
 import io.github.hazymorning.zuhause.collectUiState
 import io.github.hazymorning.zuhause.design.sheet.Pin
 import io.github.hazymorning.zuhause.edit.rememberMusicEdit
+import io.github.hazymorning.zuhause.edit.rememberRemoteEdit
 import io.github.hazymorning.zuhause.haclient.ControlId
 import io.github.hazymorning.zuhause.layout.ViewLayout
 import io.github.hazymorning.zuhause.setPinned
@@ -51,7 +52,8 @@ fun MusicEntry(
 @Composable
 fun RemoteEntry(app: App, players: List<PlayerUiState>, onBack: () -> Unit, contentPadding: PaddingValues) {
     var picked by rememberSaveable(stateSaver = idSaver) { mutableStateOf<ControlId?>(null) }
-    val state = remoteUiState(players, picked)
+    val removed by app.state.collectUiState { it.layout?.run { remote.hidden }.orEmpty() }
+    val state = remoteUiState(players, picked, removed)
     VolumeKeysTo(state.tv?.let { tv -> volumeKeysOf(tv, app::send) })
     RemoteScreen(
         state = state,
@@ -59,6 +61,7 @@ fun RemoteEntry(app: App, players: List<PlayerUiState>, onBack: () -> Unit, cont
         onPick = { picked = it },
         onSend = app::send,
         contentPadding = contentPadding,
+        edit = rememberRemoteEdit(app),
     )
 }
 

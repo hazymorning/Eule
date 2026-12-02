@@ -12,6 +12,8 @@
     <string name="edit_remove_action">Entfernen</string>
     <string name="edit_restore_action">Zurückholen</string>
     <string name="edit_music_speakers">Lautsprecher</string>
+    <string name="edit_remote_tvs">Fernseher</string>
+    <string name="edit_remote_sources">Quellen</string>
     <string name="edit_change_action">Ändern</string>
     <string name="edit_move_earlier_action">Nach vorn</string>
     <string name="edit_move_later_action">Nach hinten</string>

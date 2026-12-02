@@ -1,5 +1,6 @@
 package io.github.hazymorning.zuhause.media
 
+import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -32,17 +33,22 @@ import io.github.hazymorning.zuhause.design.remote.DpadCard
 import io.github.hazymorning.zuhause.design.remote.DpadKey
 import io.github.hazymorning.zuhause.design.share
 import io.github.hazymorning.zuhause.design.state.MessageState
+import io.github.hazymorning.zuhause.design.theme.Motion
 import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
+import io.github.hazymorning.zuhause.edit.EditBar
+import io.github.hazymorning.zuhause.edit.RemoteEdit
+import io.github.hazymorning.zuhause.edit.longPressToEdit
 import io.github.hazymorning.zuhause.haclient.Command
 import io.github.hazymorning.zuhause.haclient.ControlId
 import io.github.hazymorning.zuhause.haclient.RemoteKey
 
 /**
  * The remote (reference phone3): the TV to drive when there are several, its status with mute and power, the D-pad
- * when its keys can be pressed, playback with volume and channel, and its sources.
+ * when its keys can be pressed, playback with volume and channel, and its sources. A long press opens edit mode
+ * ([edit]), where TVs leave the picker and sources the TV's grid.
  */
 @Composable
 fun RemoteScreen(
@@ -51,12 +57,45 @@ fun RemoteScreen(
     onPick: (ControlId) -> Unit,
     onSend: SendCommand,
     contentPadding: PaddingValues,
+    edit: RemoteEdit = RemoteEdit(),
+) {
+    Crossfade(targetState = edit.bar.isEditing, animationSpec = Motion.fade(), label = "remote") { isEditing ->
+        if (isEditing) {
+            RemoteInEditMode(
+                state = state,
+                onBack = onBack,
+                onPick = onPick,
+                contentPadding = contentPadding,
+                edit = edit,
+            )
+        } else {
+            Driving(
+                state = state,
+                onBack = onBack,
+                onPick = onPick,
+                onSend = onSend,
+                contentPadding = contentPadding,
+                bar = edit.bar,
+            )
+        }
+    }
+}
+
+@Composable
+private fun Driving(
+    state: RemoteUiState,
+    onBack: () -> Unit,
+    onPick: (ControlId) -> Unit,
+    onSend: SendCommand,
+    contentPadding: PaddingValues,
+    bar: EditBar,
 ) {
     val tv = state.tv
     val subtitle = tv?.let { listOfNotNull(it.name, it.room).joinToString(Formats.SEPARATOR) }
     HeaderList(
         header = { ScreenHeader(title = stringResource(R.string.remote_title), onBack = onBack, subtitle = subtitle) },
         contentPadding = contentPadding,
+        modifier = Modifier.longPressToEdit(bar.isEditing, bar.onEdit),
     ) {
         item {
             if (tv == null) {
