@@ -4,7 +4,8 @@ package io.github.hazymorning.zuhause.haclient
 
 /**
  * What the card of [control] shows while the command is pending, from the [states] reported; null when nothing can be
- * said. [at] is when the command was sent, in epoch milliseconds: a player's position stands as of then.
+ * said. [at] is when the command was sent, in epoch milliseconds: a player's position stands as of then. A step of
+ * the volume is the player's own, unknown here.
  */
 internal fun Command.expect(control: ControlId, states: Map<ControlId, ControlState>, at: Long): ControlState? {
     val reported = states[control]
@@ -29,7 +30,8 @@ internal fun Command.expect(control: ControlId, states: Map<ControlId, ControlSt
         is Command.SelectSource -> reported.media()?.copy(source = source)
         is Command.Join -> reported.media()?.copy(group = joined(states))
         is Command.Unjoin -> reported.media()?.copy(group = emptyList())
-        is Command.Stop, is Command.Run, is Command.SkipNext, is Command.SkipPrevious, is Command.PressKey -> null
+        is Command.Stop, is Command.Run, is Command.SkipNext, is Command.SkipPrevious -> null
+        is Command.PressKey, is Command.StepVolume -> null
     }
 }
 

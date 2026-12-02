@@ -46,6 +46,9 @@ public sealed interface Command {
     /** [volume] is 0 to 1. */
     public data class SetVolume(override val controls: List<ControlId>, public val volume: Double) : Command
 
+    /** Turns the volume up, or down unless [isUp], by the player's own step. */
+    public data class StepVolume(override val controls: List<ControlId>, public val isUp: Boolean) : Command
+
     public data class SetMuted(override val controls: List<ControlId>, public val isMuted: Boolean) : Command
 
     public data class SkipNext(override val controls: List<ControlId>) : Command

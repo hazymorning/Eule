@@ -253,6 +253,7 @@ private fun mediaCapabilities(attributes: JsonObject): Capabilities =
         canSkipNext = attributes.hasFeature(MEDIA_NEXT_TRACK),
         canSkipPrevious = attributes.hasFeature(MEDIA_PREVIOUS_TRACK),
         canSetVolume = attributes.hasFeature(MEDIA_VOLUME_SET),
+        canStepVolume = attributes.hasFeature(MEDIA_VOLUME_STEP),
         canMute = attributes.hasFeature(MEDIA_VOLUME_MUTE),
         canSeek = attributes.hasFeature(MEDIA_SEEK),
         canSelectSource = attributes.hasFeature(MEDIA_SELECT_SOURCE),
@@ -545,6 +546,7 @@ private fun Command.service(domain: String): Pair<String, String> =
         is Command.Run -> runService(domain)
         is Command.SetClimateMode -> domain to "set_hvac_mode"
         is Command.SetVolume -> domain to "volume_set"
+        is Command.StepVolume -> domain to volumeStep(isUp)
         is Command.SetMuted -> domain to "volume_mute"
         is Command.SkipNext -> domain to "media_next_track"
         is Command.SkipPrevious -> domain to "media_previous_track"
@@ -554,6 +556,8 @@ private fun Command.service(domain: String): Pair<String, String> =
         is Command.Unjoin -> domain to "unjoin"
         is Command.PressKey -> if (domain == "remote") domain to "send_command" else WEBOS to "button"
     }
+
+private fun volumeStep(isUp: Boolean): String = if (isUp) "volume_up" else "volume_down"
 
 private fun runService(domain: String): Pair<String, String> =
     when (domain) {
@@ -580,7 +584,7 @@ private fun Command.serviceData(): JsonObject =
         is Command.PressKey -> keyData()
         is Command.TurnOn, is Command.TurnOff, is Command.Open, is Command.Close, is Command.Stop -> NO_DATA
         is Command.Play, is Command.Pause, is Command.Run, is Command.SkipNext, is Command.SkipPrevious -> NO_DATA
-        is Command.Unjoin -> NO_DATA
+        is Command.Unjoin, is Command.StepVolume -> NO_DATA
     }
 
 private fun Command.PressKey.keyData(): JsonObject {
@@ -828,6 +832,7 @@ private const val MEDIA_PREVIOUS_TRACK = 16L
 private const val MEDIA_NEXT_TRACK = 32L
 private const val MEDIA_TURN_ON = 128L
 private const val MEDIA_TURN_OFF = 256L
+private const val MEDIA_VOLUME_STEP = 1024L
 private const val MEDIA_SELECT_SOURCE = 2048L
 private const val MEDIA_PLAY = 16_384L
 private const val MEDIA_GROUPING = 524_288L

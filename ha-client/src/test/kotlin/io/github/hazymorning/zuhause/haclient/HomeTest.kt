@@ -120,7 +120,7 @@ class HomeTest {
         assertTrue(speaker.picture.orEmpty().startsWith("/api/media_player_proxy/media_player.office_speaker?token="))
         // Without the time it stood there, a position does not move on.
         assertEquals(listOf(485.0, 120.0, null), listOf(speaker.duration, speaker.position, speaker.elapsedAt(0)))
-        assertTrue(!tv.capabilities.canSeek)
+        assertTrue(tv.capabilities.canStepVolume && !tv.capabilities.canSeek)
         val thermostat = ControlId("climate.living_room_thermostat")
         val modes = listOf(ClimateMode.Heat, ClimateMode.Off, ClimateMode.Auto)
         assertEquals(modes, home.capabilities(thermostat).climateModes)
