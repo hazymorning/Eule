@@ -68,7 +68,9 @@ public fun TextField(
                     .padding(horizontal = Spacing.card, vertical = Spacing.row),
                 contentAlignment = Alignment.CenterStart,
             ) {
-                if (state.text.isEmpty()) Text(text = placeholder, style = type.row, colour = colours.inkMuted)
+                if (state.text.isEmpty()) {
+                    Text(text = placeholder, style = type.row, colour = colours.inkMuted, maxLines = 1)
+                }
                 inner()
             }
         }

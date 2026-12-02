@@ -6,4 +6,5 @@
     <string name="accent_clay_ochre">Clay Ochre</string>
     <string name="control_open">Open</string>
     <string name="control_stop">Stop</string>
+    <string name="control_cancel">Cancel</string>
 </resources>

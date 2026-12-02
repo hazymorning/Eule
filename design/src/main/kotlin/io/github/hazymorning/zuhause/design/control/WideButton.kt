@@ -21,24 +21,33 @@ import io.github.hazymorning.zuhause.design.theme.Zuhause
 import io.github.hazymorning.zuhause.design.theme.tappable
 
 /**
- * The one main action of a screen across its width, filled with the accent. While [isPending] a
- * ring turns beside its text and further taps do nothing.
+ * The one main action of a screen across its width, filled with the accent; [isQuiet] makes it the
+ * muted way past it, such as "Skip". While [isPending] a ring turns beside its text and further taps
+ * do nothing.
  */
 @Composable
-public fun WideButton(text: String, onTap: () -> Unit, modifier: Modifier = Modifier, isPending: Boolean = false) {
+public fun WideButton(
+    text: String,
+    onTap: () -> Unit,
+    modifier: Modifier = Modifier,
+    isPending: Boolean = false,
+    isQuiet: Boolean = false,
+) {
     val colours = Zuhause.colours
+    val fill = if (isQuiet) colours.surfaceMuted else colours.accent
+    val ink = if (isQuiet) colours.ink else colours.onAccent
     Row(
         modifier =
         modifier
             .fillMaxWidth()
             .heightIn(min = Sizes.touch)
             .tappable(onTap = onTap, isEnabled = !isPending)
-            .background(colours.accent, RoundedCornerShape(Radii.block))
+            .background(fill, RoundedCornerShape(Radii.block))
             .padding(horizontal = Spacing.sheetHead, vertical = Spacing.card),
         horizontalArrangement = Arrangement.spacedBy(Spacing.inline, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(text = text, style = Zuhause.type.block, colour = colours.onAccent, align = TextAlign.Center)
-        if (isPending) Box(Modifier.size(Sizes.iconSmall).pendingRing(isPending = true, colour = colours.onAccent))
+        Text(text = text, style = Zuhause.type.block, colour = ink, align = TextAlign.Center)
+        if (isPending) Box(Modifier.size(Sizes.iconSmall).pendingRing(isPending = true, colour = ink))
     }
 }
