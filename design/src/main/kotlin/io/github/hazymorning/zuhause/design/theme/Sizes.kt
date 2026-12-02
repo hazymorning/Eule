@@ -40,7 +40,7 @@ public object Sizes {
     public val pendingRing: Dp = 2.dp
     public val pendingRingInset: Dp = 3.dp
 
-    /** A slider's track, and the thin bar of a track's progress that the seek bar draws. */
+    /** A slider's track. */
     public val track: Dp = 6.dp
     public val trackLarge: Dp = 8.dp
     public val trackKelvin: Dp = 10.dp
@@ -48,9 +48,6 @@ public object Sizes {
     public val thumbBorder: Dp = 2.dp
     public val thumbShadow: Dp = 4.dp
 
-    /** The round thumb of the seek bar, and the size it grows to while a finger drags it. */
-    public val seekThumb: Dp = 12.dp
-    public val seekThumbHeld: Dp = 18.dp
     public val sliderValue: Dp = 34.dp
     public val hairline: Dp = 1.dp
     public val artwork: Dp = 48.dp
