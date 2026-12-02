@@ -224,6 +224,7 @@ private fun SectionCards(section: RoomSection, onSend: SendCommand, edit: RoomEd
                 onSend = { command, isUse -> onSend(command, card.subjects, isUse) },
                 modifier = if (card.isHidden) Modifier.alpha(Alphas.hidden) else Modifier,
                 isWide = card.isWide,
+                hasVolume = card.size == CardSize.Large,
                 isEditing = isEditing,
                 note = hidden.takeIf { card.isHidden },
             )

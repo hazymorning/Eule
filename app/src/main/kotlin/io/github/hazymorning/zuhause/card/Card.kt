@@ -34,8 +34,8 @@ import io.github.hazymorning.zuhause.sheet.SheetKey
  * A card of Home's favourites, a room, Lights or Favourites, every type through the one device card: a tap opens its
  * sheet, the round button runs its main action. [onSend] takes a command and whether it is a use of its own; a
  * brightness drag sends its steps as none and its end as one. The face follows the home's state, which already holds
- * the expectation of a tap, so it turns at once. A speaker or TV across the row ([isWide]) is the player card, else a
- * device card with play and pause. In edit mode ([isEditing]) the grip stands for the card's action, and a [note]
+ * the expectation of a tap, so it turns at once. A speaker or TV across the row ([isWide]) is the player card, with
+ * its volume unless not [hasVolume], else a device card with play and pause. In edit mode ([isEditing]) the grip stands for the card's action, and a [note]
  * such as "Hidden" takes the status line.
  */
 @Composable
@@ -45,6 +45,7 @@ fun Card(
     modifier: Modifier = Modifier,
     isCompact: Boolean = false,
     isWide: Boolean = card.type == CardType.Media,
+    hasVolume: Boolean = true,
     isEditing: Boolean = false,
     note: String? = null,
 ) {
@@ -55,6 +56,7 @@ fun Card(
             onSend = { command, _, isUse -> onSend(command, isUse) },
             onOpen = { sheets.open(SheetKey.Player(card.main)) },
             modifier = modifier,
+            hasVolume = hasVolume,
             isEditing = isEditing,
         )
         return

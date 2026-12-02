@@ -8,16 +8,15 @@ private val smallOrWide = setOf(CardSize.Small, CardSize.Wide)
 
 /**
  * The size each card type is generated in and the sizes it may take (components 3.1: Large only where it shows more).
- * Wide is a card across the row: speakers and TVs start there as the player card; a camera's card shows no still
- * yet, so it starts small (layout decision S5 had it wide).
+ * Small is a card two to a row, Wide one across the row; a speaker or TV across the row is the player card, Wide
+ * without its volume and Large with it, which it starts with. A camera's card shows no still yet, so it starts small
+ * (layout decision S5 had it wide).
  */
 val sizeRules: SizeRules =
     SizeRules(
-        generated = CardType.entries.associateWith { if (it.isWideAtFirst) CardSize.Wide else CardSize.Small },
+        generated = CardType.entries.associateWith { if (it == CardType.Media) CardSize.Large else CardSize.Small },
         allowed = CardType.entries.associateWith { if (it.mayBeLarge) CardSize.entries.toSet() else smallOrWide },
     )
-
-private val CardType.isWideAtFirst: Boolean get() = this == CardType.Media
 
 private val CardType.mayBeLarge: Boolean
     get() =

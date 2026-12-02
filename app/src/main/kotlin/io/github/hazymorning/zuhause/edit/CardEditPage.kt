@@ -12,6 +12,7 @@ import io.github.hazymorning.zuhause.design.control.SegmentedChoice
 import io.github.hazymorning.zuhause.design.control.SwitchBar
 import io.github.hazymorning.zuhause.design.control.WideButton
 import io.github.hazymorning.zuhause.design.theme.Spacing
+import io.github.hazymorning.zuhause.haclient.CardType
 import io.github.hazymorning.zuhause.layout.CardLayout
 import io.github.hazymorning.zuhause.layout.CardSize
 import io.github.hazymorning.zuhause.layout.LayoutKey
@@ -57,21 +58,24 @@ private fun CardEdit(app: App, shown: CardEditUiState, hasSize: Boolean, more: S
     }
 }
 
-// The looks the card's type allows: small, two to a row, or wide, across it; none to choose when it allows one.
+// The sizes with a look of their own for the card's type: small, two to a row, or wide, across it; a speaker's or
+// TV's player card also large, with its volume. A size without a look of its own shows as wide.
 @Composable
 private fun SizeField(card: CardLayout, onResize: (CardSize) -> Unit) {
-    val sizes = sizeLooks.filter { it in card.allowedSizes }
-    if (sizes.size < sizeLooks.size) return
-    val small = stringResource(R.string.edit_size_small)
-    val wide = stringResource(R.string.edit_size_wide)
+    val looks = if (card.cardType == CardType.Media) CardSize.entries else listOf(CardSize.Small, CardSize.Wide)
+    val sizes = looks.filter { it in card.allowedSizes }
+    val names =
+        mapOf(
+            CardSize.Small to stringResource(R.string.edit_size_small),
+            CardSize.Wide to stringResource(R.string.edit_size_wide),
+            CardSize.Large to stringResource(R.string.edit_size_large),
+        )
+    if (sizes.size < looks.size) return
     Field(stringResource(R.string.edit_size)) {
         SegmentedChoice(
-            options = sizes.map { if (it == CardSize.Small) small else wide },
-            selected = if (card.size == CardSize.Small) 0 else 1,
+            options = sizes.map(names::getValue),
+            selected = sizes.indexOf(card.size).takeIf { it >= 0 } ?: sizes.indexOf(CardSize.Wide),
             onSelect = { onResize(sizes[it]) },
         )
     }
 }
-
-// The card looks a size can take: small, two to a row, and wide, across it. Large has no look of its own yet.
-private val sizeLooks = listOf(CardSize.Small, CardSize.Wide)
