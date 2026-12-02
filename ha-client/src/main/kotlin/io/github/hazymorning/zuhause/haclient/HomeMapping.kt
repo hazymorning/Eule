@@ -204,7 +204,12 @@ private fun capabilities(domain: String, attributes: JsonObject, options: JsonOb
         }
 
         "climate" -> {
-            Capabilities(climateModes = attributes.strings("hvac_modes").mapNotNull(climateModes::get))
+            val modes = attributes.strings("hvac_modes").mapNotNull(climateModes::get)
+            targetCapabilities(attributes).copy(climateModes = modes)
+        }
+
+        "water_heater" -> {
+            targetCapabilities(attributes)
         }
 
         "media_player" -> {
@@ -232,6 +237,14 @@ private fun capabilities(domain: String, attributes: JsonObject, options: JsonOb
             Capabilities()
         }
     }
+
+// The range of targets a thermostat or water heater takes, and its step between them.
+private fun targetCapabilities(attributes: JsonObject): Capabilities =
+    Capabilities(
+        minTemperature = attributes.double("min_temp"),
+        maxTemperature = attributes.double("max_temp"),
+        temperatureStep = attributes.double("target_temp_step"),
+    )
 
 private fun lightCapabilities(attributes: JsonObject): Capabilities {
     val modes = attributes.strings("supported_color_modes")

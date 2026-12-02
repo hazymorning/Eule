@@ -15,6 +15,10 @@ public data class Capabilities(
     public val minColourTemperature: Int? = null,
     public val maxColourTemperature: Int? = null,
     public val climateModes: List<ClimateMode> = emptyList(),
+    /** The targets a thermostat takes and its step between them, in its unit; each null where it names none. */
+    public val minTemperature: Double? = null,
+    public val maxTemperature: Double? = null,
+    public val temperatureStep: Double? = null,
     public val canPlay: Boolean = false,
     public val canPause: Boolean = false,
     public val canSkipNext: Boolean = false,
