@@ -40,10 +40,18 @@ internal fun ColumnScope.CardsPage(photo: ImageBitmap?) {
                     DeviceCard(
                         glyph = Glyph.Heating,
                         name = "Fußbodenheizung",
-                        status = "21,2 °C → 21,5 °C",
+                        status = "21,2 °C",
                         look = CardLook.Active,
                         action = CardAction.Details,
                         onTap = {},
+                        control =
+                        CardControl.Target(
+                            value = "21,5°",
+                            onLower = {},
+                            onRaise = {},
+                            canLower = true,
+                            canRaise = true,
+                        ),
                         modifier = modifier,
                     )
                 },

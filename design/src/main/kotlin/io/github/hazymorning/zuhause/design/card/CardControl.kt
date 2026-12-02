@@ -4,4 +4,13 @@ package io.github.hazymorning.zuhause.design.card
 public sealed interface CardControl {
     /** A dimmable light's brightness: a bar, empty while the light is off, that turns it on where it is set. */
     public data class Brightness(public val level: CardLevel) : CardControl
+
+    /** A thermostat's target [value] between − and +, each of which can be at the end of the range. */
+    public data class Target(
+        public val value: String,
+        public val onLower: () -> Unit,
+        public val onRaise: () -> Unit,
+        public val canLower: Boolean,
+        public val canRaise: Boolean,
+    ) : CardControl
 }

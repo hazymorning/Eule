@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -30,8 +31,6 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import io.github.hazymorning.zuhause.design.control.RoundButton
 import io.github.hazymorning.zuhause.design.control.RoundTone
-import io.github.hazymorning.zuhause.design.control.Slider
-import io.github.hazymorning.zuhause.design.control.heldTouch
 import io.github.hazymorning.zuhause.design.control.holdToRun
 import io.github.hazymorning.zuhause.design.control.pendingRing
 import io.github.hazymorning.zuhause.design.control.rememberHoldProgress
@@ -111,7 +110,7 @@ public fun DeviceCard(
                 isOffline = look == CardLook.Offline,
                 isError = error != null,
             )
-            if (control != null) Control(control = control, name = name, isEnabled = look != CardLook.Offline)
+            if (control != null) CardFeature(control = control, name = name, isEnabled = look != CardLook.Offline)
         }
     }
 }
@@ -145,26 +144,6 @@ private fun CardText(name: String, status: String, statusColour: Color, isOfflin
             label = "status",
         ) { shown ->
             Text(text = shown, style = Zuhause.type.status, colour = statusColour, maxLines = if (isError) 2 else 1)
-        }
-    }
-}
-
-// The card's control under its text; a device that cannot be reached shows it, but it takes no touch.
-@Composable
-private fun Control(control: CardControl, name: String, isEnabled: Boolean) {
-    when (control) {
-        is CardControl.Brightness -> {
-            val level = control.level
-            Slider(
-                value = level.value,
-                onValueChange = level.onChange,
-                description = name,
-                valueText = level.valueText,
-                onValueChangeFinished = level.onChangeFinished,
-                isEnabled = isEnabled,
-                isEmpty = level.isEmpty,
-                modifier = Modifier.padding(top = Spacing.cardSlider).heldTouch(),
-            )
         }
     }
 }
