@@ -15,14 +15,12 @@ import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
-import io.github.hazymorning.zuhause.design.theme.tappable
 
 /**
  * A row of a settings group: the muted [label], with [detail] under it, and its [value] at the
  * right, bold when it is the row's point ([isStrong]), or [content] at the right, such as a "Check"
  * chip. When the two do not fit side by side on one line, as at a large font scale, the value or
- * content stands under the label. A row with [onTap] opens a page of its own: the whole row is the
- * target, a chevron at its end.
+ * content stands under the label.
  */
 @Composable
 public fun SettingsRow(
@@ -31,7 +29,6 @@ public fun SettingsRow(
     value: String? = null,
     detail: String? = null,
     isStrong: Boolean = false,
-    onTap: (() -> Unit)? = null,
     content: (@Composable () -> Unit)? = null,
 ) {
     val colours = Zuhause.colours
@@ -39,15 +36,13 @@ public fun SettingsRow(
     val end: @Composable () -> Unit = {
         if (value != null) Text(text = value, style = if (isStrong) type.rowStrong else type.row, colour = colours.ink)
         content?.invoke()
-        if (onTap != null) Chevron()
     }
-    val action = if (onTap != null) Modifier.tappable(onTap = onTap) else Modifier.semantics(mergeDescendants = true) {}
     SideOrStacked(
         modifier =
         modifier
             .fillMaxWidth()
             .heightIn(min = Sizes.touch)
-            .then(action)
+            .semantics(mergeDescendants = true) {}
             .padding(vertical = if (content == null) Spacing.row else Spacing.inline),
         start = {
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.status)) {

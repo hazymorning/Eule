@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- The window while the app starts before Android 12, which has no splash screen of its own: the symbol on the canvas. -->
-<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:drawable="@color/window_canvas" />
-    <item android:drawable="@drawable/splash_symbol" />
-</layer-list>
