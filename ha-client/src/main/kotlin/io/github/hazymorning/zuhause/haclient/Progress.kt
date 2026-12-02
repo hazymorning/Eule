@@ -14,4 +14,8 @@ public fun ControlState.Media.elapsedAt(time: Long): Double? {
     return duration?.let { elapsed.coerceAtMost(it) } ?: elapsed
 }
 
+/** This state as of [time]: its position moved on to then, as if the player had reported it at that moment. */
+internal fun ControlState.Media.asOf(time: Long): ControlState.Media =
+    elapsedAt(time)?.let { copy(position = it, positionAt = time) } ?: this
+
 private const val MILLIS_PER_SECOND = 1000.0

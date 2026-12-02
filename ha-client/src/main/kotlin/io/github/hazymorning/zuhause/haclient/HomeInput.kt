@@ -31,7 +31,8 @@ internal sealed interface HomeInput {
     /** What happens to commands: sent, written, answered, confirmed, timed out, dropped or lost. */
     sealed interface CommandInput : HomeInput
 
-    data class Sent(val calls: List<Call>, val isOffline: Boolean) : CommandInput
+    /** [at] is when the calls were sent, in epoch milliseconds: a player's position is expected as of then. */
+    data class Sent(val calls: List<Call>, val isOffline: Boolean, val at: Long) : CommandInput
 
     data class Written(val key: Long, val messageId: Int) : CommandInput
 
@@ -63,7 +64,7 @@ internal fun Home.apply(input: HomeInput): Home =
 
 private fun Home.commandsAfter(input: HomeInput.CommandInput): Commands =
     when (input) {
-        is HomeInput.Sent -> commands.sent(input.calls, input.isOffline, reported)
+        is HomeInput.Sent -> commands.sent(input, reported)
         is HomeInput.Written -> commands.written(input.key, input.messageId)
         is HomeInput.Answered -> commands.answered(input, ::contextOf)
         is HomeInput.WindowOver -> commands.windowOver(input.key, reported)

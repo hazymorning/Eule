@@ -52,6 +52,9 @@ public sealed interface Command {
 
     public data class SkipPrevious(override val controls: List<ControlId>) : Command
 
+    /** [position] is in seconds from the start of what the player plays. */
+    public data class Seek(override val controls: List<ControlId>, public val position: Double) : Command
+
     /** [source] is one of the player's [ControlState.Media.sources]. */
     public data class SelectSource(override val controls: List<ControlId>, public val source: String) : Command
 

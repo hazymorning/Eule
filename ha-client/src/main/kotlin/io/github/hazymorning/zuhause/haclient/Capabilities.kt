@@ -21,6 +21,8 @@ public data class Capabilities(
     public val canSkipPrevious: Boolean = false,
     public val canSetVolume: Boolean = false,
     public val canMute: Boolean = false,
+    /** A media player that can jump to a position in what it plays ([Command.Seek]). */
+    public val canSeek: Boolean = false,
     public val canSelectSource: Boolean = false,
     /** A media player that can be turned on and off. */
     public val canSwitch: Boolean = false,

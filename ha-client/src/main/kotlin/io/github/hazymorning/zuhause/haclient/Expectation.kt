@@ -4,9 +4,9 @@ package io.github.hazymorning.zuhause.haclient
 
 /**
  * What the card of [control] shows while the command is pending, from the [states] reported; null when nothing can be
- * said.
+ * said. [at] is when the command was sent, in epoch milliseconds: a player's position stands as of then.
  */
-internal fun Command.expect(control: ControlId, states: Map<ControlId, ControlState>): ControlState? {
+internal fun Command.expect(control: ControlId, states: Map<ControlId, ControlState>, at: Long): ControlState? {
     val reported = states[control]
     return when (this) {
         is Command.TurnOn -> reported.turned(isOn = true)
@@ -21,8 +21,9 @@ internal fun Command.expect(control: ControlId, states: Map<ControlId, ControlSt
         is Command.Unlock -> reported.locked(LockPhase.Unlocking)
         is Command.SetTemperature -> reported.climate()?.copy(targetTemperature = temperature)
         is Command.SetClimateMode -> reported.climate()?.copy(isOn = mode != ClimateMode.Off, mode = mode)
-        is Command.Play -> reported.media()?.copy(phase = MediaPhase.Playing)
-        is Command.Pause -> reported.media()?.copy(phase = MediaPhase.Paused)
+        is Command.Play -> reported.media()?.run { asOf(at).copy(phase = MediaPhase.Playing) }
+        is Command.Pause -> reported.media()?.run { asOf(at).copy(phase = MediaPhase.Paused) }
+        is Command.Seek -> reported.media()?.copy(position = position, positionAt = at)
         is Command.SetVolume -> reported.media()?.copy(volume = volume)
         is Command.SetMuted -> reported.media()?.copy(isMuted = isMuted)
         is Command.SelectSource -> reported.media()?.copy(source = source)

@@ -28,7 +28,8 @@ internal fun Commands.writable(): List<CommandEntry> {
  * A tap: offline it fails at once; otherwise its expectation shows, and it replaces an earlier held call. The players
  * a join takes in are pending with its call.
  */
-internal fun Commands.sent(calls: List<Call>, isOffline: Boolean, reported: Map<ControlId, ControlState>): Commands {
+internal fun Commands.sent(input: HomeInput.Sent, reported: Map<ControlId, ControlState>): Commands {
+    val calls = input.calls
     val targets = calls.flatMap { it.targets }.toSet()
     val others = calls.firstOrNull()?.run { command.affected - targets }.orEmpty()
     val key = calls.firstOrNull()?.key
@@ -37,13 +38,14 @@ internal fun Commands.sent(calls: List<Call>, isOffline: Boolean, reported: Map<
             this
         }
 
-        isOffline -> {
+        input.isOffline -> {
             val failed = (targets + others).associateWith { ErrorEntry(CommandError.NotConnected, key, null) }
             copy(errors = errors + failed)
         }
 
         else -> {
-            val sent = listOf(calls.first().toEntry(reported, others)) + calls.drop(1).map { it.toEntry(reported) }
+            val first = calls.first().toEntry(reported, input.at, others)
+            val sent = listOf(first) + calls.drop(1).map { it.toEntry(reported, input.at) }
             Commands(entries.mapNotNull { it.without(targets) } + sent, errors - targets - others.toSet())
         }
     }
@@ -94,10 +96,14 @@ internal fun Commands.reported(
     return Commands(updated, cleared)
 }
 
-/** The confirmation window after a successful answer is over. */
+/**
+ * The confirmation window after a successful answer is over. A player may report its new position only when it next
+ * polls, so a seek it has not reported yet ends without an error.
+ */
 internal fun Commands.windowOver(key: Long, reported: Map<ControlId, ControlState>): Commands {
     val entry = entries.find { it.key == key } ?: return this
-    val noEffect = entry.pending.filter { it in entry.expectations && !entry.isReachedIn(it, reported) }
+    val isChecked = entry.call.command !is Command.Seek
+    val noEffect = entry.pending.filter { isChecked && it in entry.expectations && !entry.isReachedIn(it, reported) }
     return Commands(entries - entry, errors + noEffect.associateWith { entry.error(CommandError.NoEffect, it) })
 }
 
@@ -143,9 +149,13 @@ internal fun Commands.keeping(controls: Map<ControlId, Control>): Commands =
         errors.filterKeys { it in controls },
     )
 
-private fun Call.toEntry(reported: Map<ControlId, ControlState>, others: List<ControlId> = emptyList()): CommandEntry {
+private fun Call.toEntry(
+    reported: Map<ControlId, ControlState>,
+    at: Long,
+    others: List<ControlId> = emptyList(),
+): CommandEntry {
     val covered = (targets + others).toSet()
-    val expectations = covered.associateWith { command.expect(it, reported) }
+    val expectations = covered.associateWith { command.expect(it, reported, at) }
     return CommandEntry(call = this, pending = covered, expectations = expectations.filterNotNullValues())
 }
 
@@ -238,8 +248,16 @@ private fun ControlState.Media.hasPlaybackOf(expected: ControlState.Media, comma
         is Command.SetVolume -> phase == MediaPhase.Off || volume.isAboutVolume(command.volume)
         is Command.SetMuted -> phase == MediaPhase.Off || isMuted == command.isMuted
         is Command.SelectSource -> phase == MediaPhase.Off || source == command.source
+        is Command.Seek -> phase == MediaPhase.Off || hasPositionOf(expected)
         else -> phase == expected.phase
     }
+
+// Where the player reports itself as of the moment of the seek: near the position sought.
+private fun ControlState.Media.hasPositionOf(expected: ControlState.Media): Boolean {
+    val sought = expected.position
+    val reached = expected.positionAt?.let { elapsedAt(it) }
+    return sought != null && reached != null && abs(reached - sought) <= SEEK_ROUNDING
+}
 
 private fun LockPhase.reachedBy(): Set<LockPhase> =
     when (this) {
@@ -265,4 +283,7 @@ private const val ROUNDING = 1
 private const val COLOUR_TOLERANCE = 1.0
 private const val KELVIN_ROUNDING_PERCENT = 2
 private const val VOLUME_ROUNDING = 0.02
+
+// Seconds: a player reports whole seconds, and the phone's clock and the server's differ a little.
+private const val SEEK_ROUNDING = 2.0
 private const val FULL_PERCENT = 100

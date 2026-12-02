@@ -100,7 +100,7 @@ public class HomeAssistantClient(
     public fun send(command: Command) {
         val calls = command.toCalls(firstKey = keys.getAndAdd(command.controls.size.toLong()))
         val isOffline = connection.value == Connection.Offline
-        state.update(HomeInput.Sent(calls, isOffline))
+        state.update(HomeInput.Sent(calls, isOffline, at = System.currentTimeMillis()))
         if (!isOffline) {
             for (call in calls) state.after(HOLD, HomeInput.HoldOver(call.key))
             state.wake.trySend(Unit)

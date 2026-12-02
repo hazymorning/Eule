@@ -254,6 +254,7 @@ private fun mediaCapabilities(attributes: JsonObject): Capabilities =
         canSkipPrevious = attributes.hasFeature(MEDIA_PREVIOUS_TRACK),
         canSetVolume = attributes.hasFeature(MEDIA_VOLUME_SET),
         canMute = attributes.hasFeature(MEDIA_VOLUME_MUTE),
+        canSeek = attributes.hasFeature(MEDIA_SEEK),
         canSelectSource = attributes.hasFeature(MEDIA_SELECT_SOURCE),
         canSwitch = attributes.hasFeature(MEDIA_TURN_ON) && attributes.hasFeature(MEDIA_TURN_OFF),
         canGroup = attributes.hasFeature(MEDIA_GROUPING),
@@ -547,6 +548,7 @@ private fun Command.service(domain: String): Pair<String, String> =
         is Command.SetMuted -> domain to "volume_mute"
         is Command.SkipNext -> domain to "media_next_track"
         is Command.SkipPrevious -> domain to "media_previous_track"
+        is Command.Seek -> domain to "media_seek"
         is Command.SelectSource -> domain to "select_source"
         is Command.Join -> domain to "join"
         is Command.Unjoin -> domain to "unjoin"
@@ -571,6 +573,7 @@ private fun Command.serviceData(): JsonObject =
         is Command.Unlock -> code?.let { data("code", JsonPrimitive(it)) } ?: NO_DATA
         is Command.SetClimateMode -> data("hvac_mode", JsonPrimitive(mode.wireName))
         is Command.SetVolume -> data("volume_level", JsonPrimitive(volume))
+        is Command.Seek -> data("seek_position", JsonPrimitive(position))
         is Command.SetMuted -> data("is_volume_muted", JsonPrimitive(isMuted))
         is Command.SelectSource -> data("source", JsonPrimitive(source))
         is Command.Join -> data("group_members", JsonArray(members.map { JsonPrimitive(it.value) }))
@@ -818,6 +821,7 @@ private const val VALVE_POSITION = 4L
 
 // MediaPlayerEntityFeature.
 private const val MEDIA_PAUSE = 1L
+private const val MEDIA_SEEK = 2L
 private const val MEDIA_VOLUME_SET = 4L
 private const val MEDIA_VOLUME_MUTE = 8L
 private const val MEDIA_PREVIOUS_TRACK = 16L
