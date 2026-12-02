@@ -19,7 +19,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import io.github.hazymorning.zuhause.design.R
 import io.github.hazymorning.zuhause.design.theme.Motion
-import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
@@ -65,7 +64,6 @@ public fun LabelledSlider(
             valueText = valueText,
             onValueChangeFinished = onValueChangeFinished,
             track = track,
-            trackHeight = if (track == SliderTrack.Kelvin) Sizes.trackKelvin else Sizes.trackLarge,
             isProtected = isProtected,
             onShortTouch = { isHintShown = true },
             isEnabled = isEnabled,

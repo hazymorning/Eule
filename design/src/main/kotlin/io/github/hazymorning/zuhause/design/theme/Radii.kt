@@ -15,6 +15,8 @@ public object Radii {
 
     /** Chips, the navigation capsule and the stat boxes. */
     public val chip: Dp = 14.dp
+
+    /** Segments, the buttons of a tray and a slider's bar (Home Assistant's 12 px of a tile's controls). */
     public val segment: Dp = 12.dp
     public val swatch: Dp = 12.dp
     public val artwork: Dp = 12.dp

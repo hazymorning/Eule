@@ -36,12 +36,23 @@ public object Sizes {
     public val touch: Dp = 48.dp
     public val pendingRing: Dp = 2.dp
     public val pendingRingInset: Dp = 3.dp
+
+    /** A thin bar of progress that cannot be set, such as that of a track that cannot be sought. */
     public val track: Dp = 6.dp
-    public val trackLarge: Dp = 8.dp
-    public val trackKelvin: Dp = 10.dp
-    public val thumb: Dp = 18.dp
+
+    /** A slider's bar, as thick as Home Assistant's control slider. */
+    public val slider: Dp = 40.dp
+
+    /** The line inside the end of a slider's fill, and its distance from that end: an eighth of the bar. */
+    public val sliderHandle: Dp = 4.dp
+    public val sliderHandleMargin: Dp = 5.dp
+
+    /** How much of the bar's height the handle line takes. */
+    public val sliderHandleLength: Float = 0.5f
+
+    /** The blur of the shadow that sets the colour-temperature handle off its light track. */
+    public val sliderHandleShadow: Dp = 4.dp
     public val thumbBorder: Dp = 2.dp
-    public val thumbShadow: Dp = 4.dp
     public val sliderValue: Dp = 34.dp
     public val hairline: Dp = 1.dp
 

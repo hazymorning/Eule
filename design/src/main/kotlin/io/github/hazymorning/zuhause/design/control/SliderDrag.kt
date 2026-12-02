@@ -15,15 +15,14 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.platform.LocalHapticFeedback
 import io.github.hazymorning.zuhause.design.theme.Motion
-import io.github.hazymorning.zuhause.design.theme.Sizes
 import kotlin.math.abs
 
 /**
- * Turns touches into values from 0 to 1 across the element. A direct slider follows a sideways
- * drag or takes a tap. A protected one keeps the touch from what lies under it and moves only once
- * it was held still for `Motion.protectHold`, which a tick marks; then it follows the finger. A tap,
- * a scroll or a swipe before that leaves the value: let go or dragged along the slider, the touch
- * calls [onShortTouch]. Either ticks once each time the value reaches an end.
+ * Turns touches into values from 0 to 1 across the element. A direct slider follows a sideways drag or takes a tap. A
+ * protected one keeps the touch from what lies under it and moves only once it was held still for `Motion.protectHold`,
+ * which a tick marks; then it follows the finger. A tap, a scroll or a swipe before that leaves the value: let go or
+ * dragged along the slider, the touch calls [onShortTouch]. Either ticks once each time the value reaches an end.
+ * [onDragging] says when a drag starts and ends.
  */
 @Composable
 internal fun Modifier.sliderDrag(
@@ -32,23 +31,19 @@ internal fun Modifier.sliderDrag(
     onValueChange: (Float) -> Unit,
     onValueChangeFinished: () -> Unit,
     onShortTouch: () -> Unit,
+    onDragging: (Boolean) -> Unit,
 ): Modifier {
     val haptics = LocalHapticFeedback.current
     val current by rememberUpdatedState(value)
     val change by rememberUpdatedState(onValueChange)
     val finished by rememberUpdatedState(onValueChangeFinished)
     val shortTouch by rememberUpdatedState(onShortTouch)
+    val dragging by rememberUpdatedState(onDragging)
     return pointerInput(isProtected) {
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false)
-            val move =
-                endTicking(
-                    start = current,
-                    onTick = { haptics.performHapticFeedback(HapticFeedbackType.SegmentTick) },
-                    change = change,
-                )
-            val inset = Sizes.thumb.toPx() / 2
-            val set = { x: Float -> move(valueAt(x = x, width = size.width.toFloat(), inset = inset)) }
+            val tick = { haptics.performHapticFeedback(HapticFeedbackType.SegmentTick) }
+            val move = endTicking(start = current, onTick = tick, change = change)
             val drag =
                 if (isProtected) {
                     // The card around a protected slider neither sinks nor opens under its touch.
@@ -61,18 +56,28 @@ internal fun Modifier.sliderDrag(
                 } else {
                     awaitSidewaysDrag(down)
                 }
-            val start = drag ?: down.takeIf { !isProtected && isTap(down) }
-            if (start != null) {
-                set(start.position.x)
-                if (drag != null) {
-                    horizontalDrag(drag.id) { next ->
-                        set(next.position.x)
-                        next.consume()
-                    }
+            if (drag != null) {
+                dragging(true)
+                try {
+                    follow(drag = drag, move = move)
+                } finally {
+                    dragging(false)
                 }
+                finished()
+            } else if (!isProtected && isTap(down)) {
+                move(valueAt(down.position.x))
                 finished()
             }
         }
+    }
+}
+
+// Follows the finger of [drag] until it lifts.
+private suspend fun AwaitPointerEventScope.follow(drag: PointerInputChange, move: (Float) -> Unit) {
+    move(valueAt(drag.position.x))
+    horizontalDrag(drag.id) { next ->
+        move(valueAt(next.position.x))
+        next.consume()
     }
 }
 
@@ -87,6 +92,12 @@ private fun endTicking(start: Float, onTick: () -> Unit, change: (Float) -> Unit
 }
 
 private fun isEnd(value: Float): Boolean = value <= 0f || value >= 1f
+
+// The value under [x], the handle line's centre kept one inset in from either end.
+private fun AwaitPointerEventScope.valueAt(x: Float): Float {
+    val travel = size.width - handleInset() * 2
+    return if (travel <= 0f) 0f else ((x - handleInset()) / travel).coerceIn(minimumValue = 0f, maximumValue = 1f)
+}
 
 // The drag of a direct slider: it starts once the finger has moved sideways past the touch slop before it moved as
 // far up or down. A move that is more up or down than sideways is the list's scroll and leaves the slider alone, also

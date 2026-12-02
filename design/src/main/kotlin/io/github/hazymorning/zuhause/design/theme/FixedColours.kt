@@ -22,7 +22,9 @@ public object FixedColours {
     public val kelvinWarm: Color = Color(0xFFEBB06D)
     public val kelvinMiddle: Color = Color(0xFFF5DFB9)
     public val kelvinDaylight: Color = Color(0xFFD7E5F2)
-    public val kelvinThumb: Color = Color(0xFFC99252)
+
+    /** The handle line on the colour-temperature track: light, as the track is in either theme. */
+    public val kelvinHandle: Color = Palette.warmWhite
 
     /** Where the middle stop of the colour-temperature track sits. */
     public val kelvinMiddleStop: Float = 0.48f
@@ -35,7 +37,7 @@ public object FixedColours {
     public val onArtwork: Color = Color.White.copy(alpha = 0.9f)
     public val artworkRim: Color = Color.White.copy(alpha = 0.16f)
 
-    /** A slider thumb's lift and the D-pad's OK key's. */
+    /** The lift of the colour-temperature handle and of the D-pad's OK key. */
     public val thumbShadow: Color = Color.Black.copy(alpha = 0.16f)
 
     /** The six muted colours of the light sheet. */
