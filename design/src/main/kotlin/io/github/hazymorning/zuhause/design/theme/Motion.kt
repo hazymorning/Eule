@@ -44,7 +44,7 @@ public object Motion {
     public val fold: FiniteAnimationSpec<IntSize> = tween(durationMillis = STATE, easing = FastOutSlowInEasing)
 
     /** How long a protected slider must be held before it drags. */
-    public val protectHold: Duration = 260.milliseconds
+    public val protectHold: Duration = 300.milliseconds
 
     /** How long a lock's hold button must be held. */
     public val lockHold: Duration = 1000.milliseconds

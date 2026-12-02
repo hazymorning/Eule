@@ -20,8 +20,10 @@ import kotlin.math.abs
 
 /**
  * Turns touches into values from 0 to 1 across the element. A direct slider follows a sideways
- * drag or takes a tap; a protected one waits for a still hold first and calls [onShortTouch] when
- * it is let go before. Either ticks once each time the value reaches an end.
+ * drag or takes a tap. A protected one keeps the touch from what lies under it and moves only once
+ * it was held still for `Motion.protectHold`, which a tick marks; then it follows the finger. A tap,
+ * a scroll or a swipe before that leaves the value: let go or dragged along the slider, the touch
+ * calls [onShortTouch]. Either ticks once each time the value reaches an end.
  */
 @Composable
 internal fun Modifier.sliderDrag(
@@ -49,6 +51,8 @@ internal fun Modifier.sliderDrag(
             val set = { x: Float -> move(valueAt(x = x, width = size.width.toFloat(), inset = inset)) }
             val drag =
                 if (isProtected) {
+                    // The card around a protected slider neither sinks nor opens under its touch.
+                    down.consume()
                     awaitProtectedDrag(
                         down = down,
                         onHeld = { haptics.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate) },
@@ -113,30 +117,41 @@ private fun isScroll(moved: Offset, slop: Float): Boolean = abs(moved.y) > slop 
 private fun AwaitPointerEventScope.isTap(down: PointerInputChange): Boolean =
     currentEvent.changes.any { it.id == down.id && !it.pressed && !it.isConsumed }
 
-// The drag of a protected slider starts at [down] once it was held still long enough.
+// The drag of a protected slider starts where the finger rests once it was held still long enough.
 private suspend fun AwaitPointerEventScope.awaitProtectedDrag(
     down: PointerInputChange,
     onHeld: () -> Unit,
     onShortTouch: () -> Unit,
-): PointerInputChange? =
-    when (awaitHold(down)) {
-        true -> down.also { onHeld() }
-        false -> null.also { onShortTouch() }
-        null -> null
+): PointerInputChange? {
+    var resting = down
+    val touch =
+        withTimeoutOrNull(Motion.protectHold.inWholeMilliseconds) {
+            var ended: Touch? = null
+            while (ended == null) {
+                val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id }
+                if (change != null) resting = change
+                ended = if (change == null) Touch.Scroll else touchBeforeHold(change, down)
+            }
+            ended
+        } ?: Touch.Held
+    return when (touch) {
+        Touch.Held -> resting.also { onHeld() }
+        Touch.Short -> null.also { onShortTouch() }
+        Touch.Scroll -> null
     }
+}
 
-// Waits out the protection: true when held still long enough, false when let go before, null when
-// the finger moved away first, which is a scroll.
-private suspend fun AwaitPointerEventScope.awaitHold(down: PointerInputChange): Boolean? =
-    withTimeoutOrNull(Motion.protectHold.inWholeMilliseconds) {
-        var change = awaitPointerEvent().changes.firstOrNull { it.id == down.id }
-        while (change != null && isStill(change, down)) {
-            change = awaitPointerEvent().changes.firstOrNull { it.id == down.id }
-        }
-        if (change == null || !change.pressed) false else null
-    } ?: true
+private enum class Touch { Held, Short, Scroll }
 
-private fun AwaitPointerEventScope.isStill(change: PointerInputChange, down: PointerInputChange): Boolean =
-    change.pressed &&
-        !change.isConsumed &&
-        (change.position - down.position).getDistance() <= viewConfiguration.touchSlop
+// How a touch not yet held long enough ends, or null while it rests: let go or dragged along the
+// slider it was too short; moved across it, or taken by what lies under it, it was a scroll.
+private fun AwaitPointerEventScope.touchBeforeHold(change: PointerInputChange, down: PointerInputChange): Touch? {
+    val moved = change.position - down.position
+    return when {
+        !change.pressed -> Touch.Short
+        change.isConsumed -> Touch.Scroll
+        moved.getDistance() <= viewConfiguration.touchSlop -> null
+        abs(moved.x) > abs(moved.y) -> Touch.Short
+        else -> Touch.Scroll
+    }
+}
