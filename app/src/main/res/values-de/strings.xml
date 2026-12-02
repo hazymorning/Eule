@@ -131,6 +131,8 @@
     <string name="room_section_other">Weitere Geräte</string>
     <string name="room_empty_title">Hier ist noch nichts</string>
     <string name="room_empty_message">Dieser Raum hat keine Geräte, die die App zeigt.</string>
+    <string name="room_previous">Vorheriger Raum: %1$s</string>
+    <string name="room_next">Nächster Raum: %1$s</string>
     <string name="lights_title">Licht</string>
     <plurals name="lights_count">
         <item quantity="one">%1$d von %2$d Licht an</item>

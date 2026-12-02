@@ -51,7 +51,6 @@ import io.github.hazymorning.zuhause.design.theme.ZuhauseTheme
 import io.github.hazymorning.zuhause.edit.LocalEditMode
 import io.github.hazymorning.zuhause.edit.rememberEditMode
 import io.github.hazymorning.zuhause.edit.rememberHomeEdit
-import io.github.hazymorning.zuhause.edit.rememberRoomEdit
 import io.github.hazymorning.zuhause.favourites.FavouritesEntry
 import io.github.hazymorning.zuhause.haclient.Connection
 import io.github.hazymorning.zuhause.haclient.ControlId
@@ -68,8 +67,6 @@ import io.github.hazymorning.zuhause.media.players
 import io.github.hazymorning.zuhause.media.rememberStartOrder
 import io.github.hazymorning.zuhause.room.LocalOwnPictures
 import io.github.hazymorning.zuhause.room.LocalRoomPictures
-import io.github.hazymorning.zuhause.room.RoomScreen
-import io.github.hazymorning.zuhause.room.roomUiState
 import io.github.hazymorning.zuhause.settings.LicenceScreen
 import io.github.hazymorning.zuhause.settings.LicencesScreen
 import io.github.hazymorning.zuhause.sheet.LocalSheets
@@ -282,24 +279,6 @@ private fun HomeEntry(app: App, backStack: NavBackStack<NavKey>, padding: Paddin
         onRoomGrid = app::setRoomGrid,
         edit = rememberHomeEdit(app, sheets),
     )
-}
-
-// A room that is gone removes its own key and draws nothing.
-@Composable
-private fun RoomEntry(app: App, backStack: NavBackStack<NavKey>, key: RoomKey, padding: PaddingValues) {
-    val state by app.state.collectUiState { roomUiState(it, key.roomId) }
-    val shown = state
-    if (shown == null) {
-        LaunchedEffect(key) { backStack.remove(key) }
-    } else {
-        RoomScreen(
-            state = shown,
-            onBack = { backStack.remove(key) },
-            onSend = app::send,
-            contentPadding = padding,
-            edit = rememberRoomEdit(app, LocalSheets.current, key.roomId),
-        )
-    }
 }
 
 // What floats at the bottom: the connection note and the player ([content]) over the screens that show the home, and

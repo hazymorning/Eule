@@ -68,7 +68,8 @@ import io.github.hazymorning.zuhause.layout.CardSize
 /**
  * A room: the hero with its picture or tone, the light card of all its lights, then its cards in sections. Once the
  * hero has scrolled under the header, the header shows the room's name and light switch. [contentPadding] keeps the
- * last cards clear of what floats at the bottom. A long press opens edit mode ([edit]): the header holds Undo and
+ * last cards clear of what floats at the bottom; [swipe] is what a sideways swipe on the hero does, such as moving to
+ * the next room. A long press opens edit mode ([edit]): the header holds Undo and
  * Done, the cards move within their sections and their badges hide them, a tap changes a card or the room, and the
  * hidden cards show faintly under Removed at the end.
  */
@@ -79,6 +80,7 @@ fun RoomScreen(
     onSend: SendCommand,
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
+    swipe: Modifier = Modifier,
     edit: RoomEdit = RoomEdit(),
 ) {
     val room = state.summary
@@ -110,7 +112,7 @@ fun RoomScreen(
             modifier = Modifier.fillMaxSize().dragScrollArea(scroll, padding) { header.intValue },
             contentPadding = padding,
         ) {
-            item(key = HERO) { Hero(room = room, name = name, onBack = onBack, edit = edit) }
+            item(key = HERO) { Hero(room = room, name = name, onBack = onBack, edit = edit, modifier = swipe) }
             if (room.dimmableLights.isNotEmpty()) {
                 item(key = LIGHT) { LightCard(room = room, onSend = onSend, allOff = allOff, isEditing = isEditing) }
             }
@@ -154,8 +156,8 @@ fun RoomScreen(
 
 // The room's head; in edit mode a tap on it opens the room's sheet: its name, picture and more.
 @Composable
-private fun Hero(room: RoomSummary, name: String, onBack: () -> Unit, edit: RoomEdit) {
-    Box {
+private fun Hero(room: RoomSummary, name: String, onBack: () -> Unit, edit: RoomEdit, modifier: Modifier) {
+    Box(modifier) {
         RoomHero(
             name = name,
             tone = room.tone,
