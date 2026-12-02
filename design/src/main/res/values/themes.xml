@@ -5,8 +5,6 @@
     <style name="Theme.App" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@color/window_canvas</item>
     </style>
-    <!-- MainActivity's theme until it is created, while Android shows its window: the symbol on the canvas. -->
-    <style name="Theme.App.Starting" parent="Theme.App">
-        <item name="android:windowBackground">@drawable/splash_window</item>
-    </style>
+    <!-- MainActivity's theme; from Android 12 on it also sets up the splash screen. -->
+    <style name="Theme.App.Starting" parent="Theme.App" />
 </resources>

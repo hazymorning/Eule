@@ -11,7 +11,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import io.github.hazymorning.zuhause.card.LocalStills
 import io.github.hazymorning.zuhause.media.LocalVolumeKeys
 import io.github.hazymorning.zuhause.media.VolumeKeys
-import io.github.hazymorning.zuhause.design.R as DesignR
 
 class MainActivity : ComponentActivity() {
     private val volumeKeys = VolumeKeys()
@@ -22,8 +21,6 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        // The splash screen ends with the first frame; the window has the canvas from here on.
-        setTheme(DesignR.style.Theme_App)
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         val app = application as App
