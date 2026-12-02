@@ -1,20 +1,47 @@
 package io.github.hazymorning.zuhause.design.theme
 
+import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
+/**
+ * The app's motion: short and plain. Things slide or fade, nothing zooms or bounces. A screen or sheet arrives on a
+ * decelerating curve and leaves a little faster on an accelerating one; a state change crossfades in 200 ms.
+ */
 public object Motion {
-    /** How far a pressed card or button sinks. */
-    public val pressScale: Float = 0.97f
+    private const val DIM = 90
+    private const val STATE = 200
+    private const val ARRIVE = 300
+    private const val LEAVE = 230
+    private const val CROSSFADE_IN = 160
+    private const val CROSSFADE_OUT = 110
+
+    // Material's emphasized curves. Declared before the transitions, which read them as the object is set up.
+    private val Decelerate = CubicBezierEasing(a = 0.05f, b = 0.7f, c = 0.1f, d = 1f)
+    private val Accelerate = CubicBezierEasing(a = 0.3f, b = 0f, c = 0.8f, d = 0.15f)
+
+    /** How far a pressed card or button dims. */
+    public val pressDim: Float = 0.82f
 
     /** A part folding out or in, such as the slider of a light that comes on. */
-    public val fold: FiniteAnimationSpec<IntSize> =
-        spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessMediumLow)
+    public val fold: FiniteAnimationSpec<IntSize> = tween(durationMillis = STATE, easing = FastOutSlowInEasing)
 
     /** How long a protected slider must be held before it drags. */
     public val protectHold: Duration = 260.milliseconds
@@ -28,12 +55,55 @@ public object Motion {
     /** One turn of the pending ring. */
     public val pendingTurn: Int = 900
 
+    /** A room or a sheet rising from the bottom edge. */
+    public val riseIn: EnterTransition = slideInVertically(arrive<IntOffset>()) { it }
+
+    /** A room or a sheet sinking back down. */
+    public val sinkOut: ExitTransition = slideOutVertically(leave<IntOffset>()) { it }
+
+    /** A screen pushed in from the end edge, such as Settings. */
+    public val pushIn: EnterTransition = slideInHorizontally(arrive<IntOffset>()) { it }
+
+    /** A pushed screen leaving towards the end edge. */
+    public val pushOut: ExitTransition = slideOutHorizontally(leave<IntOffset>()) { it }
+
+    /** Back from a room: it sinks away above the screen beneath, which stays as it is. */
+    public val sinkAway: ContentTransform =
+        ContentTransform(
+            targetContentEnter = EnterTransition.None,
+            initialContentExit = sinkOut,
+            targetContentZIndex = -1f,
+            sizeTransform = null,
+        )
+
+    /** Back from a pushed screen: it slides away above the screen beneath. */
+    public val pushAway: ContentTransform =
+        ContentTransform(
+            targetContentEnter = EnterTransition.None,
+            initialContentExit = pushOut,
+            targetContentZIndex = -1f,
+            sizeTransform = null,
+        )
+
+    /** Between tabs and the screens before Home: a quick crossfade. */
+    public val crossfade: ContentTransform =
+        fadeIn(tween(durationMillis = CROSSFADE_IN)) togetherWith fadeOut(tween(durationMillis = CROSSFADE_OUT))
+
     /** A press and its release: quick, with a trace of bounce. */
     public fun <T> press(): FiniteAnimationSpec<T> = spring(dampingRatio = 0.6f, stiffness = Spring.StiffnessMedium)
 
-    /** A colour or state change on a card. */
-    public fun <T> state(): FiniteAnimationSpec<T> = spring(stiffness = Spring.StiffnessMediumLow)
+    /** A pressed element dimming, and coming back. */
+    public fun <T> dim(): FiniteAnimationSpec<T> = tween(durationMillis = DIM)
+
+    /** A colour or state change on a card, a button or a bar. */
+    public fun <T> state(): FiniteAnimationSpec<T> = tween(durationMillis = STATE, easing = FastOutSlowInEasing)
 
     /** Fading content in and out: the 180 to 220 ms of the reference. */
-    public fun <T> fade(): FiniteAnimationSpec<T> = tween(durationMillis = 200)
+    public fun <T> fade(): FiniteAnimationSpec<T> = tween(durationMillis = STATE)
+
+    /** A screen or sheet arriving: it decelerates into place. */
+    public fun <T> arrive(): FiniteAnimationSpec<T> = tween(durationMillis = ARRIVE, easing = Decelerate)
+
+    /** A screen or sheet leaving: it accelerates away, a little faster than it came. */
+    public fun <T> leave(): FiniteAnimationSpec<T> = tween(durationMillis = LEAVE, easing = Accelerate)
 }

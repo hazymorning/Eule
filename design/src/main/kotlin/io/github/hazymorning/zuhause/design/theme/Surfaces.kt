@@ -11,6 +11,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.dropShadow
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.shadow.Shadow
@@ -27,10 +28,22 @@ internal fun Modifier.raised(shape: Shape): Modifier {
         .border(width = Sizes.hairline, color = colours.rim, shape = shape)
 }
 
-internal fun cardShadow(colours: Colours): Shadow =
+/**
+ * A face of [colour] that is [raise] of the way raised, from flat (0) to [raised] (1): the shadow and the rim come and
+ * go with it, so a card that turns on lifts instead of jumping.
+ */
+@Composable
+internal fun Modifier.raisedBy(raise: Float, colour: Color, shape: Shape): Modifier {
+    val colours = Zuhause.colours
+    return dropShadow(shape = shape, shadow = cardShadow(colours, strength = raise))
+        .background(color = colour, shape = shape)
+        .border(width = Sizes.hairline, color = colours.rim.copy(alpha = colours.rim.alpha * raise), shape = shape)
+}
+
+internal fun cardShadow(colours: Colours, strength: Float = 1f): Shadow =
     Shadow(
         radius = if (colours.isDark) Sizes.shadowRadiusDark else Sizes.shadowRadius,
-        color = colours.shadow,
+        color = colours.shadow.copy(alpha = colours.shadow.alpha * strength),
         offset = DpOffset(x = 0.dp, y = Sizes.shadowOffset),
     )
 
@@ -42,8 +55,8 @@ internal fun floatingShadow(colours: Colours): Shadow =
     )
 
 /**
- * A tap target that sinks a little on a spring while pressed. The press is the only indication:
- * there is no ripple in this kit.
+ * A tap target that dims a little while pressed and brightens again when let go. The dimming is the only indication:
+ * there is no ripple and no zoom in this kit.
  */
 @Composable
 internal fun Modifier.tappable(
@@ -54,15 +67,12 @@ internal fun Modifier.tappable(
 ): Modifier {
     val interactions = remember { MutableInteractionSource() }
     val isPressed by interactions.collectIsPressedAsState()
-    val scale by animateFloatAsState(
-        targetValue = if (isPressed) Motion.pressScale else 1f,
-        animationSpec = Motion.press(),
+    val shown by animateFloatAsState(
+        targetValue = if (isPressed) Motion.pressDim else 1f,
+        animationSpec = Motion.dim(),
         label = "press",
     )
-    return graphicsLayer {
-        scaleX = scale
-        scaleY = scale
-    }.clickable(
+    return graphicsLayer { alpha = shown }.clickable(
         interactionSource = interactions,
         indication = null,
         enabled = isEnabled,

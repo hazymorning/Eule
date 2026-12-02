@@ -2,6 +2,7 @@ package io.github.hazymorning.zuhause.design.card
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -47,7 +48,7 @@ import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
-import io.github.hazymorning.zuhause.design.theme.raised
+import io.github.hazymorning.zuhause.design.theme.raisedBy
 import io.github.hazymorning.zuhause.design.theme.tappable
 
 /**
@@ -77,13 +78,14 @@ public fun DeviceCard(
     val accent by animateColorAsState(accent(look, colours), Motion.state(), label = "accent")
     val shape = RoundedCornerShape(Radii.card)
     val isRaised = look == CardLook.Active && error == null
+    val raise by animateFloatAsState(if (isRaised) 1f else 0f, Motion.state(), label = "raise")
     Column(
         modifier =
         modifier
             .fillMaxWidth()
             .heightIn(min = if (isCompact) Sizes.cardCompact else Sizes.card)
             .tappable(onTap = onTap)
-            .then(if (isRaised) Modifier.raised(shape) else Modifier.background(face, shape))
+            .raisedBy(raise, face, shape)
             .padding(if (isCompact) Spacing.cardCompact else Spacing.card),
         verticalArrangement = Arrangement.SpaceBetween,
     ) {
