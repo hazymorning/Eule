@@ -33,7 +33,8 @@ import io.github.hazymorning.zuhause.design.theme.raised
 /**
  * The top of a sheet for something that switches: on an active block, what it shows ([label], "Status and
  * brightness") over its [value] in large type ("11 %", "Off"), and an explicit switch at the end that says what it is
- * now ([switchLabel], "On"), in the accent while on. [content], such as the brightness, lies under them.
+ * now ([switchLabel], "On"), in the accent while on and a neutral grey while off. [content], such as the brightness,
+ * lies under them.
  */
 @Composable
 public fun PowerBlock(
@@ -48,8 +49,8 @@ public fun PowerBlock(
 ) {
     val colours = Zuhause.colours
     val haptics = rememberHaptics()
-    val fill by animateColorAsState(if (isOn) colours.accent else colours.controlRaised, Motion.state(), label = "fill")
-    val ink by animateColorAsState(if (isOn) colours.onAccent else colours.ink, Motion.state(), label = "ink")
+    val fill by animateColorAsState(if (isOn) colours.accent else colours.control, Motion.state(), label = "fill")
+    val ink by animateColorAsState(if (isOn) colours.onAccent else colours.inkSecondary, Motion.state(), label = "ink")
     Column(modifier = modifier.fillMaxWidth().raised(RoundedCornerShape(Radii.card)).padding(Spacing.inset)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.m)) {
             Column(modifier = Modifier.weight(1f)) {
