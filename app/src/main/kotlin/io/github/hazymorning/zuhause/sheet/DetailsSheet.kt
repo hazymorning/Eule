@@ -11,7 +11,7 @@ import io.github.hazymorning.zuhause.card.controlStatus
 import io.github.hazymorning.zuhause.card.errorText
 import io.github.hazymorning.zuhause.card.status
 import io.github.hazymorning.zuhause.design.Formats
-import io.github.hazymorning.zuhause.design.control.SwitchBar
+import io.github.hazymorning.zuhause.design.control.PowerBlock
 import io.github.hazymorning.zuhause.design.control.WideButton
 import io.github.hazymorning.zuhause.design.control.rememberHaptics
 import io.github.hazymorning.zuhause.design.icon.Glyph
@@ -37,7 +37,7 @@ fun DetailsSheet(
 ) {
     val card = state.card
     val haptics = rememberHaptics()
-    Column(verticalArrangement = Arrangement.spacedBy(Spacing.controlGroup)) {
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.xl)) {
         card.error?.let { StatusNote(text = errorText(it), glyph = Glyph.Warning) }
         when {
             card.state == ControlState.Unavailable -> {
@@ -71,12 +71,15 @@ fun DetailsSheet(
 
             card.type == CardType.Switch -> {
                 val isOn = (card.state as? ControlState.Switch)?.isOn == true
-                SwitchBar(
-                    label = status(card),
+                PowerBlock(
+                    label = stringResource(R.string.sheet_status),
+                    value = status(card),
                     isOn = isOn,
+                    switchLabel = stringResource(if (isOn) R.string.card_on else R.string.card_off),
                     onToggle = { on ->
                         send(if (on) Command.TurnOn(card.controls) else Command.TurnOff(card.controls), true)
                     },
+                    isEnabled = !state.isDisabled,
                 )
                 Readings(state, isMainShown = false)
             }
@@ -121,7 +124,6 @@ private fun Readings(state: DetailsSheetUiState, isMainShown: Boolean) {
                 SettingsRow(
                     label = listed.name,
                     value = controlStatus(listed.state, listed.control.kind, listed.control.unit),
-                    isStrong = true,
                 )
             }
         },

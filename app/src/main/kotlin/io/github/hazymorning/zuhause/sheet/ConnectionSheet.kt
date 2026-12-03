@@ -31,7 +31,7 @@ fun ConnectionSheet(app: App, onDismiss: () -> Unit) {
     }
     val (title, message) = connectionTexts(notice)
     Sheet(title = title, onDismiss = onDismiss) {
-        Text(text = message, style = Zuhause.type.body, colour = Zuhause.colours.inkMuted)
+        Text(text = message, style = Zuhause.type.body, colour = Zuhause.colours.inkSecondary)
     }
 }
 

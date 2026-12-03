@@ -33,23 +33,13 @@ internal fun angledGradient(degrees: Double, vararg stops: Pair<Float, Color>): 
         }
     }
 
-/** The weather wash. */
-internal fun weatherGradient(colours: Colours): Brush =
-    angledGradient(WEATHER_ANGLE, 0f to colours.weatherStart, 1f to colours.weatherEnd)
-
 /** The wash of a room without a picture. */
 internal fun toneGradient(colours: Colours, tone: RoomTone): Brush =
     angledGradient(TONE_ANGLE, 0f to colours.toneStart(tone), 1f to colours.tone(tone))
 
 /** The stand-in cover of media without artwork. */
 internal val artworkGradient: Brush =
-    angledGradient(
-        TONE_ANGLE,
-        0f to FixedColours.artworkStart,
-        FixedColours.artworkMiddleStop to FixedColours.artworkMiddle,
-        1f to FixedColours.artworkEnd,
-    )
+    angledGradient(TONE_ANGLE, 0f to FixedColours.artworkStart, 1f to FixedColours.artworkEnd)
 
 private const val HALF_TURN = 180.0
-private const val WEATHER_ANGLE = 155.0
 private const val TONE_ANGLE = 135.0

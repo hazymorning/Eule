@@ -34,8 +34,8 @@ public fun EditBadge(
     isRestore: Boolean = false,
 ) {
     val colours = Zuhause.colours
-    val disc = if (isRestore) colours.accent else colours.inkMuted
-    val mark = if (isRestore) colours.onAccent else colours.surface
+    val disc = if (isRestore) colours.accent else colours.inkSecondary
+    val mark = if (isRestore) colours.onAccent else colours.surfaceActive
     val shift = Sizes.badgeInset - Sizes.badgeTouch / 2
     Box(
         modifier =

@@ -8,10 +8,9 @@ val NavKey.tab: Tab?
     get() =
         when (this) {
             HomeKey -> Tab.Home
+            LightsKey -> Tab.Lights
             MusicKey -> Tab.Music
             RemoteKey -> Tab.Remote
-            LightsKey -> Tab.Lights
-            FavouritesKey -> Tab.Favourites
             else -> null
         }
 
@@ -27,9 +26,8 @@ fun MutableList<NavKey>.select(tab: Tab) {
     subList(fromIndex = indexOf(HomeKey) + 1, toIndex = size).clear()
     when (tab) {
         Tab.Home -> Unit
+        Tab.Lights -> add(LightsKey)
         Tab.Music -> add(MusicKey)
         Tab.Remote -> add(RemoteKey)
-        Tab.Lights -> add(LightsKey)
-        Tab.Favourites -> add(FavouritesKey)
     }
 }

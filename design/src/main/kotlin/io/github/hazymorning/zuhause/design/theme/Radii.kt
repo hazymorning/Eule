@@ -3,21 +3,25 @@ package io.github.hazymorning.zuhause.design.theme
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
+/** The corners: one large radius for every surface, smaller ones for what sits on a surface. */
 public object Radii {
-    public val sheet: Dp = 28.dp
+    public val sheet: Dp = 26.dp
 
-    /** Room carousel cards and the D-pad. */
-    public val hero: Dp = 22.dp
+    /** Tiles, cards, room cards, sheet blocks, list groups. */
     public val card: Dp = 20.dp
 
-    /** Blocks inside a sheet. */
-    public val block: Dp = 16.dp
+    /** The remote's volume and channel rockers. */
+    public val rocker: Dp = 24.dp
 
-    /** Chips, the navigation capsule and the stat boxes. */
-    public val chip: Dp = 14.dp
-    public val segment: Dp = 12.dp
-    public val swatch: Dp = 12.dp
-    public val artwork: Dp = 12.dp
-    public val artworkSmall: Dp = 10.dp
-    public val source: Dp = 18.dp
+    /** Keys, sources and the search field: controls as wide as a column. */
+    public val key: Dp = 14.dp
+
+    /** Device chips and the music card's cover. */
+    public val chip: Dp = 12.dp
+
+    /** A tile's cover, and a blind's window inside its block. */
+    public val segment: Dp = 9.dp
+
+    /** The docked player's cover. */
+    public val cover: Dp = 7.dp
 }

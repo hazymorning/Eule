@@ -1,9 +1,5 @@
 package io.github.hazymorning.zuhause.design.room
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -11,66 +7,60 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import io.github.hazymorning.zuhause.design.R
 import io.github.hazymorning.zuhause.design.card.CardLevel
-import io.github.hazymorning.zuhause.design.control.Chip
-import io.github.hazymorning.zuhause.design.control.SliderRow
+import io.github.hazymorning.zuhause.design.control.Slider
+import io.github.hazymorning.zuhause.design.control.SliderSize
+import io.github.hazymorning.zuhause.design.control.TextLink
 import io.github.hazymorning.zuhause.design.control.heldTouch
-import io.github.hazymorning.zuhause.design.theme.Motion
 import io.github.hazymorning.zuhause.design.theme.Radii
-import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
 import io.github.hazymorning.zuhause.design.theme.raised
 
 /**
- * The room's lights as one: how many are on ([count]), "All off" while any is on, and the
- * brightness of them all with its value.
+ * The room's lights as one, on an active card: their [count] ("3 of 3 on · 70 %"), All off while any is on and All on
+ * while none is, and the brightness of them all.
  */
 @Composable
 public fun RoomLightCard(
     count: String,
     isAnyOn: Boolean,
-    onAllOff: () -> Unit,
+    onAll: (on: Boolean) -> Unit,
     level: CardLevel,
     modifier: Modifier = Modifier,
 ) {
     val colours = Zuhause.colours
     val type = Zuhause.type
     val title = stringResource(R.string.room_light_title)
-    val countColour by animateColorAsState(
-        targetValue = if (isAnyOn) colours.accent else colours.inkMuted,
-        animationSpec = Motion.state(),
-        label = "count",
-    )
-    Column(modifier = modifier.fillMaxWidth().raised(RoundedCornerShape(Radii.card)).padding(Spacing.card)) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Spacing.inline),
-        ) {
+    Column(modifier = modifier.fillMaxWidth().raised(RoundedCornerShape(Radii.card)).padding(Spacing.inset)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.m)) {
             Column(modifier = Modifier.weight(1f)) {
-                Text(text = title, style = type.name, colour = colours.ink)
+                Text(text = title, style = type.section, colour = colours.ink)
                 Text(
                     text = count,
                     style = type.status,
-                    colour = countColour,
-                    modifier = Modifier.padding(top = Spacing.status),
+                    colour = colours.inkSecondary,
+                    modifier = Modifier.padding(top = Spacing.xxs),
                 )
             }
-            AnimatedVisibility(visible = isAnyOn, enter = fadeIn(Motion.fade()), exit = fadeOut(Motion.fade())) {
-                Chip(text = stringResource(R.string.room_all_off), onTap = onAllOff)
-            }
+            TextLink(
+                text = stringResource(if (isAnyOn) R.string.room_all_off else R.string.room_all_on),
+                onTap = { onAll(!isAnyOn) },
+            )
         }
-        SliderRow(
-            level = level,
+        Slider(
+            value = level.value,
+            onValueChange = level.onChange,
             description = title,
-            trackHeight = Sizes.trackLarge,
-            modifier = Modifier.padding(top = Spacing.cardBody).heldTouch(),
+            valueText = level.valueText,
+            onValueChangeFinished = level.onChangeFinished,
+            proportions = SliderSize.Sheet,
+            modifier = Modifier.padding(top = Spacing.l).heldTouch(),
         )
     }
 }

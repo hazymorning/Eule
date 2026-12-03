@@ -3,6 +3,8 @@ package io.github.hazymorning.zuhause.card
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.stringResource
+import io.github.hazymorning.zuhause.R
 import io.github.hazymorning.zuhause.design.Formats
 import io.github.hazymorning.zuhause.design.card.CardControl
 import io.github.hazymorning.zuhause.design.card.CardLevel
@@ -69,6 +71,7 @@ private fun rememberTarget(card: CardUiState, onSend: (Command, Boolean) -> Unit
     val locale = LocalConfiguration.current.locales[0]
     return CardControl.Target(
         value = steps.target?.let { Formats.setTemperature(it, locale) } ?: Formats.UNKNOWN_NUMBER,
+        caption = stringResource(R.string.card_target),
         onLower = steps.onCooler,
         onRaise = steps.onWarmer,
         canLower = steps.canCool,

@@ -1,7 +1,6 @@
 package io.github.hazymorning.zuhause.design.settings
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -12,6 +11,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
@@ -34,9 +36,8 @@ import io.github.hazymorning.zuhause.design.theme.tappable
 public fun AccentChoice(selected: Accent, onSelect: (Accent) -> Unit, modifier: Modifier = Modifier) {
     val colours = Zuhause.colours
     val haptics = LocalHapticFeedback.current
-    val ring = Modifier.border(Sizes.selection, colours.surface, CircleShape)
     Row(
-        modifier = modifier.fillMaxWidth().padding(bottom = Spacing.row),
+        modifier = modifier.fillMaxWidth().padding(bottom = Spacing.m),
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
         Accent.entries.forEach { accent ->
@@ -59,9 +60,9 @@ public fun AccentChoice(selected: Accent, onSelect: (Accent) -> Unit, modifier: 
                 Box(
                     modifier =
                     Modifier
-                        .size(Sizes.header)
-                        .background(shade.accent, CircleShape)
-                        .then(if (isSelected) ring else Modifier),
+                        .size(Sizes.swatch)
+                        .then(if (isSelected) Modifier.selectionRing(shade.accent) else Modifier)
+                        .background(shade.accent, CircleShape),
                     contentAlignment = Alignment.Center,
                 ) {
                     if (isSelected) GlyphIcon(glyph = Glyph.Check, tint = shade.onAccent, size = Sizes.iconSmall)
@@ -82,3 +83,14 @@ public fun accentName(accent: Accent): String =
             Accent.ClayOchre -> R.string.accent_clay_ochre
         },
     )
+
+// The ring of the chosen accent: a line of its own colour just outside the disc, the face showing between.
+private fun Modifier.selectionRing(colour: Color): Modifier =
+    drawBehind {
+        val line = Sizes.selection.toPx()
+        drawCircle(
+            color = colour,
+            radius = size.minDimension / 2 + Sizes.selection.toPx() + line / 2,
+            style = Stroke(width = line),
+        )
+    }

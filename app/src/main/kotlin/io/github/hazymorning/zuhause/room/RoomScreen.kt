@@ -22,6 +22,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
@@ -43,7 +44,7 @@ import io.github.hazymorning.zuhause.design.control.WideButton
 import io.github.hazymorning.zuhause.design.control.rememberSliderValue
 import io.github.hazymorning.zuhause.design.edit.EditHeader
 import io.github.hazymorning.zuhause.design.icon.Glyph
-import io.github.hazymorning.zuhause.design.navigation.RoomHeader
+import io.github.hazymorning.zuhause.design.navigation.RoomBar
 import io.github.hazymorning.zuhause.design.navigation.SectionHeader
 import io.github.hazymorning.zuhause.design.room.RoomHero
 import io.github.hazymorning.zuhause.design.room.RoomLightCard
@@ -62,16 +63,20 @@ import io.github.hazymorning.zuhause.edit.RoomEdit
 import io.github.hazymorning.zuhause.edit.dragScrollArea
 import io.github.hazymorning.zuhause.edit.longPressToEdit
 import io.github.hazymorning.zuhause.edit.rememberDragScroll
+import io.github.hazymorning.zuhause.haclient.Command
 import io.github.hazymorning.zuhause.layout.CardKey
 import io.github.hazymorning.zuhause.layout.CardSize
+import io.github.hazymorning.zuhause.sheet.LocalSheets
+import io.github.hazymorning.zuhause.sheet.SheetKey
 
 /**
- * A room: the hero with its picture or tone, the light card of all its lights, then its cards in sections. Once the
- * hero has scrolled under the header, the header shows the room's name and light switch. [contentPadding] keeps the
- * last cards clear of what floats at the bottom; [swipe] is what a sideways swipe on the hero does, such as moving to
- * the next room. A long press opens edit mode ([edit]): the header holds Undo and
- * Done, the cards move within their sections and their badges hide them, a tap changes a card or the room, and the
- * hidden cards show faintly under Removed at the end.
+ * A room: its head (its picture fading into the page, or its name alone), then its media, the light card of all its
+ * lights, and its cards in sections. One back button stays at the top left all the while, so a tap on it always
+ * leads back; once the head has scrolled away, an opaque bar comes in behind it with the room's name and light switch.
+ * While the picture lies under the status bar, the clock and icons turn white. [contentPadding] keeps the last cards
+ * clear of what is docked at the bottom; [swipe] is what a sideways swipe on the head does, such as moving to the next
+ * room. A long press opens edit mode ([edit]): the bar holds Undo and Done, the cards move within their sections and
+ * their badges hide them, a tap changes a card or the room, and the hidden cards show faintly under Removed at the end.
  */
 @Composable
 fun RoomScreen(
@@ -87,18 +92,23 @@ fun RoomScreen(
     val name = roomName(room)
     val list = rememberLazyListState()
     val scroll = rememberDragScroll(list)
-    val header = remember { mutableIntStateOf(0) }
+    val bar = remember { mutableIntStateOf(0) }
+    val picture = rememberRoomPicture(room)
     val isRevealed by remember {
         derivedStateOf {
-            val hero = list.layoutInfo.visibleItemsInfo.firstOrNull()
-            hero == null || hero.key != HERO || hero.offset + hero.size <= header.intValue
+            val head = list.layoutInfo.visibleItemsInfo.firstOrNull()
+            head == null || head.key != HERO || head.offset + head.size <= bar.intValue
         }
     }
+    StatusBarOnPicture(isOnPicture = picture != null && !isRevealed && !edit.bar.isEditing)
     val isEditing = edit.bar.isEditing
     val allOff = rememberAllOff()
     val padding = PaddingValues(bottom = contentPadding.calculateBottomPadding() + Spacing.section)
     val sections = state.sections.filter { section -> section.cards.any { !it.isHidden } }
+    val media = sections.find { it.kind == SectionKind.Media }
     val byKey = state.sections.flatMap { it.cards }.associateBy { it.key }
+    val sheets = LocalSheets.current
+    val groupAndSource = stringResource(R.string.room_group_and_source)
     Box(
         modifier
             .fillMaxSize()
@@ -108,16 +118,32 @@ fun RoomScreen(
     ) {
         LazyColumn(
             state = list,
-            // A card being moved scrolls the list once it nears the header, which covers the list's top.
-            modifier = Modifier.fillMaxSize().dragScrollArea(scroll, padding) { header.intValue },
+            // A card being moved scrolls the list once it nears the bar, which covers the list's top.
+            modifier = Modifier.fillMaxSize().dragScrollArea(scroll, padding) { bar.intValue },
             contentPadding = padding,
         ) {
-            item(key = HERO) { Hero(room = room, name = name, onBack = onBack, edit = edit, modifier = swipe) }
+            item(key = HERO) {
+                Hero(room = room, name = name, picture = picture, edit = edit, modifier = swipe)
+            }
+            if (media != null) {
+                val first = media.cards.firstOrNull { !it.isHidden }
+                section(
+                    section = media,
+                    byKey = byKey,
+                    onSend = onSend,
+                    edit = edit,
+                    scroll = scroll,
+                    action = groupAndSource.takeIf { first != null && !isEditing },
+                    onAction = { first?.let { sheets.open(SheetKey.Player(it.main)) } },
+                )
+            }
             if (room.dimmableLights.isNotEmpty()) {
                 item(key = LIGHT) { LightCard(room = room, onSend = onSend, allOff = allOff, isEditing = isEditing) }
             }
             if (sections.isEmpty()) item(key = EMPTY) { Empty() }
-            sections.forEach { section(section = it, byKey = byKey, onSend = onSend, edit = edit, scroll = scroll) }
+            sections.filter { it != media }.forEach {
+                section(section = it, byKey = byKey, onSend = onSend, edit = edit, scroll = scroll)
+            }
             if (isEditing) {
                 removed(byKey = byKey, onSend = onSend, onRestore = edit.onRestore)
                 item(key = EDIT) { EditActions(edit) }
@@ -129,25 +155,26 @@ fun RoomScreen(
             modifier =
             Modifier
                 .align(Alignment.BottomCenter)
-                .padding(bottom = contentPadding.calculateBottomPadding() + Spacing.floatingGap),
+                .padding(bottom = contentPadding.calculateBottomPadding() + Spacing.s),
         )
-        Crossfade(targetState = isEditing, animationSpec = Motion.fade(), label = "header") { isEditHeader ->
-            if (isEditHeader) {
+        Crossfade(targetState = isEditing, animationSpec = Motion.fade(), label = "bar") { isEditBar ->
+            if (isEditBar) {
                 EditHeader(
-                    title = stringResource(R.string.edit_room_heading),
+                    title = stringResource(R.string.edit_heading),
                     canUndo = edit.bar.canUndo,
                     onUndo = edit.bar.onUndo,
                     onDone = edit.bar.onDone,
-                    modifier = Modifier.onSizeChanged { header.intValue = it.height },
+                    modifier = Modifier.onSizeChanged { bar.intValue = it.height },
                     onBack = onBack,
                 )
             } else {
-                RoomHeader(
+                RoomBar(
                     name = name,
                     onBack = onBack,
                     isRevealed = isRevealed,
+                    isOnPicture = picture != null,
                     light = roomLight(room, onSend),
-                    modifier = Modifier.onSizeChanged { header.intValue = it.height },
+                    modifier = Modifier.onSizeChanged { bar.intValue = it.height },
                 )
             }
         }
@@ -156,16 +183,9 @@ fun RoomScreen(
 
 // The room's head; in edit mode a tap on it opens the room's sheet: its name, picture and more.
 @Composable
-private fun Hero(room: RoomSummary, name: String, onBack: () -> Unit, edit: RoomEdit, modifier: Modifier) {
+private fun Hero(room: RoomSummary, name: String, picture: ImageBitmap?, edit: RoomEdit, modifier: Modifier) {
     Box(modifier) {
-        RoomHero(
-            name = name,
-            tone = room.tone,
-            onBack = onBack,
-            picture = rememberRoomPicture(room),
-            floor = room.floor,
-            climate = roomLine(room, withHumidity = true).ifEmpty { null },
-        )
+        RoomHero(name = name, picture = picture, line = roomLine(room, withHumidity = true).ifEmpty { null })
         if (edit.bar.isEditing) {
             Box(
                 Modifier.matchParentSize().clickable(
@@ -202,9 +222,11 @@ private fun LightLevel(room: RoomSummary, onSend: SendCommand, allOff: AllOff) {
             )
         }
     RoomLightCard(
-        count = lightsLine(room),
+        count = lightCount(room, percentOf(brightness.value)),
         isAnyOn = room.isLightOn,
-        onAllOff = { allOff.turnOff(room.lit, room.subjects, onSend) },
+        onAll = { on ->
+            if (on) onSend(Command.TurnOn(room.lights), room.subjects, true) else allOff.turnOff(room.lit, room.subjects, onSend)
+        },
         level =
         CardLevel(
             value = brightness.value,
@@ -212,7 +234,7 @@ private fun LightLevel(room: RoomSummary, onSend: SendCommand, allOff: AllOff) {
             onChange = brightness::change,
             onChangeFinished = brightness::finish,
         ),
-        modifier = Modifier.padding(start = Spacing.page, end = Spacing.page, top = Spacing.card),
+        modifier = Modifier.padding(start = Spacing.page, end = Spacing.page, top = Spacing.section),
     )
 }
 
@@ -222,16 +244,20 @@ private fun LazyListScope.section(
     onSend: SendCommand,
     edit: RoomEdit,
     scroll: DragScroll,
+    action: String? = null,
+    onAction: () -> Unit = {},
 ) {
     item(key = section.kind.name) {
         SectionHeader(
             title = stringResource(section.kind.title),
+            action = action,
+            onAction = onAction,
             modifier =
             Modifier.padding(
                 start = Spacing.page,
                 end = Spacing.page,
                 top = Spacing.section,
-                bottom = Spacing.sectionHeader,
+                bottom = Spacing.sectionTitle,
             ),
         )
     }

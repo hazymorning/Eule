@@ -47,7 +47,7 @@ fun StatusContent(state: StatusSheetUiState, onSend: (CardUiState, Command, Bool
     }
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.section)) {
         state.sections.forEach { (kind, cards) ->
-            Column(verticalArrangement = Arrangement.spacedBy(Spacing.sectionHeader)) {
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.sectionTitle)) {
                 SectionHeader(title = stringResource(kindText(kind)))
                 CardGrid(count = cards.size) { index, modifier ->
                     val card = cards[index]

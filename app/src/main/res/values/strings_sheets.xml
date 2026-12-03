@@ -3,7 +3,6 @@
     <string name="sheet_brightness">Brightness</string>
     <string name="sheet_colour_temperature">Colour temperature</string>
     <string name="sheet_kelvin">%1$d K</string>
-    <string name="sheet_colour">Colour</string>
     <string name="sheet_included">In this group</string>
     <string name="sheet_target">Target temperature</string>
     <string name="sheet_current">Currently %1$s</string>
@@ -43,4 +42,12 @@
     <string name="offline_home_only_title">Reachable at home only</string>
     <string name="offline_home_only">Home Assistant has no address outside your home network. You see the state as of %1$s; at home the app connects by itself.</string>
     <string name="offline_unreachable">Home Assistant does not answer. You see the state as of %1$s; the app keeps trying by itself.</string>
+    <string name="sheet_status_brightness">Status and brightness</string>
+    <string name="sheet_status">Status</string>
+    <string name="sheet_light_mood">Light mood</string>
+    <string name="sheet_kelvin_warm">Warm tone</string>
+    <string name="sheet_kelvin_neutral">Neutral</string>
+    <string name="sheet_kelvin_cool">Daylight</string>
+    <string name="sheet_kelvin_candle">%1$s · candle</string>
+    <string name="sheet_kelvin_north">%1$s · north light</string>
 </resources>

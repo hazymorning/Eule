@@ -27,12 +27,12 @@ public fun EditGrip(modifier: Modifier = Modifier, size: Dp = Sizes.action, isOn
         modifier =
         modifier
             .size(size)
-            .background(if (isOnPicture) FixedColours.photoControl else colours.iconWell, CircleShape),
+            .background(if (isOnPicture) FixedColours.photoControl else colours.control, CircleShape),
         contentAlignment = Alignment.Center,
     ) {
         GlyphIcon(
             glyph = Glyph.Grip,
-            tint = if (isOnPicture) FixedColours.onPhoto else colours.inkMuted,
+            tint = if (isOnPicture) FixedColours.onPhoto else colours.inkSecondary,
             size = if (size > Sizes.action) Sizes.icon else Sizes.iconSmall,
         )
     }

@@ -8,19 +8,19 @@ import androidx.compose.ui.res.stringResource
 import io.github.hazymorning.zuhause.R
 import io.github.hazymorning.zuhause.design.Formats
 import io.github.hazymorning.zuhause.design.card.percentOf
-import io.github.hazymorning.zuhause.design.control.Chip
+import io.github.hazymorning.zuhause.design.control.TextLink
 import io.github.hazymorning.zuhause.design.settings.SettingsRow
 import io.github.hazymorning.zuhause.update.InstallPath
 import io.github.hazymorning.zuhause.update.UpdateError
 import io.github.hazymorning.zuhause.update.UpdatePhase
 
-/** The update row: "Check", then from checking to installing what the update does and the tap it waits for. */
+/** The update row: "Check" as a link, then from checking to installing what the update does and the tap it waits for. */
 @Composable
 fun UpdateRow(phase: UpdatePhase, actions: UpdateActions) {
     val label = stringResource(R.string.settings_update)
     val context = LocalContext.current
     val size = { bytes: Long -> Formatter.formatShortFileSize(context, bytes) }
-    val action = { text: Int, onTap: () -> Unit -> @Composable { Chip(text = stringResource(text), onTap = onTap) } }
+    val action = { text: Int, onTap: () -> Unit -> @Composable { TextLink(text = stringResource(text), onTap = onTap) } }
     when (phase) {
         UpdatePhase.UpToDate -> {
             SettingsRow(label = label, content = action(R.string.settings_check, actions.fetch))
@@ -98,7 +98,7 @@ private fun Ready(label: String, phase: UpdatePhase.Ready, actions: UpdateAction
                 )
             }
         }
-    SettingsRow(label = label, detail = detail) { Chip(text = stringResource(action), onTap = onTap) }
+    SettingsRow(label = label, detail = detail) { TextLink(text = stringResource(action), onTap = onTap) }
 }
 
 private fun errorText(error: UpdateError): Int =

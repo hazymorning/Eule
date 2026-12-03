@@ -110,7 +110,7 @@ private fun Blocks(state: ConnectUiState, modifier: Modifier, content: @Composab
                 .padding(horizontal = Spacing.page, vertical = Spacing.section),
             verticalArrangement = Arrangement.SpaceBetween,
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(Spacing.buttons)) {
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
                 Image(
                     painter = painterResource(DesignR.drawable.kamea_symbol),
                     contentDescription = null,
@@ -118,14 +118,14 @@ private fun Blocks(state: ConnectUiState, modifier: Modifier, content: @Composab
                 )
                 Text(
                     text = state.title ?: stringResource(R.string.app_name),
-                    style = Zuhause.type.greeting,
+                    style = Zuhause.type.display,
                     colour = colours.ink,
                     modifier = Modifier.semantics { heading() },
                 )
                 Text(
                     text = stringResource(R.string.connect_tagline),
                     style = Zuhause.type.body,
-                    colour = colours.inkMuted,
+                    colour = colours.inkSecondary,
                 )
             }
             Column(
@@ -184,9 +184,9 @@ private fun DiscoveryBlock(
 // A heading and what it means, over the step's buttons.
 @Composable
 private fun Said(title: String, body: String?) {
-    Column(verticalArrangement = Arrangement.spacedBy(Spacing.buttons)) {
-        Text(text = title, style = Zuhause.type.title, colour = Zuhause.colours.ink)
-        if (body != null) Text(text = body, style = Zuhause.type.body, colour = Zuhause.colours.inkMuted)
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
+        Text(text = title, style = Zuhause.type.sheetTitle, colour = Zuhause.colours.ink)
+        if (body != null) Text(text = body, style = Zuhause.type.body, colour = Zuhause.colours.inkSecondary)
     }
 }
 
@@ -195,7 +195,7 @@ private fun Said(title: String, body: String?) {
 private fun Found(state: ConnectUiState, onChoose: (Server) -> Unit) {
     var selected by rememberSaveable { mutableIntStateOf(0) }
     val chosen = selected.coerceAtMost(state.servers.lastIndex)
-    Column(verticalArrangement = Arrangement.spacedBy(Spacing.sectionHeader)) {
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.sectionTitle)) {
         SectionHeader(title = stringResource(R.string.connect_found))
         SettingsGroup(
             rows =
@@ -240,7 +240,7 @@ private fun EnterAddress(onTap: () -> Unit, isQuiet: Boolean) {
 @Composable
 private fun AddressBlock(state: ConnectUiState, onShow: (ConnectStep) -> Unit, onEnter: (String) -> Unit) {
     val text = rememberTextFieldState()
-    Column(verticalArrangement = Arrangement.spacedBy(Spacing.sectionHeader)) {
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.sectionTitle)) {
         SectionHeader(title = stringResource(R.string.connect_address))
         TextField(
             state = text,
@@ -256,7 +256,7 @@ private fun AddressBlock(state: ConnectUiState, onShow: (ConnectStep) -> Unit, o
         Text(
             text = stringResource(R.string.connect_local_network_reason),
             style = Zuhause.type.label,
-            colour = Zuhause.colours.inkMuted,
+            colour = Zuhause.colours.inkSecondary,
         )
     }
     WideButton(
@@ -306,21 +306,21 @@ private fun SignInStep(
         Row(
             Modifier
                 .fillMaxWidth()
-                .padding(horizontal = Spacing.page, vertical = Spacing.headerVertical),
+                .padding(horizontal = Spacing.page, vertical = Spacing.m),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Spacing.grid),
         ) {
             Column(Modifier.weight(1f)) {
                 Text(
                     text = stringResource(R.string.connect_sign_in_heading, state.signInName),
-                    style = Zuhause.type.title,
+                    style = Zuhause.type.sheetTitle,
                     colour = colours.ink,
                 )
                 if (!request.origin.isHttps) {
                     Text(
                         text = stringResource(R.string.connect_cleartext),
                         style = Zuhause.type.label,
-                        colour = colours.inkMuted,
+                        colour = colours.inkSecondary,
                     )
                 }
             }

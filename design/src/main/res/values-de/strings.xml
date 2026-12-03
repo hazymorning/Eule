@@ -1,10 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="navigation_home">Startseite</string>
+    <string name="navigation_home">Zuhause</string>
     <string name="navigation_music">Musik</string>
-    <string name="navigation_remote">Fernbedienung</string>
+    <string name="navigation_remote">TV</string>
     <string name="navigation_lights">Licht</string>
-    <string name="navigation_favourites">Favoriten</string>
     <string name="control_back">Zurück</string>
     <string name="control_close">Schließen</string>
     <string name="control_undo">Rückgängig</string>
@@ -27,6 +26,7 @@
     <string name="control_dimmer">Dunkler</string>
     <string name="room_light_title">Raumlicht</string>
     <string name="room_all_off">Alle aus</string>
+    <string name="room_all_on">Alle an</string>
     <string name="dpad_up">Hoch</string>
     <string name="dpad_down">Runter</string>
     <string name="dpad_left">Links</string>
@@ -35,10 +35,10 @@
     <string name="dpad_back">Zurück</string>
     <string name="dpad_home">Home</string>
     <string name="dpad_menu">Menü</string>
-    <string name="swatch_amber">Bernstein</string>
-    <string name="swatch_sand">Sand</string>
+    <string name="swatch_candle">Kerzenlicht</string>
+    <string name="swatch_warm_white">Warmweiß</string>
+    <string name="swatch_neutral">Neutral</string>
     <string name="swatch_coral">Koralle</string>
     <string name="swatch_sage">Salbei</string>
     <string name="swatch_blue">Blau</string>
-    <string name="swatch_lilac">Flieder</string>
 </resources>

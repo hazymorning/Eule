@@ -1,12 +1,17 @@
 package io.github.hazymorning.zuhause.design.navigation
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -16,7 +21,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import io.github.hazymorning.zuhause.design.R
@@ -32,10 +36,8 @@ import io.github.hazymorning.zuhause.design.theme.Zuhause
 import io.github.hazymorning.zuhause.design.theme.hairline
 
 /**
- * The frosted header that stays over a sub view's scrolling cards: back, [title], [subtitle] and
- * [content], the header's actions at its end. While not [isRevealed] it is see-through and empty;
- * it slides in on a spring once the screen has scrolled far enough, as a room's header does under
- * its hero.
+ * The opaque head of a sub view, such as Settings: back, then its [title] (and [subtitle]) in bold, and [content], its
+ * actions, at the end. What scrolls goes under it, never through it.
  */
 @Composable
 public fun ScreenHeader(
@@ -43,84 +45,153 @@ public fun ScreenHeader(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     subtitle: String? = null,
-    isRevealed: Boolean = true,
     content: (@Composable () -> Unit)? = null,
 ) {
     val colours = Zuhause.colours
-    val type = Zuhause.type
-    val reveal by animateFloatAsState(if (isRevealed) 1f else 0f, Motion.state(), label = "reveal")
     Row(
         modifier =
         modifier
             .fillMaxWidth()
-            .graphicsLayer { alpha = reveal }
-            .then(if (isRevealed) Modifier else Modifier.clearAndSetSemantics {})
-            .background(colours.bar)
-            .hairline(colours.divider, isTop = false)
+            .background(colours.canvas)
             .windowInsetsPadding(WindowInsets.statusBars)
-            .padding(horizontal = Spacing.page, vertical = Spacing.headerVertical),
+            .padding(start = Spacing.l, end = Spacing.page, top = Spacing.m, bottom = Spacing.l),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Spacing.headerTitle),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.m),
     ) {
         RoundButton(
-            glyph = Glyph.Back,
+            glyph = Glyph.ChevronLeft,
             description = stringResource(R.string.control_back),
             onTap = onBack,
-            tone = RoundTone.Muted,
-            size = Sizes.header,
-            isEnabled = isRevealed,
+            tone = RoundTone.Quiet,
+            size = Sizes.button,
         )
-        Column(
-            modifier =
-            Modifier.weight(1f).graphicsLayer {
-                translationY = (1 - reveal) * Spacing.headerVertical.toPx()
-            },
-        ) {
+        Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
-                style = type.title,
+                style = Zuhause.type.headerTitle,
                 colour = colours.ink,
                 maxLines = 2,
                 modifier = Modifier.semantics { heading() },
             )
-            if (subtitle != null) Text(text = subtitle, style = type.subtitle, colour = colours.inkMuted, maxLines = 2)
+            if (subtitle != null) {
+                Text(text = subtitle, style = Zuhause.type.body, colour = colours.inkSecondary, maxLines = 2)
+            }
         }
         if (content != null) {
-            Row(
-                modifier = Modifier.graphicsLayer { translationY = (1 - reveal) * Spacing.headerVertical.toPx() },
-                horizontalArrangement = Arrangement.spacedBy(Spacing.buttons),
-            ) { content() }
+            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) { content() }
         }
     }
 }
 
-/** A room's header: its [name] and light switch slide in once the hero has scrolled away. */
+/**
+ * The opaque head of a tab: its [title] large and bold, a [subtitle] that counts what matters ("22 of 37 on"), and its
+ * one [action] at the end, such as All off. A tab is a place, not a step, so it has no back button.
+ */
 @Composable
-public fun RoomHeader(
+public fun TabHeader(
+    title: String,
+    modifier: Modifier = Modifier,
+    subtitle: String? = null,
+    action: (@Composable () -> Unit)? = null,
+) {
+    val colours = Zuhause.colours
+    Row(
+        modifier =
+        modifier
+            .fillMaxWidth()
+            .background(colours.canvas)
+            .windowInsetsPadding(WindowInsets.statusBars)
+            .padding(start = Spacing.page, end = Spacing.page, top = Spacing.m, bottom = Spacing.l),
+        verticalAlignment = Alignment.Bottom,
+        horizontalArrangement = Arrangement.spacedBy(Spacing.m),
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = Zuhause.type.title,
+                colour = colours.ink,
+                maxLines = 1,
+                modifier = Modifier.semantics { heading() },
+            )
+            if (subtitle != null) {
+                Text(
+                    text = subtitle,
+                    style = Zuhause.type.body,
+                    colour = colours.inkSecondary,
+                    maxLines = 1,
+                    modifier = Modifier.padding(top = Spacing.xs),
+                )
+            }
+        }
+        action?.invoke()
+    }
+}
+
+/**
+ * The top of a room, over its head: one back button that is always there and always takes a tap, dark glass while
+ * the room's picture lies under it ([isOnPicture] and not [isRevealed]). Once the head has scrolled away
+ * ([isRevealed]) an opaque bar fades in behind it with the room's [name] and its [light] switch; the switch is not
+ * there before, so nothing unseen lies over the head.
+ */
+@Composable
+public fun RoomBar(
     name: String,
     onBack: () -> Unit,
     isRevealed: Boolean,
     modifier: Modifier = Modifier,
+    isOnPicture: Boolean = false,
     light: RoomLight? = null,
 ) {
-    ScreenHeader(
-        title = name,
-        onBack = onBack,
-        isRevealed = isRevealed,
-        modifier = modifier,
-        content =
-        light?.let { switch ->
-            {
-                RoundButton(
-                    glyph = Glyph.LightFloor,
-                    description = switch.description,
-                    onTap = switch.onToggle,
-                    tone = if (switch.isOn) RoundTone.On else RoundTone.Muted,
-                    size = Sizes.header,
-                    isPending = switch.isPending,
-                    isEnabled = isRevealed,
-                )
+    val colours = Zuhause.colours
+    val reveal by animateFloatAsState(if (isRevealed) 1f else 0f, Motion.state(), label = "reveal")
+    Box(modifier = modifier.fillMaxWidth()) {
+        Box(
+            Modifier
+                .matchParentSize()
+                .graphicsLayer { alpha = reveal }
+                .background(colours.canvas)
+                .hairline(colours.hairline, isTop = false),
+        )
+        Row(
+            modifier =
+            Modifier
+                .fillMaxWidth()
+                .windowInsetsPadding(WindowInsets.statusBars)
+                .height(Sizes.roomBar)
+                .padding(start = Spacing.l, end = Spacing.page),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Spacing.m),
+        ) {
+            RoundButton(
+                glyph = Glyph.ChevronLeft,
+                description = stringResource(R.string.control_back),
+                onTap = onBack,
+                tone = if (isOnPicture && !isRevealed) RoundTone.Photo else RoundTone.Quiet,
+                size = Sizes.button,
+            )
+            Text(
+                text = name,
+                style = Zuhause.type.section,
+                colour = colours.ink,
+                maxLines = 1,
+                modifier = Modifier.weight(1f).graphicsLayer { alpha = reveal },
+            )
+            AnimatedVisibility(
+                visible = isRevealed && light != null,
+                enter = fadeIn(Motion.fade()),
+                exit = fadeOut(Motion.fade()),
+            ) {
+                if (light != null) {
+                    RoundButton(
+                        glyph = Glyph.LightFloor,
+                        description = light.description,
+                        onTap = light.onToggle,
+                        tone = if (light.isOn) RoundTone.On else RoundTone.Quiet,
+                        size = Sizes.button,
+                        isPending = light.isPending,
+                    )
+                }
             }
-        },
-    )
+        }
+    }
 }

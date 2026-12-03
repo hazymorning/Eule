@@ -2,27 +2,36 @@ package io.github.hazymorning.zuhause.design.control
 
 /** How a round button sits on its surface. */
 public enum class RoundTone {
-    /** Tone in tone: a device that is off, a scene to start. */
-    Off,
-
     /** The accent: a device that is on, play. */
     On,
 
-    /** Terracotta: an unlocked lock, an open door. */
-    Warning,
+    /** A step above a passive tile: the switch of a device that is off. */
+    Off,
 
-    /** Muted surface with a rim: back, settings, a sheet's close button. */
-    Muted,
+    /** A step above an active surface: a thermostat's minus and plus, a speaker to add to a group. */
+    Raised,
 
-    /** The soft accent: a secondary action that is on. */
+    /** The quiet fill, on the canvas, a card or a sheet alike: search, settings, back, close. */
+    Quiet,
+
+    /** The soft accent: a secondary state that is on, such as a pinned favourite. */
     Soft,
+
+    /** Amber: an unlocked lock, an open door. */
+    Warning,
 
     /** Dark glass on a room picture. */
     Photo,
 
-    /** A surface disc on a muted block: a stepper's minus and plus. */
-    Surface,
+    /** White on a room picture: the light switch of a room whose lights are on. */
+    PhotoOn,
+
+    /** Ink on the canvas: the one button that ends a mode, such as closing search. */
+    Inverted,
 
     /** No disc: a second transport button beside play. */
     Clear,
+
+    /** No disc, receding: what dismisses something quietly, such as hiding the player. */
+    Faint,
 }

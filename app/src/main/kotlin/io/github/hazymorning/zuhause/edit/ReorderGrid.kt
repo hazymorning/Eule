@@ -231,7 +231,7 @@ private fun <K : Any> gridPolicy(state: ReorderState<K>, isWide: (K) -> Boolean)
         val width = constraints.maxWidth
         val gap = Spacing.grid.roundToPx()
         val most = Counts.gridColumns
-        val columns = if ((width - gap * (most - 1)) / most / fontScale >= Sizes.cardColumn.toPx()) most else 1
+        val columns = if ((width - gap * (most - 1)) / most / fontScale >= Sizes.tileColumn.toPx()) most else 1
         val metrics = GridLayout.Metrics(width = width, gap = gap, columns = columns)
         val byKey = measurables.associateBy { it.layoutId }
         val order = state.shown.filter { it in byKey }

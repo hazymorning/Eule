@@ -10,7 +10,7 @@ import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import io.github.hazymorning.zuhause.design.theme.Motion
-import io.github.hazymorning.zuhause.design.theme.Sizes
+import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Zuhause
 
 /**
@@ -23,9 +23,9 @@ public fun Modifier.lifted(isLifted: Boolean, shape: Shape): Modifier {
     if (lift == 0f) return this
     val shadow =
         Shadow(
-            radius = Sizes.floatingShadowRadius,
-            color = Zuhause.colours.floatingShadow,
-            offset = DpOffset(x = 0.dp, y = Sizes.floatingShadowOffset),
+            radius = Spacing.xxl,
+            color = Zuhause.colours.shadow.copy(alpha = if (Zuhause.colours.isDark) 0.5f else 0.14f),
+            offset = DpOffset(x = 0.dp, y = Spacing.s),
             alpha = lift,
         )
     return dropShadow(shape = shape, shadow = shadow)

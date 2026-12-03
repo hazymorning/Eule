@@ -33,9 +33,9 @@ import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
 
 /**
- * What a sheet shows: the handle, [title] and [subtitle], the star that pins the device when [pin]
- * is given, the round close button, then [content] in a column with the sheet's margins. It scrolls
- * when taller than the screen allows.
+ * What a sheet shows: the handle, [title] and [subtitle], the star that pins the device when [pin] is given and the
+ * close button, both round and of one size, then [content] in a column with the sheet's margins, its blocks 20 dp
+ * apart. It scrolls when taller than the screen allows.
  */
 @Composable
 public fun SheetFrame(
@@ -56,38 +56,46 @@ public fun SheetFrame(
             .padding(
                 start = Spacing.page,
                 end = Spacing.page,
-                top = Spacing.sheetTop,
-                bottom = Spacing.sheetBottom,
+                top = Spacing.m,
+                bottom = Spacing.section,
             ),
+        verticalArrangement = Arrangement.spacedBy(Spacing.xl),
     ) {
         Box(
             modifier =
             Modifier
                 .align(Alignment.CenterHorizontally)
                 .size(width = Sizes.handleWidth, height = Sizes.handleHeight)
-                .background(colours.ink.copy(alpha = Alphas.handle), CircleShape),
+                .background(colours.inkTertiary.copy(alpha = Alphas.handle), CircleShape),
         )
         Row(
-            modifier = Modifier.fillMaxWidth().padding(top = Sizes.handleBottom, bottom = Spacing.sheetHead),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Spacing.grid),
+            modifier = Modifier.fillMaxWidth().padding(top = Spacing.xxs),
+            verticalAlignment = Alignment.Top,
+            horizontalArrangement = Arrangement.spacedBy(Spacing.s),
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = title,
-                    style = type.title,
+                    style = type.sheetTitle,
                     colour = colours.ink,
                     modifier = Modifier.semantics { heading() },
                 )
-                if (subtitle != null) Text(text = subtitle, style = type.subtitle, colour = colours.inkMuted)
+                if (subtitle != null) {
+                    Text(
+                        text = subtitle,
+                        style = type.body,
+                        colour = colours.inkSecondary,
+                        modifier = Modifier.padding(top = Spacing.xxs),
+                    )
+                }
             }
             if (pin != null) PinStar(pin)
             RoundButton(
                 glyph = Glyph.Close,
                 description = stringResource(R.string.control_close),
                 onTap = onClose,
-                tone = RoundTone.Muted,
-                size = Sizes.transport,
+                tone = RoundTone.Quiet,
+                size = Sizes.button,
                 modifier = Modifier.testTag(TestTags.SHEET_CLOSE),
             )
         }
@@ -95,15 +103,15 @@ public fun SheetFrame(
     }
 }
 
-// The star beside the close button: soft accent while the device is among the favourites.
+// The star beside the close button: soft accent while the device is among the favourites, quiet while it is not.
 @Composable
 private fun PinStar(pin: Pin) {
     RoundButton(
         glyph = Glyph.Star,
         description = stringResource(if (pin.isPinned) R.string.control_unpin else R.string.control_pin),
         onTap = { pin.onChange(!pin.isPinned) },
-        tone = if (pin.isPinned) RoundTone.Soft else RoundTone.Clear,
-        size = Sizes.transport,
+        tone = if (pin.isPinned) RoundTone.Soft else RoundTone.Quiet,
+        size = Sizes.button,
     )
 }
 

@@ -1,7 +1,5 @@
 package io.github.hazymorning.zuhause.design.weather
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -16,10 +14,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.semantics
 import io.github.hazymorning.zuhause.design.icon.GlyphIcon
 import io.github.hazymorning.zuhause.design.theme.Radii
-import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
+import io.github.hazymorning.zuhause.design.theme.raised
 
 /**
  * The hours ahead side by side on a muted block that scrolls sideways, drawn as the stat boxes above it are, its rows
@@ -28,15 +26,14 @@ import io.github.hazymorning.zuhause.design.theme.Zuhause
 @Composable
 public fun HourlyForecast(hours: List<ForecastHour>, modifier: Modifier = Modifier) {
     val colours = Zuhause.colours
-    val shape = RoundedCornerShape(Radii.chip)
+    val shape = RoundedCornerShape(Radii.key)
     LazyRow(
         modifier =
         modifier
             .fillMaxWidth()
-            .background(colours.surfaceMuted, shape)
-            .border(Sizes.hairline, colours.rim, shape)
+            .raised(shape)
             .clip(shape),
-        contentPadding = PaddingValues(all = Spacing.statBox),
+        contentPadding = PaddingValues(all = Spacing.s),
         horizontalArrangement = Arrangement.spacedBy(Spacing.grid),
     ) {
         itemsIndexed(hours) { index, hour -> Hour(hour = hour, isNow = index == 0) }
@@ -49,9 +46,9 @@ private fun Hour(hour: ForecastHour, isNow: Boolean) {
     Column(
         modifier = Modifier.semantics(mergeDescendants = true) {},
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(Spacing.weatherRow),
+        verticalArrangement = Arrangement.spacedBy(Spacing.s),
     ) {
-        Text(text = hour.hour, style = Zuhause.type.small, colour = if (isNow) colours.ink else colours.inkMuted)
+        Text(text = hour.hour, style = Zuhause.type.small, colour = if (isNow) colours.ink else colours.inkSecondary)
         GlyphIcon(glyph = hour.glyph, tint = colours.ink, description = hour.condition)
         Text(text = hour.temperature, style = Zuhause.type.value, colour = colours.ink)
     }

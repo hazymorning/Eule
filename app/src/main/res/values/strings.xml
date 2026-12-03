@@ -50,7 +50,19 @@
     </plurals>
     <string name="home_favourites">Favourites</string>
     <string name="home_rooms">Rooms</string>
-    <string name="home_all_rooms">All rooms</string>
+    <string name="home_all">All</string>
+    <string name="card_target">Target</string>
+    <string name="room_light_count">%1$d of %2$d on</string>
+    <string name="room_lights_all_off">All lights off</string>
+    <string name="room_group_and_source">Group &amp; source</string>
+    <plurals name="home_lights_on">
+        <item quantity="one">%d light on</item>
+        <item quantity="other">%d lights on</item>
+    </plurals>
+    <string name="home_lights_off">All lights off</string>
+    <string name="home_inside">Ø %1$s inside</string>
+    <string name="home_search_placeholder">Search lights, rooms and devices</string>
+    <string name="home_search_close">Close search</string>
     <string name="weather_clear_night">Clear</string>
     <string name="weather_cloudy">Cloudy</string>
     <string name="weather_exceptional">Severe weather</string>
@@ -90,13 +102,8 @@
     <string name="update_error_foreign">This update is not from the usual source and was not installed</string>
     <string name="update_error_install_failed">The update could not be installed</string>
     <string name="update_error_blocked">Android blocked this update</string>
-    <string name="home_greeting">Hello</string>
     <string name="home_fewer_rooms">Fewer</string>
     <string name="home_update">Update %1$s is ready</string>
-    <string name="briefing_sentence">%1$s.</string>
-    <string name="briefing_event">%2$s at %1$s</string>
-    <string name="briefing_event_until">%1$s until %2$s</string>
-    <string name="briefing_event_all_day">Today: %1$s</string>
     <string name="briefing_open_one">%1$s is open</string>
     <plurals name="briefing_open_doors">
         <item quantity="one">%d door is open</item>
@@ -110,12 +117,6 @@
         <item quantity="one">%d door or window is open</item>
         <item quantity="other">%d doors and windows are open</item>
     </plurals>
-    <plurals name="briefing_lights_on">
-        <item quantity="one">%d light is on</item>
-        <item quantity="other">%d lights are on</item>
-    </plurals>
-    <string name="briefing_lights_off">All lights are off</string>
-    <string name="weather_feels_like">Feels like %1$s</string>
     <string name="weather_title">Weather</string>
     <string name="weather_today">Today</string>
     <string name="weather_now">Now</string>
@@ -126,7 +127,7 @@
     <string name="room_lights_off">Lights off</string>
     <string name="room_light_switch">Lights in %1$s</string>
     <string name="room_section_lighting">Lighting</string>
-    <string name="room_section_media">Media &amp; speakers</string>
+    <string name="room_section_media">Media</string>
     <string name="room_section_climate">Climate and shading</string>
     <string name="room_section_scenes">Scenes and routines</string>
     <string name="room_section_security">Security and sensors</string>
@@ -148,8 +149,6 @@
     <string name="lights_all_on">All on</string>
     <string name="lights_empty_title">No lights</string>
     <string name="lights_empty_message">Home Assistant has no lights in a room.</string>
-    <string name="favourites_empty_title">No favourites yet</string>
-    <string name="favourites_empty_message">Pin a device with the star in its sheet.</string>
     <string name="music_title">Music</string>
     <string name="remote_title">Remote</string>
     <string name="notice_starting">Home Assistant is starting</string>

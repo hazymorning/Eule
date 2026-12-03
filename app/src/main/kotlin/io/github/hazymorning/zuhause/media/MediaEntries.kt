@@ -34,14 +34,12 @@ fun MusicEntry(
     app: App,
     players: List<PlayerUiState>,
     startOrder: List<ControlId>,
-    onBack: () -> Unit,
     onOpenPlayer: (ControlId) -> Unit,
     contentPadding: PaddingValues,
 ) {
     val view by app.state.collectUiState { it.layout?.music ?: ViewLayout() }
     MusicScreen(
         state = musicUiState(players, startOrder, view),
-        onBack = onBack,
         onSend = app::send,
         onOpenPlayer = onOpenPlayer,
         contentPadding = contentPadding,
@@ -50,14 +48,13 @@ fun MusicEntry(
 }
 
 @Composable
-fun RemoteEntry(app: App, players: List<PlayerUiState>, onBack: () -> Unit, contentPadding: PaddingValues) {
+fun RemoteEntry(app: App, players: List<PlayerUiState>, contentPadding: PaddingValues) {
     var picked by rememberSaveable(stateSaver = idSaver) { mutableStateOf<ControlId?>(null) }
     val removed by app.state.collectUiState { it.layout?.run { remote.hidden }.orEmpty() }
     val state = remoteUiState(players, picked, removed)
     VolumeKeysTo(state.tv?.let { tv -> volumeKeysOf(tv, app::send) })
     RemoteScreen(
         state = state,
-        onBack = onBack,
         onPick = { picked = it },
         onSend = app::send,
         contentPadding = contentPadding,

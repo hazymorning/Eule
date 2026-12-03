@@ -16,8 +16,8 @@ import androidx.compose.ui.res.stringResource
 import io.github.hazymorning.zuhause.HeaderList
 import io.github.hazymorning.zuhause.R
 import io.github.hazymorning.zuhause.design.TestTags
-import io.github.hazymorning.zuhause.design.control.Chip
-import io.github.hazymorning.zuhause.design.control.SegmentedChoice
+import io.github.hazymorning.zuhause.design.control.Tabs
+import io.github.hazymorning.zuhause.design.control.TextLink
 import io.github.hazymorning.zuhause.design.navigation.ScreenHeader
 import io.github.hazymorning.zuhause.design.navigation.SectionHeader
 import io.github.hazymorning.zuhause.design.settings.AccentChoice
@@ -68,7 +68,6 @@ fun SettingsScreen(
                 note = stringResource(R.string.connect_cleartext).takeIf { state.isCleartext },
             )
         }
-        item { Group(title = stringResource(R.string.settings_language), rows = languageRows(language, onLanguage)) }
         item {
             val rows =
                 appearanceRows(
@@ -79,6 +78,7 @@ fun SettingsScreen(
                 )
             Group(title = stringResource(R.string.settings_appearance), rows = rows)
         }
+        item { Group(title = stringResource(R.string.settings_language), rows = languageRows(language, onLanguage)) }
         item {
             val title = stringResource(R.string.settings_about, stringResource(R.string.app_name))
             Group(title = title, rows = aboutRows(update = update, actions = actions, onLicences = onLicences))
@@ -96,11 +96,11 @@ fun SettingsScreen(
             title = stringResource(R.string.sign_out_title, state.homeName),
             onDismiss = { isSigningOut = false },
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(Spacing.controlGroup)) {
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.xl)) {
                 Text(
                     text = stringResource(R.string.sign_out_body),
                     style = Zuhause.type.body,
-                    colour = Zuhause.colours.inkMuted,
+                    colour = Zuhause.colours.inkSecondary,
                 )
                 WarningButton(text = stringResource(R.string.sign_out), onTap = onSignOut)
             }
@@ -113,11 +113,11 @@ fun SettingsScreen(
 private fun Group(title: String, rows: List<@Composable () -> Unit>, note: String? = null) {
     Column(
         modifier = Modifier.padding(horizontal = Spacing.page),
-        verticalArrangement = Arrangement.spacedBy(Spacing.sectionHeader),
+        verticalArrangement = Arrangement.spacedBy(Spacing.sectionTitle),
     ) {
         SectionHeader(title = title)
         SettingsGroup(rows = rows)
-        if (note != null) Text(text = note, style = Zuhause.type.label, colour = Zuhause.colours.inkMuted)
+        if (note != null) Text(text = note, style = Zuhause.type.label, colour = Zuhause.colours.inkSecondary)
     }
 }
 
@@ -125,8 +125,8 @@ private fun Group(title: String, rows: List<@Composable () -> Unit>, note: Strin
 private fun connectionRows(state: SettingsUiState): List<@Composable () -> Unit> {
     val connection = stringResource(connectionText(state.connection, state.isAtHome))
     return listOfNotNull(
-        { SettingsRow(label = stringResource(R.string.settings_home), value = state.homeName, isStrong = true) },
-        { SettingsRow(label = stringResource(R.string.settings_connection), value = connection, isStrong = true) },
+        { SettingsRow(label = stringResource(R.string.settings_home), value = state.homeName) },
+        { SettingsRow(label = stringResource(R.string.settings_connection), value = connection) },
         state.address?.let { address ->
             { SettingsRow(label = stringResource(R.string.settings_server), value = address) }
         },
@@ -155,7 +155,8 @@ private val Language.title: Int
             Language.German -> R.string.settings_language_german
         }
 
-// The look as the phone has it, always light or always dark, in a tray of three; the accent under it.
+// The look as the phone has it, always light or always dark, as three tabs; the accent under them in the same row,
+// without a line between: both are how the app looks.
 @Composable
 private fun appearanceRows(
     appearance: Appearance,
@@ -164,20 +165,16 @@ private fun appearanceRows(
     onAccent: (Accent) -> Unit,
 ): List<@Composable () -> Unit> {
     val options = Appearance.entries.map { stringResource(it.title) }
-    return listOf(
-        {
-            SegmentedChoice(
-                options = options,
-                selected = appearance.ordinal,
-                onSelect = { onAppearance(Appearance.entries[it]) },
-                modifier = Modifier.padding(vertical = Spacing.row),
-            )
-        },
-        {
-            SettingsRow(label = stringResource(R.string.settings_accent), value = accentName(accent))
-            AccentChoice(selected = accent, onSelect = onAccent)
-        },
-    )
+    return listOf {
+        Tabs(
+            options = options,
+            selected = appearance.ordinal,
+            onSelect = { onAppearance(Appearance.entries[it]) },
+            modifier = Modifier.padding(top = Spacing.l, bottom = Spacing.xs),
+        )
+        SettingsRow(label = stringResource(R.string.settings_accent), value = accentName(accent))
+        AccentChoice(selected = accent, onSelect = onAccent)
+    }
 }
 
 @get:StringRes
@@ -202,7 +199,7 @@ private fun aboutRows(
         { UpdateRow(update.phase, actions) },
         {
             SettingsRow(label = stringResource(R.string.settings_licences)) {
-                Chip(text = stringResource(R.string.settings_licences_show), onTap = onLicences)
+                TextLink(text = stringResource(R.string.settings_licences_show), onTap = onLicences)
             }
         },
     )

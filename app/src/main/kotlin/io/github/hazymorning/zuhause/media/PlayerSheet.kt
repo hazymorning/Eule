@@ -6,8 +6,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -17,14 +15,15 @@ import io.github.hazymorning.zuhause.SendCommand
 import io.github.hazymorning.zuhause.card.errorText
 import io.github.hazymorning.zuhause.design.Counts
 import io.github.hazymorning.zuhause.design.card.CardGrid
+import io.github.hazymorning.zuhause.design.card.CardLevel
 import io.github.hazymorning.zuhause.design.card.SourceCard
 import io.github.hazymorning.zuhause.design.control.RoundButton
 import io.github.hazymorning.zuhause.design.control.RoundTone
-import io.github.hazymorning.zuhause.design.control.SegmentedChoice
 import io.github.hazymorning.zuhause.design.control.SliderRow
 import io.github.hazymorning.zuhause.design.icon.Glyph
 import io.github.hazymorning.zuhause.design.media.Artwork
 import io.github.hazymorning.zuhause.design.media.PlayPause
+import io.github.hazymorning.zuhause.design.navigation.SectionHeader
 import io.github.hazymorning.zuhause.design.sheet.Pin
 import io.github.hazymorning.zuhause.design.sheet.Sheet
 import io.github.hazymorning.zuhause.design.theme.Radii
@@ -35,8 +34,10 @@ import io.github.hazymorning.zuhause.design.theme.Zuhause
 import io.github.hazymorning.zuhause.haclient.Command
 
 /**
- * A player's sheet: what it plays with previous, play or pause and next, its protected volume and its sources; for a
- * speaker that can group, a switch to the group it plays in, with the group's volume and each speaker's.
+ * A player's sheet, one surface without tabs: what it plays with previous, play or pause and next and its protected
+ * volume (the group's while it plays in one); then, for a speaker that can group, every speaker of its group and
+ * every one that could join, each to add or take out with a tap and each with its own volume while it plays along;
+ * then the sources to choose from.
  */
 @Composable
 fun PlayerSheet(
@@ -46,67 +47,44 @@ fun PlayerSheet(
     onClose: () -> Unit,
     pin: Pin? = null,
 ) {
-    var showsGroup by rememberSaveable { mutableStateOf(false) }
     Sheet(title = player.name, subtitle = player.room, onDismiss = onClose, pin = pin) {
-        PlayerDetails(
-            player = player,
-            group = group,
-            showsGroup = showsGroup,
-            onShowGroup = { showsGroup = it },
-            onSend = onSend,
-        )
+        PlayerDetails(player = player, group = group, onSend = onSend)
     }
 }
 
 /**
- * What [PlayerSheet] holds: playback, or the [group] while [showsGroup]. The phone's volume keys turn the volume shown:
- * the group's, else the player's.
+ * What [PlayerSheet] holds. The volume of the playback is the group's while more than one speaker plays in it, which
+ * the phone's volume keys turn as well; else the player's own.
  */
 @Composable
-internal fun PlayerDetails(
-    player: PlayerUiState,
-    group: SpeakerGroupUiState?,
-    showsGroup: Boolean,
-    onShowGroup: (Boolean) -> Unit,
-    onSend: SendCommand,
-) {
-    Column(verticalArrangement = Arrangement.spacedBy(Spacing.controlGroup)) {
-        if (group != null) {
-            SegmentedChoice(
-                options = listOf(stringResource(R.string.player_playback), stringResource(R.string.player_group)),
-                selected = if (showsGroup) 1 else 0,
-                onSelect = { onShowGroup(it == 1) },
-            )
-        }
-        if (group != null && showsGroup) {
-            val volume = rememberGroupVolume(group, onSend)?.takeIf { group.isGroup }
-            VolumeKeysTo(volume?.let { level -> volumeKeysOf(level) } ?: volumeKeysOf(player, onSend))
-            SpeakerGroup(group = group, onSend = onSend, volume = volume)
-        } else {
-            VolumeKeysTo(volumeKeysOf(player, onSend))
-            Playback(player = player, onSend = onSend)
-        }
+internal fun PlayerDetails(player: PlayerUiState, group: SpeakerGroupUiState?, onSend: SendCommand) {
+    val groupVolume = group?.takeIf { it.isGroup }?.let { rememberGroupVolume(it, onSend) }
+    VolumeKeysTo(groupVolume?.let { level -> volumeKeysOf(level) } ?: volumeKeysOf(player, onSend))
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.xl)) {
+        Playback(player = player, onSend = onSend, groupVolume = groupVolume)
+        if (group != null && group.isEditable) SpeakerGroup(group = group, onSend = onSend)
+        Sources(player = player, onSend = onSend)
     }
 }
 
 @Composable
-private fun Playback(player: PlayerUiState, onSend: SendCommand) {
+private fun Playback(player: PlayerUiState, onSend: SendCommand, groupVolume: CardLevel?) {
     val colours = Zuhause.colours
     val capabilities = player.capabilities
     val media = player.media
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Spacing.mediaGap),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.m),
     ) {
         Artwork(
             cover = rememberCover(media?.picture?.takeIf { player.isActive }),
-            size = Sizes.artwork,
-            radius = Radii.artwork,
+            size = Sizes.coverCard,
+            radius = Radii.chip,
         )
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = titleOf(player),
-                style = Zuhause.type.nameLarge,
+                style = Zuhause.type.nameStrong,
                 colour = colours.ink,
                 maxLines = Counts.nameLines,
             )
@@ -115,7 +93,7 @@ private fun Playback(player: PlayerUiState, onSend: SendCommand) {
                 Text(
                     text = detail,
                     style = Zuhause.type.status,
-                    colour = if (player.error != null) colours.warning else colours.inkMuted,
+                    colour = if (player.error != null) colours.warning else colours.inkSecondary,
                 )
             }
         }
@@ -133,7 +111,7 @@ private fun Playback(player: PlayerUiState, onSend: SendCommand) {
                 description = stringResource(R.string.player_previous),
                 onTap = { onSend(Command.SkipPrevious(controls), player.subjects, true) },
                 tone = RoundTone.Clear,
-                size = Sizes.transport,
+                size = Sizes.button,
                 isEnabled = player.isActive,
             )
         }
@@ -148,34 +126,37 @@ private fun Playback(player: PlayerUiState, onSend: SendCommand) {
                 description = stringResource(R.string.player_next),
                 onTap = { onSend(Command.SkipNext(controls), player.subjects, true) },
                 tone = RoundTone.Clear,
-                size = Sizes.transport,
+                size = Sizes.button,
                 isEnabled = player.isActive,
             )
         }
     }
-    if (capabilities.canSetVolume && media?.volume != null) {
+    val volume = groupVolume ?: rememberVolume(player, onSend).takeIf { capabilities.canSetVolume && media?.volume != null }
+    if (volume != null) {
         SliderRow(
-            level = rememberVolume(player, onSend),
-            description = stringResource(R.string.player_volume),
+            level = volume,
+            description = stringResource(if (groupVolume != null) R.string.player_group_volume else R.string.player_volume),
             leadingGlyph = Glyph.Volume,
             isProtected = true,
         )
     }
-    Sources(player = player, onSend = onSend)
 }
 
-/** The inputs of a TV or receiver, two to a row, the current one checked. */
+/** The inputs of a TV or receiver under their title, two to a row, the current one in ink with its check. */
 @Composable
-internal fun Sources(player: PlayerUiState, onSend: SendCommand) {
+internal fun Sources(player: PlayerUiState, onSend: SendCommand, modifier: Modifier = Modifier) {
     val media = player.media
     if (media == null || !player.capabilities.canSelectSource || media.sources.isEmpty()) return
-    CardGrid(count = media.sources.size) { index, modifier ->
-        val source = media.sources[index]
-        SourceCard(
-            name = source,
-            isSelected = source == media.source,
-            onTap = { onSend(Command.SelectSource(listOf(player.id), source), player.subjects, true) },
-            modifier = modifier,
-        )
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(Spacing.sectionTitle)) {
+        SectionHeader(title = stringResource(R.string.player_source))
+        CardGrid(count = media.sources.size) { index, cardModifier ->
+            val source = media.sources[index]
+            SourceCard(
+                name = source,
+                isSelected = source == media.source,
+                onTap = { onSend(Command.SelectSource(listOf(player.id), source), player.subjects, true) },
+                modifier = cardModifier,
+            )
+        }
     }
 }

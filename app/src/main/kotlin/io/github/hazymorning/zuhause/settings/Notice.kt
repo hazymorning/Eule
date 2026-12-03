@@ -23,8 +23,7 @@ enum class Notice(val title: String, val licence: String, val file: String, val 
         file = APACHE_FILE,
         holder = "Copyright Square, Inc.",
     ),
-    DmSans(title = "DM Sans", licence = OFL, file = "licences/dm-sans-ofl.txt"),
-    PlusJakartaSans(title = "Plus Jakarta Sans", licence = OFL, file = "licences/plus-jakarta-sans-ofl.txt"),
+    InstrumentSans(title = "Instrument Sans", licence = OFL, file = "licences/instrument-sans-ofl.txt"),
     Lucide(title = "Lucide", licence = "ISC License", file = "licences/lucide-isc.txt"),
 }
 

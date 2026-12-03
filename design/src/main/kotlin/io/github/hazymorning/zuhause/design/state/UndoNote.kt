@@ -1,7 +1,6 @@
 package io.github.hazymorning.zuhause.design.state
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
@@ -16,7 +15,6 @@ import androidx.compose.ui.semantics.semantics
 import io.github.hazymorning.zuhause.design.R
 import io.github.hazymorning.zuhause.design.control.TextLink
 import io.github.hazymorning.zuhause.design.theme.Radii
-import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
@@ -28,16 +26,15 @@ import io.github.hazymorning.zuhause.design.theme.Zuhause
 @Composable
 public fun UndoNote(text: String, onUndo: () -> Unit, modifier: Modifier = Modifier) {
     val colours = Zuhause.colours
-    val shape = RoundedCornerShape(Radii.chip)
+    val shape = RoundedCornerShape(Radii.key)
     Row(
         modifier =
         modifier
             .semantics { liveRegion = LiveRegionMode.Polite }
-            .background(colours.surfaceMuted, shape)
-            .border(Sizes.hairline, colours.rim, shape)
-            .padding(horizontal = Spacing.chipHorizontal, vertical = Spacing.chipVertical),
+            .background(colours.fill, shape)
+            .padding(horizontal = Spacing.m, vertical = Spacing.s),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Spacing.inline),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.m),
     ) {
         Text(text = text, style = Zuhause.type.chip, colour = colours.ink)
         TextLink(text = stringResource(R.string.control_undo), onTap = onUndo)

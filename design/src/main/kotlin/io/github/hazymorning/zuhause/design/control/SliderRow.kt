@@ -12,7 +12,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.Dp
 import io.github.hazymorning.zuhause.design.R
 import io.github.hazymorning.zuhause.design.card.CardLevel
 import io.github.hazymorning.zuhause.design.icon.Glyph
@@ -23,9 +22,8 @@ import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
 
 /**
- * A slider with its value at the right and, before it, an optional [leadingGlyph] or [content] such
- * as a play button, as on the media and room light cards. A [isProtected] row explains the hold
- * under itself after a short touch.
+ * A slider with its value at the right and, before it, an optional [leadingGlyph] or [content] such as a play button,
+ * as on a media card. A [isProtected] row explains the hold under itself after a short touch.
  */
 @Composable
 public fun SliderRow(
@@ -34,7 +32,7 @@ public fun SliderRow(
     modifier: Modifier = Modifier,
     leadingGlyph: Glyph? = null,
     isProtected: Boolean = false,
-    trackHeight: Dp = Sizes.track,
+    size: SliderSize = SliderSize.Tile,
     content: (@Composable () -> Unit)? = null,
 ) {
     val colours = Zuhause.colours
@@ -42,9 +40,9 @@ public fun SliderRow(
     Column(modifier = modifier) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Spacing.inline),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.m),
         ) {
-            if (leadingGlyph != null) GlyphIcon(glyph = leadingGlyph, tint = colours.inkMuted, size = Sizes.iconSmall)
+            if (leadingGlyph != null) GlyphIcon(glyph = leadingGlyph, tint = colours.inkSecondary, size = Sizes.iconMark)
             content?.invoke()
             Slider(
                 value = level.value,
@@ -52,25 +50,26 @@ public fun SliderRow(
                 description = description,
                 valueText = level.valueText,
                 onValueChangeFinished = level.onChangeFinished,
-                trackHeight = trackHeight,
+                proportions = size,
                 isProtected = isProtected,
                 onShortTouch = { isHintShown = true },
                 modifier = Modifier.weight(1f),
             )
             Text(
                 text = level.valueText,
-                style = Zuhause.type.sliderValue,
-                colour = colours.inkMuted,
+                style = Zuhause.type.value,
+                colour = colours.inkSecondary,
                 align = TextAlign.End,
-                modifier = Modifier.widthIn(min = Sizes.sliderValue),
+                maxLines = 1,
+                modifier = Modifier.widthIn(min = Spacing.xxxl + Spacing.xs),
             )
         }
         if (isHintShown) {
             Text(
                 text = stringResource(R.string.control_hold_volume),
-                style = Zuhause.type.hint,
+                style = Zuhause.type.small,
                 colour = colours.accent,
-                modifier = Modifier.padding(top = Spacing.buttons),
+                modifier = Modifier.padding(top = Spacing.s),
             )
         }
     }

@@ -16,9 +16,9 @@ import io.github.hazymorning.zuhause.design.theme.raised
 /** A raised card of [rows] with hairlines between them: a Settings group, the speaker group. */
 @Composable
 public fun SettingsGroup(rows: List<@Composable () -> Unit>, modifier: Modifier = Modifier) {
-    val divider = Zuhause.colours.divider
+    val divider = Zuhause.colours.hairline
     Column(
-        modifier = modifier.fillMaxWidth().raised(RoundedCornerShape(Radii.card)).padding(horizontal = Spacing.card),
+        modifier = modifier.fillMaxWidth().raised(RoundedCornerShape(Radii.card)).padding(horizontal = Spacing.inset),
     ) {
         rows.forEachIndexed { index, row ->
             Column(

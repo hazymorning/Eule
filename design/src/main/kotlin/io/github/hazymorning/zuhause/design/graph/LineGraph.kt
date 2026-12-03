@@ -2,8 +2,6 @@ package io.github.hazymorning.zuhause.design.graph
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
@@ -34,6 +32,7 @@ import io.github.hazymorning.zuhause.design.theme.Radii
 import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Zuhause
+import io.github.hazymorning.zuhause.design.theme.raised
 
 /**
  * A value over the hours from [start] to [end], in epoch milliseconds, in the muted 16:9 block of a camera's still: a
@@ -55,35 +54,34 @@ public fun LineGraph(
     empty: String? = null,
 ) {
     val colours = Zuhause.colours
-    val style = Zuhause.type.small.merge(color = colours.inkMuted)
+    val style = Zuhause.type.small.merge(color = colours.inkSecondary)
     val measurer = rememberTextMeasurer()
     val presence by animateFloatAsState(if (points == null) 0f else 1f, Motion.fade(), label = "line")
     val values = points.orEmpty().mapNotNull { it.value }
     val range = values.minOrNull()?.let { low -> low..values.max() }
     val labels = range?.let { listOf(valueText(it.endInclusive), valueText(it.start)).distinct() }.orEmpty()
     val hours = hoursBetween(start, end).map { it to timeText(it) }
-    val shape = RoundedCornerShape(Radii.block)
+    val shape = RoundedCornerShape(Radii.card)
     Box(
         modifier =
         modifier
             .fillMaxWidth()
-            .aspectRatio(Sizes.stillAspect)
+            .aspectRatio(Sizes.STILL_ASPECT)
+            .raised(shape)
             .clip(shape)
-            .background(colours.surfaceMuted)
-            .border(Sizes.hairline, colours.rim, shape)
             .semantics { contentDescription = description },
     ) {
-        Canvas(modifier = Modifier.fillMaxSize().padding(Spacing.card)) {
+        Canvas(modifier = Modifier.fillMaxSize().padding(Spacing.inset)) {
             val measured = labels.map { measurer.measure(it, style) }
             val hourText = measurer.measure(hours.firstOrNull()?.second.orEmpty(), style)
             val lineHeight = hourText.size.height.toFloat()
-            val gutter = (measured.maxOfOrNull { it.size.width } ?: 0) + Spacing.label.toPx()
+            val gutter = (measured.maxOfOrNull { it.size.width } ?: 0) + Spacing.s.toPx()
             val plot =
                 Rect(
                     left = 0f,
                     top = lineHeight / 2,
                     right = size.width - gutter,
-                    bottom = size.height - lineHeight * 2 - Spacing.label.toPx(),
+                    bottom = size.height - lineHeight * 2 - Spacing.s.toPx(),
                 )
             val frame = Frame(plot = plot, start = start, end = end, range = range)
             drawHours(frame = frame, hours = hours, measurer = measurer, style = style)
@@ -114,7 +112,7 @@ private fun DrawScope.drawHours(
         val left = (frame.across(time) - width / 2).coerceIn(minimumValue = 0f, maximumValue = room)
         if (left >= free) {
             drawText(label, topLeft = Offset(x = left, y = size.height - label.size.height))
-            free = left + width + Spacing.label.toPx()
+            free = left + width + Spacing.s.toPx()
         }
     }
 }
@@ -130,7 +128,7 @@ private fun DrawScope.drawLevels(frame: Frame, labels: List<TextLayoutResult>, c
         }
     levels.forEachIndexed { index, y ->
         drawLine(
-            color = colours.divider,
+            color = colours.hairline,
             start = Offset(x = frame.plot.left, y = y),
             end = Offset(x = frame.plot.right, y = y),
             strokeWidth = Sizes.hairline.toPx(),

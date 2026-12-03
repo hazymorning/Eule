@@ -15,7 +15,6 @@ fun DeviceCards(
     cards: List<CardUiState>,
     onSend: SendCommand,
     modifier: Modifier = Modifier,
-    isCompact: Boolean = false,
 ) {
     val (players, devices) = cards.partition { it.type == CardType.Media }
     val card = @Composable { shown: CardUiState, cardModifier: Modifier ->
@@ -23,7 +22,6 @@ fun DeviceCards(
             card = shown,
             onSend = { command, isUse -> onSend(command, shown.subjects, isUse) },
             modifier = cardModifier,
-            isCompact = isCompact,
         )
     }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(Spacing.grid)) {

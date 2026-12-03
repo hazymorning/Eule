@@ -6,7 +6,6 @@ import io.github.hazymorning.zuhause.card.cardUiState
 import io.github.hazymorning.zuhause.design.theme.RoomTone
 import io.github.hazymorning.zuhause.haclient.Home
 import io.github.hazymorning.zuhause.haclient.RoomId
-import io.github.hazymorning.zuhause.haclient.nextEvent
 import io.github.hazymorning.zuhause.layout.CardLayout
 import io.github.hazymorning.zuhause.layout.HomeLayout
 import io.github.hazymorning.zuhause.layout.LayoutChange
@@ -14,14 +13,13 @@ import io.github.hazymorning.zuhause.layout.RoomLayout
 import io.github.hazymorning.zuhause.room.RoomSummary
 import io.github.hazymorning.zuhause.room.roomSummary
 import io.github.hazymorning.zuhause.room.roomTones
-import java.time.Instant
-import java.time.ZoneId
 
 /**
  * Home: the briefing, today's weather, the favourites and the rooms, the hidden ones among them; edit mode lists those
  * and the [removedFavourites], each with the room it is in, last. [isRoomGrid] shows all rooms as a grid.
  */
 data class HomeUiState(
+    val name: String,
     val briefing: Briefing,
     val weather: WeatherUiState?,
     val favourites: List<CardUiState>,
@@ -35,6 +33,7 @@ fun homeUiState(state: AppState): HomeUiState {
     val layout = state.layout
     if (home == null || layout == null) {
         return HomeUiState(
+            name = home?.name.orEmpty(),
             briefing = Briefing(),
             weather = null,
             favourites = emptyList(),
@@ -45,6 +44,7 @@ fun homeUiState(state: AppState): HomeUiState {
     val roomNames = layout.shownRooms().associate { it.id to it.name }
     val allNames = layout.rooms.associate { it.id to it.name }
     return HomeUiState(
+        name = home.name,
         briefing = briefing(layout, home),
         weather = weatherUiState(home).takeIf { layout.weather != null },
         favourites = layout.favourites.map { cardUiState(it, home, roomName = it.room?.let(roomNames::get)) },
@@ -54,6 +54,10 @@ fun homeUiState(state: AppState): HomeUiState {
         isRoomGrid = state.changes.isRoomGrid,
     )
 }
+
+/** The warmth inside: the mean of the shown rooms' temperatures; null when no room measures one. */
+fun insideTemperature(rooms: List<RoomSummary>): Double? =
+    rooms.filter { !it.isHidden }.mapNotNull { it.temperature }.takeIf { it.isNotEmpty() }?.average()
 
 /** The rooms Home, the room grid and Lights show: not hidden, and More only while it holds a shown card. */
 fun HomeLayout.shownRooms(): List<RoomLayout> = editableRooms().filter { !it.isHidden }
@@ -74,7 +78,7 @@ fun AppState.roomSummaries(rooms: List<RoomLayout>, home: Home): List<RoomSummar
     val tones = roomTones(home.rooms, changes)
     val own = ownPictures()
     return rooms.map { room ->
-        roomSummary(room = room, home = home, tone = tones[room.id] ?: RoomTone.WarmSand, ownPicture = own[room.id])
+        roomSummary(room = room, home = home, tone = tones[room.id] ?: RoomTone.Stone, ownPicture = own[room.id])
     }
 }
 
@@ -86,5 +90,4 @@ fun AppState.ownPictures(): Map<RoomId, String> =
         .toMap()
         .filterValues { it.isNotEmpty() }
 
-private fun briefing(layout: HomeLayout, home: Home): Briefing =
-    briefingParts(layout.statusCards, home).copy(event = home.nextEvent(Instant.now(), ZoneId.systemDefault()))
+private fun briefing(layout: HomeLayout, home: Home): Briefing = briefingParts(layout.statusCards, home)

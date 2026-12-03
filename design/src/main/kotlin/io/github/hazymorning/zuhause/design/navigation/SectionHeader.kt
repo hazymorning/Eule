@@ -3,17 +3,22 @@ package io.github.hazymorning.zuhause.design.navigation
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import io.github.hazymorning.zuhause.design.control.TextLink
+import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
 
-/** A section's title, flush left, with an optional text [action] at the right: "All rooms", "All off". */
+/**
+ * A section's title, flush with the page's line, with an optional text [action] at the end: "All", "All off". The row
+ * is as tall as the action's touch area, so the title and the action share one centre line.
+ */
 @Composable
 public fun SectionHeader(
     title: String,
@@ -23,14 +28,14 @@ public fun SectionHeader(
     isActionMuted: Boolean = false,
 ) {
     Row(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth().heightIn(min = Sizes.titleRow),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Spacing.inline),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.m),
     ) {
         Text(
             text = title,
             style = Zuhause.type.section,
-            colour = Zuhause.colours.inkMuted,
+            colour = Zuhause.colours.ink,
             modifier = Modifier.weight(1f).semantics { heading() },
         )
         if (action != null) TextLink(text = action, onTap = onAction, isMuted = isActionMuted)

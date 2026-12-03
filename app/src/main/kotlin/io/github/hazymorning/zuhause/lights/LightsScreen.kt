@@ -24,11 +24,10 @@ import io.github.hazymorning.zuhause.card.Card
 import io.github.hazymorning.zuhause.card.CardUiState
 import io.github.hazymorning.zuhause.card.litLights
 import io.github.hazymorning.zuhause.card.rememberAllOff
-import io.github.hazymorning.zuhause.design.control.Chip
-import io.github.hazymorning.zuhause.design.control.ChipTone
+import io.github.hazymorning.zuhause.design.control.TextLink
 import io.github.hazymorning.zuhause.design.edit.EditGrip
 import io.github.hazymorning.zuhause.design.icon.Glyph
-import io.github.hazymorning.zuhause.design.navigation.ScreenHeader
+import io.github.hazymorning.zuhause.design.navigation.TabHeader
 import io.github.hazymorning.zuhause.design.navigation.SectionHeader
 import io.github.hazymorning.zuhause.design.state.MessageState
 import io.github.hazymorning.zuhause.design.theme.Motion
@@ -42,7 +41,7 @@ import io.github.hazymorning.zuhause.edit.RemovedGrid
 import io.github.hazymorning.zuhause.edit.RemovedPart
 import io.github.hazymorning.zuhause.edit.RemovedSection
 import io.github.hazymorning.zuhause.edit.ReorderGrid
-import io.github.hazymorning.zuhause.edit.TabHeader
+import io.github.hazymorning.zuhause.edit.EditableTabHeader
 import io.github.hazymorning.zuhause.edit.longPressToEdit
 import io.github.hazymorning.zuhause.edit.rememberDragScroll
 import io.github.hazymorning.zuhause.haclient.Command
@@ -59,7 +58,6 @@ import io.github.hazymorning.zuhause.room.roomName
 @Composable
 fun LightsScreen(
     state: LightsUiState,
-    onBack: () -> Unit,
     onSend: SendCommand,
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
@@ -70,7 +68,6 @@ fun LightsScreen(
     Box(modifier.fillMaxSize()) {
         Lights(
             state = state,
-            onBack = onBack,
             onSend = onSend,
             contentPadding = contentPadding,
             edit = edit,
@@ -82,7 +79,7 @@ fun LightsScreen(
             modifier =
             Modifier
                 .align(Alignment.BottomCenter)
-                .padding(bottom = contentPadding.calculateBottomPadding() + Spacing.floatingGap),
+                .padding(bottom = contentPadding.calculateBottomPadding() + Spacing.s),
         )
     }
 }
@@ -91,7 +88,6 @@ fun LightsScreen(
 @Composable
 private fun Lights(
     state: LightsUiState,
-    onBack: () -> Unit,
     onSend: SendCommand,
     contentPadding: PaddingValues,
     edit: LightsEdit,
@@ -104,9 +100,7 @@ private fun Lights(
     val cards = state.rooms.flatMap { it.cards + it.removed }.associateBy { it.key }
     HeaderList(
         header = {
-            TabHeader(bar = bar, onBack = onBack) {
-                Header(state = state, onBack = onBack, onSend = onSend, allOff = allOff)
-            }
+            EditableTabHeader(bar = bar) { Header(state = state, onSend = onSend, allOff = allOff) }
         },
         contentPadding = contentPadding,
         modifier = Modifier.longPressToEdit(bar.isEditing, bar.onEdit),
@@ -142,27 +136,19 @@ private fun Lights(
 }
 
 @Composable
-private fun Header(state: LightsUiState, onBack: () -> Unit, onSend: SendCommand, allOff: AllOff) {
+private fun Header(state: LightsUiState, onSend: SendCommand, allOff: AllOff) {
     val on = state.lightsOn
-    ScreenHeader(
+    TabHeader(
         title = stringResource(R.string.lights_title),
-        onBack = onBack,
-        subtitle =
-        pluralStringResource(
-            id = R.plurals.lights_count,
-            count = state.lights.size,
-            on.size,
-            state.lights.size,
-        ),
-        content =
+        subtitle = pluralStringResource(id = R.plurals.lights_count, count = state.lights.size, on.size, state.lights.size),
+        action =
         if (on.isEmpty()) {
             null
         } else {
             {
-                Chip(
+                TextLink(
                     text = stringResource(R.string.lights_all_off),
                     onTap = { allOff.turnOff(litLights(on), on.flatMap { it.subjects }, onSend) },
-                    tone = ChipTone.Solid,
                 )
             }
         },
@@ -210,7 +196,7 @@ private fun Room(
     val isEditing = edit.bar.isEditing
     Column(
         modifier = Modifier.padding(bottom = Spacing.section - Spacing.grid),
-        verticalArrangement = Arrangement.spacedBy(Spacing.sectionHeader),
+        verticalArrangement = Arrangement.spacedBy(Spacing.sectionTitle),
     ) {
         Box {
             SectionHeader(
@@ -225,7 +211,6 @@ private fun Room(
                         onSend(Command.TurnOn(room.controls), room.summary.subjects, true)
                     }
                 },
-                isActionMuted = !room.isAnyOn,
             )
             // The grip stands out over the heading's line rather than making it taller.
             if (isEditing) {

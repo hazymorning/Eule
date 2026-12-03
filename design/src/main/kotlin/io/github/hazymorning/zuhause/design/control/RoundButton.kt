@@ -9,7 +9,6 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -34,6 +33,7 @@ import io.github.hazymorning.zuhause.design.icon.GlyphIcon
 import io.github.hazymorning.zuhause.design.theme.Alphas
 import io.github.hazymorning.zuhause.design.theme.Colours
 import io.github.hazymorning.zuhause.design.theme.FixedColours
+import io.github.hazymorning.zuhause.design.theme.Palette
 import io.github.hazymorning.zuhause.design.theme.Motion
 import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Zuhause
@@ -58,8 +58,7 @@ public fun RoundButton(
     val colours = Zuhause.colours
     val disc by animateColorAsState(disc(tone, colours), Motion.state(), label = "disc")
     val content by animateColorAsState(content(tone, colours), Motion.state(), label = "content")
-    val ring = if (tone == RoundTone.On) colours.accent else colours.inkMuted
-    val rim = if (tone == RoundTone.Muted) Modifier.border(Sizes.hairline, colours.rim, CircleShape) else Modifier
+    val ring = if (tone == RoundTone.On) colours.accent else colours.inkSecondary
     Box(
         modifier =
         modifier
@@ -68,7 +67,6 @@ public fun RoundButton(
             .tappable(onTap = onTap, isEnabled = isEnabled)
             .alpha(if (isEnabled) 1f else Alphas.disabled)
             .background(color = disc, shape = CircleShape)
-            .then(rim)
             .semantics {
                 contentDescription = description
                 if (state != null) stateDescription = state
@@ -77,33 +75,36 @@ public fun RoundButton(
     ) {
         // A glyph that changes, such as play to pause, crossfades.
         Crossfade(targetState = glyph, animationSpec = Motion.fade(), label = "glyph") { shown ->
-            GlyphIcon(glyph = shown, tint = content, size = if (size > Sizes.action) Sizes.icon else Sizes.iconSmall)
+            GlyphIcon(glyph = shown, tint = content, size = if (size > Sizes.button) Sizes.icon else Sizes.iconSmall)
         }
     }
 }
 
 private fun disc(tone: RoundTone, colours: Colours): Color =
     when (tone) {
-        RoundTone.Off -> colours.iconWell
         RoundTone.On -> colours.accent
-        RoundTone.Warning -> colours.warning
-        RoundTone.Muted -> colours.surfaceMuted
+        RoundTone.Off -> colours.control
+        RoundTone.Raised -> colours.controlRaised
+        RoundTone.Quiet -> colours.fill
         RoundTone.Soft -> colours.accentSoft
+        RoundTone.Warning -> colours.warning
         RoundTone.Photo -> FixedColours.photoControl
-        RoundTone.Surface -> colours.surface
-        RoundTone.Clear -> Color.Transparent
+        RoundTone.PhotoOn -> FixedColours.onPhoto
+        RoundTone.Inverted -> colours.ink
+        RoundTone.Clear, RoundTone.Faint -> Color.Transparent
     }
 
 private fun content(tone: RoundTone, colours: Colours): Color =
     when (tone) {
-        RoundTone.Off -> colours.inkMuted
         RoundTone.On -> colours.onAccent
-        RoundTone.Warning -> colours.onWarning
-        RoundTone.Muted -> colours.ink
+        RoundTone.Off -> colours.inkTertiary
+        RoundTone.Raised, RoundTone.Quiet, RoundTone.Clear -> colours.ink
         RoundTone.Soft -> colours.accent
+        RoundTone.Warning -> colours.onWarning
         RoundTone.Photo -> FixedColours.onPhoto
-        RoundTone.Surface -> colours.ink
-        RoundTone.Clear -> colours.ink
+        RoundTone.PhotoOn -> Palette.inkLight
+        RoundTone.Faint -> colours.inkTertiary
+        RoundTone.Inverted -> colours.canvas
     }
 
 /** A short arc that turns around the element while [isPending]. */

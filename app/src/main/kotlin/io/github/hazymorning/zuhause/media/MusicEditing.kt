@@ -31,7 +31,6 @@ import io.github.hazymorning.zuhause.edit.rememberDragScroll
 @Composable
 internal fun MusicInEditMode(
     state: MusicUiState,
-    onBack: () -> Unit,
     onSend: SendCommand,
     contentPadding: PaddingValues,
     edit: MusicEdit,
@@ -42,7 +41,7 @@ internal fun MusicInEditMode(
     val page = Modifier.padding(horizontal = Spacing.page)
     BackHandler(enabled = bar.isEditing, onBack = bar.onDone)
     HeaderList(
-        header = { TabEditHeader(bar = bar, onBack = onBack) },
+        header = { TabEditHeader(bar = bar) },
         contentPadding = contentPadding,
         scroll = scroll,
     ) {

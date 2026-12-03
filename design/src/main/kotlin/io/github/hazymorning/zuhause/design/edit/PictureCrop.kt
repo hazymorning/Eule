@@ -44,7 +44,7 @@ public fun PictureCrop(
         modifier
             .fillMaxWidth()
             .aspectRatio(aspect)
-            .clip(RoundedCornerShape(Radii.hero))
+            .clip(RoundedCornerShape(Radii.card))
             .cropDrag(picture = picture, position = { current }, onPositionChange = { change(it) })
             .drawWithContent {
                 val over = overflow(picture, size)

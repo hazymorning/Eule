@@ -19,7 +19,7 @@ import io.github.hazymorning.zuhause.design.theme.Spacing
 /** The end of a view in edit mode: "Removed", then [content], a [RemovedPart] for each kind of what was taken out. */
 @Composable
 fun RemovedSection(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(Spacing.sectionHeader)) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(Spacing.sectionTitle)) {
         SectionHeader(title = stringResource(R.string.edit_removed))
         content()
     }

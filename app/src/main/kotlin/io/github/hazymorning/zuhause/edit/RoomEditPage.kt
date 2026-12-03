@@ -66,7 +66,7 @@ private fun RoomEdit(
 ) {
     val room = shown.room
     val subject = LayoutKey.Room(room.id)
-    Column(verticalArrangement = Arrangement.spacedBy(Spacing.controlGroup)) {
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.xl)) {
         if (onOpen != null) WideButton(text = stringResource(R.string.edit_open_room), onTap = onOpen)
         Field(stringResource(R.string.edit_name)) {
             NameField(

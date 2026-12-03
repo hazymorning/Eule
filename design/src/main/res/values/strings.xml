@@ -2,9 +2,8 @@
 <resources>
     <string name="navigation_home">Home</string>
     <string name="navigation_music">Music</string>
-    <string name="navigation_remote">Remote</string>
+    <string name="navigation_remote">TV</string>
     <string name="navigation_lights">Lights</string>
-    <string name="navigation_favourites">Favourites</string>
     <string name="control_back">Back</string>
     <string name="control_close">Close</string>
     <string name="control_undo">Undo</string>
@@ -27,6 +26,7 @@
     <string name="control_dimmer">Dimmer</string>
     <string name="room_light_title">Room light</string>
     <string name="room_all_off">All off</string>
+    <string name="room_all_on">All on</string>
     <string name="dpad_up">Up</string>
     <string name="dpad_down">Down</string>
     <string name="dpad_left">Left</string>
@@ -35,10 +35,10 @@
     <string name="dpad_back">Back</string>
     <string name="dpad_home">Home</string>
     <string name="dpad_menu">Menu</string>
-    <string name="swatch_amber">Amber</string>
-    <string name="swatch_sand">Sand</string>
+    <string name="swatch_candle">Candle</string>
+    <string name="swatch_warm_white">Warm white</string>
+    <string name="swatch_neutral">Neutral</string>
     <string name="swatch_coral">Coral</string>
     <string name="swatch_sage">Sage</string>
     <string name="swatch_blue">Blue</string>
-    <string name="swatch_lilac">Lilac</string>
 </resources>

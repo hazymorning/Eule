@@ -1,8 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="edit_home_heading">Edit Home</string>
-    <string name="edit_room_heading">Edit</string>
-    <string name="edit_tab_heading">Edit</string>
+    <string name="edit_heading">Edit</string>
     <string name="edit_hint">Hold a card to move it, tap it to change it.</string>
     <string name="edit_add_card">Add card</string>
     <string name="edit_new_room">New room</string>

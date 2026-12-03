@@ -8,8 +8,8 @@ import androidx.compose.ui.res.stringResource
 import io.github.hazymorning.zuhause.R
 import io.github.hazymorning.zuhause.card.rememberClimateSteps
 import io.github.hazymorning.zuhause.design.Formats
-import io.github.hazymorning.zuhause.design.control.SegmentedChoice
 import io.github.hazymorning.zuhause.design.control.Stepper
+import io.github.hazymorning.zuhause.design.control.Tabs
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.haclient.ClimateMode
 import io.github.hazymorning.zuhause.haclient.Command
@@ -41,7 +41,7 @@ internal fun ClimateDetails(state: DetailsSheetUiState, send: (Command, Boolean)
         )
         val modes = card.capabilities.climateModes.sortedBy { it == ClimateMode.Off }
         if (modes.isNotEmpty()) {
-            SegmentedChoice(
+            Tabs(
                 options = modes.map { stringResource(modeText(it)) },
                 selected = modes.indexOf(climate?.mode).takeIf { it >= 0 },
                 onSelect = { send(Command.SetClimateMode(card.controls, modes[it]), true) },

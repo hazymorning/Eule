@@ -1,10 +1,8 @@
 package io.github.hazymorning.zuhause.home
 
-import io.github.hazymorning.zuhause.haclient.CalendarEvent
 
-/** What the greeting tells from live states only: today's next event, what stands open, how many lights are on. */
+/** What Home's band tells from live states only: what stands open and how many lights are on. */
 data class Briefing(
-    val event: CalendarEvent? = null,
     val openDoors: List<String> = emptyList(),
     val openWindows: List<String> = emptyList(),
     val lightsOn: Int = 0,

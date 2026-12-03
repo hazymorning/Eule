@@ -18,16 +18,22 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.windowInsetsBottomHeight
+import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
@@ -51,11 +57,12 @@ import io.github.hazymorning.zuhause.design.theme.ZuhauseTheme
 import io.github.hazymorning.zuhause.edit.LocalEditMode
 import io.github.hazymorning.zuhause.edit.rememberEditMode
 import io.github.hazymorning.zuhause.edit.rememberHomeEdit
-import io.github.hazymorning.zuhause.favourites.FavouritesEntry
 import io.github.hazymorning.zuhause.haclient.Connection
 import io.github.hazymorning.zuhause.haclient.ControlId
 import io.github.hazymorning.zuhause.home.HomeScreen
+import io.github.hazymorning.zuhause.home.HomeSearch
 import io.github.hazymorning.zuhause.home.homeUiState
+import io.github.hazymorning.zuhause.home.shownCards
 import io.github.hazymorning.zuhause.home.updateNotice
 import io.github.hazymorning.zuhause.lights.LightsEntry
 import io.github.hazymorning.zuhause.media.LocalPictures
@@ -67,6 +74,8 @@ import io.github.hazymorning.zuhause.media.players
 import io.github.hazymorning.zuhause.media.rememberStartOrder
 import io.github.hazymorning.zuhause.room.LocalOwnPictures
 import io.github.hazymorning.zuhause.room.LocalRoomPictures
+import io.github.hazymorning.zuhause.search.SearchUiState
+import io.github.hazymorning.zuhause.search.searchUiState
 import io.github.hazymorning.zuhause.settings.LicenceScreen
 import io.github.hazymorning.zuhause.settings.LicencesScreen
 import io.github.hazymorning.zuhause.sheet.LocalSheets
@@ -88,9 +97,7 @@ private val navKeyConfiguration =
                     subclass(MusicKey::class, MusicKey.serializer())
                     subclass(RemoteKey::class, RemoteKey.serializer())
                     subclass(LightsKey::class, LightsKey.serializer())
-                    subclass(FavouritesKey::class, FavouritesKey.serializer())
                     subclass(SettingsKey::class, SettingsKey.serializer())
-                    subclass(SearchKey::class, SearchKey.serializer())
                     subclass(LicencesKey::class, LicencesKey.serializer())
                     subclass(LicenceKey::class, LicenceKey.serializer())
                     subclass(RoomProposalKey::class, RoomProposalKey.serializer())
@@ -146,16 +153,14 @@ private fun Screens(app: App) {
                             if (tab == backStack.lastOrNull().shownTab) tabs.toTop(tab)
                             backStack.select(tab)
                         }
-                        Bottom(app = app, top = backStack.lastOrNull(), onSelect = select) {
+                        val top = backStack.lastOrNull()
+                        Bottom(app = app, top = top, onSelect = select) {
                             PlayerBar(
                                 players = players,
                                 startOrder = startOrder,
                                 onSend = app::send,
                                 onOpen = { control -> sheets.open(SheetKey.Player(control)) },
-                                modifier =
-                                Modifier
-                                    .padding(horizontal = Spacing.page)
-                                    .padding(bottom = Spacing.floatingGap),
+                                isShown = { playing -> app.state.value.showsDockedPlayer(top, playing) },
                             )
                         }
                     },
@@ -212,7 +217,6 @@ private fun entries(
                     app = app,
                     players = players.value,
                     startOrder = startOrder.value,
-                    onBack = back,
                     onOpenPlayer = { control -> sheets.open(SheetKey.Player(control)) },
                     contentPadding = padding.value,
                 )
@@ -220,22 +224,16 @@ private fun entries(
         }
         entry<RemoteKey> {
             tabs.Content(Tab.Remote) {
-                RemoteEntry(app = app, players = players.value, onBack = back, contentPadding = padding.value)
+                RemoteEntry(app = app, players = players.value, contentPadding = padding.value)
             }
         }
         entry<LightsKey> {
-            tabs.Content(Tab.Lights) { LightsEntry(app = app, onBack = back, contentPadding = padding.value) }
-        }
-        entry<FavouritesKey> {
-            tabs.Content(Tab.Favourites) {
-                FavouritesEntry(app = app, onBack = back, contentPadding = padding.value)
-            }
+            tabs.Content(Tab.Lights) { LightsEntry(app = app, contentPadding = padding.value) }
         }
         entry<RoomKey>(metadata = rise) { key ->
             RoomEntry(app = app, backStack = backStack, key = key, padding = padding.value)
         }
         entry<SettingsKey>(metadata = push) { SettingsEntry(app, backStack) }
-        entry<SearchKey> { SearchEntry(app, backStack) }
         entry<LicencesKey>(metadata = push) {
             val add = rememberAdd(backStack)
             LicencesScreen(
@@ -269,20 +267,61 @@ private fun HomeEntry(app: App, backStack: NavBackStack<NavKey>, padding: Paddin
             app.countUse(room)
         },
         onOpenSettings = { add(SettingsKey) },
-        onOpenSearch = { add(SearchKey) },
         onOpenWeather = { sheets.open(SheetKey.Weather) },
         onOpenStatus = { sheets.open(SheetKey.Status) },
+        onOpenLights = { backStack.select(Tab.Lights) },
         onSend = app::send,
         contentPadding = padding,
         updateVersion = updateVersion,
         onOpenUpdate = { add(SettingsKey) },
         onRoomGrid = app::setRoomGrid,
+        search = rememberHomeSearch(app),
         edit = rememberHomeEdit(app, sheets),
     )
 }
 
-// What floats at the bottom: the connection note and the player ([content]) over the screens that show the home, and
-// the bottom navigation on the tabs and in rooms, which open from Home; it slides away while Settings covers Home.
+// Search on Home: what is typed stays while a room it found is open, and the results follow the home's state, so a
+// card found switches in place. Closing it empties the field.
+@Composable
+private fun rememberHomeSearch(app: App): HomeSearch {
+    val query = rememberTextFieldState()
+    var isOpen by rememberSaveable { mutableStateOf(false) }
+    val more = stringResource(R.string.room_more_name)
+    val appState by app.state.collectAsStateWithLifecycle()
+    val typed = query.text.toString()
+    val results =
+        remember(appState, typed, more, isOpen) {
+            if (isOpen) searchUiState(state = appState, query = typed, moreName = more) else SearchUiState()
+        }
+    return HomeSearch(
+        query = query,
+        isOpen = isOpen,
+        results = results,
+        onOpen = { isOpen = true },
+        onClose = {
+            isOpen = false
+            query.clearText()
+        },
+    )
+}
+
+/**
+ * Whether the docked player shows over [top] while [playing] plays: on Lights and the remote, and on Home and in a room
+ * while the screen does not show that player itself, as a favourite or among the room's media; never on Music, which
+ * is all players.
+ */
+private fun AppState.showsDockedPlayer(top: NavKey?, playing: ControlId): Boolean {
+    val shown = layout ?: return true
+    return when (top) {
+        HomeKey -> shown.favourites.none { playing in it.controls }
+        is RoomKey -> shown.rooms.find { it.id == top.roomId }?.shownCards()?.none { playing in it.controls } ?: true
+        LightsKey, RemoteKey -> true
+        else -> false
+    }
+}
+
+// What stays at the bottom: the connection note over the screens that show the home, the docked player ([content]) and
+// the bottom navigation on the tabs and in rooms, which open from Home; they slide away while Settings covers Home.
 @Composable
 private fun Bottom(
     app: App,
@@ -299,7 +338,7 @@ private fun Bottom(
         notice?.takeIf { showsHome }?.let { shown ->
             ConnectionNote(
                 shown,
-                modifier = Modifier.padding(bottom = Spacing.floatingGap),
+                modifier = Modifier.padding(bottom = Spacing.s),
                 onTap = { sheets.open(SheetKey.Connection) },
             )
         }

@@ -54,8 +54,8 @@ internal fun History(control: ControlId, label: String, valueText: (Double) -> S
     val is24Hour = DateFormat.is24HourFormat(LocalContext.current)
     val values = readings.orEmpty().mapNotNull { it.value }
     val empty = stringResource(if (isMissing) R.string.sheet_history_unavailable else R.string.sheet_history_none)
-    Column(verticalArrangement = Arrangement.spacedBy(Spacing.label)) {
-        Text(text = label, style = Zuhause.type.label, colour = Zuhause.colours.inkMuted)
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
+        Text(text = label, style = Zuhause.type.label, colour = Zuhause.colours.inkSecondary)
         LineGraph(
             points = readings?.map { GraphPoint(time = it.time, value = it.value) },
             start = since.toEpochMilli(),
