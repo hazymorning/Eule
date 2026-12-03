@@ -59,6 +59,7 @@ internal fun RemoteInEditMode(state: RemoteUiState, contentPadding: PaddingValue
                     glyph = Glyph.Tv,
                     title = stringResource(R.string.remote_empty_title),
                     message = stringResource(R.string.remote_empty_body),
+                    modifier = Modifier.padding(vertical = Spacing.xxxl),
                 )
             }
         }

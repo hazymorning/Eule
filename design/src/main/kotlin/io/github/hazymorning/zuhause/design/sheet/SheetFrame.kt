@@ -17,6 +17,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import io.github.hazymorning.zuhause.design.R
 import io.github.hazymorning.zuhause.design.TestTags
 import io.github.hazymorning.zuhause.design.control.RoundButton
@@ -32,9 +33,10 @@ import io.github.hazymorning.zuhause.design.theme.fadingEdges
 
 /**
  * The one frame of every sheet: its head, with [title] and [subtitle], the star that pins the device when [pin] is
- * given and the close button, both round and of one size; under it [content] in a column, its blocks 20 dp apart; the
- * sheet's margin on every side. Content taller than the sheet may grow scrolls under the head, which stays where it
- * is, and fades out where it meets the head or the sheet's foot.
+ * given and the close button, both round and of one size; under it [content] in a column, its blocks 20 dp apart. One
+ * margin, [SheetMargin], runs around all of it, the same on all four sides, so that no sheet stands taller at its foot
+ * than at its sides. Content taller than the sheet may grow scrolls under the head, which stays where it is, and fades
+ * out where it meets the head or the sheet's foot.
  */
 @Composable
 public fun SheetFrame(
@@ -55,7 +57,7 @@ public fun SheetFrame(
             modifier =
             Modifier
                 .fillMaxWidth()
-                .padding(start = Spacing.page, end = Spacing.page, top = Spacing.page, bottom = Spacing.m),
+                .padding(start = SheetMargin, end = SheetMargin, top = SheetMargin, bottom = Spacing.m),
             verticalAlignment = Alignment.Top,
             horizontalArrangement = Arrangement.spacedBy(Spacing.s),
         ) {
@@ -94,10 +96,10 @@ public fun SheetFrame(
                     bottomShown = { (scroll.maxValue - scroll.value) / fade },
                 )
                 .verticalScroll(scroll)
-                .padding(start = Spacing.page, end = Spacing.page, top = Spacing.s, bottom = Spacing.xxl),
+                .padding(start = SheetMargin, end = SheetMargin, top = Spacing.s, bottom = SheetMargin),
             verticalArrangement = Arrangement.spacedBy(Spacing.xl),
         ) {
-            Enclosed(radius = Radii.sheet, inset = Spacing.page) { content() }
+            Enclosed(radius = Radii.sheet, inset = SheetMargin) { content() }
         }
     }
 }
@@ -113,6 +115,12 @@ private fun PinStar(pin: Pin) {
         size = Sizes.button,
     )
 }
+
+/**
+ * The room between a sheet's edge and what it shows, on every side alike: the page's margin. What a sheet's last block
+ * draws ends there too, so a block keeps no air of its own under it.
+ */
+public val SheetMargin: Dp = Spacing.page
 
 /** The shape of a sheet: the large radius on every corner. */
 public val SheetShape: RoundedCornerShape = RoundedCornerShape(Radii.sheet)

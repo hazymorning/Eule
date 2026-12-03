@@ -114,6 +114,7 @@ private fun Lights(
                     glyph = Glyph.Lights,
                     title = stringResource(R.string.lights_empty_title),
                     message = stringResource(R.string.lights_empty_message),
+                    modifier = Modifier.padding(vertical = Spacing.xxxl),
                 )
             }
         }

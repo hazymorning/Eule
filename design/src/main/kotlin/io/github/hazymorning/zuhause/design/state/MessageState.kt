@@ -22,7 +22,8 @@ import io.github.hazymorning.zuhause.design.theme.Zuhause
 
 /**
  * An empty or failed place, said calmly: the [glyph] in a tone-in-tone disc, [title], [message] and
- * an optional [action]. [isError] tints the glyph terracotta.
+ * an optional [action]. [isError] tints the glyph terracotta. It keeps no air above or below it: a page gives it the
+ * room it stands in, a sheet its margin.
  */
 @Composable
 public fun MessageState(
@@ -36,7 +37,7 @@ public fun MessageState(
 ) {
     val colours = Zuhause.colours
     Column(
-        modifier = modifier.fillMaxWidth().padding(Spacing.xxxl),
+        modifier = modifier.fillMaxWidth().padding(horizontal = Spacing.xxxl),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(Spacing.s),
     ) {

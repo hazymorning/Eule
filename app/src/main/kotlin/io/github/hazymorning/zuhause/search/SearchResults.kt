@@ -101,6 +101,7 @@ private fun Hint() {
         glyph = Glyph.Search,
         title = stringResource(R.string.search_hint_title),
         message = stringResource(R.string.search_hint),
+        modifier = Modifier.padding(vertical = Spacing.xxxl),
     )
 }
 
@@ -110,6 +111,7 @@ private fun NoMatch(typed: String) {
         glyph = Glyph.Search,
         title = stringResource(R.string.search_no_match_title),
         message = stringResource(R.string.search_no_match, typed),
+        modifier = Modifier.padding(vertical = Spacing.xxxl),
     )
 }
 

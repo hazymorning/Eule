@@ -8,6 +8,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
 import io.github.hazymorning.zuhause.design.icon.Glyph
 import io.github.hazymorning.zuhause.design.icon.GlyphIcon
 import io.github.hazymorning.zuhause.design.theme.Sizes
@@ -16,7 +17,10 @@ import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
 import io.github.hazymorning.zuhause.design.theme.hairline
 
-/** One day of the forecast: its name, strong for today, its low and high, a hairline under all but the last. */
+/**
+ * One day of the forecast: its name, strong for today, its low and high, a hairline under all but the last. The last
+ * keeps no air under it, so a list of days ends where its last day's words do.
+ */
 @Composable
 public fun ForecastRow(
     day: String,
@@ -34,7 +38,7 @@ public fun ForecastRow(
             .fillMaxWidth()
             .semantics(mergeDescendants = true) {}
             .then(if (isLast) Modifier else Modifier.hairline(colours.hairline, isTop = false))
-            .padding(vertical = Spacing.s),
+            .padding(top = Spacing.s, bottom = if (isLast) 0.dp else Spacing.s),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(

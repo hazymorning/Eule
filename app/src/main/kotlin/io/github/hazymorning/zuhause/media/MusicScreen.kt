@@ -97,6 +97,7 @@ private fun Playing(state: MusicUiState, onSend: SendCommand, contentPadding: Pa
                     glyph = Glyph.Speaker,
                     title = stringResource(R.string.music_empty_title),
                     message = stringResource(R.string.music_empty_body),
+                    modifier = Modifier.padding(vertical = Spacing.xxxl),
                 )
             }
         }

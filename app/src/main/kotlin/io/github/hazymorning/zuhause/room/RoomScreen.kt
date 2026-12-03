@@ -387,6 +387,7 @@ private fun Empty() {
         glyph = Glyph.Home,
         title = stringResource(R.string.room_empty_title),
         message = stringResource(R.string.room_empty_message),
+        modifier = Modifier.padding(vertical = Spacing.xxxl),
     )
 }
 
