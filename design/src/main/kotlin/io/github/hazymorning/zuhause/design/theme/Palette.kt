@@ -56,17 +56,16 @@ internal object Palette {
     val terracottaDark = Color(0xFFCA998D)
     val onTerracottaDark = Color(0xFF1F100D)
 
-    // The faces of rooms without a picture: quiet tints of the grey steps, cool to warm, one flat colour each.
+    // The faces of rooms without a picture: quiet tints of the grey steps, cool to warm, one flat colour each, and none
+    // of them green, which reads as a cast on a grey face.
     val stone = Color(0xFFE2E1DB)
     val stoneDark = Color(0xFF26272A)
-    val sage = Color(0xFFDCE1DA)
-    val sageDark = Color(0xFF232A26)
+    val ash = Color(0xFFE0DFDD)
+    val ashDark = Color(0xFF272928)
     val mist = Color(0xFFDBDFE3)
     val mistDark = Color(0xFF242A30)
     val linen = Color(0xFFE4E0D8)
     val linenDark = Color(0xFF2A2823)
-    val birch = Color(0xFFDFE0D6)
-    val birchDark = Color(0xFF282922)
     val clay = Color(0xFFE6DDD7)
     val clayDark = Color(0xFF2C2522)
 }
