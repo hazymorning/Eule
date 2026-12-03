@@ -2,16 +2,24 @@ package io.github.hazymorning.zuhause.home
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import io.github.hazymorning.zuhause.R
 import io.github.hazymorning.zuhause.SendCommand
 import io.github.hazymorning.zuhause.card.Card
 import io.github.hazymorning.zuhause.card.CardUiState
+import io.github.hazymorning.zuhause.card.cardGlyph
+import io.github.hazymorning.zuhause.card.errorText
+import io.github.hazymorning.zuhause.design.TestTags
+import io.github.hazymorning.zuhause.design.card.ScenePill
+import io.github.hazymorning.zuhause.design.control.rememberHaptics
 import io.github.hazymorning.zuhause.design.navigation.SectionHeader
 import io.github.hazymorning.zuhause.design.room.RoomTile
 import io.github.hazymorning.zuhause.design.theme.Motion
@@ -24,6 +32,8 @@ import io.github.hazymorning.zuhause.edit.RemovedGrid
 import io.github.hazymorning.zuhause.edit.RemovedPart
 import io.github.hazymorning.zuhause.edit.RemovedSection
 import io.github.hazymorning.zuhause.edit.ReorderGrid
+import io.github.hazymorning.zuhause.haclient.CardType
+import io.github.hazymorning.zuhause.haclient.Command
 import io.github.hazymorning.zuhause.haclient.RoomId
 import io.github.hazymorning.zuhause.layout.CardKey
 import io.github.hazymorning.zuhause.room.RoomSummary
@@ -32,9 +42,11 @@ import io.github.hazymorning.zuhause.room.roomLine
 import io.github.hazymorning.zuhause.room.roomName
 
 /**
- * Home's favourites, two to a row, speakers and TVs too, so every row is one calm line of two. A long press moves
- * one, which pins it; in edit mode a tap changes one, its badge takes it out of the favourites, and the heading offers
- * Add card. [byKey] holds the cards taken out as well, which fade on their way.
+ * Home's favourites: the scenes as a row of pills, then the other cards two to a row, speakers and TVs too, so every
+ * row is one calm line of two and no low scene leaves a gap beside a tall tile. A long press moves a card, which pins
+ * it; in edit mode the scenes are tiles of their own grid, so they move as well, a tap changes one, its badge takes it
+ * out of the favourites, and the heading offers Add card. [byKey] holds the cards taken out as well, which fade on
+ * their way.
  */
 @Composable
 internal fun HomeFavourites(
@@ -45,17 +57,10 @@ internal fun HomeFavourites(
     scroll: DragScroll,
 ) {
     val isEditing = edit.bar.isEditing
-    Column(
-        modifier = Modifier.padding(horizontal = Spacing.page),
-        verticalArrangement = Arrangement.spacedBy(Spacing.sectionTitle),
-    ) {
-        SectionHeader(
-            title = stringResource(R.string.home_favourites),
-            action = stringResource(R.string.edit_add_card).takeIf { isEditing },
-            onAction = edit.onAddCard,
-        )
+    val (scenes, tiles) = cards.partition { it.type == CardType.Scene }
+    val grid = @Composable { part: List<CardUiState> ->
         ReorderGrid(
-            items = cards.map { it.key },
+            items = part.map { it.key },
             isWide = { false },
             edit =
             GridEdit(
@@ -66,6 +71,51 @@ internal fun HomeFavourites(
             ),
             shape = RoundedCornerShape(Radii.card),
         ) { key -> byKey[key]?.let { FavouriteCard(card = it, onSend = onSend, isEditing = isEditing) } }
+    }
+    Column(
+        modifier = Modifier.padding(horizontal = Spacing.page),
+        verticalArrangement = Arrangement.spacedBy(Spacing.sectionTitle),
+    ) {
+        SectionHeader(
+            title = stringResource(R.string.home_favourites),
+            action = stringResource(R.string.edit_add_card).takeIf { isEditing },
+            onAction = edit.onAddCard,
+        )
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.grid)) {
+            when {
+                scenes.isEmpty() -> Unit
+                isEditing -> grid(scenes)
+                else -> ScenePills(scenes = scenes, onSend = onSend)
+            }
+            if (tiles.isNotEmpty()) grid(tiles)
+        }
+    }
+}
+
+// The favourite scenes as pills, as many to a line as fit; a tap runs one with a confirming tick.
+@Composable
+private fun ScenePills(scenes: List<CardUiState>, onSend: SendCommand) {
+    val haptics = rememberHaptics()
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(Spacing.grid),
+        verticalArrangement = Arrangement.spacedBy(Spacing.grid),
+    ) {
+        scenes.forEach { card ->
+            key(card.key) {
+                ScenePill(
+                    glyph = cardGlyph(card),
+                    name = card.name,
+                    onRun = {
+                        haptics.confirm()
+                        onSend(Command.Run(card.controls), card.subjects, true)
+                    },
+                    modifier = Modifier.testTag(TestTags.card(card.main.value)),
+                    description = stringResource(R.string.card_start, card.name),
+                    isPending = card.isPending,
+                    error = card.error?.let { errorText(it) },
+                )
+            }
+        }
     }
 }
 
