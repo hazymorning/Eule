@@ -1,10 +1,5 @@
 package io.github.hazymorning.zuhause.media
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -15,13 +10,13 @@ import androidx.compose.ui.Modifier
 import io.github.hazymorning.zuhause.SendCommand
 import io.github.hazymorning.zuhause.design.Formats
 import io.github.hazymorning.zuhause.design.media.NowPlayingBar
-import io.github.hazymorning.zuhause.design.theme.Motion
+import io.github.hazymorning.zuhause.design.navigation.DockPart
 import io.github.hazymorning.zuhause.haclient.ControlId
 
 /**
  * The docked player while something plays or is paused: the player that started last, [startOrder]'s first, where
  * [isShown] says the screen does not show it already. Hidden, it stays away until that playback changes: another
- * player, track or play state. A tap opens its sheet.
+ * player, track or play state. It is the top part of the dock; a tap opens its sheet.
  */
 @Composable
 fun PlayerBar(
@@ -37,12 +32,7 @@ fun PlayerBar(
     var hidden by rememberSaveable { mutableStateOf<String?>(null) }
     var shown by remember { mutableStateOf(player) }
     if (player != null) shown = player
-    AnimatedVisibility(
-        visible = player != null && playback != hidden,
-        modifier = modifier,
-        enter = slideInVertically(Motion.state()) { it } + fadeIn(Motion.fade()),
-        exit = slideOutVertically(Motion.state()) { it } + fadeOut(Motion.fade()),
-    ) {
+    DockPart(isShown = player != null && playback != hidden, modifier = modifier) {
         shown?.let { bar ->
             val group = speakerGroups(players).find { it.leader.id == bar.id } ?: SpeakerGroupUiState(listOf(bar))
             Bar(bar = bar, name = nameOf(group), onSend = onSend, onHide = { hidden = playback }, onOpen = onOpen)

@@ -1,11 +1,6 @@
 package io.github.hazymorning.zuhause
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -50,6 +45,8 @@ import androidx.savedstate.serialization.SavedStateConfiguration
 import io.github.hazymorning.zuhause.design.TestTags
 import io.github.hazymorning.zuhause.design.navigation.BarOverlay
 import io.github.hazymorning.zuhause.design.navigation.BottomNavigation
+import io.github.hazymorning.zuhause.design.navigation.Dock
+import io.github.hazymorning.zuhause.design.navigation.DockPart
 import io.github.hazymorning.zuhause.design.navigation.Tab
 import io.github.hazymorning.zuhause.design.theme.Motion
 import io.github.hazymorning.zuhause.design.theme.Spacing
@@ -308,20 +305,21 @@ private fun rememberHomeSearch(app: App): HomeSearch {
 /**
  * Whether the docked player shows over [top] while [playing] plays: on Lights and the remote, and on Home and in a room
  * while the screen does not show that player itself, as a favourite or among the room's media; never on Music, which
- * is all players.
+ * is all players, nor where the navigation is gone.
  */
 private fun AppState.showsDockedPlayer(top: NavKey?, playing: ControlId): Boolean {
-    val shown = layout ?: return true
+    val shown = layout
     return when (top) {
-        HomeKey -> shown.favourites.none { playing in it.controls }
-        is RoomKey -> shown.rooms.find { it.id == top.roomId }?.shownCards()?.none { playing in it.controls } ?: true
+        HomeKey -> shown?.favourites?.none { playing in it.controls } ?: true
+        is RoomKey -> shown?.rooms?.find { it.id == top.roomId }?.shownCards()?.none { playing in it.controls } ?: true
         LightsKey, RemoteKey -> true
         else -> false
     }
 }
 
-// What stays at the bottom: the connection note over the screens that show the home, the docked player ([content]) and
-// the bottom navigation on the tabs and in rooms, which open from Home; they slide away while Settings covers Home.
+// What stays at the bottom: the connection note over the screens that show the home, and the dock: the docked player
+// ([content]) over the bottom navigation, on the tabs and in rooms, which open from Home. Both sink away while Settings
+// covers Home.
 @Composable
 private fun Bottom(
     app: App,
@@ -342,15 +340,11 @@ private fun Bottom(
                 onTap = { sheets.open(SheetKey.Connection) },
             )
         }
-        if (showsHome) content()
-        AnimatedVisibility(
-            visible = tab != null,
-            enter = slideInVertically(Motion.state()) { it } + fadeIn(Motion.fade()),
-            exit = slideOutVertically(Motion.state()) { it } + fadeOut(Motion.fade()),
-        ) {
-            BottomNavigation(selected = tab ?: Tab.Home, onSelect = onSelect)
+        Dock {
+            content()
+            DockPart(isShown = showsHome) { BottomNavigation(selected = tab ?: Tab.Home, onSelect = onSelect) }
         }
-        if (tab == null) Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
+        if (!showsHome) Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
     }
 }
 

@@ -16,6 +16,7 @@ import io.github.hazymorning.zuhause.ConnectionNote
 import io.github.hazymorning.zuhause.connectionNotice
 import io.github.hazymorning.zuhause.design.navigation.BarOverlay
 import io.github.hazymorning.zuhause.design.navigation.BottomNavigation
+import io.github.hazymorning.zuhause.design.navigation.Dock
 import io.github.hazymorning.zuhause.design.navigation.Tab
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.ZuhauseTheme
@@ -116,16 +117,18 @@ internal fun Shell(state: AppState, tab: Tab?, screen: @Composable (PaddingValue
                 bar = {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         state.connectionNotice()?.let { ConnectionNote(it, Modifier.padding(bottom = Spacing.s)) }
-                        // The docked player where the app docks it: on Lights and the remote, and in a room.
-                        if (tab != Tab.Home && tab != Tab.Music) {
-                            PlayerBar(
-                                players = players,
-                                startOrder = startOrder(previous = emptyList(), players = players),
-                                onSend = { _, _, _ -> },
-                                onOpen = {},
-                            )
+                        Dock {
+                            // The docked player where the app docks it: on Lights and the remote, and in a room.
+                            if (tab != Tab.Home && tab != Tab.Music) {
+                                PlayerBar(
+                                    players = players,
+                                    startOrder = startOrder(previous = emptyList(), players = players),
+                                    onSend = { _, _, _ -> },
+                                    onOpen = {},
+                                )
+                            }
+                            if (tab != null) BottomNavigation(selected = tab, onSelect = {})
                         }
-                        if (tab != null) BottomNavigation(selected = tab, onSelect = {})
                     }
                 },
                 modifier = Modifier.fillMaxSize(),

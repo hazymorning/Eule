@@ -11,6 +11,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.shadow.Shadow
@@ -48,6 +49,28 @@ public fun Modifier.floating(shape: Shape, face: Color): Modifier {
     return dropShadow(shape, Shadow(radius = 14.dp, color = shadow.copy(alpha = alpha), offset = DpOffset(0.dp, 4.dp)))
         .background(face, shape)
 }
+
+/**
+ * The lift of the block docked at the screen's bottom edge, the player over the navigation: a shadow cast upwards over
+ * what scrolls under it, a wide one over a close one along the edge, as a card's. It marks the edge even where a white
+ * card lies under the white navigation, about 7 % darker there, and fades out within 24 dp, so it leaves what lies
+ * above untouched.
+ */
+@Composable
+public fun Modifier.docked(): Modifier {
+    val colours = Zuhause.colours
+    val wide = if (colours.isDark) DOCK_WIDE_DARK else DOCK_WIDE_LIGHT
+    val edge = if (colours.isDark) DOCK_EDGE_DARK else DOCK_EDGE_LIGHT
+    return dropShadow(RectangleShape, Shadow(radius = 24.dp, color = colours.shadow.copy(alpha = wide), offset = up))
+        .dropShadow(RectangleShape, Shadow(radius = 2.dp, color = colours.shadow.copy(alpha = edge), offset = upClose))
+}
+
+private const val DOCK_WIDE_LIGHT = 0.08f
+private const val DOCK_WIDE_DARK = 0.45f
+private const val DOCK_EDGE_LIGHT = 0.05f
+private const val DOCK_EDGE_DARK = 0.35f
+private val up = DpOffset(x = 0.dp, y = (-6).dp)
+private val upClose = DpOffset(x = 0.dp, y = (-1).dp)
 
 private val close = DpOffset(x = 0.dp, y = 1.dp)
 private val near = DpOffset(x = 0.dp, y = 4.dp)

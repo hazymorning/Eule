@@ -16,14 +16,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.dropShadow
-import androidx.compose.ui.graphics.RectangleShape
-import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.unit.DpOffset
-import androidx.compose.ui.unit.dp
 import io.github.hazymorning.zuhause.design.icon.GlyphIcon
 import io.github.hazymorning.zuhause.design.theme.Motion
 import io.github.hazymorning.zuhause.design.theme.Sizes
@@ -35,22 +30,15 @@ import io.github.hazymorning.zuhause.design.theme.hairline
  * The bottom navigation: four tabs, each its icon alone, which TalkBack reads by the tab's name, on a face of its own
  * that stands off the canvas (white in the light theme, the elevated grey in the dark one) below a hairline. The
  * [selected] tab is told apart by colour alone: its icon in the accent, the others in the third ink; no capsule, no
- * line.
+ * line. It lies at the foot of the [Dock], which lifts it off what scrolls under it.
  */
 @Composable
 public fun BottomNavigation(selected: Tab, onSelect: (Tab) -> Unit, modifier: Modifier = Modifier) {
     val colours = Zuhause.colours
-    val lift =
-        Shadow(
-            radius = Spacing.l,
-            color = colours.shadow.copy(alpha = if (colours.isDark) DARK_LIFT else LIGHT_LIFT),
-            offset = DpOffset(x = 0.dp, y = -Spacing.xs),
-        )
     Row(
         modifier =
         modifier
             .fillMaxWidth()
-            .dropShadow(RectangleShape, lift)
             .background(colours.navigation)
             .hairline(colours.hairline, isTop = true)
             .selectableGroup()
@@ -88,7 +76,3 @@ public fun BottomNavigation(selected: Tab, onSelect: (Tab) -> Unit, modifier: Mo
         }
     }
 }
-
-// The faint shadow the navigation casts up onto what scrolls under it.
-private const val LIGHT_LIFT = 0.04f
-private const val DARK_LIFT = 0.28f
