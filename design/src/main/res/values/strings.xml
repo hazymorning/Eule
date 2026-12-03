@@ -14,7 +14,6 @@
     <string name="control_pause">Pause</string>
     <string name="control_next">Next track</string>
     <string name="control_volume">Volume</string>
-    <string name="control_hide_player">Hide player</string>
     <string name="control_hold_value">Hold briefly · %1$s</string>
     <string name="control_hold_volume">Hold briefly to adjust</string>
     <string name="control_kelvin_warm">Warm</string>

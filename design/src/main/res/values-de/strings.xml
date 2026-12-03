@@ -14,7 +14,6 @@
     <string name="control_pause">Pause</string>
     <string name="control_next">Nächster Titel</string>
     <string name="control_volume">Lautstärke</string>
-    <string name="control_hide_player">Player ausblenden</string>
     <string name="control_hold_value">Kurz halten · %1$s</string>
     <string name="control_hold_volume">Kurz halten zum Verstellen</string>
     <string name="control_kelvin_warm">Warm</string>

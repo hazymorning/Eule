@@ -5,7 +5,6 @@ import androidx.compose.ui.Modifier
 import io.github.hazymorning.zuhause.SendCommand
 import io.github.hazymorning.zuhause.card.errorText
 import io.github.hazymorning.zuhause.design.media.MediaCard
-import io.github.hazymorning.zuhause.haclient.Command
 
 /**
  * A player across the full width, on Music, in a room and among the favourites: [source] names it, a tap opens its
@@ -24,7 +23,6 @@ fun PlayerCard(
     group: SpeakerGroupUiState = SpeakerGroupUiState(listOf(player)),
     isEditing: Boolean = false,
 ) {
-    val capabilities = player.capabilities
     MediaCard(
         source = source,
         title = titleOf(player),
@@ -34,9 +32,7 @@ fun PlayerCard(
         modifier = modifier,
         detail = player.media?.artist?.takeIf { player.isActive },
         cover = rememberCover(player.media?.picture?.takeIf { player.isActive }),
-        onNext =
-        { onSend(Command.SkipNext(listOf(player.id)), player.subjects, true) }
-            .takeIf { capabilities.canSkipNext && player.isActive },
+        onNext = nextOf(player, onSend),
         volume = rememberGroupVolume(group, onSend)?.takeIf { hasVolume },
         isPending = player.isPending,
         error = player.error?.let { errorText(it) },

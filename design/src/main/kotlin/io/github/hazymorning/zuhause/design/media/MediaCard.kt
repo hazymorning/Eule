@@ -145,12 +145,18 @@ private fun Transport(
     isEditing: Boolean,
 ) {
     GripOr(isEditing = isEditing, grip = { EditGrip(size = Sizes.button) }) {
-        Buttons(isPlaying = isPlaying, onPlayPause = onPlayPause, onNext = onNext, isPending = isPending)
+        PlayAndNext(isPlaying = isPlaying, onPlayPause = onPlayPause, onNext = onNext, isPending = isPending)
     }
 }
 
+/** Play or pause, and next where [onNext] is given: the media card's and the docked player's transport. */
 @Composable
-private fun Buttons(isPlaying: Boolean, onPlayPause: () -> Unit, onNext: (() -> Unit)?, isPending: Boolean) {
+internal fun PlayAndNext(
+    isPlaying: Boolean,
+    onPlayPause: () -> Unit,
+    onNext: (() -> Unit)?,
+    isPending: Boolean = false,
+) {
     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
         PlayPause(isPlaying = isPlaying, onPlayPause = onPlayPause, isPending = isPending)
         if (onNext != null) {

@@ -59,8 +59,8 @@ internal fun rememberVolume(player: PlayerUiState, onSend: SendCommand): CardLev
 
 /**
  * The volume of a [group] that plays together: its loudest speaker's. Each speaker's volume is scaled by one factor,
- * so their balance stays and none is cut off at the top; it moves and sends as [rememberVolume] does. A group player has a volume of its own, which it spreads over its members itself. Null when no volume can be
- * set.
+ * so their balance stays and none is cut off at the top; it moves and sends as [rememberVolume] does. A group player
+ * has a volume of its own, which it spreads over its members itself. Null when no volume can be set.
  */
 @Composable
 internal fun rememberGroupVolume(group: SpeakerGroupUiState, onSend: SendCommand): CardLevel? =
@@ -163,6 +163,11 @@ internal fun nameOf(group: SpeakerGroupUiState): String {
         group.leader.name
     }
 }
+
+/** Skips [player] to the next track; null where it cannot or is off. */
+internal fun nextOf(player: PlayerUiState, onSend: SendCommand): (() -> Unit)? =
+    { onSend(Command.SkipNext(listOf(player.id)), player.subjects, true) }
+        .takeIf { player.capabilities.canSkipNext && player.isActive }
 
 /** Play or pause, on the leader for a member that takes neither itself; a player that is off is turned on. */
 internal fun playPause(player: PlayerUiState): Command {

@@ -10,11 +10,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.res.stringResource
-import io.github.hazymorning.zuhause.design.R
-import io.github.hazymorning.zuhause.design.control.RoundButton
-import io.github.hazymorning.zuhause.design.control.RoundTone
-import io.github.hazymorning.zuhause.design.icon.Glyph
 import io.github.hazymorning.zuhause.design.theme.Radii
 import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
@@ -25,8 +20,8 @@ import io.github.hazymorning.zuhause.design.theme.tappable
 
 /**
  * The player docked on top of the bottom navigation while something plays and the screen does not show it already:
- * cover, [title], [detail], play or pause and hide, on the elevated surface across the screen's width. A tap opens
- * the speaker's sheet.
+ * cover, [title], [detail], play or pause and, where [onNext] is given, next, on the elevated surface across the
+ * screen's width. A tap opens the speaker's sheet.
  */
 @Composable
 public fun NowPlayingBar(
@@ -34,7 +29,7 @@ public fun NowPlayingBar(
     detail: String,
     isPlaying: Boolean,
     onPlayPause: () -> Unit,
-    onHide: () -> Unit,
+    onNext: (() -> Unit)?,
     onTap: () -> Unit,
     modifier: Modifier = Modifier,
     cover: ImageBitmap? = null,
@@ -47,7 +42,8 @@ public fun NowPlayingBar(
             .background(colours.surfaceElevated)
             .hairline(colours.hairline, isTop = true)
             .tappable(onTap = onTap)
-            .padding(start = Spacing.page, end = Spacing.m, top = Spacing.s + Spacing.xxs, bottom = Spacing.s + Spacing.xxs),
+            .padding(start = Spacing.page, end = Spacing.m)
+            .padding(vertical = Spacing.s + Spacing.xxs),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Spacing.m),
     ) {
@@ -56,13 +52,6 @@ public fun NowPlayingBar(
             Text(text = title, style = Zuhause.type.body, colour = colours.ink, maxLines = 1)
             Text(text = detail, style = Zuhause.type.small, colour = colours.inkSecondary, maxLines = 1)
         }
-        PlayPause(isPlaying = isPlaying, onPlayPause = onPlayPause)
-        RoundButton(
-            glyph = Glyph.Close,
-            description = stringResource(R.string.control_hide_player),
-            onTap = onHide,
-            tone = RoundTone.Faint,
-            size = Sizes.button,
-        )
+        PlayAndNext(isPlaying = isPlaying, onPlayPause = onPlayPause, onNext = onNext)
     }
 }
