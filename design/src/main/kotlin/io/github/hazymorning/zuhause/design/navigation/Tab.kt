@@ -13,6 +13,6 @@ public enum class Tab(
 ) {
     Home(glyph = Glyph.Home, label = R.string.navigation_home, testTag = TestTags.TAB_HOME),
     Music(glyph = Glyph.Music, label = R.string.navigation_music, testTag = TestTags.TAB_MUSIC),
-    Remote(glyph = Glyph.Tv, label = R.string.navigation_remote, testTag = TestTags.TAB_REMOTE),
+    Remote(glyph = Glyph.Remote, label = R.string.navigation_remote, testTag = TestTags.TAB_REMOTE),
     Lights(glyph = Glyph.Lights, label = R.string.navigation_lights, testTag = TestTags.TAB_LIGHTS),
 }

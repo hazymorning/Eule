@@ -53,6 +53,7 @@ public enum class Glyph(@param:DrawableRes internal val drawable: Int) {
     Garage(R.drawable.glyph_garage),
     Speaker(R.drawable.glyph_speaker),
     Tv(R.drawable.glyph_tv),
+    Remote(R.drawable.glyph_remote),
     Receiver(R.drawable.glyph_receiver),
     Scene(R.drawable.glyph_scene),
     Humidity(R.drawable.glyph_humidity),
