@@ -27,8 +27,10 @@ import kotlin.time.Duration.Companion.seconds
 
 /**
  * Renders specimens to PNG files with Robolectric's native graphics, each fed by a home fetched
- * live from an instance. It makes images to look at and asserts nothing; run it with
- * `./gradlew :app:render`, which passes the requested renders (see [Render.requested]).
+ * live from an instance. It makes images to look at; run it with `./gradlew :app:render`, which
+ * passes the requested renders (see [Render.requested]). It asserts two things only: that a tall
+ * specimen is not cut off, and that a sheet's margins are one on all four sides (in the dark
+ * theme, where nothing casts a shadow past its edge).
  */
 @RunWith(ParameterizedRobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -41,9 +43,11 @@ class RenderHarness(private val render: Render) {
         val home = render.instance?.let { runBlocking { withTimeout(fetchTimeout) { it.home() } } }
         RuntimeEnvironment.setQualifiers(render.qualifiers)
         RuntimeEnvironment.setFontScale(render.fontScale)
+        var density = 1f
         val image =
             Robolectric.buildActivity(ComponentActivity::class.java).use { controller ->
                 val activity = controller.setup().get()
+                density = activity.resources.displayMetrics.density
                 activity.enableEdgeToEdge()
                 activity.setContent {
                     ZuhauseTheme { Box(Modifier.testTag(SPECIMEN)) { render.content(home) } }
@@ -58,6 +62,10 @@ class RenderHarness(private val render: Render) {
         val directory = File(checkNotNull(System.getProperty("render.dir")) { "Run ./gradlew :app:render" })
         directory.mkdirs()
         File(directory, "$render.png").outputStream().use { image.compress(Bitmap.CompressFormat.PNG, LOSSLESS, it) }
+        if (render.state in render.specimen.sheets && render.theme == Render.Theme.Dark) {
+            val margins = image.sheetMargins(density)
+            check(margins.isEven(render.fontScale)) { "$render: the sheet's margins are not one: $margins" }
+        }
     }
 
     companion object {

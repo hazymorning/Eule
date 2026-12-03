@@ -35,6 +35,7 @@ val editSheetSpecimens: List<Specimen> =
                 "speaker" to { home: Home? -> SpeakerPage(appState(checkNotNull(home))) },
             ),
             tall = true,
+            sheets = setOf("favourite", "card", "hiddenLight", "speaker"),
         ),
     )
 

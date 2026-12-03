@@ -47,6 +47,8 @@ val mediaSpecimens: List<Specimen> =
         Specimen(
             name = "speakers",
             states = mapOf("group" to { home: Home? -> Speakers(players(checkNotNull(home))) }),
+            tall = true,
+            sheets = setOf("group"),
         ),
         Specimen(
             name = "remote",
@@ -65,6 +67,7 @@ val mediaSpecimens: List<Specimen> =
                 "speaker" to { home: Home? -> SpeakerSheet(players(checkNotNull(home))) },
             ),
             tall = true,
+            sheets = setOf("sheet", "speaker"),
         ),
     )
 

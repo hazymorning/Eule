@@ -67,6 +67,8 @@ val sheetSpecimens: List<Specimen> =
                 "glyphs" to { _: Home? -> Glyphs() },
             ),
             tall = true,
+            sheets = setOf("light", "climate", "cover", "lock", "camera", "sensor", "generic", "offline", "status",
+                "connection", "glyphs"),
         ),
     )
 
