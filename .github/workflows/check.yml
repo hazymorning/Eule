@@ -1,11 +1,12 @@
 name: Check
 
-# Every push to dev or to a Claude session's branch builds the release APK and runs the unit tests and the design
-# check. A push that changes app/version.properties or the release workflow is then released from the APK this run
-# built: a suffixed version (0.1.0-draft.8) as a draft release for testing on a phone, a plain one as a release.
+# Every push to dev or to a work branch, one with a prefix such as feature/, builds the release APK and runs the unit
+# tests and the design check. A push that changes app/version.properties or the release workflow is then released
+# from the APK this run built: a suffixed version (0.1.0-draft.8) as a draft release for testing on a phone, a plain
+# one as a release.
 on:
   push:
-    branches: [dev, "claude/**"]
+    branches: [dev, "*/**"]
 
 permissions:
   contents: read

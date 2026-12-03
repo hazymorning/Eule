@@ -1,6 +1,6 @@
 name: Release
 
-# Called by the Check workflow after its Gradle job has checked a push to dev or a claude/ branch that changes
+# Called by the Check workflow after its Gradle job has checked a push to dev or a work branch that changes
 # app/version.properties or this file, and has built the unsigned release APK from that checked commit. The job here
 # signs it with the release keystore, which it makes before the first release, and uploads the signed APK as a
 # workflow artifact. It publishes the release v<versionName> only when versionName is a plain MAJOR.MINOR.PATCH (0.2.0)
