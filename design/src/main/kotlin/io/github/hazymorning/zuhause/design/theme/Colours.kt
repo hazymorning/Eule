@@ -8,7 +8,7 @@ import androidx.compose.ui.graphics.Color
  * a [surfacePassive] for what is off or quiet, a [surfaceActive] for what is on or holds controls, and a
  * [surfaceElevated] for what floats over the screen (sheets, the docked player). In the light theme an active surface
  * also casts a faint [shadow]; in the dark theme the step alone lifts it. There are no rims. A quiet control's face is
- * the [fill], which shows on any of these steps.
+ * the [fill], which shows on any of these steps; what is chosen in it is [sunk], a step darker.
  */
 @Immutable
 public data class Colours(
@@ -33,7 +33,7 @@ public data class Colours(
      * lighter in the dark one.
      */
     public val fill: Color,
-    /** The face of what is pressed into [fill], such as the chosen tab: a step darker in either theme. */
+    /** The chosen part of a [fill], such as the chosen tab: a step darker in either theme, as a key that stays down. */
     public val sunk: Color,
     /** The bottom navigation's face. */
     public val navigation: Color,

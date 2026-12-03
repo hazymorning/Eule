@@ -32,15 +32,14 @@ import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
-import io.github.hazymorning.zuhause.design.theme.sunkBy
 import io.github.hazymorning.zuhause.design.theme.tappable
 
 /**
- * One of a few [options] as tabs: one quiet box split into equal parts, and the [selected] part pressed into it, as a
- * radio key on a device stays down. A screen's raised white blocks hold what it shows; the choice between views or
- * modes is their opposite, sunk, so it never reads as one more block, and the box holds the options together, so they
- * read as tabs. Tapped, the chosen part sinks as the one before rises, and it ticks. When a word of an option would not
- * fit its part, as at a large font scale, the options stand one under the other in the box.
+ * One of a few [options] as tabs: one quiet box split into equal parts, and the [selected] part a step darker, as a
+ * key that stays down. A screen's raised white blocks hold what it shows; the chosen option is their opposite, so it
+ * never reads as one more block, and the box holds the options together, so they read as tabs. Tapped, the chosen
+ * part darkens as the one before lightens, and it ticks. When a word of an option would not fit its part, as at a
+ * large font scale, the options stand one under the other in the box.
  */
 @Composable
 public fun Tabs(options: List<String>, selected: Int?, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
@@ -87,7 +86,7 @@ private fun Tab(option: String, isSelected: Boolean, modifier: Modifier, onTap: 
             .heightIn(min = Sizes.key)
             .semantics { this.selected = isSelected }
             .tappable(onTap = onTap, role = Role.Tab)
-            .sunkBy(press = press, face = colours.sunk, shape = RoundedCornerShape(Radii.key))
+            .background(colours.sunk.copy(alpha = colours.sunk.alpha * press), RoundedCornerShape(Radii.key))
             .padding(horizontal = Spacing.m, vertical = Spacing.s),
         contentAlignment = Alignment.Center,
     ) {
