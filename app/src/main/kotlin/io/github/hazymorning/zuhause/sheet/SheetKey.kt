@@ -14,7 +14,7 @@ sealed interface SheetKey {
     @SerialName("details")
     data class Details(val card: CardKey) : SheetKey
 
-    /** A speaker's or TV's sheet, from its card, Music or the player bar. */
+    /** A TV's sheet, from its card or the player bar; a speaker opens in Music instead. */
     @Serializable
     @SerialName("player")
     data class Player(val control: ControlId) : SheetKey

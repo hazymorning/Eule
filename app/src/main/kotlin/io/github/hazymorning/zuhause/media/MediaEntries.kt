@@ -3,6 +3,7 @@ package io.github.hazymorning.zuhause.media
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -29,19 +30,28 @@ fun rememberStartOrder(players: List<PlayerUiState>): List<ControlId> {
     return order
 }
 
+/**
+ * The speaker Music was last opened on, whose group it shows in front; null when Music shows what started playing last.
+ * Kept across rotation and process death.
+ */
+@Composable
+fun rememberChosenSpeaker(): MutableState<ControlId?> = rememberSaveable(stateSaver = idSaver) { mutableStateOf(null) }
+
+/** Music with the group of [chosen] in front, or with what started playing last; a tap on another group opens it. */
 @Composable
 fun MusicEntry(
     app: App,
     players: List<PlayerUiState>,
     startOrder: List<ControlId>,
-    onOpenPlayer: (ControlId) -> Unit,
+    chosen: ControlId?,
     contentPadding: PaddingValues,
 ) {
     val view by app.state.collectUiState { it.layout?.music ?: ViewLayout() }
+    val opener = LocalPlayerOpener.current
     MusicScreen(
-        state = musicUiState(players, startOrder, view),
+        state = musicUiState(players, startOrder, view, chosen),
         onSend = app::send,
-        onOpenPlayer = onOpenPlayer,
+        onChoose = opener::open,
         contentPadding = contentPadding,
         edit = rememberMusicEdit(app, LocalSheets.current),
     )
@@ -62,7 +72,7 @@ fun RemoteEntry(app: App, players: List<PlayerUiState>, contentPadding: PaddingV
     )
 }
 
-/** [control]'s sheet, live, with the star of its card; it closes itself when the player is gone. */
+/** A TV's sheet, live, with the star of its card; it closes itself when the TV is gone. */
 @Composable
 fun PlayerSheetEntry(app: App, players: List<PlayerUiState>, control: ControlId, onClose: () -> Unit) {
     val player = players.find { it.id == control }
@@ -74,7 +84,6 @@ fun PlayerSheetEntry(app: App, players: List<PlayerUiState>, control: ControlId,
     } else {
         PlayerSheet(
             player = player,
-            group = groupOf(player, players),
             onSend = app::send,
             onClose = onClose,
             pin = card?.let { shown -> Pin(isPinned = shown.isPinned, onChange = { app.setPinned(shown.key, it) }) },

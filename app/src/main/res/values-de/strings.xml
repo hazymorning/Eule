@@ -50,7 +50,7 @@
     <string name="home_rooms">Räume</string>
     <string name="home_all">Alle</string>
     <string name="card_target">Soll</string>
-    <string name="room_group_and_source">Gruppe &amp; Quelle</string>
+    <string name="room_open_music">In Musik öffnen</string>
     <plurals name="home_lights_on">
         <item quantity="one">%d Licht an</item>
         <item quantity="other">%d Lichter an</item>

@@ -76,6 +76,10 @@ internal fun volumeKeysOf(player: PlayerUiState, onSend: SendCommand): VolumeKey
         step != null
     }
 
+/** A [group]'s volume for the keys: its [level] while more than one speaker plays in it, else its speaker's own. */
+internal fun volumeKeysOf(group: SpeakerGroupUiState, level: CardLevel?, onSend: SendCommand): VolumeKeys.Target =
+    level?.takeIf { group.isGroup }?.let { volumeKeysOf(it) } ?: volumeKeysOf(group.leader, onSend)
+
 /** A volume [level], such as a group's, moved by `Steps.volume` for the keys. */
 internal fun volumeKeysOf(level: CardLevel): VolumeKeys.Target =
     VolumeKeys.Target { isUp, _ ->

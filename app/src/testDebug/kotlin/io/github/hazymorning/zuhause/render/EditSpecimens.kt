@@ -123,7 +123,7 @@ private fun EditMusic(live: AppState) {
         MusicScreen(
             state = musicUiState(players, startOrder(emptyList(), players), checkNotNull(state.layout).music),
             onSend = { _, _, _ -> },
-            onOpenPlayer = {},
+            onChoose = {},
             contentPadding = padding,
             edit = MusicEdit(bar = editing, speakers = removing()),
         )

@@ -28,6 +28,8 @@ import io.github.hazymorning.zuhause.home.homeUiState
 import io.github.hazymorning.zuhause.home.shownCards
 import io.github.hazymorning.zuhause.home.shownRooms
 import io.github.hazymorning.zuhause.layout.with
+import io.github.hazymorning.zuhause.media.LocalPlayerOpener
+import io.github.hazymorning.zuhause.media.PlayerOpener
 import io.github.hazymorning.zuhause.lights.LightsScreen
 import io.github.hazymorning.zuhause.lights.lightsUiState
 import io.github.hazymorning.zuhause.media.PlayerBar
@@ -111,7 +113,10 @@ private fun Lights(state: AppState) {
 internal fun Shell(state: AppState, tab: Tab?, screen: @Composable (PaddingValues) -> Unit) {
     val players = players(state)
     ZuhauseTheme {
-        CompositionLocalProvider(LocalRoomPictures provides renderRoomPictures(state)) {
+        CompositionLocalProvider(
+            LocalRoomPictures provides renderRoomPictures(state),
+            LocalPlayerOpener provides PlayerOpener(players = { players }, toMusic = {}, toSheet = {}),
+        ) {
             BarOverlay(
                 bar = {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {

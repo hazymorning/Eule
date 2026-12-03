@@ -1,12 +1,16 @@
 package io.github.hazymorning.zuhause.media
 
 import androidx.compose.animation.Crossfade
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -24,7 +28,10 @@ import io.github.hazymorning.zuhause.design.navigation.SectionHeader
 import io.github.hazymorning.zuhause.design.settings.SettingsGroup
 import io.github.hazymorning.zuhause.design.state.MessageState
 import io.github.hazymorning.zuhause.design.theme.Motion
+import io.github.hazymorning.zuhause.design.theme.Radii
 import io.github.hazymorning.zuhause.design.theme.Spacing
+import io.github.hazymorning.zuhause.design.theme.Zuhause
+import io.github.hazymorning.zuhause.design.theme.raised
 import io.github.hazymorning.zuhause.edit.EditBar
 import io.github.hazymorning.zuhause.edit.MusicEdit
 import io.github.hazymorning.zuhause.edit.longPressToEdit
@@ -32,15 +39,17 @@ import io.github.hazymorning.zuhause.haclient.Command
 import io.github.hazymorning.zuhause.haclient.ControlId
 
 /**
- * Music (reference phone4): what plays, each group as one card with its volume; the group's speakers, each with its
- * own volume, and those that could join it; then the other groups and speakers. A long press opens edit mode ([edit]),
- * where the speakers are listed one by one to move and to take out of Music.
+ * Music (reference phone4), the one place for all a speaker does: in front, the group a speaker was opened on or what
+ * plays, in full, with how far its track has played, previous and next, and its volume, which the phone's volume keys
+ * turn too; the group's speakers, each with its own volume, and those that could join it; its sources; then the other
+ * groups and speakers, each a card whose tap brings it to the front ([onChoose]). A long press opens edit mode
+ * ([edit]), where the speakers are listed one by one to move and to take out of Music.
  */
 @Composable
 fun MusicScreen(
     state: MusicUiState,
     onSend: SendCommand,
-    onOpenPlayer: (ControlId) -> Unit,
+    onChoose: (ControlId) -> Unit,
     contentPadding: PaddingValues,
     edit: MusicEdit = MusicEdit(),
 ) {
@@ -56,7 +65,7 @@ fun MusicScreen(
             Playing(
                 state = state,
                 onSend = onSend,
-                onOpenPlayer = onOpenPlayer,
+                onChoose = onChoose,
                 contentPadding = contentPadding,
                 bar = edit.bar,
             )
@@ -68,7 +77,7 @@ fun MusicScreen(
 private fun Playing(
     state: MusicUiState,
     onSend: SendCommand,
-    onOpenPlayer: (ControlId) -> Unit,
+    onChoose: (ControlId) -> Unit,
     contentPadding: PaddingValues,
     bar: EditBar,
 ) {
@@ -79,6 +88,9 @@ private fun Playing(
             stringResource(R.string.player_idle)
         }
     val page = Modifier.padding(horizontal = Spacing.page)
+    val front = state.top
+    val volume = front?.let { group -> key(group.leader.id) { rememberGroupVolume(group, onSend) } }
+    if (front != null) VolumeKeysTo(volumeKeysOf(front, volume, onSend))
     HeaderList(
         header = { TabHeader(title = stringResource(R.string.music_title), subtitle = subtitle) },
         contentPadding = contentPadding,
@@ -93,18 +105,12 @@ private fun Playing(
                 )
             }
         }
-        state.top?.let { group ->
-            item(key = "playing") {
-                PlayerCard(
-                    player = group.leader,
-                    onSend = onSend,
-                    onOpen = { onOpenPlayer(group.leader.id) },
-                    modifier = page,
-                    source = nameOf(group),
-                    group = group,
-                )
+        if (front != null) {
+            item(key = "playing") { Front(group = front, volume = volume, onSend = onSend, modifier = page) }
+            if (front.isEditable) item(key = "group") { SpeakerGroup(group = front, onSend = onSend, modifier = page) }
+            if (front.leader.hasSources) {
+                item(key = "sources") { Sources(player = front.leader, onSend = onSend, modifier = page) }
             }
-            if (group.isEditable) item(key = "group") { SpeakerGroup(group = group, onSend = onSend, modifier = page) }
         }
         if (state.others.isNotEmpty()) {
             item(key = "others") {
@@ -114,7 +120,7 @@ private fun Playing(
                         PlayerCard(
                             player = group.leader,
                             onSend = onSend,
-                            onOpen = { onOpenPlayer(group.leader.id) },
+                            onOpen = { onChoose(group.leader.id) },
                             source = nameOf(group),
                             group = group,
                         )
@@ -123,6 +129,23 @@ private fun Playing(
             }
         }
     }
+}
+
+// The group in front, in full, on a card of its own: amber while its speaker fails, as a player card is.
+@Composable
+private fun Front(group: SpeakerGroupUiState, volume: CardLevel?, onSend: SendCommand, modifier: Modifier) {
+    val leader = group.leader
+    val shape = RoundedCornerShape(Radii.card)
+    val warning = Zuhause.colours.warningSurface
+    val face = if (leader.error == null) Modifier.raised(shape) else Modifier.background(warning, shape)
+    Playback(
+        player = leader,
+        onSend = onSend,
+        volume = volume,
+        modifier = modifier.fillMaxWidth().then(face).padding(Spacing.inset),
+        isGroupVolume = group.isGroup,
+        source = nameOf(group),
+    )
 }
 
 /** A section: its header, then its cards. */

@@ -59,12 +59,12 @@ import io.github.hazymorning.zuhause.edit.longPressToEdit
 import io.github.hazymorning.zuhause.edit.rememberDragScroll
 import io.github.hazymorning.zuhause.layout.CardKey
 import io.github.hazymorning.zuhause.layout.CardSize
-import io.github.hazymorning.zuhause.sheet.LocalSheets
-import io.github.hazymorning.zuhause.sheet.SheetKey
+import io.github.hazymorning.zuhause.media.LocalPlayerOpener
 
 /**
  * A room: its head (its picture fading into the page, or its name alone), then its media and its cards in sections;
- * the heading of its lights switches them all off, or all on, as Lights does for each room. One back button stays at
+ * the heading of its media opens its first speaker in Music, and the heading of its lights switches them all off, or
+ * all on, as Lights does for each room. One back button stays at
  * the top left all the while, so a tap on it always leads back, and while anything in the room is on, a power button
  * at the top right turns it all off, which its note can undo; once the head has scrolled away, an opaque bar comes in
  * behind them with the room's name.
@@ -102,8 +102,8 @@ fun RoomScreen(
     val sections = state.sections.filter { section -> section.cards.any { !it.isHidden } }
     val media = sections.find { it.kind == SectionKind.Media }
     val byKey = state.sections.flatMap { it.cards }.associateBy { it.key }
-    val sheets = LocalSheets.current
-    val groupAndSource = stringResource(R.string.room_group_and_source)
+    val opener = LocalPlayerOpener.current
+    val openMusic = stringResource(R.string.room_open_music)
     val lights = sections.find { it.kind == SectionKind.Lighting }?.cards?.filter { !it.isHidden }.orEmpty()
     val off = roomOff(state.sections.flatMap { it.cards }.filter { !it.isHidden })
     val turnOff = stringResource(R.string.room_turn_off, name)
@@ -125,15 +125,16 @@ fun RoomScreen(
                 Hero(room = room, name = name, picture = picture, edit = edit, modifier = swipe)
             }
             if (media != null) {
-                val first = media.cards.firstOrNull { !it.isHidden }
+                // The room's first speaker; a room with TVs alone has nothing to open in Music.
+                val speaker = media.cards.firstOrNull { !it.isHidden && opener.opensMusic(it.main) }
                 section(
                     section = media,
                     byKey = byKey,
                     onSend = onSend,
                     edit = edit,
                     scroll = scroll,
-                    action = groupAndSource.takeIf { first != null && !isEditing },
-                    onAction = { first?.let { sheets.open(SheetKey.Player(it.main)) } },
+                    action = openMusic.takeIf { speaker != null && !isEditing },
+                    onAction = { speaker?.let { opener.open(it.main) } },
                 )
             }
             if (sections.isEmpty()) item(key = EMPTY) { Empty() }

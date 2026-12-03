@@ -52,7 +52,7 @@
     <string name="home_rooms">Rooms</string>
     <string name="home_all">All</string>
     <string name="card_target">Target</string>
-    <string name="room_group_and_source">Group &amp; source</string>
+    <string name="room_open_music">Open in Music</string>
     <plurals name="home_lights_on">
         <item quantity="one">%d light on</item>
         <item quantity="other">%d lights on</item>

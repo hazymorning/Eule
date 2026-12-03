@@ -131,7 +131,7 @@ internal fun rememberCover(path: String?): ImageBitmap? {
     return cover
 }
 
-// Decoded covers by path, shared by the player bar, the cards and the sheet.
+// Decoded covers by path, shared by the player bar, the cards, Music and a TV's sheet.
 private val covers = LruCache<String, ImageBitmap>(Pictures.coversKept)
 
 private suspend fun fetched(path: String, pictures: suspend (String) -> ByteArray?): ImageBitmap? =

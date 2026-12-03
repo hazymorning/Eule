@@ -20,6 +20,7 @@ import io.github.hazymorning.zuhause.haclient.ControlState
 import io.github.hazymorning.zuhause.haclient.CoverPhase
 import io.github.hazymorning.zuhause.haclient.LockPhase
 import io.github.hazymorning.zuhause.haclient.MediaPhase
+import io.github.hazymorning.zuhause.media.LocalPlayerOpener
 import io.github.hazymorning.zuhause.media.PlayerCard
 import io.github.hazymorning.zuhause.media.PlayerUiState
 import io.github.hazymorning.zuhause.media.playPause
@@ -35,8 +36,9 @@ import io.github.hazymorning.zuhause.sheet.SheetKey
  * whether it is a use of its own; what a brightness drag shows on the light meanwhile is none, and its end is one. The
  * tile follows the home's state, which already holds the expectation of a tap, so it turns at once. A scene is a low
  * tile that runs it. A speaker or TV across the row ([isWide]) is the player card, with its volume unless not
- * [hasVolume]; in a grid it is a tile with its cover, play and pause and, while it plays, its volume. In edit mode
- * ([isEditing]) the grip stands for the card's action, and a [note] such as "Hidden" takes the status line.
+ * [hasVolume]; in a grid it is a tile with its cover, play and pause and, while it plays, its volume. A tap on either
+ * opens a speaker in Music, with its group in front, and a TV in its sheet. In edit mode ([isEditing]) the grip stands
+ * for the card's action, and a [note] such as "Hidden" takes the status line.
  */
 @Composable
 fun Card(
@@ -48,13 +50,13 @@ fun Card(
     isEditing: Boolean = false,
     note: String? = null,
 ) {
-    val sheets = LocalSheets.current
+    val opener = LocalPlayerOpener.current
     when {
         card.type == CardType.Media && isWide -> {
             PlayerCard(
                 player = card.player(),
                 onSend = { command, _, isUse -> onSend(command, isUse) },
-                onOpen = { sheets.open(SheetKey.Player(card.main)) },
+                onOpen = { opener.open(card.main) },
                 modifier = modifier,
                 hasVolume = hasVolume,
                 isEditing = isEditing,
@@ -139,7 +141,7 @@ private fun MediaTile(
     isEditing: Boolean,
     note: String?,
 ) {
-    val sheets = LocalSheets.current
+    val opener = LocalPlayerOpener.current
     val player = card.player()
     val canSetVolume = player.capabilities.canSetVolume && player.media?.volume != null
     val volume = rememberVolume(player) { command, _, isUse -> onSend(command, isUse) }
@@ -149,7 +151,7 @@ private fun MediaTile(
         status = note ?: titleOf(player),
         look = look(card),
         action = mediaAction(card, onSend),
-        onTap = { sheets.open(SheetKey.Player(card.main)) },
+        onTap = { opener.open(card.main) },
         modifier = modifier.testTag(TestTags.card(card.main.value)),
         isPending = card.isPending,
         error = card.error?.let { errorText(it) },

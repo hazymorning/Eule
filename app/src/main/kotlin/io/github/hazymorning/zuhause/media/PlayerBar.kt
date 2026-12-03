@@ -14,7 +14,8 @@ import io.github.hazymorning.zuhause.haclient.ControlId
 
 /**
  * The docked player while something plays or is paused: the player that started last, [startOrder]'s first, where
- * [isShown] says the screen does not show it already. It is the top part of the dock; a tap opens its sheet.
+ * [isShown] says the screen does not show it already. It is the top part of the dock; a tap opens it ([onOpen]): a
+ * speaker in Music, with its group in front, a TV in its sheet.
  */
 @Composable
 fun PlayerBar(

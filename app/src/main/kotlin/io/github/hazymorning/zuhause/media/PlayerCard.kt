@@ -7,10 +7,11 @@ import io.github.hazymorning.zuhause.card.errorText
 import io.github.hazymorning.zuhause.design.media.MediaCard
 
 /**
- * A player across the full width, on Music, in a room and among the favourites: [source] names it, a tap opens its
- * sheet through [onOpen]. Play, pause, next and the volume show their effect at once; [hasVolume] is false where the
- * volume shows elsewhere on the screen. On Music a group plays as one: its leader's card, with the [group]'s volume.
- * In edit mode ([isEditing]) the grip stands for the transport.
+ * A player across the full width, on Music, in a room and among the favourites: [source] names it, a tap opens it
+ * through [onOpen], a speaker in Music and a TV in its sheet. Play, pause, next and the volume show their effect at
+ * once; [hasVolume] is false where the volume shows elsewhere on the screen. On Music a group plays as one: its
+ * leader's card, with the [group]'s volume, which a tap brings to the front. In edit mode ([isEditing]) the grip stands
+ * for the transport.
  */
 @Composable
 fun PlayerCard(

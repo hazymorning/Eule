@@ -21,17 +21,23 @@ import io.github.hazymorning.zuhause.media.PlayerCard
 import io.github.hazymorning.zuhause.media.PlayerDetails
 import io.github.hazymorning.zuhause.media.PlayerUiState
 import io.github.hazymorning.zuhause.media.RemoteScreen
-import io.github.hazymorning.zuhause.media.groupOf
 import io.github.hazymorning.zuhause.media.musicUiState
 import io.github.hazymorning.zuhause.media.players
 import io.github.hazymorning.zuhause.media.remoteUiState
 import io.github.hazymorning.zuhause.media.startOrder
 
-// Music, the remote for each TV, and the player's bar, cards and sheet on the live home. The sheet is drawn in place:
-// Material's modal lives in a window of its own, which a render does not capture.
+// Music, the remote for each TV, and the player's bar, cards and a TV's sheet on the live home. Music shows what
+// started playing last, or the group of the speaker it was opened on: the last one that does not play.
 val mediaSpecimens: List<Specimen> =
     listOf(
-        Specimen(name = "music", states = mapOf("connected" to { home: Home? -> Music(appState(checkNotNull(home))) })),
+        Specimen(
+            name = "music",
+            states =
+            mapOf(
+                "connected" to { home: Home? -> Music(appState(checkNotNull(home)), isOpened = false) },
+                "opened" to { home: Home? -> Music(appState(checkNotNull(home)), isOpened = true) },
+            ),
+        ),
         Specimen(
             name = "remote",
             states =
@@ -57,13 +63,14 @@ private fun players(home: Home): List<PlayerUiState> = players(appState(home))
 private fun List<PlayerUiState>.order() = startOrder(previous = emptyList(), players = this)
 
 @Composable
-private fun Music(state: AppState) {
+private fun Music(state: AppState, isOpened: Boolean) {
     val players = players(state)
+    val opened = players.lastOrNull { !it.isTv && !it.isPlaying }?.id?.takeIf { isOpened }
     Shell(state, Tab.Music) { padding ->
         MusicScreen(
-            state = musicUiState(players, players.order()),
+            state = musicUiState(players, players.order(), chosen = opened),
             onSend = { _, _, _ -> },
-            onOpenPlayer = {},
+            onChoose = {},
             contentPadding = padding,
         )
     }
@@ -99,16 +106,11 @@ private fun Cards(players: List<PlayerUiState>) {
 
 @Composable
 private fun Sheet(players: List<PlayerUiState>) {
-    val player = players.first { it.id == players.order().firstOrNull() || players.none { p -> p.isActive } }
+    val tv = players.first { it.isTv }
     ZuhauseTheme {
         SheetOnCanvas {
-            SheetFrame(
-                title = player.name,
-                subtitle = player.room,
-                onClose = {},
-                pin = Pin(isPinned = false, onChange = {}),
-            ) {
-                PlayerDetails(player = player, group = groupOf(player, players), onSend = { _, _, _ -> })
+            SheetFrame(title = tv.name, subtitle = tv.room, onClose = {}, pin = Pin(isPinned = false, onChange = {})) {
+                PlayerDetails(player = tv, onSend = { _, _, _ -> })
             }
         }
     }

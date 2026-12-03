@@ -19,10 +19,12 @@ val NavKey?.shownTab: Tab?
     get() = this?.tab ?: Tab.Home.takeIf { this is RoomKey }
 
 /**
- * Shows [tab]: Home stays at the bottom of the stack and at most one other tab lies on it, so Back from any tab leads
- * Home. Home again closes the rooms on it.
+ * Shows [tab] as the bottom navigation chooses it: Home stays at the bottom of the stack and at most one other tab lies
+ * on it, so Back from a tab chosen there leads Home. A tab that shows already stays as it is, over what lies beneath
+ * it; Home again closes the rooms on it.
  */
 fun MutableList<NavKey>.select(tab: Tab) {
+    if (tab != Tab.Home && lastOrNull()?.tab == tab) return
     subList(fromIndex = indexOf(HomeKey) + 1, toIndex = size).clear()
     when (tab) {
         Tab.Home -> Unit
@@ -30,4 +32,13 @@ fun MutableList<NavKey>.select(tab: Tab) {
         Tab.Music -> add(MusicKey)
         Tab.Remote -> add(RemoteKey)
     }
+}
+
+/**
+ * Shows Music over whatever shows, as a speaker opens it, so that Back leads back there; Music lies on the stack once at
+ * most.
+ */
+fun MutableList<NavKey>.openMusic() {
+    remove(MusicKey)
+    add(MusicKey)
 }

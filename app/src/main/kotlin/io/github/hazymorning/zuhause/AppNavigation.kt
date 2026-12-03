@@ -18,6 +18,7 @@ import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -63,11 +64,14 @@ import io.github.hazymorning.zuhause.home.shownCards
 import io.github.hazymorning.zuhause.home.updateNotice
 import io.github.hazymorning.zuhause.lights.LightsEntry
 import io.github.hazymorning.zuhause.media.LocalPictures
+import io.github.hazymorning.zuhause.media.LocalPlayerOpener
 import io.github.hazymorning.zuhause.media.MusicEntry
 import io.github.hazymorning.zuhause.media.PlayerBar
+import io.github.hazymorning.zuhause.media.PlayerOpener
 import io.github.hazymorning.zuhause.media.PlayerUiState
 import io.github.hazymorning.zuhause.media.RemoteEntry
 import io.github.hazymorning.zuhause.media.players
+import io.github.hazymorning.zuhause.media.rememberChosenSpeaker
 import io.github.hazymorning.zuhause.media.rememberStartOrder
 import io.github.hazymorning.zuhause.room.LocalOwnPictures
 import io.github.hazymorning.zuhause.room.LocalRoomPictures
@@ -78,6 +82,7 @@ import io.github.hazymorning.zuhause.settings.LicencesScreen
 import io.github.hazymorning.zuhause.sheet.LocalSheets
 import io.github.hazymorning.zuhause.sheet.SheetHost
 import io.github.hazymorning.zuhause.sheet.SheetKey
+import io.github.hazymorning.zuhause.sheet.Sheets
 import io.github.hazymorning.zuhause.sheet.rememberSheets
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -112,8 +117,8 @@ fun <S, T> StateFlow<S>.collectUiState(derive: (S) -> T): State<T> =
 
 /**
  * The screens on one back stack, composed once the stored files are read: Connect without a sign-in, else the room
- * proposal while it is due, else Home with the last known state. The other four tabs lie on Home; a room grows over
- * Home from its card, Settings covers it whole.
+ * proposal while it is due, else Home with the last known state. The other three tabs lie on Home; a room grows over
+ * Home from its card, Music comes over whatever shows when a speaker opens it, and Settings covers Home whole.
  */
 @Composable
 fun AppNavigation(app: App) {
@@ -130,6 +135,8 @@ private fun Screens(app: App) {
     val accent by app.state.collectUiState { it.accent }
     val editMode = rememberEditMode()
     val tabs = rememberTabStates()
+    val chosen = rememberChosenSpeaker()
+    val opener = rememberPlayerOpener(backStack, sheets, tabs, chosen, rememberUpdatedState(players))
     FollowSignIn(app, backStack)
     LeaveEffect(isSafe = backStack.lastOrNull().isLeaveSafe(), onLeave = app.update::leave)
     ZuhauseTheme(accent = accent) {
@@ -139,6 +146,7 @@ private fun Screens(app: App) {
             LocalSheets provides sheets,
             LocalPictures provides app.picture,
             LocalEditMode provides editMode,
+            LocalPlayerOpener provides opener,
         ) {
             // The emulator scenarios find controls by their test tags (TestTags).
             Box(Modifier.fillMaxSize().semantics { testTagsAsResourceId = true }) {
@@ -147,7 +155,10 @@ private fun Screens(app: App) {
                     modifier = if (sheets.shown != null) Modifier.clearAndSetSemantics {} else Modifier,
                     bar = {
                         val select = { tab: Tab ->
-                            if (tab == backStack.lastOrNull().shownTab) tabs.toTop(tab)
+                            val shown = backStack.lastOrNull().shownTab
+                            if (tab == shown) tabs.toTop(tab)
+                            // Music chosen here shows what plays, not the speaker it was last opened on.
+                            if (tab == Tab.Music && shown != Tab.Music) chosen.value = null
                             backStack.select(tab)
                         }
                         val top = backStack.lastOrNull()
@@ -156,7 +167,7 @@ private fun Screens(app: App) {
                                 players = players,
                                 startOrder = startOrder,
                                 onSend = app::send,
-                                onOpen = { control -> sheets.open(SheetKey.Player(control)) },
+                                onOpen = opener::open,
                                 isShown = { playing -> app.state.value.showsDockedPlayer(top, playing) },
                             )
                         }
@@ -183,6 +194,7 @@ private fun Screens(app: App) {
                             padding = shownPadding,
                             players = shownPlayers,
                             startOrder = shownOrder,
+                            chosen = chosen,
                         ),
                     )
                 }
@@ -203,18 +215,18 @@ private fun entries(
     padding: State<PaddingValues>,
     players: State<List<PlayerUiState>>,
     startOrder: State<List<ControlId>>,
+    chosen: State<ControlId?>,
 ): (NavKey) -> NavEntry<NavKey> {
     val back: () -> Unit = { backStack.removeLastOrNull() }
     return entryProvider {
         entry<HomeKey> { tabs.Content(Tab.Home) { HomeEntry(app, backStack, padding.value) } }
         entry<MusicKey> {
-            val sheets = LocalSheets.current
             tabs.Content(Tab.Music) {
                 MusicEntry(
                     app = app,
                     players = players.value,
                     startOrder = startOrder.value,
-                    onOpenPlayer = { control -> sheets.open(SheetKey.Player(control)) },
+                    chosen = chosen.value,
                     contentPadding = padding.value,
                 )
             }
@@ -362,6 +374,30 @@ private val push: Map<String, Any> =
     NavDisplay.transitionSpec { Motion.pushIn togetherWith ExitTransition.KeepUntilTransitionsFinished } +
         NavDisplay.popTransitionSpec { Motion.pushAway } +
         NavDisplay.predictivePopTransitionSpec { Motion.pushAway }
+
+/**
+ * Opens players as [PlayerOpener] says: a speaker in Music, which becomes [chosen] and goes back to its top, over
+ * whatever shows, so Back leads back there; a TV in its sheet.
+ */
+@Composable
+private fun rememberPlayerOpener(
+    backStack: NavBackStack<NavKey>,
+    sheets: Sheets,
+    tabs: TabStates,
+    chosen: MutableState<ControlId?>,
+    players: State<List<PlayerUiState>>,
+): PlayerOpener =
+    remember(backStack, sheets, tabs, chosen, players) {
+        PlayerOpener(
+            players = { players.value },
+            toMusic = { speaker ->
+                chosen.value = speaker
+                tabs.toTop(Tab.Music)
+                backStack.openMusic()
+            },
+            toSheet = { tv -> sheets.open(SheetKey.Player(tv)) },
+        )
+    }
 
 /** Adds a key only while the entry that asks is resumed, so a double tap during a transition cannot push twice. */
 @Composable

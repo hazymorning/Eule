@@ -35,7 +35,7 @@ import io.github.hazymorning.zuhause.design.theme.tappable
 /**
  * A speaker or TV across the full width, on an active card: cover, the quiet [source] line ("Living room · DLNA"),
  * [title] in bold and [detail], play or pause and next as 36 dp buttons, and a protected [volume] slider that moves
- * only after a short hold. A short touch on it says how. A tap elsewhere opens the player's sheet. An [error] takes
+ * only after a short hold. A short touch on it says how. A tap elsewhere opens the player. An [error] takes
  * the source line and tints the card amber. In edit mode ([isEditing]) the grip stands where the transport was.
  */
 @Composable

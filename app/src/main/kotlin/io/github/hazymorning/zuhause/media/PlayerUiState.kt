@@ -16,7 +16,7 @@ import io.github.hazymorning.zuhause.layout.HomeLayout
 import io.github.hazymorning.zuhause.layout.LayoutKey
 
 /**
- * A speaker, TV or receiver as Music, the remote, the player bar and the speaker sheet show it: by the name the user
+ * A speaker, TV or receiver as Music, the remote, the player bar and a TV's sheet show it: by the name the user
  * gave its card, else by its full name, since these places do not show its room. [media] is null while the player is
  * unavailable. [subjects] are what a command on it is a use of: its card and room. [integration] names what provides
  * it; players group only with others of theirs.

@@ -21,7 +21,7 @@ import io.github.hazymorning.zuhause.design.theme.tappable
 /**
  * The player docked on top of the bottom navigation while something plays and the screen does not show it already:
  * cover, [title], [detail], play or pause and, where [onNext] is given, next, on the elevated surface across the
- * screen's width. A tap opens the speaker's sheet.
+ * screen's width. A tap opens the player.
  */
 @Composable
 public fun NowPlayingBar(
