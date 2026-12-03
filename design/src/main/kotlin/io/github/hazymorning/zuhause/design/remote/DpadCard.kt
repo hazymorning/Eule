@@ -1,5 +1,6 @@
 package io.github.hazymorning.zuhause.design.remote
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -12,11 +13,16 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.innerShadow
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.DpOffset
+import androidx.compose.ui.unit.dp
 import io.github.hazymorning.zuhause.design.control.ActionKey
 import io.github.hazymorning.zuhause.design.icon.Glyph
 import io.github.hazymorning.zuhause.design.icon.GlyphIcon
@@ -25,7 +31,6 @@ import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
 import io.github.hazymorning.zuhause.design.theme.floating
-import io.github.hazymorning.zuhause.design.theme.sunkBy
 import io.github.hazymorning.zuhause.design.theme.tappable
 
 /**
@@ -54,7 +59,8 @@ public fun DpadCard(onKey: (DpadKey) -> Unit, modifier: Modifier = Modifier) {
                 modifier =
                 Modifier
                     .size(Sizes.dpadRing)
-                    .sunkBy(press = 1f, face = colours.surfacePassive, shape = CircleShape),
+                    .background(colours.surfacePassive, CircleShape)
+                    .innerShadow(CircleShape, sunk(colours.shadow.copy(alpha = if (colours.isDark) 0.5f else 0.06f))),
             ) {
                 Arrow(key = DpadKey.Up, glyph = Glyph.ChevronUp, alignment = Alignment.TopCenter, press = press)
                 Arrow(key = DpadKey.Down, glyph = Glyph.ChevronDown, alignment = Alignment.BottomCenter, press = press)
@@ -87,6 +93,10 @@ public fun DpadCard(onKey: (DpadKey) -> Unit, modifier: Modifier = Modifier) {
     }
 }
 
+
+// The ring's sunken edge: a soft shadow cast inward from its top.
+private fun sunk(colour: Color): Shadow =
+    Shadow(radius = Spacing.s, color = colour, offset = DpOffset(x = 0.dp, y = Spacing.xxs))
 
 @Composable
 private fun BoxScope.Arrow(key: DpadKey, glyph: Glyph, alignment: Alignment, press: (DpadKey) -> Unit) {

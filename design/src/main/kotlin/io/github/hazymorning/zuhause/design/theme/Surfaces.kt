@@ -10,7 +10,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.dropShadow
-import androidx.compose.ui.draw.innerShadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
@@ -40,22 +39,6 @@ public fun Modifier.raisedBy(raise: Float, face: Color, shape: Shape): Modifier 
         .background(face, shape)
 }
 
-/**
- * A face of [face] that is [press] of the way sunk into what it lies on, from flush (0) to sunk (1): the mirror of
- * [raisedBy], its shadow cast inward from the top edge, as a key held down. What a screen shows is raised; what is
- * pressed in is sunk: the D-pad's ring, the chosen tab.
- */
-@Composable
-public fun Modifier.sunkBy(press: Float, face: Color, shape: Shape): Modifier {
-    if (press == 0f) return this
-    val colours = Zuhause.colours
-    val shadow = if (colours.isDark) Color.Black else colours.shadow
-    val (soft, edge) = if (colours.isDark) DARK_SUNK else LIGHT_SUNK
-    return background(face.copy(alpha = face.alpha * press), shape)
-        .innerShadow(shape, Shadow(radius = 8.dp, color = shadow.copy(alpha = soft * press), offset = inward))
-        .innerShadow(shape, Shadow(radius = 2.dp, color = shadow.copy(alpha = edge * press), offset = close))
-}
-
 /** The lift of something that floats over the screen, such as the D-pad's OK disc. */
 @Composable
 public fun Modifier.floating(shape: Shape, face: Color): Modifier {
@@ -67,13 +50,7 @@ public fun Modifier.floating(shape: Shape, face: Color): Modifier {
 }
 
 private val close = DpOffset(x = 0.dp, y = 1.dp)
-private val inward = DpOffset(x = 0.dp, y = 2.dp)
 private val near = DpOffset(x = 0.dp, y = 4.dp)
-
-// The strength of a sunk face's two inner shadows, the soft one and the edge: faint on light faces, deep on dark ones,
-// where a shadow shows only when it is strong.
-private val LIGHT_SUNK = 0.06f to 0.08f
-private val DARK_SUNK = 0.5f to 0.4f
 
 /**
  * A tap target that dims a little while pressed and brightens again when let go. The dimming is the only indication:
