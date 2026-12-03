@@ -99,8 +99,11 @@ public object Sizes {
     /** A light mood's disc on its tile. */
     public val moodDisc: Dp = 28.dp
 
-    public val handleWidth: Dp = 36.dp
-    public val handleHeight: Dp = 3.5.dp
+    /** A sheet's width at most, on a screen wider than a phone's. */
+    public val sheetWidth: Dp = 440.dp
+
+    /** How far a sheet rises into place as it fades in, and sinks as it fades out. */
+    public val sheetRise: Dp = 24.dp
 
     /** How far a sheet is pulled down before letting go closes it. */
     public val sheetPullToClose: Dp = 96.dp

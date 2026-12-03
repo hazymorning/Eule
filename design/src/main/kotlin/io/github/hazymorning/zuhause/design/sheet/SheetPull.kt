@@ -1,6 +1,7 @@
 package io.github.hazymorning.zuhause.design.sheet
 
 import androidx.compose.animation.core.animate
+import androidx.compose.foundation.gestures.DraggableState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -17,14 +18,25 @@ import io.github.hazymorning.zuhause.design.theme.Motion
 import io.github.hazymorning.zuhause.design.theme.Sizes
 
 /**
- * A sheet pulled down by the finger: what its content does not scroll downwards moves the sheet [offset] down, an
- * upward drag first lifts it back, and on letting go it closes ([onClose]) when pulled far or flung fast enough, or
- * glides back up.
+ * A sheet pulled down by the finger, by its head or by what its content does not scroll downwards: the pull moves it
+ * [offset] down, an upward drag first lifts it back, and on letting go it closes ([onClose]) when pulled far or flung
+ * fast enough, or glides back into place.
  */
 @Stable
-internal class SheetPull(closeDistance: Float, closeSpeed: Float, onClose: () -> Unit) {
-    // Written by the connection below; a private setter would cost a synthetic accessor.
+internal class SheetPull(
+    private val closeDistance: Float,
+    private val closeSpeed: Float,
+    private val onClose: () -> Unit,
+) {
+    // Written by the drag and the connection below; a private setter would cost a synthetic accessor.
     var offset: Float by mutableFloatStateOf(0f)
+
+    /** How far towards closing the sheet is pulled, from 0 to 1. */
+    val share: Float
+        get() = (offset / closeDistance).coerceIn(minimumValue = 0f, maximumValue = 1f)
+
+    /** A drag on the sheet's head, which has nothing to scroll. */
+    val drag: DraggableState = DraggableState { delta -> offset = maxOf(a = 0f, b = offset + delta) }
 
     val connection: NestedScrollConnection =
         object : NestedScrollConnection {
@@ -43,16 +55,21 @@ internal class SheetPull(closeDistance: Float, closeSpeed: Float, onClose: () ->
 
             override suspend fun onPreFling(available: Velocity): Velocity {
                 if (offset <= 0f) return Velocity.Zero
-                if (offset > closeDistance || available.y > closeSpeed) {
-                    onClose()
-                } else {
-                    animate(initialValue = offset, targetValue = 0f, animationSpec = Motion.arrive()) { value, _ ->
-                        offset = value
-                    }
-                }
+                release(available.y)
                 return available
             }
         }
+
+    /** The finger let go at [velocity], downwards when positive. */
+    suspend fun release(velocity: Float) {
+        if (offset > closeDistance || velocity > closeSpeed) {
+            onClose()
+        } else {
+            animate(initialValue = offset, targetValue = 0f, animationSpec = Motion.arrive()) { value, _ ->
+                offset = value
+            }
+        }
+    }
 }
 
 @Composable

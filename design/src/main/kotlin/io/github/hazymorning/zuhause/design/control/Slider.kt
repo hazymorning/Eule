@@ -143,7 +143,7 @@ public const val PERCENTS: Int = 100
 private fun stepped(value: Float, resolution: Int): Float =
     (value.coerceIn(minimumValue = 0f, maximumValue = 1f) * resolution).roundToInt().toFloat() / resolution
 
-/** A slider's proportions: on a tile, or in a sheet and on a room's light card. */
+/** A slider's proportions: on a tile, or in a sheet. */
 public enum class SliderSize(internal val track: Dp, internal val thumb: Dp) {
     Tile(track = Sizes.track, thumb = Sizes.thumb),
     Sheet(track = Sizes.trackSheet, thumb = Sizes.thumbSheet),

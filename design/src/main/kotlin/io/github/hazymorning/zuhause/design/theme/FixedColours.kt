@@ -13,9 +13,6 @@ public object FixedColours {
     /** Round buttons that sit on a room picture. */
     public val photoControl: Color = Color(0xFF0F1011).copy(alpha = 0.48f)
 
-    /** Behind an open sheet. */
-    public val sheetScrim: Color = Color(0xFF0F1011).copy(alpha = 0.42f)
-
     /** The colour-temperature track, warm to daylight, and the stop between them. */
     public val kelvinWarm: Color = Color(0xFFDC9E5E)
     public val kelvinMiddle: Color = Color(0xFFEFE2CC)

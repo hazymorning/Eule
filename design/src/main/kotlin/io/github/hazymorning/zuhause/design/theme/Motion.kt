@@ -55,10 +55,10 @@ public object Motion {
     /** One turn of the pending ring. */
     public val pendingTurn: Int = 900
 
-    /** A room or a sheet rising from the bottom edge. */
+    /** A room rising from the bottom edge. */
     public val riseIn: EnterTransition = slideInVertically(arrive<IntOffset>()) { it }
 
-    /** A room or a sheet sinking back down. */
+    /** A room sinking back down. */
     public val sinkOut: ExitTransition = slideOutVertically(leave<IntOffset>()) { it }
 
     /** A screen pushed in from the end edge, such as Settings. */

@@ -11,7 +11,6 @@ import io.github.hazymorning.zuhause.AppState
 import io.github.hazymorning.zuhause.design.navigation.Tab
 import io.github.hazymorning.zuhause.design.sheet.Pin
 import io.github.hazymorning.zuhause.design.sheet.SheetFrame
-import io.github.hazymorning.zuhause.design.sheet.SheetShape
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Zuhause
 import io.github.hazymorning.zuhause.design.theme.ZuhauseTheme
@@ -102,12 +101,11 @@ private fun Cards(players: List<PlayerUiState>) {
 private fun Sheet(players: List<PlayerUiState>) {
     val player = players.first { it.id == players.order().firstOrNull() || players.none { p -> p.isActive } }
     ZuhauseTheme {
-        Column(Modifier.fillMaxWidth().background(Zuhause.colours.canvas).padding(top = Spacing.page)) {
+        SheetOnCanvas {
             SheetFrame(
                 title = player.name,
                 subtitle = player.room,
                 onClose = {},
-                modifier = Modifier.background(Zuhause.colours.surfaceElevated, SheetShape),
                 pin = Pin(isPinned = false, onChange = {}),
             ) {
                 PlayerDetails(player = player, group = groupOf(player, players), onSend = { _, _, _ -> })

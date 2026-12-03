@@ -5,9 +5,6 @@ public object Alphas {
     /** A device that cannot be reached: its tile recedes. */
     public val offline: Float = 0.55f
 
-    /** The handle of a sheet. */
-    public val handle: Float = 0.35f
-
     /** Selected text behind its handles. */
     public val textSelection: Float = 0.3f
 

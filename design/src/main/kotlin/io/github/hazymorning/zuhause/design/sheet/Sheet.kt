@@ -6,18 +6,21 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -33,13 +36,14 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntOffset
 import io.github.hazymorning.zuhause.design.TestTags
-import io.github.hazymorning.zuhause.design.theme.FixedColours
 import io.github.hazymorning.zuhause.design.theme.Motion
+import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Zuhause
 import kotlinx.coroutines.flow.onCompletion
@@ -47,11 +51,14 @@ import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
 /**
- * A bottom sheet over the whole screen, drawn in the app's own window: it slides up over a dimming scrim, follows a
- * drag down (also from the top of its scrolled content) and leaves on the close button, a tap on the scrim, Back or a
- * pull past the threshold, or once [isOpen] turns false, such as after its last step. The back gesture moves it down
- * and fades the scrim as far as the gesture has come; a gesture let go springs it back. [onDismiss] is called once,
- * when it is gone. Place it last in a box that fills the screen.
+ * A sheet: the dialog in the middle of the screen in which a device, a player, the weather, the house's status or a
+ * step of edit mode opens, drawn in the app's own window. Every sheet has the one frame of [SheetFrame], as wide as the
+ * screen allows inside its margins up to `Sizes.sheetWidth`, and as tall as what it shows up to the screen's height,
+ * beyond which its content scrolls under its head. It fades in over a dimming scrim as it rises a little into place,
+ * keeps clear of the system bars and the keyboard, follows a pull down (by its head, or past the top of its content)
+ * and leaves on the close button, a tap on the scrim, Back or a pull past the threshold, or once [isOpen] turns false,
+ * such as after its last step. The back gesture plays its leaving as far as the gesture has come; a gesture let go
+ * springs it back. [onDismiss] is called once, when it is gone. Place it last in a box that fills the screen.
  */
 @Composable
 public fun Sheet(
@@ -84,38 +91,52 @@ public fun Sheet(
             .collect { event -> back.snapTo(event.progress) }
     }
     val pull = rememberSheetPull(onClose = leave)
+    val rise = with(LocalDensity.current) { Sizes.sheetRise.roundToPx() }
     Box(modifier.fillMaxSize()) {
         AnimatedVisibility(visibleState = shown, enter = fadeIn(Motion.arrive()), exit = fadeOut(Motion.leave())) {
             Box(
                 Modifier
                     .fillMaxSize()
-                    .graphicsLayer { alpha = 1f - back.value }
-                    .background(FixedColours.sheetScrim)
+                    .graphicsLayer { alpha = (1f - back.value) * (1f - pull.share / 2) }
+                    .background(colours.scrim)
                     .pointerInput(Unit) { detectTapGestures { leave() } },
             )
         }
-        AnimatedVisibility(
-            visibleState = shown,
-            modifier = Modifier.align(Alignment.BottomCenter),
-            enter = Motion.riseIn,
-            exit = Motion.sinkOut,
+        // The margins around the sheet take no touch of their own, so that a tap on them reaches the scrim.
+        Box(
+            Modifier
+                .fillMaxSize()
+                .windowInsetsPadding(WindowInsets.safeDrawing)
+                .padding(Spacing.l),
+            contentAlignment = Alignment.Center,
         ) {
-            Box(
-                Modifier
-                    .windowInsetsPadding(WindowInsets.statusBars)
-                    .padding(top = Spacing.xxl)
-                    .offset { IntOffset(x = 0, y = pull.offset.roundToInt()) }
-                    .graphicsLayer { translationY = back.value * size.height }
-                    .fillMaxWidth()
-                    .clip(SheetShape)
-                    .background(colours.surfaceElevated)
-                    .semantics { paneTitle = title }
-                    .testTag(TestTags.SHEET)
-                    .windowInsetsPadding(WindowInsets.navigationBars)
-                    .imePadding()
-                    .nestedScroll(pull.connection),
+            AnimatedVisibility(
+                visibleState = shown,
+                enter = fadeIn(Motion.arrive()) + slideInVertically(Motion.arrive()) { rise },
+                exit = fadeOut(Motion.leave()) + slideOutVertically(Motion.leave()) { rise },
             ) {
-                SheetFrame(title = title, subtitle = subtitle, pin = pin, onClose = leave, content = content)
+                Box(
+                    Modifier
+                        .widthIn(max = Sizes.sheetWidth)
+                        .fillMaxWidth()
+                        .offset { IntOffset(x = 0, y = pull.offset.roundToInt()) }
+                        .graphicsLayer {
+                            translationY = back.value * rise
+                            alpha = 1f - back.value / 2
+                        }
+                        .clip(SheetShape)
+                        .background(colours.surfaceElevated)
+                        .semantics { paneTitle = title }
+                        .testTag(TestTags.SHEET)
+                        .nestedScroll(pull.connection)
+                        .draggable(
+                            state = pull.drag,
+                            orientation = Orientation.Vertical,
+                            onDragStopped = { velocity -> pull.release(velocity) },
+                        ),
+                ) {
+                    SheetFrame(title = title, subtitle = subtitle, pin = pin, onClose = leave, content = content)
+                }
             }
         }
     }

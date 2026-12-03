@@ -1,10 +1,13 @@
 package io.github.hazymorning.zuhause.render
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import io.github.hazymorning.zuhause.AppState
@@ -13,6 +16,7 @@ import io.github.hazymorning.zuhause.R
 import io.github.hazymorning.zuhause.design.sheet.Pin
 import io.github.hazymorning.zuhause.design.sheet.SheetFrame
 import io.github.hazymorning.zuhause.design.sheet.SheetShape
+import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
@@ -30,8 +34,8 @@ import io.github.hazymorning.zuhause.sheet.statusSheetUiState
 import io.github.hazymorning.zuhause.sheet.subtitle
 import java.time.LocalTime
 
-// The sheets on the live home, drawn in place on the canvas: Material's modal lives in a window of its own, which a
-// render does not capture. A device sheet is the first of its type, the light the one that takes the most; with nothing
+// The sheets on the live home, each whole in its frame on the dimmed canvas, however tall: in the app a taller one
+// scrolls under its head. A device sheet is the first of its type, the light the one that takes the most; with nothing
 // unavailable, "offline" shows the first device as if it were.
 val sheetSpecimens: List<Specimen> =
     listOf(
@@ -62,12 +66,19 @@ val sheetSpecimens: List<Specimen> =
 
 @Composable
 private fun Frame(content: @Composable () -> Unit) {
-    ZuhauseTheme {
-        val colours = Zuhause.colours
-        Column(Modifier.background(colours.canvas).padding(top = Spacing.section)) {
-            // The face the app's sheet has: the elevated step, no rim.
-            Column(Modifier.fillMaxWidth().background(colours.surfaceElevated, SheetShape)) { content() }
-        }
+    ZuhauseTheme { SheetOnCanvas(content) }
+}
+
+// A sheet as the app shows it: its face, the elevated step without a rim, inside its margins on the dimmed canvas.
+@Composable
+internal fun SheetOnCanvas(content: @Composable () -> Unit) {
+    val colours = Zuhause.colours
+    Box(
+        modifier = Modifier.fillMaxWidth().background(colours.canvas).background(colours.scrim).padding(Spacing.l),
+        contentAlignment = Alignment.Center,
+    ) {
+        val face = Modifier.widthIn(max = Sizes.sheetWidth).fillMaxWidth().background(colours.surfaceElevated, SheetShape)
+        Column(face) { content() }
     }
 }
 

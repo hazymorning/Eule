@@ -1,19 +1,17 @@
 package io.github.hazymorning.zuhause.design.sheet
 
-import androidx.compose.foundation.background
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -25,17 +23,19 @@ import io.github.hazymorning.zuhause.design.TestTags
 import io.github.hazymorning.zuhause.design.control.RoundButton
 import io.github.hazymorning.zuhause.design.control.RoundTone
 import io.github.hazymorning.zuhause.design.icon.Glyph
-import io.github.hazymorning.zuhause.design.theme.Alphas
+import io.github.hazymorning.zuhause.design.theme.Motion
 import io.github.hazymorning.zuhause.design.theme.Radii
 import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
+import io.github.hazymorning.zuhause.design.theme.hairline
 
 /**
- * What a sheet shows: the handle, [title] and [subtitle], the star that pins the device when [pin] is given and the
- * close button, both round and of one size, then [content] in a column with the sheet's margins, its blocks 20 dp
- * apart. It scrolls when taller than the screen allows.
+ * The one frame of every sheet: its head, with [title] and [subtitle], the star that pins the device when [pin] is
+ * given and the close button, both round and of one size; under it [content] in a column, its blocks 20 dp apart; the
+ * sheet's margin on every side. Content taller than the sheet may grow scrolls under the head, which stays where it
+ * is, and a hairline sets the two apart while anything lies scrolled under it.
  */
 @Composable
 public fun SheetFrame(
@@ -48,28 +48,15 @@ public fun SheetFrame(
 ) {
     val colours = Zuhause.colours
     val type = Zuhause.type
-    Column(
-        modifier =
-        modifier
-            .fillMaxWidth()
-            .verticalScroll(rememberScrollState())
-            .padding(
-                start = Spacing.page,
-                end = Spacing.page,
-                top = Spacing.m,
-                bottom = Spacing.section,
-            ),
-        verticalArrangement = Arrangement.spacedBy(Spacing.xl),
-    ) {
-        Box(
+    val scroll = rememberScrollState()
+    val rule by animateFloatAsState(if (scroll.canScrollBackward) 1f else 0f, Motion.fade(), label = "rule")
+    Column(modifier = modifier.fillMaxWidth()) {
+        Row(
             modifier =
             Modifier
-                .align(Alignment.CenterHorizontally)
-                .size(width = Sizes.handleWidth, height = Sizes.handleHeight)
-                .background(colours.inkTertiary.copy(alpha = Alphas.handle), CircleShape),
-        )
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(top = Spacing.xxs),
+                .fillMaxWidth()
+                .hairline(colours.hairline.copy(alpha = colours.hairline.alpha * rule), isTop = false)
+                .padding(start = Spacing.page, end = Spacing.page, top = Spacing.page, bottom = Spacing.m),
             verticalAlignment = Alignment.Top,
             horizontalArrangement = Arrangement.spacedBy(Spacing.s),
         ) {
@@ -99,7 +86,15 @@ public fun SheetFrame(
                 modifier = Modifier.testTag(TestTags.SHEET_CLOSE),
             )
         }
-        content()
+        Column(
+            modifier =
+            Modifier
+                .weight(weight = 1f, fill = false)
+                .verticalScroll(scroll)
+                .padding(start = Spacing.page, end = Spacing.page, top = Spacing.s, bottom = Spacing.xxl),
+            verticalArrangement = Arrangement.spacedBy(Spacing.xl),
+            content = content,
+        )
     }
 }
 
@@ -115,5 +110,5 @@ private fun PinStar(pin: Pin) {
     )
 }
 
-/** The shape of a sheet: rounded at the top only. */
-public val SheetShape: RoundedCornerShape = RoundedCornerShape(topStart = Radii.sheet, topEnd = Radii.sheet)
+/** The shape of a sheet: the large radius on every corner. */
+public val SheetShape: RoundedCornerShape = RoundedCornerShape(Radii.sheet)

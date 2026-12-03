@@ -21,7 +21,7 @@ import io.github.hazymorning.zuhause.sheet.Sheets
 /**
  * The sheet of edit mode for [key]: a card's page, a room's, the crop of a room picture, Add card, New room or Reset.
  * Going from one page to the next, the sheet stays and the new page fades in; after a page's last step, the sheet
- * sinks away as it does on its close button. A card or room that is gone closes it.
+ * leaves as it does on its close button. A card or room that is gone closes it.
  */
 @Composable
 fun EditSheet(app: App, sheets: Sheets, key: SheetKey.Edit, onOpenRoom: (RoomId) -> Unit) {

@@ -14,8 +14,8 @@ import io.github.hazymorning.zuhause.media.PlayerUiState
 import io.github.hazymorning.zuhause.setPinned
 
 /**
- * The sheet [sheets] has open, over whichever screen is shown, live with the home's state. It rises and falls on the
- * kit's spring; a device that is gone closes its sheet. [onOpenRoom] opens a room from its edit sheet.
+ * The sheet [sheets] has open, in the middle of whichever screen is shown, live with the home's state; a device that
+ * is gone closes its sheet. [onOpenRoom] opens a room from its edit sheet.
  */
 @Composable
 fun SheetHost(app: App, sheets: Sheets, players: List<PlayerUiState>, onOpenRoom: (RoomId) -> Unit) {

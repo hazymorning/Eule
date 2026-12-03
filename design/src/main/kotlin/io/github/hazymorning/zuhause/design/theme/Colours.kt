@@ -38,6 +38,11 @@ public data class Colours(
     /** The bottom navigation's face. */
     public val navigation: Color,
     public val shadow: Color,
+    /**
+     * Behind an open sheet: it dims the screen below the sheet's step. In the dark theme the screen's steps lie close
+     * to the sheet's, so it dims them further, to near black.
+     */
+    public val scrim: Color,
     public val accent: Color,
     public val accentSoft: Color,
     public val onAccent: Color,
@@ -69,6 +74,7 @@ public data class Colours(
                 sunk = ink.copy(alpha = 0.07f),
                 navigation = Palette.activeLight,
                 shadow = ink,
+                scrim = Palette.canvasDark.copy(alpha = 0.42f),
                 accent = accent.light,
                 accentSoft = accent.light.copy(alpha = 0.11f),
                 onAccent = Palette.white,
@@ -97,6 +103,7 @@ public data class Colours(
                 sunk = Color.Black.copy(alpha = 0.3f),
                 navigation = Palette.elevatedDark,
                 shadow = Color.Black,
+                scrim = Color.Black.copy(alpha = 0.64f),
                 accent = accent.dark,
                 accentSoft = accent.dark.copy(alpha = 0.16f),
                 onAccent = accent.onDark,
