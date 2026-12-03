@@ -40,6 +40,7 @@ import io.github.hazymorning.zuhause.card.roomOff
 import io.github.hazymorning.zuhause.card.switchAll
 import io.github.hazymorning.zuhause.design.control.WideButton
 import io.github.hazymorning.zuhause.design.edit.EditHeader
+import io.github.hazymorning.zuhause.design.edit.EditHint
 import io.github.hazymorning.zuhause.design.icon.Glyph
 import io.github.hazymorning.zuhause.design.navigation.RoomBar
 import io.github.hazymorning.zuhause.design.navigation.SectionHeader
@@ -53,9 +54,9 @@ import io.github.hazymorning.zuhause.design.theme.Zuhause
 import io.github.hazymorning.zuhause.design.theme.fadingEdges
 import io.github.hazymorning.zuhause.edit.DragScroll
 import io.github.hazymorning.zuhause.edit.GridEdit
-import io.github.hazymorning.zuhause.edit.RemovedGrid
-import io.github.hazymorning.zuhause.edit.RemovedPart
-import io.github.hazymorning.zuhause.edit.RemovedSection
+import io.github.hazymorning.zuhause.edit.HiddenGrid
+import io.github.hazymorning.zuhause.edit.HiddenPart
+import io.github.hazymorning.zuhause.edit.HiddenSection
 import io.github.hazymorning.zuhause.edit.ReorderGrid
 import io.github.hazymorning.zuhause.edit.RoomEdit
 import io.github.hazymorning.zuhause.edit.dragScrollArea
@@ -74,8 +75,9 @@ import io.github.hazymorning.zuhause.media.LocalPlayerOpener
  * behind them with the room's name.
  * While the picture lies under the status bar, the clock and icons turn white. [contentPadding] keeps the last cards
  * clear of what is docked at the bottom; [swipe] is what a sideways swipe on the head does, such as moving to the next
- * room. A long press opens edit mode ([edit]): the bar holds Undo and Done, the cards move within their sections and
- * their badges hide them, a tap changes a card or the room, and the hidden cards show faintly under Removed at the end.
+ * room. A long press opens edit mode ([edit]): the bar holds Undo and Done, under the head stand what to do and the
+ * way to the room's name and picture, the cards move within their sections, a tap opens a card's sheet, which can
+ * hide it, and the hidden cards show faintly under Hidden at the end, each opening its sheet as well.
  */
 @Composable
 fun RoomScreen(
@@ -147,6 +149,7 @@ fun RoomScreen(
                     modifier = swipe,
                 )
             }
+            if (isEditing) item(key = EDIT_HINT) { EditHead(edit) }
             if (media != null) {
                 // The room's first speaker; a room with TVs alone has nothing to open in Music.
                 val speaker = media.cards.firstOrNull { !it.isHidden && opener.opensMusic(it.main) }
@@ -173,7 +176,7 @@ fun RoomScreen(
                 )
             }
             if (isEditing) {
-                removed(byKey = byKey, onSend = onSend, onRestore = edit.onRestore)
+                hidden(byKey = byKey, onSend = onSend, onTap = edit.cards.onTap)
                 item(key = EDIT) { EditActions(edit) }
             }
         }
@@ -301,44 +304,56 @@ private fun SectionCards(
     ) { key -> byKey[key]?.let { RoomCard(card = it, onSend = onSend, isEditing = edit.bar.isEditing) } }
 }
 
-// The hidden cards, last in edit mode while there is any: faint, each with a plus that shows it again. [byKey] holds
-// every card of the room.
-private fun LazyListScope.removed(
+// The hidden cards, last in edit mode while there is any: faint, each opening its sheet ([onTap]), which shows it
+// again. [byKey] holds every card of the room.
+private fun LazyListScope.hidden(
     byKey: Map<CardKey, CardUiState>,
     onSend: SendCommand,
-    onRestore: (CardKey) -> Unit,
+    onTap: (CardKey) -> Unit,
 ) {
     val cards = byKey.values.filter { it.isHidden }.map { it.key }
     if (cards.isEmpty()) return
-    item(key = REMOVED) {
-        RoomRemoved(
+    item(key = HIDDEN) {
+        RoomHidden(
             cards = cards,
             byKey = byKey,
             onSend = onSend,
-            onRestore = onRestore,
+            onTap = onTap,
             modifier = Modifier.animateItem(fadeInSpec = Motion.fade(), fadeOutSpec = Motion.fade()),
         )
     }
 }
 
 @Composable
-private fun RoomRemoved(
+private fun RoomHidden(
     cards: List<CardKey>,
     byKey: Map<CardKey, CardUiState>,
     onSend: SendCommand,
-    onRestore: (CardKey) -> Unit,
+    onTap: (CardKey) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    RemovedSection(modifier = modifier.padding(start = Spacing.page, end = Spacing.page, top = Spacing.section)) {
-        RemovedPart(isShown = cards.isNotEmpty()) {
-            RemovedGrid(
+    HiddenSection(modifier = modifier.padding(start = Spacing.page, end = Spacing.page, top = Spacing.section)) {
+        HiddenPart(isShown = cards.isNotEmpty()) {
+            HiddenGrid(
                 items = cards,
                 isWide = { byKey[it]?.isWide == true },
                 label = { byKey[it]?.name.orEmpty() },
-                onRestore = onRestore,
+                onTap = onTap,
                 shape = RoundedCornerShape(Radii.card),
             ) { key -> byKey[key]?.let { RoomCard(card = it, onSend = onSend, isEditing = false) } }
         }
+    }
+}
+
+// Under the head in edit mode: what to do, and the way to the room's own name and picture.
+@Composable
+private fun EditHead(edit: RoomEdit) {
+    Column(
+        modifier = Modifier.padding(start = Spacing.page, end = Spacing.page, top = Spacing.l),
+        verticalArrangement = Arrangement.spacedBy(Spacing.l),
+    ) {
+        EditHint(text = stringResource(R.string.edit_hint))
+        WideButton(text = stringResource(R.string.edit_room_change), onTap = edit.onRoom, isQuiet = true)
     }
 }
 
@@ -389,5 +404,6 @@ private val SectionKind.title: Int
 
 private const val HERO = "hero"
 private const val EMPTY = "empty"
-private const val REMOVED = "removed"
+private const val HIDDEN = "hidden"
 private const val EDIT = "edit"
+private const val EDIT_HINT = "edit_hint"

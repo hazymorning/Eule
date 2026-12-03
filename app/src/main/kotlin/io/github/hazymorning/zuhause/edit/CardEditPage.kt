@@ -10,51 +10,60 @@ import io.github.hazymorning.zuhause.R
 import io.github.hazymorning.zuhause.collectUiState
 import io.github.hazymorning.zuhause.design.control.SwitchBar
 import io.github.hazymorning.zuhause.design.control.Tabs
-import io.github.hazymorning.zuhause.design.control.WideButton
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.haclient.CardType
 import io.github.hazymorning.zuhause.layout.CardLayout
 import io.github.hazymorning.zuhause.layout.CardSize
 import io.github.hazymorning.zuhause.layout.LayoutKey
+import io.github.hazymorning.zuhause.sheet.EditPlace
 import io.github.hazymorning.zuhause.sheet.SheetKey
 
 /**
  * A card in edit mode: its name, its size in a room (small, or across the row), the room it is in, whether it is
- * among the favourites, and whether it shows. Each change applies at once; null once the card is gone.
+ * among the favourites, and last whether it shows where it was tapped. Each change applies at once; hiding or showing
+ * it ends with [onDone]. Null once the card is gone.
  */
 @Composable
-internal fun cardEditPage(app: App, key: SheetKey.EditCard): EditPage? {
-    val state by app.state.collectUiState { cardEditUiState(it, key.card) }
+internal fun cardEditPage(app: App, key: SheetKey.EditCard, onDone: () -> Unit): EditPage? {
+    val state by app.state.collectUiState { cardEditUiState(it, key.card, key.place) }
     val shown = state ?: return null
     val more = stringResource(R.string.room_more_name)
     val room = shown.rooms.find { it.id == shown.card.room }
     return EditPage(title = shown.name, subtitle = room?.let { it.name ?: more }) {
-        CardEdit(app = app, shown = shown, hasSize = !key.isFavourite, more = more)
+        CardEdit(app = app, shown = shown, place = key.place, more = more, onDone = onDone)
     }
 }
 
+// Among the favourites a card has neither a size nor the favourite switch: its last button takes it out of them.
 @Composable
-private fun CardEdit(app: App, shown: CardEditUiState, hasSize: Boolean, more: String) {
+private fun CardEdit(app: App, shown: CardEditUiState, place: EditPlace, more: String, onDone: () -> Unit) {
     val card = shown.card
-    val subject = LayoutKey.Card(card.key)
+    val isFavourites = place == EditPlace.Favourites
+    val isPlayer = place == EditPlace.Music || place == EditPlace.Remote
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.xl)) {
         Field(stringResource(R.string.edit_name)) {
-            NameField(name = shown.name, automatic = shown.automaticName) { app.rename(subject, it) }
+            NameField(name = shown.name, automatic = shown.automaticName) { app.rename(LayoutKey.Card(card.key), it) }
         }
-        if (hasSize) SizeField(card) { app.resize(card.key, it) }
+        if (!isFavourites) SizeField(card) { app.resize(card.key, it) }
         Field(stringResource(R.string.edit_room)) {
             RoomChoices(rooms = shown.rooms, selected = card.room, more = more) { app.moveToRoom(card.key, it) }
         }
-        SwitchBar(
-            label = stringResource(R.string.edit_favourite),
-            isOn = shown.isFavourite,
-            onToggle = { app.setFavourite(card.key, it) },
-            value = stringResource(if (shown.isFavourite) R.string.card_on else R.string.card_off),
-        )
-        WideButton(
-            text = stringResource(if (card.isHidden) R.string.edit_show else R.string.edit_hide),
-            onTap = { app.setShown(subject, isShown = card.isHidden) },
-            isQuiet = true,
+        if (!isFavourites) {
+            SwitchBar(
+                label = stringResource(R.string.edit_favourite),
+                isOn = shown.isFavourite,
+                onToggle = { app.setFavourite(card.key, it) },
+                value = stringResource(if (shown.isFavourite) R.string.card_on else R.string.card_off),
+            )
+        }
+        ShownButton(
+            place = place,
+            isShown = shown.isShownHere,
+            onChange = { isShown ->
+                val subject = if (isPlayer) LayoutKey.Player(card.mainControl) else LayoutKey.Card(card.key)
+                app.setShownAt(place, subject, isShown)
+            },
+            onDone = onDone,
         )
     }
 }

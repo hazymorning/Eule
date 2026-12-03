@@ -13,9 +13,10 @@
     <string name="settings_appearance_system">System</string>
     <string name="settings_appearance_light">Light</string>
     <string name="settings_appearance_dark">Dark</string>
-    <string name="settings_navigation">Navigation bar</string>
-    <string name="settings_navigation_note">Tap a tab to choose its icon. Hold it, or touch its grip, to move it.</string>
-    <string name="settings_tab_glyph">Icon for %1$s</string>
+    <string name="settings_arrange">Arrange</string>
+    <string name="settings_arrange_pages">Pages and bottom bar</string>
+    <string name="settings_edit">Edit</string>
+    <string name="settings_arrange_note">Arrange, rename or hide rooms, favourites, lights, music, the remote and the bottom bar.</string>
     <string name="settings_accent">Accent colour</string>
     <string name="settings_about">About %1$s</string>
     <string name="settings_licences">Open-source licences</string>

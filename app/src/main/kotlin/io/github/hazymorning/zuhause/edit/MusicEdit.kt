@@ -6,19 +6,16 @@ import io.github.hazymorning.zuhause.App
 import io.github.hazymorning.zuhause.haclient.ControlId
 import io.github.hazymorning.zuhause.layout.Container
 import io.github.hazymorning.zuhause.layout.LayoutKey
+import io.github.hazymorning.zuhause.sheet.EditPlace
 import io.github.hazymorning.zuhause.sheet.SheetKey
 import io.github.hazymorning.zuhause.sheet.Sheets
 
-/** Music in edit mode: its speakers move, leave Music alone and come back. */
-data class MusicEdit(
-    val bar: EditBar = EditBar(),
-    val speakers: GridActions<ControlId> = GridActions(),
-    val onRestore: (ControlId) -> Unit = {},
-)
+/** Music in edit mode: its speakers move, and a tap opens a speaker's sheet, a hidden one's too. */
+data class MusicEdit(val bar: EditBar = EditBar(), val speakers: GridActions<ControlId> = GridActions())
 
 /**
- * Music's edit mode on the app: the speakers take an order of Music's own and a badge takes one out of Music alone; a
- * tap changes a speaker's card, where it has one.
+ * Music's edit mode on the app: the speakers take an order of Music's own; a tap opens the sheet of a speaker's card,
+ * or, for a speaker without one, the speaker's, each able to hide it in Music alone.
  */
 @Composable
 fun rememberMusicEdit(app: App, sheets: Sheets): MusicEdit {
@@ -29,14 +26,19 @@ fun rememberMusicEdit(app: App, sheets: Sheets): MusicEdit {
             speakers =
             GridActions(
                 onTap = { control ->
-                    app.cardOf(control)?.let { sheets.open(SheetKey.EditCard(it, isFavourite = false)) }
+                    val card = app.cardOf(control)
+                    sheets.open(
+                        if (card != null) {
+                            SheetKey.EditCard(card, EditPlace.Music)
+                        } else {
+                            SheetKey.EditPlayer(control, EditPlace.Music)
+                        },
+                    )
                 },
                 onMove = { speaker, before, _ ->
                     app.move(LayoutKey.Player(speaker), Container.Music, before?.let(LayoutKey::Player))
                 },
-                onRemove = { app.setShownIn(Container.Music, LayoutKey.Player(it), isShown = false) },
             ),
-            onRestore = { app.setShownIn(Container.Music, LayoutKey.Player(it), isShown = true) },
         )
     }
 }

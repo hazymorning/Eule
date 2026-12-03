@@ -81,8 +81,8 @@ import kotlinx.coroutines.flow.filter
  * or window stands open. A tap on these lines shows the house's status, with the weather outside. Then the rooms as a
  * carousel (or, after "All", as a grid) and the favourites two to a row, which scroll under the opaque head. Search
  * opens in the head itself: its field takes the place of the line and the results that of the rest. A long press opens
- * edit mode ([edit]): the head says what the screen is now with Undo and Done, the tiles and rooms move, and their
- * badges take them out of Home, which then lists them under Removed.
+ * edit mode ([edit]): the head says what the screen is now with Undo and Done and what to do, the tiles, the rooms and
+ * the bottom bar's tabs move, a tap opens the sheet of any of them, and what is hidden shows last under Hidden.
  */
 @Composable
 fun HomeScreen(
@@ -195,7 +195,8 @@ private fun LazyListScope.homeContent(
         }
     }
     if (isEditing) {
-        homeRemoved(state = state, byKey = cards, byId = rooms, onSend = actions.onSend, edit = edit)
+        item(key = TABS) { HomeTabs(edit = edit, scroll = scroll) }
+        homeHidden(state = state, byKey = cards, byId = rooms, onSend = actions.onSend, edit = edit)
         item(key = RESET) {
             WideButton(
                 text = stringResource(R.string.edit_reset_everything),
@@ -419,4 +420,5 @@ private fun Carousel(rooms: List<RoomSummary>, onOpenRoom: (RoomId) -> Unit, onS
 private const val FAVOURITES = "favourites"
 private const val ROOMS = "rooms"
 private const val RESET = "reset"
+private const val TABS = "tabs"
 private const val UPDATE = "update"

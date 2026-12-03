@@ -4,33 +4,26 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import io.github.hazymorning.zuhause.App
 import io.github.hazymorning.zuhause.haclient.ControlId
-import io.github.hazymorning.zuhause.layout.Container
-import io.github.hazymorning.zuhause.layout.LayoutKey
+import io.github.hazymorning.zuhause.sheet.EditPlace
+import io.github.hazymorning.zuhause.sheet.SheetKey
+import io.github.hazymorning.zuhause.sheet.Sheets
 
-/** The remote in edit mode: a TV leaves its picker and a source the TV's grid there, and each comes back. */
+/** The remote in edit mode: a tap opens the sheet of a TV or of one of its sources, hidden ones too. */
 data class RemoteEdit(
     val bar: EditBar = EditBar(),
-    val onRemoveTv: (ControlId) -> Unit = {},
-    val onRestoreTv: (ControlId) -> Unit = {},
-    val onRemoveSource: (tv: ControlId, source: String) -> Unit = { _, _ -> },
-    val onRestoreSource: (tv: ControlId, source: String) -> Unit = { _, _ -> },
+    val onTv: (ControlId) -> Unit = {},
+    val onSource: (tv: ControlId, source: String) -> Unit = { _, _ -> },
 )
 
-/** The remote's edit mode on the app: a badge takes a TV out of the picker, or a source out of a TV's grid. */
+/** The remote's edit mode on the app: a TV's sheet or a source's, each able to hide it on the remote. */
 @Composable
-fun rememberRemoteEdit(app: App): RemoteEdit {
+fun rememberRemoteEdit(app: App, sheets: Sheets): RemoteEdit {
     val bar = rememberEditBar(app)
-    return remember(app, bar) {
+    return remember(app, sheets, bar) {
         RemoteEdit(
             bar = bar,
-            onRemoveTv = { app.setShownIn(Container.Remote, LayoutKey.Player(it), isShown = false) },
-            onRestoreTv = { app.setShownIn(Container.Remote, LayoutKey.Player(it), isShown = true) },
-            onRemoveSource = { tv, source ->
-                app.setShownIn(Container.Remote, LayoutKey.Source(tv, source), isShown = false)
-            },
-            onRestoreSource = { tv, source ->
-                app.setShownIn(Container.Remote, LayoutKey.Source(tv, source), isShown = true)
-            },
+            onTv = { sheets.open(SheetKey.EditPlayer(it, EditPlace.Remote)) },
+            onSource = { tv, source -> sheets.open(SheetKey.EditSource(tv, source)) },
         )
     }
 }

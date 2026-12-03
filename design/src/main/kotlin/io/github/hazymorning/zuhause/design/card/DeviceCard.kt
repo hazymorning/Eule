@@ -69,7 +69,7 @@ import io.github.hazymorning.zuhause.design.theme.tappable
  * that it moves after a brief hold. TalkBack offers its round button, its details and a light's brightness as actions
  * of the tile. A tile that [leadsWithStatus], a speaker's while it plays, shows the status in bold, what plays, and
  * the name thin under it; its [next] button, where given, stands after its action, quiet and without a disc. In edit
- * mode ([isEditing]) the grip stands where the actions were.
+ * mode ([isEditing]) the grip stands where the actions were, and a slider rests grey, as edit mode does not move it.
  */
 @Composable
 public fun DeviceCard(
@@ -132,7 +132,7 @@ public fun DeviceCard(
                 name = name,
                 isEnabled = look != CardLook.Offline,
                 face = face,
-                isActive = look == CardLook.Active,
+                isActive = look == CardLook.Active && !isEditing,
             )
             return@Column
         }
@@ -176,7 +176,7 @@ public fun DeviceCard(
                     name = name,
                     isEnabled = look != CardLook.Offline,
                     face = face,
-                    isActive = look == CardLook.Active,
+                    isActive = look == CardLook.Active && !isEditing,
                     onShortTouch = showHint,
                 )
             }

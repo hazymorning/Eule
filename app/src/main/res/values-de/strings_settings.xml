@@ -11,9 +11,10 @@
     <string name="settings_appearance_system">System</string>
     <string name="settings_appearance_light">Hell</string>
     <string name="settings_appearance_dark">Dunkel</string>
-    <string name="settings_navigation">Navigationsleiste</string>
-    <string name="settings_navigation_note">Tippe auf einen Tab, um sein Symbol zu wählen. Halte ihn oder fasse ihn am Griff, um ihn zu verschieben.</string>
-    <string name="settings_tab_glyph">Symbol für %1$s</string>
+    <string name="settings_arrange">Anordnen</string>
+    <string name="settings_arrange_pages">Seiten und Leiste unten</string>
+    <string name="settings_edit">Bearbeiten</string>
+    <string name="settings_arrange_note">Räume, Favoriten, Lichter, Musik, Fernbedienung und die Leiste unten anordnen, umbenennen oder ausblenden.</string>
     <string name="settings_accent">Akzentfarbe</string>
     <string name="settings_about">Über %1$s</string>
     <string name="settings_licences">Open-Source-Lizenzen</string>

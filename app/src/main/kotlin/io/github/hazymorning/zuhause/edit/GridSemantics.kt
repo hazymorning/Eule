@@ -13,36 +13,27 @@ import androidx.compose.ui.semantics.stateDescription
 import io.github.hazymorning.zuhause.R
 
 /**
- * What TalkBack reaches of a card in edit mode instead of its own controls: its name, a tap that changes it or, when it
- * [isRemoved], brings it back, and the moves and the removal its grid offers.
+ * What TalkBack reaches of a card in edit mode instead of its own controls: its name, whether it [isHidden], a tap that
+ * opens its sheet, and the moves its grid offers.
  */
 @Composable
 internal fun <K : Any> Modifier.editSemantics(
     key: K,
     state: ReorderState<K>,
     edit: GridEdit<K>,
-    isRemoved: Boolean,
+    isHidden: Boolean,
 ): Modifier {
-    val change = stringResource(if (isRemoved) R.string.edit_restore_action else R.string.edit_change_action)
-    val removed = stringResource(R.string.edit_removed)
-    val remove = stringResource(R.string.edit_remove_action)
+    val change = stringResource(R.string.edit_change_action)
+    val hidden = stringResource(R.string.edit_hidden)
     val moves = moveLabels()
     return clearAndSetSemantics {
         contentDescription = edit.label(key)
-        if (isRemoved) stateDescription = removed
+        if (isHidden) stateDescription = hidden
         onClick(label = change) {
             edit.actions.onTap(key)
             true
         }
-        val removal =
-            edit.actions.onRemove?.let { onRemove ->
-                CustomAccessibilityAction(remove) {
-                    onRemove(key)
-                    true
-                }
-            }
-        val moving = moveActions(key = key, shown = state.shown, edit = edit, labels = moves)
-        customActions = moving + listOfNotNull(removal)
+        customActions = moveActions(key = key, shown = state.shown, edit = edit, labels = moves)
     }
 }
 

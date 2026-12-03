@@ -19,9 +19,9 @@ import io.github.hazymorning.zuhause.sheet.SheetKey
 import io.github.hazymorning.zuhause.sheet.Sheets
 
 /**
- * The sheet of edit mode for [key]: a card's page, a room's, the crop of a room picture, Add card, New room or Reset.
- * Going from one page to the next, the sheet stays and the new page fades in; after a page's last step, the sheet
- * leaves as it does on its close button. A card or room that is gone closes it.
+ * The sheet of edit mode for [key]: a card's page, a player's, a source's, a tab's, a room's, the crop of a room
+ * picture, Add card, New room or Reset. Going from one page to the next, the sheet stays and the new page fades in;
+ * after a page's last step, the sheet leaves as it does on its close button. A card or room that is gone closes it.
  */
 @Composable
 fun EditSheet(app: App, sheets: Sheets, key: SheetKey.Edit, onOpenRoom: (RoomId) -> Unit) {
@@ -31,7 +31,19 @@ fun EditSheet(app: App, sheets: Sheets, key: SheetKey.Edit, onOpenRoom: (RoomId)
     val page =
         when (key) {
             is SheetKey.EditCard -> {
-                cardEditPage(app, key)
+                cardEditPage(app = app, key = key, onDone = close)
+            }
+
+            is SheetKey.EditPlayer -> {
+                playerEditPage(app = app, key = key, onDone = close)
+            }
+
+            is SheetKey.EditSource -> {
+                sourceEditPage(app = app, key = key, onDone = close)
+            }
+
+            is SheetKey.EditTab -> {
+                tabEditPage(app = app, key = key, onDone = close)
             }
 
             is SheetKey.EditRoom -> {

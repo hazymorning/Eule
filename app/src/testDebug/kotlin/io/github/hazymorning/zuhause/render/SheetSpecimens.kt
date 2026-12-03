@@ -26,6 +26,7 @@ import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
 import io.github.hazymorning.zuhause.design.theme.ZuhauseTheme
+import io.github.hazymorning.zuhause.edit.Field
 import io.github.hazymorning.zuhause.haclient.CardType
 import io.github.hazymorning.zuhause.haclient.ControlState
 import io.github.hazymorning.zuhause.haclient.Home
@@ -40,7 +41,7 @@ import java.time.LocalTime
 
 // The sheets on the live home, each whole in its frame on the dimmed canvas, however tall: in the app a taller one
 // scrolls under its head. A device sheet is the first of its type, the light the one that takes the most; with nothing
-// unavailable, "offline" shows the first device as if it were; "glyphs" is the choice of Music's glyph in Settings.
+// unavailable, "offline" shows the first device as if it were; "glyphs" is the sheet of Music's tab in edit mode.
 val sheetSpecimens: List<Specimen> =
     listOf(
         Specimen(
@@ -141,9 +142,11 @@ private fun Connection() {
 @Composable
 private fun Glyphs() {
     Frame {
-        SheetFrame(title = stringResource(R.string.settings_tab_glyph, tabName(Tab.Music)), onClose = {}) {
-            val music = defaultTabs.first { it.tab == Tab.Music }
-            GlyphChoice(glyphs = defaultTabs.glyphsFor(Tab.Music), selected = music.glyph, onSelect = {})
+        SheetFrame(title = tabName(Tab.Music), subtitle = stringResource(R.string.edit_tabs), onClose = {}) {
+            Field(stringResource(R.string.edit_tab_glyph)) {
+                val music = defaultTabs.first { it.tab == Tab.Music }
+                GlyphChoice(glyphs = defaultTabs.glyphsFor(Tab.Music), selected = music.glyph, onSelect = {})
+            }
         }
     }
 }

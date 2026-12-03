@@ -1,14 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="edit_heading">Bearbeiten</string>
-    <string name="edit_hint">Halte eine Kachel gedrückt, um sie zu verschieben. Tippe sie an, um sie zu ändern.</string>
+    <string name="edit_hint">Tippe etwas an, um es zu ändern. Halte es gedrückt und ziehe es, um es zu verschieben.</string>
+    <string name="edit_hint_tap">Tippe etwas an, um es zu ändern oder auszublenden.</string>
+    <string name="edit_hidden">Ausgeblendet</string>
+    <string name="edit_favourite_remove">Aus den Favoriten nehmen</string>
+    <string name="edit_favourite_add">Zurück in die Favoriten</string>
+    <string name="edit_hide_in">In „%1$s“ ausblenden</string>
+    <string name="edit_show_in">Wieder in „%1$s“ anzeigen</string>
+    <string name="edit_remote_sources_of">Quellen von %1$s</string>
+    <string name="edit_tabs">Leiste unten</string>
+    <string name="edit_tab_glyph">Symbol</string>
+    <string name="edit_room_change">Name und Bild ändern</string>
     <string name="edit_add_card">Kachel hinzufügen</string>
     <string name="edit_new_room">Neuer Raum</string>
-    <string name="edit_reset_everything">Alles auf automatisch zurücksetzen</string>
-    <string name="edit_reset_room">Raum auf automatisch zurücksetzen</string>
-    <string name="edit_removed">Entfernt</string>
-    <string name="edit_remove_action">Entfernen</string>
-    <string name="edit_restore_action">Zurückholen</string>
+    <string name="edit_reset_everything">Alles zurücksetzen</string>
+    <string name="edit_reset_room">Raum zurücksetzen</string>
     <string name="edit_music_speakers">Lautsprecher</string>
     <string name="edit_remote_tvs">Fernseher</string>
     <string name="edit_remote_sources">Quellen</string>
@@ -23,7 +30,7 @@
     <string name="edit_room">Raum</string>
     <string name="edit_favourite">In den Favoriten</string>
     <string name="edit_hide">Ausblenden</string>
-    <string name="edit_show">Einblenden</string>
+    <string name="edit_show">Wieder anzeigen</string>
     <string name="edit_open_room">Raum öffnen</string>
     <string name="edit_picture">Bild</string>
     <string name="edit_choose_picture">Bild wählen</string>
@@ -36,7 +43,7 @@
     <string name="edit_picture_not_admin">Gewählte Bilder bleiben auf diesem Telefon: Nur ein Administrator in Home Assistant kann sie für alle setzen.</string>
     <string name="edit_picture_app_room">Gewählte Bilder bleiben auf diesem Telefon: Diesen Raum gibt es nur in %1$s.</string>
     <string name="edit_hide_room">Raum ausblenden</string>
-    <string name="edit_show_room">Raum einblenden</string>
+    <string name="edit_show_room">Raum wieder anzeigen</string>
     <string name="edit_crop_heading">Ausschnitt wählen</string>
     <string name="edit_crop_hint">Zieh das Bild zurecht.</string>
     <string name="edit_crop_use">Bild verwenden</string>
@@ -52,7 +59,7 @@
         <item quantity="one">%1$d weiterer Treffer. Such genauer, um ihn zu finden.</item>
         <item quantity="other">%1$d weitere Treffer. Such genauer, um sie einzugrenzen.</item>
     </plurals>
-    <string name="edit_reset_heading">Auf automatisch zurücksetzen</string>
+    <string name="edit_reset_heading">Zurücksetzen</string>
     <string name="edit_reset_room_body">Namen, Größen, Reihenfolge, ausgeblendete Kacheln und das Bild von %1$s gehen zurück zu dem, was die App selbst anordnet. Home Assistant bleibt, wie es ist.</string>
     <string name="edit_reset_everything_body">Alles, was du in der App geändert hast, geht zurück zu dem, was sie selbst anordnet: Namen, Größen, Reihenfolge, ausgeblendete Kacheln, Favoriten, eigene Räume und Bilder. Home Assistant bleibt, wie es ist.</string>
     <plurals name="edit_reset_count">

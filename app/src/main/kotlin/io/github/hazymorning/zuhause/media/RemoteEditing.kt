@@ -1,15 +1,19 @@
 package io.github.hazymorning.zuhause.media
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import io.github.hazymorning.zuhause.HeaderList
 import io.github.hazymorning.zuhause.R
 import io.github.hazymorning.zuhause.design.card.SourceCard
+import io.github.hazymorning.zuhause.design.edit.EditHint
 import io.github.hazymorning.zuhause.design.icon.Glyph
 import io.github.hazymorning.zuhause.design.navigation.SectionHeader
 import io.github.hazymorning.zuhause.design.state.MessageState
@@ -18,35 +22,37 @@ import io.github.hazymorning.zuhause.design.theme.Radii
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.edit.GridActions
 import io.github.hazymorning.zuhause.edit.GridEdit
+import io.github.hazymorning.zuhause.edit.HiddenGrid
+import io.github.hazymorning.zuhause.edit.HiddenPart
+import io.github.hazymorning.zuhause.edit.HiddenSection
 import io.github.hazymorning.zuhause.edit.RemoteEdit
-import io.github.hazymorning.zuhause.edit.RemovedGrid
-import io.github.hazymorning.zuhause.edit.RemovedPart
-import io.github.hazymorning.zuhause.edit.RemovedSection
 import io.github.hazymorning.zuhause.edit.ReorderGrid
 import io.github.hazymorning.zuhause.edit.TabEditHeader
-import io.github.hazymorning.zuhause.haclient.ControlId
+import io.github.hazymorning.zuhause.layout.LayoutKey
 
 /**
- * The remote in edit mode: the picker's TVs as tiles two to a row, the picked one raised, a tap picking one and its
- * badge taking it out of the picker; then the picked TV's sources, each badge taking one out of its grid; then what
- * was taken out, faint, each with a plus.
+ * The remote in edit mode: the TVs the remote offers, as tiles two to a row; then each TV's sources, under the TV's
+ * name once more than one TV has any; then what is hidden on the remote, faint. The TV the remote drives and each
+ * TV's input stand chosen as outside edit mode, but a tap on a tile opens its sheet, which hides it on the remote or
+ * shows it again, rather than choosing it.
  */
 @Composable
-internal fun RemoteInEditMode(
-    state: RemoteUiState,
-    onPick: (ControlId) -> Unit,
-    contentPadding: PaddingValues,
-    edit: RemoteEdit,
-) {
+internal fun RemoteInEditMode(state: RemoteUiState, contentPadding: PaddingValues, edit: RemoteEdit) {
     val bar = edit.bar
-    val tv = state.tv
     val byId = state.allTvs.associateBy { it.id }
     val offered = state.tvs.map { it.id }.toSet()
-    val removedTvs = state.allTvs.map { it.id }.filter { it !in offered }
+    val hiddenTvs = state.allTvs.map { it.id }.filter { it !in offered }
+    val withSources = state.tvs.filter { it.capabilities.canSelectSource && it.media?.sources.orEmpty().isNotEmpty() }
+    val isNamed = withSources.size > 1
+    val sources = withSources.associate { tv -> tv.id to tv.media?.sources.orEmpty().partition { tv.shows(it, state) } }
+    val anyHidden = hiddenTvs.isNotEmpty() || sources.values.any { (_, hidden) -> hidden.isNotEmpty() }
     val page = Modifier.padding(horizontal = Spacing.page)
     val shape = RoundedCornerShape(Radii.key)
     BackHandler(enabled = bar.isEditing, onBack = bar.onDone)
-    HeaderList(header = { TabEditHeader(bar = bar) }, contentPadding = contentPadding) {
+    HeaderList(
+        header = { TabEditHeader(bar = bar, hint = stringResource(R.string.edit_hint_tap)) },
+        contentPadding = contentPadding,
+    ) {
         if (state.allTvs.isEmpty()) {
             item(key = EMPTY) {
                 MessageState(
@@ -55,7 +61,8 @@ internal fun RemoteInEditMode(
                     message = stringResource(R.string.remote_empty_body),
                 )
             }
-        } else {
+        }
+        if (state.tvs.isNotEmpty()) {
             item(key = TVS) {
                 Section(modifier = page) {
                     SectionHeader(title = stringResource(R.string.edit_remote_tvs))
@@ -65,40 +72,69 @@ internal fun RemoteInEditMode(
                         edit =
                         GridEdit(
                             bar = bar,
-                            actions = GridActions(onTap = onPick, onRemove = edit.onRemoveTv),
+                            actions = GridActions(onTap = edit.onTv),
                             label = { byId[it]?.name.orEmpty() },
                         ),
                         shape = shape,
-                    ) { id -> byId[id]?.let { SourceCard(name = it.name, isSelected = id == tv?.id, onTap = {}) } }
+                    ) { id ->
+                        byId[id]?.let { SourceCard(name = it.name, isSelected = id == state.tv?.id, onTap = {}) }
+                    }
                 }
             }
         }
-        if (tv != null && tv.capabilities.canSelectSource) {
-            item(key = SOURCES) { Sources(tv = tv, edit = edit, modifier = page) }
+        withSources.forEach { tv ->
+            val shown = sources[tv.id]?.first.orEmpty()
+            if (shown.isNotEmpty()) {
+                item(key = SOURCES + tv.id.value) {
+                    Section(modifier = page) {
+                        SectionHeader(
+                            title =
+                            if (isNamed) {
+                                stringResource(R.string.edit_remote_sources_of, tv.name)
+                            } else {
+                                stringResource(R.string.edit_remote_sources)
+                            },
+                        )
+                        ReorderGrid(
+                            items = shown,
+                            isWide = { false },
+                            edit =
+                            GridEdit(
+                                bar = bar,
+                                actions = GridActions(onTap = { edit.onSource(tv.id, it) }),
+                                label = { it },
+                            ),
+                            shape = shape,
+                        ) { source -> SourceCard(name = source, isSelected = source == tv.media?.source, onTap = {}) }
+                    }
+                }
+            }
         }
-        if (removedTvs.isNotEmpty() || state.removedSources.isNotEmpty()) {
-            item(key = REMOVED) {
-                RemovedSection(
+        if (anyHidden) {
+            item(key = HIDDEN) {
+                HiddenSection(
                     modifier = Modifier.animateItem(fadeInSpec = Motion.fade(), fadeOutSpec = Motion.fade()).then(page),
                 ) {
-                    RemovedPart(isShown = removedTvs.isNotEmpty()) {
-                        RemovedGrid(
-                            items = removedTvs,
+                    HiddenPart(isShown = hiddenTvs.isNotEmpty()) {
+                        HiddenGrid(
+                            items = hiddenTvs,
                             isWide = { false },
                             label = { byId[it]?.name.orEmpty() },
-                            onRestore = edit.onRestoreTv,
+                            onTap = edit.onTv,
                             shape = shape,
                         ) { id -> byId[id]?.let { SourceCard(name = it.name, isSelected = false, onTap = {}) } }
                     }
-                    if (tv != null) {
-                        RemovedPart(isShown = state.removedSources.isNotEmpty()) {
-                            RemovedGrid(
-                                items = state.removedSources,
-                                isWide = { false },
-                                label = { it },
-                                onRestore = { edit.onRestoreSource(tv.id, it) },
-                                shape = shape,
-                            ) { source -> SourceCard(name = source, isSelected = false, onTap = {}) }
+                    withSources.forEach { tv ->
+                        val hidden = sources[tv.id]?.second.orEmpty()
+                        key(tv.id) {
+                            HiddenPart(isShown = hidden.isNotEmpty()) {
+                                HiddenSources(
+                                    tv = tv,
+                                    sources = hidden,
+                                    isNamed = isNamed,
+                                    onTap = { edit.onSource(tv.id, it) },
+                                )
+                            }
                         }
                     }
                 }
@@ -107,27 +143,31 @@ internal fun RemoteInEditMode(
     }
 }
 
-// The picked TV's sources, two to a row, each with the badge that takes it out of the grid.
+// A TV's sources hidden on the remote, under the TV's name once more than one TV has any, which stands a little
+// apart from what is above it.
 @Composable
-private fun Sources(tv: PlayerUiState, edit: RemoteEdit, modifier: Modifier) {
-    val media = tv.media
-    Section(modifier = modifier) {
-        SectionHeader(title = stringResource(R.string.edit_remote_sources))
-        ReorderGrid(
-            items = media?.sources.orEmpty(),
+private fun HiddenSources(tv: PlayerUiState, sources: List<String>, isNamed: Boolean, onTap: (String) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.sectionTitle)) {
+        if (isNamed) {
+            EditHint(
+                text = stringResource(R.string.edit_remote_sources_of, tv.name),
+                modifier = Modifier.padding(top = Spacing.s),
+            )
+        }
+        HiddenGrid(
+            items = sources,
             isWide = { false },
-            edit =
-            GridEdit(
-                bar = edit.bar,
-                actions = GridActions(onRemove = { edit.onRemoveSource(tv.id, it) }),
-                label = { it },
-            ),
+            label = { it },
+            onTap = onTap,
             shape = RoundedCornerShape(Radii.key),
-        ) { source -> SourceCard(name = source, isSelected = source == media?.source, onTap = {}) }
+        ) { source -> SourceCard(name = source, isSelected = false, onTap = {}) }
     }
 }
 
+// Whether the remote shows this TV's [source], as edit mode lists it.
+private fun PlayerUiState.shows(source: String, state: RemoteUiState) = LayoutKey.Source(id, source) !in state.hidden
+
 private const val EMPTY = "empty"
 private const val TVS = "tvs"
-private const val SOURCES = "sources"
-private const val REMOVED = "removed"
+private const val SOURCES = "sources:"
+private const val HIDDEN = "hidden"

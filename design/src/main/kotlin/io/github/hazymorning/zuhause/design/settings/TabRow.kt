@@ -20,7 +20,7 @@ import io.github.hazymorning.zuhause.design.theme.Zuhause
 import io.github.hazymorning.zuhause.design.theme.raised
 
 /**
- * A tab of the bottom navigation as Settings lists it, on a raised card of its own: the [glyph] it wears, its [name]
+ * A tab of the bottom navigation as edit mode lists it, on a raised card of its own: the [glyph] it wears, its [name]
  * and the grip at its end, which says it can be moved. The list around it takes the touches: a tap on the row chooses
  * its glyph, a touch on the grip or a long press picks it up.
  */

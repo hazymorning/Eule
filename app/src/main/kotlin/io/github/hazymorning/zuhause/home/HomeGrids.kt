@@ -21,16 +21,19 @@ import io.github.hazymorning.zuhause.design.TestTags
 import io.github.hazymorning.zuhause.design.card.ScenePill
 import io.github.hazymorning.zuhause.design.control.rememberHaptics
 import io.github.hazymorning.zuhause.design.navigation.SectionHeader
+import io.github.hazymorning.zuhause.design.navigation.Tab
+import io.github.hazymorning.zuhause.design.navigation.tabName
 import io.github.hazymorning.zuhause.design.room.RoomTile
+import io.github.hazymorning.zuhause.design.settings.TabRow
 import io.github.hazymorning.zuhause.design.theme.Motion
 import io.github.hazymorning.zuhause.design.theme.Radii
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.edit.DragScroll
 import io.github.hazymorning.zuhause.edit.GridEdit
+import io.github.hazymorning.zuhause.edit.HiddenGrid
+import io.github.hazymorning.zuhause.edit.HiddenPart
+import io.github.hazymorning.zuhause.edit.HiddenSection
 import io.github.hazymorning.zuhause.edit.HomeEdit
-import io.github.hazymorning.zuhause.edit.RemovedGrid
-import io.github.hazymorning.zuhause.edit.RemovedPart
-import io.github.hazymorning.zuhause.edit.RemovedSection
 import io.github.hazymorning.zuhause.edit.ReorderGrid
 import io.github.hazymorning.zuhause.haclient.CardType
 import io.github.hazymorning.zuhause.haclient.Command
@@ -44,9 +47,8 @@ import io.github.hazymorning.zuhause.room.roomName
 /**
  * Home's favourites: the scenes as a row of pills, then the other cards two to a row, speakers and TVs too, so every
  * row is one calm line of two and no low scene leaves a gap beside a tall tile. A long press moves a card, which pins
- * it; in edit mode the scenes are tiles of their own grid, so they move as well, a tap changes one, its badge takes it
- * out of the favourites, and the heading offers Add card. [byKey] holds the cards taken out as well, which fade on
- * their way.
+ * it; in edit mode the scenes are tiles of their own grid, so they move as well, a tap opens a card's sheet, which can
+ * take it out of the favourites, and the heading offers Add card. [byKey] holds the cards taken out as well.
  */
 @Composable
 internal fun HomeFavourites(
@@ -119,10 +121,7 @@ private fun ScenePills(scenes: List<CardUiState>, onSend: SendCommand) {
     }
 }
 
-/**
- * The rooms as tiles two to a row: after "All rooms", and always in edit mode, where each wears its remove badge.
- * [byId] holds the hidden rooms as well, which fade on their way.
- */
+/** The rooms as tiles two to a row: after "All", and always in edit mode. [byId] holds the hidden rooms as well. */
 @Composable
 internal fun RoomGrid(
     rooms: List<RoomSummary>,
@@ -146,8 +145,30 @@ internal fun RoomGrid(
     }
 }
 
-/** What edit mode took out of Home, last, while there is any: the cards taken out of the favourites and the rooms. */
-internal fun LazyListScope.homeRemoved(
+/**
+ * The bottom bar's tabs in edit mode, each a row across the page with its glyph and name: a long press or its grip
+ * moves it, a tap opens its sheet, where it chooses its glyph.
+ */
+@Composable
+internal fun HomeTabs(edit: HomeEdit, scroll: DragScroll) {
+    val names = Tab.entries.associateWith { tabName(it) }
+    val glyphs = edit.tabs.associate { it.tab to it.glyph }
+    Column(
+        modifier = Modifier.padding(horizontal = Spacing.page),
+        verticalArrangement = Arrangement.spacedBy(Spacing.sectionTitle),
+    ) {
+        SectionHeader(title = stringResource(R.string.edit_tabs))
+        ReorderGrid(
+            items = edit.tabs.map { it.tab },
+            isWide = { true },
+            edit = GridEdit(bar = edit.bar, actions = edit.tabActions, label = names::getValue, scroll = scroll),
+            shape = RoundedCornerShape(Radii.card),
+        ) { tab -> glyphs[tab]?.let { TabRow(glyph = it, name = names.getValue(tab)) } }
+    }
+}
+
+/** What is hidden on Home, last in edit mode while there is any: the cards taken out of the favourites and the rooms. */
+internal fun LazyListScope.homeHidden(
     state: HomeUiState,
     byKey: Map<CardKey, CardUiState>,
     byId: Map<RoomId, RoomSummary>,
@@ -157,8 +178,8 @@ internal fun LazyListScope.homeRemoved(
     val cards = state.removedFavourites.map { it.key }
     val rooms = state.rooms.filter { it.isHidden }.map { it.id }
     if (cards.isEmpty() && rooms.isEmpty()) return
-    item(key = REMOVED) {
-        HomeRemoved(
+    item(key = HIDDEN) {
+        HomeHidden(
             cards = cards,
             rooms = rooms,
             byKey = byKey,
@@ -170,9 +191,10 @@ internal fun LazyListScope.homeRemoved(
     }
 }
 
-// The cards taken out of the favourites, each with its room, then the hidden rooms, faint; a plus brings one back.
+// The cards taken out of the favourites, each with its room, then the hidden rooms, faint; a tap opens one's sheet,
+// which shows it again.
 @Composable
-private fun HomeRemoved(
+private fun HomeHidden(
     cards: List<CardKey>,
     rooms: List<RoomId>,
     byKey: Map<CardKey, CardUiState>,
@@ -182,24 +204,24 @@ private fun HomeRemoved(
     modifier: Modifier = Modifier,
 ) {
     val more = stringResource(R.string.room_more_name)
-    RemovedSection(modifier = modifier.padding(horizontal = Spacing.page)) {
-        RemovedPart(isShown = cards.isNotEmpty()) {
-            RemovedGrid(
+    HiddenSection(modifier = modifier.padding(horizontal = Spacing.page)) {
+        HiddenPart(isShown = cards.isNotEmpty()) {
+            HiddenGrid(
                 items = cards,
                 isWide = { false },
                 label = { byKey[it]?.name.orEmpty() },
-                onRestore = edit.onRestoreFavourite,
+                onTap = edit.favourites.onTap,
                 shape = RoundedCornerShape(Radii.card),
             ) { key ->
                 byKey[key]?.let { FavouriteCard(card = it, onSend = onSend, isEditing = false, note = it.roomName) }
             }
         }
-        RemovedPart(isShown = rooms.isNotEmpty()) {
-            RemovedGrid(
+        HiddenPart(isShown = rooms.isNotEmpty()) {
+            HiddenGrid(
                 items = rooms,
                 isWide = { false },
                 label = { byId[it]?.name ?: more },
-                onRestore = edit.onRestoreRoom,
+                onTap = edit.rooms.onTap,
                 shape = RoundedCornerShape(Radii.card),
             ) { id ->
                 byId[id]?.let { room -> HomeTile(room = room, onOpenRoom = {}, onSend = onSend, isEditing = false) }
@@ -231,4 +253,4 @@ private fun HomeTile(room: RoomSummary, onOpenRoom: (RoomId) -> Unit, onSend: Se
     )
 }
 
-private const val REMOVED = "removed"
+private const val HIDDEN = "hidden"

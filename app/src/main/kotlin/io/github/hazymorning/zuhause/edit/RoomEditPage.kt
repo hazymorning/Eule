@@ -32,9 +32,10 @@ import io.github.hazymorning.zuhause.sheet.Sheets
 import kotlinx.coroutines.launch
 
 /**
- * A room in edit mode: opening it (from Home), its name, its picture, whether it shows, and its reset. A picture is
- * chosen with the system's photo picker, which needs no permission, and goes to everyone in the home through Home
- * Assistant where that can be, else stays on this phone, which the page says; null once the room is gone.
+ * A room in edit mode: its name, its picture, opening it (from Home and Lights), and last whether it shows. A picture
+ * is chosen with the system's photo picker, which needs no permission, and goes to everyone in the home through Home
+ * Assistant where that can be, else stays on this phone, which the page says. Hiding or showing the room ends with
+ * [onDone]; null once the room is gone.
  */
 @Composable
 internal fun roomEditPage(
@@ -61,7 +62,7 @@ internal fun roomEditPage(
             shown = shown,
             onOpen = open.takeIf { key.canOpen },
             onPick = { pick.launch(request) },
-            onReset = { sheets.open(SheetKey.Reset(key.room)) },
+            onDone = onDone,
         )
     }
 }
@@ -72,12 +73,11 @@ private fun RoomEdit(
     shown: RoomEditUiState,
     onOpen: (() -> Unit)?,
     onPick: () -> Unit,
-    onReset: () -> Unit,
+    onDone: () -> Unit,
 ) {
     val room = shown.room
     val subject = LayoutKey.Room(room.id)
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.xl)) {
-        if (onOpen != null) WideButton(text = stringResource(R.string.edit_open_room), onTap = onOpen)
         Field(stringResource(R.string.edit_name)) {
             NameField(
                 name = roomName(shown.summary),
@@ -85,12 +85,19 @@ private fun RoomEdit(
             ) { app.rename(subject, it) }
         }
         Field(stringResource(R.string.edit_picture)) { Picture(app = app, shown = shown, onPick = onPick) }
-        WideButton(
-            text = stringResource(if (room.isHidden) R.string.edit_show_room else R.string.edit_hide_room),
-            onTap = { app.setShown(subject, isShown = room.isHidden) },
-            isQuiet = true,
-        )
-        WideButton(text = stringResource(R.string.edit_reset_room), onTap = onReset, isQuiet = true)
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.grid)) {
+            if (onOpen != null) {
+                WideButton(text = stringResource(R.string.edit_open_room), onTap = onOpen, isQuiet = true)
+            }
+            WideButton(
+                text = stringResource(if (room.isHidden) R.string.edit_show_room else R.string.edit_hide_room),
+                onTap = {
+                    app.setShown(subject, isShown = room.isHidden)
+                    onDone()
+                },
+                isQuiet = true,
+            )
+        }
     }
 }
 

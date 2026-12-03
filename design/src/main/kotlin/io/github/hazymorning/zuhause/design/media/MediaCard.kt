@@ -42,7 +42,8 @@ import io.github.hazymorning.zuhause.design.theme.tappable
  * [detail], play or pause and next as 36 dp buttons, and a protected [volume] slider that moves only after a short
  * hold. A short touch on it says how. While it plays the card is raised, its pause and volume in the accent; while it
  * is idle or off it lies flat and grey, its play and volume grey too. A tap elsewhere opens the player. An [error]
- * takes the source line and tints the card amber. In edit mode ([isEditing]) the grip stands where the transport was.
+ * takes the source line and tints the card amber. In edit mode ([isEditing]) the grip stands where the transport was,
+ * and the volume rests grey, as edit mode does not move it.
  */
 @Composable
 public fun MediaCard(
@@ -107,7 +108,7 @@ public fun MediaCard(
                         leadingGlyph = Glyph.Volume.takeIf { !isStacked },
                         modifier = Modifier.padding(top = Spacing.l),
                         face = face.colour,
-                        isActive = isPlaying,
+                        isActive = isPlaying && !isEditing,
                         content = transport.takeIf { isStacked },
                     )
                 }

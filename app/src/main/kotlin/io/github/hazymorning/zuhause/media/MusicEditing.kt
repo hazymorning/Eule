@@ -16,17 +16,17 @@ import io.github.hazymorning.zuhause.design.theme.Motion
 import io.github.hazymorning.zuhause.design.theme.Radii
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.edit.GridEdit
+import io.github.hazymorning.zuhause.edit.HiddenGrid
+import io.github.hazymorning.zuhause.edit.HiddenPart
+import io.github.hazymorning.zuhause.edit.HiddenSection
 import io.github.hazymorning.zuhause.edit.MusicEdit
-import io.github.hazymorning.zuhause.edit.RemovedGrid
-import io.github.hazymorning.zuhause.edit.RemovedPart
-import io.github.hazymorning.zuhause.edit.RemovedSection
 import io.github.hazymorning.zuhause.edit.ReorderGrid
 import io.github.hazymorning.zuhause.edit.TabEditHeader
 import io.github.hazymorning.zuhause.edit.rememberDragScroll
 
 /**
- * Music in edit mode: every speaker it lists, each as a card of its own in Music's order, to move and, with its badge,
- * to take out of Music; a tap changes its card. Then those taken out, faint, each with a plus.
+ * Music in edit mode: every speaker it lists, each as a card of its own in Music's order, to move; a tap opens its
+ * sheet, which can also hide it in Music. Then those hidden there, faint; a tap opens one's sheet to show it again.
  */
 @Composable
 internal fun MusicInEditMode(
@@ -58,16 +58,16 @@ internal fun MusicInEditMode(
             }
         }
         if (state.removed.isNotEmpty()) {
-            item(key = REMOVED) {
-                RemovedSection(
+            item(key = HIDDEN) {
+                HiddenSection(
                     modifier = Modifier.animateItem(fadeInSpec = Motion.fade(), fadeOutSpec = Motion.fade()).then(page),
                 ) {
-                    RemovedPart(isShown = true) {
-                        RemovedGrid(
+                    HiddenPart(isShown = true) {
+                        HiddenGrid(
                             items = state.removed.map { it.id },
                             isWide = { true },
                             label = { byId[it]?.name.orEmpty() },
-                            onRestore = edit.onRestore,
+                            onTap = edit.speakers.onTap,
                             shape = RoundedCornerShape(Radii.card),
                         ) { id -> byId[id]?.let { Speaker(player = it, onSend = onSend, isEditing = false) } }
                     }
@@ -84,4 +84,4 @@ private fun Speaker(player: PlayerUiState, onSend: SendCommand, isEditing: Boole
 }
 
 private const val SPEAKERS = "speakers"
-private const val REMOVED = "removed"
+private const val HIDDEN = "hidden"

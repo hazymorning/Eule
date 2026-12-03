@@ -2,15 +2,10 @@ package io.github.hazymorning.zuhause.settings
 
 import io.github.hazymorning.zuhause.AppState
 import io.github.hazymorning.zuhause.accent
-import io.github.hazymorning.zuhause.design.navigation.ShownTab
 import io.github.hazymorning.zuhause.design.theme.Accent
 import io.github.hazymorning.zuhause.haclient.Connection
-import io.github.hazymorning.zuhause.tabs
 
-/**
- * Settings (light-phone6): the home and its connection, the accent and the bottom navigation's tabs as arranged; the
- * update row reads the update's state.
- */
+/** Settings (light-phone6): the home and its connection, and the accent; the update row reads the update's state. */
 data class SettingsUiState(
     val homeName: String,
     /** The address in use without its scheme ("homeassistant.local:8123"); null before the first connection. */
@@ -19,7 +14,6 @@ data class SettingsUiState(
     val isCleartext: Boolean,
     val connection: SettingsConnection,
     val accent: Accent,
-    val tabs: List<ShownTab>,
 )
 
 fun settingsUiState(state: AppState): SettingsUiState {
@@ -39,7 +33,6 @@ fun settingsUiState(state: AppState): SettingsUiState {
             else -> SettingsConnection.Reconnecting
         },
         accent = state.accent,
-        tabs = state.tabs,
     )
 }
 

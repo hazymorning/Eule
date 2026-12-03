@@ -68,7 +68,7 @@ fun RemoteEntry(app: App, players: List<PlayerUiState>, contentPadding: PaddingV
         onPick = { picked = it },
         onSend = app::send,
         contentPadding = contentPadding,
-        edit = rememberRemoteEdit(app),
+        edit = rememberRemoteEdit(app, LocalSheets.current),
     )
 }
 

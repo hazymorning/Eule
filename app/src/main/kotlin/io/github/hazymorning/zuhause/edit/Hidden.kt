@@ -16,21 +16,24 @@ import io.github.hazymorning.zuhause.design.navigation.SectionHeader
 import io.github.hazymorning.zuhause.design.theme.Motion
 import io.github.hazymorning.zuhause.design.theme.Spacing
 
-/** The end of a view in edit mode: "Removed", then [content], a [RemovedPart] for each kind of what was taken out. */
+/**
+ * The end of a view in edit mode: "Hidden", then [content], a [HiddenPart] for each kind of what is hidden there, the
+ * parts as far apart as the cards within them.
+ */
 @Composable
-fun RemovedSection(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+fun HiddenSection(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(Spacing.sectionTitle)) {
-        SectionHeader(title = stringResource(R.string.edit_removed))
-        content()
+        SectionHeader(title = stringResource(R.string.edit_hidden))
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.grid), content = content)
     }
 }
 
 /**
- * One kind of what was taken out of a view, while it holds any ([isShown]): it folds in and out as it fills, never
- * cutting off the badges that stand out over its corners.
+ * One kind of what is hidden in a view, while it holds any ([isShown]): it folds in and out as it fills, never cutting
+ * off the cards' shadows.
  */
 @Composable
-fun ColumnScope.RemovedPart(isShown: Boolean, content: @Composable () -> Unit) {
+fun ColumnScope.HiddenPart(isShown: Boolean, content: @Composable () -> Unit) {
     AnimatedVisibility(
         visible = isShown,
         enter = fadeIn(Motion.fade()) + expandVertically(Motion.state(), clip = false),

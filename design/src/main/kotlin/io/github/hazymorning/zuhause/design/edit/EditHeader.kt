@@ -2,6 +2,7 @@ package io.github.hazymorning.zuhause.design.edit
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -69,6 +70,48 @@ public fun EditHeader(
         )
         EditActions(canUndo = canUndo, onUndo = onUndo, onDone = onDone)
     }
+}
+
+/**
+ * The opaque head of a tab in edit mode, laid out as the tab's own head: [title] large and bold with Undo and Done at
+ * its end, and under it, in the second ink, what to do there ([hint]).
+ */
+@Composable
+public fun EditTabHeader(
+    title: String,
+    hint: String,
+    canUndo: Boolean,
+    onUndo: () -> Unit,
+    onDone: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colours = Zuhause.colours
+    Column(
+        modifier =
+        modifier
+            .fillMaxWidth()
+            .background(colours.canvas)
+            .windowInsetsPadding(WindowInsets.statusBars)
+            .padding(start = Spacing.page, end = Spacing.page, top = Spacing.m, bottom = Spacing.l),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
+            Text(
+                text = title,
+                style = Zuhause.type.display,
+                colour = colours.ink,
+                maxLines = 1,
+                modifier = Modifier.weight(1f).semantics { heading() },
+            )
+            EditActions(canUndo = canUndo, onUndo = onUndo, onDone = onDone)
+        }
+        EditHint(text = hint, modifier = Modifier.padding(top = Spacing.xs))
+    }
+}
+
+/** What to do in edit mode, in plain words, in the second ink. */
+@Composable
+public fun EditHint(text: String, modifier: Modifier = Modifier) {
+    Text(text = text, style = Zuhause.type.body, colour = Zuhause.colours.inkSecondary, modifier = modifier)
 }
 
 /** Undo, which rests while there is nothing to undo, and Done, the way out of edit mode, side by side. */

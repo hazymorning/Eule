@@ -33,12 +33,30 @@ sealed interface SheetKey {
     @Serializable
     sealed interface Edit : SheetKey
 
-    /** A card in edit mode: its name, size, room, place among the favourites and whether it shows. */
+    /**
+     * A card in edit mode: its name, size, room and place among the favourites, and whether it shows where it was
+     * tapped ([place]).
+     */
     @Serializable
     @SerialName("edit_card")
-    data class EditCard(val card: CardKey, val isFavourite: Boolean) : Edit
+    data class EditCard(val card: CardKey, val place: EditPlace) : Edit
 
-    /** A room in edit mode: its name, picture, whether it shows, and its reset; from Home it also opens the room. */
+    /** A speaker without a card of its own on Music, or a TV on the remote ([place]): whether it shows there. */
+    @Serializable
+    @SerialName("edit_player")
+    data class EditPlayer(val control: ControlId, val place: EditPlace) : Edit
+
+    /** A source of [tv] on the remote: whether it shows there. */
+    @Serializable
+    @SerialName("edit_source")
+    data class EditSource(val tv: ControlId, val source: String) : Edit
+
+    /** A tab of the bottom navigation, by its name: the glyph it wears. */
+    @Serializable
+    @SerialName("edit_tab")
+    data class EditTab(val tab: String) : Edit
+
+    /** A room in edit mode: its name, picture and whether it shows; from Home and Lights it also opens the room. */
     @Serializable
     @SerialName("edit_room")
     data class EditRoom(val room: RoomId, val canOpen: Boolean) : Edit
@@ -63,3 +81,7 @@ sealed interface SheetKey {
     @SerialName("reset")
     data class Reset(val room: RoomId?) : Edit
 }
+
+/** Where something was tapped in edit mode: the place its sheet shows or hides it in. */
+@Serializable
+enum class EditPlace { Favourites, Room, Lights, Music, Remote }

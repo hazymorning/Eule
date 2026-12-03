@@ -32,9 +32,10 @@ import io.github.hazymorning.zuhause.media.remoteUiState
 import io.github.hazymorning.zuhause.media.startOrder
 import io.github.hazymorning.zuhause.room.RoomScreen
 import io.github.hazymorning.zuhause.room.roomUiState
+import io.github.hazymorning.zuhause.tabs
 
 // Home, the room with the most cards and each tab in edit mode, on the live home, with a step to undo: one thing of
-// each taken out, which edit mode lists last.
+// each hidden, which edit mode lists last.
 val editSpecimens: List<Specimen> =
     listOf(
         Specimen(
@@ -52,8 +53,8 @@ val editSpecimens: List<Specimen> =
 
 private val editing = EditBar(isEditing = true, canUndo = true)
 
-// Actions that move and remove, so that the grids show their grips and badges.
-private fun <K : Any> removing() = GridActions<K>(onMove = { _, _, _ -> }, onRemove = {})
+// Actions that move, so that the grids show their grips.
+private fun <K : Any> moving() = GridActions<K>(onMove = { _, _, _ -> })
 
 @Composable
 private fun EditHome(live: AppState) {
@@ -72,7 +73,14 @@ private fun EditHome(live: AppState) {
             onOpenStatus = {},
             onSend = { _, _, _ -> },
             contentPadding = padding,
-            edit = HomeEdit(bar = editing, favourites = removing(), rooms = removing()),
+            edit =
+            HomeEdit(
+                bar = editing,
+                favourites = moving(),
+                rooms = moving(),
+                tabs = state.tabs,
+                tabActions = moving(),
+            ),
         )
     }
 }
@@ -87,11 +95,10 @@ private fun EditRoom(live: AppState) {
             onBack = {},
             onSend = { _, _, _ -> },
             contentPadding = padding,
-            edit = RoomEdit(bar = editing, cards = removing()),
+            edit = RoomEdit(bar = editing, cards = moving()),
         )
     }
 }
-
 
 @Composable
 private fun EditLights(live: AppState) {
@@ -105,7 +112,7 @@ private fun EditLights(live: AppState) {
             state = lightsUiState(state),
             onSend = { _, _, _ -> },
             contentPadding = padding,
-            edit = LightsEdit(bar = editing, rooms = GridActions(onMove = { _, _, _ -> }), lights = removing()),
+            edit = LightsEdit(bar = editing, rooms = moving(), lights = moving()),
         )
     }
 }
@@ -124,7 +131,7 @@ private fun EditMusic(live: AppState) {
             onSend = { _, _, _ -> },
             onChoose = {},
             contentPadding = padding,
-            edit = MusicEdit(bar = editing, speakers = removing()),
+            edit = MusicEdit(bar = editing, speakers = moving()),
         )
     }
 }
@@ -150,7 +157,7 @@ private fun EditRemote(live: AppState) {
 
 // The state after the edit [step] on its layout, recorded as the app records one.
 @Composable
-private fun AppState.edited(step: (HomeLayout) -> List<LayoutChange>): AppState =
+internal fun AppState.edited(step: (HomeLayout) -> List<LayoutChange>): AppState =
     remember(this) {
         val generated = checkNotNull(generated)
         val record = changes.with(step(checkNotNull(layout)), generated)

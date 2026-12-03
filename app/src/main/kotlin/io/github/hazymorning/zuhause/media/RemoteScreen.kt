@@ -45,7 +45,7 @@ import io.github.hazymorning.zuhause.haclient.RemoteKey
  * The remote: the TV it drives under its title, with its room and input and, at the title's height, its power; the
  * TVs to choose from when there are several and the TV's inputs; and at the foot, in reach of the thumb above the
  * dock, the D-pad with Back, Home and Menu, then volume beside mute and the channel beside play. A long press opens
- * edit mode ([edit]), where TVs leave the choice and sources the TV's grid.
+ * edit mode ([edit]), where a tap on a TV or a source opens its sheet, which can hide it on the remote.
  */
 @Composable
 fun RemoteScreen(
@@ -57,7 +57,7 @@ fun RemoteScreen(
 ) {
     Crossfade(targetState = edit.bar.isEditing, animationSpec = Motion.fade(), label = "remote") { isEditing ->
         if (isEditing) {
-            RemoteInEditMode(state = state, onPick = onPick, contentPadding = contentPadding, edit = edit)
+            RemoteInEditMode(state = state, contentPadding = contentPadding, edit = edit)
         } else {
             Driving(state = state, onPick = onPick, onSend = onSend, contentPadding = contentPadding, bar = edit.bar)
         }

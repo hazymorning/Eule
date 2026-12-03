@@ -21,8 +21,7 @@ import kotlinx.coroutines.launch
 
 /**
  * The cards of one grid and the one being moved: it follows the finger, the others make room for it where it would
- * land, and once set down it settles into its place. Every place change of a card slides on a short spring. A card
- * taken out fades where it was before the others close up ([leaving]).
+ * land, and once set down it settles into its place. Every place change of a card slides on a short spring.
  */
 @Stable
 internal class ReorderState<K : Any>(private val scope: CoroutineScope) {
@@ -57,22 +56,14 @@ internal class ReorderState<K : Any>(private val scope: CoroutineScope) {
     private val positions = mutableMapOf<K, Animatable<IntOffset, AnimationVector2D>>()
     private val targets = mutableMapOf<K, IntOffset>()
 
-    /** The cards on their way out, fading where they were. */
-    val leaving: LeavingCards<K> = LeavingCards(scope)
-
-    /**
-     * The cards to show for [items]: the order of a move under way, or of one just set down until it applies, with
-     * the cards still fading out where they were.
-     */
+    /** The cards to show for [items]: the order of a move under way, or of one just set down until it applies. */
     fun shownFor(items: List<K>): List<K> {
         val set = dropped
-        val shownItems =
-            when {
-                dragged != null -> order
-                set != null && items == droppedFrom -> set
-                else -> items
-            }
-        return leaving.around(items = shownItems, shown = shown)
+        return when {
+            dragged != null -> order
+            set != null && items == droppedFrom -> set
+            else -> items
+        }
     }
 
     fun measured(layout: GridLayout<K>) {
@@ -89,10 +80,10 @@ internal class ReorderState<K : Any>(private val scope: CoroutineScope) {
     fun itemAt(position: Offset, area: (Rect) -> Rect = { it }): K? =
         layout?.run { slots.entries.lastOrNull { area(it.value.toRect()).contains(position) }?.key }
 
-    /** Whether [position] lies in the corner of [key] where its grip is in edit mode, [zone] wide. */
-    fun isOnGrip(key: K, position: Offset, zone: Float): Boolean {
+    /** Whether [position] lies in the corner of [key] where its grip is in edit mode, [zone] wide and [height] tall. */
+    fun isOnGrip(key: K, position: Offset, zone: Float, height: Float = zone): Boolean {
         val slot = layout?.run { slots[key] }
-        return slot != null && position.x >= slot.right - zone && position.y <= slot.top + zone
+        return slot != null && position.x >= slot.right - zone && position.y <= slot.top + height
     }
 
     /** Where [key] is drawn: under the finger while it moves, else on its way to [target], its place. */
