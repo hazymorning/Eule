@@ -11,10 +11,15 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.isSpecified
+import io.github.hazymorning.zuhause.design.Formats
 
-/** A text in one of the kit's [TextStyles]; a large title's spaces stand a little wider, as its style says. */
+/**
+ * A text in one of the kit's [TextStyles]; a large title's spaces stand a little wider, as its style says, and the dot
+ * of each [Formats.SEPARATOR] stands [SEPARATOR_GAP] sp off the words on either side.
+ */
 @Composable
 public fun Text(
     text: String,
@@ -26,10 +31,8 @@ public fun Text(
 ) {
     val extra = wordSpacing(style)
     val tracking = style.letterSpacing
-    val spaced =
-        remember(text, extra, tracking) {
-            if (extra.isSpecified && ' ' in text) widened(text, spacing = tracking.value + extra.value) else null
-        }
+    val size = style.fontSize
+    val spaced = remember(text, extra, tracking, size) { spaced(text, extra, tracking, size) }
     val merged = style.merge(color = colour, textAlign = align)
     val overflow = TextOverflow.Ellipsis
     if (spaced == null) {
@@ -39,11 +42,34 @@ public fun Text(
     }
 }
 
-// [text] with each space tracked by [spacing] em instead of the letters' tracking.
-private fun widened(text: String, spacing: Float): AnnotatedString =
-    buildAnnotatedString {
+// [text] with its spaces set apart, or null where none is: each space of a large title tracked by [extra] over the
+// letters' [tracking], and the two spaces around each separator's dot widened to part it evenly from its words.
+private fun spaced(text: String, extra: TextUnit, tracking: TextUnit, size: TextUnit): AnnotatedString? {
+    val widens = extra.isSpecified && ' ' in text
+    val separates = size.isSp && Formats.SEPARATOR in text
+    if (!widens && !separates) return null
+    return buildAnnotatedString {
         append(text)
-        text.forEachIndexed { index, character ->
-            if (character == ' ') addStyle(SpanStyle(letterSpacing = spacing.em), start = index, end = index + 1)
+        if (widens) {
+            val spacing = (tracking.value + extra.value).em
+            text.forEachIndexed { index, character ->
+                if (character == ' ') addStyle(SpanStyle(letterSpacing = spacing), start = index, end = index + 1)
+            }
+        }
+        if (separates) {
+            val gap = SpanStyle(letterSpacing = (SEPARATOR_GAP / size.value - SPACE_AND_BEARING).em)
+            var at = text.indexOf(Formats.SEPARATOR)
+            while (at >= 0) {
+                addStyle(gap, start = at, end = at + 1)
+                addStyle(gap, start = at + Formats.SEPARATOR.length - 1, end = at + Formats.SEPARATOR.length)
+                at = text.indexOf(Formats.SEPARATOR, startIndex = at + Formats.SEPARATOR.length)
+            }
         }
     }
+}
+
+// How far a separator's dot stands off the words on either side, in sp.
+private const val SEPARATOR_GAP = 6f
+
+// What parts a dot from a word without help, in em: Geologica's space and the side bearing of its middle dot.
+private const val SPACE_AND_BEARING = 0.3f
