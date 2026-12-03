@@ -53,7 +53,6 @@ private fun CardEdit(app: App, shown: CardEditUiState, place: EditPlace, more: S
                 label = stringResource(R.string.edit_favourite),
                 isOn = shown.isFavourite,
                 onToggle = { app.setFavourite(card.key, it) },
-                value = stringResource(if (shown.isFavourite) R.string.card_on else R.string.card_off),
             )
         }
         ShownButton(

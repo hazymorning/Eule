@@ -4,11 +4,12 @@ import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
@@ -17,6 +18,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import io.github.hazymorning.zuhause.design.icon.Glyph
@@ -28,15 +30,17 @@ import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
 
 /**
- * The top of a sheet for something that switches, right on the sheet: its [value] in large type ("11 %", "Off") and an
- * explicit switch at the end that says what it is now ([switchLabel], "On"), in the accent while on and a neutral grey
- * while off. [content], such as the brightness, lies under them.
+ * The top of a sheet for something that switches, right on the sheet: what it is now, as its [value] in large type
+ * ("11 %", "Off"), and at the end its switch, the power glyph alone on a round face, in the accent while on and a
+ * neutral grey while off. The words say the state, so the switch carries none that could be read as what a tap would
+ * do. A screen reader names the switch [description], such as the light's name, and says whether it is on. [content],
+ * such as the brightness, lies under them.
  */
 @Composable
 public fun PowerBlock(
     value: String,
     isOn: Boolean,
-    switchLabel: String,
+    description: String,
     onToggle: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
     isEnabled: Boolean = true,
@@ -56,10 +60,10 @@ public fun PowerBlock(
             ) { shown ->
                 Text(text = shown, style = Zuhause.type.display, colour = colours.ink, maxLines = 1)
             }
-            Row(
+            Box(
                 modifier =
                 Modifier
-                    .heightIn(min = Sizes.button)
+                    .size(Sizes.stepper)
                     .toggleable(
                         value = isOn,
                         enabled = isEnabled,
@@ -70,13 +74,11 @@ public fun PowerBlock(
                         haptics.toggle(on)
                         onToggle(on)
                     }
-                    .background(fill, CircleShape)
-                    .padding(horizontal = Spacing.l, vertical = Spacing.s),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(Spacing.s),
+                    .semantics { contentDescription = description }
+                    .background(fill, CircleShape),
+                contentAlignment = Alignment.Center,
             ) {
-                GlyphIcon(glyph = Glyph.Power, tint = ink, size = Sizes.iconMark)
-                Text(text = switchLabel, style = Zuhause.type.label, colour = ink, maxLines = 1)
+                GlyphIcon(glyph = Glyph.Power, tint = ink)
             }
         }
         if (content != null) Column(modifier = Modifier.padding(top = Spacing.l)) { content() }

@@ -40,8 +40,9 @@ import io.github.hazymorning.zuhause.sheet.subtitle
 import java.time.LocalTime
 
 // The sheets on the live home, each whole in its frame on the dimmed canvas, however tall: in the app a taller one
-// scrolls under its head. A device sheet is the first of its type, the light the one that takes the most; with nothing
-// unavailable, "offline" shows the first device as if it were; "glyphs" is the sheet of Music's tab in edit mode.
+// scrolls under its head. A device sheet is the first of its type, the light the one that takes the most and
+// "lightOff" one that is off; with nothing unavailable, "offline" shows the first device as if it were; "glyphs" is
+// the sheet of Music's tab in edit mode.
 val sheetSpecimens: List<Specimen> =
     listOf(
         Specimen(
@@ -49,6 +50,8 @@ val sheetSpecimens: List<Specimen> =
             states =
             mapOf(
                 "light" to { home: Home? -> Device(appState(checkNotNull(home))) { it.richestLight() } },
+                "lightOff" to { home: Home? -> Device(appState(checkNotNull(home))) { it.lightOff() } },
+                "switch" to { home: Home? -> Device(appState(checkNotNull(home))) { it.firstOf(CardType.Switch) } },
                 "climate" to { home: Home? -> Device(appState(checkNotNull(home))) { it.firstOf(CardType.Climate) } },
                 "cover" to { home: Home? -> Device(appState(checkNotNull(home))) { it.firstOf(CardType.Cover) } },
                 "lock" to { home: Home? -> Device(appState(checkNotNull(home))) { it.firstOf(CardType.Lock) } },
@@ -66,8 +69,8 @@ val sheetSpecimens: List<Specimen> =
                 "glyphs" to { _: Home? -> Glyphs() },
             ),
             tall = true,
-            sheets = setOf("light", "climate", "cover", "lock", "camera", "sensor", "generic", "offline", "status",
-                "connection", "glyphs"),
+            sheets = setOf("light", "lightOff", "switch", "climate", "cover", "lock", "camera", "sensor", "generic",
+                "offline", "status", "connection", "glyphs"),
         ),
     )
 
@@ -101,6 +104,11 @@ internal fun SheetOnCanvas(content: @Composable () -> Unit) {
 
 private fun List<DetailsSheetUiState>.firstOf(type: CardType): DetailsSheetUiState? =
     firstOrNull { it.card.type == type && it.card.state != ControlState.Unavailable }
+
+// A light that is off: the first the home has, or else the one that shows the most, turned off.
+private fun List<DetailsSheetUiState>.lightOff(): DetailsSheetUiState? =
+    firstOrNull { (it.card.state as? ControlState.Light)?.isOn == false }
+        ?: richestLight()?.run { copy(card = card.copy(state = ControlState.Light(isOn = false))) }
 
 // The light that shows the most of its sheet: one that is on, whose colour shows, and of those the one that can do the
 // most.

@@ -1,11 +1,14 @@
 package io.github.hazymorning.zuhause.design.control
 
+import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -26,26 +29,20 @@ import io.github.hazymorning.zuhause.design.theme.concentric
 import io.github.hazymorning.zuhause.design.theme.raised
 
 /**
- * A setting that is on or off as a row on an active card: its [label], with [value] ("On") on a switch pill at the end
- * that is the accent while on. The whole row toggles it.
+ * A setting that is on or off as a row on an active card: its [label], and at the end a round mark, which holds a check
+ * on the accent while the setting is on and lies empty while it is off. No word stands beside it that could be read as
+ * what a tap would do rather than what is. The whole row toggles it.
  */
 @Composable
-public fun SwitchBar(
-    label: String,
-    isOn: Boolean,
-    onToggle: (Boolean) -> Unit,
-    modifier: Modifier = Modifier,
-    value: String? = null,
-) {
+public fun SwitchBar(label: String, isOn: Boolean, onToggle: (Boolean) -> Unit, modifier: Modifier = Modifier) {
     val colours = Zuhause.colours
     val haptics = rememberHaptics()
     val fill by animateColorAsState(if (isOn) colours.accent else colours.controlRaised, Motion.state(), label = "fill")
-    val ink by animateColorAsState(if (isOn) colours.onAccent else colours.ink, Motion.state(), label = "ink")
     Row(
         modifier =
         modifier
             .fillMaxWidth()
-            .toggleable(value = isOn, interactionSource = null, indication = null, role = Role.Switch) { on ->
+            .toggleable(value = isOn, interactionSource = null, indication = null, role = Role.Checkbox) { on ->
                 haptics.toggle(on)
                 onToggle(on)
             }
@@ -55,13 +52,10 @@ public fun SwitchBar(
         horizontalArrangement = Arrangement.spacedBy(Spacing.m),
     ) {
         Text(text = label, style = Zuhause.type.body, colour = colours.ink, modifier = Modifier.weight(1f))
-        Row(
-            modifier = Modifier.background(fill, CircleShape).padding(horizontal = Spacing.m, vertical = Spacing.s),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
-        ) {
-            GlyphIcon(glyph = Glyph.Power, tint = ink, size = Sizes.iconMark)
-            if (value != null) Text(text = value, style = Zuhause.type.label, colour = ink, maxLines = 1)
+        Box(modifier = Modifier.size(Sizes.action).background(fill, CircleShape), contentAlignment = Alignment.Center) {
+            Crossfade(targetState = isOn, animationSpec = Motion.fade(), label = "mark") { shown ->
+                if (shown) GlyphIcon(glyph = Glyph.Check, tint = colours.onAccent, size = Sizes.iconSmall)
+            }
         }
     }
 }

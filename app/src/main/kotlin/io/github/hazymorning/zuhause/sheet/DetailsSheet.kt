@@ -74,7 +74,7 @@ fun DetailsSheet(
                 PowerBlock(
                     value = status(card),
                     isOn = isOn,
-                    switchLabel = stringResource(if (isOn) R.string.card_on else R.string.card_off),
+                    description = card.name,
                     onToggle = { on ->
                         send(if (on) Command.TurnOn(card.controls) else Command.TurnOff(card.controls), true)
                     },

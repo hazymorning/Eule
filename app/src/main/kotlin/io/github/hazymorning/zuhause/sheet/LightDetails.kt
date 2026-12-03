@@ -48,7 +48,7 @@ import io.github.hazymorning.zuhause.haclient.ControlState
 import kotlin.math.roundToInt
 
 /**
- * A light's sheet: its state and brightness right on the sheet with an explicit switch, then, while it is on, its
+ * A light's sheet: its state and brightness right on the sheet with its switch, then, while it is on, its
  * colour temperature over the lamp's own range and its light moods, as two tabs where the lamp takes both; then the
  * lights of a group. The light follows the brightness while the finger moves; the value where it lifts is sent once,
  * as are the others.
@@ -72,7 +72,7 @@ internal fun LightDetails(state: DetailsSheetUiState, send: (Command, Boolean) -
             else -> stringResource(R.string.card_off)
         },
         isOn = isOn,
-        switchLabel = stringResource(if (isOn) R.string.card_on else R.string.card_off),
+        description = card.name,
         onToggle = { send(if (it) Command.TurnOn(card.controls) else Command.TurnOff(card.controls), true) },
         isEnabled = !state.isDisabled,
         content =
