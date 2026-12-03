@@ -7,8 +7,9 @@ import androidx.compose.ui.graphics.Color
  * Every colour of one theme with one accent, by role. Depth comes from tonal steps, not from lines: the [canvas],
  * a [surfacePassive] for what is off or quiet, a [surfaceActive] for what is on or holds controls, and a
  * [surfaceElevated] for what floats over the screen (sheets, the docked player). In the light theme an active surface
- * also casts a faint [shadow]; in the dark theme the step alone lifts it. There are no rims. A quiet control's face is
- * the [fill], which shows on any of these steps; what is chosen in it is [sunk], a step darker.
+ * also casts a faint [shadow]; in the dark theme, where no shadow shows, the step lifts it and a fine light [edge] sets
+ * it off. A quiet control's face is the [fill], which shows on any of these steps; what is chosen in it is [sunk], a
+ * step darker.
  */
 @Immutable
 public data class Colours(
@@ -38,6 +39,8 @@ public data class Colours(
     /** The bottom navigation's face. */
     public val navigation: Color,
     public val shadow: Color,
+    /** The fine line around a face in the dark theme, where no shadow lifts it; none in the light theme. */
+    public val edge: Color,
     /**
      * Behind an open sheet: it dims the screen below the sheet's step. In the dark theme the screen's steps lie close
      * to the sheet's, so it dims them further, to near black.
@@ -74,6 +77,7 @@ public data class Colours(
                 sunk = ink.copy(alpha = 0.07f),
                 navigation = Palette.activeLight,
                 shadow = ink,
+                edge = Color.Transparent,
                 scrim = Palette.canvasDark.copy(alpha = 0.42f),
                 accent = accent.light,
                 accentSoft = accent.light.copy(alpha = 0.11f),
@@ -103,6 +107,7 @@ public data class Colours(
                 sunk = Color.Black.copy(alpha = 0.3f),
                 navigation = Palette.elevatedDark,
                 shadow = Color.Black,
+                edge = Palette.white.copy(alpha = 0.06f),
                 scrim = Color.Black.copy(alpha = 0.64f),
                 accent = accent.dark,
                 accentSoft = accent.dark.copy(alpha = 0.16f),

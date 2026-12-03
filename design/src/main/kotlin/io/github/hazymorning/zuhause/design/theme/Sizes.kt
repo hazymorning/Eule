@@ -61,9 +61,9 @@ public object Sizes {
     /** The bar at the top of a room, below the status bar: its back button and, once the picture is gone, its name. */
     public val roomBar: Dp = 56.dp
 
-    /** How far a room's picture fades into the canvas, and how far its top darkens under the status bar. */
+    /** How far a room's picture fades into the canvas, and how far below the status bar its darkening fades out. */
     public val heroFade: Dp = 160.dp
-    public val heroScrim: Dp = 112.dp
+    public val heroScrim: Dp = 40.dp
 
     /**
      * Covers: on a tile, in a room's media card, in the docked player, where the cover stands a little taller than
@@ -98,6 +98,9 @@ public object Sizes {
     /** The ring around a chosen swatch, and the gap inside it. */
     public val selection: Dp = 2.dp
     public val swatch: Dp = 40.dp
+
+    /** How far what scrolls fades out where it meets a list's head or its foot. */
+    public val scrollFade: Dp = 16.dp
 
     /** A glyph to choose, such as for a tab of the bottom navigation: a square that holds it with room around. */
     public val choice: Dp = 56.dp

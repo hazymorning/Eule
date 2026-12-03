@@ -53,6 +53,7 @@ import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
+import io.github.hazymorning.zuhause.design.theme.face
 import io.github.hazymorning.zuhause.design.theme.raisedBy
 import io.github.hazymorning.zuhause.design.theme.tappable
 
@@ -170,7 +171,7 @@ public fun SceneTile(
             .fillMaxWidth()
             .heightIn(min = Sizes.tileScene)
             .tappable(onTap = onRun, label = description, isEnabled = !isEditing)
-            .background(if (error != null) colours.warningSurface else colours.surfacePassive, RoundedCornerShape(Radii.card))
+            .face(if (error != null) colours.warningSurface else colours.surfacePassive, RoundedCornerShape(Radii.card))
             .padding(Spacing.inset),
         verticalArrangement = Arrangement.SpaceBetween,
     ) {

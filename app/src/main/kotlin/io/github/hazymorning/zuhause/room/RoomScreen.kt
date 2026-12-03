@@ -2,6 +2,7 @@ package io.github.hazymorning.zuhause.room
 
 import androidx.annotation.StringRes
 import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -23,6 +24,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
@@ -31,9 +33,9 @@ import io.github.hazymorning.zuhause.SendCommand
 import io.github.hazymorning.zuhause.card.AllOffNote
 import io.github.hazymorning.zuhause.card.Card
 import io.github.hazymorning.zuhause.card.CardUiState
+import io.github.hazymorning.zuhause.card.canTurnOff
 import io.github.hazymorning.zuhause.card.litLights
 import io.github.hazymorning.zuhause.card.rememberAllOff
-import io.github.hazymorning.zuhause.card.canTurnOff
 import io.github.hazymorning.zuhause.card.roomOff
 import io.github.hazymorning.zuhause.card.switchAll
 import io.github.hazymorning.zuhause.design.control.WideButton
@@ -48,6 +50,7 @@ import io.github.hazymorning.zuhause.design.theme.Motion
 import io.github.hazymorning.zuhause.design.theme.Radii
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Zuhause
+import io.github.hazymorning.zuhause.design.theme.fadingEdges
 import io.github.hazymorning.zuhause.edit.DragScroll
 import io.github.hazymorning.zuhause.edit.GridEdit
 import io.github.hazymorning.zuhause.edit.RemovedGrid
@@ -117,10 +120,21 @@ fun RoomScreen(
             .semantics { paneTitle = name }
             .longPressToEdit(isEditing, edit.bar.onEdit),
     ) {
+        val density = LocalDensity.current
+        val reveal by animateFloatAsState(if (isRevealed) 1f else 0f, Motion.state(), label = "reveal")
         LazyColumn(
             state = list,
-            // A card being moved scrolls the list once it nears the bar, which covers the list's top.
-            modifier = Modifier.fillMaxSize().dragScrollArea(scroll, padding) { bar.intValue },
+            // A card being moved scrolls the list once it nears the bar, which covers the list's top. What scrolls
+            // fades out under the bar once it is opaque, and above the dock.
+            modifier =
+            Modifier
+                .fillMaxSize()
+                .dragScrollArea(scroll, padding) { bar.intValue }
+                .fadingEdges(
+                    top = with(density) { bar.intValue.toDp() },
+                    bottom = contentPadding.calculateBottomPadding(),
+                    topShown = { reveal },
+                ),
             contentPadding = padding,
         ) {
             item(key = HERO) {

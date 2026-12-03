@@ -10,8 +10,8 @@ public object FixedColours {
     /** The darkening on a room picture: under its text, and under the status bar at the top of a room. */
     public val photoScrim: Color = Color(0xFF0F1011)
 
-    /** Round buttons that sit on a room picture. */
-    public val photoControl: Color = Color(0xFF0F1011).copy(alpha = 0.48f)
+    /** Round buttons that sit on a room picture: a solid dark disc, without blur, the picture faint through it. */
+    public val photoControl: Color = Palette.photoControl.copy(alpha = 0.9f)
 
     /** The colour-temperature track, warm to daylight, and the stop between them. */
     public val kelvinWarm: Color = Color(0xFFDC9E5E)

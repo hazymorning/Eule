@@ -3,11 +3,12 @@ package io.github.hazymorning.zuhause.design.theme
 import androidx.compose.ui.graphics.Color
 
 /**
- * Every colour value of the kit, named once: the owner's Nordic architectural palette, cool grey in tonal steps
- * (canvas, passive, active, elevated) and one accent. The inks are soft, a green black and a green white, never pure
- * black or white. Two values differ from the owner's design on purpose: the third ink is a step darker in light and
- * lighter in dark so that "Off" reads at WCAG AA on a passive tile (the design's #7A7A74 on #EAEAE5 is 3.6:1), and
- * warnings are amber, which no accent can be mistaken for.
+ * Every colour value of the kit, named once: the owner's Nordic architectural palette, grey in tonal steps (canvas,
+ * passive, active, elevated), cool in the light theme and a quiet green grey in the dark one, and one accent. In the
+ * dark theme a round control's disc stands a clear step above every face it lies on, a room's tone included. The inks
+ * are soft, a green black and a green white, never pure black or white. Two values differ from the owner's design on
+ * purpose: the third ink is a step darker in light and lighter in dark so that "Off" reads at WCAG AA on a passive
+ * tile (the design's #7A7A74 on #EAEAE5 is 3.6:1), and warnings are amber, which no accent can be mistaken for.
  */
 internal object Palette {
     val canvasLight = Color(0xFFF5F5F2)
@@ -20,12 +21,12 @@ internal object Palette {
     val inkSecondaryLight = Color(0xFF5A615C)
     val inkTertiaryLight = Color(0xFF636A65)
 
-    val canvasDark = Color(0xFF0F1011)
-    val passiveDark = Color(0xFF18191B)
-    val activeDark = Color(0xFF222427)
-    val elevatedDark = Color(0xFF1A1B1E)
-    val controlDark = Color(0xFF232529)
-    val controlRaisedDark = Color(0xFF2B2E32)
+    val canvasDark = Color(0xFF0E100F)
+    val passiveDark = Color(0xFF171A18)
+    val activeDark = Color(0xFF222724)
+    val elevatedDark = Color(0xFF1B1F1D)
+    val controlDark = Color(0xFF2E3530)
+    val controlRaisedDark = Color(0xFF2E3530)
     val inkDark = Color(0xFFEAECE8)
     val inkSecondaryDark = Color(0xFF98A09A)
     val inkTertiaryDark = Color(0xFF8A928C)
@@ -37,19 +38,22 @@ internal object Palette {
 
     val white = Color(0xFFFFFFFF)
 
+    // A round button on a picture: a solid dark disc that reads on the lightest picture and on the busiest.
+    val photoControl = Color(0xFF1B1F1D)
+
     // The four accents: light, its ink, dark, its ink. The dark ones are muted pigments, a sage, a slate, a bronze and
     // a clay, so that none glows on the dark canvas.
     val moss = Color(0xFF265341)
     val mossDark = Color(0xFF92AD98)
     val onMossDark = Color(0xFF0B1A13)
     val fjord = Color(0xFF2B4F6B)
-    val fjordDark = Color(0xFF84A6C2)
+    val fjordDark = Color(0xFF87A9C5)
     val onFjordDark = Color(0xFF0C1720)
     val oak = Color(0xFF785233)
     val oakDark = Color(0xFFC6A384)
     val onOakDark = Color(0xFF1C130B)
     val terracotta = Color(0xFF8C4636)
-    val terracottaDark = Color(0xFFC7968A)
+    val terracottaDark = Color(0xFFCA998D)
     val onTerracottaDark = Color(0xFF1F100D)
 
     // The faces of rooms without a picture: quiet tints of the grey steps, cool to warm, one flat colour each.

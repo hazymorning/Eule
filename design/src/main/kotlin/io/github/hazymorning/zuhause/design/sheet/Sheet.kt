@@ -46,9 +46,10 @@ import io.github.hazymorning.zuhause.design.theme.Motion
 import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Zuhause
+import io.github.hazymorning.zuhause.design.theme.face
+import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.launch
-import kotlin.math.roundToInt
 
 /**
  * A sheet: the dialog in the middle of the screen in which a device, a player, the weather, the house's status or a
@@ -125,7 +126,7 @@ public fun Sheet(
                             alpha = 1f - back.value / 2
                         }
                         .clip(SheetShape)
-                        .background(colours.surfaceElevated)
+                        .face(colours.surfaceElevated, SheetShape)
                         .semantics { paneTitle = title }
                         .testTag(TestTags.SHEET)
                         .nestedScroll(pull.connection)

@@ -27,10 +27,11 @@ import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
 
 /**
- * The head of a room. With a [picture], the picture spans the screen under the status bar, darkened at its top so the
- * clock and icons read white, and fades into the canvas at its foot, where the room's [name] and [line] stand in ink:
- * the picture becomes the page instead of ending at an edge. Without a picture the head is compact: the name and line
- * alone. Either way it leaves room at its top for the room's back button, which the screen keeps above it.
+ * The head of a room. With a [picture], the picture spans the screen under the status bar, darkened quietly behind
+ * the status bar alone so the clock and icons read white, and fades into the canvas at its foot, where the room's
+ * [name] and [line] stand in ink: the picture becomes the page instead of ending at an edge. Without a picture the
+ * head is compact: the name and line alone. Either way it leaves room at its top for the room's back button, which
+ * the screen keeps above it.
  */
 @Composable
 public fun RoomHero(name: String, modifier: Modifier = Modifier, picture: ImageBitmap? = null, line: String? = null) {
@@ -51,14 +52,16 @@ public fun RoomHero(name: String, modifier: Modifier = Modifier, picture: ImageB
             contentScale = ContentScale.Crop,
             modifier = Modifier.matchParentSize(),
         )
+        val scrim = top + Sizes.heroScrim
         Spacer(
             Modifier
                 .align(Alignment.TopCenter)
                 .fillMaxWidth()
-                .height(top + Sizes.heroScrim)
+                .height(scrim)
                 .background(
                     Brush.verticalGradient(
                         0f to FixedColours.photoScrim.copy(alpha = Alphas.scrimTop),
+                        top / scrim to FixedColours.photoScrim.copy(alpha = Alphas.scrimTop * SCRIM_HELD),
                         1f to FixedColours.photoScrim.copy(alpha = 0f),
                     ),
                 ),
@@ -107,6 +110,9 @@ private fun Title(name: String, line: String?, modifier: Modifier) {
         }
     }
 }
+
+// How much of the darkening holds to the status bar's foot, before it fades out below it.
+private const val SCRIM_HELD = 0.9f
 
 // The fade's stops: the owner's design eases the picture into the canvas over its lower 160 dp.
 private const val FADE_LOW = 0.38f

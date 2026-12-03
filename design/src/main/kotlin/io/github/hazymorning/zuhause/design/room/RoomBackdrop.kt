@@ -4,6 +4,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
@@ -12,8 +13,10 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import io.github.hazymorning.zuhause.design.theme.Alphas
 import io.github.hazymorning.zuhause.design.theme.FixedColours
+import io.github.hazymorning.zuhause.design.theme.Radii
 import io.github.hazymorning.zuhause.design.theme.RoomTone
 import io.github.hazymorning.zuhause.design.theme.Zuhause
+import io.github.hazymorning.zuhause.design.theme.face
 
 /**
  * A room's picture under a scrim that darkens it from [scrimFrom] (a fraction of its height) to its foot, enough for
@@ -22,7 +25,7 @@ import io.github.hazymorning.zuhause.design.theme.Zuhause
 @Composable
 internal fun BoxScope.RoomBackdrop(picture: ImageBitmap?, tone: RoomTone, scrimFrom: Float) {
     if (picture == null) {
-        Spacer(Modifier.matchParentSize().background(Zuhause.colours.tone(tone)))
+        Spacer(Modifier.matchParentSize().face(Zuhause.colours.tone(tone), RoundedCornerShape(Radii.card)))
     } else {
         Image(
             bitmap = picture,
