@@ -1,7 +1,7 @@
 package io.github.hazymorning.zuhause.design.card
 
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.foundation.background
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -23,17 +23,23 @@ import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
+import io.github.hazymorning.zuhause.design.theme.raisedBy
 import io.github.hazymorning.zuhause.design.theme.tappable
 
 /**
- * An input of a TV or receiver, two to a row: quiet while it is not chosen, inverted in ink with a check while it is,
- * so the current input is the one with the most contrast, never the least.
+ * An input of a TV or receiver, two to a row: flat and grey while it is not chosen; raised, in ink and with a check in
+ * the accent while it is, as everything that is on.
  */
 @Composable
 public fun SourceCard(name: String, isSelected: Boolean, onTap: () -> Unit, modifier: Modifier = Modifier) {
     val colours = Zuhause.colours
-    val face by animateColorAsState(if (isSelected) colours.ink else colours.fill, Motion.state(), label = "face")
-    val ink by animateColorAsState(if (isSelected) colours.canvas else colours.inkSecondary, Motion.state(), label = "ink")
+    val raise by animateFloatAsState(if (isSelected) 1f else 0f, Motion.state(), label = "raise")
+    val face by animateColorAsState(
+        if (isSelected) colours.chosen else colours.fill,
+        Motion.state(),
+        label = "face",
+    )
+    val ink by animateColorAsState(if (isSelected) colours.ink else colours.inkSecondary, Motion.state(), label = "ink")
     Row(
         modifier =
         modifier
@@ -41,7 +47,7 @@ public fun SourceCard(name: String, isSelected: Boolean, onTap: () -> Unit, modi
             .heightIn(min = Sizes.key)
             .semantics { selected = isSelected }
             .tappable(onTap = onTap, role = Role.RadioButton)
-            .background(face, RoundedCornerShape(Radii.key))
+            .raisedBy(raise = raise, face = face, shape = RoundedCornerShape(Radii.key))
             .padding(horizontal = Spacing.l, vertical = Spacing.s),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Spacing.m),
@@ -53,6 +59,6 @@ public fun SourceCard(name: String, isSelected: Boolean, onTap: () -> Unit, modi
             maxLines = 2,
             modifier = Modifier.weight(1f),
         )
-        if (isSelected) GlyphIcon(glyph = Glyph.Check, tint = ink, size = Sizes.iconMark)
+        if (isSelected) GlyphIcon(glyph = Glyph.Check, tint = colours.accent, size = Sizes.iconMark)
     }
 }
