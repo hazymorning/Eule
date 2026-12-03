@@ -44,8 +44,8 @@ import io.github.hazymorning.zuhause.withSetupInput
 import java.time.Instant
 
 // Home, a room and Lights on the live home, through the same derivations the app runs, under what floats
-// at the bottom in the app. "offline" shows the note as after a lost connection, "update" a ready update; a room is
-// the first one in the carousel, or the one with the most cards.
+// at the bottom in the app. "offline" shows the note as after a lost connection, "update" a ready update, "grid" the
+// rooms as tiles; a room is the first one in the carousel, or the one with the most cards.
 val screenSpecimens: List<Specimen> =
     listOf(
         Specimen(
@@ -55,6 +55,7 @@ val screenSpecimens: List<Specimen> =
                 CONNECTED to { home: Home? -> Home(appState(checkNotNull(home))) },
                 "offline" to { home: Home? -> Home(appState(checkNotNull(home)).offline()) },
                 "update" to { home: Home? -> Home(appState(checkNotNull(home)), updateVersion = UPDATE) },
+                "grid" to { home: Home? -> Home(appState(checkNotNull(home)).roomGrid()) },
             ),
         ),
         Specimen(
@@ -85,6 +86,9 @@ private fun Home(state: AppState, updateVersion: String? = null) {
         )
     }
 }
+
+// The rooms as tiles, as after "Overview".
+private fun AppState.roomGrid(): AppState = copy(changes = changes.copy(isRoomGrid = true))
 
 @Composable
 private fun Room(state: AppState, isLargest: Boolean) {

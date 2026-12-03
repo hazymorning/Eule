@@ -16,8 +16,8 @@ import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
 
 /**
- * A section's title, flush with the page's line, with an optional text [action] at the end: "All", "All off". The row
- * is as tall as the action's touch area, so the title and the action share one centre line.
+ * A section's title, flush with the page's line, with an optional text [action] at the end: "Overview", "All off". The
+ * row is as tall as the action's touch area, so the title and the action share one centre line.
  */
 @Composable
 public fun SectionHeader(

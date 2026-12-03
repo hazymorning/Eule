@@ -48,7 +48,8 @@ import io.github.hazymorning.zuhause.room.roomName
  * Home's favourites: the scenes as a row of pills, then the other cards two to a row, speakers and TVs too, so every
  * row is one calm line of two and no low scene leaves a gap beside a tall tile. A long press moves a card, which pins
  * it; in edit mode the scenes are tiles of their own grid, so they move as well, a tap opens a card's sheet, which can
- * take it out of the favourites, and the heading offers Add card. [byKey] holds the cards taken out as well.
+ * take it out of the favourites. The heading adds a card, quietly outside edit mode. [byKey] holds the cards taken out
+ * as well.
  */
 @Composable
 internal fun HomeFavourites(
@@ -80,8 +81,9 @@ internal fun HomeFavourites(
     ) {
         SectionHeader(
             title = stringResource(R.string.home_favourites),
-            action = stringResource(R.string.edit_add_card).takeIf { isEditing },
+            action = stringResource(if (isEditing) R.string.edit_add_card else R.string.home_add),
             onAction = edit.onAddCard,
+            isActionMuted = !isEditing,
         )
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.grid)) {
             when {
@@ -121,7 +123,7 @@ private fun ScenePills(scenes: List<CardUiState>, onSend: SendCommand) {
     }
 }
 
-/** The rooms as tiles two to a row: after "All", and always in edit mode. [byId] holds the hidden rooms as well. */
+/** The rooms as tiles two to a row: after "Overview", and always in edit mode. [byId] holds the hidden rooms too. */
 @Composable
 internal fun RoomGrid(
     rooms: List<RoomSummary>,

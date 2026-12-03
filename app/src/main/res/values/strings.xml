@@ -50,7 +50,8 @@
     </plurals>
     <string name="home_favourites">Favourites</string>
     <string name="home_rooms">Rooms</string>
-    <string name="home_all">All</string>
+    <string name="home_overview">Overview</string>
+    <string name="home_add">Add</string>
     <string name="card_target">Target</string>
     <string name="room_open_music">Open in Music</string>
     <plurals name="home_lights_on">

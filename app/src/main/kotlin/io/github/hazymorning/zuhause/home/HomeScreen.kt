@@ -348,8 +348,8 @@ private fun OpenLine(text: String) {
     }
 }
 
-// The rooms that are not hidden as a carousel, or as tiles after "All" ([isGrid]) and in edit mode, where "New room"
-// takes the heading's action.
+// The rooms that are not hidden as a carousel, or as tiles after "Overview" ([isGrid]) and in edit mode, where "New
+// room" takes the heading's action.
 @Composable
 private fun Rooms(
     byId: Map<RoomId, RoomSummary>,
@@ -368,7 +368,7 @@ private fun Rooms(
                 when {
                     isEditing -> R.string.edit_new_room
                     isGrid -> R.string.home_fewer_rooms
-                    else -> R.string.home_all
+                    else -> R.string.home_overview
                 },
             ),
             onAction = if (isEditing) edit.onNewRoom else { -> actions.onRoomGrid(!isGrid) },
