@@ -46,8 +46,9 @@ import kotlin.math.roundToInt
  * step a light tick (sliderDrag). A [isProtected] slider (speaker volume) moves only after it was held for a moment,
  * and then by as much as the finger moves, so a hold far from the thumb does not jump it; a shorter touch calls
  * [onShortTouch] so the screen can say how. The thumb follows the finger at once and moves to any other value, such as
- * one reported from elsewhere. The ends tick under the finger. [proportions] are a tile's or a sheet's; [face] is the
- * surface it lies on, whose colour rings the thumb. [description] names it for TalkBack and [valueText] says its value.
+ * one reported from elsewhere. The ends tick under the finger. Its touches are its own ([HeldTouches]), so a long hold
+ * on it never opens edit mode. [proportions] are a tile's or a sheet's; [face] is the surface it lies on, whose colour
+ * rings the thumb. [description] names it for TalkBack and [valueText] says its value.
  */
 @Composable
 public fun Slider(
@@ -93,7 +94,7 @@ public fun Slider(
                 true
             }
         }
-    val input = if (isEnabled) drag.then(adjust) else Modifier
+    val input = if (isEnabled) Modifier.heldTouch().then(drag).then(adjust) else Modifier
     // TalkBack reaches the slider by itself, also on a tile that opens a sheet.
     val meaning =
         Modifier.semantics(mergeDescendants = true) {

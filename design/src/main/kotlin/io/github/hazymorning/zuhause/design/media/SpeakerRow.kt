@@ -23,7 +23,6 @@ import androidx.compose.ui.semantics.Role
 import io.github.hazymorning.zuhause.design.R
 import io.github.hazymorning.zuhause.design.card.CardLevel
 import io.github.hazymorning.zuhause.design.control.Slider
-import io.github.hazymorning.zuhause.design.control.heldTouch
 import io.github.hazymorning.zuhause.design.control.pendingRing
 import io.github.hazymorning.zuhause.design.control.rememberHaptics
 import io.github.hazymorning.zuhause.design.control.rememberHint
@@ -99,7 +98,7 @@ public fun SpeakerRow(
                 onValueChangeFinished = volume.onChangeFinished,
                 isProtected = volume.isProtected,
                 onShortTouch = { isHintShown = true },
-                modifier = Modifier.padding(start = Sizes.groupMark + Spacing.m, bottom = Spacing.l).heldTouch(),
+                modifier = Modifier.padding(start = Sizes.groupMark + Spacing.m, bottom = Spacing.l),
             )
         }
     }

@@ -21,7 +21,6 @@ import io.github.hazymorning.zuhause.design.R
 import io.github.hazymorning.zuhause.design.control.RoundButton
 import io.github.hazymorning.zuhause.design.control.RoundTone
 import io.github.hazymorning.zuhause.design.control.Slider
-import io.github.hazymorning.zuhause.design.control.heldTouch
 import io.github.hazymorning.zuhause.design.control.rememberHaptics
 import io.github.hazymorning.zuhause.design.icon.Glyph
 import io.github.hazymorning.zuhause.design.theme.Motion
@@ -101,7 +100,6 @@ private fun LevelSlider(level: CardLevel, name: String, isEnabled: Boolean, face
         isProtected = level.isProtected,
         onShortTouch = onShortTouch,
         isEnabled = isEnabled,
-        modifier = Modifier.heldTouch(),
     )
 }
 

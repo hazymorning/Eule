@@ -21,7 +21,6 @@ import io.github.hazymorning.zuhause.design.card.ErrorHaptic
 import io.github.hazymorning.zuhause.design.control.RoundButton
 import io.github.hazymorning.zuhause.design.control.RoundTone
 import io.github.hazymorning.zuhause.design.control.SliderRow
-import io.github.hazymorning.zuhause.design.control.heldTouch
 import io.github.hazymorning.zuhause.design.edit.EditGrip
 import io.github.hazymorning.zuhause.design.edit.GripOr
 import io.github.hazymorning.zuhause.design.icon.Glyph
@@ -100,7 +99,7 @@ public fun MediaCard(
                         level = volume,
                         description = stringResource(R.string.control_volume),
                         leadingGlyph = Glyph.Volume.takeIf { !isStacked },
-                        modifier = Modifier.padding(top = Spacing.l).heldTouch(),
+                        modifier = Modifier.padding(top = Spacing.l),
                         content = transport.takeIf { isStacked },
                     )
                 }
