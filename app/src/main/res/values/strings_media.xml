@@ -15,8 +15,6 @@
     <string name="player_previous">Previous track</string>
     <string name="player_next">Next track</string>
     <string name="player_volume">Volume</string>
-    <string name="player_position">Playback position</string>
-    <string name="player_position_value">%1$s of %2$s</string>
     <string name="player_group_volume">Group volume</string>
     <string name="remote_empty_title">No TV yet</string>
     <string name="remote_empty_body">TVs from Home Assistant show here.</string>

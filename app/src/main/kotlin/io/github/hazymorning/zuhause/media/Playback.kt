@@ -32,8 +32,9 @@ import io.github.hazymorning.zuhause.haclient.Command
 
 /**
  * What [player] plays, in full: its cover beside the [source] that names it, where given, the title, and the artist or
- * why the player fails; how far the track has played; previous, play or pause and next; and its protected [volume],
- * the group's where [isGroupVolume], where it can be set. Its parts lie 20 dp apart, as a sheet's blocks do.
+ * why the player fails; previous, play or pause and next; and its protected [volume], the group's where
+ * [isGroupVolume], where it can be set. Its parts lie 20 dp apart, as a sheet's blocks do. It shows no slider for the
+ * track's position, which would look like the volume's and take a touch meant for it.
  */
 @Composable
 internal fun Playback(
@@ -56,7 +57,6 @@ internal fun Playback(
             )
             NowPlaying(player = player, source = source, modifier = Modifier.weight(1f))
         }
-        TrackPosition(player = player, onSend = onSend)
         Transport(player = player, onSend = onSend)
         if (volume != null) {
             val name = if (isGroupVolume) R.string.player_group_volume else R.string.player_volume

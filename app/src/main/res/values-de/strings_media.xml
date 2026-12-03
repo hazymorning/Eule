@@ -15,8 +15,6 @@
     <string name="player_previous">Vorheriger Titel</string>
     <string name="player_next">Nächster Titel</string>
     <string name="player_volume">Lautstärke</string>
-    <string name="player_position">Wiedergabeposition</string>
-    <string name="player_position_value">%1$s von %2$s</string>
     <string name="player_group_volume">Gruppenlautstärke</string>
     <string name="remote_empty_title">Noch kein Fernseher</string>
     <string name="remote_empty_body">Fernseher aus Home Assistant erscheinen hier.</string>

@@ -40,10 +40,10 @@ import io.github.hazymorning.zuhause.haclient.ControlId
 
 /**
  * Music (reference phone4), the one place for all a speaker does: in front, the group a speaker was opened on or what
- * plays, in full, with how far its track has played, previous and next, and its volume, which the phone's volume keys
- * turn too; the group's speakers, each with its own volume, and those that could join it; its sources; then the other
- * groups and speakers, each a card whose tap brings it to the front ([onChoose]). A long press opens edit mode
- * ([edit]), where the speakers are listed one by one to move and to take out of Music.
+ * plays, in full, with previous and next and its volume, which the phone's volume keys turn too; the group's speakers,
+ * each with its own volume, and those that could join it; its sources; then the other groups and speakers, each a
+ * card whose tap brings it to the front ([onChoose]). A long press opens edit mode ([edit]), where the speakers are
+ * listed one by one to move and to take out of Music.
  */
 @Composable
 fun MusicScreen(
