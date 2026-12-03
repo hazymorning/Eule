@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -23,7 +22,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
-import io.github.hazymorning.zuhause.design.control.ActionKey
+import io.github.hazymorning.zuhause.design.control.ActionKeys
+import io.github.hazymorning.zuhause.design.control.KeyAction
 import io.github.hazymorning.zuhause.design.icon.Glyph
 import io.github.hazymorning.zuhause.design.icon.GlyphIcon
 import io.github.hazymorning.zuhause.design.theme.Sizes
@@ -79,17 +79,11 @@ public fun DpadCard(onKey: (DpadKey) -> Unit, modifier: Modifier = Modifier) {
                 }
             }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.m)) {
+        ActionKeys(
+            actions =
             listOf(DpadKey.Back to Glyph.ChevronLeft, DpadKey.Home to Glyph.Home, DpadKey.Menu to Glyph.Menu)
-                .forEach { (key, glyph) ->
-                    ActionKey(
-                        glyph = glyph,
-                        label = stringResource(key.label),
-                        onTap = { press(key) },
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-        }
+                .map { (key, glyph) -> KeyAction(glyph = glyph, label = stringResource(key.label)) { press(key) } },
+        )
     }
 }
 

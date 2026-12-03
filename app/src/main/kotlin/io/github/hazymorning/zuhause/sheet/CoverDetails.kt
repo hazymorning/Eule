@@ -1,10 +1,7 @@
 package io.github.hazymorning.zuhause.sheet
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import io.github.hazymorning.zuhause.R
 import io.github.hazymorning.zuhause.card.coverAt
@@ -12,13 +9,13 @@ import io.github.hazymorning.zuhause.card.status
 import io.github.hazymorning.zuhause.design.R as DesignR
 import io.github.hazymorning.zuhause.design.card.fractionOf
 import io.github.hazymorning.zuhause.design.card.percentOf
-import io.github.hazymorning.zuhause.design.control.ActionKey
+import io.github.hazymorning.zuhause.design.control.ActionKeys
+import io.github.hazymorning.zuhause.design.control.KeyAction
 import io.github.hazymorning.zuhause.design.control.CoverOpening
 import io.github.hazymorning.zuhause.design.control.HoldButton
 import io.github.hazymorning.zuhause.design.control.rememberHaptics
 import io.github.hazymorning.zuhause.design.control.rememberSliderValue
 import io.github.hazymorning.zuhause.design.icon.Glyph
-import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.haclient.Command
 import io.github.hazymorning.zuhause.haclient.ControlId
 import io.github.hazymorning.zuhause.haclient.ControlKind
@@ -73,18 +70,14 @@ private fun CoverKeys(onSend: ((List<ControlId>) -> Command) -> Unit, isEnabled:
             Triple(Glyph.Stop, DesignR.string.control_stop, Command::Stop),
             Triple(Glyph.ChevronDown, DesignR.string.control_close, Command::Close),
         )
-    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.m)) {
-        keys.forEach { (glyph, label, command) ->
-            ActionKey(
-                glyph = glyph,
-                label = stringResource(label),
-                onTap = {
-                    haptics.tick()
-                    onSend(command)
-                },
-                modifier = Modifier.weight(1f),
-                isEnabled = isEnabled,
-            )
-        }
-    }
+    ActionKeys(
+        actions =
+        keys.map { (glyph, label, command) ->
+            KeyAction(glyph = glyph, label = stringResource(label)) {
+                haptics.tick()
+                onSend(command)
+            }
+        },
+        isEnabled = isEnabled,
+    )
 }
