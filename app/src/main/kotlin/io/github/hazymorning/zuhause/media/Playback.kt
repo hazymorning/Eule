@@ -74,17 +74,26 @@ internal fun Playback(
     }
 }
 
-// The quiet source line, the title in bold, and the artist, or in its place why the player fails.
+// While it plays, the quiet source line over the title in bold; while it is idle or off, the source in bold over its
+// state thin, as a player card has them. Then the artist, or in its place why the player fails.
 @Composable
 private fun NowPlaying(player: PlayerUiState, source: String?, modifier: Modifier) {
     val colours = Zuhause.colours
     val type = Zuhause.type
+    val isPlaying = player.isPlaying
     Column(modifier = modifier) {
-        if (source != null) Text(text = source, style = type.label, colour = colours.inkTertiary, maxLines = 1)
+        if (source != null) {
+            Text(
+                text = source,
+                style = if (isPlaying) type.label else type.heading,
+                colour = if (isPlaying) colours.inkTertiary else colours.ink,
+                maxLines = if (isPlaying) 1 else Counts.nameLines,
+            )
+        }
         Text(
             text = titleOf(player),
-            style = type.heading,
-            colour = colours.ink,
+            style = if (isPlaying) type.heading else type.label,
+            colour = if (isPlaying) colours.ink else colours.inkSecondary,
             maxLines = Counts.nameLines,
             modifier = if (source != null) Modifier.padding(top = Spacing.xxs) else Modifier,
         )

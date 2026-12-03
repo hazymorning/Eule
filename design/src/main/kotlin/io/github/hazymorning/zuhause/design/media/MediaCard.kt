@@ -94,6 +94,7 @@ public fun MediaCard(
                     title = title,
                     detail = detail,
                     error = error,
+                    isPlaying = isPlaying,
                     modifier = Modifier.weight(1f),
                 )
                 if (!isStacked) transport()
@@ -143,24 +144,44 @@ public fun playerFace(isPlaying: Boolean, isFailing: Boolean): PlayerFace {
     return PlayerFace(colour = colour, raise = raise)
 }
 
+// While it plays, the player's name thin over what plays in bold and the artist; while it is idle or off, its name in
+// bold over its state ("Off", its source) thin. An error takes the thin line.
 @Composable
-private fun NowPlaying(source: String, title: String, detail: String?, error: String?, modifier: Modifier) {
+private fun NowPlaying(
+    source: String,
+    title: String,
+    detail: String?,
+    error: String?,
+    isPlaying: Boolean,
+    modifier: Modifier,
+) {
     val colours = Zuhause.colours
     val type = Zuhause.type
+    val thin = error ?: if (isPlaying) source else title
+    val thinColour =
+        when {
+            error != null -> colours.warning
+            isPlaying -> colours.inkTertiary
+            else -> colours.inkSecondary
+        }
     Column(modifier = modifier) {
+        if (!isPlaying) Text(text = source, style = type.heading, colour = colours.ink, maxLines = 2)
         Text(
-            text = error ?: source,
+            text = thin,
             style = type.label,
-            colour = if (error == null) colours.inkTertiary else colours.warning,
-            maxLines = if (error == null) 1 else 2,
+            colour = thinColour,
+            maxLines = if (isPlaying && error == null) 1 else 2,
+            modifier = if (isPlaying) Modifier else Modifier.padding(top = Spacing.xxs),
         )
-        Text(
-            text = title,
-            style = type.heading,
-            colour = colours.ink,
-            maxLines = 2,
-            modifier = Modifier.padding(top = Spacing.xxs),
-        )
+        if (isPlaying) {
+            Text(
+                text = title,
+                style = type.heading,
+                colour = colours.ink,
+                maxLines = 2,
+                modifier = Modifier.padding(top = Spacing.xxs),
+            )
+        }
         if (detail != null) Text(text = detail, style = type.label, colour = colours.inkSecondary, maxLines = 1)
     }
 }

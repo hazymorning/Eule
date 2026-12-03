@@ -67,7 +67,8 @@ import io.github.hazymorning.zuhause.design.theme.tappable
  * ring around the action until the home confirms, and an [error] takes the status line and tints the tile amber when
  * it did not. A touch too short to move a protected slider, a speaker's volume, says in the status line for a moment
  * that it moves after a brief hold. TalkBack offers its round button, its details and a light's brightness as actions
- * of the tile. In edit mode ([isEditing]) the grip stands where the action was.
+ * of the tile. A tile that [leadsWithStatus], a speaker's while it plays, shows the status in bold, what plays, and
+ * the name thin under it. In edit mode ([isEditing]) the grip stands where the action was.
  */
 @Composable
 public fun DeviceCard(
@@ -82,6 +83,7 @@ public fun DeviceCard(
     error: String? = null,
     control: CardControl? = null,
     cover: ImageBitmap? = null,
+    leadsWithStatus: Boolean = false,
     isEditing: Boolean = false,
 ) {
     val colours = Zuhause.colours
@@ -99,6 +101,8 @@ public fun DeviceCard(
         stringResource(R.string.control_hold_value, level.valueText)
     }
     val shownStatus = error ?: hint ?: status
+    // An error or a hint takes the thin line under the name, also on a tile that leads with its status.
+    val leads = leadsWithStatus && error == null && hint == null
     val statusColour = if (error == null && hint != null) colours.accent else statusTint(look, error, control, colours)
     val showHint = { isHintShown = true }
     Column(
@@ -113,7 +117,13 @@ public fun DeviceCard(
         verticalArrangement = Arrangement.SpaceBetween,
     ) {
         if (control is CardControl.Target) {
-            TileText(name = name, status = shownStatus, statusColour = statusColour, look = look)
+            TileText(
+                name = name,
+                status = shownStatus,
+                statusColour = statusColour,
+                look = look,
+                leads = leads,
+            )
             CardFeature(
                 control = control,
                 name = name,
@@ -140,7 +150,13 @@ public fun DeviceCard(
             }
         }
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.m)) {
-            TileText(name = name, status = shownStatus, statusColour = statusColour, look = look)
+            TileText(
+                name = name,
+                status = shownStatus,
+                statusColour = statusColour,
+                look = look,
+                leads = leads,
+            )
             if (control != null) {
                 CardFeature(
                     control = control,
@@ -208,18 +224,36 @@ internal fun ErrorHaptic(error: String?) {
 
 private fun contentAlpha(look: CardLook): Float = if (look == CardLook.Offline) Alphas.offline else 1f
 
+// The name in bold over the status, or, where the status [leads], the status in bold, in ink, over the name.
 @Composable
-private fun TileText(name: String, status: String, statusColour: Color, look: CardLook) {
+private fun TileText(name: String, status: String, statusColour: Color, look: CardLook, leads: Boolean) {
     val colours = Zuhause.colours
+    val type = Zuhause.type
     Column(modifier = Modifier.alpha(contentAlpha(look))) {
-        Text(text = name, style = Zuhause.type.heading, colour = colours.ink, maxLines = 2)
+        if (!leads) Text(text = name, style = type.heading, colour = colours.ink, maxLines = 2)
         Crossfade(
             targetState = status,
             animationSpec = Motion.fade(),
-            modifier = Modifier.padding(top = Spacing.xs).semantics { liveRegion = LiveRegionMode.Polite },
+            modifier =
+            Modifier
+                .then(if (leads) Modifier else Modifier.padding(top = Spacing.xs))
+                .semantics { liveRegion = LiveRegionMode.Polite },
             label = "status",
         ) { shown ->
-            Text(text = shown, style = Zuhause.type.label, colour = statusColour, maxLines = 1)
+            if (leads) {
+                Text(text = shown, style = type.heading, colour = colours.ink, maxLines = 2)
+            } else {
+                Text(text = shown, style = type.label, colour = statusColour, maxLines = 1)
+            }
+        }
+        if (leads) {
+            Text(
+                text = name,
+                style = type.label,
+                colour = colours.inkSecondary,
+                maxLines = 1,
+                modifier = Modifier.padding(top = Spacing.xs),
+            )
         }
     }
 }

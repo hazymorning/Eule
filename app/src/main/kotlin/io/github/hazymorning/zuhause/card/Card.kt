@@ -132,7 +132,8 @@ private fun Scene(
     )
 }
 
-// A speaker or TV in a grid: its cover, play and pause, what it plays, and its volume while it plays.
+// A speaker or TV in a grid: its cover, play and pause, what it plays, and its volume while it plays. While it plays,
+// what plays leads in bold, its name thin under it; while it is idle, its name leads and its state follows thin.
 @Composable
 private fun MediaTile(
     card: CardUiState,
@@ -157,6 +158,7 @@ private fun MediaTile(
         error = card.error?.let { errorText(it) },
         control = CardControl.Volume(volume, isShown = player.isPlaying).takeIf { canSetVolume },
         cover = rememberCover(player.media?.picture),
+        leadsWithStatus = player.isPlaying && note == null,
         isEditing = isEditing,
     )
 }
