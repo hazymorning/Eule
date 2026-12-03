@@ -118,7 +118,7 @@ public fun TabHeader(
                     text = subtitle,
                     style = Zuhause.type.body,
                     colour = colours.inkSecondary,
-                    maxLines = 1,
+                    maxLines = 2,
                     modifier = Modifier.padding(top = Spacing.xs),
                 )
             }
