@@ -28,6 +28,13 @@
     <string name="edit_picture">Bild</string>
     <string name="edit_choose_picture">Bild wählen</string>
     <string name="edit_remove_picture">Eigenes Bild entfernen</string>
+    <string name="edit_share_picture">Mit allen im Zuhause teilen</string>
+    <string name="edit_remove_shared_picture">Bild entfernen</string>
+    <string name="edit_picture_for_everyone">Für alle im Zuhause</string>
+    <string name="edit_picture_everyone">Alle im Zuhause sehen dieses Bild, auch in Home Assistant.</string>
+    <string name="edit_picture_this_phone">Dein Bild ist nur auf diesem Telefon.</string>
+    <string name="edit_picture_not_admin">Gewählte Bilder bleiben auf diesem Telefon: Nur ein Administrator in Home Assistant kann sie für alle setzen.</string>
+    <string name="edit_picture_app_room">Gewählte Bilder bleiben auf diesem Telefon: Diesen Raum gibt es nur in %1$s.</string>
     <string name="edit_hide_room">Raum ausblenden</string>
     <string name="edit_show_room">Raum einblenden</string>
     <string name="edit_crop_heading">Ausschnitt wählen</string>

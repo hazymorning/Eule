@@ -5,14 +5,18 @@ import io.github.hazymorning.zuhause.haclient.protocol.protocolJson
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
 import okhttp3.Call
 import okhttp3.Callback
 import okhttp3.ConnectionSpec
 import okhttp3.FormBody
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.MultipartBody
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
 import java.io.IOException
 import javax.net.ssl.SSLException
@@ -121,6 +125,44 @@ internal suspend fun OkHttpClient.image(address: Address, path: String, accessTo
         null
     }
 }
+
+/**
+ * Puts [jpeg] into the server's own image store, as Home Assistant's own picture fields do: its id, under which the
+ * server serves it, or null when it was not taken.
+ */
+internal suspend fun OkHttpClient.upload(address: Address, jpeg: ByteArray, accessToken: String): String? {
+    val url = "${address.origin}/api/image/upload".toHttpUrlOrNull() ?: return null
+    val body =
+        MultipartBody
+            .Builder()
+            .setType(MultipartBody.FORM)
+            .addFormDataPart(name = "file", filename = "room.jpg", body = jpeg.toRequestBody(JPEG))
+            .build()
+    val request =
+        Request
+            .Builder()
+            .url(url)
+            .header(name = "Authorization", value = "Bearer $accessToken")
+            .post(body)
+            .build()
+    return try {
+        newCall(request).await().let { response ->
+            if (response.code == OK) {
+                (protocolJson.parseToJsonElement(response.text()).jsonObject["id"] as? JsonPrimitive)?.content
+            } else {
+                null
+            }
+        }
+    } catch (_: IOException) {
+        null
+    } catch (_: SerializationException) {
+        null
+    } catch (_: IllegalArgumentException) {
+        null
+    }
+}
+
+private val JPEG = "image/jpeg".toMediaType()
 
 private fun String.hasProviders(): Boolean =
     try {

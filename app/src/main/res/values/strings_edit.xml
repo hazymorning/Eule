@@ -28,6 +28,13 @@
     <string name="edit_picture">Picture</string>
     <string name="edit_choose_picture">Choose picture</string>
     <string name="edit_remove_picture">Remove your picture</string>
+    <string name="edit_share_picture">Share with everyone at home</string>
+    <string name="edit_remove_shared_picture">Remove picture</string>
+    <string name="edit_picture_for_everyone">For everyone at home</string>
+    <string name="edit_picture_everyone">Everyone at home sees this picture, in Home Assistant too.</string>
+    <string name="edit_picture_this_phone">Your picture is only on this phone.</string>
+    <string name="edit_picture_not_admin">Pictures you choose stay on this phone: only an administrator in Home Assistant can set them for everyone.</string>
+    <string name="edit_picture_app_room">Pictures you choose stay on this phone: this room exists only in %1$s.</string>
     <string name="edit_hide_room">Hide room</string>
     <string name="edit_show_room">Show room</string>
     <string name="edit_crop_heading">Choose the part to show</string>

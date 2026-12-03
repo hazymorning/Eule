@@ -243,6 +243,14 @@ public class HomeAssistantClient(
     /** A camera's current still. */
     public suspend fun still(control: ControlId): ByteArray? = image("/api/camera_proxy/${control.value}")
 
+    /** Puts [jpeg] into the server's image store: its id, or null when it was not taken. */
+    internal suspend fun upload(jpeg: ByteArray): String? {
+        val candidate = loop.active ?: return null
+        return authenticator.withAccessToken(candidate) { http, accessToken ->
+            http.upload(candidate.address, jpeg, accessToken)
+        }
+    }
+
     // Tries each revocation once, after the server has had its time to announce itself, so that its home address
     // is proven before the refresh token goes there; a revocation 90 days past its last use has lapsed on the server
     // too.
