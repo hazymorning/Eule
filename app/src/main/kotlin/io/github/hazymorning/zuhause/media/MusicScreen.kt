@@ -199,12 +199,13 @@ internal fun SpeakerGroup(
             rows.map { (speaker, isGrouped) ->
                 {
                     val tap = toggle(speaker, isGrouped = isGrouped, group = group)
+                    val isFollowed = speaker.id == leader.id && group.isGroup
                     SpeakerRow(
                         name = speaker.name,
                         isGrouped = isGrouped,
                         onToggle = tap?.let { command -> { onSend(command, speaker.subjects, true) } },
                         volume = rememberVolume(speaker, onSend).takeIf { group.isGroup && speaker.canSetVolume },
-                        detail = speakerDetail(speaker, isGrouped = isGrouped, isLeader = speaker.id == leader.id),
+                        detail = speakerDetail(speaker, isGrouped = isGrouped, isFollowed = isFollowed),
                         isPending = speaker.isPending,
                         error = speaker.error?.let { errorText(it) },
                     )
@@ -216,13 +217,14 @@ internal fun SpeakerGroup(
 
 private val PlayerUiState.canSetVolume: Boolean get() = capabilities.canSetVolume && media?.volume != null
 
-// Where a speaker is and what it does: "Kitchen · plays the music" for the one the group follows, its room for one
-// that plays along, and what it plays now ("Bath · plays Radio", "nothing playing", "Off") for one that could join.
+// Where a speaker is and what it does: "Kitchen · plays the music" for the one the others follow ([isFollowed]), its
+// room for one that plays along or alone, whose playback shows above it, and what it plays now ("Bath · plays Radio",
+// "nothing playing", "Off") for one that could join.
 @Composable
-private fun speakerDetail(speaker: PlayerUiState, isGrouped: Boolean, isLeader: Boolean): String? {
+private fun speakerDetail(speaker: PlayerUiState, isGrouped: Boolean, isFollowed: Boolean): String? {
     val doing =
         when {
-            isLeader -> stringResource(R.string.speaker_leads)
+            isFollowed -> stringResource(R.string.speaker_leads)
             isGrouped -> null
             speaker.isOff -> stringResource(R.string.speaker_off)
             speaker.isPlaying && speaker.media?.title != null -> stringResource(R.string.speaker_plays, checkNotNull(speaker.media.title))
