@@ -1,6 +1,7 @@
 package io.github.hazymorning.zuhause.design.media
 
-import androidx.compose.foundation.background
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -10,8 +11,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
@@ -24,19 +28,21 @@ import io.github.hazymorning.zuhause.design.control.SliderRow
 import io.github.hazymorning.zuhause.design.edit.EditGrip
 import io.github.hazymorning.zuhause.design.edit.GripOr
 import io.github.hazymorning.zuhause.design.icon.Glyph
+import io.github.hazymorning.zuhause.design.theme.Motion
 import io.github.hazymorning.zuhause.design.theme.Radii
 import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
-import io.github.hazymorning.zuhause.design.theme.raised
+import io.github.hazymorning.zuhause.design.theme.raisedBy
 import io.github.hazymorning.zuhause.design.theme.tappable
 
 /**
- * A speaker or TV across the full width, on an active card: cover, the quiet [source] line ("Living room · DLNA"),
- * [title] in bold and [detail], play or pause and next as 36 dp buttons, and a protected [volume] slider that moves
- * only after a short hold. A short touch on it says how. A tap elsewhere opens the player. An [error] takes
- * the source line and tints the card amber. In edit mode ([isEditing]) the grip stands where the transport was.
+ * A speaker or TV across the full width: cover, the quiet [source] line ("Living room · DLNA"), [title] in bold and
+ * [detail], play or pause and next as 36 dp buttons, and a protected [volume] slider that moves only after a short
+ * hold. A short touch on it says how. While it plays the card is raised, its pause and volume in the accent; while it
+ * is idle or off it lies flat and grey, its play and volume grey too. A tap elsewhere opens the player. An [error]
+ * takes the source line and tints the card amber. In edit mode ([isEditing]) the grip stands where the transport was.
  */
 @Composable
 public fun MediaCard(
@@ -55,14 +61,13 @@ public fun MediaCard(
     isEditing: Boolean = false,
 ) {
     ErrorHaptic(error)
-    val shape = RoundedCornerShape(Radii.card)
-    val face = if (error == null) Modifier.raised(shape) else Modifier.background(Zuhause.colours.warningSurface, shape)
+    val face = playerFace(isPlaying = isPlaying, isFailing = error != null)
     BoxWithConstraints(
         modifier =
         modifier
             .fillMaxWidth()
             .tappable(onTap = onTap)
-            .then(face)
+            .raisedBy(raise = face.raise, face = face.colour, shape = RoundedCornerShape(Radii.card))
             .padding(Spacing.inset),
     ) {
         // At a large font scale the transport leaves the title too little room, so it moves down beside the volume.
@@ -100,6 +105,8 @@ public fun MediaCard(
                         description = stringResource(R.string.control_volume),
                         leadingGlyph = Glyph.Volume.takeIf { !isStacked },
                         modifier = Modifier.padding(top = Spacing.l),
+                        face = face.colour,
+                        isActive = isPlaying,
                         content = transport.takeIf { isStacked },
                     )
                 }
@@ -110,6 +117,30 @@ public fun MediaCard(
             }
         }
     }
+}
+
+/** How a player's card looks: its [colour], and how far it is raised, from flat (0) to raised (1). */
+@Immutable
+public data class PlayerFace(public val colour: Color, public val raise: Float)
+
+/**
+ * The face of a player's card, which changes softly: white and raised while it plays ([isPlaying]), flat and grey while
+ * it is idle or off, amber and flat while it fails ([isFailing]).
+ */
+@Composable
+public fun playerFace(isPlaying: Boolean, isFailing: Boolean): PlayerFace {
+    val colours = Zuhause.colours
+    val colour by animateColorAsState(
+        when {
+            isFailing -> colours.warningSurface
+            isPlaying -> colours.surfaceActive
+            else -> colours.surfacePassive
+        },
+        Motion.state(),
+        label = "face",
+    )
+    val raise by animateFloatAsState(if (isPlaying && !isFailing) 1f else 0f, Motion.state(), label = "raise")
+    return PlayerFace(colour = colour, raise = raise)
 }
 
 @Composable
@@ -163,14 +194,17 @@ internal fun PlayAndNext(
                 glyph = Glyph.Next,
                 description = stringResource(R.string.control_next),
                 onTap = onNext,
-                tone = RoundTone.Clear,
+                tone = if (isPlaying) RoundTone.Clear else RoundTone.Faint,
                 size = Sizes.button,
             )
         }
     }
 }
 
-/** Play or pause as the 36 dp accent button of the media card, the player bar and the remote. */
+/**
+ * Play or pause as the 36 dp button of the media card, the player bar and the player: pause in the accent while it
+ * plays, play in a neutral grey while it does not.
+ */
 @Composable
 public fun PlayPause(
     isPlaying: Boolean,
@@ -182,7 +216,7 @@ public fun PlayPause(
         glyph = if (isPlaying) Glyph.Pause else Glyph.Play,
         description = stringResource(if (isPlaying) R.string.control_pause else R.string.control_play),
         onTap = onPlayPause,
-        tone = RoundTone.On,
+        tone = if (isPlaying) RoundTone.On else RoundTone.Off,
         size = Sizes.button,
         isPending = isPending,
         modifier = modifier,

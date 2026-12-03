@@ -1,7 +1,6 @@
 package io.github.hazymorning.zuhause.media
 
 import androidx.compose.animation.Crossfade
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -23,6 +22,7 @@ import io.github.hazymorning.zuhause.design.card.CardLevel
 import io.github.hazymorning.zuhause.design.control.SliderRow
 import io.github.hazymorning.zuhause.design.icon.Glyph
 import io.github.hazymorning.zuhause.design.media.SpeakerRow
+import io.github.hazymorning.zuhause.design.media.playerFace
 import io.github.hazymorning.zuhause.design.navigation.TabHeader
 import io.github.hazymorning.zuhause.design.navigation.SectionHeader
 import io.github.hazymorning.zuhause.design.settings.SettingsGroup
@@ -30,8 +30,7 @@ import io.github.hazymorning.zuhause.design.state.MessageState
 import io.github.hazymorning.zuhause.design.theme.Motion
 import io.github.hazymorning.zuhause.design.theme.Radii
 import io.github.hazymorning.zuhause.design.theme.Spacing
-import io.github.hazymorning.zuhause.design.theme.Zuhause
-import io.github.hazymorning.zuhause.design.theme.raised
+import io.github.hazymorning.zuhause.design.theme.raisedBy
 import io.github.hazymorning.zuhause.edit.EditBar
 import io.github.hazymorning.zuhause.edit.MusicEdit
 import io.github.hazymorning.zuhause.edit.longPressToEdit
@@ -131,20 +130,24 @@ private fun Playing(
     }
 }
 
-// The group in front, in full, on a card of its own: amber while its speaker fails, as a player card is.
+// The group in front, in full, on a card of its own that looks as a player card does: raised while it plays, flat
+// and grey while it is idle, amber while its speaker fails.
 @Composable
 private fun Front(group: SpeakerGroupUiState, volume: CardLevel?, onSend: SendCommand, modifier: Modifier) {
     val leader = group.leader
-    val shape = RoundedCornerShape(Radii.card)
-    val warning = Zuhause.colours.warningSurface
-    val face = if (leader.error == null) Modifier.raised(shape) else Modifier.background(warning, shape)
+    val face = playerFace(isPlaying = leader.isPlaying, isFailing = leader.error != null)
     Playback(
         player = leader,
         onSend = onSend,
         volume = volume,
-        modifier = modifier.fillMaxWidth().then(face).padding(Spacing.inset),
+        modifier =
+        modifier
+            .fillMaxWidth()
+            .raisedBy(raise = face.raise, face = face.colour, shape = RoundedCornerShape(Radii.card))
+            .padding(Spacing.inset),
         isGroupVolume = group.isGroup,
         source = nameOf(group),
+        face = face.colour,
     )
 }
 

@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import io.github.hazymorning.zuhause.R
 import io.github.hazymorning.zuhause.SendCommand
@@ -33,8 +34,9 @@ import io.github.hazymorning.zuhause.haclient.Command
 /**
  * What [player] plays, in full: its cover beside the [source] that names it, where given, the title, and the artist or
  * why the player fails; previous, play or pause and next; and its protected [volume], the group's where
- * [isGroupVolume], where it can be set. Its parts lie 20 dp apart, as a sheet's blocks do. It shows no slider for the
- * track's position, which would look like the volume's and take a touch meant for it.
+ * [isGroupVolume], where it can be set, grey while nothing plays. [face] is the surface it lies on. Its parts lie
+ * 20 dp apart, as a sheet's blocks do. It shows no slider for the track's position, which would look like the
+ * volume's and take a touch meant for it.
  */
 @Composable
 internal fun Playback(
@@ -44,6 +46,7 @@ internal fun Playback(
     modifier: Modifier = Modifier,
     isGroupVolume: Boolean = false,
     source: String? = null,
+    face: Color = Zuhause.colours.surfaceElevated,
 ) {
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(Spacing.xl)) {
         Row(
@@ -60,7 +63,13 @@ internal fun Playback(
         Transport(player = player, onSend = onSend)
         if (volume != null) {
             val name = if (isGroupVolume) R.string.player_group_volume else R.string.player_volume
-            SliderRow(level = volume, description = stringResource(name), leadingGlyph = Glyph.Volume)
+            SliderRow(
+                level = volume,
+                description = stringResource(name),
+                leadingGlyph = Glyph.Volume,
+                face = face,
+                isActive = player.isPlaying,
+            )
         }
     }
 }

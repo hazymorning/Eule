@@ -10,6 +10,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import io.github.hazymorning.zuhause.design.R
@@ -23,7 +24,8 @@ import io.github.hazymorning.zuhause.design.theme.Zuhause
 
 /**
  * A slider with its value at the right and, before it, an optional [leadingGlyph] or [content] such as a play button,
- * as on a media card. A protected level explains the hold under the row after a short touch.
+ * as on a media card. [face] is the surface it lies on; while what it sets is idle (not [isActive]) the slider is grey.
+ * A protected level explains the hold under the row after a short touch.
  */
 @Composable
 public fun SliderRow(
@@ -32,6 +34,8 @@ public fun SliderRow(
     modifier: Modifier = Modifier,
     leadingGlyph: Glyph? = null,
     size: SliderSize = SliderSize.Tile,
+    face: Color = Zuhause.colours.surfaceActive,
+    isActive: Boolean = true,
     content: (@Composable () -> Unit)? = null,
 ) {
     val colours = Zuhause.colours
@@ -50,7 +54,9 @@ public fun SliderRow(
                 valueText = level.valueText,
                 onValueChangeFinished = level.onChangeFinished,
                 proportions = size,
+                face = face,
                 isProtected = level.isProtected,
+                isActive = isActive,
                 onShortTouch = { isHintShown = true },
                 modifier = Modifier.weight(1f),
             )
