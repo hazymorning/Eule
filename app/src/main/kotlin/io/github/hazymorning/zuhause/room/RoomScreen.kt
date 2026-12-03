@@ -197,8 +197,9 @@ fun RoomScreen(
                     power =
                     RoomPower(
                         description = turnOff,
-                        state = stringResource(if (off != null) R.string.card_on else R.string.card_off),
+                        state = stringResource(if (off?.isActive == true) R.string.card_on else R.string.card_off),
                         onTurnOff = off?.let { shown -> { allOff.turnOffRoom(name, shown, room.subjects, onSend) } },
+                        isActive = off?.isActive == true,
                         isPending = off?.isPending == true,
                     ).takeIf { canTurnOff(shownCards) },
                     modifier = Modifier.onSizeChanged { bar.intValue = it.height },

@@ -125,11 +125,11 @@ public fun TabHeader(
 }
 
 /**
- * The top of a room, over its head: the back button at the start, dark glass while the room's picture lies under it
- * ([isOnPicture] and not [isRevealed]), and at the end the room's [power] button, which stays in its place: in the
- * accent while anything in the room is on, and a tap turns it all off; as the back button while all is off, when it
- * takes no tap. Once the head has scrolled away ([isRevealed]) an opaque bar fades in behind them with the room's
- * [name].
+ * The top of a room, over its head: the back button at the start, a solid dark disc while the room's picture lies
+ * under it ([isOnPicture] and not [isRevealed]), and at the end the room's [power] button, which stays in its place: in
+ * the accent while a light is on or music plays, grey (or dark on the picture) while the room is at rest; a tap turns
+ * off all that is on, and while all is off it takes none. Once the head has scrolled away ([isRevealed]) an opaque bar
+ * fades in behind them with the room's [name].
  */
 @Composable
 public fun RoomBar(
@@ -175,14 +175,13 @@ public fun RoomBar(
                 modifier = Modifier.weight(1f).graphicsLayer { alpha = reveal },
             )
             if (power != null) {
-                val isOn = power.onTurnOff != null
                 RoundButton(
                     glyph = Glyph.Power,
                     description = power.description,
                     onTap = power.onTurnOff,
                     tone =
                     when {
-                        isOn -> RoundTone.On
+                        power.isActive -> RoundTone.On
                         isOnPicture && !isRevealed -> RoundTone.Photo
                         else -> RoundTone.Off
                     },
