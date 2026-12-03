@@ -114,8 +114,8 @@ public object Sizes {
     /** How much further a long swipe on the remote's touchpad moves for each more arrow. */
     public val touchpadStep: Dp = 80.dp
 
-    /** The Kamea symbol's height above the name on the Connect screen. */
-    public val symbol: Dp = 56.dp
+    /** The mark's height above the app's name on the Connect screen. */
+    public val mark: Dp = 56.dp
 
     /** The icon of an empty or failed screen. */
     public val stateIcon: Dp = 28.dp

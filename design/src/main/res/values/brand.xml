@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The brand's two colours: the launcher icon is the mark in cream on night. -->
+    <color name="brand_night">#FF15272A</color>
+    <color name="brand_cream">#FFEAEBE1</color>
+    <!-- The mark inside the app: night on the light canvas, cream on the dark one (values-night). -->
+    <color name="brand_mark">@color/brand_night</color>
+</resources>

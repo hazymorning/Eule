@@ -243,7 +243,7 @@ def main():
             svg = archive.extractfile(f"package/icons/{source}.svg").read().decode()
             (output / f"glyph_{name}.xml").write_text(drawable(svg, lucide))
     for name, svg in OWN_GLYPHS.items():
-        (output / f"glyph_{name}.xml").write_text(drawable(svg, "Drawn for Zuhause in the Lucide style"))
+        (output / f"glyph_{name}.xml").write_text(drawable(svg, "Drawn in the Lucide style"))
     print(f"Wrote {len(GLYPHS) + len(OWN_GLYPHS)} glyphs to {output}")
 
 
