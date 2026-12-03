@@ -66,9 +66,9 @@ class ColourContrastTest {
                             background = fill.compositeOver(face),
                         ),
                         text(
-                            name = "ink on sunk on $name",
+                            name = "ink on chosen on $name",
                             foreground = ink,
-                            background = sunk.compositeOver(fill.compositeOver(face)),
+                            background = chosen.compositeOver(fill.compositeOver(face)),
                         ),
                     )
                 }

@@ -8,8 +8,8 @@ import androidx.compose.ui.graphics.Color
  * a [surfacePassive] for what is off or quiet, a [surfaceActive] for what is on or holds controls, and a
  * [surfaceElevated] for what floats over the screen (sheets, the docked player). In the light theme an active surface
  * also casts a faint [shadow]; in the dark theme, where no shadow shows, the step lifts it and a fine light [edge] sets
- * it off. A quiet control's face is the [fill], which shows on any of these steps; what is chosen in it is [sunk], a
- * step darker.
+ * it off. A quiet control's face is the [fill], which shows on any of these steps; what is chosen in it is [chosen],
+ * raised off it.
  */
 @Immutable
 public data class Colours(
@@ -34,8 +34,8 @@ public data class Colours(
      * lighter in the dark one.
      */
     public val fill: Color,
-    /** The chosen part of a [fill], such as the chosen tab: a step darker in either theme, as a key that stays down. */
-    public val sunk: Color,
+    /** The chosen part of a [fill], such as the chosen tab: raised off it, white in light and lighter in dark. */
+    public val chosen: Color,
     /** The bottom navigation's face. */
     public val navigation: Color,
     public val shadow: Color,
@@ -74,7 +74,7 @@ public data class Colours(
                 hairline = ink.copy(alpha = 0.08f),
                 track = ink.copy(alpha = 0.1f),
                 fill = ink.copy(alpha = 0.06f),
-                sunk = ink.copy(alpha = 0.07f),
+                chosen = Palette.activeLight,
                 navigation = Palette.activeLight,
                 shadow = ink,
                 edge = Color.Transparent,
@@ -104,7 +104,7 @@ public data class Colours(
                 hairline = ink.copy(alpha = 0.08f),
                 track = ink.copy(alpha = 0.14f),
                 fill = ink.copy(alpha = 0.08f),
-                sunk = Color.Black.copy(alpha = 0.3f),
+                chosen = ink.copy(alpha = 0.12f),
                 navigation = Palette.elevatedDark,
                 shadow = Color.Black,
                 edge = Palette.white.copy(alpha = 0.06f),
