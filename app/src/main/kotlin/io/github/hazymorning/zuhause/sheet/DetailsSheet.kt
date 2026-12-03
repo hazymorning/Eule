@@ -72,7 +72,6 @@ fun DetailsSheet(
             card.type == CardType.Switch -> {
                 val isOn = (card.state as? ControlState.Switch)?.isOn == true
                 PowerBlock(
-                    label = stringResource(R.string.sheet_status),
                     value = status(card),
                     isOn = isOn,
                     switchLabel = stringResource(if (isOn) R.string.card_on else R.string.card_off),

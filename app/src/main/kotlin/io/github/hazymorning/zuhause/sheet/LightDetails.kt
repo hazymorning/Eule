@@ -47,10 +47,10 @@ import io.github.hazymorning.zuhause.haclient.ControlState
 import kotlin.math.roundToInt
 
 /**
- * A light's sheet: its state and brightness on one block with an explicit switch, then, while it is on, its colour
- * temperature over the lamp's own range and its light moods, as two tabs where the lamp takes both; then the lights of
- * a group. The light follows the brightness while the finger moves; the value where it lifts is sent once, as are the
- * others.
+ * A light's sheet: its state and brightness right on the sheet with an explicit switch, then, while it is on, its
+ * colour temperature over the lamp's own range and its light moods, as two tabs where the lamp takes both; then the
+ * lights of a group. The light follows the brightness while the finger moves; the value where it lifts is sent once,
+ * as are the others.
  */
 @Composable
 internal fun LightDetails(state: DetailsSheetUiState, send: (Command, Boolean) -> Unit) {
@@ -64,7 +64,6 @@ internal fun LightDetails(state: DetailsSheetUiState, send: (Command, Boolean) -
     val percent = percentOf(brightness.value).takeIf { brightness.isHeld || isReported }
     val canDim = capabilities.canSetBrightness
     PowerBlock(
-        label = stringResource(if (canDim) R.string.sheet_status_brightness else R.string.sheet_status),
         value =
         when {
             percent != null -> Formats.percentage(percent, locale)

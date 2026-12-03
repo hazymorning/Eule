@@ -42,8 +42,6 @@
     <string name="offline_home_only_title">Reachable at home only</string>
     <string name="offline_home_only">Home Assistant has no address outside your home network. You see the state as of %1$s; at home the app connects by itself.</string>
     <string name="offline_unreachable">Home Assistant does not answer. You see the state as of %1$s; the app keeps trying by itself.</string>
-    <string name="sheet_status_brightness">Status and brightness</string>
-    <string name="sheet_status">Status</string>
     <string name="sheet_light_mood">Light mood</string>
     <string name="sheet_kelvin_warm">Warm tone</string>
     <string name="sheet_kelvin_neutral">Neutral</string>
