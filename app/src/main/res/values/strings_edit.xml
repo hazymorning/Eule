@@ -63,4 +63,5 @@
     <string name="edit_reset_button">Reset</string>
     <string name="card_play">Play %1$s</string>
     <string name="card_pause">Pause %1$s</string>
+    <string name="card_next">Next track on %1$s</string>
 </resources>

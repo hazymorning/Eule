@@ -63,4 +63,5 @@
     <string name="edit_reset_button">Zurücksetzen</string>
     <string name="card_play">%1$s abspielen</string>
     <string name="card_pause">%1$s pausieren</string>
+    <string name="card_next">Nächster Titel auf %1$s</string>
 </resources>

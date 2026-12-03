@@ -21,6 +21,7 @@ import io.github.hazymorning.zuhause.haclient.CoverPhase
 import io.github.hazymorning.zuhause.haclient.LockPhase
 import io.github.hazymorning.zuhause.haclient.MediaPhase
 import io.github.hazymorning.zuhause.media.LocalPlayerOpener
+import io.github.hazymorning.zuhause.media.nextOf
 import io.github.hazymorning.zuhause.media.PlayerCard
 import io.github.hazymorning.zuhause.media.PlayerUiState
 import io.github.hazymorning.zuhause.media.playPause
@@ -159,6 +160,7 @@ private fun MediaTile(
         control = CardControl.Volume(volume, isShown = player.isPlaying).takeIf { canSetVolume },
         cover = rememberCover(player.media?.picture),
         leadsWithStatus = player.isPlaying && note == null,
+        next = mediaNext(card, onSend),
         isEditing = isEditing,
     )
 }
@@ -271,6 +273,15 @@ private fun mediaAction(card: CardUiState, onSend: (Command, Boolean) -> Unit): 
         haptics.toggle(!player.isPlaying)
         onSend(playPause(player), true)
     }
+}
+
+// A speaker or TV in a grid skips to the next track from a quiet button beside its own while it plays.
+@Composable
+private fun mediaNext(card: CardUiState, onSend: (Command, Boolean) -> Unit): CardAction.Tap? {
+    val player = card.player()
+    if (!player.isPlaying) return null
+    val next = nextOf(player) { command, _, isUse -> onSend(command, isUse) } ?: return null
+    return CardAction.Tap(glyph = Glyph.Next, description = stringResource(R.string.card_next, card.name), onTap = next)
 }
 
 // A speaker or TV is the full-width media card of Music, named and placed as its card is.

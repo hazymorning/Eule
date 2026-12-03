@@ -68,7 +68,8 @@ import io.github.hazymorning.zuhause.design.theme.tappable
  * it did not. A touch too short to move a protected slider, a speaker's volume, says in the status line for a moment
  * that it moves after a brief hold. TalkBack offers its round button, its details and a light's brightness as actions
  * of the tile. A tile that [leadsWithStatus], a speaker's while it plays, shows the status in bold, what plays, and
- * the name thin under it. In edit mode ([isEditing]) the grip stands where the action was.
+ * the name thin under it; its [next] button, where given, stands after its action, quiet and without a disc. In edit
+ * mode ([isEditing]) the grip stands where the actions were.
  */
 @Composable
 public fun DeviceCard(
@@ -84,6 +85,7 @@ public fun DeviceCard(
     control: CardControl? = null,
     cover: ImageBitmap? = null,
     leadsWithStatus: Boolean = false,
+    next: CardAction.Tap? = null,
     isEditing: Boolean = false,
 ) {
     val colours = Zuhause.colours
@@ -95,7 +97,8 @@ public fun DeviceCard(
         Motion.state(),
         label = "raise",
     )
-    val actions = cardActions(action = action, control = control, onTap = onTap, isOffline = look == CardLook.Offline)
+    val isOffline = look == CardLook.Offline
+    val actions = cardActions(action = action, control = control, onTap = onTap, isOffline = isOffline, next = next)
     var isHintShown by rememberHint()
     val hint = control?.level?.takeIf { isHintShown && it.isProtected }?.let { level ->
         stringResource(R.string.control_hold_value, level.valueText)
@@ -146,7 +149,17 @@ public fun DeviceCard(
                 }
             }
             GripOr(isEditing = isEditing, grip = { EditGrip() }) {
-                Trailing(action = action, look = look, isPending = isPending)
+                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
+                    Trailing(action = action, look = look, isPending = isPending)
+                    if (next != null && !isOffline) {
+                        RoundButton(
+                            glyph = next.glyph,
+                            description = next.description,
+                            onTap = next.onTap,
+                            tone = RoundTone.Clear,
+                        )
+                    }
+                }
             }
         }
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.m)) {

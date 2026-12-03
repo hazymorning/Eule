@@ -8,8 +8,8 @@ import io.github.hazymorning.zuhause.design.Steps
 
 /**
  * What TalkBack offers on a device card besides opening it: the card's round button, such as turning a light on or
- * off, opening its details, and a light's brightness a tenth up or down while it shows. A device that cannot be
- * reached offers only its details; a lock's hold button offers its own long press.
+ * off, and its [next] where given, opening its details, and a light's brightness a tenth up or down while it shows. A
+ * device that cannot be reached offers only its details; a lock's hold button offers its own long press.
  */
 @Composable
 internal fun cardActions(
@@ -17,6 +17,7 @@ internal fun cardActions(
     control: CardControl?,
     onTap: () -> Unit,
     isOffline: Boolean,
+    next: CardAction.Tap? = null,
 ): List<CustomAccessibilityAction> {
     val details = stringResource(R.string.control_details)
     val brighter = stringResource(R.string.control_brighter)
@@ -25,6 +26,9 @@ internal fun cardActions(
     return buildList {
         if (action is CardAction.Tap && !isOffline) {
             add(CustomAccessibilityAction(label = action.description) { true.also { action.onTap() } })
+        }
+        if (next != null && !isOffline) {
+            add(CustomAccessibilityAction(label = next.description) { true.also { next.onTap() } })
         }
         add(CustomAccessibilityAction(label = details) { true.also { onTap() } })
         if (brightness != null) {
