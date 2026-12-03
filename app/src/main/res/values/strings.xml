@@ -123,6 +123,8 @@
     </plurals>
     <string name="room_lights_off">Lights off</string>
     <string name="room_light_switch">Lights in %1$s</string>
+    <string name="room_turn_off">Turn off %1$s</string>
+    <string name="room_turned_off">%1$s turned off</string>
     <string name="room_section_lighting">Lighting</string>
     <string name="room_section_media">Media</string>
     <string name="room_section_climate">Climate and shading</string>

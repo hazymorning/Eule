@@ -15,6 +15,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import io.github.hazymorning.zuhause.R
 import io.github.hazymorning.zuhause.SendCommand
 import io.github.hazymorning.zuhause.design.Timing
@@ -29,8 +30,8 @@ import io.github.hazymorning.zuhause.layout.LayoutKey
 import kotlinx.coroutines.delay
 
 /**
- * "All off" that can be undone: it turns off the lights that are on and, for `Timing.undoDwell`, its note offers to
- * turn each of them on again at the brightness it had.
+ * "All off" that can be undone: it turns off the lights that are on, or with a room's power button all that is on in
+ * the room, and, for `Timing.undoDwell`, its note offers to turn each of them on again as it was.
  */
 @Stable
 class AllOff internal constructor(internal val haptics: Haptics) {
@@ -46,8 +47,30 @@ class AllOff internal constructor(internal val haptics: Haptics) {
         undoable = Undoable(lights, subjects)
     }
 
-    /** What "All off" turned off, and what it was a use of. */
-    internal data class Undoable(val lights: Map<ControlId, Int?>, val subjects: List<LayoutKey>)
+    /**
+     * Turns off the room [name] as [off] says, as one use of [subjects], and offers to undo it: the lights on again
+     * at their brightness, the players on again, or playing again.
+     */
+    fun turnOffRoom(name: String, off: RoomOff, subjects: List<LayoutKey>, onSend: SendCommand) {
+        haptics.toggle(isOn = false)
+        val lights = off.lights.keys.toList().takeIf { it.isNotEmpty() }?.let(Command::TurnOff)
+        (listOfNotNull(lights) + off.players.map { it.off }).forEachIndexed { index, command ->
+            onSend(command, subjects, index == 0)
+        }
+        undoable =
+            Undoable(lights = off.lights, subjects = subjects, players = off.players.map { it.back }, room = name)
+    }
+
+    /**
+     * What "All off" turned off, and what it was a use of; with a room's power button also what brings its [players]
+     * back, and the [room]'s name.
+     */
+    internal data class Undoable(
+        val lights: Map<ControlId, Int?>,
+        val subjects: List<LayoutKey>,
+        val players: List<Command> = emptyList(),
+        val room: String? = null,
+    )
 }
 
 /**
@@ -81,8 +104,8 @@ fun litLights(cards: List<CardUiState>): Map<ControlId, Int?> =
     }
 
 /**
- * The note after "All off", while it can be undone: Undo turns each light on again at its brightness. It stays longer
- * where the phone asks notes with controls to, as with TalkBack.
+ * The note after "All off", while it can be undone: Undo turns each light on again at its brightness, and each player
+ * back on. It stays longer where the phone asks notes with controls to, as with TalkBack.
  */
 @Composable
 fun AllOffNote(allOff: AllOff, onSend: SendCommand, modifier: Modifier = Modifier) {
@@ -112,11 +135,8 @@ fun AllOffNote(allOff: AllOff, onSend: SendCommand, modifier: Modifier = Modifie
         if (shown != null) {
             UndoNote(
                 text =
-                pluralStringResource(
-                    id = R.plurals.lights_turned_off,
-                    count = shown.lights.size,
-                    shown.lights.size,
-                ),
+                shown.room?.let { stringResource(R.string.room_turned_off, it) }
+                    ?: pluralStringResource(R.plurals.lights_turned_off, shown.lights.size, shown.lights.size),
                 onUndo = {
                     allOff.undoable = null
                     allOff.haptics.toggle(isOn = true)
@@ -127,11 +147,13 @@ fun AllOffNote(allOff: AllOff, onSend: SendCommand, modifier: Modifier = Modifie
     }
 }
 
-// Each light on again at the brightness it had, the lights of one brightness in one command; no use of its own.
+// Each light on again at the brightness it had, the lights of one brightness in one command, and each player back;
+// no use of its own.
 private fun restore(undoable: AllOff.Undoable, onSend: SendCommand) {
     val byBrightness = undoable.lights.entries.groupBy(keySelector = { it.value }, valueTransform = { it.key })
     byBrightness.forEach { (brightness, lights) ->
         val command = if (brightness == null) Command.TurnOn(lights) else Command.SetBrightness(lights, brightness)
         onSend(command, undoable.subjects, false)
     }
+    undoable.players.forEach { onSend(it, undoable.subjects, false) }
 }

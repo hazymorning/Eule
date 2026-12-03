@@ -121,6 +121,8 @@
     </plurals>
     <string name="room_lights_off">Lichter aus</string>
     <string name="room_light_switch">Licht in %1$s</string>
+    <string name="room_turn_off">%1$s ausschalten</string>
+    <string name="room_turned_off">%1$s ausgeschaltet</string>
     <string name="room_section_lighting">Beleuchtung</string>
     <string name="room_section_media">Medien</string>
     <string name="room_section_climate">Klima und Beschattung</string>

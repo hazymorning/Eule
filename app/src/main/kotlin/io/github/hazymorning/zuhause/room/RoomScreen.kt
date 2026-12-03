@@ -33,6 +33,7 @@ import io.github.hazymorning.zuhause.card.Card
 import io.github.hazymorning.zuhause.card.CardUiState
 import io.github.hazymorning.zuhause.card.litLights
 import io.github.hazymorning.zuhause.card.rememberAllOff
+import io.github.hazymorning.zuhause.card.roomOff
 import io.github.hazymorning.zuhause.card.switchAll
 import io.github.hazymorning.zuhause.design.control.WideButton
 import io.github.hazymorning.zuhause.design.edit.EditHeader
@@ -40,6 +41,7 @@ import io.github.hazymorning.zuhause.design.icon.Glyph
 import io.github.hazymorning.zuhause.design.navigation.RoomBar
 import io.github.hazymorning.zuhause.design.navigation.SectionHeader
 import io.github.hazymorning.zuhause.design.room.RoomHero
+import io.github.hazymorning.zuhause.design.room.RoomPower
 import io.github.hazymorning.zuhause.design.state.MessageState
 import io.github.hazymorning.zuhause.design.theme.Motion
 import io.github.hazymorning.zuhause.design.theme.Radii
@@ -63,8 +65,9 @@ import io.github.hazymorning.zuhause.sheet.SheetKey
 /**
  * A room: its head (its picture fading into the page, or its name alone), then its media and its cards in sections;
  * the heading of its lights switches them all off, or all on, as Lights does for each room. One back button stays at
- * the top left all the while, so a tap on it always leads back; once the head has scrolled away, an opaque bar comes
- * in behind it with the room's name and light switch.
+ * the top left all the while, so a tap on it always leads back, and while anything in the room is on, a power button
+ * at the top right turns it all off, which its note can undo; once the head has scrolled away, an opaque bar comes in
+ * behind them with the room's name.
  * While the picture lies under the status bar, the clock and icons turn white. [contentPadding] keeps the last cards
  * clear of what is docked at the bottom; [swipe] is what a sideways swipe on the head does, such as moving to the next
  * room. A long press opens edit mode ([edit]): the bar holds Undo and Done, the cards move within their sections and
@@ -102,6 +105,8 @@ fun RoomScreen(
     val sheets = LocalSheets.current
     val groupAndSource = stringResource(R.string.room_group_and_source)
     val lights = sections.find { it.kind == SectionKind.Lighting }?.cards?.filter { !it.isHidden }.orEmpty()
+    val off = roomOff(state.sections.flatMap { it.cards }.filter { !it.isHidden })
+    val turnOff = stringResource(R.string.room_turn_off, name)
     val allLights = stringResource(if (litLights(lights).isEmpty()) R.string.lights_all_on else R.string.lights_all_off)
     Box(
         modifier
@@ -172,7 +177,14 @@ fun RoomScreen(
                     onBack = onBack,
                     isRevealed = isRevealed,
                     isOnPicture = picture != null,
-                    light = roomLight(room, onSend),
+                    power =
+                    off?.let { shown ->
+                        RoomPower(
+                            description = turnOff,
+                            onTurnOff = { allOff.turnOffRoom(name, shown, room.subjects, onSend) },
+                            isPending = shown.isPending,
+                        )
+                    },
                     modifier = Modifier.onSizeChanged { bar.intValue = it.height },
                 )
             }
