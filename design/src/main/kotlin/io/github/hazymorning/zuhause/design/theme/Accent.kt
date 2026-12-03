@@ -4,7 +4,8 @@ import androidx.compose.ui.graphics.Color
 
 /**
  * The app's one accent, chosen in Settings: it marks what is on and the primary action, nothing else. The four pigments
- * and their inks are the owner's; each holds WCAG AA as text and under its ink in both themes.
+ * and their inks are the owner's; each holds WCAG AA as text and under its ink in both themes. In the dark theme each
+ * is muted further, so that it rests on the dark canvas instead of glowing on it.
  */
 public enum class Accent(internal val light: Color, internal val dark: Color, internal val onDark: Color) {
     NordicMoss(light = Palette.moss, dark = Palette.mossDark, onDark = Palette.onMossDark),

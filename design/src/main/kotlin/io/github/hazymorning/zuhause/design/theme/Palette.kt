@@ -36,18 +36,19 @@ internal object Palette {
 
     val white = Color(0xFFFFFFFF)
 
-    // The four accents: light, its ink, dark, its ink.
+    // The four accents: light, its ink, dark, its ink. The dark ones are muted pigments, a sage, a slate, a bronze and
+    // a clay, so that none glows on the dark canvas.
     val moss = Color(0xFF265341)
-    val mossDark = Color(0xFF6BAE92)
+    val mossDark = Color(0xFF92AD98)
     val onMossDark = Color(0xFF0B1A13)
     val fjord = Color(0xFF2B4F6B)
-    val fjordDark = Color(0xFF7AA6C9)
+    val fjordDark = Color(0xFF84A6C2)
     val onFjordDark = Color(0xFF0C1720)
     val oak = Color(0xFF785233)
-    val oakDark = Color(0xFFCFA074)
+    val oakDark = Color(0xFFC6A384)
     val onOakDark = Color(0xFF1C130B)
     val terracotta = Color(0xFF8C4636)
-    val terracottaDark = Color(0xFFD78D7C)
+    val terracottaDark = Color(0xFFC7968A)
     val onTerracottaDark = Color(0xFF1F100D)
 
     // The faces of rooms without a picture: quiet tints of the grey steps, cool to warm, one flat colour each.
