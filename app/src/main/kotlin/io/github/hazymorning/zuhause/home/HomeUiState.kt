@@ -15,13 +15,12 @@ import io.github.hazymorning.zuhause.room.roomSummary
 import io.github.hazymorning.zuhause.room.roomTones
 
 /**
- * Home: the briefing, today's weather, the favourites and the rooms, the hidden ones among them; edit mode lists those
- * and the [removedFavourites], each with the room it is in, last. [isRoomGrid] shows all rooms as a grid.
+ * Home: the briefing, the favourites and the rooms, the hidden ones among them; edit mode lists those and the
+ * [removedFavourites], each with the room it is in, last. [isRoomGrid] shows all rooms as a grid.
  */
 data class HomeUiState(
     val name: String,
     val briefing: Briefing,
-    val weather: WeatherUiState?,
     val favourites: List<CardUiState>,
     val rooms: List<RoomSummary>,
     val removedFavourites: List<CardUiState> = emptyList(),
@@ -35,7 +34,6 @@ fun homeUiState(state: AppState): HomeUiState {
         return HomeUiState(
             name = home?.name.orEmpty(),
             briefing = Briefing(),
-            weather = null,
             favourites = emptyList(),
             rooms = emptyList(),
             isRoomGrid = state.changes.isRoomGrid,
@@ -46,7 +44,6 @@ fun homeUiState(state: AppState): HomeUiState {
     return HomeUiState(
         name = home.name,
         briefing = briefing(layout, home),
-        weather = weatherUiState(home).takeIf { layout.weather != null },
         favourites = layout.favourites.map { cardUiState(it, home, roomName = it.room?.let(roomNames::get)) },
         rooms = state.roomSummaries(layout.editableRooms(), home),
         removedFavourites =

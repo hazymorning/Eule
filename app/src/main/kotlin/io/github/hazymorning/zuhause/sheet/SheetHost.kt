@@ -23,7 +23,6 @@ fun SheetHost(app: App, sheets: Sheets, players: List<PlayerUiState>, onOpenRoom
     when (val shown = sheets.shown) {
         is SheetKey.Details -> DeviceSheet(app, sheets, shown)
         is SheetKey.Player -> PlayerSheetEntry(app = app, players = players, control = shown.control, onClose = close)
-        SheetKey.Weather -> WeatherSheet(app, onDismiss = close)
         SheetKey.Status -> StatusSheet(app, onDismiss = close)
         SheetKey.Connection -> ConnectionSheet(app, onDismiss = close)
         is SheetKey.Edit -> EditSheet(app = app, sheets = sheets, key = shown, onOpenRoom = onOpenRoom)

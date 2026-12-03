@@ -27,7 +27,6 @@ import io.github.hazymorning.zuhause.haclient.Home
 import io.github.hazymorning.zuhause.sheet.DetailsSheet
 import io.github.hazymorning.zuhause.sheet.DetailsSheetUiState
 import io.github.hazymorning.zuhause.sheet.StatusContent
-import io.github.hazymorning.zuhause.sheet.WeatherContent
 import io.github.hazymorning.zuhause.sheet.connectionTexts
 import io.github.hazymorning.zuhause.sheet.detailsSheetUiState
 import io.github.hazymorning.zuhause.sheet.statusSheetUiState
@@ -43,7 +42,6 @@ val sheetSpecimens: List<Specimen> =
             name = "sheet",
             states =
             mapOf(
-                "weather" to { home: Home? -> Weather(checkNotNull(home)) },
                 "light" to { home: Home? -> Device(appState(checkNotNull(home))) { it.richestLight() } },
                 "climate" to { home: Home? -> Device(appState(checkNotNull(home))) { it.firstOf(CardType.Climate) } },
                 "cover" to { home: Home? -> Device(appState(checkNotNull(home))) { it.firstOf(CardType.Cover) } },
@@ -111,15 +109,6 @@ private fun Device(state: AppState, pick: (List<DetailsSheetUiState>) -> Details
             pin = Pin(isPinned = sheet.isPinned, onChange = {}),
             onClose = {},
         ) { DetailsSheet(state = sheet, send = { _, _ -> }, still = { null }) }
-    }
-}
-
-@Composable
-private fun Weather(home: Home) {
-    Frame {
-        SheetFrame(title = stringResource(R.string.weather_title), subtitle = home.name, onClose = {}) {
-            WeatherContent(home)
-        }
     }
 }
 

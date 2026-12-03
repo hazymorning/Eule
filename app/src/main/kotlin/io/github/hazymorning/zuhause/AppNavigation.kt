@@ -276,7 +276,6 @@ private fun HomeEntry(app: App, backStack: NavBackStack<NavKey>, padding: Paddin
             app.countUse(room)
         },
         onOpenSettings = { add(SettingsKey) },
-        onOpenWeather = { sheets.open(SheetKey.Weather) },
         onOpenStatus = { sheets.open(SheetKey.Status) },
         onSend = app::send,
         contentPadding = padding,

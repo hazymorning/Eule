@@ -77,19 +77,18 @@ import kotlinx.coroutines.flow.filter
 
 /**
  * Home, the owner's calm head of the house, a tab like the others: the home's name in bold with Search and Settings,
- * and under it one line that tells how the house is, its temperature and its lights, with the weather outside at its
- * end, and a line in amber while a door or window stands open. A tap on these lines shows the house's status, one on
- * the weather today's weather. Then the rooms as a carousel (or, after "All", as a grid) and the favourites two to a
- * row, which scroll under the opaque head. Search opens in the head itself: its field takes the place of the line and
- * the results that of the rest. A long press opens edit mode ([edit]): the head says what the screen is now with Undo
- * and Done, the tiles and rooms move, and their badges take them out of Home, which then lists them under Removed.
+ * and under it one line that tells how the house is, its temperature and its lights, and a line in amber while a door
+ * or window stands open. A tap on these lines shows the house's status, with the weather outside. Then the rooms as a
+ * carousel (or, after "All", as a grid) and the favourites two to a row, which scroll under the opaque head. Search
+ * opens in the head itself: its field takes the place of the line and the results that of the rest. A long press opens
+ * edit mode ([edit]): the head says what the screen is now with Undo and Done, the tiles and rooms move, and their
+ * badges take them out of Home, which then lists them under Removed.
  */
 @Composable
 fun HomeScreen(
     state: HomeUiState,
     onOpenRoom: (RoomId) -> Unit,
     onOpenSettings: () -> Unit,
-    onOpenWeather: () -> Unit,
     onOpenStatus: () -> Unit,
     onSend: SendCommand,
     contentPadding: PaddingValues,
@@ -113,7 +112,6 @@ fun HomeScreen(
     val actions =
         HomeActions(
             onOpenRoom = onOpenRoom,
-            onOpenWeather = onOpenWeather,
             onOpenStatus = onOpenStatus,
             onOpenUpdate = onOpenUpdate,
             onRoomGrid = onRoomGrid,
@@ -161,7 +159,6 @@ class HomeSearch(
 // Where Home's parts lead.
 private class HomeActions(
     val onOpenRoom: (RoomId) -> Unit,
-    val onOpenWeather: () -> Unit,
     val onOpenStatus: () -> Unit,
     val onOpenUpdate: () -> Unit,
     val onRoomGrid: (Boolean) -> Unit,
@@ -307,34 +304,19 @@ private fun SearchButton(search: HomeSearch?) {
     )
 }
 
-// How the house is, under its name, as a room's card tells how the room is: "20.6° · 4 lights on", the weather
-// outside at the end of the line, and in amber under it what stands open while something does, across the whole
-// width. A tap on the lines shows the house's status, one on the weather today's weather.
+// How the house is, under its name, as a room's card tells how the room is: "20.6° · 4 lights on", and in amber under
+// it what stands open while something does. A tap on the lines shows the house's status.
 @Composable
 private fun Status(state: HomeUiState, actions: HomeActions) {
     val summary = summary(state)
     val open = openText(doors = state.briefing.openDoors, windows = state.briefing.openWindows)
-    val weather = state.weather
-    if (summary == null && open == null && weather == null) return
+    if (summary == null && open == null) return
     Column(
-        modifier =
-        Modifier
-            .fillMaxWidth()
-            .padding(top = Spacing.xs)
-            .then(if (summary != null || open != null) Modifier.tappable(onTap = actions.onOpenStatus) else Modifier),
+        modifier = Modifier.fillMaxWidth().padding(top = Spacing.xs).tappable(onTap = actions.onOpenStatus),
         verticalArrangement = Arrangement.spacedBy(Spacing.xs),
     ) {
-        if (summary != null || weather != null) {
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.l)) {
-                Text(
-                    text = summary.orEmpty(),
-                    style = Zuhause.type.body,
-                    colour = Zuhause.colours.inkSecondary,
-                    maxLines = 2,
-                    modifier = Modifier.weight(1f),
-                )
-                if (weather != null) Outside(weather = weather, onTap = actions.onOpenWeather)
-            }
+        if (summary != null) {
+            Text(text = summary, style = Zuhause.type.body, colour = Zuhause.colours.inkSecondary, maxLines = 2)
         }
         if (open != null) OpenLine(open)
     }
@@ -362,38 +344,6 @@ private fun OpenLine(text: String) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
         GlyphIcon(glyph = Glyph.Warning, tint = colours.warning, size = Sizes.iconSmall)
         Text(text = text, style = Zuhause.type.body, colour = colours.warning, maxLines = 2)
-    }
-}
-
-// The weather outside at the end of the line: its sign and how warm it is now, which TalkBack reads with the
-// condition, as the weather's sheet shows it.
-@Composable
-private fun Outside(weather: WeatherUiState, onTap: () -> Unit) {
-    val colours = Zuhause.colours
-    val locale = LocalConfiguration.current.locales[0]
-    val condition =
-        if (weather.isUnavailable) {
-            stringResource(R.string.connection_unreachable)
-        } else {
-            weatherText(weather.condition)?.let { stringResource(it) }
-        }
-    Row(
-        modifier = Modifier.tappable(onTap = onTap).testTag(TestTags.HOME_WEATHER),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Spacing.s),
-    ) {
-        GlyphIcon(
-            glyph = weatherGlyph(weather.condition),
-            tint = colours.inkSecondary,
-            size = Sizes.iconSmall,
-            description = condition,
-        )
-        Text(
-            text = weather.temperature?.let { Formats.measuredTemperature(it, locale) } ?: Formats.UNKNOWN_NUMBER,
-            style = Zuhause.type.body,
-            colour = colours.inkSecondary,
-            maxLines = 1,
-        )
     }
 }
 

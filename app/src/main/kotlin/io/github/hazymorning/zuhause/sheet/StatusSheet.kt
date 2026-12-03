@@ -20,7 +20,7 @@ import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.haclient.Command
 import io.github.hazymorning.zuhause.home.StatusKind
 
-/** The house status overview, from the briefing: what needs a look, each card ready to act on. */
+/** The house status overview, from the briefing: what needs a look, each card ready to act on, and the weather. */
 @Composable
 fun StatusSheet(app: App, onDismiss: () -> Unit) {
     val state by app.state.collectUiState(::statusSheetUiState)
@@ -34,18 +34,20 @@ fun StatusSheet(app: App, onDismiss: () -> Unit) {
     }
 }
 
-/** The sections of [state], or a calm word when nothing needs a look. */
+/**
+ * The sections of [state], or a calm word when nothing needs a look; then the weather outside, after the house as on
+ * Home, where the home has one.
+ */
 @Composable
 fun StatusContent(state: StatusSheetUiState, onSend: (CardUiState, Command, Boolean) -> Unit) {
-    if (state.sections.isEmpty()) {
-        MessageState(
-            glyph = Glyph.Check,
-            title = stringResource(R.string.card_all_clear),
-            message = stringResource(R.string.status_calm_message),
-        )
-        return
-    }
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.section)) {
+        if (state.sections.isEmpty()) {
+            MessageState(
+                glyph = Glyph.Check,
+                title = stringResource(R.string.card_all_clear),
+                message = stringResource(R.string.status_calm_message),
+            )
+        }
         state.sections.forEach { (kind, cards) ->
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.sectionTitle)) {
                 SectionHeader(title = stringResource(kindText(kind)))
@@ -53,6 +55,13 @@ fun StatusContent(state: StatusSheetUiState, onSend: (CardUiState, Command, Bool
                     val card = cards[index]
                     Card(card = card, onSend = { command, isUse -> onSend(card, command, isUse) }, modifier = modifier)
                 }
+            }
+        }
+        val weather = state.weather
+        if (weather != null) {
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.sectionTitle)) {
+                SectionHeader(title = stringResource(R.string.weather_title))
+                WeatherContent(weather = weather, isUnavailable = state.isWeatherUnavailable)
             }
         }
     }

@@ -19,12 +19,7 @@ sealed interface SheetKey {
     @SerialName("player")
     data class Player(val control: ControlId) : SheetKey
 
-    /** Today's weather and the days ahead, from Home's weather card. */
-    @Serializable
-    @SerialName("weather")
-    data object Weather : SheetKey
-
-    /** The house at a glance: what stands open, is unlocked, alarms, the lights that are on. */
+    /** The house at a glance: what stands open, is unlocked, alarms, the lights that are on; the weather outside. */
     @Serializable
     @SerialName("status")
     data object Status : SheetKey
