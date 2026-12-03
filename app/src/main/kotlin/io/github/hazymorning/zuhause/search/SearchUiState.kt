@@ -43,16 +43,21 @@ fun searchUiState(state: AppState, query: String, moreName: String): SearchUiSta
                     .filter { matches("${it.name} $name") }
             SearchGroup(summary, cards).takeIf { cards.isNotEmpty() }
         }
-    val listed = found.runningFold(0) { count, group -> count + group.cards.size }
-    val groups =
-        found.zip(listed).mapNotNull { (group, before) ->
-            group.copy(cards = group.cards.take(Counts.searchResults - before)).takeIf { before < Counts.searchResults }
-        }
     return SearchUiState(
         rooms = summaries.filter { matches(it.name ?: moreName) },
-        groups = groups,
-        more = (listed.last() - Counts.searchResults).coerceAtLeast(0),
+        groups = found.capped(Counts.searchResults),
+        more = (found.sumOf { it.cards.size } - Counts.searchResults).coerceAtLeast(0),
     )
+}
+
+/** The groups in order with at most [limit] cards in all: a group past the limit is cut short, the ones after it go. */
+internal fun List<SearchGroup>.capped(limit: Int): List<SearchGroup> {
+    var left = limit
+    return mapNotNull { group ->
+        val shown = group.cards.take(left)
+        left -= shown.size
+        group.copy(cards = shown).takeIf { shown.isNotEmpty() }
+    }
 }
 
 // Lower case without accents.
