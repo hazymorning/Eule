@@ -43,7 +43,7 @@ public fun NowPlayingBar(
             .hairline(colours.hairline, isTop = true)
             .tappable(onTap = onTap)
             .padding(start = Spacing.page, end = Spacing.m)
-            .padding(vertical = Spacing.s + Spacing.xxs),
+            .padding(vertical = Spacing.l + Spacing.xxs),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Spacing.m),
     ) {
