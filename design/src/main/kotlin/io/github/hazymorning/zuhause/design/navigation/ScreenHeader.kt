@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -17,6 +18,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -81,7 +83,8 @@ public fun ScreenHeader(
 
 /**
  * The opaque head of a tab: its [title] large and bold, a [subtitle] that counts what matters ("22 of 37 on"), and its
- * one [action] at the end, such as All off. A tab is a place, not a step, so it has no back button.
+ * one [action] at the end, at the title's height, such as All off. A tab is a place, not a step, so it has no back
+ * button.
  */
 @Composable
 public fun TabHeader(
@@ -98,7 +101,7 @@ public fun TabHeader(
             .background(colours.canvas)
             .windowInsetsPadding(WindowInsets.statusBars)
             .padding(start = Spacing.page, end = Spacing.page, top = Spacing.m, bottom = Spacing.l),
-        verticalAlignment = Alignment.Bottom,
+        verticalAlignment = Alignment.Top,
         horizontalArrangement = Arrangement.spacedBy(Spacing.m),
     ) {
         Column(modifier = Modifier.weight(1f)) {
@@ -119,7 +122,7 @@ public fun TabHeader(
                 )
             }
         }
-        action?.invoke()
+        if (action != null) OnTitleLine(content = action)
     }
 }
 
@@ -190,4 +193,12 @@ public fun RoomBar(
             }
         }
     }
+}
+
+// [content] in the middle of a large title's first line, so that a button beside the title stands at its height,
+// whatever lies under the title.
+@Composable
+private fun OnTitleLine(content: @Composable () -> Unit) {
+    val line = with(LocalDensity.current) { Zuhause.type.display.lineHeight.toDp() }
+    Box(modifier = Modifier.heightIn(min = line), contentAlignment = Alignment.Center) { content() }
 }
