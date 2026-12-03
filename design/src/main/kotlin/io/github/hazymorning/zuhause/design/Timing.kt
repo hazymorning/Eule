@@ -36,9 +36,12 @@ public object Timing {
     /** How long the note after "All off" offers to undo it. */
     public val undoDwell: Duration = 6.seconds
 
-    /** How long a finger rests on the remote's touchpad after a swipe before its arrow repeats. */
-    public val touchpadHold: Duration = 400.milliseconds
+    /**
+     * How long a finger holds a key of the remote, such as an arrow or the volume, or rests on its touchpad after a
+     * swipe, before the key repeats.
+     */
+    public val remoteHold: Duration = 400.milliseconds
 
-    /** How often the arrow of a finger resting on the remote's touchpad repeats. */
-    public val touchpadRepeat: Duration = 150.milliseconds
+    /** How often a key of the remote repeats while the finger holds it. */
+    public val remoteRepeat: Duration = 150.milliseconds
 }

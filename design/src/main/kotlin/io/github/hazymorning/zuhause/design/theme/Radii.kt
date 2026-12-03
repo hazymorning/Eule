@@ -11,7 +11,7 @@ public object Radii {
     /** A sheet's corner: its content starts [Spacing.page] in, so what it holds takes a [key]'s radius. */
     public val sheet: Dp = 34.dp
 
-    /** Tiles, cards, room cards, sheet blocks, list groups. */
+    /** Tiles, cards, room cards, sheet blocks, list groups, the remote's rockers. */
     public val card: Dp = 20.dp
 
     /** Keys, sources and the search field: controls as wide as a column. */

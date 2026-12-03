@@ -123,9 +123,17 @@ public object Sizes {
     /** The bottom navigation's tab. */
     public val navigationTab: Dp = 48.dp
 
-    /** The remote: the D-pad's ring and its OK disc. */
+    /**
+     * The remote's D-pad: its ring takes [DPAD_SHARE] of the width it is given, at least [dpadRing] and at most
+     * [dpadRingMost] across, and its OK disc [DPAD_OK_SHARE] of the ring.
+     */
     public val dpadRing: Dp = 204.dp
-    public val dpadOk: Dp = 74.dp
+    public val dpadRingMost: Dp = 264.dp
+    public const val DPAD_SHARE: Float = 0.6f
+    public const val DPAD_OK_SHARE: Float = 0.36f
+
+    /** The remote's volume and channel rockers, at the least: a key above, a key below, their label between. */
+    public val rocker: Dp = 116.dp
 
     /** How far a finger moves on the remote's touchpad before its swipe sends an arrow. */
     public val touchpadSwipe: Dp = 24.dp

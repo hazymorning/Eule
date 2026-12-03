@@ -2,10 +2,13 @@ package io.github.hazymorning.zuhause.media
 
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -14,7 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
-import io.github.hazymorning.zuhause.HeaderColumn
+import io.github.hazymorning.zuhause.HeaderList
 import io.github.hazymorning.zuhause.R
 import io.github.hazymorning.zuhause.SendCommand
 import io.github.hazymorning.zuhause.card.errorText
@@ -29,7 +32,7 @@ import io.github.hazymorning.zuhause.design.navigation.TabHeader
 import io.github.hazymorning.zuhause.design.remote.DpadCard
 import io.github.hazymorning.zuhause.design.remote.DpadKey
 import io.github.hazymorning.zuhause.design.remote.RemoteKeyButton
-import io.github.hazymorning.zuhause.design.remote.RemotePill
+import io.github.hazymorning.zuhause.design.remote.Rocker
 import io.github.hazymorning.zuhause.design.state.MessageState
 import io.github.hazymorning.zuhause.design.theme.Motion
 import io.github.hazymorning.zuhause.design.theme.Sizes
@@ -43,9 +46,10 @@ import io.github.hazymorning.zuhause.haclient.RemoteKey
 
 /**
  * The remote: the TV it drives under its title, with its room and input and, at the title's height, its power; the
- * TVs to choose from when there are several and the TV's inputs; and at the foot, in reach of the thumb above the
- * dock, the D-pad with Back, Home and Menu, then volume beside mute and the channel beside play. A long press opens
- * edit mode ([edit]), where a tap on a TV or a source opens its sheet, which can hide it on the remote.
+ * TVs to choose from when there are several; the D-pad with Back, Home and Menu at its heart; volume and channel as
+ * rockers on either side of mute and play; then the TV's inputs. A finger that holds an arrow, the volume or the
+ * channel repeats it. A long press elsewhere opens edit mode ([edit]), where a tap on a TV or a source opens its
+ * sheet, which can hide it on the remote.
  */
 @Composable
 fun RemoteScreen(
@@ -74,7 +78,7 @@ private fun Driving(
 ) {
     val tv = state.tv
     val switchable = tv?.takeIf { it.capabilities.canSwitch && it.media != null }
-    HeaderColumn(
+    HeaderList(
         header = {
             TabHeader(
                 title = stringResource(R.string.remote_title),
@@ -86,39 +90,39 @@ private fun Driving(
         modifier = Modifier.longPressToEdit(bar.isEditing, bar.onEdit),
     ) {
         if (tv == null) {
-            MessageState(
-                glyph = Glyph.Tv,
-                title = stringResource(R.string.remote_empty_title),
-                message = stringResource(R.string.remote_empty_body),
-            )
-        } else {
-            Column(
-                modifier = Modifier.padding(horizontal = Spacing.page),
-                verticalArrangement = Arrangement.spacedBy(Spacing.section),
-            ) {
-                if (state.tvs.size > 1) {
-                    val picked = state.tvs.indexOfFirst { it.id == tv.id }
-                    Tabs(
-                        options = state.tvs.map { it.name },
-                        selected = picked,
-                        onSelect = { onPick(state.tvs[it].id) },
-                    )
-                }
-                Sources(player = tv, onSend = onSend)
+            item {
+                MessageState(
+                    glyph = Glyph.Tv,
+                    title = stringResource(R.string.remote_empty_title),
+                    message = stringResource(R.string.remote_empty_body),
+                )
             }
-            // What the thumb reaches for stands at the foot, right above the dock, however little lies above it.
-            Spacer(Modifier.height(Spacing.section))
-            Spacer(Modifier.weight(1f))
-            Column(
-                modifier = Modifier.padding(horizontal = Spacing.page),
-                verticalArrangement = Arrangement.spacedBy(Spacing.section),
-            ) {
-                tv.remote?.let { remote ->
-                    DpadCard(onKey = { onSend(Command.PressKey(remote, remoteKeys.getValue(it)), tv.subjects, true) })
-                }
-                Keys(tv = tv, onSend = onSend)
+            return@HeaderList
+        }
+        val page = Modifier.padding(horizontal = Spacing.page)
+        if (state.tvs.size > 1) {
+            item(key = PICKER) {
+                val picked = state.tvs.indexOfFirst { it.id == tv.id }
+                Tabs(
+                    options = state.tvs.map { it.name },
+                    selected = picked,
+                    onSelect = { onPick(state.tvs[it].id) },
+                    modifier = page,
+                )
             }
         }
+        tv.remote?.let { remote ->
+            item(key = DPAD) {
+                DpadCard(
+                    onKey = { key, isRepeat ->
+                        onSend(Command.PressKey(remote, remoteKeys.getValue(key)), tv.subjects, !isRepeat)
+                    },
+                    modifier = page,
+                )
+            }
+        }
+        if (tv.hasKeys) item(key = KEYS) { Keys(tv = tv, onSend = onSend, modifier = page) }
+        if (tv.hasSources) item(key = SOURCES) { Sources(player = tv, onSend = onSend, modifier = page) }
     }
 }
 
@@ -147,99 +151,93 @@ private fun Power(tv: PlayerUiState, onSend: SendCommand) {
     )
 }
 
-// Volume beside mute, then the channel beside play, each a pill with its round key at its end, as far as the TV
-// offers them; nothing while it is off.
+// Volume and channel as rockers, on either side of mute above play, as far as the TV offers them. A rocker's place
+// stays empty without it, so that the keys between stay in the middle.
 @Composable
-private fun Keys(tv: PlayerUiState, onSend: SendCommand) {
-    if (tv.isOff) return
-    val capabilities = tv.capabilities
+private fun Keys(tv: PlayerUiState, onSend: SendCommand, modifier: Modifier) {
     val remote = tv.remote
-    val hasVolume = volumeStep(tv, isUp = true) != null
-    val hasChannels = remote?.run { keys.containsAll(channelKeys) } == true
-    val isMuted = tv.media?.isMuted?.takeIf { capabilities.canMute }
-    val canPlay = capabilities.canPlay || capabilities.canPause
+    val isMuted = tv.mutedKey
     val locale = LocalConfiguration.current.locales[0]
-    Column(verticalArrangement = Arrangement.spacedBy(Spacing.m)) {
-        KeyRow(
-            pill =
-            if (hasVolume) {
-                { modifier ->
-                    RemotePill(
-                        label = stringResource(R.string.player_volume),
-                        value = tv.media?.volume?.let { Formats.percentage(percentOf(it.toFloat()), locale) },
-                        downGlyph = Glyph.Minus,
-                        upGlyph = Glyph.Plus,
-                        downDescription = stringResource(R.string.remote_volume_down),
-                        upDescription = stringResource(R.string.remote_volume_up),
-                        onDown = { volumeStep(tv, isUp = false)?.let { onSend(it, tv.subjects, true) } },
-                        onUp = { volumeStep(tv, isUp = true)?.let { onSend(it, tv.subjects, true) } },
-                        modifier = modifier,
-                    )
-                }
-            } else {
-                null
-            },
-            key =
-            isMuted?.let { muted ->
-                {
-                    RemoteKeyButton(
-                        glyph = if (muted) Glyph.VolumeOff else Glyph.Volume,
-                        description = stringResource(if (muted) R.string.remote_unmute else R.string.remote_mute),
-                        onPress = { onSend(Command.SetMuted(listOf(tv.id), !muted), tv.subjects, true) },
-                        isOn = muted,
-                    )
-                }
-            },
-        )
-        KeyRow(
-            pill =
-            if (hasChannels && remote != null) {
-                { modifier ->
-                    RemotePill(
-                        label = stringResource(R.string.remote_channel),
-                        downGlyph = Glyph.ChevronDown,
-                        upGlyph = Glyph.ChevronUp,
-                        downDescription = stringResource(R.string.remote_channel_down),
-                        upDescription = stringResource(R.string.remote_channel_up),
-                        onDown = { onSend(Command.PressKey(remote, RemoteKey.ChannelDown), tv.subjects, true) },
-                        onUp = { onSend(Command.PressKey(remote, RemoteKey.ChannelUp), tv.subjects, true) },
-                        modifier = modifier,
-                    )
-                }
-            } else {
-                null
-            },
-            key =
-            if (canPlay) {
-                {
-                    RemoteKeyButton(
-                        glyph = if (tv.isPlaying) Glyph.Pause else Glyph.Play,
-                        description =
-                        stringResource(if (tv.isPlaying) DesignR.string.control_pause else DesignR.string.control_play),
-                        onPress = { onSend(playPause(tv), tv.subjects, true) },
-                        isOn = tv.isPlaying,
-                    )
-                }
-            } else {
-                null
-            },
-        )
+    // The rockers stand as tall as each other, the taller one's label setting the height of both.
+    Row(
+        modifier = modifier.fillMaxWidth().height(IntrinsicSize.Min),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Spacing.m),
+    ) {
+        Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
+            if (tv.hasVolume) {
+                Rocker(
+                    label = stringResource(R.string.remote_volume_short),
+                    name = stringResource(R.string.player_volume),
+                    value = tv.media?.volume?.let { Formats.percentage(percentOf(it.toFloat()), locale) },
+                    upGlyph = Glyph.Plus,
+                    downGlyph = Glyph.Minus,
+                    upDescription = stringResource(R.string.remote_volume_up),
+                    downDescription = stringResource(R.string.remote_volume_down),
+                    onUp = { isRepeat -> volumeStep(tv, isUp = true)?.let { onSend(it, tv.subjects, !isRepeat) } },
+                    onDown = { isRepeat -> volumeStep(tv, isUp = false)?.let { onSend(it, tv.subjects, !isRepeat) } },
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
+        }
+        // Mute level with the rockers' upper keys and play with their lower ones; one of them alone in the middle.
+        Column(
+            modifier = Modifier.weight(1f).fillMaxHeight(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = if (isMuted != null && tv.canPlay) Arrangement.SpaceBetween else Arrangement.Center,
+        ) {
+            if (isMuted != null) {
+                RemoteKeyButton(
+                    glyph = if (isMuted) Glyph.VolumeOff else Glyph.Volume,
+                    description = stringResource(if (isMuted) R.string.remote_unmute else R.string.remote_mute),
+                    onPress = { onSend(Command.SetMuted(listOf(tv.id), !isMuted), tv.subjects, true) },
+                    isOn = isMuted,
+                )
+            }
+            if (tv.canPlay) {
+                RemoteKeyButton(
+                    glyph = if (tv.isPlaying) Glyph.Pause else Glyph.Play,
+                    description =
+                    stringResource(if (tv.isPlaying) DesignR.string.control_pause else DesignR.string.control_play),
+                    onPress = { onSend(playPause(tv), tv.subjects, true) },
+                    isOn = tv.isPlaying,
+                )
+            }
+        }
+        Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
+            if (remote != null && tv.hasChannels) {
+                Rocker(
+                    label = stringResource(R.string.remote_channel_short),
+                    name = stringResource(R.string.remote_channel),
+                    upGlyph = Glyph.ChevronUp,
+                    downGlyph = Glyph.ChevronDown,
+                    upDescription = stringResource(R.string.remote_channel_up),
+                    downDescription = stringResource(R.string.remote_channel_down),
+                    onUp = { isRepeat ->
+                        onSend(Command.PressKey(remote, RemoteKey.ChannelUp), tv.subjects, !isRepeat)
+                    },
+                    onDown = { isRepeat ->
+                        onSend(Command.PressKey(remote, RemoteKey.ChannelDown), tv.subjects, !isRepeat)
+                    },
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
+        }
     }
 }
 
-// A pill across the row with its round key at its end; a key without its pill stands at the end alone.
-@Composable
-private fun KeyRow(pill: (@Composable (Modifier) -> Unit)?, key: (@Composable () -> Unit)?) {
-    if (pill == null && key == null) return
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Spacing.m, Alignment.End),
-    ) {
-        pill?.invoke(Modifier.weight(1f))
-        key?.invoke()
-    }
-}
+// Whether the TV offers any of the keys beside the D-pad; none while it is off.
+private val PlayerUiState.hasKeys: Boolean
+    get() = !isOff && (hasVolume || hasChannels || mutedKey != null || canPlay)
+
+private val PlayerUiState.hasVolume: Boolean get() = volumeStep(this, isUp = true) != null
+
+private val PlayerUiState.hasChannels: Boolean get() = remote?.keys?.containsAll(channelKeys) == true
+
+// Whether the sound is off, for the mute key; null where the TV cannot mute.
+private val PlayerUiState.mutedKey: Boolean? get() = media?.isMuted?.takeIf { capabilities.canMute }
+
+private val PlayerUiState.canPlay: Boolean get() = capabilities.canPlay || capabilities.canPause
 
 private val remoteKeys =
     mapOf(
@@ -254,3 +252,8 @@ private val remoteKeys =
     )
 
 private val channelKeys = setOf(RemoteKey.ChannelDown, RemoteKey.ChannelUp)
+
+private const val PICKER = "picker"
+private const val DPAD = "dpad"
+private const val KEYS = "keys"
+private const val SOURCES = "sources"
