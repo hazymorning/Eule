@@ -48,11 +48,8 @@ android {
     testOptions {
         unitTests {
             isIncludeAndroidResources = true
-            // The render harness is a tool, not a test: only its own task runs it. Without it, :app has no unit tests.
-            all {
-                it.exclude("io/github/hazymorning/zuhause/render/**")
-                it.failOnNoDiscoveredTests = false
-            }
+            // The render harness is a tool, not a test: only its own task runs it.
+            all { it.exclude("io/github/hazymorning/zuhause/render/**") }
         }
     }
 }
@@ -99,9 +96,9 @@ dependencies {
     implementation(libs.navigationevent.compose)
     implementation(libs.lifecycle.runtime.compose)
     implementation(libs.profileinstaller)
+    testImplementation(libs.junit)
     // The sign-in stand-in that reads the live home for each render.
     testDebugImplementation(testFixtures(project(":ha-client")))
-    testDebugImplementation(libs.junit)
     testDebugImplementation(libs.robolectric)
     testDebugImplementation(platform(libs.compose.bom))
     testDebugImplementation(libs.compose.ui.test.junit4)
