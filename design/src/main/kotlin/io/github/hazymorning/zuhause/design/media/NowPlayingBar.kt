@@ -15,7 +15,6 @@ import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
-import io.github.hazymorning.zuhause.design.theme.hairline
 import io.github.hazymorning.zuhause.design.theme.tappable
 
 /**
@@ -40,7 +39,6 @@ public fun NowPlayingBar(
         modifier
             .fillMaxWidth()
             .background(colours.surfaceElevated)
-            .hairline(colours.hairline, isTop = true)
             .tappable(onTap = onTap)
             .padding(start = Spacing.page, end = Spacing.m)
             .padding(vertical = Spacing.l + Spacing.xxs),

@@ -30,7 +30,6 @@ import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
-import io.github.hazymorning.zuhause.design.theme.hairline
 
 /**
  * The opaque head of a sub view, such as Settings: back, then its [title] large and bold over its [subtitle], and
@@ -147,8 +146,7 @@ public fun RoomBar(
             Modifier
                 .matchParentSize()
                 .graphicsLayer { alpha = reveal }
-                .background(colours.canvas)
-                .hairline(colours.hairline, isTop = false),
+                .background(colours.canvas),
         )
         Row(
             modifier =

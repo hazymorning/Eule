@@ -26,7 +26,6 @@ import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
-import io.github.hazymorning.zuhause.design.theme.hairline
 
 /**
  * The opaque header of edit mode over a screen, as a sub view's header: back when [onBack] is given, the [title],
@@ -47,7 +46,6 @@ public fun EditHeader(
         modifier
             .fillMaxWidth()
             .background(colours.canvas)
-            .hairline(colours.hairline, isTop = false)
             .windowInsetsPadding(WindowInsets.statusBars)
             .padding(horizontal = Spacing.page, vertical = Spacing.m),
         verticalAlignment = Alignment.CenterVertically,

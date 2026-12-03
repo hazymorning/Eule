@@ -1,6 +1,5 @@
 package io.github.hazymorning.zuhause.design.sheet
 
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -11,7 +10,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
@@ -24,21 +22,18 @@ import io.github.hazymorning.zuhause.design.TestTags
 import io.github.hazymorning.zuhause.design.control.RoundButton
 import io.github.hazymorning.zuhause.design.control.RoundTone
 import io.github.hazymorning.zuhause.design.icon.Glyph
-import io.github.hazymorning.zuhause.design.theme.Motion
 import io.github.hazymorning.zuhause.design.theme.Radii
 import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
 import io.github.hazymorning.zuhause.design.theme.fadingEdges
-import io.github.hazymorning.zuhause.design.theme.hairline
 
 /**
  * The one frame of every sheet: its head, with [title] and [subtitle], the star that pins the device when [pin] is
  * given and the close button, both round and of one size; under it [content] in a column, its blocks 20 dp apart; the
  * sheet's margin on every side. Content taller than the sheet may grow scrolls under the head, which stays where it
- * is, and fades out where it meets the head or the sheet's foot; a hairline sets the head apart while anything lies
- * scrolled under it.
+ * is, and fades out where it meets the head or the sheet's foot.
  */
 @Composable
 public fun SheetFrame(
@@ -54,13 +49,11 @@ public fun SheetFrame(
     val scroll = rememberScrollState()
     // What scrolls fades out under the head and at the foot, once it lies there.
     val fade = with(LocalDensity.current) { Sizes.scrollFade.toPx() }
-    val rule by animateFloatAsState(if (scroll.canScrollBackward) 1f else 0f, Motion.fade(), label = "rule")
     Column(modifier = modifier.fillMaxWidth()) {
         Row(
             modifier =
             Modifier
                 .fillMaxWidth()
-                .hairline(colours.hairline.copy(alpha = colours.hairline.alpha * rule), isTop = false)
                 .padding(start = Spacing.page, end = Spacing.page, top = Spacing.page, bottom = Spacing.m),
             verticalAlignment = Alignment.Top,
             horizontalArrangement = Arrangement.spacedBy(Spacing.s),

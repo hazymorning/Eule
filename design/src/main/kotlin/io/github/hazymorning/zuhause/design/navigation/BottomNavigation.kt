@@ -24,14 +24,13 @@ import io.github.hazymorning.zuhause.design.theme.Motion
 import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Zuhause
-import io.github.hazymorning.zuhause.design.theme.hairline
 
 /**
  * The bottom navigation: the four [tabs] in the order and with the glyphs chosen in Settings, each its icon alone,
- * which TalkBack reads by the tab's name, on a face of its own that stands off the canvas (white in the light theme,
- * the elevated grey in the dark one) below a hairline. The [selected] tab is told apart by colour alone: its icon in
- * the accent, the others in the third ink; no capsule, no line. It lies at the foot of the [Dock], which lifts it off
- * what scrolls under it.
+ * which TalkBack reads by the tab's name, on a face of its own that stands off the canvas by its tone (white in the
+ * light theme, the elevated grey in the dark one), with no line along its top. The [selected] tab is told apart by
+ * colour alone: its icon in the accent, the others in the third ink; no capsule, no line. It lies at the foot of the
+ * [Dock], which lifts it off what scrolls under it.
  */
 @Composable
 public fun BottomNavigation(
@@ -46,7 +45,6 @@ public fun BottomNavigation(
         modifier
             .fillMaxWidth()
             .background(colours.navigation)
-            .hairline(colours.hairline, isTop = true)
             .selectableGroup()
             .windowInsetsPadding(WindowInsets.navigationBars)
             .padding(horizontal = Spacing.l, vertical = Spacing.m),
