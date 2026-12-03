@@ -3,7 +3,6 @@ package io.github.hazymorning.zuhause.design.control
 import android.graphics.Color as AndroidColor
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -32,12 +31,13 @@ import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
 import io.github.hazymorning.zuhause.design.theme.raisedBy
+import io.github.hazymorning.zuhause.design.theme.selectionRing
 import io.github.hazymorning.zuhause.design.theme.tappable
 import kotlin.math.abs
 
 /**
  * The light sheet's six light moods (`FixedColours.swatches`) as tiles three to a row, each its colour as a disc over
- * its name; the [selected] one is a raised tile whose disc wears a ring of ink.
+ * its name; the [selected] one is a raised tile whose disc wears a ring of its colour just outside it.
  */
 @Composable
 public fun ColourSwatches(selected: Int?, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
@@ -83,7 +83,9 @@ public fun ColourSwatches(selected: Int?, onSelect: (Int) -> Unit, modifier: Mod
                             Modifier
                                 .size(Sizes.moodDisc)
                                 .background(FixedColours.swatches[index], CircleShape)
-                                .then(if (isSelected) Modifier.border(Sizes.selection, colours.ink, CircleShape) else Modifier),
+                                .then(
+                                    if (isSelected) Modifier.selectionRing(FixedColours.swatches[index]) else Modifier,
+                                ),
                         )
                         Text(text = names[index], style = Zuhause.type.small, colour = colours.ink, maxLines = 1)
                     }

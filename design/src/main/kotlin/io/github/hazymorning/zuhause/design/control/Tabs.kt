@@ -3,7 +3,6 @@ package io.github.hazymorning.zuhause.design.control
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -105,14 +104,13 @@ private fun Tab(option: String, isSelected: Boolean, modifier: Modifier, onTap: 
 }
 
 // The chosen part's face as far as it has risen ([lift], 0 to 1): its colour, and with it its shadow in the light
-// theme or its fine edge in the dark one, so that neither shows on a part not chosen.
+// theme, so that none shows on a part not chosen.
 @Composable
 private fun Modifier.chosenFace(lift: Float, shape: Shape): Modifier {
     if (lift == 0f) return this
     val colours = Zuhause.colours
     val face = colours.chosen.copy(alpha = colours.chosen.alpha * lift)
-    if (!colours.isDark) return raisedBy(raise = lift, face = face, shape = shape)
-    return background(face, shape).border(Sizes.hairline, colours.edge.copy(alpha = colours.edge.alpha * lift), shape)
+    return raisedBy(raise = lift, face = face, shape = shape)
 }
 
 // How far inside the box the chosen part lies.

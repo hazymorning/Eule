@@ -2,7 +2,6 @@ package io.github.hazymorning.zuhause.design.theme
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -30,7 +29,7 @@ public fun Modifier.raised(shape: Shape, face: Color = Zuhause.colours.surfaceAc
 
 /**
  * A face of [face] that is [raise] of the way raised, from flat (0) to raised (1): its shadow comes and goes with it,
- * so a tile that turns on lifts instead of jumping. In the dark theme its tone and its fine edge lift it instead.
+ * so a tile that turns on lifts instead of jumping. In the dark theme its tone alone lifts it.
  */
 @Composable
 public fun Modifier.raisedBy(raise: Float, face: Color, shape: Shape): Modifier {
@@ -41,13 +40,11 @@ public fun Modifier.raisedBy(raise: Float, face: Color, shape: Shape): Modifier 
         .background(face, shape)
 }
 
-/** A flat face of [face] in [shape]: in the dark theme with its fine light edge, which sets it off the canvas. */
-@Composable
-public fun Modifier.face(face: Color, shape: Shape): Modifier {
-    val edge = Zuhause.colours.edge
-    val filled = background(face, shape)
-    return if (edge.alpha == 0f) filled else filled.border(Sizes.hairline, edge, shape)
-}
+/**
+ * A flat face of [face] in [shape]. Its tone alone sets it off what lies under it: no face in this kit has an outline,
+ * in either theme.
+ */
+public fun Modifier.face(face: Color, shape: Shape): Modifier = background(face, shape)
 
 /** The lift of something that floats over the screen, such as the D-pad's OK disc. */
 @Composable

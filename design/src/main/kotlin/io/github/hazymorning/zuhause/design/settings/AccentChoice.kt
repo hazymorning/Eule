@@ -11,9 +11,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
@@ -29,6 +26,7 @@ import io.github.hazymorning.zuhause.design.theme.Colours
 import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Zuhause
+import io.github.hazymorning.zuhause.design.theme.selectionRing
 import io.github.hazymorning.zuhause.design.theme.tappable
 
 /** The four accents as discs in the current theme's shade; the [selected] one carries a check. */
@@ -83,14 +81,3 @@ public fun accentName(accent: Accent): String =
             Accent.ClayOchre -> R.string.accent_clay_ochre
         },
     )
-
-// The ring of the chosen accent: a line of its own colour just outside the disc, the face showing between.
-private fun Modifier.selectionRing(colour: Color): Modifier =
-    drawBehind {
-        val line = Sizes.selection.toPx()
-        drawCircle(
-            color = colour,
-            radius = size.minDimension / 2 + Sizes.selection.toPx() + line / 2,
-            style = Stroke(width = line),
-        )
-    }
