@@ -55,7 +55,7 @@ public fun BottomNavigation(selected: Tab, onSelect: (Tab) -> Unit, modifier: Mo
             .hairline(colours.hairline, isTop = true)
             .selectableGroup()
             .windowInsetsPadding(WindowInsets.navigationBars)
-            .padding(horizontal = Spacing.l, vertical = Spacing.xs),
+            .padding(horizontal = Spacing.l, vertical = Spacing.m),
     ) {
         Tab.entries.forEach { tab ->
             val isSelected = tab == selected
