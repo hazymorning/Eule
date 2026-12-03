@@ -18,6 +18,7 @@ import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
+import io.github.hazymorning.zuhause.design.theme.concentric
 import io.github.hazymorning.zuhause.design.theme.tappable
 
 /**
@@ -32,7 +33,7 @@ public fun StatusNote(
     onTap: (() -> Unit)? = null,
 ) {
     val colours = Zuhause.colours
-    val shape = RoundedCornerShape(Radii.key)
+    val shape = RoundedCornerShape(concentric(Radii.key))
     Row(
         modifier =
         modifier

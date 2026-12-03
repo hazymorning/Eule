@@ -3,9 +3,13 @@ package io.github.hazymorning.zuhause.design.theme
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
-/** The corners: one large radius for every surface, smaller ones for what sits on a surface. */
+/**
+ * The corners: one large radius for every surface, smaller ones for what sits on a surface. These are the radii on
+ * the page; inside a rounded shape a shape takes its radius from [concentric], so its corner follows the one around it.
+ */
 public object Radii {
-    public val sheet: Dp = 26.dp
+    /** A sheet's corner: its content starts [Spacing.page] in, so what it holds takes a [key]'s radius. */
+    public val sheet: Dp = 34.dp
 
     /** Tiles, cards, room cards, sheet blocks, list groups. */
     public val card: Dp = 20.dp
@@ -21,4 +25,7 @@ public object Radii {
 
     /** The docked player's cover. */
     public val cover: Dp = 7.dp
+
+    /** The least radius inside another shape, so that what sits deep inside still has round corners. */
+    public val least: Dp = 4.dp
 }

@@ -22,6 +22,7 @@ import io.github.hazymorning.zuhause.design.TestTags
 import io.github.hazymorning.zuhause.design.control.RoundButton
 import io.github.hazymorning.zuhause.design.control.RoundTone
 import io.github.hazymorning.zuhause.design.icon.Glyph
+import io.github.hazymorning.zuhause.design.theme.Enclosed
 import io.github.hazymorning.zuhause.design.theme.Radii
 import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
@@ -95,8 +96,9 @@ public fun SheetFrame(
                 .verticalScroll(scroll)
                 .padding(start = Spacing.page, end = Spacing.page, top = Spacing.s, bottom = Spacing.xxl),
             verticalArrangement = Arrangement.spacedBy(Spacing.xl),
-            content = content,
-        )
+        ) {
+            Enclosed(radius = Radii.sheet, inset = Spacing.page) { content() }
+        }
     }
 }
 

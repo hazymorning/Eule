@@ -24,6 +24,7 @@ import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
+import io.github.hazymorning.zuhause.design.theme.concentric
 import io.github.hazymorning.zuhause.design.theme.tappable
 
 /**
@@ -47,7 +48,7 @@ public fun RoomCard(
         modifier
             .heightIn(min = Sizes.roomCardHeight)
             .tappable(onTap = onTap)
-            .clip(RoundedCornerShape(Radii.card)),
+            .clip(RoundedCornerShape(concentric(Radii.card))),
     ) {
         RoomBackdrop(picture = picture, tone = tone, scrimFrom = CARD_SCRIM)
         Row(
@@ -83,7 +84,7 @@ public fun RoomTile(
             .fillMaxWidth()
             .heightIn(min = Sizes.roomTile)
             .tappable(onTap = onTap)
-            .clip(RoundedCornerShape(Radii.card)),
+            .clip(RoundedCornerShape(concentric(Radii.card))),
     ) {
         RoomBackdrop(picture = picture, tone = tone, scrimFrom = TILE_SCRIM)
         if (isEditing) {

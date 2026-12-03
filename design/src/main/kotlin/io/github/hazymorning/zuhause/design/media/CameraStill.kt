@@ -26,6 +26,7 @@ import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
+import io.github.hazymorning.zuhause.design.theme.concentric
 
 /**
  * A camera's [still] across the sheet with [caption] under it, such as the time it was taken; a new
@@ -41,7 +42,7 @@ public fun CameraStill(
     isLoading: Boolean = false,
 ) {
     val colours = Zuhause.colours
-    val shape = RoundedCornerShape(Radii.card)
+    val shape = RoundedCornerShape(concentric(Radii.card))
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
         Box(
             modifier =

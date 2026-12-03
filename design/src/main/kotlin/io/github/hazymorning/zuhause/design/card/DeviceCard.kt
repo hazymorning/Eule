@@ -47,12 +47,14 @@ import io.github.hazymorning.zuhause.design.icon.Glyph
 import io.github.hazymorning.zuhause.design.icon.GlyphIcon
 import io.github.hazymorning.zuhause.design.theme.Alphas
 import io.github.hazymorning.zuhause.design.theme.Colours
+import io.github.hazymorning.zuhause.design.theme.Enclosed
 import io.github.hazymorning.zuhause.design.theme.Motion
 import io.github.hazymorning.zuhause.design.theme.Radii
 import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
+import io.github.hazymorning.zuhause.design.theme.concentric
 import io.github.hazymorning.zuhause.design.theme.face
 import io.github.hazymorning.zuhause.design.theme.raisedBy
 import io.github.hazymorning.zuhause.design.theme.tappable
@@ -108,77 +110,80 @@ public fun DeviceCard(
     val leads = leadsWithStatus && error == null && hint == null
     val statusColour = if (error == null && hint != null) colours.accent else statusTint(look, error, control, colours)
     val showHint = { isHintShown = true }
-    Column(
-        modifier =
-        modifier
-            .fillMaxWidth()
-            .heightIn(min = Sizes.tile)
-            .tappable(onTap = onTap, label = stringResource(R.string.control_details))
-            .semantics { customActions = actions }
-            .raisedBy(raise = raise, face = face, shape = RoundedCornerShape(Radii.card))
-            .padding(Spacing.inset),
-        verticalArrangement = Arrangement.SpaceBetween,
-    ) {
-        if (control is CardControl.Target) {
-            TileText(
-                name = name,
-                status = shownStatus,
-                statusColour = statusColour,
-                look = look,
-                leads = leads,
-            )
-            CardFeature(
-                control = control,
-                name = name,
-                isEnabled = look != CardLook.Offline,
-                face = face,
-                isActive = look == CardLook.Active && !isEditing,
-            )
-            return@Column
-        }
-        Row(
-            modifier = Modifier.fillMaxWidth().height(Sizes.action),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
+    val radius = concentric(Radii.card)
+    Enclosed(radius = radius, inset = Spacing.inset) {
+        Column(
+            modifier =
+            modifier
+                .fillMaxWidth()
+                .heightIn(min = Sizes.tile)
+                .tappable(onTap = onTap, label = stringResource(R.string.control_details))
+                .semantics { customActions = actions }
+                .raisedBy(raise = raise, face = face, shape = RoundedCornerShape(radius))
+                .padding(Spacing.inset),
+            verticalArrangement = Arrangement.SpaceBetween,
         ) {
-            if (cover != null) {
-                Cover(cover)
-            } else {
-                Crossfade(targetState = glyph, animationSpec = Motion.fade(), label = "glyph") { shown ->
-                    GlyphIcon(glyph = shown, tint = icon, modifier = Modifier.alpha(contentAlpha(look)))
-                }
-            }
-            GripOr(isEditing = isEditing, grip = { EditGrip() }) {
-                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
-                    Trailing(action = action, look = look, isPending = isPending)
-                    if (next != null && !isOffline) {
-                        RoundButton(
-                            glyph = next.glyph,
-                            description = next.description,
-                            onTap = next.onTap,
-                            tone = RoundTone.Clear,
-                        )
-                    }
-                }
-            }
-        }
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.m)) {
-            TileText(
-                name = name,
-                status = shownStatus,
-                statusColour = statusColour,
-                look = look,
-                leads = leads,
-            )
-            if (control != null) {
+            if (control is CardControl.Target) {
+                TileText(
+                    name = name,
+                    status = shownStatus,
+                    statusColour = statusColour,
+                    look = look,
+                    leads = leads,
+                )
                 CardFeature(
                     control = control,
                     name = name,
                     isEnabled = look != CardLook.Offline,
                     face = face,
                     isActive = look == CardLook.Active && !isEditing,
-                    onShortTouch = showHint,
                 )
+                return@Column
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth().height(Sizes.action),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                if (cover != null) {
+                    Cover(cover)
+                } else {
+                    Crossfade(targetState = glyph, animationSpec = Motion.fade(), label = "glyph") { shown ->
+                        GlyphIcon(glyph = shown, tint = icon, modifier = Modifier.alpha(contentAlpha(look)))
+                    }
+                }
+                GripOr(isEditing = isEditing, grip = { EditGrip() }) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
+                        Trailing(action = action, look = look, isPending = isPending)
+                        if (next != null && !isOffline) {
+                            RoundButton(
+                                glyph = next.glyph,
+                                description = next.description,
+                                onTap = next.onTap,
+                                tone = RoundTone.Clear,
+                            )
+                        }
+                    }
+                }
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.m)) {
+                TileText(
+                    name = name,
+                    status = shownStatus,
+                    statusColour = statusColour,
+                    look = look,
+                    leads = leads,
+                )
+                if (control != null) {
+                    CardFeature(
+                        control = control,
+                        name = name,
+                        isEnabled = look != CardLook.Offline,
+                        face = face,
+                        isActive = look == CardLook.Active && !isEditing,
+                        onShortTouch = showHint,
+                    )
+                }
             }
         }
     }
@@ -207,7 +212,10 @@ public fun SceneTile(
             .fillMaxWidth()
             .heightIn(min = Sizes.tileScene)
             .tappable(onTap = onRun, label = description, isEnabled = !isEditing)
-            .face(if (error != null) colours.warningSurface else colours.surfacePassive, RoundedCornerShape(Radii.card))
+            .face(
+                if (error != null) colours.warningSurface else colours.surfacePassive,
+                RoundedCornerShape(concentric(Radii.card)),
+            )
             .padding(Spacing.inset),
         verticalArrangement = Arrangement.SpaceBetween,
     ) {
@@ -277,7 +285,7 @@ private fun Cover(cover: ImageBitmap) {
         bitmap = cover,
         contentDescription = null,
         contentScale = ContentScale.Crop,
-        modifier = Modifier.size(Sizes.coverTile).clip(RoundedCornerShape(Radii.segment)),
+        modifier = Modifier.size(Sizes.coverTile).clip(RoundedCornerShape(concentric(Radii.segment))),
     )
 }
 

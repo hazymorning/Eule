@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import io.github.hazymorning.zuhause.design.room.photoScrim
 import io.github.hazymorning.zuhause.design.theme.Radii
+import io.github.hazymorning.zuhause.design.theme.concentric
 import kotlin.math.max
 import kotlin.math.roundToInt
 
@@ -44,7 +45,7 @@ public fun PictureCrop(
         modifier
             .fillMaxWidth()
             .aspectRatio(aspect)
-            .clip(RoundedCornerShape(Radii.card))
+            .clip(RoundedCornerShape(concentric(Radii.card)))
             .cropDrag(picture = picture, position = { current }, onPositionChange = { change(it) })
             .drawWithContent {
                 val over = overflow(picture, size)

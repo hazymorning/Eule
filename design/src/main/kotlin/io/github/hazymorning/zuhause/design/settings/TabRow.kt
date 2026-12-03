@@ -17,6 +17,7 @@ import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
+import io.github.hazymorning.zuhause.design.theme.concentric
 import io.github.hazymorning.zuhause.design.theme.raised
 
 /**
@@ -32,7 +33,7 @@ public fun TabRow(glyph: Glyph, name: String, modifier: Modifier = Modifier) {
         modifier
             .fillMaxWidth()
             .heightIn(min = Sizes.touch)
-            .raised(RoundedCornerShape(Radii.card))
+            .raised(RoundedCornerShape(concentric(Radii.card)))
             .padding(start = Spacing.inset, end = Spacing.m, top = Spacing.m, bottom = Spacing.m),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Spacing.l),

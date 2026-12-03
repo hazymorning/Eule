@@ -28,12 +28,14 @@ import io.github.hazymorning.zuhause.design.control.SliderRow
 import io.github.hazymorning.zuhause.design.edit.EditGrip
 import io.github.hazymorning.zuhause.design.edit.GripOr
 import io.github.hazymorning.zuhause.design.icon.Glyph
+import io.github.hazymorning.zuhause.design.theme.Enclosed
 import io.github.hazymorning.zuhause.design.theme.Motion
 import io.github.hazymorning.zuhause.design.theme.Radii
 import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
+import io.github.hazymorning.zuhause.design.theme.concentric
 import io.github.hazymorning.zuhause.design.theme.raisedBy
 import io.github.hazymorning.zuhause.design.theme.tappable
 
@@ -63,58 +65,61 @@ public fun MediaCard(
 ) {
     ErrorHaptic(error)
     val face = playerFace(isPlaying = isPlaying, isFailing = error != null)
-    BoxWithConstraints(
-        modifier =
-        modifier
-            .fillMaxWidth()
-            .tappable(onTap = onTap)
-            .raisedBy(raise = face.raise, face = face.colour, shape = RoundedCornerShape(Radii.card))
-            .padding(Spacing.inset),
-    ) {
-        // At a large font scale the transport leaves the title too little room, so it moves down beside the volume.
-        val buttons = if (onNext == null) Sizes.button else Sizes.button * 2 + Spacing.s
-        val textWidth = maxWidth - Sizes.coverCard - buttons - Spacing.m * 2
-        val isStacked = textWidth / LocalDensity.current.fontScale < Sizes.tileColumn
-        val transport = @Composable {
-            Transport(
-                isPlaying = isPlaying,
-                onPlayPause = onPlayPause,
-                onNext = onNext,
-                isPending = isPending,
-                isEditing = isEditing,
-            )
-        }
-        Column {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(Spacing.m),
-            ) {
-                Artwork(cover = cover, size = Sizes.coverCard, radius = Radii.chip)
-                NowPlaying(
-                    source = source,
-                    title = title,
-                    detail = detail,
-                    error = error,
+    val radius = concentric(Radii.card)
+    Enclosed(radius = radius, inset = Spacing.inset) {
+        BoxWithConstraints(
+            modifier =
+            modifier
+                .fillMaxWidth()
+                .tappable(onTap = onTap)
+                .raisedBy(raise = face.raise, face = face.colour, shape = RoundedCornerShape(radius))
+                .padding(Spacing.inset),
+        ) {
+            // At a large font scale the transport leaves the title too little room, so it moves down beside the volume.
+            val buttons = if (onNext == null) Sizes.button else Sizes.button * 2 + Spacing.s
+            val textWidth = maxWidth - Sizes.coverCard - buttons - Spacing.m * 2
+            val isStacked = textWidth / LocalDensity.current.fontScale < Sizes.tileColumn
+            val transport = @Composable {
+                Transport(
                     isPlaying = isPlaying,
-                    modifier = Modifier.weight(1f),
+                    onPlayPause = onPlayPause,
+                    onNext = onNext,
+                    isPending = isPending,
+                    isEditing = isEditing,
                 )
-                if (!isStacked) transport()
             }
-            when {
-                volume != null -> {
-                    SliderRow(
-                        level = volume,
-                        description = stringResource(R.string.control_volume),
-                        leadingGlyph = Glyph.Volume.takeIf { !isStacked },
-                        modifier = Modifier.padding(top = Spacing.l),
-                        face = face.colour,
-                        isActive = isPlaying && !isEditing,
-                        content = transport.takeIf { isStacked },
+            Column {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.m),
+                ) {
+                    Artwork(cover = cover, size = Sizes.coverCard, radius = concentric(Radii.chip))
+                    NowPlaying(
+                        source = source,
+                        title = title,
+                        detail = detail,
+                        error = error,
+                        isPlaying = isPlaying,
+                        modifier = Modifier.weight(1f),
                     )
+                    if (!isStacked) transport()
                 }
+                when {
+                    volume != null -> {
+                        SliderRow(
+                            level = volume,
+                            description = stringResource(R.string.control_volume),
+                            leadingGlyph = Glyph.Volume.takeIf { !isStacked },
+                            modifier = Modifier.padding(top = Spacing.l),
+                            face = face.colour,
+                            isActive = isPlaying && !isEditing,
+                            content = transport.takeIf { isStacked },
+                        )
+                    }
 
-                isStacked -> {
-                    Box(modifier = Modifier.padding(top = Spacing.m)) { transport() }
+                    isStacked -> {
+                        Box(modifier = Modifier.padding(top = Spacing.m)) { transport() }
+                    }
                 }
             }
         }

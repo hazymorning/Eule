@@ -26,12 +26,15 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import io.github.hazymorning.zuhause.design.theme.Enclosed
 import io.github.hazymorning.zuhause.design.theme.Motion
 import io.github.hazymorning.zuhause.design.theme.Radii
 import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
+import io.github.hazymorning.zuhause.design.theme.concentric
 import io.github.hazymorning.zuhause.design.theme.tappable
 
 /**
@@ -46,11 +49,12 @@ public fun Tabs(options: List<String>, selected: Int?, onSelect: (Int) -> Unit, 
     val haptics = rememberHaptics()
     val measurer = rememberTextMeasurer()
     val style = Zuhause.type.label
+    val radius = concentric(Radii.key)
     BoxWithConstraints(
         modifier =
         modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(Radii.key))
+            .clip(RoundedCornerShape(radius))
             .background(Zuhause.colours.fill)
             .selectableGroup(),
     ) {
@@ -65,11 +69,14 @@ public fun Tabs(options: List<String>, selected: Int?, onSelect: (Int) -> Unit, 
                 }
             }
         }
-        if (isStacked) {
-            Column { options.indices.forEach { tab(it, Modifier.fillMaxWidth()) } }
-        } else {
-            Row(modifier = Modifier.height(IntrinsicSize.Min)) {
-                options.indices.forEach { tab(it, Modifier.weight(1f).fillMaxHeight()) }
+        // A part reaches the box's edge, so the chosen one takes the box's own corner.
+        Enclosed(radius = radius, inset = 0.dp) {
+            if (isStacked) {
+                Column { options.indices.forEach { tab(it, Modifier.fillMaxWidth()) } }
+            } else {
+                Row(modifier = Modifier.height(IntrinsicSize.Min)) {
+                    options.indices.forEach { tab(it, Modifier.weight(1f).fillMaxHeight()) }
+                }
             }
         }
     }
@@ -80,13 +87,14 @@ private fun Tab(option: String, isSelected: Boolean, modifier: Modifier, onTap: 
     val colours = Zuhause.colours
     val press by animateFloatAsState(if (isSelected) 1f else 0f, Motion.state(), label = "press")
     val ink by animateColorAsState(if (isSelected) colours.ink else colours.inkSecondary, Motion.state(), label = "ink")
+    val shape = RoundedCornerShape(concentric(Radii.key))
     Box(
         modifier =
         modifier
             .heightIn(min = Sizes.key)
             .semantics { this.selected = isSelected }
             .tappable(onTap = onTap, role = Role.Tab)
-            .background(colours.sunk.copy(alpha = colours.sunk.alpha * press), RoundedCornerShape(Radii.key))
+            .background(colours.sunk.copy(alpha = colours.sunk.alpha * press), shape)
             .padding(horizontal = Spacing.m, vertical = Spacing.s),
         contentAlignment = Alignment.Center,
     ) {

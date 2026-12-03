@@ -17,6 +17,7 @@ import io.github.hazymorning.zuhause.design.theme.Radii
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
+import io.github.hazymorning.zuhause.design.theme.concentric
 import io.github.hazymorning.zuhause.design.theme.raised
 
 /**
@@ -26,7 +27,7 @@ import io.github.hazymorning.zuhause.design.theme.raised
 @Composable
 public fun HourlyForecast(hours: List<ForecastHour>, modifier: Modifier = Modifier) {
     val colours = Zuhause.colours
-    val shape = RoundedCornerShape(Radii.key)
+    val shape = RoundedCornerShape(concentric(Radii.key))
     LazyRow(
         modifier =
         modifier

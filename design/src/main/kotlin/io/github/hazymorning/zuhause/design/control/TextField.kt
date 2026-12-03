@@ -27,6 +27,7 @@ import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
+import io.github.hazymorning.zuhause.design.theme.concentric
 import io.github.hazymorning.zuhause.design.theme.raised
 
 /**
@@ -49,7 +50,7 @@ public fun TextField(
     val type = Zuhause.type
     val focus = remember { FocusRequester() }
     if (isFocusedFirst) LaunchedEffect(focus) { focus.requestFocus() }
-    val shape = RoundedCornerShape(Radii.key)
+    val shape = RoundedCornerShape(concentric(Radii.key))
     val decorator =
         TextFieldDecorator { inner ->
             Box(

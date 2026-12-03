@@ -10,13 +10,14 @@ import io.github.hazymorning.zuhause.design.theme.Radii
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
+import io.github.hazymorning.zuhause.design.theme.concentric
 import io.github.hazymorning.zuhause.design.theme.raised
 
 /** A small measured value under its label, three to a row: Feels like, Wind, Humidity. */
 @Composable
 public fun StatBox(label: String, value: String, modifier: Modifier = Modifier) {
     val colours = Zuhause.colours
-    val shape = RoundedCornerShape(Radii.key)
+    val shape = RoundedCornerShape(concentric(Radii.key))
     Column(
         modifier =
         modifier

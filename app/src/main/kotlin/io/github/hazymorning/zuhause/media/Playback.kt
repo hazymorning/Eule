@@ -29,6 +29,7 @@ import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
+import io.github.hazymorning.zuhause.design.theme.concentric
 import io.github.hazymorning.zuhause.haclient.Command
 
 /**
@@ -56,7 +57,7 @@ internal fun Playback(
             Artwork(
                 cover = rememberCover(player.media?.picture?.takeIf { player.isActive }),
                 size = Sizes.coverCard,
-                radius = Radii.chip,
+                radius = concentric(Radii.chip),
             )
             NowPlaying(player = player, source = source, modifier = Modifier.weight(1f))
         }

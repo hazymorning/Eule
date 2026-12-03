@@ -32,6 +32,7 @@ import io.github.hazymorning.zuhause.design.theme.Radii
 import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Zuhause
+import io.github.hazymorning.zuhause.design.theme.concentric
 import io.github.hazymorning.zuhause.design.theme.raised
 
 /**
@@ -61,7 +62,7 @@ public fun LineGraph(
     val range = values.minOrNull()?.let { low -> low..values.max() }
     val labels = range?.let { listOf(valueText(it.endInclusive), valueText(it.start)).distinct() }.orEmpty()
     val hours = hoursBetween(start, end).map { it to timeText(it) }
-    val shape = RoundedCornerShape(Radii.card)
+    val shape = RoundedCornerShape(concentric(Radii.card))
     Box(
         modifier =
         modifier

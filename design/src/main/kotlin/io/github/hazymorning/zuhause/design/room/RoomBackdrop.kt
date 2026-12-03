@@ -16,6 +16,7 @@ import io.github.hazymorning.zuhause.design.theme.FixedColours
 import io.github.hazymorning.zuhause.design.theme.Radii
 import io.github.hazymorning.zuhause.design.theme.RoomTone
 import io.github.hazymorning.zuhause.design.theme.Zuhause
+import io.github.hazymorning.zuhause.design.theme.concentric
 import io.github.hazymorning.zuhause.design.theme.face
 
 /**
@@ -25,7 +26,7 @@ import io.github.hazymorning.zuhause.design.theme.face
 @Composable
 internal fun BoxScope.RoomBackdrop(picture: ImageBitmap?, tone: RoomTone, scrimFrom: Float) {
     if (picture == null) {
-        Spacer(Modifier.matchParentSize().face(Zuhause.colours.tone(tone), RoundedCornerShape(Radii.card)))
+        Spacer(Modifier.matchParentSize().face(Zuhause.colours.tone(tone), RoundedCornerShape(concentric(Radii.card))))
     } else {
         Image(
             bitmap = picture,

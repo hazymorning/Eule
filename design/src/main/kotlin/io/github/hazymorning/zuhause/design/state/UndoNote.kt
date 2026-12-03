@@ -18,6 +18,7 @@ import io.github.hazymorning.zuhause.design.theme.Radii
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
+import io.github.hazymorning.zuhause.design.theme.concentric
 
 /**
  * The quiet note after something that can be taken back, such as "All off": what happened ([text]) and Undo, in the
@@ -26,7 +27,7 @@ import io.github.hazymorning.zuhause.design.theme.Zuhause
 @Composable
 public fun UndoNote(text: String, onUndo: () -> Unit, modifier: Modifier = Modifier) {
     val colours = Zuhause.colours
-    val shape = RoundedCornerShape(Radii.key)
+    val shape = RoundedCornerShape(concentric(Radii.key))
     Row(
         modifier =
         modifier

@@ -22,6 +22,7 @@ import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
+import io.github.hazymorning.zuhause.design.theme.concentric
 import io.github.hazymorning.zuhause.design.theme.raised
 
 /**
@@ -48,7 +49,7 @@ public fun SwitchBar(
                 haptics.toggle(on)
                 onToggle(on)
             }
-            .raised(RoundedCornerShape(Radii.card))
+            .raised(RoundedCornerShape(concentric(Radii.card)))
             .padding(horizontal = Spacing.inset, vertical = Spacing.m),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Spacing.m),

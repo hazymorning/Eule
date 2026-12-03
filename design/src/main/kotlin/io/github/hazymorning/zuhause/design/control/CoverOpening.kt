@@ -30,12 +30,14 @@ import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
 import io.github.hazymorning.zuhause.design.theme.Colours
+import io.github.hazymorning.zuhause.design.theme.Enclosed
 import io.github.hazymorning.zuhause.design.theme.Motion
 import io.github.hazymorning.zuhause.design.theme.Radii
 import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
+import io.github.hazymorning.zuhause.design.theme.concentric
 import io.github.hazymorning.zuhause.design.theme.raised
 
 /**
@@ -84,27 +86,30 @@ public fun CoverOpening(
                 }
             }
         }
-    Column(modifier = modifier.fillMaxWidth().raised(RoundedCornerShape(Radii.card)).padding(Spacing.inset)) {
-        Text(text = label, style = type.label, colour = colours.inkTertiary, maxLines = 1)
-        Text(
-            text = valueText,
-            style = type.display,
-            colour = colours.ink,
-            maxLines = 1,
-            modifier = Modifier.padding(top = Spacing.xs),
-        )
-        Box(
-            modifier =
-            Modifier
-                .padding(top = Spacing.l)
-                .fillMaxWidth()
-                .height(Sizes.coverOpening)
-                .then(meaning)
-                .then(drag)
-                .clip(RoundedCornerShape(Radii.segment))
-                .background(colours.surfacePassive)
-                .drawBehind { drawBlind(colours, open = if (isDragging) fraction else animated.value) },
-        )
+    val radius = concentric(Radii.card)
+    Enclosed(radius = radius, inset = Spacing.inset) {
+        Column(modifier = modifier.fillMaxWidth().raised(RoundedCornerShape(radius)).padding(Spacing.inset)) {
+            Text(text = label, style = type.label, colour = colours.inkTertiary, maxLines = 1)
+            Text(
+                text = valueText,
+                style = type.display,
+                colour = colours.ink,
+                maxLines = 1,
+                modifier = Modifier.padding(top = Spacing.xs),
+            )
+            Box(
+                modifier =
+                Modifier
+                    .padding(top = Spacing.l)
+                    .fillMaxWidth()
+                    .height(Sizes.coverOpening)
+                    .then(meaning)
+                    .then(drag)
+                    .clip(RoundedCornerShape(concentric(Radii.segment)))
+                    .background(colours.surfacePassive)
+                    .drawBehind { drawBlind(colours, open = if (isDragging) fraction else animated.value) },
+            )
+        }
     }
 }
 

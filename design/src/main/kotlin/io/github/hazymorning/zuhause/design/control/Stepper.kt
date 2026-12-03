@@ -21,6 +21,7 @@ import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
+import io.github.hazymorning.zuhause.design.theme.concentric
 import io.github.hazymorning.zuhause.design.theme.raised
 
 /**
@@ -45,7 +46,7 @@ public fun Stepper(
         modifier =
         modifier
             .fillMaxWidth()
-            .raised(RoundedCornerShape(Radii.card))
+            .raised(RoundedCornerShape(concentric(Radii.card)))
             .padding(Spacing.inset),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Spacing.m),
