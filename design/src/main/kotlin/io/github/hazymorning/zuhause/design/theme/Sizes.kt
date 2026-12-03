@@ -17,7 +17,12 @@ public object Sizes {
 
     /** A small mark, such as a check in a list or a chevron. */
     public val iconMark: Dp = 13.dp
-    public val iconNavigation: Dp = 20.dp
+
+    /**
+     * A tab's icon in the bottom navigation, which stands alone: the glyphs' own 24 grid, so that its stroke is the
+     * 1.6 dp it is drawn at and the remote's buttons stay open; a step above the 20 dp of a tile's icon.
+     */
+    public val iconNavigation: Dp = 24.dp
 
     /** A tile's switch and the minus and plus on a tile. */
     public val action: Dp = 32.dp

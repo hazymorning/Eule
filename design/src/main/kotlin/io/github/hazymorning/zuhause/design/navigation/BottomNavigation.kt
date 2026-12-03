@@ -2,8 +2,7 @@ package io.github.hazymorning.zuhause.design.navigation
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -29,14 +28,14 @@ import io.github.hazymorning.zuhause.design.icon.GlyphIcon
 import io.github.hazymorning.zuhause.design.theme.Motion
 import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
-import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
 import io.github.hazymorning.zuhause.design.theme.hairline
 
 /**
- * The bottom navigation: four tabs, each its icon over its name, on a face of its own that stands off the canvas
- * (white in the light theme, the elevated grey in the dark one) above a hairline. The [selected] tab is told apart by
- * colour and weight alone: its icon in the accent, its name bold in ink; no capsule, no line.
+ * The bottom navigation: four tabs, each its icon alone, which TalkBack reads by the tab's name, on a face of its own
+ * that stands off the canvas (white in the light theme, the elevated grey in the dark one) below a hairline. The
+ * [selected] tab is told apart by colour alone: its icon in the accent, the others in the third ink; no capsule, no
+ * line.
  */
 @Composable
 public fun BottomNavigation(selected: Tab, onSelect: (Tab) -> Unit, modifier: Modifier = Modifier) {
@@ -65,7 +64,7 @@ public fun BottomNavigation(selected: Tab, onSelect: (Tab) -> Unit, modifier: Mo
                 Motion.state(),
                 label = "tint",
             )
-            Column(
+            Box(
                 modifier =
                 Modifier
                     .weight(1f)
@@ -77,15 +76,13 @@ public fun BottomNavigation(selected: Tab, onSelect: (Tab) -> Unit, modifier: Mo
                         indication = null,
                         role = Role.Tab,
                     ) { onSelect(tab) },
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(Spacing.xs, Alignment.CenterVertically),
+                contentAlignment = Alignment.Center,
             ) {
-                GlyphIcon(glyph = tab.glyph, tint = tint, size = Sizes.iconNavigation)
-                Text(
-                    text = stringResource(tab.label),
-                    style = if (isSelected) Zuhause.type.navigationChosen else Zuhause.type.navigation,
-                    colour = if (isSelected) colours.ink else colours.inkTertiary,
-                    maxLines = 1,
+                GlyphIcon(
+                    glyph = tab.glyph,
+                    tint = tint,
+                    size = Sizes.iconNavigation,
+                    description = stringResource(tab.label),
                 )
             }
         }
