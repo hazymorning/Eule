@@ -69,7 +69,6 @@ GLYPHS = {
     "speaker": "speaker",
     "tv": "tv",
     "receiver": "radio",
-    "scene": "sparkles",
     "humidity": "droplet",
     "air": "wind",
     "energy": "zap",
@@ -90,19 +89,6 @@ GLYPHS = {
     "presence": "user",
     "calendar": "calendar",
     "generic": "circle-dot",
-    # Scenes
-    "scene_movie": "clapperboard",
-    "scene_night": "moon",
-    "scene_morning": "sunrise",
-    "scene_evening": "sunset",
-    "scene_dinner": "utensils",
-    "scene_relax": "sofa",
-    "scene_reading": "book-open",
-    "scene_sleep": "bed",
-    "scene_coffee": "coffee",
-    "scene_bath": "bath",
-    "scene_leave": "log-out",
-    "scene_arrive": "log-in",
     # Weather conditions
     "weather_sunny": "sun",
     "weather_clear_night": "moon",
@@ -120,8 +106,9 @@ GLYPHS = {
     "weather_exceptional": "cloud-alert",
 }
 
-# Drawn here because Lucide has no remote control, and its square fills the grid where a stop sits as small as the
-# arrows beside it; same grid, stroke and corner style.
+# Drawn here because Lucide has no remote control, its square fills the grid where a stop sits as small as the
+# arrows beside it, and its scene is sparkles, which look loud; same grid, stroke and corner style. A scene is
+# Lucide's sunset without its arrow: a sun on the horizon, which neither rises nor sets.
 OWN_GLYPHS = {
     "remote": (
         '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">'
@@ -132,6 +119,12 @@ OWN_GLYPHS = {
     "stop": (
         '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">'
         '<rect x="6" y="6" width="12" height="12" rx="2"/></svg>'
+    ),
+    "scene": (
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">'
+        '<path d="M16 18a4 4 0 0 0-8 0"/><path d="M12 8v2"/>'
+        '<path d="m4.93 10.93 1.41 1.41"/><path d="m19.07 10.93-1.41 1.41"/>'
+        '<path d="M2 18h2"/><path d="M20 18h2"/><path d="M22 22H2"/></svg>'
     ),
 }
 
