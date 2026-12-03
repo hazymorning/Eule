@@ -9,8 +9,8 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 
 /**
  * The app's haptics as one system, one feel for each kind of touch: something switched on or off clicks as a toggle,
- * a slider reaching an end, a step and a choice tick, a scene or script that runs and a hold that completes confirm,
- * and a command that failed rejects. The phone's settings decide whether they are felt.
+ * a slider reaching an end, a step and a choice tick, each step of a slowly moved slider ticks lightly, a scene or
+ * script that runs and a hold that completes confirm, and a command that failed rejects. The phone's settings decide whether they are felt.
  */
 @Stable
 public class Haptics internal constructor(private val feedback: HapticFeedback) {
@@ -22,6 +22,11 @@ public class Haptics internal constructor(private val feedback: HapticFeedback) 
     /** A slider reached an end or was taken by a hold; a step or a choice was made. */
     public fun tick() {
         feedback.performHapticFeedback(HapticFeedbackType.SegmentTick)
+    }
+
+    /** A slow finger moved a slider by one step. */
+    public fun step() {
+        feedback.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
     }
 
     /** A scene or script started; a hold ran its action. */

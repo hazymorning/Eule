@@ -20,7 +20,7 @@ internal class Previews(private val scope: CoroutineScope) {
                 while (sending != null) {
                     next = null
                     sending()
-                    delay(Timing.brightnessInterval)
+                    delay(Timing.followInterval)
                     sending = next
                 }
             }

@@ -37,7 +37,7 @@ internal fun rememberControl(card: CardUiState, onSend: (Command, Boolean) -> Un
     }
 
 // A dimmable light's brightness, shown while the light is on and its brightness known, and while the user sets it.
-// The light follows the finger at most every `Timing.brightnessInterval`, and the value where the finger lifts is
+// The light follows the finger at most every `Timing.followInterval`, and the value where the finger lifts is
 // sent once, as the use. It keeps the last brightness while it folds away.
 @Composable
 private fun rememberBrightness(card: CardUiState, onSend: (Command, Boolean) -> Unit): CardControlUiState {

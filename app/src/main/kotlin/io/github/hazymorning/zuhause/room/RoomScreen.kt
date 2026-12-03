@@ -208,7 +208,7 @@ private fun LightCard(room: RoomSummary, onSend: SendCommand, allOff: AllOff, is
     }
 }
 
-// The brightness of the room's lights: they follow the finger at most every `Timing.brightnessInterval`, and the
+// The brightness of the room's lights: they follow the finger at most every `Timing.followInterval`, and the
 // value where it lifts is sent once, as the use.
 @Composable
 private fun LightLevel(room: RoomSummary, onSend: SendCommand, allOff: AllOff) {

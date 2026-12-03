@@ -24,8 +24,8 @@ public object Timing {
     public val unreachableAfter: Duration = 30.seconds
     public val discoveryWait: Duration = 6.seconds
 
-    /** At least this long between the brightnesses a drag shows on the light before the finger lifts. */
-    public val brightnessInterval: Duration = 300.milliseconds
+    /** At least this long between the values a drag shows on a light or a speaker before the finger lifts. */
+    public val followInterval: Duration = 300.milliseconds
 
     /** How long a shortcut tapped on the launcher waits for the home to be live; later it would act by surprise. */
     public val shortcutWait: Duration = 20.seconds

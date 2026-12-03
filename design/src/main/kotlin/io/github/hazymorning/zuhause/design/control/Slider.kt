@@ -35,16 +35,19 @@ import io.github.hazymorning.zuhause.design.theme.FixedColours
 import io.github.hazymorning.zuhause.design.theme.Motion
 import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Zuhause
+import kotlin.math.roundToInt
 
 /**
- * A slider from 0 to 1: a fine rail with a solid thumb, its centre kept half a thumb inside either end, so it sits flush
- * at 0 and 100 %. Compose widens its touch area to 48 dp. A tap sets the value where it lands; a drag starts once the
- * finger moved sideways past the touch slop, more sideways than up or down, so a scroll over it scrolls. A
- * [isProtected] slider (speaker volume) moves only after it was held for a moment, and then by as much as the finger
- * moves, so a hold far from the thumb does not jump it; a shorter touch calls [onShortTouch] so the screen can say
- * how. The thumb follows the finger at once and moves to any other value, such as one reported from elsewhere. The
- * ends tick under the finger. [proportions] are a tile's or a sheet's; [face] is the surface it lies on, whose colour
- * rings the thumb. [description] names it for TalkBack and [valueText] says its value.
+ * A slider from 0 to 1 in [resolution] equal steps, whole percents unless given: a fine rail with a solid thumb, its
+ * centre kept half a thumb inside either end, so it sits flush at 0 and 100 %. Compose widens its touch area to 48 dp.
+ * A tap sets the value where it lands, a tap on the thumb leaves it; a drag starts once the finger moved sideways past
+ * the touch slop, more sideways than up or down, so a scroll over it scrolls. A drag that takes the thumb moves it by
+ * as much as the finger moves, without a jump, and a slow finger moves it by a quarter of that, step by step, each
+ * step a light tick (sliderDrag). A [isProtected] slider (speaker volume) moves only after it was held for a moment,
+ * and then by as much as the finger moves, so a hold far from the thumb does not jump it; a shorter touch calls
+ * [onShortTouch] so the screen can say how. The thumb follows the finger at once and moves to any other value, such as
+ * one reported from elsewhere. The ends tick under the finger. [proportions] are a tile's or a sheet's; [face] is the
+ * surface it lies on, whose colour rings the thumb. [description] names it for TalkBack and [valueText] says its value.
  */
 @Composable
 public fun Slider(
@@ -60,6 +63,7 @@ public fun Slider(
     isProtected: Boolean = false,
     onShortTouch: () -> Unit = {},
     isEnabled: Boolean = true,
+    resolution: Int = PERCENTS,
 ) {
     val colours = Zuhause.colours
     val fill by animateColorAsState(if (isEnabled) colours.accent else colours.inkTertiary, Motion.state(), label = "fill")
@@ -73,6 +77,8 @@ public fun Slider(
         Modifier.sliderDrag(
             value = value,
             inset = thumb / 2,
+            reach = Sizes.thumbReach,
+            resolution = resolution,
             isProtected = isProtected,
             onValueChange = onValueChange,
             onValueChangeFinished = onValueChangeFinished,
@@ -82,7 +88,7 @@ public fun Slider(
     val adjust =
         Modifier.semantics {
             setProgress { target ->
-                onValueChange(target.coerceIn(minimumValue = 0f, maximumValue = 1f))
+                onValueChange(stepped(target, resolution))
                 onValueChangeFinished()
                 true
             }
@@ -129,6 +135,13 @@ public fun Slider(
         )
     }
 }
+
+/** A slider's steps unless it is given others: whole percents. */
+public const val PERCENTS: Int = 100
+
+// [value] on the nearest of [resolution] equal steps from 0 to 1.
+private fun stepped(value: Float, resolution: Int): Float =
+    (value.coerceIn(minimumValue = 0f, maximumValue = 1f) * resolution).roundToInt().toFloat() / resolution
 
 /** A slider's proportions: on a tile, or in a sheet and on a room's light card. */
 public enum class SliderSize(internal val track: Dp, internal val thumb: Dp) {

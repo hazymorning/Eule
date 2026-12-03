@@ -72,6 +72,9 @@ public object Sizes {
     public val thumb: Dp = 14.dp
     public val thumbSheet: Dp = 16.dp
 
+    /** How far from a slider thumb's centre a touch takes the thumb where it is, rather than the value under it. */
+    public val thumbReach: Dp = 16.dp
+
     /** The ring of the face's colour that sets a thumb off its rail. */
     public val thumbCollar: Dp = 2.dp
 

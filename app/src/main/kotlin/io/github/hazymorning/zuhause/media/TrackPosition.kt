@@ -68,6 +68,8 @@ internal fun TrackPosition(player: PlayerUiState, onSend: SendCommand) {
         onValueChange = change,
         onValueChangeFinished = finish,
         isEnabled = canSeek,
+        // Whole seconds, as the times above it count.
+        resolution = total.toInt().coerceAtLeast(minimumValue = 1),
         modifier =
         Modifier.clearAndSetSemantics {
             contentDescription = description

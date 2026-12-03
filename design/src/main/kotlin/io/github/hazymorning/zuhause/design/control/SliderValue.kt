@@ -39,8 +39,8 @@ public class SliderValue<T> internal constructor(
  * The value of a control fed by [reported]. While the user adjusts it, reports do not move it; when they let go,
  * [commit] sends their value once and the control keeps it until a report differs both from the value before the
  * adjustment and from the one when the finger lifted, or `Timing.settle` passes. [preview] sends the value meanwhile,
- * at most once per `Timing.brightnessInterval`, for a light that follows the finger; without it nothing is sent
- * before the finger lifts.
+ * at most once per `Timing.followInterval`, for a light or a speaker that follows the finger; without it nothing is
+ * sent before the finger lifts.
  */
 @Composable
 public fun <T> rememberSliderValue(reported: T, commit: (T) -> Unit, preview: ((T) -> Unit)? = null): SliderValue<T> {

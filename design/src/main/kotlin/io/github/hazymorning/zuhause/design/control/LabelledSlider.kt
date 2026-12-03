@@ -29,7 +29,8 @@ import kotlinx.coroutines.delay
 /**
  * A slider under its [label] and [valueText], as a sheet has it. The colour-temperature track names its ends under
  * them ([startLabel], [endLabel]; Warm and Daylight unless given). A protected slider says "Hold briefly" beside its
- * value after a short touch. [face] is the surface it lies on.
+ * value after a short touch. [face] is the surface it lies on; [resolution] the steps it sets, whole percents unless
+ * given.
  */
 @Composable
 public fun LabelledSlider(
@@ -45,6 +46,7 @@ public fun LabelledSlider(
     startLabel: String? = null,
     endLabel: String? = null,
     face: Color = Zuhause.colours.surfaceElevated,
+    resolution: Int = PERCENTS,
 ) {
     val colours = Zuhause.colours
     val type = Zuhause.type
@@ -75,6 +77,7 @@ public fun LabelledSlider(
             isProtected = isProtected,
             onShortTouch = { isHintShown = true },
             isEnabled = isEnabled,
+            resolution = resolution,
         )
         if (track == SliderTrack.Kelvin) {
             Row(modifier = Modifier.fillMaxWidth().padding(top = Spacing.m)) {

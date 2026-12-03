@@ -133,7 +133,7 @@ private const val KELVIN = 0
 private const val MOODS = 1
 
 // The brightness of a light that is on, 0 while it is off; the light shows it at most every
-// `Timing.brightnessInterval` while the finger moves.
+// `Timing.followInterval` while the finger moves.
 @Composable
 private fun rememberBrightness(card: CardUiState, send: (Command, Boolean) -> Unit): SliderValue<Float> {
     val light = card.state as? ControlState.Light

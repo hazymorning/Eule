@@ -31,18 +31,21 @@ import kotlinx.coroutines.withContext
 val LocalPictures = staticCompositionLocalOf<suspend (String) -> ByteArray?> { { null } }
 
 /**
- * [player]'s volume as a slider. It moves with the finger and is sent once, when the finger lifts; until the player
+ * [player]'s volume as a protected slider. The speaker follows the finger at most every `Timing.followInterval`, so
+ * the volume can be set by ear, and the value where the finger lifts is sent once more, as the use; until the player
  * reports the new volume, the slider stays where it was let go.
  */
 @Composable
 internal fun rememberVolume(player: PlayerUiState, onSend: SendCommand): CardLevel {
+    val send = { level: Float, isUse: Boolean ->
+        onSend(Command.SetVolume(listOf(player.id), level.toDouble()), player.subjects, isUse)
+    }
     val volume =
         key(player.id) {
             rememberSliderValue(
                 reported = player.media?.volume?.toFloat() ?: 0f,
-                commit = { level ->
-                    onSend(Command.SetVolume(listOf(player.id), level.toDouble()), player.subjects, true)
-                },
+                commit = { send(it, true) },
+                preview = { send(it, false) },
             )
         }
     return CardLevel(
@@ -55,9 +58,8 @@ internal fun rememberVolume(player: PlayerUiState, onSend: SendCommand): CardLev
 }
 
 /**
- * The volume of a [group] that plays together: its loudest speaker's. When the finger lifts, each speaker's volume is
- * scaled by one factor, so their balance stays and none is cut off at the top; it moves and sends as [rememberVolume]
- * does. A group player has a volume of its own, which it spreads over its members itself. Null when no volume can be
+ * The volume of a [group] that plays together: its loudest speaker's. Each speaker's volume is scaled by one factor,
+ * so their balance stays and none is cut off at the top; it moves and sends as [rememberVolume] does. A group player has a volume of its own, which it spreads over its members itself. Null when no volume can be
  * set.
  */
 @Composable
@@ -78,22 +80,34 @@ private fun rememberSpeakersVolume(speakers: List<PlayerUiState>, onSend: SendCo
             .mapNotNull { speaker -> speaker.media?.volume?.let { speaker to it } }
             .toMap()
     val loudest = volumes.values.maxOrNull()
+    // The balance the speakers had when the finger came down: each value of one drag scales it, so the balance stays
+    // when the drag passes 0 or the speakers round the volumes they followed on the way.
+    var balance by remember { mutableStateOf<Map<PlayerUiState, Double>?>(null) }
+    // Each speaker's own volume; only the first command of the one when the finger lifts is the use.
+    val send = { level: Float, isUse: Boolean ->
+        scaled(balance ?: volumes, level.toDouble()).entries.forEachIndexed { index, (speaker, toVolume) ->
+            onSend(Command.SetVolume(listOf(speaker.id), toVolume), speaker.subjects, isUse && index == 0)
+        }
+    }
     val volume =
         rememberSliderValue(
             reported = loudest?.toFloat() ?: 0f,
-            commit = { level ->
-                scaled(volumes, level.toDouble()).entries.forEachIndexed { index, (speaker, toVolume) ->
-                    onSend(Command.SetVolume(listOf(speaker.id), toVolume), speaker.subjects, index == 0)
-                }
-            },
+            commit = { send(it, true) },
+            preview = { send(it, false) },
         )
     val locale = LocalConfiguration.current.locales[0]
     return loudest?.let {
         CardLevel(
             value = volume.value,
             valueText = Formats.share(volume.value.toDouble(), locale),
-            onChange = volume::change,
-            onChangeFinished = volume::finish,
+            onChange = { level ->
+                if (balance == null) balance = volumes
+                volume.change(level)
+            },
+            onChangeFinished = {
+                volume.finish()
+                balance = null
+            },
             isProtected = true,
         )
     }
