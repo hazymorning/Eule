@@ -128,7 +128,7 @@ private fun RockerKey(
  * A key that a tap presses once and a finger that holds it presses again and again: after [Timing.remoteHold], then
  * every [Timing.remoteRepeat], until it lifts, slides off or scrolls the list. [onPress] is told whether a press
  * repeats; a press is felt as a key, a repeat as a light tick. [onPressed] tells whether a finger holds it down. Its
- * touches are held, so that holding it opens no edit mode.
+ * touches are held, so that holding it is never taken for a long press on what lies around it.
  */
 @Composable
 private fun Modifier.repeatingKey(

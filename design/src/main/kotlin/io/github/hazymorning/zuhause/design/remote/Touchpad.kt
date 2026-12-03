@@ -29,7 +29,7 @@ import kotlin.math.abs
  *
  * [onKey] is told whether a key repeats one the touch sent already; a press is felt as a key, an arrow a swipe sends as
  * a tick, a repeat as a light one. [onPressed] tells which key a finger holds down. A touch on a key is held
- * ([HeldTouches]), so that holding it repeats the key rather than opening edit mode.
+ * ([HeldTouches]), so that holding it only repeats the key and is never taken for a long press on what lies around it.
  */
 @Composable
 internal fun Modifier.touchpad(

@@ -9,7 +9,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 
 /**
  * The touches that a surface which takes its time over a touch holds: a lock's hold button, a slider. A long press
- * elsewhere may open edit mode; one on these stays the surface's.
+ * elsewhere on a card picks the card up in edit mode; one on these stays the surface's.
  */
 public object HeldTouches {
     private val held = mutableSetOf<PointerId>()

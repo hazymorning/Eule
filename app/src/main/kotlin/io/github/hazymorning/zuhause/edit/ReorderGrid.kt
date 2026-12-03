@@ -35,11 +35,11 @@ import kotlin.time.DurationUnit
 
 /**
  * Cards two to a row, a wide one ([isWide]) across the row, each row as tall as its tallest card, as the card grid has
- * them; one to a row when two would be too narrow at the phone's font scale. A long press picks a card up, and opens
- * edit mode on the way; in edit mode a touch on a card's grip picks it up at once and a tap opens its sheet, where it
- * can also be hidden. The card follows the finger, the others make room, and the list scrolls near its edges. [shape]
- * is the cards' outline. Items that [holdsCards], as a room on Lights holds its lights, move by their grip alone and
- * leave every other touch on them to the cards they hold.
+ * them; one to a row when two would be too narrow at the phone's font scale. In edit mode a long press picks a card up,
+ * a touch on its grip at once, and a tap opens its sheet, where it can also be hidden; outside edit mode every touch is
+ * the cards' own. The card follows the finger, the others make room, and the list scrolls near its edges. [shape] is
+ * the cards' outline. Items that [holdsCards], as a room on Lights holds its lights, move by their grip alone and leave
+ * every other touch on them to the cards they hold.
  */
 @Composable
 fun <K : Any> ReorderGrid(

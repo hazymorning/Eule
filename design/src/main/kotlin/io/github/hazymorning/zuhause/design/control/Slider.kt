@@ -42,14 +42,14 @@ import kotlin.math.roundToInt
  * centre kept half a thumb inside either end, so it sits flush at 0 and 100 %. Compose widens its touch area to 48 dp.
  * A tap sets the value where it lands, a tap on the thumb leaves it; a drag starts once the finger moved sideways past
  * the touch slop, more sideways than up or down, so a scroll over it scrolls. A drag that takes the thumb moves it by
- * as much as the finger moves, without a jump, and a slow finger moves it by a quarter of that, step by step, each
- * step a light tick (sliderDrag). A [isProtected] slider (speaker volume) moves only after it was held for a moment,
- * and then by as much as the finger moves, so a hold far from the thumb does not jump it; a shorter touch calls
+ * as much as the finger moves, without a jump, and a slow finger moves it by a quarter of that, step by step, each step
+ * a light tick (sliderDrag). A [isProtected] slider (speaker volume) moves only after it was held for a moment, and
+ * then by as much as the finger moves, so a hold far from the thumb does not jump it; a shorter touch calls
  * [onShortTouch] so the screen can say how. The thumb follows the finger at once and moves to any other value, such as
  * one reported from elsewhere. The ends tick under the finger. Its touches are its own ([HeldTouches]), so a long hold
- * on it never opens edit mode. [proportions] are a tile's or a sheet's; [face] is the surface it lies on, whose colour
- * rings the thumb. [description] names it for TalkBack and [valueText] says its value. While what it sets is off or
- * idle (not [isActive]), such as a light that is off, its fill and thumb are a neutral grey, as a disabled slider's
+ * on it never picks its card up. [proportions] are a tile's or a sheet's; [face] is the surface it lies on, whose
+ * colour rings the thumb. [description] names it for TalkBack and [valueText] says its value. While what it sets is off
+ * or idle (not [isActive]), such as a light that is off, its fill and thumb are a neutral grey, as a disabled slider's
  * are, and it still takes a touch.
  */
 @Composable
