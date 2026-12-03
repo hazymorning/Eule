@@ -13,6 +13,7 @@ import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -24,6 +25,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -40,6 +42,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import io.github.hazymorning.zuhause.design.TestTags
 import io.github.hazymorning.zuhause.design.theme.Motion
@@ -104,15 +107,16 @@ public fun Sheet(
             )
         }
         // The margins around the sheet take no touch of their own, so that a tap on them reaches the scrim.
-        Box(
+        BoxWithConstraints(
             Modifier
                 .fillMaxSize()
                 .windowInsetsPadding(WindowInsets.safeDrawing)
-                .padding(Spacing.l),
+                .padding(vertical = Spacing.l),
             contentAlignment = Alignment.Center,
         ) {
             AnimatedVisibility(
                 visibleState = shown,
+                modifier = Modifier.padding(horizontal = sheetSide(maxWidth)),
                 enter = fadeIn(Motion.arrive()) + slideInVertically(Motion.arrive()) { rise },
                 exit = fadeOut(Motion.leave()) + slideOutVertically(Motion.leave()) { rise },
             ) {
@@ -141,4 +145,16 @@ public fun Sheet(
             }
         }
     }
+}
+
+/**
+ * The margin between a sheet and the sides of a screen [width] wide: [Spacing.sheetSide], as far as the sheet keeps the
+ * room its content is laid out for, [Sizes.sheetRoom] grown with the text; on a narrower screen or with larger text it
+ * gives that margin up, down to [Spacing.l].
+ */
+@Composable
+@ReadOnlyComposable
+public fun sheetSide(width: Dp): Dp {
+    val room = Sizes.sheetRoom * LocalDensity.current.fontScale
+    return ((width - room) / 2).coerceIn(Spacing.l, Spacing.sheetSide)
 }

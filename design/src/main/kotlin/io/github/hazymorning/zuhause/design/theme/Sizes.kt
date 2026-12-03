@@ -111,6 +111,12 @@ public object Sizes {
     /** A sheet's width at most, on a screen wider than a phone's. */
     public val sheetWidth: Dp = 440.dp
 
+    /**
+     * The room a sheet's content is laid out for, at the text's own size: the sheet on the smallest phone, 360 dp less
+     * 16 dp on each side. A sheet keeps it before it takes its wider margins from the screen's sides.
+     */
+    public val sheetRoom: Dp = 328.dp
+
     /** How far a sheet rises into place as it fades in, and sinks as it fades out. */
     public val sheetRise: Dp = 24.dp
 

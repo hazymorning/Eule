@@ -1,7 +1,7 @@
 package io.github.hazymorning.zuhause.render
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -21,6 +21,7 @@ import io.github.hazymorning.zuhause.design.settings.GlyphChoice
 import io.github.hazymorning.zuhause.design.sheet.Pin
 import io.github.hazymorning.zuhause.design.sheet.SheetFrame
 import io.github.hazymorning.zuhause.design.sheet.SheetShape
+import io.github.hazymorning.zuhause.design.sheet.sheetSide
 import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Text
@@ -78,11 +79,21 @@ private fun Frame(content: @Composable () -> Unit) {
 @Composable
 internal fun SheetOnCanvas(content: @Composable () -> Unit) {
     val colours = Zuhause.colours
-    Box(
-        modifier = Modifier.fillMaxWidth().background(colours.canvas).background(colours.scrim).padding(Spacing.l),
+    BoxWithConstraints(
+        modifier =
+        Modifier
+            .fillMaxWidth()
+            .background(colours.canvas)
+            .background(colours.scrim)
+            .padding(vertical = Spacing.l),
         contentAlignment = Alignment.Center,
     ) {
-        val face = Modifier.widthIn(max = Sizes.sheetWidth).fillMaxWidth().background(colours.surfaceElevated, SheetShape)
+        val face =
+            Modifier
+                .padding(horizontal = sheetSide(maxWidth))
+                .widthIn(max = Sizes.sheetWidth)
+                .fillMaxWidth()
+                .background(colours.surfaceElevated, SheetShape)
         Column(face) { content() }
     }
 }

@@ -20,6 +20,9 @@ public object Spacing {
     /** The margin of every screen and sheet: the line every first element starts on. */
     public val page: Dp = xl
 
+    /** Between a sheet and the sides of the screen where it has room: wider than [page], so it sits inside the page. */
+    public val sheetSide: Dp = xxxl
+
     /** Between the tiles of a grid, across and down. */
     public val grid: Dp = m
 
