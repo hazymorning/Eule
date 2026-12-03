@@ -2,7 +2,7 @@
 <resources>
     <string name="sheet_brightness">Helligkeit</string>
     <string name="sheet_colour_temperature">Farbtemperatur</string>
-    <string name="sheet_kelvin">%1$d K</string>
+    <string name="sheet_kelvin">%1$d\u00A0K</string>
     <string name="sheet_included">In dieser Gruppe</string>
     <string name="sheet_target">Zieltemperatur</string>
     <string name="sheet_current">Aktuell %1$s</string>

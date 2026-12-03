@@ -18,6 +18,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import io.github.hazymorning.zuhause.design.R
 import io.github.hazymorning.zuhause.design.theme.Motion
 import io.github.hazymorning.zuhause.design.theme.Sizes
@@ -80,7 +81,12 @@ public fun LabelledSlider(
             resolution = resolution,
         )
         if (track == SliderTrack.Kelvin) {
-            Row(modifier = Modifier.fillMaxWidth().padding(top = Spacing.m)) {
+            // Each end has half the width, so that at a large font scale both wrap alike instead of one squeezing the
+            // other.
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(top = Spacing.m),
+                horizontalArrangement = Arrangement.spacedBy(Spacing.m),
+            ) {
                 Text(
                     text = startLabel ?: stringResource(R.string.control_kelvin_warm),
                     style = type.small,
@@ -91,6 +97,8 @@ public fun LabelledSlider(
                     text = endLabel ?: stringResource(R.string.control_kelvin_daylight),
                     style = type.small,
                     colour = colours.inkTertiary,
+                    modifier = Modifier.weight(1f),
+                    align = TextAlign.End,
                 )
             }
         }
