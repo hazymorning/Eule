@@ -15,10 +15,14 @@ import io.github.hazymorning.zuhause.haclient.Home
 import io.github.hazymorning.zuhause.haclient.HomeAssistantClient
 import io.github.hazymorning.zuhause.haclient.Reading
 import io.github.hazymorning.zuhause.haclient.Revocation
+import io.github.hazymorning.zuhause.haclient.RoomId
 import io.github.hazymorning.zuhause.haclient.Routes
 import io.github.hazymorning.zuhause.haclient.SignIn
+import io.github.hazymorning.zuhause.haclient.canChangeRooms
 import io.github.hazymorning.zuhause.haclient.hasSameStructure
 import io.github.hazymorning.zuhause.haclient.history
+import io.github.hazymorning.zuhause.haclient.setRoomPicture
+import io.github.hazymorning.zuhause.haclient.storePicture
 import io.github.hazymorning.zuhause.layout.LayoutKey
 import io.github.hazymorning.zuhause.layout.RERANK_BACKGROUND_MINUTES
 import io.github.hazymorning.zuhause.layout.SelfSetup
@@ -43,15 +47,18 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.plus
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
 import java.time.Instant
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * The one holder of what more than one screen reads, and the one reader of the client. Every change of [state] runs
@@ -115,6 +122,27 @@ class App : Application() {
 
     /** A picture the home serves, such as a cover, or null when it does not load. */
     val picture: suspend (String) -> ByteArray? = { path -> client.image(path) }
+
+    /** Whether the signed-in user may change the home's rooms, such as their pictures; null when it cannot be asked. */
+    suspend fun canChangeRooms(): Boolean? = client.canChangeRooms()
+
+    /**
+     * Makes [jpeg] [room]'s picture for everyone in the home through Home Assistant: into its image store, kept here
+     * at once, then named by the room. Returns once the home shows it, so that nothing else shows between; false when
+     * Home Assistant did not take it.
+     */
+    suspend fun shareRoomPicture(room: RoomId, jpeg: ByteArray): Boolean {
+        val stored = client.storePicture(jpeg) ?: return false
+        roomPictures.adopt(room, stored.image, jpeg)
+        if (!client.setRoomPicture(room, stored)) return false
+        withTimeoutOrNull(SHARED_PICTURE_WAIT) {
+            client.home.first { home -> home?.rooms?.find { it.id == room }?.image == stored.image }
+        }
+        return true
+    }
+
+    /** Takes [room]'s picture away for everyone in the home; false when Home Assistant did not. */
+    suspend fun removeSharedRoomPicture(room: RoomId): Boolean = client.setRoomPicture(room, picture = null)
 
     /** Sign-in and connection; read only once the state is restored. */
     val connect: Connect by lazy {
@@ -313,3 +341,6 @@ class App : Application() {
         }
     }
 }
+
+// How long sharing a room picture waits for the home to show it; a picture that comes later shows then.
+private val SHARED_PICTURE_WAIT = 5.seconds

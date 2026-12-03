@@ -87,12 +87,12 @@ private fun AreaJson.toRoom(): Room =
         createdAt = createdAt,
     )
 
-// An uploaded picture's own file, not the 512 px square the registry names (image_upload's ImageServeView
-// serves "original" or a size).
-private fun originalImage(picture: String): String =
+// An uploaded picture's own file, not the copy of at most 512 px a side that the registry names (image_upload's
+// ImageServeView serves "original" or such a size).
+internal fun originalImage(picture: String): String =
     if (picture.startsWith(IMAGE_SERVE)) picture.substringBeforeLast('/') + "/original" else picture
 
-private const val IMAGE_SERVE = "/api/image/serve/"
+internal const val IMAGE_SERVE = "/api/image/serve/"
 
 private fun DeviceJson.toDevice(devices: List<DeviceJson>, controls: List<Control>): Device {
     val parent = parentDeviceId?.let { id -> devices.find { it.id == id } }

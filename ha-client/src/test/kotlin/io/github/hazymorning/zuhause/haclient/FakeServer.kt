@@ -2,6 +2,7 @@ package io.github.hazymorning.zuhause.haclient
 
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonObject
@@ -28,6 +29,13 @@ internal class FakeServer : Dispatcher() {
     /** How the next sockets go wrong, one entry per socket; sockets beyond them behave. */
     val faults = ConcurrentLinkedQueue<Fault>()
     val tokenRequests = CopyOnWriteArrayList<String>()
+
+    /** Whether the signed-in user is an administrator, who alone may change an area. */
+    @Volatile var isAdmin = true
+
+    /** The bodies of the image uploads, and the area changes the server took. */
+    val uploads = CopyOnWriteArrayList<String>()
+    val areaUpdates = CopyOnWriteArrayList<JsonObject>()
     var tokenAnswer: MockResponse =
         MockResponse.Builder().body("""{"access_token":"$FRESH","token_type":"Bearer","expires_in":1800}""").build()
 
@@ -41,12 +49,27 @@ internal class FakeServer : Dispatcher() {
             )
 
     override fun dispatch(request: RecordedRequest): MockResponse =
-        if (request.url.encodedPath == "/auth/token") {
-            tokenRequests += request.body?.utf8().orEmpty()
-            // A connection kept alive would hold close() up.
-            tokenAnswer.newBuilder().setHeader(name = "Connection", value = "close").build()
-        } else {
-            MockResponse.Builder().webSocketUpgrade(Listener()).build()
+        when (request.url.encodedPath) {
+            "/auth/token" -> {
+                tokenRequests += request.body?.utf8().orEmpty()
+                // A connection kept alive would hold close() up.
+                tokenAnswer.newBuilder().setHeader(name = "Connection", value = "close").build()
+            }
+
+            "/api/image/upload" -> {
+                val isSignedIn = request.headers["Authorization"] == "Bearer $FRESH"
+                if (isSignedIn) uploads += request.body?.utf8().orEmpty()
+                MockResponse
+                    .Builder()
+                    .code(if (isSignedIn) OK else UNAUTHORIZED)
+                    .body("""{"id":"$UPLOADED","name":"room.jpg","content_type":"image/jpeg"}""")
+                    .setHeader(name = "Connection", value = "close")
+                    .build()
+            }
+
+            else -> {
+                MockResponse.Builder().webSocketUpgrade(Listener()).build()
+            }
         }
 
     override fun close() = web.close()
@@ -84,13 +107,29 @@ internal class FakeServer : Dispatcher() {
                 when (type) {
                     "auth" -> if (isFresh) """{"type":"auth_ok"}""" else """{"type":"auth_invalid"}"""
                     "subscribe_entities" -> "[${result(id, "null")},${event(id)}]"
+                    "auth/current_user" -> result(id, """{"id":"user","name":"Tester","is_admin":$isAdmin}""")
+                    "config/area_registry/update" -> updateArea(id, message)
                     in fixtures -> result(id, fixture(fixtures.getValue(type)))
                     else -> result(id, "null")
                 }
             webSocket.send(reply)
         }
     }
+
+    // Home Assistant's require_admin: an administrator's change is taken and answered with the area, anyone else's
+    // refused.
+    private fun updateArea(id: Int, message: JsonObject): String {
+        if (!isAdmin) return """{"id":$id,"type":"result","success":false,"error":{"code":"unauthorized","message":"Unauthorized"}}"""
+        areaUpdates += message
+        return result(id, """{"area_id":"${message.getValue("area_id").jsonPrimitive.content}"}""")
+    }
 }
+
+/** The id the server gives an uploaded image. */
+internal const val UPLOADED = "0123456789abcdef0123456789abcdef"
+
+private const val OK = 200
+private const val UNAUTHORIZED = 401
 
 internal const val FRESH = "fresh"
 

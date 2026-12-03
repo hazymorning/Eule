@@ -13,6 +13,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.hazymorning.zuhause.design.theme.Pictures
 import io.github.hazymorning.zuhause.haclient.Room
+import io.github.hazymorning.zuhause.haclient.RoomId
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -26,6 +27,7 @@ import java.io.File
 import java.io.IOException
 import java.nio.ByteBuffer
 import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.roundToInt
 
 /**
@@ -49,6 +51,10 @@ class RoomPictures(
     // reads and writes it.
     private val undecodable = HashSet<String>()
 
+    // Pictures this phone has just shared, kept before their room names them, so that no store for the rooms as they
+    // were deletes them meanwhile.
+    private val adopted = ConcurrentHashMap.newKeySet<String>()
+
     /** Lists the stored pictures, once, before the first frame; storing starts after it. */
     suspend fun restore() {
         mutableStored.value = withContext(worker) { storedFiles().mapNotNull(::keyOf).toSet() }
@@ -64,6 +70,31 @@ class RoomPictures(
      */
     fun store(rooms: List<Room>) {
         requests.trySend(rooms)
+    }
+
+    /**
+     * Keeps [jpeg], a picture this phone has just shared, as [room]'s picture at [path] before the room names it, so
+     * that the room shows it at once instead of fetching it back.
+     */
+    suspend fun adopt(room: RoomId, path: String, jpeg: ByteArray) {
+        val key = pictureKey(room, path)
+        adopted += key
+        withContext(worker) {
+            try {
+                val atomic = AtomicFile(fileOf(key))
+                val stream = atomic.startWrite()
+                try {
+                    stream.write(jpeg)
+                    atomic.finishWrite(stream)
+                } catch (failure: IOException) {
+                    atomic.failWrite(stream)
+                    throw failure
+                }
+                mutableStored.update { it + key }
+            } catch (_: IOException) {
+                adopted -= key
+            }
+        }
     }
 
     /** The stored picture of [key], decoded off the main thread; null when it is gone. */
@@ -82,9 +113,11 @@ class RoomPictures(
         }
 
     private suspend fun storeAll(rooms: List<Room>) {
-        val paths = rooms.mapNotNull { room -> room.image?.let { path -> pictureKey(room, path) to path } }.toMap()
-        mutableStored.update { it intersect paths.keys }
-        storedFiles().filter { keyOf(it) !in paths.keys }.forEach(File::delete)
+        val paths = rooms.mapNotNull { room -> room.image?.let { path -> pictureKey(room.id, path) to path } }.toMap()
+        adopted.removeAll(paths.keys)
+        val kept = paths.keys + adopted
+        mutableStored.update { it intersect kept }
+        storedFiles().filter { keyOf(it) !in kept }.forEach(File::delete)
         paths.filterKeys { it !in mutableStored.value && it !in undecodable }.forEach { (key, path) ->
             val bytes = image(path)
             if (bytes != null) storeOne(key, bytes)
@@ -128,10 +161,10 @@ fun rememberRoomPicture(room: RoomSummary): ImageBitmap? {
 }
 
 /** The key of [room]'s picture: a new one when the server's picture changes. Null without a picture. */
-fun pictureKey(room: Room): String? = room.image?.let { pictureKey(room, it) }
+fun pictureKey(room: Room): String? = room.image?.let { pictureKey(room.id, it) }
 
-private fun pictureKey(room: Room, path: String): String =
-    UUID.nameUUIDFromBytes("${room.id.value}\n$path".encodeToByteArray()).toString()
+private fun pictureKey(room: RoomId, path: String): String =
+    UUID.nameUUIDFromBytes("${room.value}\n$path".encodeToByteArray()).toString()
 
 private const val SUFFIX = ".jpg"
 

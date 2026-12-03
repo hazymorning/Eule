@@ -45,8 +45,8 @@ import io.github.hazymorning.zuhause.design.R as DesignR
 
 /**
  * The part of a picked photo a room shows: the photo fills a frame shaped as a room's head, and a drag chooses the
- * part. "Use picture" stores that part, scaled down, as the room's own picture, on its card and in its head; then, as
- * after Cancel, [onDone] lets the sheet go.
+ * part. "Use picture" makes that part, scaled down, the room's picture, for everyone in the home where that can be
+ * (useRoomPicture); then, as after Cancel, [onDone] lets the sheet go.
  */
 @Composable
 internal fun cropPage(app: App, key: SheetKey.Crop, onDone: () -> Unit): EditPage {
@@ -63,10 +63,9 @@ internal fun cropPage(app: App, key: SheetKey.Crop, onDone: () -> Unit): EditPag
     val use: (Picked.Open) -> Unit = { open ->
         isStoring = true
         scope.launch {
-            val kept = app.state.value.namedPictures()
             val crop = cropOf(picture = open.bitmap, aspect = aspect, position = position)
-            val name = pictures?.store(open.bitmap, crop, kept)
-            if (name != null) app.setRoomPicture(key.room, name)
+            val jpeg = pictures?.jpeg(open.bitmap, crop)
+            if (jpeg != null) app.useRoomPicture(key.room, jpeg, pictures)
             onDone()
         }
     }
