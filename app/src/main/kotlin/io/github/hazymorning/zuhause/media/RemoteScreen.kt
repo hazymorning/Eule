@@ -147,7 +147,7 @@ private fun Power(tv: PlayerUiState, onSend: SendCommand) {
         description = stringResource(if (tv.isOff) R.string.remote_turn_on else R.string.remote_turn_off),
         onTap = { onSend(if (tv.isOff) Command.TurnOn(controls) else Command.TurnOff(controls), tv.subjects, true) },
         tone = if (tv.isOff) RoundTone.Quiet else RoundTone.On,
-        size = Sizes.button,
+        size = Sizes.headerButton,
         isPending = tv.isPending,
     )
 }

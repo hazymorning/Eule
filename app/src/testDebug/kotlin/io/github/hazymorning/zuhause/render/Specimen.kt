@@ -7,7 +7,8 @@ import io.github.hazymorning.zuhause.haclient.Home
  * A screen or component the render harness shows: each named state turns the live home into it. A
  * specimen that does not [needHome] gets none and renders once, not once per instance. A specimen
  * that is [tall] is rendered as tall as its content, at the phone's width. The states in [sheets]
- * show a sheet on the dimmed canvas, whose margins the harness measures.
+ * show a sheet on the dimmed canvas, whose margins the harness measures. The states in [scrolls]
+ * show the screen's list scrolled down by so many dp.
  */
 data class Specimen(
     val name: String,
@@ -15,4 +16,5 @@ data class Specimen(
     val needHome: Boolean = true,
     val tall: Boolean = false,
     val sheets: Set<String> = emptySet(),
+    val scrolls: Map<String, Float> = emptyMap(),
 )

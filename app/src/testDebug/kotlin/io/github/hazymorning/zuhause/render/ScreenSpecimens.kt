@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Composable
 import io.github.hazymorning.zuhause.room.LocalRoomPictures
 import androidx.compose.runtime.CompositionLocalProvider
@@ -25,6 +26,7 @@ import io.github.hazymorning.zuhause.generatedAtStart
 import io.github.hazymorning.zuhause.haclient.Connection
 import io.github.hazymorning.zuhause.haclient.Home
 import io.github.hazymorning.zuhause.home.HomeScreen
+import io.github.hazymorning.zuhause.home.HomeSearch
 import io.github.hazymorning.zuhause.home.homeUiState
 import io.github.hazymorning.zuhause.home.shownCards
 import io.github.hazymorning.zuhause.home.shownRooms
@@ -39,6 +41,7 @@ import io.github.hazymorning.zuhause.media.startOrder
 import io.github.hazymorning.zuhause.restored
 import io.github.hazymorning.zuhause.room.RoomScreen
 import io.github.hazymorning.zuhause.room.roomUiState
+import io.github.hazymorning.zuhause.search.SearchUiState
 import io.github.hazymorning.zuhause.setupWords
 import io.github.hazymorning.zuhause.withSetupInput
 import java.time.Instant
@@ -56,7 +59,10 @@ val screenSpecimens: List<Specimen> =
                 "offline" to { home: Home? -> Home(appState(checkNotNull(home)).offline()) },
                 "update" to { home: Home? -> Home(appState(checkNotNull(home)), updateVersion = UPDATE) },
                 "grid" to { home: Home? -> Home(appState(checkNotNull(home)).roomGrid()) },
+                "scrolled" to { home: Home? -> Home(appState(checkNotNull(home))) },
+                "scrolledFar" to { home: Home? -> Home(appState(checkNotNull(home))) },
             ),
+            scrolls = mapOf("scrolled" to SOME_WAY, "scrolledFar" to FAR),
         ),
         Specimen(
             name = "room",
@@ -83,9 +89,21 @@ private fun Home(state: AppState, updateVersion: String? = null) {
             onSend = { _, _, _ -> },
             contentPadding = padding,
             updateVersion = updateVersion,
+            search = closedSearch(),
         )
     }
 }
+
+// Search as Home has it before it opens: the button in the head.
+@Composable
+private fun closedSearch(): HomeSearch =
+    HomeSearch(
+        query = remember { TextFieldState() },
+        isOpen = false,
+        results = SearchUiState(),
+        onOpen = {},
+        onClose = {},
+    )
 
 // The rooms as tiles, as after "Overview".
 private fun AppState.roomGrid(): AppState = copy(changes = changes.copy(isRoomGrid = true))
@@ -166,4 +184,8 @@ private fun AppState.offline(): AppState =
     copy(connection = Connection.Offline, isNoticeShown = true, lastKnownAt = Instant.now().toEpochMilli())
 
 private const val UPDATE = "0.2.0"
+
+// How far the scrolled states scroll Home, in dp: its head halfway out of sight, and well past it.
+private const val SOME_WAY = 64f
+private const val FAR = 420f
 private const val CONNECTED = "connected"

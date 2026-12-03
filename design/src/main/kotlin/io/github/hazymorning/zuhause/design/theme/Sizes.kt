@@ -15,6 +15,9 @@ public object Sizes {
     /** The glyph inside a round button. */
     public val iconSmall: Dp = 15.dp
 
+    /** The glyph inside a head's round button: as much larger than [iconSmall] as [headerButton] is than [button]. */
+    public val iconHeader: Dp = 17.dp
+
     /** A small mark, such as a check in a list or a chevron. */
     public val iconMark: Dp = 13.dp
 
@@ -27,8 +30,14 @@ public object Sizes {
     /** A tile's switch and the minus and plus on a tile. */
     public val action: Dp = 32.dp
 
-    /** Header and sheet buttons, transport, a room card's light switch. */
+    /** Sheet buttons, transport, a room card's light switch. */
     public val button: Dp = 36.dp
+
+    /**
+     * The round buttons in the head of a screen, such as Home's Search and Settings, back, Undo and a tab's action:
+     * 15 % over [button], as they stand alone at the top of the screen, where a sheet's or a card's sit among others.
+     */
+    public val headerButton: Dp = 42.dp
 
     /** A sheet's stepper buttons and the remote's round keys. */
     public val stepper: Dp = 48.dp

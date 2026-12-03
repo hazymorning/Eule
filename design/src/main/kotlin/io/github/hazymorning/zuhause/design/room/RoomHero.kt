@@ -47,7 +47,7 @@ public fun RoomHero(
     if (picture == null) {
         // Beside the bar the name starts where a sub view's title does, after the back button, and its first line
         // stands level with the bar's buttons.
-        val beside = Spacing.l + Sizes.button + Spacing.m
+        val beside = Spacing.l + Sizes.headerButton + Spacing.m
         Title(
             name = name,
             line = line,
@@ -57,7 +57,7 @@ public fun RoomHero(
             } else {
                 modifier.padding(
                     start = beside,
-                    end = if (hasPower) Spacing.page + Sizes.button + Spacing.m else Spacing.page,
+                    end = if (hasPower) Spacing.page + Sizes.headerButton + Spacing.m else Spacing.page,
                     top = top + Spacing.m,
                 )
             },

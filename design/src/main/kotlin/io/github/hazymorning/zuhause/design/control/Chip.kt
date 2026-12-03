@@ -16,7 +16,7 @@ import io.github.hazymorning.zuhause.design.theme.Zuhause
 import io.github.hazymorning.zuhause.design.theme.concentric
 import io.github.hazymorning.zuhause.design.theme.tappable
 
-/** A short action as a rounded label, such as "Check" for updates. */
+/** A short action as a rounded label, such as "Check" for updates; made taller, its label stays in its middle. */
 @Composable
 public fun Chip(text: String, onTap: () -> Unit, modifier: Modifier = Modifier, tone: ChipTone = ChipTone.Soft) {
     val colours = Zuhause.colours
@@ -36,7 +36,8 @@ public fun Chip(text: String, onTap: () -> Unit, modifier: Modifier = Modifier, 
         modifier
             .tappable(onTap = onTap)
             .background(color = background, shape = shape)
-            .padding(horizontal = Spacing.m, vertical = Spacing.s),
+            .padding(horizontal = Spacing.m, vertical = Spacing.s)
+            .wrapContentHeight(),
     )
 }
 

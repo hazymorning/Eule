@@ -76,10 +76,18 @@ public fun RoundButton(
     ) {
         // A glyph that changes, such as play to pause, crossfades.
         Crossfade(targetState = glyph, animationSpec = Motion.fade(), label = "glyph") { shown ->
-            GlyphIcon(glyph = shown, tint = content, size = if (size > Sizes.button) Sizes.icon else Sizes.iconSmall)
+            GlyphIcon(glyph = shown, tint = content, size = glyphSize(size))
         }
     }
 }
+
+// The glyph a disc of [size] holds: a key's the icon of a tile, a head's button its own, any smaller the small one.
+private fun glyphSize(size: Dp): Dp =
+    when {
+        size > Sizes.headerButton -> Sizes.icon
+        size == Sizes.headerButton -> Sizes.iconHeader
+        else -> Sizes.iconSmall
+    }
 
 private fun disc(tone: RoundTone, colours: Colours): Color =
     when (tone) {

@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -58,7 +59,7 @@ public fun EditHeader(
                 description = stringResource(R.string.control_back),
                 onTap = onBack,
                 tone = RoundTone.Quiet,
-                size = Sizes.button,
+                size = Sizes.headerButton,
             )
         }
         Text(
@@ -127,14 +128,15 @@ public fun EditActions(canUndo: Boolean, onUndo: () -> Unit, onDone: () -> Unit,
             description = stringResource(R.string.control_undo),
             onTap = onUndo,
             tone = RoundTone.Quiet,
-            size = Sizes.button,
+            size = Sizes.headerButton,
             isEnabled = canUndo,
         )
+        // Done as tall as Undo beside it, so that the two read as one row.
         Chip(
             text = stringResource(R.string.control_done),
             onTap = onDone,
             tone = ChipTone.Solid,
-            modifier = Modifier.testTag(TestTags.EDIT_DONE),
+            modifier = Modifier.testTag(TestTags.EDIT_DONE).heightIn(min = Sizes.headerButton),
         )
     }
 }

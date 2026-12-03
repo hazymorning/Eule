@@ -79,8 +79,9 @@ import kotlinx.coroutines.flow.filter
  * Home, the owner's calm head of the house, a tab like the others: the home's name in bold with Search and Settings,
  * and under it one line that tells how the house is, its temperature and its lights, and a line in amber while a door
  * or window stands open. A tap on these lines shows the house's status, with the weather outside. Then the rooms as a
- * carousel (or, after "All", as a grid) and the favourites two to a row, which scroll under the opaque head. Search
- * opens in the head itself: its field takes the place of the line and the results that of the rest. A long press opens
+ * carousel (or, after "All", as a grid) and the favourites two to a row. The head goes up with them as they scroll,
+ * as the top of the page does, and stays in its place only while search or edit mode is open, whose controls it holds.
+ * Search opens in the head itself: its field takes the place of the line and the results that of the rest. A long press opens
  * edit mode ([edit]): the head says what the screen is now with Undo and Done and what to do, the tiles, the rooms and
  * the bottom bar's tabs move, a tap opens the sheet of any of them, and what is hidden shows last under Hidden.
  */
@@ -130,6 +131,7 @@ fun HomeScreen(
         contentPadding = contentPadding,
         modifier = modifier.longPressToEdit(bar.isEditing, bar.onEdit),
         scroll = scroll,
+        isHeaderFixed = bar.isEditing || isSearching,
     ) {
         if (isSearching && search != null) {
             searchResults(
@@ -245,7 +247,7 @@ private fun Head(
                         description = stringResource(R.string.settings_heading),
                         onTap = onOpenSettings,
                         tone = RoundTone.Quiet,
-                        size = Sizes.button,
+                        size = Sizes.headerButton,
                         modifier = Modifier.testTag(TestTags.HOME_SETTINGS),
                     )
                 }
@@ -300,7 +302,7 @@ private fun SearchButton(search: HomeSearch?) {
         description = stringResource(if (isOpen) R.string.home_search_close else R.string.search_title),
         onTap = if (isOpen) search.onClose else search.onOpen,
         tone = if (isOpen) RoundTone.Inverted else RoundTone.Quiet,
-        size = Sizes.button,
+        size = Sizes.headerButton,
         modifier = Modifier.testTag(TestTags.HOME_SEARCH),
     )
 }

@@ -8,10 +8,17 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.SemanticsNodeInteractionsProvider
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performSemanticsAction
 import io.github.hazymorning.zuhause.design.theme.ZuhauseTheme
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -52,6 +59,7 @@ class RenderHarness(private val render: Render) {
                 activity.setContent {
                     ZuhauseTheme { Box(Modifier.testTag(SPECIMEN)) { render.content(home) } }
                 }
+                render.specimen.scrolls[render.state]?.let { dp -> compose.scrollList(by = dp * density) }
                 val node = if (render.specimen.tall) compose.onNodeWithTag(SPECIMEN) else compose.onRoot()
                 val height = node.fetchSemanticsNode().size.height
                 check(height < activity.resources.displayMetrics.heightPixels || !render.specimen.tall) {
@@ -72,6 +80,14 @@ class RenderHarness(private val render: Render) {
         @JvmStatic
         @ParameterizedRobolectricTestRunner.Parameters(name = "{0}")
         fun renders(): List<Array<Any>> = Render.requested().map { arrayOf(it) }
+    }
+}
+
+// Scrolls the screen's list, the first that scrolls up and down, [by] pixels down.
+private fun SemanticsNodeInteractionsProvider.scrollList(by: Float) {
+    val vertical = SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange)
+    onAllNodes(vertical and hasScrollAction()).onFirst().performSemanticsAction(SemanticsActions.ScrollBy) { scroll ->
+        scroll(0f, by)
     }
 }
 

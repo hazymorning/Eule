@@ -22,6 +22,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import io.github.hazymorning.zuhause.design.R
 import io.github.hazymorning.zuhause.design.control.RoundButton
 import io.github.hazymorning.zuhause.design.control.RoundTone
@@ -63,10 +64,10 @@ public fun ScreenHeader(
                 description = stringResource(R.string.control_back),
                 onTap = onBack,
                 tone = RoundTone.Quiet,
-                size = Sizes.button,
+                size = Sizes.headerButton,
             )
         }
-        Column(modifier = Modifier.weight(1f)) {
+        Column(modifier = Modifier.weight(1f).padding(top = titleInset())) {
             Text(
                 text = title,
                 style = Zuhause.type.display,
@@ -107,7 +108,7 @@ public fun TabHeader(
         verticalAlignment = Alignment.Top,
         horizontalArrangement = Arrangement.spacedBy(Spacing.m),
     ) {
-        Column(modifier = Modifier.weight(1f)) {
+        Column(modifier = Modifier.weight(1f).padding(top = titleInset())) {
             Text(
                 text = title,
                 style = Zuhause.type.display,
@@ -169,7 +170,7 @@ public fun RoomBar(
                 description = stringResource(R.string.control_back),
                 onTap = onBack,
                 tone = if (isOnPicture && !isRevealed) RoundTone.Photo else RoundTone.Quiet,
-                size = Sizes.button,
+                size = Sizes.headerButton,
             )
             Text(
                 text = name,
@@ -189,7 +190,7 @@ public fun RoomBar(
                         isOnPicture && !isRevealed -> RoundTone.Photo
                         else -> RoundTone.Off
                     },
-                    size = Sizes.button,
+                    size = Sizes.headerButton,
                     isPending = power.isPending,
                     state = power.state,
                 )
@@ -202,6 +203,19 @@ public fun RoomBar(
 // whatever lies under the title.
 @Composable
 private fun OnTitleLine(content: @Composable () -> Unit) {
-    val line = with(LocalDensity.current) { Zuhause.type.display.lineHeight.toDp() }
-    Box(modifier = Modifier.heightIn(min = line), contentAlignment = Alignment.Center) { content() }
+    Box(modifier = Modifier.heightIn(min = titleLine()), contentAlignment = Alignment.Center) { content() }
 }
+
+/**
+ * How far a head's large title stands below the top of its line, the line a head's buttons stand on: as tall as the
+ * title's first line or a [Sizes.headerButton], whichever is taller, so that the two meet in their middles. Every head
+ * keeps it, with buttons or without, so that a title stands at one height on every screen.
+ */
+@Composable
+public fun titleInset(): Dp = (titleLine() - displayLine()) / 2
+
+@Composable
+private fun titleLine(): Dp = maxOf(displayLine(), Sizes.headerButton)
+
+@Composable
+private fun displayLine(): Dp = with(LocalDensity.current) { Zuhause.type.display.lineHeight.toDp() }
