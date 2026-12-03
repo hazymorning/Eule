@@ -23,6 +23,7 @@ import io.github.hazymorning.zuhause.card.AllOffNote
 import io.github.hazymorning.zuhause.card.Card
 import io.github.hazymorning.zuhause.card.CardUiState
 import io.github.hazymorning.zuhause.card.litLights
+import io.github.hazymorning.zuhause.card.switchAll
 import io.github.hazymorning.zuhause.card.rememberAllOff
 import io.github.hazymorning.zuhause.design.control.TextLink
 import io.github.hazymorning.zuhause.design.edit.EditGrip
@@ -44,7 +45,6 @@ import io.github.hazymorning.zuhause.edit.ReorderGrid
 import io.github.hazymorning.zuhause.edit.EditableTabHeader
 import io.github.hazymorning.zuhause.edit.longPressToEdit
 import io.github.hazymorning.zuhause.edit.rememberDragScroll
-import io.github.hazymorning.zuhause.haclient.Command
 import io.github.hazymorning.zuhause.haclient.RoomId
 import io.github.hazymorning.zuhause.layout.CardKey
 import io.github.hazymorning.zuhause.room.roomName
@@ -204,13 +204,7 @@ private fun Room(
                 action =
                 stringResource(if (room.isAnyOn) R.string.lights_all_off else R.string.lights_all_on)
                     .takeIf { !isEditing },
-                onAction = {
-                    if (room.isAnyOn) {
-                        allOff.turnOff(litLights(room.cards), room.summary.subjects, onSend)
-                    } else {
-                        onSend(Command.TurnOn(room.controls), room.summary.subjects, true)
-                    }
-                },
+                onAction = { allOff.switchAll(room.cards, room.summary.subjects, onSend) },
             )
             // The grip stands out over the heading's line rather than making it taller.
             if (isEditing) {

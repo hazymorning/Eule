@@ -50,6 +50,19 @@ class AllOff internal constructor(internal val haptics: Haptics) {
     internal data class Undoable(val lights: Map<ControlId, Int?>, val subjects: List<LayoutKey>)
 }
 
+/**
+ * What the heading over a room's [lights] does, on Lights and in the room alike: All off while one of them is on,
+ * which can be undone, else All on.
+ */
+fun AllOff.switchAll(lights: List<CardUiState>, subjects: List<LayoutKey>, onSend: SendCommand) {
+    val lit = litLights(lights)
+    if (lit.isNotEmpty()) {
+        turnOff(lit, subjects, onSend)
+    } else {
+        onSend(Command.TurnOn(lights.flatMap { it.controls }), subjects, true)
+    }
+}
+
 @Composable
 fun rememberAllOff(): AllOff {
     val haptics = rememberHaptics()
