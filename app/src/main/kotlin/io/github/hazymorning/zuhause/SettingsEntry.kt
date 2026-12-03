@@ -17,7 +17,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
-import io.github.hazymorning.zuhause.edit.LocalEditMode
 import io.github.hazymorning.zuhause.settings.SettingsScreen
 import io.github.hazymorning.zuhause.settings.UpdateActions
 import io.github.hazymorning.zuhause.settings.settingsUiState
@@ -35,7 +34,6 @@ fun SettingsEntry(app: App, backStack: NavBackStack<NavKey>) {
     val activity = checkNotNull(LocalActivity.current)
     val choices = remember(activity) { Choices(activity) }
     val add = rememberAdd(backStack)
-    val editMode = LocalEditMode.current
     var language by remember(choices) { mutableStateOf(choices.language) }
     var appearance by remember(choices) { mutableStateOf(choices.appearance) }
     LaunchedEffect(Unit) { app.update.acknowledge() }
@@ -58,10 +56,6 @@ fun SettingsEntry(app: App, backStack: NavBackStack<NavKey>) {
             }
         },
         onAccent = app::setAccent,
-        onEdit = {
-            editMode.enter()
-            backStack.remove(SettingsKey)
-        },
         onLicences = { add(LicencesKey) },
         onSignOut = app::signOut,
         contentPadding = WindowInsets.navigationBars.asPaddingValues(),

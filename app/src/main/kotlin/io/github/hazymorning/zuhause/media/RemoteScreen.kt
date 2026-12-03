@@ -39,7 +39,6 @@ import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.edit.EditBar
 import io.github.hazymorning.zuhause.edit.RemoteEdit
-import io.github.hazymorning.zuhause.edit.longPressToEdit
 import io.github.hazymorning.zuhause.haclient.Command
 import io.github.hazymorning.zuhause.haclient.ControlId
 import io.github.hazymorning.zuhause.haclient.RemoteKey
@@ -48,8 +47,8 @@ import io.github.hazymorning.zuhause.haclient.RemoteKey
  * The remote: the TV it drives under its title, with its room and input and, at the title's height, its power; the
  * TVs to choose from when there are several; the D-pad with Back, Home and Menu at its heart; volume and channel as
  * rockers on either side of mute and play; then the TV's inputs. A finger that holds an arrow, the volume or the
- * channel repeats it. A long press elsewhere opens edit mode ([edit]), where a tap on a TV or a source opens its
- * sheet, which can hide it on the remote.
+ * channel repeats it. In edit mode ([edit]), opened on Home, a tap on a TV or a source opens its sheet, which can hide
+ * it on the remote.
  */
 @Composable
 fun RemoteScreen(
@@ -87,7 +86,6 @@ private fun Driving(
             )
         },
         contentPadding = contentPadding,
-        modifier = Modifier.longPressToEdit(bar.isEditing, bar.onEdit),
     ) {
         if (tv == null) {
             item {

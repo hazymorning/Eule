@@ -52,7 +52,9 @@ import io.github.hazymorning.zuhause.design.control.WideButton
 import io.github.hazymorning.zuhause.design.edit.EditActions
 import io.github.hazymorning.zuhause.design.icon.Glyph
 import io.github.hazymorning.zuhause.design.icon.GlyphIcon
+import io.github.hazymorning.zuhause.design.navigation.OnTitleLine
 import io.github.hazymorning.zuhause.design.navigation.SectionHeader
+import io.github.hazymorning.zuhause.design.navigation.titleInset
 import io.github.hazymorning.zuhause.design.room.RoomCard
 import io.github.hazymorning.zuhause.design.theme.Motion
 import io.github.hazymorning.zuhause.design.theme.Sizes
@@ -63,7 +65,6 @@ import io.github.hazymorning.zuhause.design.theme.tappable
 import io.github.hazymorning.zuhause.edit.DragScroll
 import io.github.hazymorning.zuhause.edit.EditBar
 import io.github.hazymorning.zuhause.edit.HomeEdit
-import io.github.hazymorning.zuhause.edit.longPressToEdit
 import io.github.hazymorning.zuhause.edit.rememberDragScroll
 import io.github.hazymorning.zuhause.haclient.RoomId
 import io.github.hazymorning.zuhause.room.RoomSummary
@@ -76,14 +77,15 @@ import io.github.hazymorning.zuhause.search.searchResults
 import kotlinx.coroutines.flow.filter
 
 /**
- * Home, the owner's calm head of the house, a tab like the others: the home's name in bold with Search and Settings,
- * and under it one line that tells how the house is, its temperature and its lights, and a line in amber while a door
- * or window stands open. A tap on these lines shows the house's status, with the weather outside. Then the rooms as a
- * carousel (or, after "All", as a grid) and the favourites two to a row. The head goes up with them as they scroll,
- * as the top of the page does, and stays in its place only while search or edit mode is open, whose controls it holds.
- * Search opens in the head itself: its field takes the place of the line and the results that of the rest. A long press opens
- * edit mode ([edit]): the head says what the screen is now with Undo and Done and what to do, the tiles, the rooms and
- * the bottom bar's tabs move, a tap opens the sheet of any of them, and what is hidden shows last under Hidden.
+ * Home, the owner's calm head of the house, a tab like the others: the home's name in bold with Search, Edit and
+ * Settings, and under it one line that tells how the house is, its temperature and its lights, and a line in amber
+ * while a door or window stands open. A tap on these lines shows the house's status, with the weather outside. Then
+ * the rooms as a carousel (or, after "All", as a grid) and the favourites two to a row. The head goes up with them as
+ * they scroll, as the top of the page does, and stays in its place only while search or edit mode is open, whose
+ * controls it holds. Search opens in the head itself: its field takes the place of the line and the results that of
+ * the rest. Edit, the head's own button and the one way in, opens edit mode ([edit]) for the whole app: the head says
+ * what the screen is now with Undo and Done and what to do, the tiles, the rooms and the bottom bar's tabs move, a tap
+ * opens the sheet of any of them, and what is hidden shows last under Hidden.
  */
 @Composable
 fun HomeScreen(
@@ -129,7 +131,7 @@ fun HomeScreen(
             )
         },
         contentPadding = contentPadding,
-        modifier = modifier.longPressToEdit(bar.isEditing, bar.onEdit),
+        modifier = modifier,
         scroll = scroll,
         isHeaderFixed = bar.isEditing || isSearching,
     ) {
@@ -210,8 +212,9 @@ private fun LazyListScope.homeContent(
     }
 }
 
-// The head, laid out as every tab's: the home's name with Search and Settings, and under it how the house is, or the
-// search field while search is open; in edit mode what the screen is now with Undo and Done, and what to do.
+// The head, laid out as every tab's: the home's name with Search, Edit and Settings, and under it how the house is,
+// or the search field while search is open; in edit mode what the screen is now with Undo and Done, and what to do. A
+// name too long for its line beside the buttons takes a second line, the buttons staying level with the first.
 @Composable
 private fun Head(
     state: HomeUiState,
@@ -230,26 +233,20 @@ private fun Head(
             .padding(start = Spacing.page, end = Spacing.page, top = Spacing.m, bottom = Spacing.l),
     ) {
         Crossfade(targetState = bar.isEditing, animationSpec = Motion.fade(), label = "head") { isEditing ->
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
+            Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(Spacing.m)) {
                 Text(
                     text = if (isEditing) stringResource(R.string.edit_heading) else state.name,
                     style = Zuhause.type.display,
                     colour = colours.ink,
-                    maxLines = 1,
-                    modifier = Modifier.weight(1f).semantics { heading() },
+                    maxLines = 2,
+                    modifier = Modifier.weight(1f).padding(top = titleInset()).semantics { heading() },
                 )
-                if (isEditing) {
-                    EditActions(canUndo = bar.canUndo, onUndo = bar.onUndo, onDone = bar.onDone)
-                } else {
-                    SearchButton(search)
-                    RoundButton(
-                        glyph = Glyph.Settings,
-                        description = stringResource(R.string.settings_heading),
-                        onTap = onOpenSettings,
-                        tone = RoundTone.Quiet,
-                        size = Sizes.headerButton,
-                        modifier = Modifier.testTag(TestTags.HOME_SETTINGS),
-                    )
+                OnTitleLine {
+                    if (isEditing) {
+                        EditActions(canUndo = bar.canUndo, onUndo = bar.onUndo, onDone = bar.onDone)
+                    } else {
+                        HeadButtons(search = search, onEdit = bar.onEdit, onOpenSettings = onOpenSettings)
+                    }
                 }
             }
         }
@@ -292,6 +289,30 @@ private fun Head(
 
 // What the head shows under the name.
 private enum class HeadLine { Status, Search, Hint }
+
+// Search, Edit, which opens edit mode, and Settings, the head's buttons outside edit mode.
+@Composable
+private fun HeadButtons(search: HomeSearch?, onEdit: () -> Unit, onOpenSettings: () -> Unit) {
+    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
+        SearchButton(search)
+        RoundButton(
+            glyph = Glyph.Edit,
+            description = stringResource(R.string.home_edit),
+            onTap = onEdit,
+            tone = RoundTone.Quiet,
+            size = Sizes.headerButton,
+            modifier = Modifier.testTag(TestTags.HOME_EDIT),
+        )
+        RoundButton(
+            glyph = Glyph.Settings,
+            description = stringResource(R.string.settings_heading),
+            onTap = onOpenSettings,
+            tone = RoundTone.Quiet,
+            size = Sizes.headerButton,
+            modifier = Modifier.testTag(TestTags.HOME_SETTINGS),
+        )
+    }
+}
 
 @Composable
 private fun SearchButton(search: HomeSearch?) {

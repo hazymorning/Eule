@@ -44,7 +44,6 @@ import io.github.hazymorning.zuhause.edit.HiddenSection
 import io.github.hazymorning.zuhause.edit.LightsEdit
 import io.github.hazymorning.zuhause.edit.ReorderGrid
 import io.github.hazymorning.zuhause.edit.EditableTabHeader
-import io.github.hazymorning.zuhause.edit.longPressToEdit
 import io.github.hazymorning.zuhause.edit.rememberDragScroll
 import io.github.hazymorning.zuhause.haclient.RoomId
 import io.github.hazymorning.zuhause.layout.CardKey
@@ -52,8 +51,8 @@ import io.github.hazymorning.zuhause.room.roomName
 
 /**
  * Lights: every light by room, each room with its switch, and "All off" in the header while any light is on; a note at
- * the foot offers to undo "All off" for a moment. A long press opens edit mode ([edit]): the header holds Undo,
- * Done and what to do, the rooms move by their grips into an order of Lights' own and the lights within their room; a
+ * the foot offers to undo "All off" for a moment. In edit mode ([edit]), opened on Home, the header holds Undo, Done
+ * and what to do, the rooms move by their grips into an order of Lights' own and the lights within their room; a
  * tap on a room's heading opens the room's sheet, a tap on a light the light's, which can hide it in Lights alone, and
  * the view ends with the lights hidden there.
  */
@@ -105,7 +104,6 @@ private fun Lights(
             EditableTabHeader(bar = bar) { Header(state = state, onSend = onSend, allOff = allOff) }
         },
         contentPadding = contentPadding,
-        modifier = Modifier.longPressToEdit(bar.isEditing, bar.onEdit),
         scroll = scroll,
     ) {
         if (rooms.isEmpty()) {

@@ -16,11 +16,11 @@ import io.github.hazymorning.zuhause.design.control.HeldTouches
 import io.github.hazymorning.zuhause.design.theme.Sizes
 
 /**
- * The touches of a grid's cards, watched before the cards see them: a long press picks a card up, opening edit mode
- * first with a haptic tick; in edit mode a touch on the grip picks it up at once and a tap opens its sheet. A touch
- * that moves away first is a scroll and stays the list's. In a grid whose order stays, a long press is left to whatever
- * opens edit mode around it. Where the grid [isGripOnly], as a room on Lights holds its lights, only a touch on an
- * item's grip in edit mode is the grid's; every other touch is left to the cards the item holds.
+ * The touches of a grid's cards in edit mode, watched before the cards see them: a long press picks a card up with a
+ * haptic tick, a touch on its grip at once, and a tap opens its sheet. A touch that moves away first is a scroll and
+ * stays the list's. Outside edit mode every touch is the cards' own: a long press there opens nothing, as edit mode has
+ * its own button. Where the grid [isGripOnly], as a room on Lights holds its lights, only a touch on an item's grip is
+ * the grid's; every other touch is left to the cards the item holds.
  */
 @Composable
 internal fun <K : Any> Modifier.reorderGestures(
@@ -40,17 +40,11 @@ internal fun <K : Any> Modifier.reorderGestures(
             val gesture = current
             val key =
                 state.itemAt(down.position)?.takeIf { item ->
-                    !gripOnly || gesture.isEditing && state.isOnGrip(item, down.position, zone, heading)
+                    gesture.isEditing && (!gripOnly || state.isOnGrip(item, down.position, zone, heading))
                 }
-            val canMove = gesture.actions.onMove != null
             if (key != null) {
-                if (canMove) GridTouches.take(down.id)
-                try {
-                    touch(gesture = Gesture(down = down, key = key, edit = gesture), state = state, zone = zone) {
-                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                    }
-                } finally {
-                    if (canMove) GridTouches.release(down.id)
+                touch(gesture = Gesture(down = down, key = key, edit = gesture), state = state, zone = zone) {
+                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                 }
             }
         }
@@ -60,8 +54,8 @@ internal fun <K : Any> Modifier.reorderGestures(
 // One touch on one card of a grid, with what the grid did when it began.
 private data class Gesture<K : Any>(val down: PointerInputChange, val key: K, val edit: GridEdit<K>)
 
-// A tap opens the card's sheet in edit mode; a long press, or there a touch on the grip, picks the card up, with
-// [onPickUp] and opening edit mode on the way, and records where it is set down. A [zone] wide corner is the grip.
+// A tap opens the card's sheet; a long press, or a touch on the grip, picks the card up, with [onPickUp], and records
+// where it is set down. A [zone] wide corner is the grip.
 private suspend fun <K : Any> AwaitPointerEventScope.touch(
     gesture: Gesture<K>,
     state: ReorderState<K>,
@@ -70,12 +64,11 @@ private suspend fun <K : Any> AwaitPointerEventScope.touch(
 ) {
     val (down, key, edit) = gesture
     val onMove = edit.actions.onMove
-    val isGrip = edit.isEditing && onMove != null && state.isOnGrip(key, down.position, zone)
+    val isGrip = onMove != null && state.isOnGrip(key, down.position, zone)
     val press = if (isGrip) Press.Long else awaitPress(down)
-    if (press == Press.Tap && edit.isEditing) edit.actions.onTap(key)
+    if (press == Press.Tap) edit.actions.onTap(key)
     if (press == Press.Long && onMove != null && down.id !in HeldTouches) {
         onPickUp()
-        if (!edit.isEditing) edit.bar.onEdit()
         drag(down, key, state)?.let { (before, after) -> onMove(key, before, after) }
     }
 }

@@ -36,7 +36,6 @@ import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.raisedBy
 import io.github.hazymorning.zuhause.edit.EditBar
 import io.github.hazymorning.zuhause.edit.MusicEdit
-import io.github.hazymorning.zuhause.edit.longPressToEdit
 import io.github.hazymorning.zuhause.sheet.LocalSheets
 import io.github.hazymorning.zuhause.sheet.SheetKey
 
@@ -46,8 +45,8 @@ import io.github.hazymorning.zuhause.sheet.SheetKey
  * volume for all its speakers, which the phone's volume keys turn too, and at its foot the rooms it plays in, a key
  * that opens the speakers to add and take out, and where it has sources the one it plays, a key that opens them.
  * Every other speaker is one quiet row under them, with play where it can start; a tap opens its sheet. Each speaker
- * shows once. A long press opens edit mode ([edit]), where the speakers are listed one by one to move and to take out
- * of Music.
+ * shows once. In edit mode ([edit]), opened on Home, the speakers are listed one by one to move and to take out of
+ * Music.
  */
 @Composable
 fun MusicScreen(
@@ -89,7 +88,6 @@ private fun Playing(state: MusicUiState, onSend: SendCommand, contentPadding: Pa
     HeaderList(
         header = { TabHeader(title = stringResource(R.string.music_title), subtitle = subtitle) },
         contentPadding = contentPadding,
-        modifier = Modifier.longPressToEdit(bar.isEditing, bar.onEdit),
     ) {
         if (state.isEmpty) {
             item {

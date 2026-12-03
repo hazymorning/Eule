@@ -11,6 +11,7 @@ public object TestTags {
     public const val PROPOSAL_USE: String = "proposal_use"
     public const val HOME_SETTINGS: String = "home_settings"
     public const val HOME_SEARCH: String = "home_search"
+    public const val HOME_EDIT: String = "home_edit"
     public const val SETTINGS: String = "settings"
     public const val SHEET: String = "sheet"
     public const val SHEET_CLOSE: String = "sheet_close"

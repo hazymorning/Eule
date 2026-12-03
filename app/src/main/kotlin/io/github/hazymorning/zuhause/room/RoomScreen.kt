@@ -60,24 +60,23 @@ import io.github.hazymorning.zuhause.edit.HiddenSection
 import io.github.hazymorning.zuhause.edit.ReorderGrid
 import io.github.hazymorning.zuhause.edit.RoomEdit
 import io.github.hazymorning.zuhause.edit.dragScrollArea
-import io.github.hazymorning.zuhause.edit.longPressToEdit
 import io.github.hazymorning.zuhause.edit.rememberDragScroll
 import io.github.hazymorning.zuhause.layout.CardKey
 import io.github.hazymorning.zuhause.layout.CardSize
 import io.github.hazymorning.zuhause.media.LocalPlayerOpener
 
 /**
- * A room: its head (its picture fading into the page, or its name alone), then its media and its cards in sections;
- * the heading of its media opens its first speaker in Music, and the heading of its lights switches them all off, or
- * all on, as Lights does for each room. One back button stays at
- * the top left all the while, so a tap on it always leads back, and while anything in the room is on, a power button
- * at the top right turns it all off, which its note can undo; once the head has scrolled away, an opaque bar comes in
- * behind them with the room's name.
- * While the picture lies under the status bar, the clock and icons turn white. [contentPadding] keeps the last cards
- * clear of what is docked at the bottom; [swipe] is what a sideways swipe on the head does, such as moving to the next
- * room. A long press opens edit mode ([edit]): the bar holds Undo and Done, under the head stand what to do and the
- * way to the room's name and picture, the cards move within their sections, a tap opens a card's sheet, which can
- * hide it, and the hidden cards show faintly under Hidden at the end, each opening its sheet as well.
+ * A room: its head (its picture fading into the page, or its name alone), then its media and its cards in sections; the
+ * heading of its media opens its first speaker in Music, and the heading of its lights switches them all off, or all
+ * on, as Lights does for each room. One back button stays at the top left all the while, so a tap on it always leads
+ * back, and while anything in the room is on, a power button at the top right turns it all off, which its note can
+ * undo; once the head has scrolled away, an opaque bar comes in behind them with the room's name. While the picture
+ * lies under the status bar, the clock and icons turn white. [contentPadding] keeps the last cards clear of what is
+ * docked at the bottom; [swipe] is what a sideways swipe on the head does, such as moving to the next room. In edit
+ * mode ([edit]), opened on Home and from there into the room by its sheet, the bar holds Undo and Done, under the head
+ * stand what to do and the way to the room's name and picture, the cards move within their sections, a tap opens a
+ * card's sheet, which can hide it, and the hidden cards show faintly under Hidden at the end, each opening its sheet as
+ * well.
  */
 @Composable
 fun RoomScreen(
@@ -119,8 +118,7 @@ fun RoomScreen(
         modifier
             .fillMaxSize()
             .background(Zuhause.colours.canvas)
-            .semantics { paneTitle = name }
-            .longPressToEdit(isEditing, edit.bar.onEdit),
+            .semantics { paneTitle = name },
     ) {
         val density = LocalDensity.current
         val reveal by animateFloatAsState(if (isRevealed) 1f else 0f, Motion.state(), label = "reveal")

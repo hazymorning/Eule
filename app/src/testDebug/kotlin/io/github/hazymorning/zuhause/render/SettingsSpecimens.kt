@@ -54,7 +54,6 @@ private fun Settings(state: AppState, phase: UpdatePhase, accent: Accent) {
             onLanguage = {},
             onAppearance = {},
             onAccent = {},
-            onEdit = {},
             onLicences = {},
             onSignOut = {},
             actions = UpdateActions(fetch = {}, install = {}, allow = {}),

@@ -57,6 +57,7 @@
         <item quantity="other">%d Lichter an</item>
     </plurals>
     <string name="home_lights_off">Alle Lichter aus</string>
+    <string name="home_edit">Bearbeiten</string>
     <string name="home_search_placeholder">Lampe, Raum oder Gerät suchen</string>
     <string name="home_search_close">Suche schließen</string>
     <string name="weather_clear_night">Klar</string>

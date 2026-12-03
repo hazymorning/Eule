@@ -199,10 +199,12 @@ public fun RoomBar(
     }
 }
 
-// [content] in the middle of a large title's first line, so that a button beside the title stands at its height,
-// whatever lies under the title.
+/**
+ * [content], a head's buttons, in the middle of its large title's first line, so that a button beside the title stands
+ * at its height, whatever lies under the title.
+ */
 @Composable
-private fun OnTitleLine(content: @Composable () -> Unit) {
+public fun OnTitleLine(content: @Composable () -> Unit) {
     Box(modifier = Modifier.heightIn(min = titleLine()), contentAlignment = Alignment.Center) { content() }
 }
 

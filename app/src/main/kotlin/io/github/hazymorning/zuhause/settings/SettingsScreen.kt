@@ -36,9 +36,8 @@ import io.github.hazymorning.zuhause.update.UpdateState
 
 /**
  * Settings (light-phone6), full screen under its header: the home, its connection and server; the appearance and the
- * accent, which apply at once; the way into edit mode, which arranges the pages and the bottom bar ([onEdit]); the
- * language; about the app: its version, the update and the open-source licences ([onLicences]); sign-out behind a
- * confirmation.
+ * accent, which apply at once; the language; about the app: its version, the update and the open-source licences
+ * ([onLicences]); sign-out behind a confirmation. Arranging the pages is no setting: it is Home's edit mode.
  */
 @Composable
 fun SettingsScreen(
@@ -50,7 +49,6 @@ fun SettingsScreen(
     onLanguage: (Language) -> Unit,
     onAppearance: (Appearance) -> Unit,
     onAccent: (Accent) -> Unit,
-    onEdit: () -> Unit,
     onLicences: () -> Unit,
     onSignOut: () -> Unit,
     actions: UpdateActions,
@@ -79,13 +77,6 @@ fun SettingsScreen(
                     onAccent = onAccent,
                 )
             Group(title = stringResource(R.string.settings_appearance), rows = rows)
-        }
-        item {
-            Group(
-                title = stringResource(R.string.settings_arrange),
-                rows = arrangeRows(onEdit),
-                note = stringResource(R.string.settings_arrange_note),
-            )
         }
         item { Group(title = stringResource(R.string.settings_language), rows = languageRows(language, onLanguage)) }
         item {
@@ -140,15 +131,6 @@ private fun Note(text: String) {
         modifier = Modifier.padding(top = Spacing.xs + Spacing.xxs),
     )
 }
-
-// The way into edit mode, a link at the end of a row as the licences have theirs.
-@Composable
-private fun arrangeRows(onEdit: () -> Unit): List<@Composable () -> Unit> =
-    listOf {
-        SettingsRow(label = stringResource(R.string.settings_arrange_pages)) {
-            TextLink(text = stringResource(R.string.settings_edit), onTap = onEdit)
-        }
-    }
 
 @Composable
 private fun connectionRows(state: SettingsUiState): List<@Composable () -> Unit> {

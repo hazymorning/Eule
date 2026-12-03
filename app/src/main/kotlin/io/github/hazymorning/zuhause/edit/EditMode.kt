@@ -9,8 +9,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 
 /**
- * Edit mode, one for the whole app: a long press on Home or in a room turns it on, Done turns it off. Every edit
- * applies at once; nothing waits for Done.
+ * Edit mode, one for the whole app: Home's Edit button turns it on, Done turns it off. Every edit applies at once;
+ * nothing waits for Done.
  */
 class EditMode(isOn: Boolean = false) {
     var isOn: Boolean by mutableStateOf(isOn)
