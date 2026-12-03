@@ -114,7 +114,13 @@ public fun DeviceCard(
     ) {
         if (control is CardControl.Target) {
             TileText(name = name, status = shownStatus, statusColour = statusColour, look = look)
-            CardFeature(control = control, name = name, isEnabled = look != CardLook.Offline, face = face)
+            CardFeature(
+                control = control,
+                name = name,
+                isEnabled = look != CardLook.Offline,
+                face = face,
+                isActive = look == CardLook.Active,
+            )
             return@Column
         }
         Row(
@@ -141,6 +147,7 @@ public fun DeviceCard(
                     name = name,
                     isEnabled = look != CardLook.Offline,
                     face = face,
+                    isActive = look == CardLook.Active,
                     onShortTouch = showHint,
                 )
             }

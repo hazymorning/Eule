@@ -86,6 +86,7 @@ internal fun LightDetails(state: DetailsSheetUiState, send: (Command, Boolean) -
                     onValueChangeFinished = brightness::finish,
                     proportions = SliderSize.Sheet,
                     isEnabled = !state.isDisabled,
+                    isActive = isOn,
                 )
             }
         } else {

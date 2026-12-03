@@ -32,7 +32,8 @@ import io.github.hazymorning.zuhause.design.theme.Zuhause
  * A tile's [control] under its text; a device that cannot be reached shows it, but it takes no touch. A light's
  * brightness and a speaker's volume fold out while it is on and fold back in when it goes off, so what lies below moves
  * with it. [name] names a slider for TalkBack; [face] is the tile's colour, which rings the slider's thumb and decides
- * the tone of the minus and plus. A protected level's slider calls [onShortTouch] after a touch too short to move it.
+ * the tone of the minus and plus. A slider is grey while the device is off or idle (not [isActive]), such as a closed
+ * blind's. A protected level's slider calls [onShortTouch] after a touch too short to move it.
  */
 @Composable
 internal fun CardFeature(
@@ -40,23 +41,21 @@ internal fun CardFeature(
     name: String,
     isEnabled: Boolean,
     face: Color = Zuhause.colours.surfaceActive,
+    isActive: Boolean = true,
     onShortTouch: () -> Unit = {},
 ) {
+    val slider = @Composable { level: CardLevel -> LevelSlider(level, name, isEnabled, isActive, face, onShortTouch) }
     when (control) {
         is CardControl.Brightness -> {
-            Folding(isShown = control.isShown) {
-                LevelSlider(control.level, name, isEnabled, face, onShortTouch)
-            }
+            Folding(isShown = control.isShown) { slider(control.level) }
         }
 
         is CardControl.Volume -> {
-            Folding(isShown = control.isShown) {
-                LevelSlider(control.level, name, isEnabled, face, onShortTouch)
-            }
+            Folding(isShown = control.isShown) { slider(control.level) }
         }
 
         is CardControl.Position -> {
-            LevelSlider(control.level, name, isEnabled, face, onShortTouch)
+            slider(control.level)
         }
 
         is CardControl.Target -> {
@@ -89,7 +88,14 @@ internal val CardControl.level: CardLevel?
         }
 
 @Composable
-private fun LevelSlider(level: CardLevel, name: String, isEnabled: Boolean, face: Color, onShortTouch: () -> Unit) {
+private fun LevelSlider(
+    level: CardLevel,
+    name: String,
+    isEnabled: Boolean,
+    isActive: Boolean,
+    face: Color,
+    onShortTouch: () -> Unit,
+) {
     Slider(
         value = level.value,
         onValueChange = level.onChange,
@@ -100,6 +106,7 @@ private fun LevelSlider(level: CardLevel, name: String, isEnabled: Boolean, face
         isProtected = level.isProtected,
         onShortTouch = onShortTouch,
         isEnabled = isEnabled,
+        isActive = isActive,
     )
 }
 

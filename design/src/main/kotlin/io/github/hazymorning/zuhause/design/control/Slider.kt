@@ -48,7 +48,9 @@ import kotlin.math.roundToInt
  * [onShortTouch] so the screen can say how. The thumb follows the finger at once and moves to any other value, such as
  * one reported from elsewhere. The ends tick under the finger. Its touches are its own ([HeldTouches]), so a long hold
  * on it never opens edit mode. [proportions] are a tile's or a sheet's; [face] is the surface it lies on, whose colour
- * rings the thumb. [description] names it for TalkBack and [valueText] says its value.
+ * rings the thumb. [description] names it for TalkBack and [valueText] says its value. While what it sets is off or
+ * idle (not [isActive]), such as a light that is off, its fill and thumb are a neutral grey, as a disabled slider's
+ * are, and it still takes a touch.
  */
 @Composable
 public fun Slider(
@@ -64,10 +66,15 @@ public fun Slider(
     isProtected: Boolean = false,
     onShortTouch: () -> Unit = {},
     isEnabled: Boolean = true,
+    isActive: Boolean = true,
     resolution: Int = PERCENTS,
 ) {
     val colours = Zuhause.colours
-    val fill by animateColorAsState(if (isEnabled) colours.accent else colours.inkTertiary, Motion.state(), label = "fill")
+    val fill by animateColorAsState(
+        if (isEnabled && isActive) colours.accent else colours.inkTertiary,
+        Motion.state(),
+        label = "fill",
+    )
     var isDragging by remember { mutableStateOf(false) }
     val shown = remember { Animatable(value) }
     LaunchedEffect(value, isDragging) {
