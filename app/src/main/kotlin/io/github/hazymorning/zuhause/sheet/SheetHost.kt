@@ -11,6 +11,8 @@ import io.github.hazymorning.zuhause.edit.EditSheet
 import io.github.hazymorning.zuhause.haclient.RoomId
 import io.github.hazymorning.zuhause.media.PlayerSheetEntry
 import io.github.hazymorning.zuhause.media.PlayerUiState
+import io.github.hazymorning.zuhause.media.SourcesSheetEntry
+import io.github.hazymorning.zuhause.media.SpeakersSheetEntry
 import io.github.hazymorning.zuhause.setPinned
 
 /**
@@ -23,6 +25,8 @@ fun SheetHost(app: App, sheets: Sheets, players: List<PlayerUiState>, onOpenRoom
     when (val shown = sheets.shown) {
         is SheetKey.Details -> DeviceSheet(app, sheets, shown)
         is SheetKey.Player -> PlayerSheetEntry(app = app, players = players, control = shown.control, onClose = close)
+        is SheetKey.Speakers -> SpeakersSheetEntry(app = app, players = players, leader = shown.leader, onClose = close)
+        is SheetKey.Sources -> SourcesSheetEntry(app = app, players = players, control = shown.control, onClose = close)
         SheetKey.Status -> StatusSheet(app, onDismiss = close)
         SheetKey.Connection -> ConnectionSheet(app, onDismiss = close)
         is SheetKey.Edit -> EditSheet(app = app, sheets = sheets, key = shown, onOpenRoom = onOpenRoom)

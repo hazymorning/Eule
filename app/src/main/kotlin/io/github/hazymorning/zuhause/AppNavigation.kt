@@ -179,7 +179,6 @@ private fun Screens(app: App) {
                     // such as a padding without the navigation that slides back in after Settings.
                     val shownPadding = rememberUpdatedState(padding)
                     val shownPlayers = rememberUpdatedState(players)
-                    val shownOrder = rememberUpdatedState(startOrder)
                     NavDisplay(
                         backStack = backStack,
                         onBack = { backStack.removeLastOrNull() },
@@ -193,7 +192,6 @@ private fun Screens(app: App) {
                             tabs = tabs,
                             padding = shownPadding,
                             players = shownPlayers,
-                            startOrder = shownOrder,
                             chosen = chosen,
                         ),
                     )
@@ -214,7 +212,6 @@ private fun entries(
     tabs: TabStates,
     padding: State<PaddingValues>,
     players: State<List<PlayerUiState>>,
-    startOrder: State<List<ControlId>>,
     chosen: State<ControlId?>,
 ): (NavKey) -> NavEntry<NavKey> {
     val back: () -> Unit = { backStack.removeLastOrNull() }
@@ -222,13 +219,7 @@ private fun entries(
         entry<HomeKey> { tabs.Content(Tab.Home) { HomeEntry(app, backStack, padding.value) } }
         entry<MusicKey> {
             tabs.Content(Tab.Music) {
-                MusicEntry(
-                    app = app,
-                    players = players.value,
-                    startOrder = startOrder.value,
-                    chosen = chosen.value,
-                    contentPadding = padding.value,
-                )
+                MusicEntry(app = app, players = players.value, chosen = chosen.value, contentPadding = padding.value)
             }
         }
         entry<RemoteKey> {
@@ -378,8 +369,8 @@ private val push: Map<String, Any> =
         NavDisplay.predictivePopTransitionSpec { Motion.pushAway }
 
 /**
- * Opens players as [PlayerOpener] says: a speaker in Music, which becomes [chosen] and goes back to its top, over
- * whatever shows, so Back leads back there; a TV in its sheet.
+ * Opens players as [PlayerOpener] says: a speaker that plays in Music, which becomes [chosen] and goes back to its top,
+ * over whatever shows, so Back leads back there; any other player in its sheet.
  */
 @Composable
 private fun rememberPlayerOpener(

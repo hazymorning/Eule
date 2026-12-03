@@ -29,7 +29,6 @@ import io.github.hazymorning.zuhause.media.RemoteScreen
 import io.github.hazymorning.zuhause.media.musicUiState
 import io.github.hazymorning.zuhause.media.players
 import io.github.hazymorning.zuhause.media.remoteUiState
-import io.github.hazymorning.zuhause.media.startOrder
 import io.github.hazymorning.zuhause.room.RoomScreen
 import io.github.hazymorning.zuhause.room.roomUiState
 import io.github.hazymorning.zuhause.tabs
@@ -127,9 +126,8 @@ private fun EditMusic(live: AppState) {
     val players = players(state)
     Shell(state, Tab.Music) { padding ->
         MusicScreen(
-            state = musicUiState(players, startOrder(emptyList(), players), checkNotNull(state.layout).music),
+            state = musicUiState(players, checkNotNull(state.layout).music),
             onSend = { _, _, _ -> },
-            onChoose = {},
             contentPadding = padding,
             edit = MusicEdit(bar = editing, speakers = moving()),
         )

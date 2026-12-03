@@ -4,13 +4,19 @@
         <item quantity="one">%d speaker playing</item>
         <item quantity="other">%d speakers playing</item>
     </plurals>
+    <plurals name="music_places_more">
+        <item quantity="one">%1$s, %2$s and %3$d more</item>
+        <item quantity="other">%1$s, %2$s and %3$d more</item>
+    </plurals>
     <string name="music_group">Speakers</string>
-    <string name="music_group_all">Group all</string>
-    <string name="music_group_ungroup">Ungroup all</string>
+    <string name="music_speakers_key">Speakers: %1$s</string>
+    <string name="music_speakers_all">Add all</string>
+    <string name="music_speakers_none">Remove all</string>
+    <string name="music_play_along">Play along</string>
+    <string name="music_source_key">Source: %1$s</string>
     <string name="music_others">Other speakers</string>
     <string name="music_empty_title">No speakers yet</string>
     <string name="music_empty_body">Speakers and media players from Home Assistant show here.</string>
-    <string name="player_with_others">%1$s +%2$d</string>
     <string name="player_idle">Nothing playing</string>
     <string name="player_previous">Previous track</string>
     <string name="player_next">Next track</string>
@@ -23,9 +29,10 @@
     <string name="remote_turn_off">Turn off</string>
     <string name="remote_channel_up">Next channel</string>
     <string name="remote_channel_down">Previous channel</string>
-    <string name="speaker_leads">plays the music</string>
     <string name="speaker_plays">plays %1$s</string>
+    <string name="speaker_paused">%1$s paused</string>
     <string name="speaker_off">Off</string>
+    <string name="speaker_main">Main speaker</string>
     <string name="player_source">Source</string>
     <string name="remote_standby">Standby</string>
     <string name="remote_channel">Channel</string>

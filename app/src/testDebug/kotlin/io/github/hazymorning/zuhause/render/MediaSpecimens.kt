@@ -7,7 +7,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import io.github.hazymorning.zuhause.AppState
+import io.github.hazymorning.zuhause.R
 import io.github.hazymorning.zuhause.design.navigation.Tab
 import io.github.hazymorning.zuhause.design.sheet.Pin
 import io.github.hazymorning.zuhause.design.sheet.SheetFrame
@@ -21,13 +23,17 @@ import io.github.hazymorning.zuhause.media.PlayerCard
 import io.github.hazymorning.zuhause.media.PlayerDetails
 import io.github.hazymorning.zuhause.media.PlayerUiState
 import io.github.hazymorning.zuhause.media.RemoteScreen
+import io.github.hazymorning.zuhause.media.SpeakersContent
 import io.github.hazymorning.zuhause.media.musicUiState
+import io.github.hazymorning.zuhause.media.playAlongOf
 import io.github.hazymorning.zuhause.media.players
 import io.github.hazymorning.zuhause.media.remoteUiState
 import io.github.hazymorning.zuhause.media.startOrder
+import io.github.hazymorning.zuhause.media.whatPlays
 
-// Music, the remote for each TV, and the player's bar, cards and a TV's sheet on the live home. Music shows what
-// started playing last, or the group of the speaker it was opened on: the last one that does not play.
+// Music, the speakers of its first music, the remote for each TV, and the player's bar, cards, a TV's sheet and the
+// sheet of a speaker that plays nothing on the live home. Music shows its music in its own order, or with the music of
+// the speaker it was opened on on top: the last one that plays some.
 val mediaSpecimens: List<Specimen> =
     listOf(
         Specimen(
@@ -37,6 +43,10 @@ val mediaSpecimens: List<Specimen> =
                 "connected" to { home: Home? -> Music(appState(checkNotNull(home)), isOpened = false) },
                 "opened" to { home: Home? -> Music(appState(checkNotNull(home)), isOpened = true) },
             ),
+        ),
+        Specimen(
+            name = "speakers",
+            states = mapOf("group" to { home: Home? -> Speakers(players(checkNotNull(home))) }),
         ),
         Specimen(
             name = "remote",
@@ -52,6 +62,7 @@ val mediaSpecimens: List<Specimen> =
             mapOf(
                 "cards" to { home: Home? -> Cards(players(checkNotNull(home))) },
                 "sheet" to { home: Home? -> Sheet(players(checkNotNull(home))) },
+                "speaker" to { home: Home? -> SpeakerSheet(players(checkNotNull(home))) },
             ),
             tall = true,
         ),
@@ -65,14 +76,22 @@ private fun List<PlayerUiState>.order() = startOrder(previous = emptyList(), pla
 @Composable
 private fun Music(state: AppState, isOpened: Boolean) {
     val players = players(state)
-    val opened = players.lastOrNull { !it.isTv && !it.isPlaying }?.id?.takeIf { isOpened }
+    val opened = players.lastOrNull { !it.isTv && it.isActive }?.id?.takeIf { isOpened }
     Shell(state, Tab.Music) { padding ->
-        MusicScreen(
-            state = musicUiState(players, players.order(), chosen = opened),
-            onSend = { _, _, _ -> },
-            onChoose = {},
-            contentPadding = padding,
-        )
+        MusicScreen(state = musicUiState(players, chosen = opened), onSend = { _, _, _ -> }, contentPadding = padding)
+    }
+}
+
+// The speakers of the first music Music shows.
+@Composable
+private fun Speakers(players: List<PlayerUiState>) {
+    val group = checkNotNull(musicUiState(players).streams.firstOrNull())
+    ZuhauseTheme {
+        SheetOnCanvas {
+            SheetFrame(title = stringResource(R.string.music_group), subtitle = whatPlays(group.leader), onClose = {}) {
+                SpeakersContent(group = group, onSend = { _, _, _ -> })
+            }
+        }
     }
 }
 
@@ -100,6 +119,24 @@ private fun Cards(players: List<PlayerUiState>) {
         ) {
             players.forEach { PlayerCard(player = it, onSend = { _, _, _ -> }, onOpen = {}) }
             PlayerBar(players = players, startOrder = players.order(), onSend = { _, _, _ -> }, onOpen = {})
+        }
+    }
+}
+
+// The sheet of the first speaker that plays nothing, with the music it could play along with.
+@Composable
+private fun SpeakerSheet(players: List<PlayerUiState>) {
+    val speaker = checkNotNull(musicUiState(players).idle.firstOrNull())
+    ZuhauseTheme {
+        SheetOnCanvas {
+            SheetFrame(
+                title = speaker.name,
+                subtitle = speaker.room,
+                onClose = {},
+                pin = Pin(isPinned = false, onChange = {}),
+            ) {
+                PlayerDetails(player = speaker, onSend = { _, _, _ -> }, streams = playAlongOf(players, speaker.id))
+            }
         }
     }
 }

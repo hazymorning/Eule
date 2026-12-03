@@ -31,27 +31,19 @@ fun rememberStartOrder(players: List<PlayerUiState>): List<ControlId> {
 }
 
 /**
- * The speaker Music was last opened on, whose group it shows in front; null when Music shows what started playing last.
+ * The speaker Music was last opened on, whose music it shows on top; null when Music shows its music in its own order.
  * Kept across rotation and process death.
  */
 @Composable
 fun rememberChosenSpeaker(): MutableState<ControlId?> = rememberSaveable(stateSaver = idSaver) { mutableStateOf(null) }
 
-/** Music with the group of [chosen] in front, or with what started playing last; a tap on another group opens it. */
+/** Music with the music of [chosen] on top, else in its own order; its keys and rows open their sheets. */
 @Composable
-fun MusicEntry(
-    app: App,
-    players: List<PlayerUiState>,
-    startOrder: List<ControlId>,
-    chosen: ControlId?,
-    contentPadding: PaddingValues,
-) {
+fun MusicEntry(app: App, players: List<PlayerUiState>, chosen: ControlId?, contentPadding: PaddingValues) {
     val view by app.state.collectUiState { it.layout?.music ?: ViewLayout() }
-    val opener = LocalPlayerOpener.current
     MusicScreen(
-        state = musicUiState(players, startOrder, view, chosen),
+        state = musicUiState(players, view, chosen),
         onSend = app::send,
-        onChoose = opener::open,
         contentPadding = contentPadding,
         edit = rememberMusicEdit(app, LocalSheets.current),
     )
@@ -72,7 +64,10 @@ fun RemoteEntry(app: App, players: List<PlayerUiState>, contentPadding: PaddingV
     )
 }
 
-/** A TV's sheet, live, with the star of its card; it closes itself when the TV is gone. */
+/**
+ * A player's sheet, live, with the star of its card and, for a speaker, the music it could play along with; it closes
+ * itself when the player is gone.
+ */
 @Composable
 fun PlayerSheetEntry(app: App, players: List<PlayerUiState>, control: ControlId, onClose: () -> Unit) {
     val player = players.find { it.id == control }
@@ -87,7 +82,31 @@ fun PlayerSheetEntry(app: App, players: List<PlayerUiState>, control: ControlId,
             onSend = app::send,
             onClose = onClose,
             pin = card?.let { shown -> Pin(isPinned = shown.isPinned, onChange = { app.setPinned(shown.key, it) }) },
+            streams = playAlongOf(players, control),
         )
+    }
+}
+
+/** The speakers of the music [leader] leads, live, as Music lists them; it closes itself once [leader] leads none. */
+@Composable
+fun SpeakersSheetEntry(app: App, players: List<PlayerUiState>, leader: ControlId, onClose: () -> Unit) {
+    val view by app.state.collectUiState { it.layout?.music ?: ViewLayout() }
+    val group = speakersOf(players, leader, view)
+    if (group == null) {
+        LaunchedEffect(leader) { onClose() }
+    } else {
+        SpeakersSheet(group = group, onSend = app::send, onClose = onClose)
+    }
+}
+
+/** The sources of [control], live; it closes itself when the player is gone or has none. */
+@Composable
+fun SourcesSheetEntry(app: App, players: List<PlayerUiState>, control: ControlId, onClose: () -> Unit) {
+    val player = players.find { it.id == control }?.takeIf { it.hasSources }
+    if (player == null) {
+        LaunchedEffect(control) { onClose() }
+    } else {
+        SourcesSheet(player = player, onSend = app::send, onClose = onClose)
     }
 }
 

@@ -14,8 +14,8 @@ import io.github.hazymorning.zuhause.haclient.ControlId
 
 /**
  * The docked player while something plays or is paused: the player that started last, [startOrder]'s first, where
- * [isShown] says the screen does not show it already. It is the top part of the dock; a tap opens it ([onOpen]): a
- * speaker in Music, with its group in front, a TV in its sheet.
+ * [isShown] says the screen does not show it already, with where it plays ("Living Room and Office"). It is the top
+ * part of the dock; a tap opens it ([onOpen]): a speaker in Music, with its music on top, a TV in its sheet.
  */
 @Composable
 fun PlayerBar(
@@ -32,18 +32,18 @@ fun PlayerBar(
     DockPart(isShown = player != null, modifier = modifier) {
         shown?.let { bar ->
             val group = speakerGroups(players).find { it.leader.id == bar.id } ?: SpeakerGroupUiState(listOf(bar))
-            Bar(bar = bar, name = nameOf(group), onSend = onSend, onOpen = onOpen)
+            Bar(bar = bar, place = placeOf(group), onSend = onSend, onOpen = onOpen)
         }
     }
 }
 
 @Composable
-private fun Bar(bar: PlayerUiState, name: String, onSend: SendCommand, onOpen: (ControlId) -> Unit) {
+private fun Bar(bar: PlayerUiState, place: String, onSend: SendCommand, onOpen: (ControlId) -> Unit) {
     val media = bar.media
     NowPlayingBar(
         title = titleOf(bar),
         detail =
-        listOfNotNull(name, media?.artist)
+        listOfNotNull(place, media?.artist)
             .joinToString(Formats.SEPARATOR),
         isPlaying = bar.isPlaying,
         onPlayPause = { onSend(playPause(bar), bar.subjects, true) },

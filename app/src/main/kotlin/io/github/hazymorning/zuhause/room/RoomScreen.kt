@@ -160,7 +160,7 @@ fun RoomScreen(
                     edit = edit,
                     scroll = scroll,
                     action = openMusic.takeIf { speaker != null && !isEditing },
-                    onAction = { speaker?.let { opener.open(it.main) } },
+                    onAction = { speaker?.let { opener.openMusic(it.main) } },
                 )
             }
             if (sections.isEmpty()) item(key = EMPTY) { Empty() }

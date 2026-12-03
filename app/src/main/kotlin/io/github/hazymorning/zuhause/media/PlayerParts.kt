@@ -153,17 +153,6 @@ internal fun titleOf(player: PlayerUiState): String =
             },
         )
 
-/** A [group]'s name: its leader's, with how many more speakers play along; a group player's own. */
-@Composable
-internal fun nameOf(group: SpeakerGroupUiState): String {
-    val more = group.speakers.size - 1
-    return if (more > 0 && !group.leader.capabilities.isGroup) {
-        stringResource(R.string.player_with_others, group.leader.name, more)
-    } else {
-        group.leader.name
-    }
-}
-
 /** Skips [player] to the next track; null where it cannot or is off. */
 internal fun nextOf(player: PlayerUiState, onSend: SendCommand): (() -> Unit)? =
     { onSend(Command.SkipNext(listOf(player.id)), player.subjects, true) }

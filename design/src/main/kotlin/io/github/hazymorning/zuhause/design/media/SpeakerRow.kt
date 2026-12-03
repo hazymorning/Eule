@@ -15,17 +15,13 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import io.github.hazymorning.zuhause.design.R
 import io.github.hazymorning.zuhause.design.card.CardLevel
-import io.github.hazymorning.zuhause.design.control.Slider
+import io.github.hazymorning.zuhause.design.control.SliderRow
 import io.github.hazymorning.zuhause.design.control.pendingRing
 import io.github.hazymorning.zuhause.design.control.rememberHaptics
-import io.github.hazymorning.zuhause.design.control.rememberHint
 import io.github.hazymorning.zuhause.design.icon.Glyph
 import io.github.hazymorning.zuhause.design.icon.GlyphIcon
 import io.github.hazymorning.zuhause.design.theme.Motion
@@ -35,12 +31,12 @@ import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
 
 /**
- * A speaker in a group list. Its round mark says whether it plays along (the soft accent with a check) or could join
- * (a quiet plus); beside it its [name] and what it is doing now ([detail]: "Kitchen · plays Radio"), so a tap never
- * interrupts something unseen. The whole row adds it to the group or takes it out ([onToggle]); a speaker that cannot
- * be taken out, as the one whose music the group plays, has none and stays. While it plays along its own protected
- * volume shows under it. [isPending] turns a ring around the mark until the home confirms; an [error] says under the
- * name why the last change did not take. Rows go in a `SettingsGroup`.
+ * A speaker in the list of where a piece of music plays: its [name] over where it is and what it does ([detail]:
+ * "Kitchen · nothing playing"), so a tap never interrupts something unseen, and at its end a round mark that says
+ * whether it plays the music too (the soft accent with a check) or could (a quiet plus). The whole row adds it or takes
+ * it out ([onToggle]) at once; the speaker whose music it is has no mark and stays. While it plays along with others,
+ * its own protected [volume] lies under it. [isPending] turns a ring around the mark until the home confirms; an
+ * [error] says under the name why the last change did not take. Rows go in a `SettingsGroup`.
  */
 @Composable
 public fun SpeakerRow(
@@ -55,7 +51,6 @@ public fun SpeakerRow(
 ) {
     val colours = Zuhause.colours
     val haptics = rememberHaptics()
-    var isHintShown by rememberHint()
     val toggle =
         onToggle?.let { tap ->
             Modifier.toggleable(value = isGrouped, interactionSource = null, indication = null, role = Role.Checkbox) {
@@ -67,38 +62,33 @@ public fun SpeakerRow(
         Row(
             modifier = Modifier.fillMaxWidth().heightIn(min = Sizes.touch).then(toggle ?: Modifier).padding(vertical = Spacing.m),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Spacing.m),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.grid),
         ) {
-            Mark(isGrouped = isGrouped, isPending = isPending)
-            Column(modifier = Modifier.weight(1f)) {
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.xxs)) {
                 Text(
                     text = name,
                     style = if (isGrouped) Zuhause.type.heading else Zuhause.type.body,
                     colour = colours.ink,
-                    maxLines = 1,
+                    maxLines = 2,
                 )
                 val line = error ?: detail
                 if (line != null) {
                     Text(
                         text = line,
                         style = Zuhause.type.label,
-                        colour = if (error != null) colours.warning else colours.inkTertiary,
-                        maxLines = 1,
+                        colour = if (error != null) colours.warning else colours.inkSecondary,
+                        maxLines = 2,
                     )
                 }
             }
-            if (isGrouped && volume != null) HoldValue(valueText = volume.valueText, isHintShown = isHintShown)
+            if (onToggle != null) Mark(isGrouped = isGrouped, isPending = isPending)
         }
         if (isGrouped && volume != null) {
-            Slider(
-                value = volume.value,
-                onValueChange = volume.onChange,
+            SliderRow(
+                level = volume,
                 description = name,
-                valueText = volume.valueText,
-                onValueChangeFinished = volume.onChangeFinished,
-                isProtected = volume.isProtected,
-                onShortTouch = { isHintShown = true },
-                modifier = Modifier.padding(start = Sizes.groupMark + Spacing.m, bottom = Spacing.l),
+                leadingGlyph = Glyph.Volume,
+                modifier = Modifier.padding(bottom = Spacing.l),
             )
         }
     }
@@ -122,15 +112,4 @@ private fun Mark(isGrouped: Boolean, isPending: Boolean) {
             GlyphIcon(glyph = if (grouped) Glyph.Check else Glyph.Plus, tint = ink, size = Sizes.iconMark)
         }
     }
-}
-
-/** A protected slider's value, which says "Hold briefly" for a moment after a short touch. */
-@Composable
-internal fun HoldValue(valueText: String, isHintShown: Boolean) {
-    val colours = Zuhause.colours
-    Text(
-        text = if (isHintShown) stringResource(R.string.control_hold_value, valueText) else valueText,
-        style = Zuhause.type.label,
-        colour = if (isHintShown) colours.accent else colours.inkSecondary,
-    )
 }

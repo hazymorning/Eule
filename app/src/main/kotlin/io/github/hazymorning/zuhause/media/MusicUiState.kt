@@ -5,52 +5,95 @@ import io.github.hazymorning.zuhause.layout.LayoutKey
 import io.github.hazymorning.zuhause.layout.ViewLayout
 
 /**
- * Music: the speakers, each group as one. [top] is the group in front, with what could join it: the one of the speaker
- * Music was opened on, else the group or speaker that started playing last; with nothing playing, a group to change,
- * else a speaker to group from. The [others] are the other groups and speakers, each with its own playback, in Music's
- * order. Edit mode lists the [speakers] one by one in that order, then those [removed] from Music, which shows neither
- * a group one of them leads nor them as speakers that could join, unless one of them was opened.
+ * Music: what plays where. Each of the [streams] is music that plays or is paused, with the speakers that play it and
+ * those that could join them: the one of the speaker Music was opened on first, then in Music's order. Every other
+ * speaker is one of the [idle], in that order, so each speaker shows once. Edit mode lists the [speakers] one by one
+ * in that order, then those [removed] from Music, which shows neither music one of them leads nor them, unless one of
+ * them was opened.
  */
 data class MusicUiState(
     val playingCount: Int,
-    val top: SpeakerGroupUiState?,
-    val others: List<SpeakerGroupUiState>,
+    val streams: List<SpeakerGroupUiState>,
+    val idle: List<PlayerUiState>,
     val speakers: List<PlayerUiState> = emptyList(),
     val removed: List<PlayerUiState> = emptyList(),
 ) {
-    val isEmpty: Boolean get() = top == null && others.isEmpty()
+    val isEmpty: Boolean get() = streams.isEmpty() && idle.isEmpty()
 }
 
 /**
- * Music among the [players], [startOrder] being the leaders as they started, the latest first, in the order and
- * without the speakers [view], Music's own list, has; [chosen] is the speaker it was opened on, if any.
+ * Music among the [players], in the order and without the speakers [view], Music's own list, has; [chosen] is the
+ * speaker it was opened on, if any.
  */
 fun musicUiState(
     players: List<PlayerUiState>,
-    startOrder: List<ControlId>,
     view: ViewLayout = ViewLayout(),
     chosen: ControlId? = null,
 ): MusicUiState {
-    val place = view.order.withIndex().associate { (index, key) -> key to index }
+    val music = Music(players, view)
+    val streams =
+        speakerGroups(music.all)
+            .filter { group -> group.leader.isActive && (group.leader.id !in music.gone || group.has(chosen)) }
+            .sortedWith(compareBy({ !it.has(chosen) }, { music.rank(it.leader) }))
+            .map { it.withCandidates(music.speakers) }
+    val playing = streams.flatMap { group -> group.members.map { it.id } }.toSet()
+    return MusicUiState(
+        playingCount = music.all.count { it.isPlaying && !it.capabilities.isGroup },
+        streams = streams,
+        idle = music.speakers.filter { it.id !in playing },
+        speakers = music.speakers,
+        removed = music.removed,
+    )
+}
+
+/**
+ * The speakers [leader] leads among the [players], with those Music lists that could join them, as in [view]; null
+ * when it leads none, as after it joined another.
+ */
+fun speakersOf(players: List<PlayerUiState>, leader: ControlId, view: ViewLayout = ViewLayout()): SpeakerGroupUiState? {
+    val music = Music(players, view)
+    return speakerGroups(music.all).find { it.leader.id == leader }?.withCandidates(music.speakers)
+}
+
+/**
+ * The music [speaker] could play along with among the [players]: what another speaker of its integration leads and
+ * plays or has paused, its own among it while it plays along. None for a speaker that cannot group, or a TV.
+ */
+fun playAlongOf(players: List<PlayerUiState>, speaker: ControlId): List<SpeakerGroupUiState> {
+    val player = players.find { it.id == speaker }
+    val canJoin = player != null && !player.isTv && player.capabilities.canGroup && !player.capabilities.isGroup
+    if (!canJoin) return emptyList()
+    return speakerGroups(players.filterNot { it.isTv }).filter { group ->
+        val leader = group.leader
+        val isOthers = leader.id != speaker && leader.integration == player.integration
+        isOthers && leader.isActive && leader.capabilities.canGroup
+    }
+}
+
+/**
+ * Whether [speaker] plays music among the [players], or has it paused: its own or another's that it plays along with.
+ * Such a speaker opens in Music, any other in its sheet.
+ */
+fun isInMusic(players: List<PlayerUiState>, speaker: ControlId): Boolean {
+    val player = players.find { it.id == speaker } ?: return false
+    val leader = players.find { it.id == player.leader } ?: player
+    return !player.isTv && leader.isActive
+}
+
+/**
+ * Where [speakers] play, each place once, in their order: a speaker's room, else its name, so two in one room count as
+ * one place.
+ */
+fun placesOf(speakers: List<PlayerUiState>): List<String> = speakers.map { it.room ?: it.name }.distinct()
+
+private fun SpeakerGroupUiState.has(speaker: ControlId?): Boolean = members.any { it.id == speaker }
+
+// Music's players, without TVs, in the order of its own list; those its list hides are [removed].
+private class Music(players: List<PlayerUiState>, view: ViewLayout) {
+    private val place = view.order.withIndex().associate { (index, key) -> key to index }
     val rank = { player: PlayerUiState -> place[LayoutKey.Player(player.id)] ?: Int.MAX_VALUE }
     val all = players.filterNot { it.isTv }.sortedBy(rank)
-    val (removed, speakers) = all.partition { LayoutKey.Player(it.id) in view.hidden }
+    val removed = all.filter { LayoutKey.Player(it.id) in view.hidden }
+    val speakers = all - removed.toSet()
     val gone = removed.map { it.id }.toSet()
-    val playing = speakerGroups(all)
-    val leading = playing.filter { it.leader.id !in gone }
-    val groups = leading.sortedBy { rank(it.leader) }.map { it.withCandidates(speakers) }
-    // The speaker Music was opened on shows in its group, even one taken out of Music's list.
-    val opened = playing.find { group -> group.members.any { it.id == chosen } }?.withCandidates(speakers)
-    val top =
-        opened
-            ?: startOrder.firstNotNullOfOrNull { id -> groups.find { it.leader.id == id } }
-            ?: groups.firstOrNull { it.isGroup && it.isEditable }
-            ?: groups.firstOrNull { it.isEditable }
-    return MusicUiState(
-        playingCount = all.count { it.isPlaying && !it.capabilities.isGroup },
-        top = top,
-        others = groups.filter { it.leader.id != top?.run { leader.id } },
-        speakers = speakers,
-        removed = removed,
-    )
 }

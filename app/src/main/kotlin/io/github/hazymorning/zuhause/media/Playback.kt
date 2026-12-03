@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -33,11 +32,10 @@ import io.github.hazymorning.zuhause.design.theme.concentric
 import io.github.hazymorning.zuhause.haclient.Command
 
 /**
- * What [player] plays, in full: its cover beside the [source] that names it, where given, the title, and the artist or
- * why the player fails; previous, play or pause and next; and its protected [volume], the group's where
- * [isGroupVolume], where it can be set, grey while nothing plays. [face] is the surface it lies on. Its parts lie
- * 20 dp apart, as a sheet's blocks do. It shows no slider for the track's position, which would look like the
- * volume's and take a touch meant for it.
+ * What [player] plays, in full: its cover beside the title and the artist, or why the player fails; previous, play or
+ * pause and next; and its protected [volume], the group's where [isGroupVolume], where it can be set, grey while
+ * nothing plays. [face] is the surface it lies on. Its parts lie 20 dp apart, as a sheet's blocks do. It shows no
+ * slider for the track's position, which would look like the volume's and take a touch meant for it.
  */
 @Composable
 internal fun Playback(
@@ -46,7 +44,6 @@ internal fun Playback(
     volume: CardLevel?,
     modifier: Modifier = Modifier,
     isGroupVolume: Boolean = false,
-    source: String? = null,
     face: Color = Zuhause.colours.surfaceElevated,
 ) {
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(Spacing.xl)) {
@@ -59,7 +56,7 @@ internal fun Playback(
                 size = Sizes.coverCard,
                 radius = concentric(Radii.chip),
             )
-            NowPlaying(player = player, source = source, modifier = Modifier.weight(1f))
+            NowPlaying(player = player, modifier = Modifier.weight(1f))
         }
         Transport(player = player, onSend = onSend)
         if (volume != null) {
@@ -75,30 +72,21 @@ internal fun Playback(
     }
 }
 
-// While it plays, the quiet source line over the title in bold; while it is idle or off, the source in bold over its
-// state thin, as a player card has them. Then the artist, or in its place why the player fails.
+// The title in bold while something is loaded, else the player's state thin ("Nothing playing"); under it the artist,
+// or in its place why the player fails.
 @Composable
-private fun NowPlaying(player: PlayerUiState, source: String?, modifier: Modifier) {
+private fun NowPlaying(player: PlayerUiState, modifier: Modifier) {
     val colours = Zuhause.colours
     val type = Zuhause.type
-    val isPlaying = player.isPlaying
-    Column(modifier = modifier) {
-        if (source != null) {
-            Text(
-                text = source,
-                style = if (isPlaying) type.label else type.heading,
-                colour = if (isPlaying) colours.inkTertiary else colours.ink,
-                maxLines = if (isPlaying) 1 else Counts.nameLines,
-            )
-        }
+    val isActive = player.isActive
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(Spacing.xxs)) {
         Text(
             text = titleOf(player),
-            style = if (isPlaying) type.heading else type.label,
-            colour = if (isPlaying) colours.ink else colours.inkSecondary,
+            style = if (isActive) type.heading else type.label,
+            colour = if (isActive) colours.ink else colours.inkSecondary,
             maxLines = Counts.nameLines,
-            modifier = if (source != null) Modifier.padding(top = Spacing.xxs) else Modifier,
         )
-        val detail = player.error?.let { errorText(it) } ?: player.media?.artist?.takeIf { player.isActive }
+        val detail = player.error?.let { errorText(it) } ?: player.media?.artist?.takeIf { isActive }
         if (detail != null) {
             Text(
                 text = detail,
@@ -109,7 +97,8 @@ private fun NowPlaying(player: PlayerUiState, source: String?, modifier: Modifie
     }
 }
 
-// Previous, play or pause and next in the middle; previous and next take a tap while something is loaded.
+// Previous, play or pause and next in the middle; previous and next only while something is loaded, as nothing else
+// has a track to skip.
 @Composable
 private fun Transport(player: PlayerUiState, onSend: SendCommand) {
     val capabilities = player.capabilities
@@ -119,14 +108,13 @@ private fun Transport(player: PlayerUiState, onSend: SendCommand) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Spacing.grid, Alignment.CenterHorizontally),
     ) {
-        if (capabilities.canSkipPrevious) {
+        if (capabilities.canSkipPrevious && player.isActive) {
             RoundButton(
                 glyph = Glyph.Previous,
                 description = stringResource(R.string.player_previous),
                 onTap = { onSend(Command.SkipPrevious(controls), player.subjects, true) },
                 tone = RoundTone.Clear,
                 size = Sizes.button,
-                isEnabled = player.isActive,
             )
         }
         PlayPause(
@@ -134,14 +122,13 @@ private fun Transport(player: PlayerUiState, onSend: SendCommand) {
             onPlayPause = { onSend(playPause(player), player.subjects, true) },
             isPending = player.isPending,
         )
-        if (capabilities.canSkipNext) {
+        if (capabilities.canSkipNext && player.isActive) {
             RoundButton(
                 glyph = Glyph.Next,
                 description = stringResource(R.string.player_next),
                 onTap = { onSend(Command.SkipNext(controls), player.subjects, true) },
                 tone = RoundTone.Clear,
                 size = Sizes.button,
-                isEnabled = player.isActive,
             )
         }
     }

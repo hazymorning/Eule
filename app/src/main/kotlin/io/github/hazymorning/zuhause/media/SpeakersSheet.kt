@@ -1,0 +1,116 @@
+package io.github.hazymorning.zuhause.media
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
+import androidx.compose.ui.res.stringResource
+import io.github.hazymorning.zuhause.R
+import io.github.hazymorning.zuhause.SendCommand
+import io.github.hazymorning.zuhause.card.errorText
+import io.github.hazymorning.zuhause.design.Formats
+import io.github.hazymorning.zuhause.design.control.WideButton
+import io.github.hazymorning.zuhause.design.media.SpeakerRow
+import io.github.hazymorning.zuhause.design.settings.SettingsGroup
+import io.github.hazymorning.zuhause.design.sheet.Sheet
+import io.github.hazymorning.zuhause.design.theme.Spacing
+import io.github.hazymorning.zuhause.haclient.Command
+
+/**
+ * The speakers of a piece of music, from the key at the foot of its card: the main one, whose music it is and which
+ * stays, first, then those that play it along and those that could, in the order they had when the sheet opened, so a
+ * row stays under the finger. A tap on a row adds it or takes it out at once, its mark turning until the home
+ * confirms; there is nothing to apply. While more than one plays it, each has its own protected volume, and the
+ * phone's volume keys turn all of them as the card's volume does. While two or more could join, "Add all" adds them;
+ * else while two or more play along, "Remove all" takes them out.
+ */
+@Composable
+fun SpeakersSheet(group: SpeakerGroupUiState, onSend: SendCommand, onClose: () -> Unit) {
+    Sheet(title = stringResource(R.string.music_group), subtitle = whatPlays(group.leader), onDismiss = onClose) {
+        SpeakersContent(group = group, onSend = onSend)
+    }
+}
+
+/** What [SpeakersSheet] holds. */
+@Composable
+internal fun SpeakersContent(group: SpeakerGroupUiState, onSend: SendCommand) {
+    val leader = group.leader
+    VolumeKeysTo(volumeKeysOf(group, rememberGroupVolume(group, onSend), onSend))
+    val listed = group.speakers + group.candidates
+    val order = remember(leader.id) { listed.map { it.id } }
+    val rows = order.mapNotNull { id -> listed.find { it.id == id } } + listed.filter { it.id !in order }
+    val members = group.members.map { it.id }.toSet()
+    val joining = group.candidates.map { it.id }
+    val leaving = group.speakers.filter { it.id != leader.id && it.capabilities.canGroup }.map { it.id }
+    // Several at once, as before: all that could join, else all that play along; one alone has its own row. A group
+    // player is a lasting group: it is turned off, not taken apart.
+    val all =
+        when {
+            joining.size >= 2 -> R.string.music_speakers_all to Command.Join(leader.id, joining)
+            leaving.size >= 2 && !leader.capabilities.isGroup -> R.string.music_speakers_none to Command.Unjoin(leaving)
+            else -> null
+        }
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.xl)) {
+        SettingsGroup(
+            rows =
+            rows.map { speaker ->
+                {
+                    key(speaker.id) {
+                        Choice(speaker = speaker, isGrouped = speaker.id in members, group = group, onSend = onSend)
+                    }
+                }
+            },
+        )
+        all?.let { (text, command) ->
+            WideButton(text = stringResource(text), onTap = { onSend(command, leader.subjects, true) }, isQuiet = true)
+        }
+    }
+}
+
+@Composable
+private fun Choice(speaker: PlayerUiState, isGrouped: Boolean, group: SpeakerGroupUiState, onSend: SendCommand) {
+    val command = toggle(speaker, isGrouped = isGrouped, group = group)
+    val canSetVolume = speaker.capabilities.canSetVolume && speaker.media?.volume != null
+    SpeakerRow(
+        name = speaker.name,
+        isGrouped = isGrouped,
+        onToggle = command?.let { { onSend(it, speaker.subjects, true) } },
+        volume = rememberVolume(speaker, onSend).takeIf { group.isGroup && isGrouped && canSetVolume },
+        detail = speakerDetail(speaker, isGrouped = isGrouped, isMain = speaker.id == group.leader.id),
+        isPending = speaker.isPending,
+        error = speaker.error?.let { errorText(it) },
+    )
+}
+
+/** What [player] plays, for a sheet's subtitle: the title and the artist ("Weightless · Marconi Union"). */
+@Composable
+internal fun whatPlays(player: PlayerUiState): String =
+    listOfNotNull(titleOf(player), player.media?.artist?.takeIf { player.isActive }).joinToString(Formats.SEPARATOR)
+
+// Where a speaker is, that it is the main one, which the others join and which stays ("Living Room · Main speaker"),
+// and for one that could join what it does now ("Bath · plays Radio", "Bath · Radio paused", "Nothing playing",
+// "Off"), so a tap never interrupts something unseen.
+@Composable
+private fun speakerDetail(speaker: PlayerUiState, isGrouped: Boolean, isMain: Boolean): String? {
+    val title = speaker.media?.title
+    val doing =
+        when {
+            isMain -> stringResource(R.string.speaker_main)
+            isGrouped -> null
+            speaker.isOff -> stringResource(R.string.speaker_off)
+            speaker.isPlaying && title != null -> stringResource(R.string.speaker_plays, title)
+            speaker.isActive && title != null -> stringResource(R.string.speaker_paused, title)
+            else -> stringResource(R.string.player_idle)
+        }
+    return listOfNotNull(speaker.room, doing).joinToString(Formats.SEPARATOR).ifEmpty { null }
+}
+
+// What a tap on a speaker's row does: one that could join joins the leader, one that plays along leaves; the leader
+// itself stays, and so does a speaker that cannot leave by itself.
+private fun toggle(speaker: PlayerUiState, isGrouped: Boolean, group: SpeakerGroupUiState): Command? =
+    when {
+        !isGrouped -> Command.Join(group.leader.id, listOf(speaker.id))
+        speaker.id != group.leader.id && speaker.capabilities.canGroup -> Command.Unjoin(listOf(speaker.id))
+        else -> null
+    }

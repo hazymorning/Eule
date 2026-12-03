@@ -1,5 +1,6 @@
 package io.github.hazymorning.zuhause.media
 
+import android.icu.text.ListFormatter
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -11,6 +12,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import io.github.hazymorning.zuhause.HeaderList
@@ -19,14 +21,15 @@ import io.github.hazymorning.zuhause.SendCommand
 import io.github.hazymorning.zuhause.card.errorText
 import io.github.hazymorning.zuhause.design.Formats
 import io.github.hazymorning.zuhause.design.card.CardLevel
-import io.github.hazymorning.zuhause.design.control.SliderRow
 import io.github.hazymorning.zuhause.design.icon.Glyph
-import io.github.hazymorning.zuhause.design.media.SpeakerRow
+import io.github.hazymorning.zuhause.design.media.MediaKey
+import io.github.hazymorning.zuhause.design.media.PlayerRow
 import io.github.hazymorning.zuhause.design.media.playerFace
-import io.github.hazymorning.zuhause.design.navigation.TabHeader
 import io.github.hazymorning.zuhause.design.navigation.SectionHeader
+import io.github.hazymorning.zuhause.design.navigation.TabHeader
 import io.github.hazymorning.zuhause.design.settings.SettingsGroup
 import io.github.hazymorning.zuhause.design.state.MessageState
+import io.github.hazymorning.zuhause.design.theme.Enclosed
 import io.github.hazymorning.zuhause.design.theme.Motion
 import io.github.hazymorning.zuhause.design.theme.Radii
 import io.github.hazymorning.zuhause.design.theme.Spacing
@@ -34,21 +37,22 @@ import io.github.hazymorning.zuhause.design.theme.raisedBy
 import io.github.hazymorning.zuhause.edit.EditBar
 import io.github.hazymorning.zuhause.edit.MusicEdit
 import io.github.hazymorning.zuhause.edit.longPressToEdit
-import io.github.hazymorning.zuhause.haclient.Command
-import io.github.hazymorning.zuhause.haclient.ControlId
+import io.github.hazymorning.zuhause.sheet.LocalSheets
+import io.github.hazymorning.zuhause.sheet.SheetKey
 
 /**
- * Music (reference phone4), the one place for all a speaker does: in front, the group a speaker was opened on or what
- * plays, in full, with previous and next and its volume, which the phone's volume keys turn too; the group's speakers,
- * each with its own volume, and those that could join it; its sources; then the other groups and speakers, each a
- * card whose tap brings it to the front ([onChoose]). A long press opens edit mode ([edit]), where the speakers are
- * listed one by one to move and to take out of Music.
+ * Music (reference phone4): what plays where. Each piece of music that plays or is paused is one card, the one of the
+ * speaker Music was opened on first: its cover, title and artist, previous, play or pause and next, one protected
+ * volume for all its speakers, which the phone's volume keys turn too, and at its foot the rooms it plays in, a key
+ * that opens the speakers to add and take out, and where it has sources the one it plays, a key that opens them.
+ * Every other speaker is one quiet row under them, with play where it can start; a tap opens its sheet. Each speaker
+ * shows once. A long press opens edit mode ([edit]), where the speakers are listed one by one to move and to take out
+ * of Music.
  */
 @Composable
 fun MusicScreen(
     state: MusicUiState,
     onSend: SendCommand,
-    onChoose: (ControlId) -> Unit,
     contentPadding: PaddingValues,
     edit: MusicEdit = MusicEdit(),
 ) {
@@ -61,25 +65,14 @@ fun MusicScreen(
                 edit = edit,
             )
         } else {
-            Playing(
-                state = state,
-                onSend = onSend,
-                onChoose = onChoose,
-                contentPadding = contentPadding,
-                bar = edit.bar,
-            )
+            Playing(state = state, onSend = onSend, contentPadding = contentPadding, bar = edit.bar)
         }
     }
 }
 
 @Composable
-private fun Playing(
-    state: MusicUiState,
-    onSend: SendCommand,
-    onChoose: (ControlId) -> Unit,
-    contentPadding: PaddingValues,
-    bar: EditBar,
-) {
+private fun Playing(state: MusicUiState, onSend: SendCommand, contentPadding: PaddingValues, bar: EditBar) {
+    val sheets = LocalSheets.current
     val subtitle =
         if (state.playingCount > 0) {
             pluralStringResource(id = R.plurals.music_playing, count = state.playingCount, state.playingCount)
@@ -87,9 +80,12 @@ private fun Playing(
             stringResource(R.string.player_idle)
         }
     val page = Modifier.padding(horizontal = Spacing.page)
-    val front = state.top
-    val volume = front?.let { group -> key(group.leader.id) { rememberGroupVolume(group, onSend) } }
-    if (front != null) VolumeKeysTo(volumeKeysOf(front, volume, onSend))
+    val volumes =
+        state.streams.associate { group ->
+            group.leader.id to key(group.leader.id) { rememberGroupVolume(group, onSend) }
+        }
+    // The keys turn the music on top: the one Music was opened on, else the first in its order.
+    state.streams.firstOrNull()?.let { first -> VolumeKeysTo(volumeKeysOf(first, volumes[first.leader.id], onSend)) }
     HeaderList(
         header = { TabHeader(title = stringResource(R.string.music_title), subtitle = subtitle) },
         contentPadding = contentPadding,
@@ -104,50 +100,99 @@ private fun Playing(
                 )
             }
         }
-        if (front != null) {
-            item(key = "playing") { Front(group = front, volume = volume, onSend = onSend, modifier = page) }
-            if (front.isEditable) item(key = "group") { SpeakerGroup(group = front, onSend = onSend, modifier = page) }
-            if (front.leader.hasSources) {
-                item(key = "sources") { Sources(player = front.leader, onSend = onSend, modifier = page) }
+        state.streams.forEach { group ->
+            item(key = group.leader.id.value) {
+                Stream(
+                    group = group,
+                    volume = volumes[group.leader.id],
+                    onSend = onSend,
+                    onOpen = sheets::open,
+                    modifier = page,
+                )
             }
         }
-        if (state.others.isNotEmpty()) {
-            item(key = "others") {
+        if (state.idle.isNotEmpty()) {
+            item(key = IDLE) {
                 Section(modifier = page) {
-                    SectionHeader(title = stringResource(R.string.music_others))
-                    state.others.forEach { group ->
-                        PlayerCard(
-                            player = group.leader,
-                            onSend = onSend,
-                            onOpen = { onChoose(group.leader.id) },
-                            source = nameOf(group),
-                            group = group,
-                        )
-                    }
+                    val title = if (state.streams.isEmpty()) R.string.music_group else R.string.music_others
+                    SectionHeader(title = stringResource(title))
+                    SettingsGroup(
+                        rows =
+                        state.idle.map { speaker ->
+                            { key(speaker.id) { Idle(speaker = speaker, onSend = onSend, onOpen = sheets::open) } }
+                        },
+                    )
                 }
             }
         }
     }
 }
 
-// The group in front, in full, on a card of its own that looks as a player card does: raised while it plays, flat
-// and grey while it is idle, amber while its speaker fails.
+// A piece of music on a card of its own, as a player card looks: raised while it plays, flat and grey while it is
+// paused, amber while its speaker fails. Its foot says where it plays and opens the speakers where there is any choice
+// or more than one volume; a speaker that plays it alone and could not group says only where it is. A player with
+// sources says which one plays, and opens them.
 @Composable
-private fun Front(group: SpeakerGroupUiState, volume: CardLevel?, onSend: SendCommand, modifier: Modifier) {
+private fun Stream(
+    group: SpeakerGroupUiState,
+    volume: CardLevel?,
+    onSend: SendCommand,
+    onOpen: (SheetKey) -> Unit,
+    modifier: Modifier,
+) {
     val leader = group.leader
     val face = playerFace(isPlaying = leader.isPlaying, isFailing = leader.error != null)
-    Playback(
-        player = leader,
-        onSend = onSend,
-        volume = volume,
-        modifier =
-        modifier
-            .fillMaxWidth()
-            .raisedBy(raise = face.raise, face = face.colour, shape = RoundedCornerShape(Radii.card))
-            .padding(Spacing.inset),
-        isGroupVolume = group.isGroup,
-        source = nameOf(group),
-        face = face.colour,
+    val places = placeOf(group)
+    val hasChoice = group.isEditable || group.speakers.size > 1
+    Enclosed(radius = Radii.card, inset = Spacing.inset) {
+        Column(
+            modifier =
+            modifier
+                .fillMaxWidth()
+                .raisedBy(raise = face.raise, face = face.colour, shape = RoundedCornerShape(Radii.card))
+                .padding(Spacing.inset),
+            verticalArrangement = Arrangement.spacedBy(Spacing.xl),
+        ) {
+            Playback(
+                player = leader,
+                onSend = onSend,
+                volume = volume,
+                isGroupVolume = group.isGroup,
+                face = face.colour,
+            )
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
+                MediaKey(
+                    glyph = Glyph.Speaker,
+                    text = places,
+                    onTap = { onOpen(SheetKey.Speakers(leader.id)) }.takeIf { hasChoice },
+                    description = stringResource(R.string.music_speakers_key, places),
+                )
+                if (leader.hasSources) {
+                    val source = leader.media?.source ?: stringResource(R.string.player_source)
+                    MediaKey(
+                        glyph = Glyph.Music,
+                        text = source,
+                        onTap = { onOpen(SheetKey.Sources(leader.id)) },
+                        description = stringResource(R.string.music_source_key, source),
+                    )
+                }
+            }
+        }
+    }
+}
+
+// A speaker that plays nothing: where it is and that it is idle or off, and play where it can start or go on.
+@Composable
+private fun Idle(speaker: PlayerUiState, onSend: SendCommand, onOpen: (SheetKey) -> Unit) {
+    val capabilities = speaker.capabilities
+    val canStart = speaker.media != null && (capabilities.canPlay || (speaker.isOff && capabilities.canSwitch))
+    PlayerRow(
+        name = speaker.name,
+        detail = listOfNotNull(speaker.room, titleOf(speaker)).joinToString(Formats.SEPARATOR),
+        onTap = { onOpen(SheetKey.Player(speaker.id)) },
+        onPlay = { onSend(playPause(speaker), speaker.subjects, true) }.takeIf { canStart },
+        isPending = speaker.isPending,
+        error = speaker.error?.let { errorText(it) },
     )
 }
 
@@ -158,89 +203,21 @@ internal fun Section(modifier: Modifier = Modifier, content: @Composable ColumnS
 }
 
 /**
- * The speakers of [group] and those that could join it, as one list under one title, never behind a switch: the
- * speaker whose music plays first, then each that plays along, then each that could join, each saying where it is
- * and what it does now. A tap on a row adds it or takes it out at once, a ring turning until the home confirms; the
- * title's action groups every one that could join or, once all play along, takes all but the first out. While more
- * than one plays, each has its own protected volume; [volume] is the group's, where nothing above shows it.
+ * Where [group] plays, as people say it: "Living Room and Office", each room once, a speaker without one by its name;
+ * past three places, the first two and how many more. A group player that names no speakers is its own place.
  */
 @Composable
-internal fun SpeakerGroup(
-    group: SpeakerGroupUiState,
-    onSend: SendCommand,
-    modifier: Modifier = Modifier,
-    volume: CardLevel? = null,
-) {
-    val leader = group.leader
-    val leaving = group.speakers.filter { it.id != leader.id && it.capabilities.canGroup }.map { it.id }
-    val all = group.candidates.map { it.id }
-    val groupAll = stringResource(R.string.music_group_all)
-    val ungroup = stringResource(R.string.music_group_ungroup)
-    // A group player is a lasting group: it is turned off, not taken apart.
-    val action =
-        when {
-            all.isNotEmpty() -> groupAll to { onSend(Command.Join(leader.id, all), leader.subjects, true) }
-            leaving.isNotEmpty() && !leader.capabilities.isGroup -> ungroup to { onSend(Command.Unjoin(leaving), leader.subjects, true) }
-            else -> null
-        }
-    Section(modifier = modifier) {
-        SectionHeader(
-            title = stringResource(R.string.music_group),
-            action = action?.first,
-            onAction = action?.second ?: {},
-        )
-        if (volume != null) {
-            SliderRow(
-                level = volume,
-                description = stringResource(R.string.player_group_volume),
-                leadingGlyph = Glyph.Volume,
-            )
-        }
-        val rows = group.speakers.map { it to true } + group.candidates.map { it to false }
-        SettingsGroup(
-            rows =
-            rows.map { (speaker, isGrouped) ->
-                {
-                    val tap = toggle(speaker, isGrouped = isGrouped, group = group)
-                    val isFollowed = speaker.id == leader.id && group.isGroup
-                    SpeakerRow(
-                        name = speaker.name,
-                        isGrouped = isGrouped,
-                        onToggle = tap?.let { command -> { onSend(command, speaker.subjects, true) } },
-                        volume = rememberVolume(speaker, onSend).takeIf { group.isGroup && speaker.canSetVolume },
-                        detail = speakerDetail(speaker, isGrouped = isGrouped, isFollowed = isFollowed),
-                        isPending = speaker.isPending,
-                        error = speaker.error?.let { errorText(it) },
-                    )
-                }
-            },
-        )
+internal fun placeOf(group: SpeakerGroupUiState): String {
+    val places = placesOf(group.speakers).ifEmpty { listOf(group.leader.name) }
+    return if (places.size > MOST_PLACES) {
+        val more = places.size - 2
+        pluralStringResource(R.plurals.music_places_more, more, places[0], places[1], more)
+    } else {
+        ListFormatter.getInstance(LocalConfiguration.current.locales[0]).format(places)
     }
 }
 
-private val PlayerUiState.canSetVolume: Boolean get() = capabilities.canSetVolume && media?.volume != null
+// The places named one by one; past them, two and a count.
+private const val MOST_PLACES = 3
 
-// Where a speaker is and what it does: "Kitchen · plays the music" for the one the others follow ([isFollowed]), its
-// room for one that plays along or alone, whose playback shows above it, and what it plays now ("Bath · plays Radio",
-// "nothing playing", "Off") for one that could join.
-@Composable
-private fun speakerDetail(speaker: PlayerUiState, isGrouped: Boolean, isFollowed: Boolean): String? {
-    val doing =
-        when {
-            isFollowed -> stringResource(R.string.speaker_leads)
-            isGrouped -> null
-            speaker.isOff -> stringResource(R.string.speaker_off)
-            speaker.isPlaying && speaker.media?.title != null -> stringResource(R.string.speaker_plays, checkNotNull(speaker.media.title))
-            else -> stringResource(R.string.player_idle)
-        }
-    return listOfNotNull(speaker.room, doing).joinToString(Formats.SEPARATOR).ifEmpty { null }
-}
-
-// What a tap on a speaker's row does: one that could join joins the leader, one that plays along leaves; the leader
-// itself stays, and so does a speaker that cannot leave by itself.
-private fun toggle(speaker: PlayerUiState, isGrouped: Boolean, group: SpeakerGroupUiState): Command? =
-    when {
-        !isGrouped -> Command.Join(group.leader.id, listOf(speaker.id))
-        speaker.id != group.leader.id && speaker.capabilities.canGroup -> Command.Unjoin(listOf(speaker.id))
-        else -> null
-    }
+private const val IDLE = "idle"

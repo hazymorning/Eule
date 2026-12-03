@@ -4,13 +4,19 @@
         <item quantity="one">%d Lautsprecher spielt</item>
         <item quantity="other">%d Lautsprecher spielen</item>
     </plurals>
+    <plurals name="music_places_more">
+        <item quantity="one">%1$s, %2$s und %3$d weiterer</item>
+        <item quantity="other">%1$s, %2$s und %3$d weitere</item>
+    </plurals>
     <string name="music_group">Lautsprecher</string>
-    <string name="music_group_all">Alle koppeln</string>
-    <string name="music_group_ungroup">Alle trennen</string>
+    <string name="music_speakers_key">Lautsprecher: %1$s</string>
+    <string name="music_speakers_all">Alle hinzufügen</string>
+    <string name="music_speakers_none">Alle entfernen</string>
+    <string name="music_play_along">Mitspielen</string>
+    <string name="music_source_key">Quelle: %1$s</string>
     <string name="music_others">Weitere Lautsprecher</string>
     <string name="music_empty_title">Noch keine Lautsprecher</string>
     <string name="music_empty_body">Lautsprecher und Mediaplayer aus Home Assistant erscheinen hier.</string>
-    <string name="player_with_others">%1$s +%2$d</string>
     <string name="player_idle">Nichts läuft</string>
     <string name="player_previous">Vorheriger Titel</string>
     <string name="player_next">Nächster Titel</string>
@@ -23,9 +29,10 @@
     <string name="remote_turn_off">Ausschalten</string>
     <string name="remote_channel_up">Nächster Kanal</string>
     <string name="remote_channel_down">Vorheriger Kanal</string>
-    <string name="speaker_leads">spielt die Musik</string>
     <string name="speaker_plays">spielt %1$s</string>
+    <string name="speaker_paused">%1$s pausiert</string>
     <string name="speaker_off">Aus</string>
+    <string name="speaker_main">Hauptlautsprecher</string>
     <string name="player_source">Quelle</string>
     <string name="remote_standby">Standby</string>
     <string name="remote_channel">Kanal</string>
