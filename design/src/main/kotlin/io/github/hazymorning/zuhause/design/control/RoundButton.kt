@@ -41,13 +41,14 @@ import io.github.hazymorning.zuhause.design.theme.tappable
 
 /**
  * A round button: [size] visible, at least 48 dp to touch (Compose widens small targets). With
- * [isPending] a thin ring turns around it while the home has not confirmed the tap yet.
+ * [isPending] a thin ring turns around it while the home has not confirmed the tap yet. Without [onTap] it only shows
+ * a state in its [tone], such as a room's power while all in the room is off, and takes no tap.
  */
 @Composable
 public fun RoundButton(
     glyph: Glyph,
     description: String,
-    onTap: () -> Unit,
+    onTap: (() -> Unit)?,
     modifier: Modifier = Modifier,
     tone: RoundTone = RoundTone.Off,
     size: Dp = Sizes.action,
@@ -64,7 +65,7 @@ public fun RoundButton(
         modifier
             .size(size)
             .pendingRing(isPending = isPending, colour = ring)
-            .tappable(onTap = onTap, isEnabled = isEnabled)
+            .then(if (onTap != null) Modifier.tappable(onTap = onTap, isEnabled = isEnabled) else Modifier)
             .alpha(if (isEnabled) 1f else Alphas.disabled)
             .background(color = disc, shape = CircleShape)
             .semantics {

@@ -33,6 +33,7 @@ import io.github.hazymorning.zuhause.card.Card
 import io.github.hazymorning.zuhause.card.CardUiState
 import io.github.hazymorning.zuhause.card.litLights
 import io.github.hazymorning.zuhause.card.rememberAllOff
+import io.github.hazymorning.zuhause.card.canTurnOff
 import io.github.hazymorning.zuhause.card.roomOff
 import io.github.hazymorning.zuhause.card.switchAll
 import io.github.hazymorning.zuhause.design.control.WideButton
@@ -105,7 +106,8 @@ fun RoomScreen(
     val opener = LocalPlayerOpener.current
     val openMusic = stringResource(R.string.room_open_music)
     val lights = sections.find { it.kind == SectionKind.Lighting }?.cards?.filter { !it.isHidden }.orEmpty()
-    val off = roomOff(state.sections.flatMap { it.cards }.filter { !it.isHidden })
+    val shownCards = state.sections.flatMap { it.cards }.filter { !it.isHidden }
+    val off = roomOff(shownCards)
     val turnOff = stringResource(R.string.room_turn_off, name)
     val allLights = stringResource(if (litLights(lights).isEmpty()) R.string.lights_all_on else R.string.lights_all_off)
     Box(
@@ -179,13 +181,12 @@ fun RoomScreen(
                     isRevealed = isRevealed,
                     isOnPicture = picture != null,
                     power =
-                    off?.let { shown ->
-                        RoomPower(
-                            description = turnOff,
-                            onTurnOff = { allOff.turnOffRoom(name, shown, room.subjects, onSend) },
-                            isPending = shown.isPending,
-                        )
-                    },
+                    RoomPower(
+                        description = turnOff,
+                        state = stringResource(if (off != null) R.string.card_on else R.string.card_off),
+                        onTurnOff = off?.let { shown -> { allOff.turnOffRoom(name, shown, room.subjects, onSend) } },
+                        isPending = off?.isPending == true,
+                    ).takeIf { canTurnOff(shownCards) },
                     modifier = Modifier.onSizeChanged { bar.intValue = it.height },
                 )
             }

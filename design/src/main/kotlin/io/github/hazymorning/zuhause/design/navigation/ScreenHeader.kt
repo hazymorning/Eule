@@ -1,9 +1,6 @@
 package io.github.hazymorning.zuhause.design.navigation
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -17,8 +14,6 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
@@ -131,9 +126,10 @@ public fun TabHeader(
 
 /**
  * The top of a room, over its head: the back button at the start, dark glass while the room's picture lies under it
- * ([isOnPicture] and not [isRevealed]), and at the end, while anything in the room is on, the [power] button in the
- * accent, which turns it all off; it fades in as something comes on and out once all is off. Both always take a tap.
- * Once the head has scrolled away ([isRevealed]) an opaque bar fades in behind them with the room's [name].
+ * ([isOnPicture] and not [isRevealed]), and at the end the room's [power] button, which stays in its place: in the
+ * accent while anything in the room is on, and a tap turns it all off; as the back button while all is off, when it
+ * takes no tap. Once the head has scrolled away ([isRevealed]) an opaque bar fades in behind them with the room's
+ * [name].
  */
 @Composable
 public fun RoomBar(
@@ -146,9 +142,6 @@ public fun RoomBar(
 ) {
     val colours = Zuhause.colours
     val reveal by animateFloatAsState(if (isRevealed) 1f else 0f, Motion.state(), label = "reveal")
-    // The button keeps what it last showed while it fades out.
-    val shown = remember { mutableStateOf(power) }
-    if (power != null) shown.value = power
     Box(modifier = modifier.fillMaxWidth()) {
         Box(
             Modifier
@@ -181,17 +174,22 @@ public fun RoomBar(
                 maxLines = 1,
                 modifier = Modifier.weight(1f).graphicsLayer { alpha = reveal },
             )
-            AnimatedVisibility(visible = power != null, enter = fadeIn(Motion.fade()), exit = fadeOut(Motion.fade())) {
-                shown.value?.let { last ->
-                    RoundButton(
-                        glyph = Glyph.Power,
-                        description = last.description,
-                        onTap = last.onTurnOff,
-                        tone = RoundTone.On,
-                        size = Sizes.button,
-                        isPending = last.isPending,
-                    )
-                }
+            if (power != null) {
+                val isOn = power.onTurnOff != null
+                RoundButton(
+                    glyph = Glyph.Power,
+                    description = power.description,
+                    onTap = power.onTurnOff,
+                    tone =
+                    when {
+                        isOn -> RoundTone.On
+                        isOnPicture && !isRevealed -> RoundTone.Photo
+                        else -> RoundTone.Off
+                    },
+                    size = Sizes.button,
+                    isPending = power.isPending,
+                    state = power.state,
+                )
             }
         }
     }

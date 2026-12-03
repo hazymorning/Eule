@@ -29,6 +29,9 @@ fun roomOff(cards: List<CardUiState>): RoomOff? {
     return RoomOff(lights = lit, players = off, isPending = (lights + players).any { it.isPending })
 }
 
+/** Whether the room whose shown cards are [cards] has anything its power button turns off: a light or a player. */
+fun canTurnOff(cards: List<CardUiState>): Boolean = cards.any { it.type == CardType.Light || it.type == CardType.Media }
+
 private fun playerOff(card: CardUiState): PlayerOff? {
     val phase = (card.state as? ControlState.Media)?.phase ?: return null
     val player = listOf(card.main)
