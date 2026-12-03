@@ -17,37 +17,29 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import io.github.hazymorning.zuhause.R
 import io.github.hazymorning.zuhause.SendCommand
-import io.github.hazymorning.zuhause.card.AllOff
 import io.github.hazymorning.zuhause.card.AllOffNote
 import io.github.hazymorning.zuhause.card.Card
 import io.github.hazymorning.zuhause.card.CardUiState
+import io.github.hazymorning.zuhause.card.litLights
 import io.github.hazymorning.zuhause.card.rememberAllOff
-import io.github.hazymorning.zuhause.design.Formats
-import io.github.hazymorning.zuhause.design.card.CardLevel
-import io.github.hazymorning.zuhause.design.card.fractionOf
-import io.github.hazymorning.zuhause.design.card.percentOf
+import io.github.hazymorning.zuhause.card.switchAll
 import io.github.hazymorning.zuhause.design.control.WideButton
-import io.github.hazymorning.zuhause.design.control.rememberSliderValue
 import io.github.hazymorning.zuhause.design.edit.EditHeader
 import io.github.hazymorning.zuhause.design.icon.Glyph
 import io.github.hazymorning.zuhause.design.navigation.RoomBar
 import io.github.hazymorning.zuhause.design.navigation.SectionHeader
 import io.github.hazymorning.zuhause.design.room.RoomHero
-import io.github.hazymorning.zuhause.design.room.RoomLightCard
 import io.github.hazymorning.zuhause.design.state.MessageState
 import io.github.hazymorning.zuhause.design.theme.Motion
 import io.github.hazymorning.zuhause.design.theme.Radii
@@ -63,16 +55,16 @@ import io.github.hazymorning.zuhause.edit.RoomEdit
 import io.github.hazymorning.zuhause.edit.dragScrollArea
 import io.github.hazymorning.zuhause.edit.longPressToEdit
 import io.github.hazymorning.zuhause.edit.rememberDragScroll
-import io.github.hazymorning.zuhause.haclient.Command
 import io.github.hazymorning.zuhause.layout.CardKey
 import io.github.hazymorning.zuhause.layout.CardSize
 import io.github.hazymorning.zuhause.sheet.LocalSheets
 import io.github.hazymorning.zuhause.sheet.SheetKey
 
 /**
- * A room: its head (its picture fading into the page, or its name alone), then its media, the light card of all its
- * lights, and its cards in sections. One back button stays at the top left all the while, so a tap on it always
- * leads back; once the head has scrolled away, an opaque bar comes in behind it with the room's name and light switch.
+ * A room: its head (its picture fading into the page, or its name alone), then its media and its cards in sections;
+ * the heading of its lights switches them all off, or all on, as Lights does for each room. One back button stays at
+ * the top left all the while, so a tap on it always leads back; once the head has scrolled away, an opaque bar comes
+ * in behind it with the room's name and light switch.
  * While the picture lies under the status bar, the clock and icons turn white. [contentPadding] keeps the last cards
  * clear of what is docked at the bottom; [swipe] is what a sideways swipe on the head does, such as moving to the next
  * room. A long press opens edit mode ([edit]): the bar holds Undo and Done, the cards move within their sections and
@@ -109,6 +101,8 @@ fun RoomScreen(
     val byKey = state.sections.flatMap { it.cards }.associateBy { it.key }
     val sheets = LocalSheets.current
     val groupAndSource = stringResource(R.string.room_group_and_source)
+    val lights = sections.find { it.kind == SectionKind.Lighting }?.cards?.filter { !it.isHidden }.orEmpty()
+    val allLights = stringResource(if (litLights(lights).isEmpty()) R.string.lights_all_on else R.string.lights_all_off)
     Box(
         modifier
             .fillMaxSize()
@@ -137,12 +131,17 @@ fun RoomScreen(
                     onAction = { first?.let { sheets.open(SheetKey.Player(it.main)) } },
                 )
             }
-            if (room.dimmableLights.isNotEmpty()) {
-                item(key = LIGHT) { LightCard(room = room, onSend = onSend, allOff = allOff, isEditing = isEditing) }
-            }
             if (sections.isEmpty()) item(key = EMPTY) { Empty() }
-            sections.filter { it != media }.forEach {
-                section(section = it, byKey = byKey, onSend = onSend, edit = edit, scroll = scroll)
+            sections.filter { it != media }.forEach { shown ->
+                section(
+                    section = shown,
+                    byKey = byKey,
+                    onSend = onSend,
+                    edit = edit,
+                    scroll = scroll,
+                    action = allLights.takeIf { shown.kind == SectionKind.Lighting && !isEditing },
+                    onAction = { allOff.switchAll(lights, room.subjects, onSend) },
+                )
             }
             if (isEditing) {
                 removed(byKey = byKey, onSend = onSend, onRestore = edit.onRestore)
@@ -197,45 +196,6 @@ private fun Hero(room: RoomSummary, name: String, picture: ImageBitmap?, edit: R
             )
         }
     }
-}
-
-// The light card of all the room's lights; in edit mode nothing in the room is switched while it is arranged.
-@Composable
-private fun LightCard(room: RoomSummary, onSend: SendCommand, allOff: AllOff, isEditing: Boolean) {
-    Box {
-        LightLevel(room, onSend, allOff)
-        if (isEditing) Box(Modifier.matchParentSize().then(stillInEditMode))
-    }
-}
-
-// The brightness of the room's lights: they follow the finger at most every `Timing.followInterval`, and the
-// value where it lifts is sent once, as the use.
-@Composable
-private fun LightLevel(room: RoomSummary, onSend: SendCommand, allOff: AllOff) {
-    val send = { fraction: Float, isUse: Boolean -> onSend(room.brightness(percentOf(fraction)), room.subjects, isUse) }
-    val brightness =
-        key(room.id) {
-            rememberSliderValue(
-                reported = fractionOf(room.brightness ?: 0),
-                commit = { send(it, true) },
-                preview = { send(it, false) },
-            )
-        }
-    RoomLightCard(
-        count = lightCount(room, percentOf(brightness.value)),
-        isAnyOn = room.isLightOn,
-        onAll = { on ->
-            if (on) onSend(Command.TurnOn(room.lights), room.subjects, true) else allOff.turnOff(room.lit, room.subjects, onSend)
-        },
-        level =
-        CardLevel(
-            value = brightness.value,
-            valueText = Formats.percentage(percentOf(brightness.value), LocalConfiguration.current.locales[0]),
-            onChange = brightness::change,
-            onChangeFinished = brightness::finish,
-        ),
-        modifier = Modifier.padding(start = Spacing.page, end = Spacing.page, top = Spacing.section),
-    )
 }
 
 private fun LazyListScope.section(
@@ -377,16 +337,7 @@ private val SectionKind.title: Int
             SectionKind.Other -> R.string.room_section_other
         }
 
-// In edit mode the room's light card takes no touch.
-private val stillInEditMode =
-    Modifier.pointerInput(Unit) {
-        awaitPointerEventScope {
-            while (true) awaitPointerEvent()
-        }
-    }
-
 private const val HERO = "hero"
-private const val LIGHT = "light"
 private const val EMPTY = "empty"
 private const val REMOVED = "removed"
 private const val EDIT = "edit"

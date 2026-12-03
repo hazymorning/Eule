@@ -11,8 +11,8 @@ import io.github.hazymorning.zuhause.layout.LayoutKey
 import io.github.hazymorning.zuhause.layout.RoomLayout
 
 /**
- * What a room card, a room tile, a room's hero and its light card show of a room: its name (null for More), its
- * floor, its lights as one, its temperature and humidity, and its picture or tone. They read the same states as the
+ * What a room card, a room tile and a room's hero show of a room: its name (null for More), its floor, its lights as
+ * one, its temperature and humidity, and its picture or tone. They read the same states as the
  * room's cards, so they move with a tap. [ownPicture] is the picture the user chose, which goes before Home
  * Assistant's; edit mode shows a hidden room faintly.
  */
@@ -21,11 +21,9 @@ data class RoomSummary(
     val name: String?,
     val floor: String?,
     val lights: List<ControlId>,
-    val dimmableLights: List<ControlId>,
     val lightsOn: Int,
     /** The lights that are on, each with its brightness where it can be set: what "All off" turns off. */
     val lit: Map<ControlId, Int?> = emptyMap(),
-    val brightness: Int?,
     val isLightPending: Boolean,
     val lightError: CommandError?,
     val temperature: Double?,
@@ -47,13 +45,9 @@ data class RoomSummary(
     val subjects: List<LayoutKey> get() = listOf(LayoutKey.Room(id))
 }
 
-/** A brightness for the room's lights: the lights that can set it take it. */
-fun RoomSummary.brightness(percent: Int): Command = Command.SetBrightness(dimmableLights, percent)
-
 fun roomSummary(room: RoomLayout, home: Home, tone: RoomTone, ownPicture: String? = null): RoomSummary {
     val lights = room.roomLight
     val on = lights.mapNotNull { home.states[it] as? ControlState.Light }.filter { it.isOn }
-    val brightness = on.mapNotNull { it.brightness }
     val level = home.rooms.find { it.id == room.id }?.level
     val dimmable = lights.filter { home.controls[it]?.run { capabilities.canSetBrightness } == true }
     return RoomSummary(
@@ -61,13 +55,11 @@ fun roomSummary(room: RoomLayout, home: Home, tone: RoomTone, ownPicture: String
         name = room.name,
         floor = home.levels.find { it.id == level }?.name,
         lights = lights,
-        dimmableLights = dimmable,
         lightsOn = on.size,
         lit =
         lights
             .mapNotNull { id -> (home.states[id] as? ControlState.Light)?.takeIf { it.isOn }?.let { id to it } }
             .associate { (id, light) -> id to light.brightness?.takeIf { id in dimmable } },
-        brightness = if (brightness.isEmpty()) null else brightness.average().toInt(),
         isLightPending = lights.any { it in home.pending },
         lightError = lights.firstNotNullOfOrNull { home.errors[it] },
         temperature = room.temperatureSources.firstNotNullOfOrNull { home.number(it) },

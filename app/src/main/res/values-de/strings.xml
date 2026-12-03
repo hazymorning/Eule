@@ -50,8 +50,6 @@
     <string name="home_rooms">Räume</string>
     <string name="home_all">Alle</string>
     <string name="card_target">Soll</string>
-    <string name="room_light_count">%1$d von %2$d an</string>
-    <string name="room_lights_all_off">Alle Lichter aus</string>
     <string name="room_group_and_source">Gruppe &amp; Quelle</string>
     <plurals name="home_lights_on">
         <item quantity="one">%d Licht an</item>

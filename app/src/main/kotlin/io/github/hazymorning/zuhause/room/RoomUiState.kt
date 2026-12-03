@@ -7,7 +7,7 @@ import io.github.hazymorning.zuhause.haclient.RoomId
 import io.github.hazymorning.zuhause.home.editableCards
 import io.github.hazymorning.zuhause.home.roomSummaries
 
-/** A room: its hero and light card, then its cards in sections, with the hidden ones that edit mode shows faintly. */
+/** A room: its hero, then its cards in sections, with the hidden ones that edit mode shows faintly. */
 data class RoomUiState(val summary: RoomSummary, val sections: List<RoomSection>)
 
 /** [room] in [state]; null once the room is gone. */

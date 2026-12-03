@@ -23,9 +23,6 @@
     <string name="control_details">Details öffnen</string>
     <string name="control_brighter">Heller</string>
     <string name="control_dimmer">Dunkler</string>
-    <string name="room_light_title">Raumlicht</string>
-    <string name="room_all_off">Alle aus</string>
-    <string name="room_all_on">Alle an</string>
     <string name="dpad_up">Hoch</string>
     <string name="dpad_down">Runter</string>
     <string name="dpad_left">Links</string>

@@ -48,12 +48,3 @@ fun roomLight(room: RoomSummary, onSend: SendCommand): RoomLight? {
         isPending = room.isLightPending,
     )
 }
-
-/** "3 of 3 on · 70 %" while a light is on, at the room's brightness; "All lights off" when none is. */
-@Composable
-fun lightCount(room: RoomSummary, percent: Int): String {
-    if (!room.isLightOn) return stringResource(R.string.room_lights_all_off)
-    val locale = LocalConfiguration.current.locales[0]
-    val count = stringResource(R.string.room_light_count, room.lightsOn, room.lights.size)
-    return if (room.dimmableLights.isEmpty()) count else count + Formats.SEPARATOR + Formats.percentage(percent, locale)
-}

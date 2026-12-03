@@ -52,8 +52,6 @@
     <string name="home_rooms">Rooms</string>
     <string name="home_all">All</string>
     <string name="card_target">Target</string>
-    <string name="room_light_count">%1$d of %2$d on</string>
-    <string name="room_lights_all_off">All lights off</string>
     <string name="room_group_and_source">Group &amp; source</string>
     <plurals name="home_lights_on">
         <item quantity="one">%d light on</item>
