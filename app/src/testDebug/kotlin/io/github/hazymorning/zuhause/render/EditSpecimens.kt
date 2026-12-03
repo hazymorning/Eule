@@ -71,7 +71,6 @@ private fun EditHome(live: AppState) {
             onOpenSettings = {},
             onOpenWeather = {},
             onOpenStatus = {},
-            onOpenLights = {},
             onSend = { _, _, _ -> },
             contentPadding = padding,
             edit = HomeEdit(bar = editing, favourites = removing(), rooms = removing()),

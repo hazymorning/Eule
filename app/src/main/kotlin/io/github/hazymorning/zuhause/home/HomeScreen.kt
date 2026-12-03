@@ -1,29 +1,25 @@
 package io.github.hazymorning.zuhause.home
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.Crossfade
-import androidx.compose.animation.expandVertically
+import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.snapping.SnapPosition
 import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -43,9 +39,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.style.TextAlign
+import io.github.hazymorning.zuhause.HeaderList
 import io.github.hazymorning.zuhause.R
-import io.github.hazymorning.zuhause.ScrollsToTop
 import io.github.hazymorning.zuhause.SendCommand
 import io.github.hazymorning.zuhause.design.Formats
 import io.github.hazymorning.zuhause.design.TestTags
@@ -57,7 +52,6 @@ import io.github.hazymorning.zuhause.design.control.WideButton
 import io.github.hazymorning.zuhause.design.edit.EditActions
 import io.github.hazymorning.zuhause.design.icon.Glyph
 import io.github.hazymorning.zuhause.design.icon.GlyphIcon
-import io.github.hazymorning.zuhause.design.navigation.BarOverlay
 import io.github.hazymorning.zuhause.design.navigation.SectionHeader
 import io.github.hazymorning.zuhause.design.room.RoomCard
 import io.github.hazymorning.zuhause.design.theme.Motion
@@ -69,7 +63,6 @@ import io.github.hazymorning.zuhause.design.theme.tappable
 import io.github.hazymorning.zuhause.edit.DragScroll
 import io.github.hazymorning.zuhause.edit.EditBar
 import io.github.hazymorning.zuhause.edit.HomeEdit
-import io.github.hazymorning.zuhause.edit.dragScrollArea
 import io.github.hazymorning.zuhause.edit.longPressToEdit
 import io.github.hazymorning.zuhause.edit.rememberDragScroll
 import io.github.hazymorning.zuhause.haclient.RoomId
@@ -83,11 +76,12 @@ import io.github.hazymorning.zuhause.search.searchResults
 import kotlinx.coroutines.flow.filter
 
 /**
- * Home, the owner's calm head of the house: the home's name in bold with Search and Settings, then one open band with
- * the weather outside and the lights and warmth inside, the rooms as a carousel (or, after "All", as a grid) and the
- * favourites two to a row. What stands open shows in the band, in amber, only while it does. The head stays opaque
- * over what scrolls under it. Search opens in the head itself: its field slides in under the name and the results
- * take the place of the rest. A long press opens edit mode ([edit]): the head says what the screen is now with Undo
+ * Home, the owner's calm head of the house, a tab like the others: the home's name in bold with Search and Settings,
+ * and under it one line that tells how the house is, its temperature and its lights, with the weather outside at its
+ * end, and a line in amber while a door or window stands open. A tap on these lines shows the house's status, one on
+ * the weather today's weather. Then the rooms as a carousel (or, after "All", as a grid) and the favourites two to a
+ * row, which scroll under the opaque head. Search opens in the head itself: its field takes the place of the line and
+ * the results that of the rest. A long press opens edit mode ([edit]): the head says what the screen is now with Undo
  * and Done, the tiles and rooms move, and their badges take them out of Home, which then lists them under Removed.
  */
 @Composable
@@ -97,7 +91,6 @@ fun HomeScreen(
     onOpenSettings: () -> Unit,
     onOpenWeather: () -> Unit,
     onOpenStatus: () -> Unit,
-    onOpenLights: () -> Unit,
     onSend: SendCommand,
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
@@ -108,7 +101,6 @@ fun HomeScreen(
     edit: HomeEdit = HomeEdit(),
 ) {
     val list = rememberLazyListState()
-    ScrollsToTop(list)
     val scroll = rememberDragScroll(list)
     val bar = edit.bar
     val isSearching = search?.isOpen == true && !bar.isEditing
@@ -118,53 +110,38 @@ fun HomeScreen(
     LaunchedEffect(list, isSearching) {
         if (isSearching) snapshotFlow { list.isScrollInProgress }.filter { it }.collect { keyboard?.hide() }
     }
-    BarOverlay(
-        bar = {
+    val actions =
+        HomeActions(
+            onOpenRoom = onOpenRoom,
+            onOpenWeather = onOpenWeather,
+            onOpenStatus = onOpenStatus,
+            onOpenUpdate = onOpenUpdate,
+            onRoomGrid = onRoomGrid,
+            onSend = onSend,
+        )
+    HeaderList(
+        header = {
             Head(
-                name = state.name,
+                state = state,
                 bar = bar,
                 search = search.takeIf { !bar.isEditing },
+                actions = actions,
                 onOpenSettings = onOpenSettings,
             )
         },
-        modifier = modifier.fillMaxSize().background(Zuhause.colours.canvas).longPressToEdit(bar.isEditing, bar.onEdit),
-    ) { head ->
-        val padding =
-            PaddingValues(
-                top = head.calculateTopPadding(),
-                bottom = contentPadding.calculateBottomPadding() + Spacing.section,
+        contentPadding = contentPadding,
+        modifier = modifier.longPressToEdit(bar.isEditing, bar.onEdit),
+        scroll = scroll,
+    ) {
+        if (isSearching && search != null) {
+            searchResults(
+                typed = search.query.text.toString(),
+                state = search.results,
+                onOpenRoom = onOpenRoom,
+                onSend = onSend,
             )
-        LazyColumn(
-            state = list,
-            modifier = Modifier.fillMaxSize().dragScrollArea(scroll, padding),
-            contentPadding = padding,
-            verticalArrangement = Arrangement.spacedBy(Spacing.section),
-        ) {
-            if (isSearching && search != null) {
-                searchResults(
-                    typed = search.query.text.toString(),
-                    state = search.results,
-                    onOpenRoom = onOpenRoom,
-                    onSend = onSend,
-                )
-            } else {
-                homeContent(
-                    state = state,
-                    actions =
-                    HomeActions(
-                        onOpenRoom = onOpenRoom,
-                        onOpenWeather = onOpenWeather,
-                        onOpenStatus = onOpenStatus,
-                        onOpenLights = onOpenLights,
-                        onOpenUpdate = onOpenUpdate,
-                        onRoomGrid = onRoomGrid,
-                        onSend = onSend,
-                    ),
-                    updateVersion = updateVersion,
-                    edit = edit,
-                    scroll = scroll,
-                )
-            }
+        } else {
+            homeContent(state = state, actions = actions, updateVersion = updateVersion, edit = edit, scroll = scroll)
         }
     }
 }
@@ -186,7 +163,6 @@ private class HomeActions(
     val onOpenRoom: (RoomId) -> Unit,
     val onOpenWeather: () -> Unit,
     val onOpenStatus: () -> Unit,
-    val onOpenLights: () -> Unit,
     val onOpenUpdate: () -> Unit,
     val onRoomGrid: (Boolean) -> Unit,
     val onSend: SendCommand,
@@ -202,8 +178,14 @@ private fun LazyListScope.homeContent(
     val isEditing = edit.bar.isEditing
     val cards = (state.favourites + state.removedFavourites).associateBy { it.key }
     val rooms = state.rooms.associateBy { it.id }
-    if (!isEditing) {
-        item(key = BAND) { Band(state = state, actions = actions, updateVersion = updateVersion) }
+    if (updateVersion != null && !isEditing) {
+        item(key = UPDATE) {
+            Chip(
+                text = stringResource(R.string.home_update, updateVersion),
+                onTap = actions.onOpenUpdate,
+                modifier = Modifier.padding(horizontal = Spacing.page),
+            )
+        }
     }
     if (state.rooms.any { !it.isHidden } || isEditing) {
         item(key = ROOMS) {
@@ -228,10 +210,16 @@ private fun LazyListScope.homeContent(
     }
 }
 
-// The head: the home's name with Search and Settings, the search field under it while search is open; in edit mode
-// what the screen is now with Undo and Done.
+// The head, laid out as every tab's: the home's name with Search and Settings, and under it how the house is, or the
+// search field while search is open; in edit mode what the screen is now with Undo and Done, and what to do.
 @Composable
-private fun Head(name: String, bar: EditBar, search: HomeSearch?, onOpenSettings: () -> Unit) {
+private fun Head(
+    state: HomeUiState,
+    bar: EditBar,
+    search: HomeSearch?,
+    actions: HomeActions,
+    onOpenSettings: () -> Unit,
+) {
     val colours = Zuhause.colours
     Column(
         modifier =
@@ -239,12 +227,12 @@ private fun Head(name: String, bar: EditBar, search: HomeSearch?, onOpenSettings
             .fillMaxWidth()
             .background(colours.canvas)
             .windowInsetsPadding(WindowInsets.statusBars)
-            .padding(start = Spacing.page, end = Spacing.page, top = Spacing.m + Spacing.xxs, bottom = Spacing.m),
+            .padding(start = Spacing.page, end = Spacing.page, top = Spacing.m, bottom = Spacing.l),
     ) {
         Crossfade(targetState = bar.isEditing, animationSpec = Motion.fade(), label = "head") { isEditing ->
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
                 Text(
-                    text = if (isEditing) stringResource(R.string.edit_heading) else name,
+                    text = if (isEditing) stringResource(R.string.edit_heading) else state.name,
                     style = Zuhause.type.display,
                     colour = colours.ink,
                     maxLines = 1,
@@ -265,31 +253,45 @@ private fun Head(name: String, bar: EditBar, search: HomeSearch?, onOpenSettings
                 }
             }
         }
-        AnimatedVisibility(
-            visible = search?.isOpen == true,
-            enter = expandVertically(Motion.fold) + fadeIn(Motion.fade()),
-            exit = shrinkVertically(Motion.fold) + fadeOut(Motion.fade()),
-        ) {
-            if (search != null) {
-                TextField(
-                    state = search.query,
-                    placeholder = stringResource(R.string.home_search_placeholder),
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                    isFocusedFirst = true,
-                    modifier = Modifier.padding(top = Spacing.m),
-                )
+        val line =
+            when {
+                bar.isEditing -> HeadLine.Hint
+                search?.isOpen == true -> HeadLine.Search
+                else -> HeadLine.Status
             }
-        }
-        if (bar.isEditing) {
-            Text(
-                text = stringResource(R.string.edit_hint),
-                style = Zuhause.type.body,
-                colour = colours.inkSecondary,
-                modifier = Modifier.padding(top = Spacing.s),
-            )
+        AnimatedContent(
+            targetState = line,
+            transitionSpec = {
+                fadeIn(Motion.fade()) togetherWith fadeOut(Motion.fade()) using SizeTransform { _, _ -> Motion.fold }
+            },
+            label = "line",
+        ) { shown ->
+            when (shown) {
+                HeadLine.Status -> Status(state = state, actions = actions)
+                HeadLine.Search ->
+                    if (search != null) {
+                        TextField(
+                            state = search.query,
+                            placeholder = stringResource(R.string.home_search_placeholder),
+                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                            isFocusedFirst = true,
+                            modifier = Modifier.padding(top = Spacing.m),
+                        )
+                    }
+                HeadLine.Hint ->
+                    Text(
+                        text = stringResource(R.string.edit_hint),
+                        style = Zuhause.type.body,
+                        colour = colours.inkSecondary,
+                        modifier = Modifier.padding(top = Spacing.xs),
+                    )
+            }
         }
     }
 }
+
+// What the head shows under the name.
+private enum class HeadLine { Status, Search, Hint }
 
 @Composable
 private fun SearchButton(search: HomeSearch?) {
@@ -305,93 +307,69 @@ private fun SearchButton(search: HomeSearch?) {
     )
 }
 
-// One open band instead of boxes: the weather outside at the start, the lights and the warmth inside at the end, a
-// line of amber under them while a door or window stands open, then a hairline.
+// How the house is, under its name, as a room's card tells how the room is: "20.6° · 4 lights on", the weather
+// outside at the end of the line, and in amber under it what stands open while something does, across the whole
+// width. A tap on the lines shows the house's status, one on the weather today's weather.
 @Composable
-private fun Band(state: HomeUiState, actions: HomeActions, updateVersion: String?) {
-    val colours = Zuhause.colours
+private fun Status(state: HomeUiState, actions: HomeActions) {
+    val summary = summary(state)
+    val open = openText(doors = state.briefing.openDoors, windows = state.briefing.openWindows)
+    val weather = state.weather
+    if (summary == null && open == null && weather == null) return
+    Column(
+        modifier =
+        Modifier
+            .fillMaxWidth()
+            .padding(top = Spacing.xs)
+            .then(if (summary != null || open != null) Modifier.tappable(onTap = actions.onOpenStatus) else Modifier),
+        verticalArrangement = Arrangement.spacedBy(Spacing.xs),
+    ) {
+        if (summary != null || weather != null) {
+            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.l)) {
+                Text(
+                    text = summary.orEmpty(),
+                    style = Zuhause.type.body,
+                    colour = Zuhause.colours.inkSecondary,
+                    maxLines = 2,
+                    modifier = Modifier.weight(1f),
+                )
+                if (weather != null) Outside(weather = weather, onTap = actions.onOpenWeather)
+            }
+        }
+        if (open != null) OpenLine(open)
+    }
+}
+
+// "20.6° · 4 lights on": the home's temperature, then its lights; null without either.
+@Composable
+private fun summary(state: HomeUiState): String? {
     val locale = LocalConfiguration.current.locales[0]
     val briefing = state.briefing
-    Column(modifier = Modifier.padding(horizontal = Spacing.page).testTag(TestTags.HOME_WEATHER)) {
-        Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(Spacing.l)) {
-            val weather = state.weather
-            if (weather != null) {
-                Column(modifier = Modifier.weight(1f).tappable(onTap = actions.onOpenWeather)) {
-                    Text(
-                        text = weather.temperature?.let { Formats.measuredTemperature(it, locale) } ?: Formats.UNKNOWN_NUMBER,
-                        style = Zuhause.type.display,
-                        colour = colours.ink,
-                        maxLines = 1,
-                    )
-                    Text(
-                        text = weatherLine(weather),
-                        style = Zuhause.type.body,
-                        colour = colours.inkSecondary,
-                        maxLines = 1,
-                        modifier = Modifier.padding(top = Spacing.xs),
-                    )
-                }
-            }
-            Column(
-                modifier = if (weather == null) Modifier.weight(1f) else Modifier,
-                horizontalAlignment = if (weather == null) Alignment.Start else Alignment.End,
-            ) {
-                if (briefing.hasLights) {
-                    Text(
-                        text =
-                        if (briefing.lightsOn == 0) {
-                            stringResource(R.string.home_lights_off)
-                        } else {
-                            pluralStringResource(R.plurals.home_lights_on, briefing.lightsOn, briefing.lightsOn)
-                        },
-                        style = Zuhause.type.heading,
-                        colour = colours.ink,
-                        maxLines = 1,
-                        modifier = Modifier.tappable(onTap = actions.onOpenLights),
-                    )
-                }
-                insideTemperature(state.rooms)?.let { inside ->
-                    Text(
-                        text = stringResource(R.string.home_inside, Formats.measuredTemperature(inside, locale)),
-                        style = Zuhause.type.body,
-                        colour = colours.inkSecondary,
-                        maxLines = 1,
-                        align = TextAlign.End,
-                        modifier = Modifier.padding(top = Spacing.xs),
-                    )
-                }
-            }
+    val lights =
+        when {
+            !briefing.hasLights -> null
+            briefing.lightsOn == 0 -> stringResource(R.string.home_lights_off)
+            else -> pluralStringResource(R.plurals.home_lights_on, briefing.lightsOn, briefing.lightsOn)
         }
-        OpenLine(briefing = briefing, onOpen = actions.onOpenStatus)
-        if (updateVersion != null) {
-            Chip(
-                text = stringResource(R.string.home_update, updateVersion),
-                onTap = actions.onOpenUpdate,
-                modifier = Modifier.padding(top = Spacing.m),
-            )
-        }
-        Box(Modifier.padding(top = Spacing.xl).fillMaxWidth().height(Sizes.hairline).background(colours.hairline))
-    }
+    val parts = listOfNotNull(insideTemperature(state.rooms)?.let { Formats.measuredTemperature(it, locale) }, lights)
+    return parts.takeIf { it.isNotEmpty() }?.joinToString(Formats.SEPARATOR)
 }
 
-// "Patio door is open", in amber with its sign, only while something stands open; a tap shows what.
+// "Patio door is open", in amber with its sign.
 @Composable
-private fun OpenLine(briefing: Briefing, onOpen: () -> Unit) {
-    val open = openText(doors = briefing.openDoors, windows = briefing.openWindows) ?: return
+private fun OpenLine(text: String) {
     val colours = Zuhause.colours
-    Row(
-        modifier = Modifier.padding(top = Spacing.m).tappable(onTap = onOpen),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Spacing.s),
-    ) {
-        GlyphIcon(glyph = Glyph.Warning, tint = colours.warning, size = Sizes.iconMark)
-        Text(text = open, style = Zuhause.type.body, colour = colours.warning, maxLines = 2)
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
+        GlyphIcon(glyph = Glyph.Warning, tint = colours.warning, size = Sizes.iconSmall)
+        Text(text = text, style = Zuhause.type.body, colour = colours.warning, maxLines = 2)
     }
 }
 
-// "Fog · −2° / 0°": the condition, then the day's low and high.
+// The weather outside at the end of the line: its sign and how warm it is now, which TalkBack reads with the
+// condition, as the weather's sheet shows it.
 @Composable
-private fun weatherLine(weather: WeatherUiState): String {
+private fun Outside(weather: WeatherUiState, onTap: () -> Unit) {
+    val colours = Zuhause.colours
     val locale = LocalConfiguration.current.locales[0]
     val condition =
         if (weather.isUnavailable) {
@@ -399,13 +377,24 @@ private fun weatherLine(weather: WeatherUiState): String {
         } else {
             weatherText(weather.condition)?.let { stringResource(it) }
         }
-    val range =
-        if (weather.low != null && weather.high != null) {
-            "${Formats.weatherTemperature(weather.low, locale)} / ${Formats.weatherTemperature(weather.high, locale)}"
-        } else {
-            null
-        }
-    return listOfNotNull(condition, range).joinToString(Formats.SEPARATOR).ifEmpty { Formats.UNKNOWN_NUMBER }
+    Row(
+        modifier = Modifier.tappable(onTap = onTap).testTag(TestTags.HOME_WEATHER),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Spacing.s),
+    ) {
+        GlyphIcon(
+            glyph = weatherGlyph(weather.condition),
+            tint = colours.inkSecondary,
+            size = Sizes.iconSmall,
+            description = condition,
+        )
+        Text(
+            text = weather.temperature?.let { Formats.measuredTemperature(it, locale) } ?: Formats.UNKNOWN_NUMBER,
+            style = Zuhause.type.body,
+            colour = colours.inkSecondary,
+            maxLines = 1,
+        )
+    }
 }
 
 // The rooms that are not hidden as a carousel, or as tiles after "All" ([isGrid]) and in edit mode, where "New room"
@@ -477,7 +466,7 @@ private fun Carousel(rooms: List<RoomSummary>, onOpenRoom: (RoomId) -> Unit, onS
     }
 }
 
-private const val BAND = "band"
 private const val FAVOURITES = "favourites"
 private const val ROOMS = "rooms"
 private const val RESET = "reset"
+private const val UPDATE = "update"

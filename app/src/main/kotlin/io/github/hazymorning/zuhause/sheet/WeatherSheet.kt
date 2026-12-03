@@ -35,7 +35,7 @@ import java.time.ZonedDateTime
 import java.time.temporal.ChronoUnit
 import kotlin.math.roundToInt
 
-/** The weather sheet, from the weather in Home's band. */
+/** The weather sheet, from the weather in Home's head. */
 @Composable
 fun WeatherSheet(app: App, onDismiss: () -> Unit) {
     val state by app.state.collectUiState { it.home?.takeIf { home -> home.weather != null } }
