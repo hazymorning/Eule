@@ -9,9 +9,6 @@ public object Sizes {
     public val touch: Dp = 48.dp
     public val hairline: Dp = 1.dp
 
-    /** The stroke of every glyph, whatever its size, so that a small mark is drawn as firmly as a large icon. */
-    public val glyphStroke: Dp = 1.6.dp
-
     /** A device's icon on its tile, and an icon in a list row. */
     public val icon: Dp = 20.dp
 
@@ -21,7 +18,10 @@ public object Sizes {
     /** A small mark, such as a check in a list or a chevron. */
     public val iconMark: Dp = 13.dp
 
-    /** A tab's icon in the bottom navigation, which stands alone: a step above the 20 dp of a tile's icon. */
+    /**
+     * A tab's icon in the bottom navigation, which stands alone: the glyphs' own 24 grid, so that its stroke is the
+     * 1.6 dp it is drawn at and the remote's buttons stay open; a step above the 20 dp of a tile's icon.
+     */
     public val iconNavigation: Dp = 24.dp
 
     /** A tile's switch and the minus and plus on a tile. */
