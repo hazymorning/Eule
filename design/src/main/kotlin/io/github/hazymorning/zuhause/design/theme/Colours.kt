@@ -38,6 +38,8 @@ public data class Colours(
     public val chosen: Color,
     /** The bottom navigation's face. */
     public val navigation: Color,
+    /** The stand-in cover of media without artwork: a soft warm grey, on which the third ink draws its note. */
+    public val artwork: Color,
     public val shadow: Color,
     /** The fine line around a face in the dark theme, where no shadow lifts it; none in the light theme. */
     public val edge: Color,
@@ -76,6 +78,7 @@ public data class Colours(
                 fill = ink.copy(alpha = 0.06f),
                 chosen = Palette.activeLight,
                 navigation = Palette.activeLight,
+                artwork = Palette.artworkLight,
                 shadow = ink,
                 edge = Color.Transparent,
                 scrim = Palette.canvasDark.copy(alpha = 0.42f),
@@ -106,6 +109,7 @@ public data class Colours(
                 fill = ink.copy(alpha = 0.08f),
                 chosen = ink.copy(alpha = 0.12f),
                 navigation = Palette.elevatedDark,
+                artwork = Palette.artworkDark,
                 shadow = Color.Black,
                 edge = Palette.white.copy(alpha = 0.06f),
                 scrim = Color.Black.copy(alpha = 0.64f),

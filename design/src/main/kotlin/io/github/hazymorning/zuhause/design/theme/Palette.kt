@@ -31,6 +31,10 @@ internal object Palette {
     val inkSecondaryDark = Color(0xFF98A09A)
     val inkTertiaryDark = Color(0xFF8A928C)
 
+    // The stand-in cover of media without artwork: a soft warm grey.
+    val artworkLight = Color(0xFFE4E4DE)
+    val artworkDark = Color(0xFF272B29)
+
     val warningLight = Color(0xFF9A5500)
     val warningSurfaceLight = Color(0xFFFBF0E1)
     val warningDark = Color(0xFFF0A848)

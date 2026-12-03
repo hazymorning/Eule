@@ -19,11 +19,6 @@ public object FixedColours {
     public val kelvinDaylight: Color = Color(0xFFC3D7E8)
     public val kelvinMiddleStop: Float = 0.52f
 
-    /** The stand-in cover of media without artwork, and its note. */
-    public val artworkStart: Color = Color(0xFF2B2E32)
-    public val artworkEnd: Color = Color(0xFF18191B)
-    public val onArtwork: Color = Color(0xFFFFFFFF).copy(alpha = 0.72f)
-
     /** The lift of a slider thumb and of the D-pad's OK disc. */
     public val thumbShadow: Color = Color.Black.copy(alpha = 0.16f)
 

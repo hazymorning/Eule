@@ -91,6 +91,7 @@ class ColourContrastTest {
                     text(name = "onWarning on warning", foreground = onWarning, background = warning),
                     icon(name = "accent icon on surfacePassive", foreground = accent, background = surfacePassive),
                     icon(name = "ink icon on control", foreground = ink, background = control),
+                    icon(name = "inkTertiary icon on artwork", foreground = inkTertiary, background = artwork),
                 ) +
                 photoRequirements()
         }
