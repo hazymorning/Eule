@@ -21,7 +21,7 @@ import io.github.hazymorning.zuhause.design.theme.Motion
 import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.artworkGradient
 
-/** A cover with a fine inner rim; without [cover], a calm gradient with a note. A new cover fades in. */
+/** A cover; without [cover], a calm dark gradient with a note. A new cover fades in. */
 @Composable
 public fun Artwork(cover: ImageBitmap?, size: Dp, radius: Dp) {
     val shape = RoundedCornerShape(radius)
@@ -47,6 +47,5 @@ public fun Artwork(cover: ImageBitmap?, size: Dp, radius: Dp) {
                 }
             }
         }
-        Box(Modifier.size(size).border(Sizes.hairline, FixedColours.artworkRim, shape))
     }
 }

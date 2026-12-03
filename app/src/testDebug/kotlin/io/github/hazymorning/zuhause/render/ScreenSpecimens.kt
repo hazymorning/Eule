@@ -5,6 +5,8 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import io.github.hazymorning.zuhause.room.LocalRoomPictures
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -17,8 +19,6 @@ import io.github.hazymorning.zuhause.design.navigation.BottomNavigation
 import io.github.hazymorning.zuhause.design.navigation.Tab
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.ZuhauseTheme
-import io.github.hazymorning.zuhause.favourites.FavouritesScreen
-import io.github.hazymorning.zuhause.favourites.favouritesUiState
 import io.github.hazymorning.zuhause.generatedAtStart
 import io.github.hazymorning.zuhause.haclient.Connection
 import io.github.hazymorning.zuhause.haclient.Home
@@ -39,7 +39,7 @@ import io.github.hazymorning.zuhause.setupWords
 import io.github.hazymorning.zuhause.withSetupInput
 import java.time.Instant
 
-// Home, a room, Lights and Favourites on the live home, through the same derivations the app runs, under what floats
+// Home, a room and Lights on the live home, through the same derivations the app runs, under what floats
 // at the bottom in the app. "offline" shows the note as after a lost connection, "update" a ready update; a room is
 // the first one in the carousel, or the one with the most cards.
 val screenSpecimens: List<Specimen> =
@@ -65,10 +65,6 @@ val screenSpecimens: List<Specimen> =
             name = "lights",
             states = mapOf(CONNECTED to { home: Home? -> Lights(appState(checkNotNull(home))) }),
         ),
-        Specimen(
-            name = "favourites",
-            states = mapOf(CONNECTED to { home: Home? -> Favourites(appState(checkNotNull(home))) }),
-        ),
     )
 
 @Composable
@@ -80,6 +76,7 @@ private fun Home(state: AppState, updateVersion: String? = null) {
             onOpenSettings = {},
             onOpenWeather = {},
             onOpenStatus = {},
+            onOpenLights = {},
             onSend = { _, _, _ -> },
             contentPadding = padding,
             updateVersion = updateVersion,
@@ -104,48 +101,38 @@ private fun Room(state: AppState, isLargest: Boolean) {
 @Composable
 private fun Lights(state: AppState) {
     Shell(state, Tab.Lights) { padding ->
-        LightsScreen(state = lightsUiState(state), onBack = {}, onSend = { _, _, _ -> }, contentPadding = padding)
+        LightsScreen(state = lightsUiState(state), onSend = { _, _, _ -> }, contentPadding = padding)
     }
 }
 
-@Composable
-private fun Favourites(state: AppState) {
-    Shell(state, Tab.Favourites) { padding ->
-        FavouritesScreen(
-            state = favouritesUiState(state),
-            onBack = {},
-            onSend = { _, _, _ -> },
-            contentPadding = padding,
-        )
-    }
-}
 
 // The screen under what floats at the bottom in the app: the connection note, the player, and the navigation on a tab.
 @Composable
 internal fun Shell(state: AppState, tab: Tab?, screen: @Composable (PaddingValues) -> Unit) {
     val players = players(state)
     ZuhauseTheme {
-        BarOverlay(
-            bar = {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    state.connectionNotice()?.let { ConnectionNote(it, Modifier.padding(bottom = Spacing.floatingGap)) }
-                    PlayerBar(
-                        players = players,
-                        startOrder = startOrder(previous = emptyList(), players = players),
-                        onSend = { _, _, _ -> },
-                        onOpen = {},
-                        modifier =
-                        Modifier
-                            .padding(horizontal = Spacing.page)
-                            .padding(bottom = Spacing.floatingGap),
-                    )
-                    if (tab != null) BottomNavigation(selected = tab, onSelect = {})
-                }
-            },
-            modifier = Modifier.fillMaxSize(),
-            isTop = false,
-            content = screen,
-        )
+        CompositionLocalProvider(LocalRoomPictures provides renderRoomPictures(state)) {
+            BarOverlay(
+                bar = {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        state.connectionNotice()?.let { ConnectionNote(it, Modifier.padding(bottom = Spacing.s)) }
+                        // The docked player where the app docks it: on Lights and the remote, and in a room.
+                        if (tab != Tab.Home && tab != Tab.Music) {
+                            PlayerBar(
+                                players = players,
+                                startOrder = startOrder(previous = emptyList(), players = players),
+                                onSend = { _, _, _ -> },
+                                onOpen = {},
+                            )
+                        }
+                        if (tab != null) BottomNavigation(selected = tab, onSelect = {})
+                    }
+                },
+                modifier = Modifier.fillMaxSize(),
+                isTop = false,
+                content = screen,
+            )
+        }
     }
 }
 

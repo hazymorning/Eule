@@ -24,8 +24,9 @@ import io.github.hazymorning.zuhause.design.theme.Zuhause
 import io.github.hazymorning.zuhause.design.theme.tappable
 
 /**
- * A row of a settings group with [title] over [detail] and a [mark] at its end: a server to choose,
- * a proposed room, a step of the first load. [onTap] makes the whole row the target.
+ * A row of a settings group with [title] over [detail] and a [mark] at its end: a server to choose, a proposed room, a
+ * step of the first load. Of a choice, the chosen title is bolder than the others. [onTap] makes the whole row the
+ * target.
  */
 @Composable
 public fun ListRow(
@@ -56,17 +57,17 @@ public fun ListRow(
             .heightIn(min = Sizes.touch)
             .then(action)
             .semantics { if (isChoice) selected = mark == RowMark.Selected }
-            .padding(vertical = Spacing.row),
+            .padding(vertical = Spacing.m),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Spacing.grid),
     ) {
-        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.status)) {
-            Text(text = title, style = type.rowStrong, colour = colours.ink)
-            if (detail != null) Text(text = detail, style = type.label, colour = colours.inkMuted)
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.xxs)) {
+            Text(text = title, style = if (mark == RowMark.Unselected) type.row else type.rowStrong, colour = colours.ink)
+            if (detail != null) Text(text = detail, style = type.label, colour = colours.inkSecondary)
         }
         when (mark) {
             RowMark.Selected -> GlyphIcon(glyph = Glyph.Check, tint = colours.accent)
-            RowMark.Done -> GlyphIcon(glyph = Glyph.Check, tint = colours.inkMuted)
+            RowMark.Done -> GlyphIcon(glyph = Glyph.Check, tint = colours.inkSecondary)
             RowMark.Pending -> Box(turning)
             RowMark.Unselected, RowMark.None -> Unit
         }

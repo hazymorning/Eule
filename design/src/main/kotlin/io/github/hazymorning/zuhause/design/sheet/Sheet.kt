@@ -103,12 +103,12 @@ public fun Sheet(
             Box(
                 Modifier
                     .windowInsetsPadding(WindowInsets.statusBars)
-                    .padding(top = Spacing.sheetAbove)
+                    .padding(top = Spacing.xxl)
                     .offset { IntOffset(x = 0, y = pull.offset.roundToInt()) }
                     .graphicsLayer { translationY = back.value * size.height }
                     .fillMaxWidth()
                     .clip(SheetShape)
-                    .background(colours.surface)
+                    .background(colours.surfaceElevated)
                     .semantics { paneTitle = title }
                     .testTag(TestTags.SHEET)
                     .windowInsetsPadding(WindowInsets.navigationBars)

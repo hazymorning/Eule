@@ -46,8 +46,7 @@ val mediaSpecimens: List<Specimen> =
             states =
             mapOf(
                 "cards" to { home: Home? -> Cards(players(checkNotNull(home))) },
-                "sheet" to { home: Home? -> Sheet(players(checkNotNull(home)), showsGroup = false) },
-                "group" to { home: Home? -> Sheet(players(checkNotNull(home)), showsGroup = true) },
+                "sheet" to { home: Home? -> Sheet(players(checkNotNull(home))) },
             ),
             tall = true,
         ),
@@ -64,7 +63,6 @@ private fun Music(state: AppState) {
     Shell(state, Tab.Music) { padding ->
         MusicScreen(
             state = musicUiState(players, players.order()),
-            onBack = {},
             onSend = { _, _, _ -> },
             onOpenPlayer = {},
             contentPadding = padding,
@@ -79,7 +77,6 @@ private fun Remote(state: AppState, index: Int) {
     Shell(state, Tab.Remote) { padding ->
         RemoteScreen(
             state = remoteUiState(players, tvs.getOrNull(index)?.id),
-            onBack = {},
             onPick = {},
             onSend = { _, _, _ -> },
             contentPadding = padding,
@@ -102,7 +99,7 @@ private fun Cards(players: List<PlayerUiState>) {
 }
 
 @Composable
-private fun Sheet(players: List<PlayerUiState>, showsGroup: Boolean) {
+private fun Sheet(players: List<PlayerUiState>) {
     val player = players.first { it.id == players.order().firstOrNull() || players.none { p -> p.isActive } }
     ZuhauseTheme {
         Column(Modifier.fillMaxWidth().background(Zuhause.colours.canvas).padding(top = Spacing.page)) {
@@ -110,16 +107,10 @@ private fun Sheet(players: List<PlayerUiState>, showsGroup: Boolean) {
                 title = player.name,
                 subtitle = player.room,
                 onClose = {},
-                modifier = Modifier.background(Zuhause.colours.surface, SheetShape),
+                modifier = Modifier.background(Zuhause.colours.surfaceElevated, SheetShape),
                 pin = Pin(isPinned = false, onChange = {}),
             ) {
-                PlayerDetails(
-                    player = player,
-                    group = groupOf(player, players),
-                    showsGroup = showsGroup,
-                    onShowGroup = {},
-                    onSend = { _, _, _ -> },
-                )
+                PlayerDetails(player = player, group = groupOf(player, players), onSend = { _, _, _ -> })
             }
         }
     }

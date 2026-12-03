@@ -8,8 +8,9 @@ import org.junit.Test
 import java.util.Locale
 
 /**
- * The contrast guarantee: every text and background pair the kit draws meets WCAG AA (4.5:1 for
- * text, 3:1 for icons) in both themes with every accent, white text on a white picture included.
+ * The contrast guarantee: every text and background pair the kit draws meets WCAG AA (4.5:1 for text, 3:1 for icons)
+ * in both themes with every accent, white on the whitest room picture included. A dimmed card of a device that is
+ * offline is exempt, as WCAG exempts inactive controls.
  */
 class ColourContrastTest {
     @Test
@@ -29,64 +30,91 @@ class ColourContrastTest {
 
     private fun requirements(colours: Colours): List<Requirement> =
         with(colours) {
-            val softOnSurface = accentSoft.compositeOver(surface)
-            val offlineFace = surfaceMuted.copy(alpha = Alphas.offline).compositeOver(canvas)
-            val faces =
+            // The steps all three inks stand on.
+            val surfaces =
                 mapOf(
                     "canvas" to canvas,
-                    "surface" to surface,
-                    "surfaceMuted" to surfaceMuted,
-                    "warningSurface" to warningSurface,
-                    "header" to bar.compositeOver(canvas),
-                    "weatherStart" to weatherStart,
-                    "weatherEnd" to weatherEnd,
-                    "offline card" to offlineFace,
-                ) +
-                    RoomTone.entries.flatMap { listOf("$it start" to toneStart(it), "$it" to tone(it)) }
-            faces.flatMap { (name, face) ->
-                listOf(
-                    text(name = "ink on $name", foreground = ink, background = face),
-                    text(name = "inkMuted on $name", foreground = inkMuted, background = face),
+                    "surfacePassive" to surfacePassive,
+                    "surfaceActive" to surfaceActive,
+                    "surfaceElevated" to surfaceElevated,
+                    "navigation" to navigation,
                 )
-            } +
+            // The washes of rooms without a picture, and the discs and pills that carry a word, such as Off or a
+            // segment's label: ink and the second ink only.
+            val others =
+                RoomTone.entries.flatMap { listOf("$it start" to toneStart(it), "$it" to tone(it)) }.toMap() +
+                    mapOf("control" to control, "controlRaised" to controlRaised)
+            val inks =
+                (surfaces + others).flatMap { (name, face) ->
+                    listOf(
+                        text(name = "ink on $name", foreground = ink, background = face),
+                        text(name = "inkSecondary on $name", foreground = inkSecondary, background = face),
+                    )
+                } +
+                    surfaces.map { (name, face) ->
+                        text(name = "inkTertiary on $name", foreground = inkTertiary, background = face)
+                    }
+            // A quiet control's fill over each step it can lie on: a key, a round button, a tile's label.
+            val fills =
+                listOf(canvas, surfaceActive, surfaceElevated).flatMap { face ->
+                    val name = surfaces.entries.first { it.value == face }.key
+                    listOf(
+                        text(name = "ink on fill on $name", foreground = ink, background = fill.compositeOver(face)),
+                        text(
+                            name = "inkSecondary on fill on $name",
+                            foreground = inkSecondary,
+                            background = fill.compositeOver(face),
+                        ),
+                        text(
+                            name = "ink on sunk on $name",
+                            foreground = ink,
+                            background = sunk.compositeOver(fill.compositeOver(face)),
+                        ),
+                    )
+                }
+            val accents =
+                listOf(canvas, surfaceActive, surfaceElevated).flatMap { face ->
+                    val name = surfaces.entries.first { it.value == face }.key
+                    listOf(
+                        text(name = "accent on $name", foreground = accent, background = face),
+                        text(name = "accent on accentSoft on $name", foreground = accent, background = accentSoft.compositeOver(face)),
+                        text(name = "ink on accentSoft on $name", foreground = ink, background = accentSoft.compositeOver(face)),
+                    )
+                }
+            inks + fills + accents +
                 listOf(
-                    text(name = "accent on surface", foreground = accent, background = surface),
-                    text(name = "accent on canvas", foreground = accent, background = canvas),
-                    text(name = "soft chip on surface", foreground = accent, background = softOnSurface),
-                    text(
-                        name = "soft chip on canvas",
-                        foreground = accent,
-                        background = accentSoft.compositeOver(canvas),
-                    ),
                     text(name = "onAccent on accent", foreground = onAccent, background = accent),
                     text(name = "warning on warningSurface", foreground = warning, background = warningSurface),
-                    text(name = "warning on surface", foreground = warning, background = surface),
+                    text(name = "ink on warningSurface", foreground = ink, background = warningSurface),
+                    text(name = "warning on surfaceActive", foreground = warning, background = surfaceActive),
+                    text(name = "warning on canvas", foreground = warning, background = canvas),
                     text(name = "onWarning on warning", foreground = onWarning, background = warning),
-                    icon(name = "accent icon on surface", foreground = accent, background = surface),
-                    icon(
-                        name = "muted action on its well",
-                        foreground = inkMuted,
-                        background = iconWell.compositeOver(surfaceMuted),
-                    ),
+                    icon(name = "accent icon on surfacePassive", foreground = accent, background = surfacePassive),
+                    icon(name = "ink icon on control", foreground = ink, background = control),
                 ) +
                 photoRequirements()
         }
 
-    // White text on the whitest picture, under the scrim where text may begin and on the labels
-    // and buttons that sit on a picture.
-    private fun photoRequirements(): List<Requirement> =
-        listOf(
+    // White on the whitest picture: a room's name over the scrim at its foot, its second line, and the clock and the
+    // round buttons over the darkening at the top of a room.
+    private fun photoRequirements(): List<Requirement> {
+        val foot = FixedColours.photoScrim.copy(alpha = Alphas.scrimFoot).compositeOver(Color.White)
+        val top = FixedColours.photoScrim.copy(alpha = Alphas.scrimTop).compositeOver(Color.White)
+        return listOf(
+            text(name = "onPhoto over the scrim's foot", foreground = FixedColours.onPhoto, background = foot),
             text(
-                name = "onPhoto under the scrim on a white picture",
-                foreground = FixedColours.onPhoto,
-                background = FixedColours.photoScrim.copy(alpha = Alphas.scrimText).compositeOver(Color.White),
+                name = "onPhoto's second line over the scrim's foot",
+                foreground = FixedColours.onPhoto.copy(alpha = Alphas.onPhotoSecondary),
+                background = foot,
             ),
-            text(
-                name = "onPhoto on a label on a white picture",
+            icon(name = "status bar icons over the top scrim", foreground = FixedColours.onPhoto, background = top),
+            icon(
+                name = "a round button on a picture",
                 foreground = FixedColours.onPhoto,
                 background = FixedColours.photoControl.compositeOver(Color.White),
             ),
         )
+    }
 
     private data class Requirement(val name: String, val ratio: Double, val minimum: Double)
 

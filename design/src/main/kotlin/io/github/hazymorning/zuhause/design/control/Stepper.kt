@@ -1,6 +1,5 @@
 package io.github.hazymorning.zuhause.design.control
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -22,10 +21,11 @@ import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
+import io.github.hazymorning.zuhause.design.theme.raised
 
 /**
- * A large [value] between round minus and plus buttons, its [label] above and [caption] below,
- * such as a thermostat's target and the current temperature. Each step ticks.
+ * A large [value] between round minus and plus buttons on an active block, its [label] above and [caption] below,
+ * such as a thermostat's target ("Target") over what the room measures ("20.6° now"). Each step ticks.
  */
 @Composable
 public fun Stepper(
@@ -45,10 +45,10 @@ public fun Stepper(
         modifier =
         modifier
             .fillMaxWidth()
-            .background(color = colours.surfaceMuted, shape = RoundedCornerShape(Radii.card))
-            .padding(Spacing.card),
+            .raised(RoundedCornerShape(Radii.card))
+            .padding(Spacing.inset),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Spacing.inline),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.m),
     ) {
         StepButton(
             glyph = Glyph.Minus,
@@ -62,13 +62,13 @@ public fun Stepper(
             modifier = Modifier.weight(1f).semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Text(text = label, style = type.small, colour = colours.inkMuted, align = TextAlign.Center)
-            Text(text = value, style = type.target, colour = colours.ink, align = TextAlign.Center, maxLines = 1)
+            Text(text = label, style = type.label, colour = colours.inkTertiary, align = TextAlign.Center)
+            Text(text = value, style = type.bigValue, colour = colours.ink, align = TextAlign.Center, maxLines = 1)
             if (caption != null) {
                 Text(
                     text = caption,
-                    style = type.small,
-                    colour = colours.inkMuted,
+                    style = type.status,
+                    colour = colours.inkSecondary,
                     align = TextAlign.Center,
                 )
             }
@@ -90,7 +90,7 @@ private fun StepButton(glyph: Glyph, description: String, isEnabled: Boolean, on
         glyph = glyph,
         description = description,
         onTap = onTap,
-        tone = RoundTone.Surface,
+        tone = RoundTone.Raised,
         size = Sizes.stepper,
         isEnabled = isEnabled,
     )

@@ -2,14 +2,12 @@ package io.github.hazymorning.zuhause.design.control
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -18,7 +16,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
@@ -39,12 +36,13 @@ import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
-import io.github.hazymorning.zuhause.design.theme.weatherGradient
+import io.github.hazymorning.zuhause.design.theme.raised
 
 /**
- * A window and its blind under [label] and [valueText]: the sky shows through the open [fraction]
- * (0 closed, 1 open), the slats above it. With [onChange] a drag up or down moves the blind, ticking
- * at either end, and [onChangeFinished] follows when the finger lifts; without it the window only shows.
+ * A cover's block, built as the light's: what it shows ([label], "Opening") over how far it is open ([valueText],
+ * "Open", "40 %") in large type, and under them a window and its blind: the glass shows through the open [fraction] (0
+ * closed, 1 open), the slats above it. With [onChange] a drag up or down on the window moves the blind, ticking at
+ * either end, and [onChangeFinished] follows when the finger lifts; without it the window only shows.
  */
 @Composable
 public fun CoverOpening(
@@ -63,7 +61,6 @@ public fun CoverOpening(
     LaunchedEffect(fraction, isDragging) {
         if (isDragging) animated.snapTo(fraction) else animated.animateTo(fraction, Motion.state())
     }
-    val shape = RoundedCornerShape(Radii.block)
     val drag =
         if (onChange == null) {
             Modifier
@@ -87,21 +84,25 @@ public fun CoverOpening(
                 }
             }
         }
-    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.label)) {
-        Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(Spacing.inline)) {
-            Text(text = label, style = type.label, colour = colours.inkMuted, modifier = Modifier.weight(1f))
-            Text(text = valueText, style = type.value, colour = colours.ink)
-        }
+    Column(modifier = modifier.fillMaxWidth().raised(RoundedCornerShape(Radii.card)).padding(Spacing.inset)) {
+        Text(text = label, style = type.label, colour = colours.inkTertiary, maxLines = 1)
+        Text(
+            text = valueText,
+            style = type.bigValue,
+            colour = colours.ink,
+            maxLines = 1,
+            modifier = Modifier.padding(top = Spacing.xs),
+        )
         Box(
             modifier =
             Modifier
+                .padding(top = Spacing.l)
                 .fillMaxWidth()
                 .height(Sizes.coverOpening)
                 .then(meaning)
                 .then(drag)
-                .clip(shape)
-                .background(weatherGradient(colours))
-                .border(Sizes.hairline, colours.rim, shape)
+                .clip(RoundedCornerShape(Radii.segment))
+                .background(colours.surfacePassive)
                 .drawBehind { drawBlind(colours, open = if (isDragging) fraction else animated.value) },
         )
     }
@@ -139,22 +140,23 @@ private fun Modifier.blindDrag(
     }
 }
 
-// The window's four panes, then the blind down to the open part: slats a hairline apart and its rail at the foot.
+// The glass sunk into the block in four panes, then the blind down to the open part, a step lighter or darker than the
+// glass: slats a hairline apart and its rail at the foot.
 private fun DrawScope.drawBlind(colours: Colours, open: Float) {
     val line = Sizes.hairline.toPx()
     val bar = { colour: Color, top: Float, height: Float ->
         drawRect(colour, topLeft = Offset(x = 0f, y = top), size = Size(width = size.width, height = height))
     }
-    drawRect(colours.rim, topLeft = Offset(x = size.width / 2, y = 0f), size = Size(width = line, height = size.height))
-    bar(colours.rim, size.height / 2, line)
+    drawRect(colours.hairline, topLeft = Offset(x = size.width / 2, y = 0f), size = Size(width = line, height = size.height))
+    bar(colours.hairline, size.height / 2, line)
     val blind = size.height * (1f - open)
-    bar(colours.surfaceMuted, 0f, blind)
+    bar(colours.control, 0f, blind)
     val slat = Sizes.coverSlat.toPx()
     var y = slat
     while (y < blind) {
-        bar(colours.divider, y, line)
+        bar(colours.hairline, y, line)
         y += slat
     }
     val rail = Sizes.coverRail.toPx()
-    bar(colours.inkMuted, blind - rail, rail)
+    bar(colours.inkSecondary, blind - rail, rail)
 }

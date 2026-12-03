@@ -34,7 +34,6 @@ import io.github.hazymorning.zuhause.haclient.ControlId
 @Composable
 internal fun RemoteInEditMode(
     state: RemoteUiState,
-    onBack: () -> Unit,
     onPick: (ControlId) -> Unit,
     contentPadding: PaddingValues,
     edit: RemoteEdit,
@@ -45,9 +44,9 @@ internal fun RemoteInEditMode(
     val offered = state.tvs.map { it.id }.toSet()
     val removedTvs = state.allTvs.map { it.id }.filter { it !in offered }
     val page = Modifier.padding(horizontal = Spacing.page)
-    val shape = RoundedCornerShape(Radii.source)
+    val shape = RoundedCornerShape(Radii.key)
     BackHandler(enabled = bar.isEditing, onBack = bar.onDone)
-    HeaderList(header = { TabEditHeader(bar = bar, onBack = onBack) }, contentPadding = contentPadding) {
+    HeaderList(header = { TabEditHeader(bar = bar) }, contentPadding = contentPadding) {
         if (state.allTvs.isEmpty()) {
             item(key = EMPTY) {
                 MessageState(
@@ -123,7 +122,7 @@ private fun Sources(tv: PlayerUiState, edit: RemoteEdit, modifier: Modifier) {
                 actions = GridActions(onRemove = { edit.onRemoveSource(tv.id, it) }),
                 label = { it },
             ),
-            shape = RoundedCornerShape(Radii.source),
+            shape = RoundedCornerShape(Radii.key),
         ) { source -> SourceCard(name = source, isSelected = source == media?.source, onTap = {}) }
     }
 }

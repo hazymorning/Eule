@@ -7,8 +7,10 @@ import androidx.compose.ui.res.stringResource
 import io.github.hazymorning.zuhause.R
 import io.github.hazymorning.zuhause.design.TestTags
 import io.github.hazymorning.zuhause.design.card.CardAction
+import io.github.hazymorning.zuhause.design.card.CardControl
 import io.github.hazymorning.zuhause.design.card.CardLook
 import io.github.hazymorning.zuhause.design.card.DeviceCard
+import io.github.hazymorning.zuhause.design.card.SceneTile
 import io.github.hazymorning.zuhause.design.control.rememberHaptics
 import io.github.hazymorning.zuhause.design.icon.Glyph
 import io.github.hazymorning.zuhause.haclient.CardType
@@ -21,47 +23,72 @@ import io.github.hazymorning.zuhause.haclient.MediaPhase
 import io.github.hazymorning.zuhause.media.PlayerCard
 import io.github.hazymorning.zuhause.media.PlayerUiState
 import io.github.hazymorning.zuhause.media.playPause
+import io.github.hazymorning.zuhause.media.rememberCover
+import io.github.hazymorning.zuhause.media.rememberVolume
+import io.github.hazymorning.zuhause.media.titleOf
 import io.github.hazymorning.zuhause.sheet.LocalSheets
 import io.github.hazymorning.zuhause.sheet.SheetKey
 
 /**
- * A card of Home's favourites, a room, Lights or Favourites, every type through the one device card: a tap opens its
- * sheet, the round button runs its main action and its control, such as a light's brightness bar, sets it. [onSend]
- * takes a command and whether it is a use of its own; what a brightness drag shows on the light meanwhile is none,
- * and its end is one. The face follows the home's state, which already holds the expectation of a tap, so it turns at
- * once. A speaker or TV across the row ([isWide]) is the player card, with its volume unless not [hasVolume], else a
- * device card with play and pause. In edit mode ([isEditing]) the grip stands for the card's action, and a [note]
- * such as "Hidden" takes the status line.
+ * A card of Home's favourites, a room or Lights, every type through the one tile: a tap opens its sheet, the round
+ * button runs its main action and its control, such as a light's brightness, sets it. [onSend] takes a command and
+ * whether it is a use of its own; what a brightness drag shows on the light meanwhile is none, and its end is one. The
+ * tile follows the home's state, which already holds the expectation of a tap, so it turns at once. A scene is a low
+ * tile that runs it. A speaker or TV across the row ([isWide]) is the player card, with its volume unless not
+ * [hasVolume]; in a grid it is a tile with its cover, play and pause and, while it plays, its volume. In edit mode
+ * ([isEditing]) the grip stands for the card's action, and a [note] such as "Hidden" takes the status line.
  */
 @Composable
 fun Card(
     card: CardUiState,
     onSend: (Command, Boolean) -> Unit,
     modifier: Modifier = Modifier,
-    isCompact: Boolean = false,
     isWide: Boolean = card.type == CardType.Media,
     hasVolume: Boolean = true,
     isEditing: Boolean = false,
     note: String? = null,
 ) {
     val sheets = LocalSheets.current
-    if (card.type == CardType.Media && isWide) {
-        PlayerCard(
-            player = card.player(),
-            onSend = { command, _, isUse -> onSend(command, isUse) },
-            onOpen = { sheets.open(SheetKey.Player(card.main)) },
-            modifier = modifier,
-            hasVolume = hasVolume,
-            isEditing = isEditing,
-        )
-        return
+    when {
+        card.type == CardType.Media && isWide -> {
+            PlayerCard(
+                player = card.player(),
+                onSend = { command, _, isUse -> onSend(command, isUse) },
+                onOpen = { sheets.open(SheetKey.Player(card.main)) },
+                modifier = modifier,
+                hasVolume = hasVolume,
+                isEditing = isEditing,
+            )
+        }
+
+        card.type == CardType.Camera -> {
+            CameraCard(card = card, modifier = modifier, isEditing = isEditing, note = note)
+        }
+
+        card.type == CardType.Scene -> {
+            Scene(card = card, onSend = onSend, modifier = modifier, isEditing = isEditing, note = note)
+        }
+
+        card.type == CardType.Media -> {
+            MediaTile(card = card, onSend = onSend, modifier = modifier, isEditing = isEditing, note = note)
+        }
+
+        else -> {
+            Device(card = card, onSend = onSend, modifier = modifier, isEditing = isEditing, note = note)
+        }
     }
-    if (card.type == CardType.Camera) {
-        CameraCard(card = card, modifier = modifier, isCompact = isCompact, isEditing = isEditing, note = note)
-        return
-    }
-    val sheet = if (card.type == CardType.Media) SheetKey.Player(card.main) else SheetKey.Details(card.key)
-    val open = { sheets.open(sheet) }
+}
+
+@Composable
+private fun Device(
+    card: CardUiState,
+    onSend: (Command, Boolean) -> Unit,
+    modifier: Modifier,
+    isEditing: Boolean,
+    note: String?,
+) {
+    val sheets = LocalSheets.current
+    val open = { sheets.open(SheetKey.Details(card.key)) }
     val controlled = rememberControl(card, onSend)
     DeviceCard(
         glyph = cardGlyph(card),
@@ -74,7 +101,60 @@ fun Card(
         isPending = card.isPending,
         error = card.error?.let { errorText(it) },
         control = controlled.control,
-        isCompact = isCompact,
+        isEditing = isEditing,
+    )
+}
+
+// A scene or script runs from a tap anywhere on its tile, with a confirming tick.
+@Composable
+private fun Scene(
+    card: CardUiState,
+    onSend: (Command, Boolean) -> Unit,
+    modifier: Modifier,
+    isEditing: Boolean,
+    note: String?,
+) {
+    val haptics = rememberHaptics()
+    SceneTile(
+        glyph = cardGlyph(card),
+        name = note ?: card.name,
+        onRun = {
+            haptics.confirm()
+            onSend(Command.Run(card.controls), true)
+        },
+        modifier = modifier.testTag(TestTags.card(card.main.value)),
+        description = stringResource(R.string.card_start, card.name),
+        isPending = card.isPending,
+        error = card.error?.let { errorText(it) },
+        isEditing = isEditing,
+    )
+}
+
+// A speaker or TV in a grid: its cover, play and pause, what it plays, and its volume while it plays.
+@Composable
+private fun MediaTile(
+    card: CardUiState,
+    onSend: (Command, Boolean) -> Unit,
+    modifier: Modifier,
+    isEditing: Boolean,
+    note: String?,
+) {
+    val sheets = LocalSheets.current
+    val player = card.player()
+    val canSetVolume = player.capabilities.canSetVolume && player.media?.volume != null
+    val volume = rememberVolume(player) { command, _, isUse -> onSend(command, isUse) }
+    DeviceCard(
+        glyph = cardGlyph(card),
+        name = card.name,
+        status = note ?: titleOf(player),
+        look = look(card),
+        action = mediaAction(card, onSend),
+        onTap = { sheets.open(SheetKey.Player(card.main)) },
+        modifier = modifier.testTag(TestTags.card(card.main.value)),
+        isPending = card.isPending,
+        error = card.error?.let { errorText(it) },
+        control = CardControl.Volume(volume, isShown = player.isPlaying).takeIf { canSetVolume },
+        cover = rememberCover(player.media?.picture),
         isEditing = isEditing,
     )
 }
@@ -118,13 +198,6 @@ private fun action(card: CardUiState, onSend: (Command, Boolean) -> Unit, onHold
     val isOn = (state as? ControlState.Light)?.isOn ?: (state as? ControlState.Switch)?.isOn
     val haptics = rememberHaptics()
     return when {
-        card.type == CardType.Scene -> {
-            CardAction.Tap(Glyph.Play, stringResource(R.string.card_start, card.name)) {
-                haptics.confirm()
-                onSend(Command.Run(card.controls), true)
-            }
-        }
-
         card.type == CardType.Media -> {
             mediaAction(card, onSend)
         }
@@ -182,7 +255,7 @@ private fun garageAction(card: CardUiState, phase: CoverPhase, onSend: (Command,
     ) { onSend(if (isClosed) Command.Open(card.controls) else Command.Close(card.controls), true) }
 }
 
-// A speaker or TV that is not across the row plays and pauses from its round button, as the player card does.
+// A speaker or TV in a grid plays and pauses from its round button, as the player card does.
 @Composable
 private fun mediaAction(card: CardUiState, onSend: (Command, Boolean) -> Unit): CardAction {
     val player = card.player()

@@ -37,13 +37,14 @@ import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Zuhause
 
 /**
- * A slider from 0 to 1, as thin as its track; Compose widens its touch area to 48 dp. The thumb travels inside the
- * track's ends and never overhangs what is beside it. A tap sets the value where it lands; a drag starts once the
+ * A slider from 0 to 1: a fine rail with a solid thumb, its centre kept half a thumb inside either end, so it sits flush
+ * at 0 and 100 %. Compose widens its touch area to 48 dp. A tap sets the value where it lands; a drag starts once the
  * finger moved sideways past the touch slop, more sideways than up or down, so a scroll over it scrolls. A
  * [isProtected] slider (speaker volume) moves only after it was held for a moment, and then by as much as the finger
  * moves, so a hold far from the thumb does not jump it; a shorter touch calls [onShortTouch] so the screen can say
  * how. The thumb follows the finger at once and moves to any other value, such as one reported from elsewhere. The
- * ends tick under the finger. [description] names it for TalkBack and [valueText] says its value.
+ * ends tick under the finger. [proportions] are a tile's or a sheet's; [face] is the surface it lies on, whose colour
+ * rings the thumb. [description] names it for TalkBack and [valueText] says its value.
  */
 @Composable
 public fun Slider(
@@ -54,21 +55,24 @@ public fun Slider(
     modifier: Modifier = Modifier,
     onValueChangeFinished: () -> Unit = {},
     track: SliderTrack = SliderTrack.Level,
-    trackHeight: Dp = Sizes.track,
+    proportions: SliderSize = SliderSize.Tile,
+    face: Color = Zuhause.colours.surfaceActive,
     isProtected: Boolean = false,
     onShortTouch: () -> Unit = {},
     isEnabled: Boolean = true,
 ) {
     val colours = Zuhause.colours
-    val fill by animateColorAsState(if (isEnabled) colours.accent else colours.inkMuted, Motion.state(), label = "fill")
+    val fill by animateColorAsState(if (isEnabled) colours.accent else colours.inkTertiary, Motion.state(), label = "fill")
     var isDragging by remember { mutableStateOf(false) }
     val shown = remember { Animatable(value) }
     LaunchedEffect(value, isDragging) {
         if (isDragging) shown.snapTo(value) else shown.animateTo(value, Motion.state())
     }
+    val thumb = proportions.thumb
     val drag =
         Modifier.sliderDrag(
             value = value,
+            inset = thumb / 2,
             isProtected = isProtected,
             onValueChange = onValueChange,
             onValueChangeFinished = onValueChangeFinished,
@@ -84,47 +88,53 @@ public fun Slider(
             }
         }
     val input = if (isEnabled) drag.then(adjust) else Modifier
-    // TalkBack reaches the slider by itself, also on a card that opens a sheet.
+    // TalkBack reaches the slider by itself, also on a tile that opens a sheet.
     val meaning =
         Modifier.semantics(mergeDescendants = true) {
             contentDescription = description
             stateDescription = valueText
             progressBarRangeInfo = ProgressBarRangeInfo(current = value, range = 0f..1f)
         }
+    val rail = if (track == SliderTrack.Kelvin) Sizes.trackKelvin else proportions.track
     Canvas(
         modifier =
         modifier
             .fillMaxWidth()
-            .height(trackHeight)
+            .height(thumb)
             .then(input)
             .then(meaning),
     ) {
-        val radius = CornerRadius(size.height / 2)
-        val thumb = thumbCentre(value = if (isDragging) value else shown.value, width = size.width)
+        val railHeight = rail.toPx()
+        val top = (size.height - railHeight) / 2
+        val radius = CornerRadius(railHeight / 2)
+        val inset = thumb.toPx() / 2
+        val centre = inset + (size.width - inset * 2).coerceAtLeast(minimumValue = 0f) * (if (isDragging) value else shown.value)
         when (track) {
             SliderTrack.Level -> {
-                drawRoundRect(color = colours.iconWell, cornerRadius = radius)
-                drawRoundRect(color = fill, size = Size(width = thumb, height = size.height), cornerRadius = radius)
+                drawRoundRect(colours.track, Offset(0f, top), Size(size.width, railHeight), radius)
+                drawRoundRect(fill, Offset(0f, top), Size(centre, railHeight), radius)
             }
 
             SliderTrack.Kelvin -> {
-                drawRoundRect(brush = kelvinGradient, cornerRadius = radius)
+                drawRoundRect(kelvinGradient, Offset(0f, top), Size(size.width, railHeight), radius)
             }
         }
+        val isKelvin = track == SliderTrack.Kelvin
         drawThumb(
-            centre = Offset(x = thumb, y = size.height / 2),
-            fill = colours.surface,
-            border = if (track == SliderTrack.Kelvin) FixedColours.kelvinThumb else fill,
+            centre = Offset(x = centre, y = size.height / 2),
+            radius = inset,
+            fill = if (isKelvin) Color.White else fill,
+            border = if (isKelvin) colours.ink else null,
+            collar = face,
         )
     }
 }
 
-/** How far the thumb's centre stays from either end of the track; the value under a finger counts from there. */
-internal fun Density.handleInset(): Float = Sizes.thumb.toPx() / 2
-
-// Where the thumb's centre sits for [value] on a track [width] wide.
-private fun DrawScope.thumbCentre(value: Float, width: Float): Float =
-    handleInset() + (width - handleInset() * 2).coerceAtLeast(minimumValue = 0f) * value
+/** A slider's proportions: on a tile, or in a sheet and on a room's light card. */
+public enum class SliderSize(internal val track: Dp, internal val thumb: Dp) {
+    Tile(track = Sizes.track, thumb = Sizes.thumb),
+    Sheet(track = Sizes.trackSheet, thumb = Sizes.thumbSheet),
+}
 
 private val kelvinGradient =
     Brush.horizontalGradient(
@@ -133,14 +143,19 @@ private val kelvinGradient =
         1f to FixedColours.kelvinDaylight,
     )
 
-private fun DrawScope.drawThumb(centre: Offset, fill: Color, border: Color) {
-    val radius = Sizes.thumb.toPx() / 2
+// The thumb: a soft shadow, a collar of the face's colour that sets it off the rail, the disc and, on the colour
+// temperature, a ring of ink around a white disc.
+private fun DrawScope.drawThumb(centre: Offset, radius: Float, fill: Color, border: Color?, collar: Color) {
+    val ring = Sizes.thumbCollar.toPx()
     drawIntoCanvas { canvas ->
         val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-        paint.color = fill.toArgb()
-        paint.setShadowLayer(Sizes.thumbShadow.toPx() / 2, 0f, Sizes.hairline.toPx(), FixedColours.thumbShadow.toArgb())
-        canvas.nativeCanvas.drawCircle(centre.x, centre.y, radius, paint)
+        paint.color = collar.toArgb()
+        paint.setShadowLayer(Sizes.thumbCollar.toPx() * 1.5f, 0f, Sizes.hairline.toPx(), FixedColours.thumbShadow.toArgb())
+        canvas.nativeCanvas.drawCircle(centre.x, centre.y, radius + ring, paint)
     }
-    val stroke = Sizes.thumbBorder.toPx()
-    drawCircle(color = border, radius = radius - stroke / 2, center = centre, style = Stroke(width = stroke))
+    drawCircle(color = fill, radius = radius, center = centre)
+    if (border != null) {
+        val stroke = Sizes.thumbCollar.toPx()
+        drawCircle(color = border, radius = radius - stroke / 2, center = centre, style = Stroke(width = stroke))
+    }
 }

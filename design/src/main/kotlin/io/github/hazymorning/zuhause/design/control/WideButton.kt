@@ -34,7 +34,7 @@ public fun WideButton(
     isQuiet: Boolean = false,
 ) {
     val colours = Zuhause.colours
-    val fill = if (isQuiet) colours.surfaceMuted else colours.accent
+    val fill = if (isQuiet) colours.fill else colours.accent
     val ink = if (isQuiet) colours.ink else colours.onAccent
     Row(
         modifier =
@@ -42,12 +42,12 @@ public fun WideButton(
             .fillMaxWidth()
             .heightIn(min = Sizes.touch)
             .tappable(onTap = onTap, isEnabled = !isPending)
-            .background(fill, RoundedCornerShape(Radii.block))
-            .padding(horizontal = Spacing.sheetHead, vertical = Spacing.card),
-        horizontalArrangement = Arrangement.spacedBy(Spacing.inline, Alignment.CenterHorizontally),
+            .background(fill, RoundedCornerShape(Radii.key))
+            .padding(horizontal = Spacing.l, vertical = Spacing.m),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.m, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(text = text, style = Zuhause.type.block, colour = ink, align = TextAlign.Center)
+        Text(text = text, style = Zuhause.type.key, colour = ink, align = TextAlign.Center)
         if (isPending) Box(Modifier.size(Sizes.iconSmall).pendingRing(isPending = true, colour = ink))
     }
 }

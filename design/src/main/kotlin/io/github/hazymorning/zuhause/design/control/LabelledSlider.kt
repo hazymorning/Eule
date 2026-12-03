@@ -16,6 +16,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import io.github.hazymorning.zuhause.design.R
 import io.github.hazymorning.zuhause.design.theme.Motion
@@ -26,8 +27,9 @@ import io.github.hazymorning.zuhause.design.theme.Zuhause
 import kotlinx.coroutines.delay
 
 /**
- * A slider under its [label] and [valueText]. The colour-temperature track says Warm and Daylight
- * under its ends. A protected slider says "Hold briefly" beside its value after a short touch.
+ * A slider under its [label] and [valueText], as a sheet has it. The colour-temperature track names its ends under
+ * them ([startLabel], [endLabel]; Warm and Daylight unless given). A protected slider says "Hold briefly" beside its
+ * value after a short touch. [face] is the surface it lies on.
  */
 @Composable
 public fun LabelledSlider(
@@ -40,6 +42,9 @@ public fun LabelledSlider(
     track: SliderTrack = SliderTrack.Level,
     isProtected: Boolean = false,
     isEnabled: Boolean = true,
+    startLabel: String? = null,
+    endLabel: String? = null,
+    face: Color = Zuhause.colours.surfaceElevated,
 ) {
     val colours = Zuhause.colours
     val type = Zuhause.type
@@ -47,17 +52,17 @@ public fun LabelledSlider(
     Column(modifier = modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(Spacing.inline),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.m),
             verticalAlignment = Alignment.Bottom,
         ) {
-            Text(text = label, style = type.label, colour = colours.inkMuted, modifier = Modifier.weight(1f))
+            Text(text = label, style = type.label, colour = colours.inkSecondary, modifier = Modifier.weight(1f))
             Text(
                 text = if (isHintShown) stringResource(R.string.control_hold_value, valueText) else valueText,
                 style = type.value,
                 colour = if (isHintShown) colours.accent else colours.ink,
             )
         }
-        Spacer(Modifier.height(Spacing.label))
+        Spacer(Modifier.height(Spacing.m))
         Slider(
             value = value,
             onValueChange = onValueChange,
@@ -65,23 +70,24 @@ public fun LabelledSlider(
             valueText = valueText,
             onValueChangeFinished = onValueChangeFinished,
             track = track,
-            trackHeight = if (track == SliderTrack.Kelvin) Sizes.trackKelvin else Sizes.trackLarge,
+            proportions = SliderSize.Sheet,
+            face = face,
             isProtected = isProtected,
             onShortTouch = { isHintShown = true },
             isEnabled = isEnabled,
         )
         if (track == SliderTrack.Kelvin) {
-            Row(modifier = Modifier.fillMaxWidth().padding(top = Spacing.buttons)) {
+            Row(modifier = Modifier.fillMaxWidth().padding(top = Spacing.m)) {
                 Text(
-                    text = stringResource(R.string.control_kelvin_warm),
-                    style = type.hint,
-                    colour = colours.inkMuted,
+                    text = startLabel ?: stringResource(R.string.control_kelvin_warm),
+                    style = type.small,
+                    colour = colours.inkTertiary,
                     modifier = Modifier.weight(1f),
                 )
                 Text(
-                    text = stringResource(R.string.control_kelvin_daylight),
-                    style = type.hint,
-                    colour = colours.inkMuted,
+                    text = endLabel ?: stringResource(R.string.control_kelvin_daylight),
+                    style = type.small,
+                    colour = colours.inkTertiary,
                 )
             }
         }

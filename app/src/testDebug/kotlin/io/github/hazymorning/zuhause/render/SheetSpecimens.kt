@@ -1,7 +1,6 @@
 package io.github.hazymorning.zuhause.render
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -14,7 +13,6 @@ import io.github.hazymorning.zuhause.R
 import io.github.hazymorning.zuhause.design.sheet.Pin
 import io.github.hazymorning.zuhause.design.sheet.SheetFrame
 import io.github.hazymorning.zuhause.design.sheet.SheetShape
-import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
@@ -67,12 +65,8 @@ private fun Frame(content: @Composable () -> Unit) {
     ZuhauseTheme {
         val colours = Zuhause.colours
         Column(Modifier.background(colours.canvas).padding(top = Spacing.section)) {
-            Column(
-                Modifier
-                    .fillMaxWidth()
-                    .background(colours.surface, SheetShape)
-                    .border(Sizes.hairline, colours.rim, SheetShape),
-            ) { content() }
+            // The face the app's sheet has: the elevated step, no rim.
+            Column(Modifier.fillMaxWidth().background(colours.surfaceElevated, SheetShape)) { content() }
         }
     }
 }
@@ -80,12 +74,20 @@ private fun Frame(content: @Composable () -> Unit) {
 private fun List<DetailsSheetUiState>.firstOf(type: CardType): DetailsSheetUiState? =
     firstOrNull { it.card.type == type && it.card.state != ControlState.Unavailable }
 
+// The light that shows the most of its sheet: one that is on, whose colour shows, and of those the one that can do the
+// most.
 private fun List<DetailsSheetUiState>.richestLight(): DetailsSheetUiState? =
     filter { it.card.type == CardType.Light && it.card.state != ControlState.Unavailable }.maxByOrNull { sheet ->
         val capabilities = sheet.card.capabilities
-        listOf(capabilities.canSetBrightness, capabilities.canSetColourTemperature, capabilities.canSetColour)
-            .count { can -> can }
+        val count =
+            listOf(capabilities.canSetBrightness, capabilities.canSetColourTemperature, capabilities.canSetColour)
+                .count { can -> can }
+        val isOn = (sheet.card.state as? ControlState.Light)?.isOn == true
+        count + if (isOn) LIT else 0
     }
+
+// More than any count of capabilities, so a light that is on always comes first.
+private const val LIT = 10
 
 @Composable
 private fun Device(state: AppState, pick: (List<DetailsSheetUiState>) -> DetailsSheetUiState?) {
@@ -125,7 +127,7 @@ private fun Connection() {
     val (title, message) = connectionTexts(ConnectionNotice.Unreachable(LocalTime.now()))
     Frame {
         SheetFrame(title = title, onClose = {}) {
-            Text(text = message, style = Zuhause.type.body, colour = Zuhause.colours.inkMuted)
+            Text(text = message, style = Zuhause.type.body, colour = Zuhause.colours.inkSecondary)
         }
     }
 }

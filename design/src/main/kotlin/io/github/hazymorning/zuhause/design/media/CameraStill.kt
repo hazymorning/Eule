@@ -3,7 +3,6 @@ package io.github.hazymorning.zuhause.design.media
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -42,16 +41,15 @@ public fun CameraStill(
     isLoading: Boolean = false,
 ) {
     val colours = Zuhause.colours
-    val shape = RoundedCornerShape(Radii.block)
-    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.label)) {
+    val shape = RoundedCornerShape(Radii.card)
+    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
         Box(
             modifier =
             Modifier
                 .fillMaxWidth()
-                .aspectRatio(Sizes.stillAspect)
+                .aspectRatio(Sizes.STILL_ASPECT)
                 .clip(shape)
-                .background(colours.surfaceMuted)
-                .border(Sizes.hairline, colours.rim, shape),
+                .background(colours.surfacePassive),
             contentAlignment = Alignment.Center,
         ) {
             Crossfade(targetState = still, animationSpec = Motion.fade(), label = "still") { shown ->
@@ -59,7 +57,7 @@ public fun CameraStill(
                     if (shown == null) {
                         GlyphIcon(
                             glyph = Glyph.Camera,
-                            tint = colours.inkMuted,
+                            tint = colours.inkSecondary,
                             size = Sizes.stateIcon,
                             modifier = Modifier.pendingRing(isPending = isLoading, colour = colours.accent),
                         )
@@ -74,6 +72,6 @@ public fun CameraStill(
                 }
             }
         }
-        if (caption != null) Text(text = caption, style = Zuhause.type.label, colour = colours.inkMuted)
+        if (caption != null) Text(text = caption, style = Zuhause.type.label, colour = colours.inkSecondary)
     }
 }

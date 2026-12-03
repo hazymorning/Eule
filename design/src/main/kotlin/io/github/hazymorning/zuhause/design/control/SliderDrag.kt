@@ -12,6 +12,7 @@ import androidx.compose.ui.input.pointer.AwaitPointerEventScope
 import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.ui.unit.Dp
 import io.github.hazymorning.zuhause.design.theme.Motion
 import kotlin.math.abs
 
@@ -27,6 +28,7 @@ import kotlin.math.abs
 @Composable
 internal fun Modifier.sliderDrag(
     value: Float,
+    inset: Dp,
     isProtected: Boolean,
     onValueChange: (Float) -> Unit,
     onValueChangeFinished: () -> Unit,
@@ -39,7 +41,8 @@ internal fun Modifier.sliderDrag(
     val finished by rememberUpdatedState(onValueChangeFinished)
     val shortTouch by rememberUpdatedState(onShortTouch)
     val dragging by rememberUpdatedState(onDragging)
-    return pointerInput(isProtected) {
+    return pointerInput(isProtected, inset) {
+        val handle = inset.toPx()
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false)
             // The card around a slider neither sinks nor opens under its touch.
@@ -54,14 +57,14 @@ internal fun Modifier.sliderDrag(
             if (drag != null) {
                 dragging(true)
                 try {
-                    follow(drag = drag, from = current, isRelative = isProtected, move = move)
+                    follow(drag = drag, from = current, isRelative = isProtected, inset = handle, move = move)
                 } finally {
                     dragging(false)
                 }
                 finished()
             } else if (!isProtected && isTap(down)) {
                 currentEvent.changes.forEach { if (it.id == down.id) it.consume() }
-                move(valueAt(down.position.x))
+                move(valueAt(down.position.x, handle))
                 finished()
             }
         }
@@ -74,17 +77,18 @@ private suspend fun AwaitPointerEventScope.follow(
     drag: PointerInputChange,
     from: Float,
     isRelative: Boolean,
+    inset: Float,
     move: (Float) -> Unit,
 ) {
-    val travel = (size.width - handleInset() * 2).coerceAtLeast(minimumValue = 1f)
-    var level = if (isRelative) from else valueAt(drag.position.x).also(move)
+    val travel = (size.width - inset * 2).coerceAtLeast(minimumValue = 1f)
+    var level = if (isRelative) from else valueAt(drag.position.x, inset).also(move)
     var x = drag.position.x
     horizontalDrag(drag.id) { next ->
         level =
             if (isRelative) {
                 (level + (next.position.x - x) / travel).coerceIn(minimumValue = 0f, maximumValue = 1f)
             } else {
-                valueAt(next.position.x)
+                valueAt(next.position.x, inset)
             }
         x = next.position.x
         move(level)
@@ -104,10 +108,10 @@ private fun endTicking(start: Float, onTick: () -> Unit, change: (Float) -> Unit
 
 private fun isEnd(value: Float): Boolean = value <= 0f || value >= 1f
 
-// The value under [x], the handle line's centre kept one inset in from either end.
-private fun AwaitPointerEventScope.valueAt(x: Float): Float {
-    val travel = size.width - handleInset() * 2
-    return if (travel <= 0f) 0f else ((x - handleInset()) / travel).coerceIn(minimumValue = 0f, maximumValue = 1f)
+// The value under [x], the thumb's centre kept [inset] in from either end.
+private fun AwaitPointerEventScope.valueAt(x: Float, inset: Float): Float {
+    val travel = size.width - inset * 2
+    return if (travel <= 0f) 0f else ((x - inset) / travel).coerceIn(minimumValue = 0f, maximumValue = 1f)
 }
 
 // The drag of a direct slider: it starts once the finger has moved sideways past the touch slop before it moved as

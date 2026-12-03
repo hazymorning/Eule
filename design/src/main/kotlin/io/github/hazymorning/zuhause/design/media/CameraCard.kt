@@ -39,7 +39,7 @@ import io.github.hazymorning.zuhause.design.theme.tappable
 /**
  * A camera's card once it has a [still]: the still fills the card under the photo scrim, as a room's photo fills the
  * room's card, with the [name] and the [caption], such as the time the still was taken, at its foot; a new still fades
- * in over the last. It has a device card's size, [isCompact] the favourites'. A tap opens the camera's sheet; in edit
+ * in over the last. It has a tile's size. A tap opens the camera's sheet; in edit
  * mode ([isEditing]) the grip stands at the end of its top line. [description], such as "Front Door Camera, still from
  * 18:38", is what TalkBack says.
  */
@@ -51,23 +51,22 @@ public fun CameraCard(
     onTap: () -> Unit,
     modifier: Modifier = Modifier,
     description: String? = null,
-    isCompact: Boolean = false,
     isEditing: Boolean = false,
 ) {
-    val padding = if (isCompact) Spacing.cardCompact else Spacing.card
+    val padding = Spacing.inset
     Box(
         modifier =
         modifier
             .fillMaxWidth()
-            .heightIn(min = if (isCompact) Sizes.cardCompact else Sizes.card)
+            .heightIn(min = Sizes.tile)
             .tappable(onTap = onTap, label = stringResource(R.string.control_details))
             .clip(RoundedCornerShape(Radii.card))
-            .background(Zuhause.colours.surfaceMuted)
+            .background(Zuhause.colours.surfacePassive)
             .semantics(mergeDescendants = true) { if (description != null) contentDescription = description },
     ) {
         Still(still)
         Box(
-            modifier = Modifier.fillMaxWidth().padding(padding).height(Sizes.cardTop),
+            modifier = Modifier.fillMaxWidth().padding(padding).height(Sizes.action),
             contentAlignment = Alignment.CenterEnd,
         ) {
             GripOr(isEditing = isEditing, grip = { EditGrip(isOnPicture = true) }) {}
@@ -104,15 +103,15 @@ private fun BoxScope.Words(name: String, caption: String, padding: Dp) {
         Modifier
             .align(Alignment.BottomStart)
             .padding(horizontal = padding)
-            .padding(top = padding + Sizes.cardTop + Spacing.cardBody, bottom = padding),
+            .padding(top = padding + Sizes.action + Spacing.m, bottom = padding),
     ) {
-        Text(text = name, style = ink.style(Zuhause.type.name), colour = ink.strong, maxLines = 2)
+        Text(text = name, style = Zuhause.type.name, colour = ink.strong, maxLines = 2)
         Text(
             text = caption,
-            style = ink.style(Zuhause.type.status),
+            style = Zuhause.type.status,
             colour = ink.muted,
             maxLines = 2,
-            modifier = Modifier.padding(top = Spacing.status),
+            modifier = Modifier.padding(top = Spacing.xxs),
         )
     }
 }

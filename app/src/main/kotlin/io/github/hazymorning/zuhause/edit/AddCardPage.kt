@@ -39,7 +39,7 @@ internal fun addCardPage(app: App, room: RoomId?): EditPage {
             stringResource(R.string.edit_add_card_to, state.target ?: more)
         }
     return EditPage(title = stringResource(R.string.edit_add_card), subtitle = target) {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.controlGroup)) {
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.xl)) {
             TextField(
                 state = query,
                 placeholder = stringResource(R.string.edit_search),
@@ -84,5 +84,5 @@ private fun Matches(entries: List<AddCardUiState.Entry>, query: String, more: St
 
 @Composable
 private fun Hint(text: String) {
-    Text(text = text, style = Zuhause.type.label, colour = Zuhause.colours.inkMuted)
+    Text(text = text, style = Zuhause.type.label, colour = Zuhause.colours.inkSecondary)
 }

@@ -60,17 +60,17 @@ fun RoomProposalScreen(
             verticalArrangement = Arrangement.spacedBy(Spacing.section),
         ) {
             item {
-                Column(verticalArrangement = Arrangement.spacedBy(Spacing.buttons)) {
+                Column(verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
                     Text(
                         text = stringResource(R.string.proposal_heading, state.homeName),
-                        style = Zuhause.type.greeting,
+                        style = Zuhause.type.display,
                         colour = colours.ink,
                         modifier = Modifier.semantics { heading() },
                     )
                     Text(
                         text = stringResource(R.string.proposal_body),
                         style = Zuhause.type.body,
-                        colour = colours.inkMuted,
+                        colour = colours.inkSecondary,
                     )
                 }
             }
@@ -101,7 +101,7 @@ private fun Answers(onUse: () -> Unit, onSkip: () -> Unit) {
             .background(Zuhause.colours.canvas)
             .navigationBarsPadding()
             .padding(horizontal = Spacing.page, vertical = Spacing.grid),
-        verticalArrangement = Arrangement.spacedBy(Spacing.buttons),
+        verticalArrangement = Arrangement.spacedBy(Spacing.s),
     ) {
         WideButton(
             text = stringResource(R.string.proposal_use),

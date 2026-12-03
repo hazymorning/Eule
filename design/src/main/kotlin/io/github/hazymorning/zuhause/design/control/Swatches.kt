@@ -1,90 +1,99 @@
 package io.github.hazymorning.zuhause.design.control
 
+import android.graphics.Color as AndroidColor
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import io.github.hazymorning.zuhause.design.R
 import io.github.hazymorning.zuhause.design.theme.FixedColours
+import io.github.hazymorning.zuhause.design.theme.Motion
 import io.github.hazymorning.zuhause.design.theme.Radii
 import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
+import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
+import io.github.hazymorning.zuhause.design.theme.raisedBy
 import io.github.hazymorning.zuhause.design.theme.tappable
 import kotlin.math.abs
-import android.graphics.Color as AndroidColor
 
-/** The light sheet's six muted colours (`FixedColours.swatches`); the [selected] one wears an accent ring. */
+/**
+ * The light sheet's six light moods (`FixedColours.swatches`) as tiles three to a row, each its colour as a disc over
+ * its name; the [selected] one is a raised tile whose disc wears a ring of ink.
+ */
 @Composable
 public fun ColourSwatches(selected: Int?, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
-    val accent = Zuhause.colours.accent
+    val colours = Zuhause.colours
     val haptics = rememberHaptics()
-    val choose = { index: Int ->
-        haptics.tick()
-        onSelect(index)
-    }
     val names =
         listOf(
-            stringResource(R.string.swatch_amber),
-            stringResource(R.string.swatch_sand),
+            stringResource(R.string.swatch_candle),
+            stringResource(R.string.swatch_warm_white),
+            stringResource(R.string.swatch_neutral),
             stringResource(R.string.swatch_coral),
             stringResource(R.string.swatch_sage),
             stringResource(R.string.swatch_blue),
-            stringResource(R.string.swatch_lilac),
         )
-    Row(modifier = modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.swatches)) {
-        FixedColours.swatches.forEachIndexed { index, colour ->
-            val isSelected = index == selected
-            Box(
-                modifier =
-                Modifier
-                    .weight(1f)
-                    .height(Sizes.swatch)
-                    .tappable(onTap = { choose(index) }, role = Role.RadioButton)
-                    .background(color = colour, shape = RoundedCornerShape(Radii.swatch))
-                    .selectionRing(isSelected = isSelected, colour = accent)
-                    .semantics {
-                        contentDescription = names[index]
-                        this.selected = isSelected
-                    },
-            )
+    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
+        FixedColours.swatches.indices.chunked(ROW).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
+                row.forEach { index ->
+                    val isSelected = index == selected
+                    val raise by animateFloatAsState(if (isSelected) 1f else 0f, Motion.state(), label = "raise")
+                    Column(
+                        modifier =
+                        Modifier
+                            .weight(1f)
+                            .tappable(
+                                onTap = {
+                                    haptics.tick()
+                                    onSelect(index)
+                                },
+                                role = Role.RadioButton,
+                            )
+                            .raisedBy(
+                                raise = raise,
+                                face = if (isSelected) colours.surfaceActive else colours.fill,
+                                shape = RoundedCornerShape(Radii.key),
+                            )
+                            .semantics { this.selected = isSelected }
+                            .padding(vertical = Spacing.m, horizontal = Spacing.s),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(Spacing.s),
+                    ) {
+                        Box(
+                            Modifier
+                                .size(Sizes.moodDisc)
+                                .background(FixedColours.swatches[index], CircleShape)
+                                .then(if (isSelected) Modifier.border(Sizes.selection, colours.ink, CircleShape) else Modifier),
+                        )
+                        Text(text = names[index], style = Zuhause.type.small, colour = colours.ink, maxLines = 1)
+                    }
+                }
+            }
         }
     }
 }
 
-// The accent ring two dp outside a chosen swatch.
-private fun Modifier.selectionRing(isSelected: Boolean, colour: Color): Modifier =
-    drawWithContent {
-        drawContent()
-        if (isSelected) {
-            val width = Sizes.selection.toPx()
-            val outset = Spacing.selectionOffset.toPx() + width / 2
-            drawRoundRect(
-                color = colour,
-                topLeft = Offset(x = -outset, y = -outset),
-                size = Size(width = size.width + 2 * outset, height = size.height + 2 * outset),
-                cornerRadius = CornerRadius(Radii.swatch.toPx() + outset),
-                style = Stroke(width = width),
-            )
-        }
-    }
+private const val ROW = 3
 
 /** The hue (0 to 360) and saturation (0 to 1) of swatch [index], to send to a light. */
 public fun swatchHueSaturation(index: Int): Pair<Float, Float> =

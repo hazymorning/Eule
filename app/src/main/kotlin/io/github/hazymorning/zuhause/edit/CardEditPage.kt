@@ -8,8 +8,8 @@ import androidx.compose.ui.res.stringResource
 import io.github.hazymorning.zuhause.App
 import io.github.hazymorning.zuhause.R
 import io.github.hazymorning.zuhause.collectUiState
-import io.github.hazymorning.zuhause.design.control.SegmentedChoice
 import io.github.hazymorning.zuhause.design.control.SwitchBar
+import io.github.hazymorning.zuhause.design.control.Tabs
 import io.github.hazymorning.zuhause.design.control.WideButton
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.haclient.CardType
@@ -37,7 +37,7 @@ internal fun cardEditPage(app: App, key: SheetKey.EditCard): EditPage? {
 private fun CardEdit(app: App, shown: CardEditUiState, hasSize: Boolean, more: String) {
     val card = shown.card
     val subject = LayoutKey.Card(card.key)
-    Column(verticalArrangement = Arrangement.spacedBy(Spacing.controlGroup)) {
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.xl)) {
         Field(stringResource(R.string.edit_name)) {
             NameField(name = shown.name, automatic = shown.automaticName) { app.rename(subject, it) }
         }
@@ -49,6 +49,7 @@ private fun CardEdit(app: App, shown: CardEditUiState, hasSize: Boolean, more: S
             label = stringResource(R.string.edit_favourite),
             isOn = shown.isFavourite,
             onToggle = { app.setFavourite(card.key, it) },
+            value = stringResource(if (shown.isFavourite) R.string.card_on else R.string.card_off),
         )
         WideButton(
             text = stringResource(if (card.isHidden) R.string.edit_show else R.string.edit_hide),
@@ -72,7 +73,7 @@ private fun SizeField(card: CardLayout, onResize: (CardSize) -> Unit) {
         )
     if (sizes.size < looks.size) return
     Field(stringResource(R.string.edit_size)) {
-        SegmentedChoice(
+        Tabs(
             options = sizes.map(names::getValue),
             selected = sizes.indexOf(card.size).takeIf { it >= 0 } ?: sizes.indexOf(CardSize.Wide),
             onSelect = { onResize(sizes[it]) },

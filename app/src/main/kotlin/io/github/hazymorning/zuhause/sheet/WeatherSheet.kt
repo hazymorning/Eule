@@ -23,7 +23,7 @@ import io.github.hazymorning.zuhause.design.weather.ForecastHour
 import io.github.hazymorning.zuhause.design.weather.ForecastRow
 import io.github.hazymorning.zuhause.design.weather.HourlyForecast
 import io.github.hazymorning.zuhause.design.weather.StatBox
-import io.github.hazymorning.zuhause.design.weather.WeatherCard
+import io.github.hazymorning.zuhause.design.weather.WeatherNow
 import io.github.hazymorning.zuhause.haclient.ControlState
 import io.github.hazymorning.zuhause.haclient.Home
 import io.github.hazymorning.zuhause.haclient.Weather
@@ -35,7 +35,7 @@ import java.time.ZonedDateTime
 import java.time.temporal.ChronoUnit
 import kotlin.math.roundToInt
 
-/** The weather sheet (light-sheet1), from Home's weather card. */
+/** The weather sheet, from the weather in Home's band. */
 @Composable
 fun WeatherSheet(app: App, onDismiss: () -> Unit) {
     val state by app.state.collectUiState { it.home?.takeIf { home -> home.weather != null } }
@@ -49,7 +49,7 @@ fun WeatherSheet(app: App, onDismiss: () -> Unit) {
     }
 }
 
-/** Today in the atmospheric card, how it feels, the wind and the humidity, the hours ahead, then the days ahead. */
+/** The weather now, how it feels, the wind and the humidity, the hours ahead, then the days ahead. */
 @Composable
 fun WeatherContent(home: Home) {
     val weather = checkNotNull(home.weather)
@@ -60,7 +60,7 @@ fun WeatherContent(home: Home) {
         value?.let { Formats.measuredTemperature(it, locale) } ?: Formats.UNKNOWN_NUMBER
     }
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.grid)) {
-        WeatherCard(
+        WeatherNow(
             temperature = degreesMeasured(weather.temperature),
             glyph = weatherGlyph(weather.condition),
             condition =

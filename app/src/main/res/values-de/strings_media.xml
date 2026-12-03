@@ -4,9 +4,9 @@
         <item quantity="one">%d Lautsprecher spielt</item>
         <item quantity="other">%d Lautsprecher spielen</item>
     </plurals>
-    <string name="music_group">Lautsprecher-Gruppe</string>
-    <string name="music_group_all">Alle</string>
-    <string name="music_group_ungroup">Trennen</string>
+    <string name="music_group">Lautsprecher</string>
+    <string name="music_group_all">Alle koppeln</string>
+    <string name="music_group_ungroup">Alle trennen</string>
     <string name="music_others">Weitere Lautsprecher</string>
     <string name="music_empty_title">Noch keine Lautsprecher</string>
     <string name="music_empty_body">Lautsprecher und Mediaplayer aus Home Assistant erscheinen hier.</string>
@@ -18,15 +18,21 @@
     <string name="player_position">Wiedergabeposition</string>
     <string name="player_position_value">%1$s von %2$s</string>
     <string name="player_group_volume">Gruppenlautstärke</string>
-    <string name="player_playback">Wiedergabe</string>
-    <string name="player_group">Gruppe</string>
     <string name="remote_empty_title">Noch kein Fernseher</string>
     <string name="remote_empty_body">Fernseher aus Home Assistant erscheinen hier.</string>
     <string name="remote_mute">Stummschalten</string>
-    <string name="remote_muted">Stumm</string>
     <string name="remote_turn_on">Einschalten</string>
     <string name="remote_turn_off">Ausschalten</string>
-    <string name="remote_channel">Kanal</string>
     <string name="remote_channel_up">Nächster Kanal</string>
     <string name="remote_channel_down">Vorheriger Kanal</string>
+    <string name="speaker_leads">spielt die Musik</string>
+    <string name="speaker_plays">spielt %1$s</string>
+    <string name="speaker_off">Aus</string>
+    <string name="player_source">Quelle</string>
+    <string name="remote_standby">Standby</string>
+    <string name="remote_volume_short">VOL</string>
+    <string name="remote_channel_short">CH</string>
+    <string name="remote_volume_up">Lauter</string>
+    <string name="remote_volume_down">Leiser</string>
+    <string name="remote_unmute">Ton einschalten</string>
 </resources>

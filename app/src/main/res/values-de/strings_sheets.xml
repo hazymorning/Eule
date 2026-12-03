@@ -3,7 +3,6 @@
     <string name="sheet_brightness">Helligkeit</string>
     <string name="sheet_colour_temperature">Farbtemperatur</string>
     <string name="sheet_kelvin">%1$d K</string>
-    <string name="sheet_colour">Farbe</string>
     <string name="sheet_included">In dieser Gruppe</string>
     <string name="sheet_target">Zieltemperatur</string>
     <string name="sheet_current">Aktuell %1$s</string>
@@ -43,4 +42,12 @@
     <string name="offline_home_only_title">Nur zu Hause erreichbar</string>
     <string name="offline_home_only">Home Assistant hat keine Adresse außerhalb deines Heimnetzes. Du siehst den Stand von %1$s; zu Hause verbindet sich die App von selbst.</string>
     <string name="offline_unreachable">Home Assistant antwortet nicht. Du siehst den Stand von %1$s; die App versucht es von selbst weiter.</string>
+    <string name="sheet_status_brightness">Status &amp; Helligkeit</string>
+    <string name="sheet_status">Status</string>
+    <string name="sheet_light_mood">Lichtstimmung</string>
+    <string name="sheet_kelvin_warm">Warmton</string>
+    <string name="sheet_kelvin_neutral">Neutral</string>
+    <string name="sheet_kelvin_cool">Tageslicht</string>
+    <string name="sheet_kelvin_candle">%1$s · Kerze</string>
+    <string name="sheet_kelvin_north">%1$s · Nordlicht</string>
 </resources>

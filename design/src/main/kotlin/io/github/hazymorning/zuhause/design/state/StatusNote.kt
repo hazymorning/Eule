@@ -1,7 +1,6 @@
 package io.github.hazymorning.zuhause.design.state
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
@@ -33,19 +32,18 @@ public fun StatusNote(
     onTap: (() -> Unit)? = null,
 ) {
     val colours = Zuhause.colours
-    val shape = RoundedCornerShape(Radii.chip)
+    val shape = RoundedCornerShape(Radii.key)
     Row(
         modifier =
         modifier
             .then(if (onTap != null) Modifier.tappable(onTap = onTap) else Modifier)
             .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }
-            .background(colours.surfaceMuted, shape)
-            .border(Sizes.hairline, colours.rim, shape)
-            .padding(horizontal = Spacing.chipHorizontal, vertical = Spacing.chipVertical),
+            .background(colours.fill, shape)
+            .padding(horizontal = Spacing.m, vertical = Spacing.s),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Spacing.note),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.s),
     ) {
-        GlyphIcon(glyph = glyph, tint = colours.inkMuted, size = Sizes.iconSmall)
+        GlyphIcon(glyph = glyph, tint = colours.inkSecondary, size = Sizes.iconSmall)
         Text(text = text, style = Zuhause.type.chip, colour = colours.ink)
     }
 }

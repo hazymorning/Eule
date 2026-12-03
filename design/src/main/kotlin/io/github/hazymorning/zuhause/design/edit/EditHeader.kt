@@ -29,7 +29,7 @@ import io.github.hazymorning.zuhause.design.theme.Zuhause
 import io.github.hazymorning.zuhause.design.theme.hairline
 
 /**
- * The frosted header of edit mode over a screen, as a sub view's header: back when [onBack] is given, the [title],
+ * The opaque header of edit mode over a screen, as a sub view's header: back when [onBack] is given, the [title],
  * then Undo and Done.
  */
 @Composable
@@ -46,25 +46,25 @@ public fun EditHeader(
         modifier =
         modifier
             .fillMaxWidth()
-            .background(colours.bar)
-            .hairline(colours.divider, isTop = false)
+            .background(colours.canvas)
+            .hairline(colours.hairline, isTop = false)
             .windowInsetsPadding(WindowInsets.statusBars)
-            .padding(horizontal = Spacing.page, vertical = Spacing.headerVertical),
+            .padding(horizontal = Spacing.page, vertical = Spacing.m),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Spacing.headerTitle),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.m),
     ) {
         if (onBack != null) {
             RoundButton(
-                glyph = Glyph.Back,
+                glyph = Glyph.ChevronLeft,
                 description = stringResource(R.string.control_back),
                 onTap = onBack,
-                tone = RoundTone.Muted,
-                size = Sizes.header,
+                tone = RoundTone.Quiet,
+                size = Sizes.button,
             )
         }
         Text(
             text = title,
-            style = Zuhause.type.title,
+            style = Zuhause.type.sheetTitle,
             colour = colours.ink,
             maxLines = 1,
             modifier = Modifier.weight(1f).semantics { heading() },
@@ -79,14 +79,14 @@ public fun EditActions(canUndo: Boolean, onUndo: () -> Unit, onDone: () -> Unit,
     Row(
         modifier = modifier,
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Spacing.inline),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.m),
     ) {
         RoundButton(
             glyph = Glyph.Undo,
             description = stringResource(R.string.control_undo),
             onTap = onUndo,
-            tone = RoundTone.Muted,
-            size = Sizes.header,
+            tone = RoundTone.Quiet,
+            size = Sizes.button,
             isEnabled = canUndo,
         )
         Chip(

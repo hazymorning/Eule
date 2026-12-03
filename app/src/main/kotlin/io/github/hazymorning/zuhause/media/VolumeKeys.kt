@@ -86,7 +86,7 @@ internal fun volumeKeysOf(level: CardLevel): VolumeKeys.Target =
 
 // One press on [player]'s volume: its own step where it has one, else the set one; none while it is off or reports no
 // volume to change.
-private fun volumeStep(player: PlayerUiState, isUp: Boolean): Command? {
+internal fun volumeStep(player: PlayerUiState, isUp: Boolean): Command? {
     val volume = player.media?.volume
     val capabilities = player.capabilities
     return when {

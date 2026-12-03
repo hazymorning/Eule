@@ -24,19 +24,17 @@ import io.github.hazymorning.zuhause.edit.RemovedGrid
 import io.github.hazymorning.zuhause.edit.RemovedPart
 import io.github.hazymorning.zuhause.edit.RemovedSection
 import io.github.hazymorning.zuhause.edit.ReorderGrid
-import io.github.hazymorning.zuhause.haclient.CardType
 import io.github.hazymorning.zuhause.haclient.RoomId
 import io.github.hazymorning.zuhause.layout.CardKey
 import io.github.hazymorning.zuhause.room.RoomSummary
 import io.github.hazymorning.zuhause.room.rememberRoomPicture
-import io.github.hazymorning.zuhause.room.roomLight
 import io.github.hazymorning.zuhause.room.roomLine
 import io.github.hazymorning.zuhause.room.roomName
 
 /**
- * Home's favourites: small cards two to a row, speakers and TVs across it. A long press moves one, which pins it; in
- * edit mode a tap changes one, its badge takes it out of the favourites, and the heading offers Add card. [byKey]
- * holds the cards taken out as well, which fade on their way.
+ * Home's favourites, two to a row, speakers and TVs too, so every row is one calm line of two. A long press moves
+ * one, which pins it; in edit mode a tap changes one, its badge takes it out of the favourites, and the heading offers
+ * Add card. [byKey] holds the cards taken out as well, which fade on their way.
  */
 @Composable
 internal fun HomeFavourites(
@@ -49,7 +47,7 @@ internal fun HomeFavourites(
     val isEditing = edit.bar.isEditing
     Column(
         modifier = Modifier.padding(horizontal = Spacing.page),
-        verticalArrangement = Arrangement.spacedBy(Spacing.sectionHeader),
+        verticalArrangement = Arrangement.spacedBy(Spacing.sectionTitle),
     ) {
         SectionHeader(
             title = stringResource(R.string.home_favourites),
@@ -58,7 +56,7 @@ internal fun HomeFavourites(
         )
         ReorderGrid(
             items = cards.map { it.key },
-            isWide = { byKey[it]?.type == CardType.Media },
+            isWide = { false },
             edit =
             GridEdit(
                 bar = edit.bar,
@@ -89,7 +87,7 @@ internal fun RoomGrid(
         items = rooms.map { it.id },
         isWide = { false },
         edit = GridEdit(bar = edit.bar, actions = edit.rooms, label = { byId[it]?.name ?: more }, scroll = scroll),
-        shape = RoundedCornerShape(Radii.hero),
+        shape = RoundedCornerShape(Radii.card),
         modifier = Modifier.padding(horizontal = Spacing.page),
     ) { id ->
         byId[id]?.let { room ->
@@ -138,7 +136,7 @@ private fun HomeRemoved(
         RemovedPart(isShown = cards.isNotEmpty()) {
             RemovedGrid(
                 items = cards,
-                isWide = { byKey[it]?.type == CardType.Media },
+                isWide = { false },
                 label = { byKey[it]?.name.orEmpty() },
                 onRestore = edit.onRestoreFavourite,
                 shape = RoundedCornerShape(Radii.card),
@@ -152,7 +150,7 @@ private fun HomeRemoved(
                 isWide = { false },
                 label = { byId[it]?.name ?: more },
                 onRestore = edit.onRestoreRoom,
-                shape = RoundedCornerShape(Radii.hero),
+                shape = RoundedCornerShape(Radii.card),
             ) { id ->
                 byId[id]?.let { room -> HomeTile(room = room, onOpenRoom = {}, onSend = onSend, isEditing = false) }
             }
@@ -165,7 +163,7 @@ private fun FavouriteCard(card: CardUiState, onSend: SendCommand, isEditing: Boo
     Card(
         card = card,
         onSend = { command, isUse -> onSend(command, card.subjects, isUse) },
-        isCompact = true,
+        isWide = false,
         isEditing = isEditing,
         note = note,
     )
@@ -179,7 +177,6 @@ private fun HomeTile(room: RoomSummary, onOpenRoom: (RoomId) -> Unit, onSend: Se
         tone = room.tone,
         onTap = { onOpenRoom(room.id) },
         picture = rememberRoomPicture(room),
-        light = roomLight(room, onSend),
         isEditing = isEditing,
     )
 }

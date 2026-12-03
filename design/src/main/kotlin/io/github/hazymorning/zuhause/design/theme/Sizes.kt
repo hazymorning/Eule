@@ -3,94 +3,121 @@ package io.github.hazymorning.zuhause.design.theme
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
+/** The sizes of the kit's parts, by part. */
 public object Sizes {
-    public val card: Dp = 108.dp
-
-    /** The narrowest card column, at font scale 1, that keeps two cards to a row. */
-    public val cardColumn: Dp = 110.dp
-
-    /** The narrowest column of stat boxes, at font scale 1, that keeps three to a row. */
-    public val statColumn: Dp = 80.dp
-    public val cardCompact: Dp = 100.dp
-
-    /** The shared centre line of a card's icon and its action. */
-    public val cardTop: Dp = 32.dp
-    public val icon: Dp = 20.dp
-    public val iconNavigation: Dp = 22.dp
-    public val iconWeather: Dp = 28.dp
-    public val iconSmall: Dp = 16.dp
-    public val iconArrow: Dp = 14.dp
-    public val chevronWidth: Dp = 20.dp
-
-    /** The round action of a card. */
-    public val action: Dp = 32.dp
-
-    /** Transport buttons, the sheet's close button and the floating player's buttons. */
-    public val transport: Dp = 36.dp
-
-    /** Header buttons and the light switch on room cards. */
-    public val header: Dp = 40.dp
-    public val stepper: Dp = 48.dp
-
     /** Every control's touch target, whatever it shows. */
     public val touch: Dp = 48.dp
+    public val hairline: Dp = 1.dp
+
+    /** A device's icon on its tile, and an icon in a list row. */
+    public val icon: Dp = 20.dp
+
+    /** The glyph inside a round button. */
+    public val iconSmall: Dp = 15.dp
+
+    /** A small mark, such as a check in a list or a chevron. */
+    public val iconMark: Dp = 13.dp
+    public val iconNavigation: Dp = 20.dp
+
+    /** A tile's switch and the minus and plus on a tile. */
+    public val action: Dp = 32.dp
+
+    /** Header and sheet buttons, transport, a room card's light switch. */
+    public val button: Dp = 36.dp
+
+    /** A sheet's stepper buttons and the remote's round keys. */
+    public val stepper: Dp = 48.dp
+
+    /** A speaker's mark in a group list: in the group or not. */
+    public val groupMark: Dp = 24.dp
+
+    /** Every tile of a grid, so the tiles of a row are as tall as each other and share their lines. */
+    public val tile: Dp = 144.dp
+
+    /** A scene's tile: one tap, no state. */
+    public val tileScene: Dp = 84.dp
+
+    /** The narrowest column, at font scale 1, that keeps two tiles to a row. */
+    public val tileColumn: Dp = 110.dp
+
+    /** The narrowest column, at font scale 1, that keeps three stat boxes to a row. */
+    public val statColumn: Dp = 80.dp
+
+    /** A room's card in the carousel; the next one peeks in at the screen's edge. */
+    public val roomCardWidth: Dp = 260.dp
+    public val roomCardHeight: Dp = 176.dp
+
+    /** A room's tile in the rooms grid. */
+    public val roomTile: Dp = 132.dp
+
+    /** The picture at the top of a room, below the status bar. */
+    public val roomHero: Dp = 244.dp
+
+    /** The bar at the top of a room, below the status bar: its back button and, once the picture is gone, its name. */
+    public val roomBar: Dp = 56.dp
+
+    /** How far a room's picture fades into the canvas, and how far its top darkens under the status bar. */
+    public val heroFade: Dp = 160.dp
+    public val heroScrim: Dp = 112.dp
+
+    /** Covers: on a tile, in a room's media card, in the docked player. */
+    public val coverTile: Dp = 32.dp
+    public val coverCard: Dp = 52.dp
+    public val coverBar: Dp = 32.dp
+
+    /** A slider: its rail and thumb on a tile, and in a sheet. */
+    public val track: Dp = 3.dp
+    public val trackSheet: Dp = 3.5.dp
+    public val trackKelvin: Dp = 5.dp
+    public val thumb: Dp = 14.dp
+    public val thumbSheet: Dp = 16.dp
+
+    /** The ring of the face's colour that sets a thumb off its rail. */
+    public val thumbCollar: Dp = 2.dp
+
+    /** A section's title row, whose text action fills its height. */
+    public val titleRow: Dp = 32.dp
+
+    /** Action keys, such as the remote's Back or a blind's Open, and a source's key. */
+    public val key: Dp = 44.dp
+
     public val pendingRing: Dp = 2.dp
     public val pendingRingInset: Dp = 3.dp
 
-    /** A slider's track. */
-    public val track: Dp = 6.dp
-    public val trackLarge: Dp = 8.dp
-    public val trackKelvin: Dp = 10.dp
-    public val thumb: Dp = 18.dp
-    public val thumbBorder: Dp = 2.dp
-    public val thumbShadow: Dp = 4.dp
+    /** The ring around a chosen swatch, and the gap inside it. */
+    public val selection: Dp = 2.dp
+    public val swatch: Dp = 40.dp
 
-    public val sliderValue: Dp = 34.dp
-    public val hairline: Dp = 1.dp
-    public val artwork: Dp = 48.dp
-    public val artworkSmall: Dp = 40.dp
-    public val weatherBriefing: Dp = 276.dp
-    public val roomCard: Dp = 220.dp
+    /** A light mood's disc on its tile. */
+    public val moodDisc: Dp = 28.dp
 
-    /** A room carousel card's share of the screen width, so the next room peeks in. */
-    public val roomCardWidth: Float = 0.8f
-    public val roomTile: Dp = 134.dp
-    public val roomHero: Dp = 233.dp
-    public val barTab: Dp = 46.dp
-    public val barCapsuleWidth: Dp = 48.dp
-    public val barCapsuleHeight: Dp = 36.dp
     public val handleWidth: Dp = 36.dp
     public val handleHeight: Dp = 3.5.dp
-    public val handleBottom: Dp = 14.dp
-
-    /** The Kamea symbol's height above the name on the Connect screen. */
-    public val symbol: Dp = 56.dp
 
     /** How far a sheet is pulled down before letting go closes it. */
     public val sheetPullToClose: Dp = 96.dp
 
     /** How fast a sheet is flung down, per second, to close it whatever the distance. */
     public val sheetFlingToClose: Dp = 1000.dp
-    public val swatch: Dp = 38.dp
-    public val selection: Dp = 2.dp
-    public val dpadRing: Dp = 156.dp
+
+    /** The bottom navigation's tab. */
+    public val navigationTab: Dp = 48.dp
+
+    /** The remote: the D-pad's ring and OK disc, the volume and channel rockers. */
+    public val dpadRing: Dp = 204.dp
+    public val dpadOk: Dp = 74.dp
+    public val rocker: Dp = 116.dp
 
     /** How far a finger moves on the remote's touchpad before its swipe sends an arrow. */
     public val touchpadSwipe: Dp = 24.dp
 
     /** How much further a long swipe on the remote's touchpad moves for each more arrow. */
     public val touchpadStep: Dp = 80.dp
-    public val dpadOk: Dp = 56.dp
-    public val dpadFooter: Dp = 42.dp
-    public val shadowOffset: Dp = 2.dp
-    public val shadowRadius: Dp = 10.dp
-    public val shadowRadiusDark: Dp = 12.dp
-    public val floatingShadowOffset: Dp = 8.dp
-    public val floatingShadowRadius: Dp = 24.dp
-    public val okShadowOffset: Dp = 3.dp
-    public val okShadowRadius: Dp = 10.dp
-    public val textShadowOffset: Dp = 1.dp
-    public val textShadowRadius: Dp = 3.dp
+
+    /** The Kamea symbol's height above the name on the Connect screen. */
+    public val symbol: Dp = 56.dp
+
+    /** The icon of an empty or failed screen. */
     public val stateIcon: Dp = 28.dp
 
     /** The window of a blind's sheet and the gap between its slats. */
@@ -99,12 +126,12 @@ public object Sizes {
     public val coverRail: Dp = 3.dp
 
     /** A camera still's width to its height. */
-    public val stillAspect: Float = 16f / 9f
+    public const val STILL_ASPECT: Float = 16f / 9f
 
-    /** The corner of a card in edit mode, around its grip, where a touch picks the card up at once. */
+    /** The corner of a tile in edit mode, around its grip, where a touch picks the tile up at once. */
     public val gripZone: Dp = 64.dp
 
-    /** The edit badge at a card's top start corner, ring included, and the ring in the canvas around its disc. */
+    /** The edit badge at a tile's top start corner, ring included, and the ring in the canvas around its disc. */
     public val badge: Dp = 24.dp
     public val badgeRing: Dp = 2.dp
 
@@ -112,13 +139,13 @@ public object Sizes {
     public val badgeMark: Dp = 10.dp
     public val badgeStroke: Dp = 2.dp
 
-    /** An edit badge's touch target, a square around it, and how far inside the card's corner its centre sits. */
+    /** An edit badge's touch target, a square around it, and how far inside the tile's corner its centre sits. */
     public val badgeTouch: Dp = 44.dp
     public val badgeInset: Dp = 4.dp
 
-    /** How near the top or bottom of a list a card being moved starts to scroll it. */
+    /** How near the top or bottom of a list a tile being moved starts to scroll it. */
     public val scrollEdge: Dp = 72.dp
 
-    /** How far a list scrolls in a second under a card being moved at its very edge. */
+    /** How far a list scrolls in a second under a tile being moved at its very edge. */
     public val scrollSpeed: Dp = 900.dp
 }

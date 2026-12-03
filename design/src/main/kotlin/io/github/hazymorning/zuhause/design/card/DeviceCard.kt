@@ -3,6 +3,7 @@ package io.github.hazymorning.zuhause.design.card
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -21,8 +22,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.customActions
@@ -51,14 +55,15 @@ import io.github.hazymorning.zuhause.design.theme.raisedBy
 import io.github.hazymorning.zuhause.design.theme.tappable
 
 /**
- * A device card: the free-standing [glyph] and the [action] share one 32 dp centre line, the [name] (two lines at
- * most) and [status] sit below, and under them its [control]: a light's brightness folds out as a slider while the
- * light is on, a thermostat shows its target between minus and plus, a blind its position or Open, Stop and Close. A
- * tap anywhere else opens the device's sheet. The screen flips [look] at once on a tap, and the card's colours and
- * glyphs move into it; [isPending] turns a ring around the action until the home confirms, and an [error] takes the
- * status line and tints the card terracotta when it did not. TalkBack offers its round button, its details and a
- * light's brightness as actions of the card. [isCompact] is the favourites' size. In edit mode ([isEditing]) the grip
- * stands where the action was.
+ * A device's tile, 144 dp tall like every tile of a grid, so a row's tiles share their lines: the [glyph] (or a
+ * [cover]) and the round [action] on one centre line at the top, the [name] and [status] anchored to the bottom, and
+ * under them its [control]: a light's brightness folds out while the light is on, a blind shows its position or
+ * Open, Stop and Close. A thermostat's tile is its name and state above its target between minus and plus. A tap
+ * anywhere else opens the device's sheet. The tile is passive while the device is off and an active, lifted surface
+ * while it is on; only the action carries the accent. The screen flips [look] at once on a tap; [isPending] turns a
+ * ring around the action until the home confirms, and an [error] takes the status line and tints the tile amber when
+ * it did not. TalkBack offers its round button, its details and a light's brightness as actions of the tile. In edit
+ * mode ([isEditing]) the grip stands where the action was.
  */
 @Composable
 public fun DeviceCard(
@@ -72,49 +77,100 @@ public fun DeviceCard(
     isPending: Boolean = false,
     error: String? = null,
     control: CardControl? = null,
-    isCompact: Boolean = false,
+    cover: ImageBitmap? = null,
     isEditing: Boolean = false,
 ) {
     val colours = Zuhause.colours
     ErrorHaptic(error)
     val face by animateColorAsState(face(look, error, colours), Motion.state(), label = "face")
-    val accent by animateColorAsState(accent(look, colours), Motion.state(), label = "accent")
-    val shape = RoundedCornerShape(Radii.card)
-    val isRaised = look == CardLook.Active && error == null
-    val raise by animateFloatAsState(if (isRaised) 1f else 0f, Motion.state(), label = "raise")
+    val icon by animateColorAsState(iconTint(look, colours), Motion.state(), label = "icon")
+    val raise by animateFloatAsState(
+        if (look == CardLook.Active && error == null) 1f else 0f,
+        Motion.state(),
+        label = "raise",
+    )
     val actions = cardActions(action = action, control = control, onTap = onTap, isOffline = look == CardLook.Offline)
+    val statusColour = statusTint(look, error, control, colours)
     Column(
         modifier =
         modifier
             .fillMaxWidth()
-            .heightIn(min = if (isCompact) Sizes.cardCompact else Sizes.card)
+            .heightIn(min = Sizes.tile)
             .tappable(onTap = onTap, label = stringResource(R.string.control_details))
             .semantics { customActions = actions }
-            .raisedBy(raise, face, shape)
-            .padding(if (isCompact) Spacing.cardCompact else Spacing.card),
+            .raisedBy(raise = raise, face = face, shape = RoundedCornerShape(Radii.card))
+            .padding(Spacing.inset),
         verticalArrangement = Arrangement.SpaceBetween,
     ) {
+        if (control is CardControl.Target) {
+            TileText(name = name, status = error ?: status, statusColour = statusColour, look = look)
+            CardFeature(control = control, name = name, isEnabled = look != CardLook.Offline, face = face)
+            return@Column
+        }
         Row(
-            modifier = Modifier.fillMaxWidth().height(Sizes.cardTop),
+            modifier = Modifier.fillMaxWidth().height(Sizes.action),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            Crossfade(targetState = glyph, animationSpec = Motion.fade(), label = "glyph") { shown ->
-                GlyphIcon(glyph = shown, tint = accent, modifier = Modifier.alpha(iconAlpha(look)))
+            if (cover != null) {
+                Cover(cover)
+            } else {
+                Crossfade(targetState = glyph, animationSpec = Motion.fade(), label = "glyph") { shown ->
+                    GlyphIcon(glyph = shown, tint = icon, modifier = Modifier.alpha(contentAlpha(look)))
+                }
             }
             GripOr(isEditing = isEditing, grip = { EditGrip() }) {
                 Trailing(action = action, look = look, isPending = isPending)
             }
         }
-        Column {
-            CardText(
-                name = name,
-                status = error ?: status,
-                statusColour = if (error != null) colours.warning else accent,
-                isOffline = look == CardLook.Offline,
-            )
-            if (control != null) CardFeature(control = control, name = name, isEnabled = look != CardLook.Offline)
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.m)) {
+            TileText(name = name, status = error ?: status, statusColour = statusColour, look = look)
+            if (control != null) {
+                CardFeature(control = control, name = name, isEnabled = look != CardLook.Offline, face = face)
+            }
         }
+    }
+}
+
+/**
+ * A scene's or script's tile: its [glyph] and [name] on a passive tile half as tall as a device's, which runs it when
+ * tapped. [isPending] turns a ring around the glyph until the home confirms; an [error] replaces the name's line.
+ */
+@Composable
+public fun SceneTile(
+    glyph: Glyph,
+    name: String,
+    onRun: () -> Unit,
+    modifier: Modifier = Modifier,
+    description: String = name,
+    isPending: Boolean = false,
+    error: String? = null,
+    isEditing: Boolean = false,
+) {
+    val colours = Zuhause.colours
+    ErrorHaptic(error)
+    Column(
+        modifier =
+        modifier
+            .fillMaxWidth()
+            .heightIn(min = Sizes.tileScene)
+            .tappable(onTap = onRun, label = description, isEnabled = !isEditing)
+            .background(if (error != null) colours.warningSurface else colours.surfacePassive, RoundedCornerShape(Radii.card))
+            .padding(Spacing.inset),
+        verticalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Box(Modifier.pendingRing(isPending = isPending, colour = colours.inkSecondary)) {
+                GlyphIcon(glyph = glyph, tint = colours.ink, size = Sizes.iconSmall)
+            }
+            if (isEditing) EditGrip()
+        }
+        Text(
+            text = error ?: name,
+            style = Zuhause.type.name,
+            colour = if (error != null) colours.warning else colours.ink,
+            maxLines = 1,
+        )
     }
 }
 
@@ -127,27 +183,32 @@ internal fun ErrorHaptic(error: String?) {
     }
 }
 
-private fun iconAlpha(look: CardLook): Float = if (look == CardLook.Offline) Alphas.offline else 1f
+private fun contentAlpha(look: CardLook): Float = if (look == CardLook.Offline) Alphas.offline else 1f
 
 @Composable
-private fun CardText(name: String, status: String, statusColour: Color, isOffline: Boolean) {
+private fun TileText(name: String, status: String, statusColour: Color, look: CardLook) {
     val colours = Zuhause.colours
-    Column(modifier = Modifier.padding(top = Spacing.cardBody)) {
-        Text(
-            text = name,
-            style = Zuhause.type.name,
-            colour = if (isOffline) colours.inkMuted else colours.ink,
-            maxLines = 2,
-        )
+    Column(modifier = Modifier.alpha(contentAlpha(look))) {
+        Text(text = name, style = Zuhause.type.name, colour = colours.ink, maxLines = 2)
         Crossfade(
             targetState = status,
             animationSpec = Motion.fade(),
-            modifier = Modifier.padding(top = Spacing.status).semantics { liveRegion = LiveRegionMode.Polite },
+            modifier = Modifier.padding(top = Spacing.xs).semantics { liveRegion = LiveRegionMode.Polite },
             label = "status",
         ) { shown ->
-            Text(text = shown, style = Zuhause.type.status, colour = statusColour, maxLines = 2)
+            Text(text = shown, style = Zuhause.type.status, colour = statusColour, maxLines = 1)
         }
     }
+}
+
+@Composable
+private fun Cover(cover: ImageBitmap) {
+    Image(
+        bitmap = cover,
+        contentDescription = null,
+        contentScale = ContentScale.Crop,
+        modifier = Modifier.size(Sizes.coverTile).clip(RoundedCornerShape(Radii.segment)),
+    )
 }
 
 // The action at the top right; a change between a button and the chevron crossfades.
@@ -177,11 +238,7 @@ private fun Trailing(action: CardAction, look: CardLook, isPending: Boolean) {
             }
 
             action is CardAction.Hold -> {
-                HoldAction(
-                    action = action,
-                    isWarning = tone == RoundTone.Warning,
-                    isPending = isPending,
-                )
+                HoldAction(action = action, isWarning = tone == RoundTone.Warning, isPending = isPending)
             }
         }
     }
@@ -193,17 +250,17 @@ private fun HoldAction(action: CardAction.Hold, isWarning: Boolean, isPending: B
     val colours = Zuhause.colours
     val progress = rememberHoldProgress()
     val disc by animateColorAsState(
-        targetValue = if (isWarning) colours.warning else colours.iconWell,
+        targetValue = if (isWarning) colours.warning else colours.control,
         animationSpec = Motion.state(),
         label = "disc",
     )
     val fill = if (isWarning) colours.onWarning.copy(alpha = HOLD_FILL) else colours.accent
-    val ink = if (isWarning) colours.onWarning else colours.inkMuted
+    val ink = if (isWarning) colours.onWarning else colours.inkTertiary
     Box(
         modifier =
         Modifier
             .size(Sizes.action)
-            .pendingRing(isPending = isPending, colour = colours.inkMuted)
+            .pendingRing(isPending = isPending, colour = colours.inkSecondary)
             .holdToRun(progress = progress, description = action.description, onHeld = action.onHeld)
             .background(disc, CircleShape)
             .drawBehind { drawCircle(color = fill, radius = size.minDimension / 2 * progress.value) },
@@ -218,32 +275,33 @@ private fun HoldAction(action: CardAction.Hold, isWarning: Boolean, isPending: B
 
 @Composable
 private fun Chevron() {
-    Box(
-        modifier = Modifier.size(width = Sizes.chevronWidth, height = Sizes.cardTop),
-        contentAlignment = Alignment.CenterEnd,
-    ) {
-        GlyphIcon(
-            glyph = Glyph.ChevronRight,
-            tint = Zuhause.colours.inkMuted,
-            size = Sizes.iconSmall,
-            modifier = Modifier.alpha(Alphas.chevron),
-        )
+    Box(modifier = Modifier.size(Sizes.action), contentAlignment = Alignment.CenterEnd) {
+        GlyphIcon(glyph = Glyph.ChevronRight, tint = Zuhause.colours.inkTertiary, size = Sizes.iconSmall)
     }
 }
 
 private fun face(look: CardLook, error: String?, colours: Colours): Color =
     when {
         error != null || look == CardLook.Warning -> colours.warningSurface
-        look == CardLook.Active -> colours.surface
-        look == CardLook.Offline -> colours.surfaceMuted.copy(alpha = Alphas.offline)
-        else -> colours.surfaceMuted
+        look == CardLook.Active -> colours.surfaceActive
+        else -> colours.surfacePassive
     }
 
-private fun accent(look: CardLook, colours: Colours): Color =
+// The device's icon stays neutral: ink while on, receding while off. Only amber marks what wants attention.
+private fun iconTint(look: CardLook, colours: Colours): Color =
     when (look) {
-        CardLook.Active -> colours.accent
+        CardLook.Active -> colours.ink
         CardLook.Warning -> colours.warning
-        CardLook.Inactive, CardLook.Offline -> colours.inkMuted
+        CardLook.Inactive, CardLook.Offline -> colours.inkTertiary
+    }
+
+// A thermostat that heats or cools says so in the accent, as its tile's one sign of activity.
+private fun statusTint(look: CardLook, error: String?, control: CardControl?, colours: Colours): Color =
+    when {
+        error != null || look == CardLook.Warning -> colours.warning
+        look == CardLook.Active && control is CardControl.Target -> colours.accent
+        look == CardLook.Active -> colours.inkSecondary
+        else -> colours.inkTertiary
     }
 
 private const val HOLD_FILL = 0.35f

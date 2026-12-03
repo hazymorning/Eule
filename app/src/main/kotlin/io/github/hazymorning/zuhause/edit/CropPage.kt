@@ -44,9 +44,9 @@ import kotlin.math.roundToInt
 import io.github.hazymorning.zuhause.design.R as DesignR
 
 /**
- * The part of a picked photo a room shows: the photo fills a frame shaped as a room card, and a drag chooses the part.
- * "Use picture" stores that part, scaled down, as the room's own picture, on its card and in its hero; then, as after
- * Cancel, [onDone] lets the sheet go.
+ * The part of a picked photo a room shows: the photo fills a frame shaped as a room's head, and a drag chooses the
+ * part. "Use picture" stores that part, scaled down, as the room's own picture, on its card and in its head; then, as
+ * after Cancel, [onDone] lets the sheet go.
  */
 @Composable
 internal fun cropPage(app: App, key: SheetKey.Crop, onDone: () -> Unit): EditPage {
@@ -59,7 +59,7 @@ internal fun cropPage(app: App, key: SheetKey.Crop, onDone: () -> Unit): EditPag
     }
     var position by remember(key) { mutableStateOf(Offset(Pictures.cropStart, Pictures.cropStart)) }
     var isStoring by remember(key) { mutableStateOf(false) }
-    val aspect = roomCardAspect()
+    val aspect = roomPictureAspect()
     val use: (Picked.Open) -> Unit = { open ->
         isStoring = true
         scope.launch {
@@ -71,7 +71,7 @@ internal fun cropPage(app: App, key: SheetKey.Crop, onDone: () -> Unit): EditPag
         }
     }
     return EditPage(title = stringResource(R.string.edit_crop_heading), subtitle = null) {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.controlGroup)) {
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.xl)) {
             Crop(picked = picked, aspect = aspect, position = position, onPositionChange = { position = it })
             (picked as? Picked.Open)?.let { open ->
                 WideButton(text = stringResource(R.string.edit_crop_use), isPending = isStoring, onTap = { use(open) })
@@ -90,7 +90,7 @@ private fun Crop(picked: Picked, aspect: Float, position: Offset, onPositionChan
                 Modifier
                     .fillMaxWidth()
                     .aspectRatio(aspect)
-                    .background(Zuhause.colours.surfaceMuted, RoundedCornerShape(Radii.hero)),
+                    .background(Zuhause.colours.fill, RoundedCornerShape(Radii.card)),
             )
         }
 
@@ -108,7 +108,7 @@ private fun Crop(picked: Picked, aspect: Float, position: Offset, onPositionChan
             Text(
                 text = stringResource(R.string.edit_crop_hint),
                 style = Zuhause.type.label,
-                colour = Zuhause.colours.inkMuted,
+                colour = Zuhause.colours.inkSecondary,
             )
         }
     }
@@ -123,12 +123,13 @@ private sealed interface Picked {
     data class Open(val bitmap: Bitmap, val image: ImageBitmap) : Picked
 }
 
-// A room card's width to its height: four fifths of the screen's width, the carousel's card, by its height.
+// A room picture's width to its height as the room's head shows it, the widest of its places: the screen's width by
+// the head's height. The room's card and tile show a middle part of it.
 @Composable
-private fun roomCardAspect(): Float {
+private fun roomPictureAspect(): Float {
     val width = LocalWindowInfo.current.containerSize.width
-    val height = with(LocalDensity.current) { Sizes.roomCard.toPx() }
-    return width * Sizes.roomCardWidth / height
+    val height = with(LocalDensity.current) { Sizes.roomHero.toPx() }
+    return width / height
 }
 
 // The part of [picture] a frame of [aspect] shows at [position]: as wide or as tall as the picture, placed in what

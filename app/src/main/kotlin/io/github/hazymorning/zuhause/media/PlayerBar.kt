@@ -19,8 +19,9 @@ import io.github.hazymorning.zuhause.design.theme.Motion
 import io.github.hazymorning.zuhause.haclient.ControlId
 
 /**
- * The floating player while something plays or is paused: the player that started last, [startOrder]'s first. Hidden,
- * it stays away until that playback changes: another player, track or play state. A tap opens its sheet.
+ * The docked player while something plays or is paused: the player that started last, [startOrder]'s first, where
+ * [isShown] says the screen does not show it already. Hidden, it stays away until that playback changes: another
+ * player, track or play state. A tap opens its sheet.
  */
 @Composable
 fun PlayerBar(
@@ -29,8 +30,9 @@ fun PlayerBar(
     onSend: SendCommand,
     onOpen: (ControlId) -> Unit,
     modifier: Modifier = Modifier,
+    isShown: (ControlId) -> Boolean = { true },
 ) {
-    val player = startOrder.firstNotNullOfOrNull { id -> players.find { it.id == id } }
+    val player = startOrder.firstNotNullOfOrNull { id -> players.find { it.id == id } }?.takeIf { isShown(it.id) }
     val playback = player?.run { listOf(id.value, media?.phase, media?.title).joinToString(Formats.SEPARATOR) }
     var hidden by rememberSaveable { mutableStateOf<String?>(null) }
     var shown by remember { mutableStateOf(player) }

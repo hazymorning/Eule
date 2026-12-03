@@ -36,27 +36,27 @@ public fun MessageState(
 ) {
     val colours = Zuhause.colours
     Column(
-        modifier = modifier.fillMaxWidth().padding(Spacing.state),
+        modifier = modifier.fillMaxWidth().padding(Spacing.xxxl),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(Spacing.stateText),
+        verticalArrangement = Arrangement.spacedBy(Spacing.s),
     ) {
         Box(
             modifier =
             Modifier
                 .size(Sizes.stepper)
-                .background(if (isError) colours.warningSoft else colours.iconWell, CircleShape),
+                .background(if (isError) colours.warningSurface else colours.control, CircleShape),
             contentAlignment = Alignment.Center,
         ) {
-            GlyphIcon(glyph = glyph, tint = if (isError) colours.warning else colours.inkMuted, size = Sizes.stateIcon)
+            GlyphIcon(glyph = glyph, tint = if (isError) colours.warning else colours.inkSecondary, size = Sizes.stateIcon)
         }
         Text(
             text = title,
-            style = Zuhause.type.block,
+            style = Zuhause.type.key,
             colour = colours.ink,
             align = TextAlign.Center,
-            modifier = Modifier.padding(top = Spacing.inline),
+            modifier = Modifier.padding(top = Spacing.m),
         )
-        Text(text = message, style = Zuhause.type.body, colour = colours.inkMuted, align = TextAlign.Center)
-        if (action != null) Chip(text = action, onTap = onAction, modifier = Modifier.padding(top = Spacing.inline))
+        Text(text = message, style = Zuhause.type.body, colour = colours.inkSecondary, align = TextAlign.Center)
+        if (action != null) Chip(text = action, onTap = onAction, modifier = Modifier.padding(top = Spacing.m))
     }
 }

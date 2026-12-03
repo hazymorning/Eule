@@ -14,101 +14,106 @@ import androidx.compose.ui.unit.sp
 import io.github.hazymorning.zuhause.design.R
 
 /**
- * The type scale: Plus Jakarta Sans for titles and names, DM Sans with tabular figures for text and
- * values. Sizes are sp, so the phone's font scale applies.
+ * The type scale, all in Instrument Sans: bold titles, semibold names, medium text. Styles that show a changing number
+ * set it in tabular figures, so a value moving under a finger does not shift its neighbours. Sizes are sp, so the
+ * phone's font scale applies.
  */
 public object TextStyles {
-    /** The weather card's temperature. */
-    public val temperature: TextStyle = display(size = 36f, weight = 500, tracking = -0.035f, height = 1f)
-    public val greeting: TextStyle = display(size = 27f, weight = 600, tracking = -0.028f, height = 1.1f)
+    /** Home's title, the home's name. */
+    public val display: TextStyle = style(size = 30f, weight = 700, tracking = -0.03f, height = 1.1f)
 
-    /** A room's name on its hero. */
-    public val hero: TextStyle = display(size = 26f, weight = 600, tracking = -0.028f, height = 1.1f)
+    /** The temperature outside, on Home. */
+    public val temperature: TextStyle = style(size = 32f, weight = 700, tracking = -0.035f, height = 1.1f, isNumeric = true)
 
-    /** Screen headers, sheet titles and room cards. */
-    public val title: TextStyle = display(size = 19f, weight = 600, tracking = -0.02f, height = 1.2f)
+    /** A tab's title and a room's name on its hero. */
+    public val title: TextStyle = style(size = 28f, weight = 700, tracking = -0.03f, height = 1.15f)
 
-    /** The large target value between a stepper's buttons. */
-    public val target: TextStyle = display(size = 32f, weight = 500, tracking = -0.03f, height = 1.15f)
+    /** A sub view's title, such as Settings. */
+    public val headerTitle: TextStyle = style(size = 24f, weight = 700, tracking = -0.03f, height = 1.15f)
+
+    public val sheetTitle: TextStyle = style(size = 21f, weight = 700, tracking = -0.02f, height = 1.2f)
+
+    /** A room's name on its card. */
+    public val cardTitle: TextStyle = style(size = 19f, weight = 700, tracking = -0.02f, height = 1.2f)
+
+    /** The large value of a sheet: a brightness, a target temperature. */
+    public val bigValue: TextStyle = style(size = 28f, weight = 700, tracking = -0.03f, height = 1.1f, isNumeric = true)
+
+    /** A thermostat's target between its minus and plus on a tile. */
+    public val target: TextStyle = style(size = 21f, weight = 700, tracking = -0.03f, height = 1.1f, isNumeric = true)
 
     /** A room's name on a tile of the rooms grid. */
-    public val tile: TextStyle = display(size = 16f, weight = 600, tracking = -0.015f, height = 1.2f)
+    public val tileTitle: TextStyle = style(size = 15.5f, weight = 700, tracking = -0.015f, height = 1.2f)
 
-    /** Device names, card titles and the now-playing title. */
-    public val name: TextStyle = display(size = 13.5f, weight = 500, tracking = -0.01f, height = 1.3f)
+    /** What is playing, as a card's title. */
+    public val nameStrong: TextStyle = style(size = 15.5f, weight = 700, tracking = -0.01f, height = 1.25f)
 
-    /** A media card's title. */
-    public val nameLarge: TextStyle = display(size = 14f, weight = 500, tracking = -0.01f, height = 1.3f)
-    public val section: TextStyle = display(size = 12.5f, weight = 500, tracking = 0.01f, height = 1.25f)
-    public val stat: TextStyle = display(size = 16f, weight = 500, tracking = -0.01f, height = 1.25f)
+    /** A section's title. */
+    public val section: TextStyle = style(size = 14.5f, weight = 700, tracking = -0.01f, height = 1.3f)
 
-    /** The label of a large block button, such as a light sheet's on bar. */
-    public val block: TextStyle = display(size = 15f, weight = 500, tracking = -0.01f, height = 1.3f)
-    public val key: TextStyle = display(size = 13f, weight = 600, tracking = 0f, height = 1.3f)
+    /** A device's name on its tile. */
+    public val name: TextStyle = style(size = 15f, weight = 600, tracking = -0.01f, height = 1.2f)
 
-    /** Running text. */
-    public val body: TextStyle = text(size = 13f, weight = 400, height = 1.45f)
+    /** A row of a list, such as a setting or a speaker. */
+    public val row: TextStyle = style(size = 14.5f, weight = 500, height = 1.35f)
+    public val rowStrong: TextStyle = style(size = 14.5f, weight = 600, height = 1.35f)
 
-    /** The greeting's briefing: two lines of even length. */
-    public val briefing: TextStyle = body.merge(TextStyle(lineBreak = LineBreak.Heading))
+    /** Subtitles and running text. */
+    public val body: TextStyle = style(size = 13.5f, weight = 500, height = 1.4f, isNumeric = true)
 
-    /** A card's status line and measured values. */
-    public val status: TextStyle = text(size = 12f, weight = 400, height = 1.3f)
-    public val label: TextStyle = text(size = 12.5f, weight = 400, height = 1.4f)
-    public val value: TextStyle = text(size = 12.5f, weight = 500, height = 1.4f)
-    public val row: TextStyle = text(size = 13.5f, weight = 400, height = 1.4f)
-    public val rowStrong: TextStyle = text(size = 13.5f, weight = 600, height = 1.4f)
-    public val subtitle: TextStyle = text(size = 12.5f, weight = 400, height = 1.35f)
-    public val chip: TextStyle = text(size = 12.5f, weight = 500, height = 1.3f)
-    public val small: TextStyle = text(size = 11.5f, weight = 400, height = 1.35f)
-    public val sliderValue: TextStyle = text(size = 11.5f, weight = 500, height = 1.3f)
-    public val overline: TextStyle = text(size = 11f, weight = 500, height = 1.35f)
-    public val hint: TextStyle = text(size = 11f, weight = 400, height = 1.35f)
+    /** A section's or a card's text action, such as "All off". */
+    public val link: TextStyle = style(size = 13f, weight = 600, height = 1.3f)
+
+    /** Keys, buttons and a chosen segment. */
+    public val key: TextStyle = style(size = 13f, weight = 600, height = 1.3f)
+
+    /** A segment or chip that is not chosen. */
+    public val chip: TextStyle = style(size = 13f, weight = 500, height = 1.3f)
+
+    /** A tile's state line: "Off", "11 %", "Heating · 16.0° now". */
+    public val status: TextStyle = style(size = 12.5f, weight = 500, height = 1.25f, isNumeric = true)
+
+    /** What a value means, above or beside it, such as "Status and brightness". */
+    public val label: TextStyle = style(size = 12f, weight = 500, height = 1.3f, isNumeric = true)
+
+    /** The line above a title, such as the player playing it. */
+    public val caption: TextStyle = style(size = 12f, weight = 600, height = 1.3f, isNumeric = true)
+
+    /** A value beside a slider. */
+    public val value: TextStyle = style(size = 12.5f, weight = 600, height = 1.3f, isNumeric = true)
+
+    /** Scale ends, notes and the smallest values. */
+    public val small: TextStyle = style(size = 11.5f, weight = 500, height = 1.3f, isNumeric = true)
+
+    /** The bottom navigation's labels. */
+    public val navigation: TextStyle = style(size = 11f, weight = 500, tracking = 0.005f, height = 1.2f)
+    public val navigationChosen: TextStyle = style(size = 11f, weight = 700, tracking = 0.005f, height = 1.2f)
+
+    /** The remote's VOL and CH. */
+    public val micro: TextStyle = style(size = 10.5f, weight = 600, tracking = 0.06f, height = 1.2f)
 }
 
-internal fun display(size: Float, weight: Int, tracking: Float, height: Float): TextStyle =
-    TextStyle(
-        fontFamily =
+private val instrumentSans: Map<Int, FontFamily> =
+    listOf(500, 600, 700).associateWith { weight ->
         FontFamily(
             Font(
-                resId = R.font.plus_jakarta_sans,
+                resId = R.font.instrument_sans,
                 weight = FontWeight(weight),
                 variationSettings = FontVariation.Settings(FontVariation.weight(weight)),
             ),
-        ),
+        )
+    }
+
+private fun style(size: Float, weight: Int, tracking: Float = 0f, height: Float, isNumeric: Boolean = false) =
+    TextStyle(
+        fontFamily = instrumentSans.getValue(weight),
         fontWeight = FontWeight(weight),
         fontSize = size.sp,
         lineHeight = (size * height).sp,
         letterSpacing = tracking.em,
-        fontFeatureSettings = TABULAR,
-    ).common()
-
-// DM Sans follows its optical size axis, as the browser does when it renders the reference.
-internal fun text(size: Float, weight: Int, height: Float): TextStyle =
-    TextStyle(
-        fontFamily =
-        FontFamily(
-            Font(
-                resId = R.font.dm_sans,
-                weight = FontWeight(weight),
-                variationSettings =
-                FontVariation.Settings(FontVariation.weight(weight), FontVariation.opticalSizing(size.sp)),
-            ),
-        ),
-        fontWeight = FontWeight(weight),
-        fontSize = size.sp,
-        lineHeight = (size * height).sp,
-        fontFeatureSettings = TABULAR,
-    ).common()
-
-internal fun TextStyle.common(): TextStyle =
-    merge(
-        TextStyle(
-            lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None),
-            platformStyle = PlatformTextStyle(includeFontPadding = false),
-            lineBreak = LineBreak.Paragraph,
-            hyphens = Hyphens.Auto,
-        ),
+        fontFeatureSettings = if (isNumeric) "tnum" else null,
+        lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None),
+        platformStyle = PlatformTextStyle(includeFontPadding = false),
+        lineBreak = LineBreak.Paragraph,
+        hyphens = Hyphens.Auto,
     )
-
-private const val TABULAR = "tnum"

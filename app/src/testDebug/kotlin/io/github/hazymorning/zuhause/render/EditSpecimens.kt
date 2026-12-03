@@ -5,15 +5,12 @@ import androidx.compose.runtime.remember
 import io.github.hazymorning.zuhause.AppState
 import io.github.hazymorning.zuhause.design.navigation.Tab
 import io.github.hazymorning.zuhause.edit.EditBar
-import io.github.hazymorning.zuhause.edit.FavouritesEdit
 import io.github.hazymorning.zuhause.edit.GridActions
 import io.github.hazymorning.zuhause.edit.HomeEdit
 import io.github.hazymorning.zuhause.edit.LightsEdit
 import io.github.hazymorning.zuhause.edit.MusicEdit
 import io.github.hazymorning.zuhause.edit.RemoteEdit
 import io.github.hazymorning.zuhause.edit.RoomEdit
-import io.github.hazymorning.zuhause.favourites.FavouritesScreen
-import io.github.hazymorning.zuhause.favourites.favouritesUiState
 import io.github.hazymorning.zuhause.haclient.CardType
 import io.github.hazymorning.zuhause.haclient.Home
 import io.github.hazymorning.zuhause.home.HomeScreen
@@ -46,7 +43,6 @@ val editSpecimens: List<Specimen> =
             mapOf(
                 "home" to { home: Home? -> EditHome(appState(checkNotNull(home))) },
                 "room" to { home: Home? -> EditRoom(appState(checkNotNull(home))) },
-                "favourites" to { home: Home? -> EditFavourites(appState(checkNotNull(home))) },
                 "lights" to { home: Home? -> EditLights(appState(checkNotNull(home))) },
                 "music" to { home: Home? -> EditMusic(appState(checkNotNull(home))) },
                 "remote" to { home: Home? -> EditRemote(appState(checkNotNull(home))) },
@@ -75,6 +71,7 @@ private fun EditHome(live: AppState) {
             onOpenSettings = {},
             onOpenWeather = {},
             onOpenStatus = {},
+            onOpenLights = {},
             onSend = { _, _, _ -> },
             contentPadding = padding,
             edit = HomeEdit(bar = editing, favourites = removing(), rooms = removing()),
@@ -97,22 +94,6 @@ private fun EditRoom(live: AppState) {
     }
 }
 
-@Composable
-private fun EditFavourites(live: AppState) {
-    val state =
-        live.edited { layout ->
-            listOfNotNull(layout.favourites.lastOrNull()?.let { LayoutChange.Hide(LayoutKey.Card(it.key), true) })
-        }
-    Shell(state, Tab.Favourites) { padding ->
-        FavouritesScreen(
-            state = favouritesUiState(state),
-            onBack = {},
-            onSend = { _, _, _ -> },
-            contentPadding = padding,
-            edit = FavouritesEdit(bar = editing, favourites = removing()),
-        )
-    }
-}
 
 @Composable
 private fun EditLights(live: AppState) {
@@ -124,7 +105,6 @@ private fun EditLights(live: AppState) {
     Shell(state, Tab.Lights) { padding ->
         LightsScreen(
             state = lightsUiState(state),
-            onBack = {},
             onSend = { _, _, _ -> },
             contentPadding = padding,
             edit = LightsEdit(bar = editing, rooms = GridActions(onMove = { _, _, _ -> }), lights = removing()),
@@ -143,7 +123,6 @@ private fun EditMusic(live: AppState) {
     Shell(state, Tab.Music) { padding ->
         MusicScreen(
             state = musicUiState(players, startOrder(emptyList(), players), checkNotNull(state.layout).music),
-            onBack = {},
             onSend = { _, _, _ -> },
             onOpenPlayer = {},
             contentPadding = padding,
@@ -163,7 +142,6 @@ private fun EditRemote(live: AppState) {
     Shell(state, Tab.Remote) { padding ->
         RemoteScreen(
             state = remoteUiState(players(state), picked = null, removed = checkNotNull(state.layout).remote.hidden),
-            onBack = {},
             onPick = {},
             onSend = { _, _, _ -> },
             contentPadding = padding,

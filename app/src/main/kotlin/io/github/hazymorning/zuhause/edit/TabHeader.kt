@@ -7,22 +7,21 @@ import io.github.hazymorning.zuhause.R
 import io.github.hazymorning.zuhause.design.edit.EditHeader
 import io.github.hazymorning.zuhause.design.theme.Motion
 
-/** A tab's header, [content], or in edit mode ([bar]) the edit header with back, Undo and Done, fading between. */
+/** A tab's head, [content], or in edit mode ([bar]) the edit head with Undo and Done, fading between. */
 @Composable
-fun TabHeader(bar: EditBar, onBack: () -> Unit, content: @Composable () -> Unit) {
+fun EditableTabHeader(bar: EditBar, content: @Composable () -> Unit) {
     Crossfade(targetState = bar.isEditing, animationSpec = Motion.fade(), label = "header") { isEditing ->
-        if (isEditing) TabEditHeader(bar = bar, onBack = onBack) else content()
+        if (isEditing) TabEditHeader(bar = bar) else content()
     }
 }
 
-/** The header of a tab in edit mode: back, then Undo and Done. */
+/** The head of a tab in edit mode: what it is now, then Undo and Done. A tab has no back. */
 @Composable
-fun TabEditHeader(bar: EditBar, onBack: () -> Unit) {
+fun TabEditHeader(bar: EditBar) {
     EditHeader(
-        title = stringResource(R.string.edit_tab_heading),
+        title = stringResource(R.string.edit_heading),
         canUndo = bar.canUndo,
         onUndo = bar.onUndo,
         onDone = bar.onDone,
-        onBack = onBack,
     )
 }

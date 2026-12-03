@@ -35,7 +35,7 @@ public fun HoldButton(
     val soft = if (isWarning) colours.warningSurface else colours.accentSoft
     val strong = if (isWarning) colours.warning else colours.accent
     val ink = if (isWarning) colours.onWarning else colours.onAccent
-    val shape = RoundedCornerShape(Radii.block)
+    val shape = RoundedCornerShape(Radii.card)
     val inkNow = if (progress.value > HALF) ink else strong
     Row(
         modifier =
@@ -45,12 +45,12 @@ public fun HoldButton(
             .clip(shape)
             .background(soft)
             .drawBehind { drawRect(color = strong, size = size.copy(width = size.width * progress.value)) }
-            .padding(horizontal = Spacing.sheetHead, vertical = Spacing.card),
-        horizontalArrangement = Arrangement.spacedBy(Spacing.inline, Alignment.CenterHorizontally),
+            .padding(horizontal = Spacing.l, vertical = Spacing.inset),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.m, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         GlyphIcon(glyph = glyph, tint = inkNow)
-        Text(text = label, style = Zuhause.type.block, colour = inkNow)
+        Text(text = label, style = Zuhause.type.key, colour = inkNow)
     }
 }
 

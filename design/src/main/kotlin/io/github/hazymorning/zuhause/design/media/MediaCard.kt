@@ -34,11 +34,10 @@ import io.github.hazymorning.zuhause.design.theme.raised
 import io.github.hazymorning.zuhause.design.theme.tappable
 
 /**
- * A speaker or TV across the full width: cover, [source] line in the accent, [title] and [detail],
- * play or pause and next as 36 dp buttons, and a protected [volume] slider that moves only after a
- * short hold. A short touch on it says how. A tap elsewhere opens the player's sheet. An [error] takes
- * the source line and tints the card terracotta. In edit mode ([isEditing]) the grip stands where the
- * transport was.
+ * A speaker or TV across the full width, on an active card: cover, the quiet [source] line ("Living room · DLNA"),
+ * [title] in bold and [detail], play or pause and next as 36 dp buttons, and a protected [volume] slider that moves
+ * only after a short hold. A short touch on it says how. A tap elsewhere opens the player's sheet. An [error] takes
+ * the source line and tints the card amber. In edit mode ([isEditing]) the grip stands where the transport was.
  */
 @Composable
 public fun MediaCard(
@@ -65,12 +64,12 @@ public fun MediaCard(
             .fillMaxWidth()
             .tappable(onTap = onTap)
             .then(face)
-            .padding(horizontal = Spacing.card, vertical = Spacing.cardCompact),
+            .padding(Spacing.inset),
     ) {
         // At a large font scale the transport leaves the title too little room, so it moves down beside the volume.
-        val buttons = if (onNext == null) Sizes.transport else Sizes.transport * 2 + Spacing.buttons
-        val textWidth = maxWidth - Sizes.artwork - buttons - Spacing.mediaGap * 2
-        val isStacked = textWidth / LocalDensity.current.fontScale < Sizes.cardColumn
+        val buttons = if (onNext == null) Sizes.button else Sizes.button * 2 + Spacing.s
+        val textWidth = maxWidth - Sizes.coverCard - buttons - Spacing.m * 2
+        val isStacked = textWidth / LocalDensity.current.fontScale < Sizes.tileColumn
         val transport = @Composable {
             Transport(
                 isPlaying = isPlaying,
@@ -83,9 +82,9 @@ public fun MediaCard(
         Column {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(Spacing.mediaGap),
+                horizontalArrangement = Arrangement.spacedBy(Spacing.m),
             ) {
-                Artwork(cover = cover, size = Sizes.artwork, radius = Radii.artwork)
+                Artwork(cover = cover, size = Sizes.coverCard, radius = Radii.chip)
                 NowPlaying(
                     source = source,
                     title = title,
@@ -102,13 +101,13 @@ public fun MediaCard(
                         description = stringResource(R.string.control_volume),
                         isProtected = true,
                         leadingGlyph = Glyph.Volume.takeIf { !isStacked },
-                        modifier = Modifier.padding(top = Spacing.cardSlider).heldTouch(),
+                        modifier = Modifier.padding(top = Spacing.l).heldTouch(),
                         content = transport.takeIf { isStacked },
                     )
                 }
 
                 isStacked -> {
-                    Box(modifier = Modifier.padding(top = Spacing.cardSlider)) { transport() }
+                    Box(modifier = Modifier.padding(top = Spacing.m)) { transport() }
                 }
             }
         }
@@ -122,18 +121,18 @@ private fun NowPlaying(source: String, title: String, detail: String?, error: St
     Column(modifier = modifier) {
         Text(
             text = error ?: source,
-            style = type.overline,
-            colour = if (error == null) colours.accent else colours.warning,
+            style = type.caption,
+            colour = if (error == null) colours.inkTertiary else colours.warning,
             maxLines = if (error == null) 1 else 2,
         )
         Text(
             text = title,
-            style = type.nameLarge,
+            style = type.nameStrong,
             colour = colours.ink,
             maxLines = 2,
-            modifier = Modifier.padding(top = Spacing.status),
+            modifier = Modifier.padding(top = Spacing.xxs),
         )
-        if (detail != null) Text(text = detail, style = type.status, colour = colours.inkMuted, maxLines = 1)
+        if (detail != null) Text(text = detail, style = type.status, colour = colours.inkSecondary, maxLines = 1)
     }
 }
 
@@ -146,14 +145,14 @@ private fun Transport(
     isPending: Boolean,
     isEditing: Boolean,
 ) {
-    GripOr(isEditing = isEditing, grip = { EditGrip(size = Sizes.transport) }) {
+    GripOr(isEditing = isEditing, grip = { EditGrip(size = Sizes.button) }) {
         Buttons(isPlaying = isPlaying, onPlayPause = onPlayPause, onNext = onNext, isPending = isPending)
     }
 }
 
 @Composable
 private fun Buttons(isPlaying: Boolean, onPlayPause: () -> Unit, onNext: (() -> Unit)?, isPending: Boolean) {
-    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.buttons)) {
+    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
         PlayPause(isPlaying = isPlaying, onPlayPause = onPlayPause, isPending = isPending)
         if (onNext != null) {
             RoundButton(
@@ -161,7 +160,7 @@ private fun Buttons(isPlaying: Boolean, onPlayPause: () -> Unit, onNext: (() -> 
                 description = stringResource(R.string.control_next),
                 onTap = onNext,
                 tone = RoundTone.Clear,
-                size = Sizes.transport,
+                size = Sizes.button,
             )
         }
     }
@@ -180,7 +179,7 @@ public fun PlayPause(
         description = stringResource(if (isPlaying) R.string.control_pause else R.string.control_play),
         onTap = onPlayPause,
         tone = RoundTone.On,
-        size = Sizes.transport,
+        size = Sizes.button,
         isPending = isPending,
         modifier = modifier,
     )

@@ -8,9 +8,13 @@ public sealed interface CardControl {
     /** A blind's position: a slider from closed to open. */
     public data class Position(public val level: CardLevel) : CardControl
 
-    /** A thermostat's target [value] between − and +, each of which can be at the end of the range. */
+    /** A playing speaker's volume, a slider [isShown] while it plays. */
+    public data class Volume(public val level: CardLevel, public val isShown: Boolean) : CardControl
+
+    /** A thermostat's target [value] over its [caption] between − and +, each of which can be at the end of the range. */
     public data class Target(
         public val value: String,
+        public val caption: String,
         public val onLower: () -> Unit,
         public val onRaise: () -> Unit,
         public val canLower: Boolean,

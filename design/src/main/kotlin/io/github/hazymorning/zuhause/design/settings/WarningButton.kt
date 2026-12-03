@@ -26,6 +26,6 @@ public fun WarningButton(text: String, onTap: () -> Unit, modifier: Modifier = M
             .fillMaxWidth()
             .tappable(onTap = onTap)
             .raised(RoundedCornerShape(Radii.card))
-            .padding(Spacing.card),
+            .padding(Spacing.inset),
     )
 }

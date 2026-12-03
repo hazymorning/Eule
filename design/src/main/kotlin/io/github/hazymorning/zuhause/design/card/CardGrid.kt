@@ -25,7 +25,7 @@ public fun CardGrid(
     count: Int,
     modifier: Modifier = Modifier,
     columns: Int = 2,
-    minColumn: Dp = Sizes.cardColumn,
+    minColumn: Dp = Sizes.tileColumn,
     item: @Composable (index: Int, modifier: Modifier) -> Unit,
 ) {
     BoxWithConstraints(modifier = modifier) {

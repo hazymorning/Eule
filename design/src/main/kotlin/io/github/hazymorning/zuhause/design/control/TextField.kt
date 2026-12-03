@@ -1,9 +1,5 @@
 package io.github.hazymorning.zuhause.design.control
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,7 +16,6 @@ import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -32,11 +27,12 @@ import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
+import io.github.hazymorning.zuhause.design.theme.raised
 
 /**
- * A one-line field on a muted block, its rim in the accent while focused: [placeholder] while empty,
- * [error] in terracotta under it. [isSecret] hides what is typed (a lock's code); [isFocusedFirst]
- * takes the focus when it appears.
+ * A one-line field on a raised block, as a key is shaped: [placeholder] while empty, [error] in the warning colour under
+ * it. The accent caret shows where typing goes; there is no rim. [isSecret] hides what is typed (a lock's code);
+ * [isFocusedFirst] takes the focus when it appears.
  */
 @Composable
 public fun TextField(
@@ -51,11 +47,9 @@ public fun TextField(
 ) {
     val colours = Zuhause.colours
     val type = Zuhause.type
-    val interactions = remember { MutableInteractionSource() }
-    val isFocused by interactions.collectIsFocusedAsState()
     val focus = remember { FocusRequester() }
     if (isFocusedFirst) LaunchedEffect(focus) { focus.requestFocus() }
-    val shape = RoundedCornerShape(Radii.block)
+    val shape = RoundedCornerShape(Radii.key)
     val decorator =
         TextFieldDecorator { inner ->
             Box(
@@ -63,13 +57,12 @@ public fun TextField(
                 Modifier
                     .fillMaxWidth()
                     .heightIn(min = Sizes.touch)
-                    .background(colours.surfaceMuted, shape)
-                    .border(Sizes.hairline, if (isFocused) colours.accent else colours.rim, shape)
-                    .padding(horizontal = Spacing.card, vertical = Spacing.row),
+                    .raised(shape)
+                    .padding(horizontal = Spacing.inset, vertical = Spacing.m),
                 contentAlignment = Alignment.CenterStart,
             ) {
                 if (state.text.isEmpty()) {
-                    Text(text = placeholder, style = type.row, colour = colours.inkMuted, maxLines = 1)
+                    Text(text = placeholder, style = type.row, colour = colours.inkTertiary, maxLines = 1)
                 }
                 inner()
             }
@@ -77,7 +70,7 @@ public fun TextField(
     val field = Modifier.fillMaxWidth().focusRequester(focus)
     val style = type.row.merge(color = colours.ink)
     val cursor = SolidColor(colours.accent)
-    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.label)) {
+    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
         if (isSecret) {
             BasicSecureTextField(
                 state = state,
@@ -85,7 +78,6 @@ public fun TextField(
                 textStyle = style,
                 keyboardOptions = keyboardOptions,
                 onKeyboardAction = onImeAction,
-                interactionSource = interactions,
                 cursorBrush = cursor,
                 decorator = decorator,
             )
@@ -97,7 +89,6 @@ public fun TextField(
                 keyboardOptions = keyboardOptions,
                 onKeyboardAction = onImeAction,
                 lineLimits = TextFieldLineLimits.SingleLine,
-                interactionSource = interactions,
                 cursorBrush = cursor,
                 decorator = decorator,
             )
