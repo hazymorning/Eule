@@ -1,8 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- To check that the instance a scenario names is reachable from the emulator. -->
-    <uses-permission android:name="android.permission.INTERNET" />
-    <!-- From API 37 on, the host address 10.0.2.2 counts as local network, which needs this
-         runtime permission; the emulator run grants it. -->
-    <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
-</manifest>

@@ -1,12 +1,12 @@
 name: Release
 
-# Called by the Check workflow after its Gradle job has checked a push to dev that changes app/version.properties
-# or this file, and has built the unsigned release APK from that checked commit. The job here signs it with the
-# release keystore, which it makes before the first release, and uploads the signed APK as a workflow artifact. It
-# publishes the release v<versionName> only when versionName is a plain MAJOR.MINOR.PATCH (0.2.0) with no release
-# yet, with the update manifest update.json beside the APK. A versionName with a suffix (0.1.0-draft.1) becomes a
-# draft release with the APK alone, for testing on a phone: drafts are visible only with write access, and without
-# update.json no installed app is offered it.
+# Called by the Check workflow after its Gradle job has checked a push to dev or a claude/ branch that changes
+# app/version.properties or this file, and has built the unsigned release APK from that checked commit. The job here
+# signs it with the release keystore, which it makes before the first release, and uploads the signed APK as a
+# workflow artifact. It publishes the release v<versionName> only when versionName is a plain MAJOR.MINOR.PATCH (0.2.0)
+# with no release yet, with the update manifest update.json beside the APK. A versionName with a suffix
+# (0.1.0-draft.1) becomes a draft release with the APK alone, for testing on a phone: drafts are visible only with
+# write access, and without update.json no installed app is offered it.
 on:
   workflow_call:
     inputs:
