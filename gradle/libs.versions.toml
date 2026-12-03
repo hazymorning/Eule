@@ -1,8 +1,6 @@
 [versions]
 agp = "9.5.3"
 kotlin = "2.4.21"
-detekt = "2.0.0-alpha.7"
-baselineprofile = "1.5.0"
 composeBom = "2026.11.01"
 activityCompose = "1.13.0"
 navigation3 = "1.2.2"
@@ -15,9 +13,6 @@ kotlinxSerialization = "1.13.0"
 annotation = "1.11.0"
 junit = "4.13.2"
 robolectric = "4.18.1"
-benchmark = "1.5.0"
-uiautomator = "2.4.1"
-androidxTestRunner = "1.7.0"
 compileSdk = "37"
 compileSdkMinor = "2"
 targetSdk = "37"
@@ -45,18 +40,10 @@ kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serializa
 junit = { module = "junit:junit", version.ref = "junit" }
 robolectric = { module = "org.robolectric:robolectric", version.ref = "robolectric" }
 compose-ui-test-junit4 = { module = "androidx.compose.ui:ui-test-junit4" }
-benchmark-macro-junit4 = { module = "androidx.benchmark:benchmark-macro-junit4", version.ref = "benchmark" }
-uiautomator = { module = "androidx.test.uiautomator:uiautomator", version.ref = "uiautomator" }
-androidx-test-runner = { module = "androidx.test:runner", version.ref = "androidxTestRunner" }
-detekt-rules-ktlint-wrapper = { module = "dev.detekt:detekt-rules-ktlint-wrapper", version.ref = "detekt" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
 android-library = { id = "com.android.library", version.ref = "agp" }
-android-lint = { id = "com.android.lint", version.ref = "agp" }
-android-test = { id = "com.android.test", version.ref = "agp" }
 kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
 kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
-baselineprofile = { id = "androidx.baselineprofile", version.ref = "baselineprofile" }
-detekt = { id = "dev.detekt", version.ref = "detekt" }

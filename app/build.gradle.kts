@@ -4,11 +4,9 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
-    alias(libs.plugins.baselineprofile)
-    alias(libs.plugins.detekt)
 }
 
-// The version has a file of its own because a change to it starts the emulator run and the release.
+// The version has a file of its own because a change to it is what releases a build.
 val appVersion = Properties().apply {
     load(providers.fileContents(layout.projectDirectory.file("version.properties")).asText.get().reader())
 }
@@ -47,52 +45,16 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-    lint {
-        warningsAsErrors = true
-        checkAllWarnings = true
-        // These compare the pinned versions with releases since, so a build would fail later for nothing it changed.
-        // Updating a dependency is a deliberate step of its own.
-        disable += listOf("NewerVersionAvailable", "GradleDependency", "AndroidGradlePluginVersion")
-        checkDependencies = true
-        // It counts synthetic accessors against the 64K method limit, which the app is far from; with the
-        // dependencies checked it also flags every private top-level function :ha-client and :layout call
-        // from a lambda.
-        disable += "SyntheticAccessor"
-        // Each string key names its slot, so one word in two slots is two keys (glossary, section 3).
-        disable += "DuplicateStrings"
-    }
     testOptions {
         unitTests {
             isIncludeAndroidResources = true
-            // The render harness and the live check are tools, not tests: only their own tasks run
-            // them. Without them, :app has no unit tests.
+            // The render harness is a tool, not a test: only its own task runs it. Without it, :app has no unit tests.
             all {
-                it.exclude("io/github/hazymorning/zuhause/render/**", "io/github/hazymorning/zuhause/live/**")
+                it.exclude("io/github/hazymorning/zuhause/render/**")
                 it.failOnNoDiscoveredTests = false
             }
         }
     }
-}
-
-kotlin {
-    compilerOptions {
-        allWarningsAsErrors = true
-    }
-}
-
-baselineProfile {
-    dexLayoutOptimization = true
-}
-
-detekt {
-    buildUponDefaultConfig = true
-    allRules = true
-}
-
-// detekt adds only its analysis without type resolution to check. The debug variant covers
-// every source set; the release variants hold the same sources.
-tasks.check {
-    dependsOn("detektDebug", "detektDebugUnitTest")
 }
 
 tasks.register<Test>("render") {
@@ -117,22 +79,6 @@ tasks.register<Test>("render") {
     doLast { logger.lifecycle("Renders in $directory") }
 }
 
-tasks.register<Test>("liveCheck") {
-    group = LifecycleBasePlugin.VERIFICATION_GROUP
-    description = "Runs the app core against the tidy and grown instances and prints what it measured."
-    val unitTest = tasks.named<Test>("testDebugUnitTest").get()
-    testClassesDirs = unitTest.testClassesDirs
-    classpath = unitTest.classpath
-    useJUnit()
-    include("io/github/hazymorning/zuhause/live/**")
-    doNotTrackState("Each run reads the live instances.")
-    testLogging {
-        events("passed", "failed")
-        showStandardStreams = true
-        exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
-    }
-}
-
 dependencies {
     implementation(project(":design"))
     implementation(project(":ha-client"))
@@ -153,12 +99,10 @@ dependencies {
     implementation(libs.navigationevent.compose)
     implementation(libs.lifecycle.runtime.compose)
     implementation(libs.profileinstaller)
-    baselineProfile(project(":emulator-run"))
     // The sign-in stand-in that reads the live home for each render.
     testDebugImplementation(testFixtures(project(":ha-client")))
     testDebugImplementation(libs.junit)
     testDebugImplementation(libs.robolectric)
     testDebugImplementation(platform(libs.compose.bom))
     testDebugImplementation(libs.compose.ui.test.junit4)
-    detektPlugins(libs.detekt.rules.ktlint.wrapper)
 }

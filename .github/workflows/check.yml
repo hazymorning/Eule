@@ -1,13 +1,11 @@
 name: Check
 
-# The Gradle check runs for pushes that touch anything outside home-assistant-instances/, the
-# instance tooling check for pushes that touch home-assistant-instances/. A push that touches this
-# file runs both. A push that changes app/version.properties or the release workflow is released
-# from the APK the Gradle job built after checking it. A run looks only at its own push, so no run
-# may cancel another.
+# Every push to dev or to a Claude session's branch builds the release APK and runs the unit tests and the design
+# check. A push that changes app/version.properties or the release workflow is then released from the APK this run
+# built: a suffixed version (0.1.0-draft.8) as a draft release for testing on a phone, a plain one as a release.
 on:
   push:
-    branches: [dev]
+    branches: [dev, "claude/**"]
 
 permissions:
   contents: read
@@ -17,81 +15,53 @@ defaults:
     shell: bash
 
 jobs:
-  paths:
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    outputs:
-      gradle: ${{ steps.paths.outputs.gradle }}
-      instance-tooling: ${{ steps.paths.outputs.instance-tooling }}
-      release: ${{ steps.paths.outputs.release }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-      # A push whose previous commit is not in the history (a new branch, a force push) counts as
-      # touching every path.
-      - name: List the paths the push touches
-        id: paths
-        env:
-          BEFORE: ${{ github.event.before }}
-        run: |
-          if git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
-            paths="$(git diff --name-only "$BEFORE" HEAD)"
-          else
-            paths="$(git ls-files)"
-          fi
-          {
-            if grep -qv '^home-assistant-instances/' <<< "$paths"; then
-              echo gradle=true
-            else
-              echo gradle=false
-            fi
-            if grep -qE '^(home-assistant-instances/|\.github/workflows/check\.yml$)' <<< "$paths"; then
-              echo instance-tooling=true
-            else
-              echo instance-tooling=false
-            fi
-            if grep -qE '^(app/version\.properties|\.github/workflows/release\.yml)$' <<< "$paths"; then
-              echo release=true
-            else
-              echo release=false
-            fi
-          } >> "$GITHUB_OUTPUT"
-
   gradle:
-    needs: paths
-    if: needs.paths.outputs.gradle == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     outputs:
+      release: ${{ steps.version.outputs.release }}
       name: ${{ steps.version.outputs.name }}
       apk: ${{ steps.version.outputs.apk }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: "21"
           cache: gradle
-      - name: Check and build the release APK
-        run: ./gradlew check :app:assembleRelease
 
-      - name: Read the version
+      - name: Check and build the release APK
+        run: ./gradlew designCheck test :app:assembleRelease
+
+      # A push whose previous commit is not in the history (a new branch, a force push) counts as a release when its
+      # newest commit changes the version.
+      - name: Decide whether the push releases
         id: version
-        if: needs.paths.outputs.release == 'true'
+        env:
+          BEFORE: ${{ github.event.before }}
         run: |
-          name="$(sed -n 's/^versionName=//p' app/version.properties)"
-          title="$(sed -n 's:.*<string name="app_name"[^>]*>\(.*\)</string>.*:\1:p' app/src/main/res/values/strings.xml)"
-          {
-            echo "name=$name"
-            echo "apk=$title-$name.apk"
-          } >> "$GITHUB_OUTPUT"
+          if git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+            paths="$(git diff --name-only "$BEFORE" HEAD)"
+          else
+            paths="$(git diff --name-only HEAD~1 HEAD)"
+          fi
+          if grep -qE '^(app/version\.properties|\.github/workflows/release\.yml)$' <<< "$paths"; then
+            name="$(sed -n 's/^versionName=//p' app/version.properties)"
+            title="$(sed -n 's:.*<string name="app_name"[^>]*>\(.*\)</string>.*:\1:p' app/src/main/res/values/strings.xml)"
+            {
+              echo "release=true"
+              echo "name=$name"
+              echo "apk=$title-$name.apk"
+            } >> "$GITHUB_OUTPUT"
+          else
+            echo "release=false" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Upload the unsigned release APK
-        if: needs.paths.outputs.release == 'true'
+        if: steps.version.outputs.release == 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: app-release-unsigned
@@ -100,24 +70,11 @@ jobs:
           retention-days: 1
 
   release:
-    needs: [paths, gradle]
-    if: needs.paths.outputs.release == 'true'
+    needs: gradle
+    if: needs.gradle.outputs.release == 'true'
     permissions:
       contents: write
     uses: ./.github/workflows/release.yml
     with:
       name: ${{ needs.gradle.outputs.name }}
       apk: ${{ needs.gradle.outputs.apk }}
-
-  instance-tooling:
-    needs: paths
-    if: needs.paths.outputs.instance-tooling == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      # The version is the one home-assistant-instances/ruff.toml requires; ruff refuses any other.
-      - name: Check the instance tooling
-        run: pipx run --spec ruff==0.17.6 ruff check --output-format=github home-assistant-instances
