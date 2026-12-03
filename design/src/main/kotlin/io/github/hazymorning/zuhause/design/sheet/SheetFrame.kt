@@ -32,10 +32,10 @@ import io.github.hazymorning.zuhause.design.theme.Zuhause
 import io.github.hazymorning.zuhause.design.theme.fadingEdges
 
 /**
- * The one frame of every sheet: its head, with [title] and [subtitle], the star that pins the device when [pin] is
- * given and the close button, both round and of one size; under it [content] in a column, its blocks 20 dp apart. One
- * margin, [SheetMargin], runs around all of it, the same on all four sides, so that no sheet stands taller at its foot
- * than at its sides. Content taller than the sheet may grow scrolls under the head, which stays where it is, and fades
+ * The one frame of every sheet: its head, with [title] and [subtitle] and the close button, nothing else, as favourites
+ * are chosen in edit mode and not in a sheet; under it [content] in a column, its blocks 20 dp apart. One margin,
+ * [SheetMargin], runs around all of it, the same on all four sides, so that no sheet stands taller at its foot than at
+ * its sides. Content taller than the sheet may grow scrolls under the head, which stays where it is, and fades
  * out where it meets the head or the sheet's foot.
  */
 @Composable
@@ -44,7 +44,6 @@ public fun SheetFrame(
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
     subtitle: String? = null,
-    pin: Pin? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val colours = Zuhause.colours
@@ -77,7 +76,6 @@ public fun SheetFrame(
                     )
                 }
             }
-            if (pin != null) PinStar(pin)
             RoundButton(
                 glyph = Glyph.Close,
                 description = stringResource(R.string.control_close),
@@ -102,18 +100,6 @@ public fun SheetFrame(
             Enclosed(radius = Radii.sheet, inset = SheetMargin) { content() }
         }
     }
-}
-
-// The star beside the close button: soft accent while the device is among the favourites, quiet while it is not.
-@Composable
-private fun PinStar(pin: Pin) {
-    RoundButton(
-        glyph = Glyph.Star,
-        description = stringResource(if (pin.isPinned) R.string.control_unpin else R.string.control_pin),
-        onTap = { pin.onChange(!pin.isPinned) },
-        tone = if (pin.isPinned) RoundTone.Soft else RoundTone.Quiet,
-        size = Sizes.button,
-    )
 }
 
 /**

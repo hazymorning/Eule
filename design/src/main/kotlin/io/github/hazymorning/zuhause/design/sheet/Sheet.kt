@@ -70,7 +70,6 @@ public fun Sheet(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
     subtitle: String? = null,
-    pin: Pin? = null,
     isOpen: Boolean = true,
     content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -140,7 +139,7 @@ public fun Sheet(
                             onDragStopped = { velocity -> pull.release(velocity) },
                         ),
                 ) {
-                    SheetFrame(title = title, subtitle = subtitle, pin = pin, onClose = leave, content = content)
+                    SheetFrame(title = title, subtitle = subtitle, onClose = leave, content = content)
                 }
             }
         }

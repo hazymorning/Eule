@@ -15,13 +15,12 @@ import io.github.hazymorning.zuhause.layout.HomeLayout
 
 /**
  * What a device's sheet shows: the card with its room's name, the controls it includes (a light group's lights), the
- * controls of its device (the main control first, then its other sensors and detectors) and whether it is pinned.
+ * controls of its device (the main control first, then its other sensors and detectors).
  */
 data class DetailsSheetUiState(
     val card: CardUiState,
     val included: List<ListedControl>,
     val deviceControls: List<ListedControl>,
-    val isPinned: Boolean,
     val isDisabled: Boolean,
 )
 
@@ -38,7 +37,6 @@ fun detailsSheetUiState(state: AppState, key: CardKey): DetailsSheetUiState? {
         card = cardUiState(card = card, home = home, roomName = roomName),
         included = included.orEmpty(),
         deviceControls = deviceControls.sortedBy { it.mainRank }.mapNotNull { home.listedControl(it.id) },
-        isPinned = card.isPinned,
         isDisabled = state.areControlsDisabled,
     )
 }

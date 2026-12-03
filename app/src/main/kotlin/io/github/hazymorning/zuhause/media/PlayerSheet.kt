@@ -12,7 +12,6 @@ import io.github.hazymorning.zuhause.design.navigation.SectionHeader
 import io.github.hazymorning.zuhause.design.settings.ListRow
 import io.github.hazymorning.zuhause.design.settings.RowMark
 import io.github.hazymorning.zuhause.design.settings.SettingsGroup
-import io.github.hazymorning.zuhause.design.sheet.Pin
 import io.github.hazymorning.zuhause.design.sheet.Sheet
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.haclient.Command
@@ -27,10 +26,9 @@ fun PlayerSheet(
     player: PlayerUiState,
     onSend: SendCommand,
     onClose: () -> Unit,
-    pin: Pin? = null,
     streams: List<SpeakerGroupUiState> = emptyList(),
 ) {
-    Sheet(title = player.name, subtitle = player.room, onDismiss = onClose, pin = pin) {
+    Sheet(title = player.name, subtitle = player.room, onDismiss = onClose) {
         PlayerDetails(player = player, onSend = onSend, streams = streams)
     }
 }

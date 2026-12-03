@@ -11,7 +11,6 @@ import androidx.compose.ui.res.stringResource
 import io.github.hazymorning.zuhause.AppState
 import io.github.hazymorning.zuhause.R
 import io.github.hazymorning.zuhause.design.navigation.Tab
-import io.github.hazymorning.zuhause.design.sheet.Pin
 import io.github.hazymorning.zuhause.design.sheet.SheetFrame
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Zuhause
@@ -136,7 +135,6 @@ private fun SpeakerSheet(players: List<PlayerUiState>) {
                 title = speaker.name,
                 subtitle = speaker.room,
                 onClose = {},
-                pin = Pin(isPinned = false, onChange = {}),
             ) {
                 PlayerDetails(player = speaker, onSend = { _, _, _ -> }, streams = playAlongOf(players, speaker.id))
             }
@@ -149,7 +147,7 @@ private fun Sheet(players: List<PlayerUiState>) {
     val tv = players.first { it.isTv }
     ZuhauseTheme {
         SheetOnCanvas {
-            SheetFrame(title = tv.name, subtitle = tv.room, onClose = {}, pin = Pin(isPinned = false, onChange = {})) {
+            SheetFrame(title = tv.name, subtitle = tv.room, onClose = {}) {
                 PlayerDetails(player = tv, onSend = { _, _, _ -> })
             }
         }

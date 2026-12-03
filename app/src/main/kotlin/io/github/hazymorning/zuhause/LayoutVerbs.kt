@@ -4,7 +4,6 @@ import io.github.hazymorning.zuhause.design.navigation.ShownTab
 import io.github.hazymorning.zuhause.design.navigation.shownTabs
 import io.github.hazymorning.zuhause.design.theme.Accent
 import io.github.hazymorning.zuhause.haclient.RoomId
-import io.github.hazymorning.zuhause.layout.CardKey
 import io.github.hazymorning.zuhause.layout.LayoutChange
 import io.github.hazymorning.zuhause.layout.LayoutKey
 import io.github.hazymorning.zuhause.layout.ProposalAnswer
@@ -47,11 +46,6 @@ fun App.setTabs(tabs: List<ShownTab>) {
 /** The bottom navigation's tabs as edit mode arranged them, else as they come. */
 val AppState.tabs: List<ShownTab>
     get() = shownTabs(changes.tabs.map { it.tab to it.glyph })
-
-/** The star of a device's sheet: [card] joins the favourites ahead of the ranked ones, or leaves them. */
-fun App.setPinned(card: CardKey, isPinned: Boolean) {
-    change(if (isPinned) LayoutChange.Pin(card) else LayoutChange.Unpin(card))
-}
 
 /** Settings' accent, kept with the layout's changes on this phone. */
 fun App.setAccent(accent: Accent) {

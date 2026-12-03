@@ -5,7 +5,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import io.github.hazymorning.zuhause.App
 import io.github.hazymorning.zuhause.collectUiState
-import io.github.hazymorning.zuhause.design.sheet.Pin
 import io.github.hazymorning.zuhause.design.sheet.Sheet
 import io.github.hazymorning.zuhause.edit.EditSheet
 import io.github.hazymorning.zuhause.haclient.RoomId
@@ -13,7 +12,6 @@ import io.github.hazymorning.zuhause.media.PlayerSheetEntry
 import io.github.hazymorning.zuhause.media.PlayerUiState
 import io.github.hazymorning.zuhause.media.SourcesSheetEntry
 import io.github.hazymorning.zuhause.media.SpeakersSheetEntry
-import io.github.hazymorning.zuhause.setPinned
 
 /**
  * The sheet [sheets] has open, in the middle of whichever screen is shown, live with the home's state; a device that
@@ -47,7 +45,6 @@ private fun DeviceSheet(app: App, sheets: Sheets, key: SheetKey.Details) {
         title = card.name,
         subtitle = subtitle(shown),
         onDismiss = sheets::close,
-        pin = Pin(isPinned = shown.isPinned, onChange = { app.setPinned(card.key, it) }),
     ) {
         DetailsSheet(
             state = shown,

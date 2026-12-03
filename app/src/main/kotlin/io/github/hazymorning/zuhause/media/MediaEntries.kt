@@ -12,14 +12,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import io.github.hazymorning.zuhause.App
 import io.github.hazymorning.zuhause.collectUiState
-import io.github.hazymorning.zuhause.design.sheet.Pin
 import io.github.hazymorning.zuhause.edit.rememberMusicEdit
 import io.github.hazymorning.zuhause.edit.rememberRemoteEdit
 import io.github.hazymorning.zuhause.haclient.ControlId
 import io.github.hazymorning.zuhause.layout.ViewLayout
-import io.github.hazymorning.zuhause.setPinned
 import io.github.hazymorning.zuhause.sheet.LocalSheets
-import io.github.hazymorning.zuhause.sheet.allCards
 
 /** The leaders as they started playing, the latest first; kept across rotation and process death. */
 @Composable
@@ -65,15 +62,12 @@ fun RemoteEntry(app: App, players: List<PlayerUiState>, contentPadding: PaddingV
 }
 
 /**
- * A player's sheet, live, with the star of its card and, for a speaker, the music it could play along with; it closes
- * itself when the player is gone.
+ * A player's sheet, live, with, for a speaker, the music it could play along with; it closes itself when the player is
+ * gone.
  */
 @Composable
 fun PlayerSheetEntry(app: App, players: List<PlayerUiState>, control: ControlId, onClose: () -> Unit) {
     val player = players.find { it.id == control }
-    val card by app.state.collectUiState { state ->
-        state.layout?.run { allCards().firstOrNull { it.mainControl == control } }
-    }
     if (player == null) {
         LaunchedEffect(control) { onClose() }
     } else {
@@ -81,7 +75,6 @@ fun PlayerSheetEntry(app: App, players: List<PlayerUiState>, control: ControlId,
             player = player,
             onSend = app::send,
             onClose = onClose,
-            pin = card?.let { shown -> Pin(isPinned = shown.isPinned, onChange = { app.setPinned(shown.key, it) }) },
             streams = playAlongOf(players, control),
         )
     }

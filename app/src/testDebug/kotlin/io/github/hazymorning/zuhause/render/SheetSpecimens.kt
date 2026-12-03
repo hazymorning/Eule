@@ -18,7 +18,6 @@ import io.github.hazymorning.zuhause.design.navigation.defaultTabs
 import io.github.hazymorning.zuhause.design.navigation.glyphsFor
 import io.github.hazymorning.zuhause.design.navigation.tabName
 import io.github.hazymorning.zuhause.design.settings.GlyphChoice
-import io.github.hazymorning.zuhause.design.sheet.Pin
 import io.github.hazymorning.zuhause.design.sheet.SheetFrame
 import io.github.hazymorning.zuhause.design.sheet.SheetShape
 import io.github.hazymorning.zuhause.design.sheet.sheetSide
@@ -126,7 +125,6 @@ private fun Device(state: AppState, pick: (List<DetailsSheetUiState>) -> Details
         SheetFrame(
             title = sheet.card.name,
             subtitle = subtitle(sheet),
-            pin = Pin(isPinned = sheet.isPinned, onChange = {}),
             onClose = {},
         ) { DetailsSheet(state = sheet, send = { _, _ -> }, still = { null }) }
     }

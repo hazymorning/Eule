@@ -19,8 +19,6 @@
     <string name="control_close">Schließen</string>
     <string name="control_undo">Rückgängig</string>
     <string name="control_done">Fertig</string>
-    <string name="control_pin">Zu Favoriten hinzufügen</string>
-    <string name="control_unpin">Aus Favoriten entfernen</string>
     <string name="control_play">Wiedergabe</string>
     <string name="control_pause">Pause</string>
     <string name="control_next">Nächster Titel</string>
