@@ -10,9 +10,6 @@ public object Radii {
     /** Tiles, cards, room cards, sheet blocks, list groups. */
     public val card: Dp = 20.dp
 
-    /** The remote's volume and channel rockers. */
-    public val rocker: Dp = 24.dp
-
     /** Keys, sources and the search field: controls as wide as a column. */
     public val key: Dp = 14.dp
 

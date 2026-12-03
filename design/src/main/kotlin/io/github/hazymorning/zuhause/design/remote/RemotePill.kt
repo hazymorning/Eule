@@ -1,13 +1,12 @@
 package io.github.hazymorning.zuhause.design.remote
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -21,60 +20,55 @@ import io.github.hazymorning.zuhause.design.control.RoundButton
 import io.github.hazymorning.zuhause.design.control.RoundTone
 import io.github.hazymorning.zuhause.design.icon.Glyph
 import io.github.hazymorning.zuhause.design.icon.GlyphIcon
-import io.github.hazymorning.zuhause.design.theme.Radii
 import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
-import io.github.hazymorning.zuhause.design.theme.raised
 import io.github.hazymorning.zuhause.design.theme.tappable
 
 /**
- * A vertical rocker as a remote has one for the volume or the channel: up at the top, [label] ("VOL") and its [value]
- * in the middle, down at the foot, on a raised surface. Each press is felt as a key.
+ * Two keys of a remote as one pill, such as the volume's or the channel's: down at its start, up at its end, and
+ * between them its [label] ("Volume") and its [value] ("18 %"), on the quiet face of the remote's keys. Each press is
+ * felt as a key.
  */
 @Composable
-public fun Rocker(
+public fun RemotePill(
     label: String,
-    upGlyph: Glyph,
     downGlyph: Glyph,
-    upDescription: String,
+    upGlyph: Glyph,
     downDescription: String,
-    onUp: () -> Unit,
+    upDescription: String,
     onDown: () -> Unit,
+    onUp: () -> Unit,
     modifier: Modifier = Modifier,
     value: String? = null,
 ) {
     val colours = Zuhause.colours
-    Column(
-        modifier =
-        modifier
-            .height(Sizes.rocker)
-            .raised(RoundedCornerShape(Radii.rocker))
-            .padding(vertical = Spacing.xs),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.SpaceBetween,
+    Row(
+        modifier = modifier.heightIn(min = Sizes.touch).background(colours.fill, CircleShape),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        RockerKey(glyph = upGlyph, description = upDescription, onPress = onUp)
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+        PillKey(glyph = downGlyph, description = downDescription, onPress = onDown)
+        Row(
+            modifier = Modifier.weight(1f).semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+            horizontalArrangement = Arrangement.spacedBy(Spacing.s, Alignment.CenterHorizontally),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(text = label, style = Zuhause.type.small, colour = colours.inkTertiary, maxLines = 1)
-            if (value != null) Text(text = value, style = Zuhause.type.label, colour = colours.ink, maxLines = 1)
+            Text(text = label, style = Zuhause.type.label, colour = colours.inkSecondary, maxLines = 1)
+            if (value != null) Text(text = value, style = Zuhause.type.heading, colour = colours.ink, maxLines = 1)
         }
-        RockerKey(glyph = downGlyph, description = downDescription, onPress = onDown)
+        PillKey(glyph = upGlyph, description = upDescription, onPress = onUp)
     }
 }
 
+// One end of a pill: a square of the touch size, the sign in its middle.
 @Composable
-private fun RockerKey(glyph: Glyph, description: String, onPress: () -> Unit) {
+private fun PillKey(glyph: Glyph, description: String, onPress: () -> Unit) {
     val haptics = LocalHapticFeedback.current
     Box(
         modifier =
         Modifier
-            .fillMaxWidth()
-            .height(Sizes.button)
+            .size(Sizes.touch)
             .semantics { contentDescription = description }
             .tappable(
                 onTap = {
@@ -88,9 +82,18 @@ private fun RockerKey(glyph: Glyph, description: String, onPress: () -> Unit) {
     }
 }
 
-/** A round key of the remote beside its rockers, such as mute or play: passive, 48 dp. */
+/**
+ * A round key of the remote beside its pills, such as mute or play: 48 dp, quiet while it rests and in the accent
+ * while what it stands for is on ([isOn]), such as mute while the sound is off or pause while the TV plays.
+ */
 @Composable
-public fun RemoteKeyButton(glyph: Glyph, description: String, onPress: () -> Unit, modifier: Modifier = Modifier) {
+public fun RemoteKeyButton(
+    glyph: Glyph,
+    description: String,
+    onPress: () -> Unit,
+    modifier: Modifier = Modifier,
+    isOn: Boolean = false,
+) {
     val haptics = LocalHapticFeedback.current
     RoundButton(
         glyph = glyph,
@@ -99,7 +102,7 @@ public fun RemoteKeyButton(glyph: Glyph, description: String, onPress: () -> Uni
             haptics.performHapticFeedback(HapticFeedbackType.VirtualKey)
             onPress()
         },
-        tone = RoundTone.Quiet,
+        tone = if (isOn) RoundTone.On else RoundTone.Quiet,
         size = Sizes.stepper,
         modifier = modifier.size(Sizes.stepper),
     )

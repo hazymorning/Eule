@@ -123,10 +123,9 @@ public object Sizes {
     /** The bottom navigation's tab. */
     public val navigationTab: Dp = 48.dp
 
-    /** The remote: the D-pad's ring and OK disc, the volume and channel rockers. */
+    /** The remote: the D-pad's ring and its OK disc. */
     public val dpadRing: Dp = 204.dp
     public val dpadOk: Dp = 74.dp
-    public val rocker: Dp = 116.dp
 
     /** How far a finger moves on the remote's touchpad before its swipe sends an arrow. */
     public val touchpadSwipe: Dp = 24.dp
