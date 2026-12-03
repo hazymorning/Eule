@@ -14,6 +14,7 @@ import io.github.hazymorning.zuhause.design.theme.Sizes
 
 /** The outline icons: Lucide's shapes at the reference's stroke of 1.6 on a 24 grid. */
 public enum class Glyph(@param:DrawableRes internal val drawable: Int) {
+    Back(R.drawable.glyph_back),
     Close(R.drawable.glyph_close),
     ChevronRight(R.drawable.glyph_chevron_right),
     ChevronLeft(R.drawable.glyph_chevron_left),
@@ -39,7 +40,6 @@ public enum class Glyph(@param:DrawableRes internal val drawable: Int) {
     Retry(R.drawable.glyph_retry),
     Home(R.drawable.glyph_home),
     Music(R.drawable.glyph_music),
-    Menu(R.drawable.glyph_menu),
     Lights(R.drawable.glyph_lights),
     Edit(R.drawable.glyph_edit),
     Undo(R.drawable.glyph_undo),

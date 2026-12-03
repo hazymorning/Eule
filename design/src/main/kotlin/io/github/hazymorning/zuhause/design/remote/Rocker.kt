@@ -193,8 +193,9 @@ private class End(val lift: PointerInputChange?)
 private val SIGN_ROOM = Spacing.xs + Sizes.button
 
 /**
- * A round key of the remote between its rockers, such as mute or play: 48 dp, quiet while it rests and in the accent
- * while what it stands for is on ([isOn]), such as mute while the sound is off or pause while the TV plays.
+ * A round key of the remote, such as mute or play between its rockers or Back and Home at the D-pad's ring: 48 dp,
+ * quiet while it rests and in the accent while what it stands for is on ([isOn]), such as mute while the sound is off
+ * or pause while the TV plays.
  */
 @Composable
 public fun RemoteKeyButton(

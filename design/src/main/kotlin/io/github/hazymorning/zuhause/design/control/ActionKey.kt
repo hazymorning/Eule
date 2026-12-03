@@ -28,9 +28,9 @@ import io.github.hazymorning.zuhause.design.theme.concentric
 import io.github.hazymorning.zuhause.design.theme.tappable
 
 /**
- * A key that does something, its [glyph] and [label] side by side on a quiet face as wide as it is given: the
- * remote's Back, Home and Menu, a blind's Open, Stop and Close. Every key of a row looks alike, since each acts; a
- * choice between options is [Tabs] instead. The label wraps rather than shrinks.
+ * A key that does something, its [glyph] and [label] side by side on a quiet face as wide as it is given: a blind's
+ * Open, Stop and Close. Every key of a row looks alike, since each acts; a choice between options is [Tabs] instead.
+ * The label wraps rather than shrinks.
  */
 @Composable
 public fun ActionKey(

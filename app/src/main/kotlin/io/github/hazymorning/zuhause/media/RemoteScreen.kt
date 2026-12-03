@@ -45,10 +45,10 @@ import io.github.hazymorning.zuhause.haclient.RemoteKey
 
 /**
  * The remote: the TV it drives under its title, with its room and input and, at the title's height, its power; the
- * TVs to choose from when there are several; the D-pad with Back, Home and Menu at its heart; volume and channel as
- * rockers on either side of mute and play; then the TV's inputs. A finger that holds an arrow, the volume or the
- * channel repeats it. In edit mode ([edit]), opened on Home, a tap on a TV or a source opens its sheet, which can hide
- * it on the remote.
+ * TVs to choose from when there are several; volume and channel as rockers on either side of mute and play; under them
+ * the D-pad, with Back and Home at its ring's upper edge; then the TV's inputs. A finger that holds an arrow, the
+ * volume or the channel repeats it. In edit mode ([edit]), opened on Home, a tap on a TV or a source opens its sheet,
+ * which can hide it on the remote.
  */
 @Composable
 fun RemoteScreen(
@@ -110,6 +110,7 @@ private fun Driving(
                 )
             }
         }
+        if (tv.hasKeys) item(key = KEYS) { Keys(tv = tv, onSend = onSend, modifier = page) }
         tv.remote?.let { remote ->
             item(key = DPAD) {
                 DpadCard(
@@ -120,7 +121,6 @@ private fun Driving(
                 )
             }
         }
-        if (tv.hasKeys) item(key = KEYS) { Keys(tv = tv, onSend = onSend, modifier = page) }
         if (tv.hasSources) item(key = SOURCES) { Sources(player = tv, onSend = onSend, modifier = page) }
     }
 }
@@ -247,7 +247,6 @@ private val remoteKeys =
         DpadKey.Ok to RemoteKey.Select,
         DpadKey.Back to RemoteKey.Back,
         DpadKey.Home to RemoteKey.Home,
-        DpadKey.Menu to RemoteKey.Menu,
     )
 
 private val channelKeys = setOf(RemoteKey.ChannelDown, RemoteKey.ChannelUp)
