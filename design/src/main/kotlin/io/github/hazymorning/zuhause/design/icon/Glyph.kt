@@ -4,15 +4,21 @@ import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.VectorGroup
+import androidx.compose.ui.graphics.vector.VectorNode
+import androidx.compose.ui.graphics.vector.VectorPath
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.unit.Dp
 import io.github.hazymorning.zuhause.design.R
 import io.github.hazymorning.zuhause.design.theme.Sizes
 
-/** The outline icons: Lucide's shapes at the reference's stroke of 1.6 on a 24 grid. */
+/** The outline icons: Lucide's shapes on a 24 grid, drawn at one stroke ([Sizes.glyphStroke]) at every size. */
 public enum class Glyph(@param:DrawableRes internal val drawable: Int) {
     Close(R.drawable.glyph_close),
     ChevronRight(R.drawable.glyph_chevron_right),
@@ -87,8 +93,8 @@ public enum class Glyph(@param:DrawableRes internal val drawable: Int) {
 }
 
 /**
- * Draws [glyph] at [size] in [tint]. [description] names it for TalkBack when no text beside it
- * does; a glyph inside a named control passes null.
+ * Draws [glyph] at [size] in [tint], its strokes [Sizes.glyphStroke] wide whatever the size. [description] names it
+ * for TalkBack when no text beside it does; a glyph inside a named control passes null.
  */
 @Composable
 public fun GlyphIcon(
@@ -98,10 +104,67 @@ public fun GlyphIcon(
     size: Dp = Sizes.icon,
     description: String? = null,
 ) {
+    val drawn = ImageVector.vectorResource(glyph.drawable)
+    val stroke = Sizes.glyphStroke
+    val even = remember(drawn, size) { drawn.stroked(width = stroke.value * drawn.viewportWidth / size.value) }
     Image(
-        painter = painterResource(glyph.drawable),
+        painter = rememberVectorPainter(even),
         contentDescription = description,
         modifier = modifier.size(size),
         colorFilter = ColorFilter.tint(tint),
     )
+}
+
+// The vector with each of its strokes [width] wide, in its viewport's units.
+private fun ImageVector.stroked(width: Float): ImageVector =
+    ImageVector
+        .Builder(
+            name = name,
+            defaultWidth = defaultWidth,
+            defaultHeight = defaultHeight,
+            viewportWidth = viewportWidth,
+            viewportHeight = viewportHeight,
+            tintColor = tintColor,
+            tintBlendMode = tintBlendMode,
+            autoMirror = autoMirror,
+        ).apply { root.forEach { add(it, width) } }
+        .build()
+
+private fun ImageVector.Builder.add(node: VectorNode, width: Float) {
+    when (node) {
+        is VectorGroup -> {
+            addGroup(
+                name = node.name,
+                rotate = node.rotation,
+                pivotX = node.pivotX,
+                pivotY = node.pivotY,
+                scaleX = node.scaleX,
+                scaleY = node.scaleY,
+                translationX = node.translationX,
+                translationY = node.translationY,
+                clipPathData = node.clipPathData,
+            )
+            node.forEach { add(it, width) }
+            clearGroup()
+        }
+
+        is VectorPath -> {
+            addPath(
+                pathData = node.pathData,
+                pathFillType = node.pathFillType,
+                name = node.name,
+                fill = node.fill,
+                fillAlpha = node.fillAlpha,
+                stroke = node.stroke,
+                strokeAlpha = node.strokeAlpha,
+                strokeLineWidth = if (node.stroke == null) node.strokeLineWidth else width,
+                strokeLineCap = node.strokeLineCap,
+                strokeLineJoin = node.strokeLineJoin,
+                strokeLineMiter = node.strokeLineMiter,
+                trimPathStart = node.trimPathStart,
+                trimPathEnd = node.trimPathEnd,
+                trimPathOffset = node.trimPathOffset,
+            )
+        }
+    }
 }
