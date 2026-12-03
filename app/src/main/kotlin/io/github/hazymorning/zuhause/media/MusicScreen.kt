@@ -168,7 +168,6 @@ internal fun SpeakerGroup(
                 level = volume,
                 description = stringResource(R.string.player_group_volume),
                 leadingGlyph = Glyph.Volume,
-                isProtected = true,
             )
         }
         val rows = group.speakers.map { it to true } + group.candidates.map { it to false }

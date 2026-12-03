@@ -50,6 +50,7 @@ internal fun rememberVolume(player: PlayerUiState, onSend: SendCommand): CardLev
         valueText = Formats.share(volume.value.toDouble(), LocalConfiguration.current.locales[0]),
         onChange = volume::change,
         onChangeFinished = volume::finish,
+        isProtected = true,
     )
 }
 
@@ -93,6 +94,7 @@ private fun rememberSpeakersVolume(speakers: List<PlayerUiState>, onSend: SendCo
             valueText = Formats.share(volume.value.toDouble(), locale),
             onChange = volume::change,
             onChangeFinished = volume::finish,
+            isProtected = true,
         )
     }
 }

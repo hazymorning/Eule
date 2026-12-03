@@ -97,7 +97,7 @@ public fun SpeakerRow(
                 description = name,
                 valueText = volume.valueText,
                 onValueChangeFinished = volume.onChangeFinished,
-                isProtected = true,
+                isProtected = volume.isProtected,
                 onShortTouch = { isHintShown = true },
                 modifier = Modifier.padding(start = Sizes.groupMark + Spacing.m, bottom = Spacing.l).heldTouch(),
             )

@@ -23,7 +23,7 @@ import io.github.hazymorning.zuhause.design.theme.Zuhause
 
 /**
  * A slider with its value at the right and, before it, an optional [leadingGlyph] or [content] such as a play button,
- * as on a media card. A [isProtected] row explains the hold under itself after a short touch.
+ * as on a media card. A protected level explains the hold under the row after a short touch.
  */
 @Composable
 public fun SliderRow(
@@ -31,7 +31,6 @@ public fun SliderRow(
     description: String,
     modifier: Modifier = Modifier,
     leadingGlyph: Glyph? = null,
-    isProtected: Boolean = false,
     size: SliderSize = SliderSize.Tile,
     content: (@Composable () -> Unit)? = null,
 ) {
@@ -51,7 +50,7 @@ public fun SliderRow(
                 valueText = level.valueText,
                 onValueChangeFinished = level.onChangeFinished,
                 proportions = size,
-                isProtected = isProtected,
+                isProtected = level.isProtected,
                 onShortTouch = { isHintShown = true },
                 modifier = Modifier.weight(1f),
             )

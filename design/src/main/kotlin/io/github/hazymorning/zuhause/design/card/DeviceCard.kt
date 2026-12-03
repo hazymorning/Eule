@@ -19,6 +19,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -38,6 +39,7 @@ import io.github.hazymorning.zuhause.design.control.RoundTone
 import io.github.hazymorning.zuhause.design.control.holdToRun
 import io.github.hazymorning.zuhause.design.control.pendingRing
 import io.github.hazymorning.zuhause.design.control.rememberHaptics
+import io.github.hazymorning.zuhause.design.control.rememberHint
 import io.github.hazymorning.zuhause.design.control.rememberHoldProgress
 import io.github.hazymorning.zuhause.design.edit.EditGrip
 import io.github.hazymorning.zuhause.design.edit.GripOr
@@ -62,8 +64,9 @@ import io.github.hazymorning.zuhause.design.theme.tappable
  * anywhere else opens the device's sheet. The tile is passive while the device is off and an active, lifted surface
  * while it is on; only the action carries the accent. The screen flips [look] at once on a tap; [isPending] turns a
  * ring around the action until the home confirms, and an [error] takes the status line and tints the tile amber when
- * it did not. TalkBack offers its round button, its details and a light's brightness as actions of the tile. In edit
- * mode ([isEditing]) the grip stands where the action was.
+ * it did not. A touch too short to move a protected slider, a speaker's volume, says in the status line for a moment
+ * that it moves after a brief hold. TalkBack offers its round button, its details and a light's brightness as actions
+ * of the tile. In edit mode ([isEditing]) the grip stands where the action was.
  */
 @Composable
 public fun DeviceCard(
@@ -90,7 +93,13 @@ public fun DeviceCard(
         label = "raise",
     )
     val actions = cardActions(action = action, control = control, onTap = onTap, isOffline = look == CardLook.Offline)
-    val statusColour = statusTint(look, error, control, colours)
+    var isHintShown by rememberHint()
+    val hint = control?.level?.takeIf { isHintShown && it.isProtected }?.let { level ->
+        stringResource(R.string.control_hold_value, level.valueText)
+    }
+    val shownStatus = error ?: hint ?: status
+    val statusColour = if (error == null && hint != null) colours.accent else statusTint(look, error, control, colours)
+    val showHint = { isHintShown = true }
     Column(
         modifier =
         modifier
@@ -103,7 +112,7 @@ public fun DeviceCard(
         verticalArrangement = Arrangement.SpaceBetween,
     ) {
         if (control is CardControl.Target) {
-            TileText(name = name, status = error ?: status, statusColour = statusColour, look = look)
+            TileText(name = name, status = shownStatus, statusColour = statusColour, look = look)
             CardFeature(control = control, name = name, isEnabled = look != CardLook.Offline, face = face)
             return@Column
         }
@@ -124,9 +133,15 @@ public fun DeviceCard(
             }
         }
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.m)) {
-            TileText(name = name, status = error ?: status, statusColour = statusColour, look = look)
+            TileText(name = name, status = shownStatus, statusColour = statusColour, look = look)
             if (control != null) {
-                CardFeature(control = control, name = name, isEnabled = look != CardLook.Offline, face = face)
+                CardFeature(
+                    control = control,
+                    name = name,
+                    isEnabled = look != CardLook.Offline,
+                    face = face,
+                    onShortTouch = showHint,
+                )
             }
         }
     }

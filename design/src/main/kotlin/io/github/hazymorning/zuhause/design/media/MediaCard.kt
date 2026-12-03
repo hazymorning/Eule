@@ -99,7 +99,6 @@ public fun MediaCard(
                     SliderRow(
                         level = volume,
                         description = stringResource(R.string.control_volume),
-                        isProtected = true,
                         leadingGlyph = Glyph.Volume.takeIf { !isStacked },
                         modifier = Modifier.padding(top = Spacing.l).heldTouch(),
                         content = transport.takeIf { isStacked },

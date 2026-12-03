@@ -137,7 +137,6 @@ private fun Playback(player: PlayerUiState, onSend: SendCommand, groupVolume: Ca
             level = volume,
             description = stringResource(if (groupVolume != null) R.string.player_group_volume else R.string.player_volume),
             leadingGlyph = Glyph.Volume,
-            isProtected = true,
         )
     }
 }
