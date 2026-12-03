@@ -12,6 +12,7 @@ import io.github.hazymorning.zuhause.layout.ProposalRoom
 import io.github.hazymorning.zuhause.layout.TabChoice
 import io.github.hazymorning.zuhause.layout.counted
 import io.github.hazymorning.zuhause.layout.with
+import io.github.hazymorning.zuhause.layout.withTabs
 import java.time.Instant
 
 /** A room transition finished opening [room]: one use of the room (layout §8.6). */
@@ -35,15 +36,15 @@ fun App.setRoomGrid(isGrid: Boolean) {
 }
 
 /**
- * The bottom navigation's tabs in the order and with the glyphs chosen in Settings: a choice kept beside the changes,
- * out of reach of reset and undo.
+ * The bottom navigation's tabs in the order and with the glyphs chosen in edit mode: an edit step that Undo takes back,
+ * out of reach of reset.
  */
 fun App.setTabs(tabs: List<ShownTab>) {
     val chosen = tabs.map { TabChoice(tab = it.tab.name, glyph = it.glyph.name) }
-    reduce { it.copy(changes = it.changes.copy(tabs = chosen)) }
+    reduce { it.copy(changes = it.changes.withTabs(chosen)) }
 }
 
-/** The bottom navigation's tabs as Settings arranged them, else as they come. */
+/** The bottom navigation's tabs as edit mode arranged them, else as they come. */
 val AppState.tabs: List<ShownTab>
     get() = shownTabs(changes.tabs.map { it.tab to it.glyph })
 
