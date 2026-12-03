@@ -65,10 +65,13 @@ public object Sizes {
     public val heroFade: Dp = 160.dp
     public val heroScrim: Dp = 112.dp
 
-    /** Covers: on a tile, in a room's media card, in the docked player. */
+    /**
+     * Covers: on a tile, in a room's media card, in the docked player, where the cover stands a little taller than
+     * the title and the line under it beside it (36 dp), so the two lines rest against it rather than overhang it.
+     */
     public val coverTile: Dp = 32.dp
     public val coverCard: Dp = 52.dp
-    public val coverBar: Dp = 32.dp
+    public val coverBar: Dp = 40.dp
 
     /** A slider: its rail and thumb on a tile, and in a sheet. */
     public val track: Dp = 3.dp
