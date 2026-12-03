@@ -99,6 +99,9 @@ public object Sizes {
     public val selection: Dp = 2.dp
     public val swatch: Dp = 40.dp
 
+    /** A glyph to choose, such as for a tab of the bottom navigation: a square that holds it with room around. */
+    public val choice: Dp = 56.dp
+
     /** A light mood's disc on its tile. */
     public val moodDisc: Dp = 28.dp
 

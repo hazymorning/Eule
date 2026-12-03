@@ -1,5 +1,7 @@
 package io.github.hazymorning.zuhause
 
+import io.github.hazymorning.zuhause.design.navigation.ShownTab
+import io.github.hazymorning.zuhause.design.navigation.shownTabs
 import io.github.hazymorning.zuhause.design.theme.Accent
 import io.github.hazymorning.zuhause.haclient.RoomId
 import io.github.hazymorning.zuhause.layout.CardKey
@@ -7,6 +9,7 @@ import io.github.hazymorning.zuhause.layout.LayoutChange
 import io.github.hazymorning.zuhause.layout.LayoutKey
 import io.github.hazymorning.zuhause.layout.ProposalAnswer
 import io.github.hazymorning.zuhause.layout.ProposalRoom
+import io.github.hazymorning.zuhause.layout.TabChoice
 import io.github.hazymorning.zuhause.layout.counted
 import io.github.hazymorning.zuhause.layout.with
 import java.time.Instant
@@ -30,6 +33,19 @@ fun App.skipProposal() {
 fun App.setRoomGrid(isGrid: Boolean) {
     reduce { it.copy(changes = it.changes.copy(isRoomGrid = isGrid)) }
 }
+
+/**
+ * The bottom navigation's tabs in the order and with the glyphs chosen in Settings: a choice kept beside the changes,
+ * out of reach of reset and undo.
+ */
+fun App.setTabs(tabs: List<ShownTab>) {
+    val chosen = tabs.map { TabChoice(tab = it.tab.name, glyph = it.glyph.name) }
+    reduce { it.copy(changes = it.changes.copy(tabs = chosen)) }
+}
+
+/** The bottom navigation's tabs as Settings arranged them, else as they come. */
+val AppState.tabs: List<ShownTab>
+    get() = shownTabs(changes.tabs.map { it.tab to it.glyph })
 
 /** The star of a device's sheet: [card] joins the favourites ahead of the ranked ones, or leaves them. */
 fun App.setPinned(card: CardKey, isPinned: Boolean) {

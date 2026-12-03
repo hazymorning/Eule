@@ -4,6 +4,17 @@
     <string name="navigation_music">Musik</string>
     <string name="navigation_remote">TV</string>
     <string name="navigation_lights">Licht</string>
+    <string name="glyph_house">Haus</string>
+    <string name="glyph_star">Stern</string>
+    <string name="glyph_person">Person</string>
+    <string name="glyph_note">Note</string>
+    <string name="glyph_speaker">Lautsprecher</string>
+    <string name="glyph_waves">Funkwellen</string>
+    <string name="glyph_remote">Fernbedienung</string>
+    <string name="glyph_tv">Fernseher</string>
+    <string name="glyph_bulb">Glühbirne</string>
+    <string name="glyph_floor_lamp">Stehlampe</string>
+    <string name="glyph_sun">Sonne</string>
     <string name="control_back">Zurück</string>
     <string name="control_close">Schließen</string>
     <string name="control_undo">Rückgängig</string>

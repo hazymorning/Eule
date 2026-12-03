@@ -16,6 +16,7 @@ import io.github.hazymorning.zuhause.ConnectionNote
 import io.github.hazymorning.zuhause.connectionNotice
 import io.github.hazymorning.zuhause.design.navigation.BarOverlay
 import io.github.hazymorning.zuhause.design.navigation.BottomNavigation
+import io.github.hazymorning.zuhause.design.navigation.defaultTabs
 import io.github.hazymorning.zuhause.design.navigation.Dock
 import io.github.hazymorning.zuhause.design.navigation.Tab
 import io.github.hazymorning.zuhause.design.theme.Spacing
@@ -130,7 +131,7 @@ internal fun Shell(state: AppState, tab: Tab?, screen: @Composable (PaddingValue
                                     onOpen = {},
                                 )
                             }
-                            if (tab != null) BottomNavigation(selected = tab, onSelect = {})
+                            if (tab != null) BottomNavigation(tabs = defaultTabs, selected = tab, onSelect = {})
                         }
                     }
                 },

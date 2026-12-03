@@ -5,8 +5,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -20,24 +23,40 @@ import io.github.hazymorning.zuhause.design.control.Tabs
 import io.github.hazymorning.zuhause.design.control.TextLink
 import io.github.hazymorning.zuhause.design.navigation.ScreenHeader
 import io.github.hazymorning.zuhause.design.navigation.SectionHeader
+import io.github.hazymorning.zuhause.design.navigation.ShownTab
+import io.github.hazymorning.zuhause.design.navigation.Tab
+import io.github.hazymorning.zuhause.design.navigation.glyphsFor
+import io.github.hazymorning.zuhause.design.navigation.moved
+import io.github.hazymorning.zuhause.design.navigation.tabName
+import io.github.hazymorning.zuhause.design.navigation.withGlyph
 import io.github.hazymorning.zuhause.design.settings.AccentChoice
+import io.github.hazymorning.zuhause.design.settings.GlyphChoice
 import io.github.hazymorning.zuhause.design.settings.ListRow
 import io.github.hazymorning.zuhause.design.settings.RowMark
 import io.github.hazymorning.zuhause.design.settings.SettingsGroup
 import io.github.hazymorning.zuhause.design.settings.SettingsRow
+import io.github.hazymorning.zuhause.design.settings.TabRow
 import io.github.hazymorning.zuhause.design.settings.WarningButton
 import io.github.hazymorning.zuhause.design.settings.accentName
 import io.github.hazymorning.zuhause.design.sheet.Sheet
 import io.github.hazymorning.zuhause.design.theme.Accent
+import io.github.hazymorning.zuhause.design.theme.Radii
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
+import io.github.hazymorning.zuhause.edit.DragScroll
+import io.github.hazymorning.zuhause.edit.EditBar
+import io.github.hazymorning.zuhause.edit.GridActions
+import io.github.hazymorning.zuhause.edit.GridEdit
+import io.github.hazymorning.zuhause.edit.ReorderGrid
+import io.github.hazymorning.zuhause.edit.rememberDragScroll
 import io.github.hazymorning.zuhause.update.UpdateState
 
 /**
- * Settings (light-phone6), full screen under its header: the home, its connection and server; the language; the
- * appearance and the accent, which apply at once; about the app: its version, the update and the open-source licences
- * ([onLicences]); sign-out behind a confirmation.
+ * Settings (light-phone6), full screen under its header: the home, its connection and server; the appearance and the
+ * accent, which apply at once; the bottom navigation's tabs, to move and to give another glyph ([onTabs]); the
+ * language; about the app: its version, the update and the open-source licences ([onLicences]); sign-out behind a
+ * confirmation.
  */
 @Composable
 fun SettingsScreen(
@@ -49,6 +68,7 @@ fun SettingsScreen(
     onLanguage: (Language) -> Unit,
     onAppearance: (Appearance) -> Unit,
     onAccent: (Accent) -> Unit,
+    onTabs: (List<ShownTab>) -> Unit,
     onLicences: () -> Unit,
     onSignOut: () -> Unit,
     actions: UpdateActions,
@@ -56,10 +76,13 @@ fun SettingsScreen(
     modifier: Modifier = Modifier,
 ) {
     var isSigningOut by rememberSaveable { mutableStateOf(false) }
+    var choosing by rememberSaveable { mutableStateOf<Tab?>(null) }
+    val scroll = rememberDragScroll(rememberLazyListState())
     HeaderList(
         header = { ScreenHeader(title = stringResource(R.string.settings_heading), onBack = onBack) },
         contentPadding = contentPadding,
         modifier = modifier.testTag(TestTags.SETTINGS),
+        scroll = scroll,
     ) {
         item {
             Group(
@@ -78,6 +101,14 @@ fun SettingsScreen(
                 )
             Group(title = stringResource(R.string.settings_appearance), rows = rows)
         }
+        item {
+            TabsGroup(
+                tabs = state.tabs,
+                scroll = scroll,
+                onChoose = { choosing = it },
+                onMove = { tab, before, after -> onTabs(state.tabs.moved(tab, before, after)) },
+            )
+        }
         item { Group(title = stringResource(R.string.settings_language), rows = languageRows(language, onLanguage)) }
         item {
             val title = stringResource(R.string.settings_about, stringResource(R.string.app_name))
@@ -90,6 +121,14 @@ fun SettingsScreen(
                 modifier = Modifier.padding(horizontal = Spacing.page),
             )
         }
+    }
+    choosing?.let { tab ->
+        GlyphSheet(
+            tab = tab,
+            tabs = state.tabs,
+            onTabs = onTabs,
+            onDismiss = { choosing = null },
+        )
     }
     if (isSigningOut) {
         Sheet(
@@ -118,6 +157,66 @@ private fun Group(title: String, rows: List<@Composable () -> Unit>, note: Strin
         SectionHeader(title = title)
         SettingsGroup(rows = rows)
         if (note != null) Text(text = note, style = Zuhause.type.label, colour = Zuhause.colours.inkSecondary)
+    }
+}
+
+// The bottom navigation's tabs as cards in their order, each to move by its grip or a long press, and a tap from the
+// choice of its glyph; a note under them says so.
+@Composable
+private fun TabsGroup(
+    tabs: List<ShownTab>,
+    scroll: DragScroll,
+    onChoose: (Tab) -> Unit,
+    onMove: (tab: Tab, before: Tab?, after: Tab?) -> Unit,
+) {
+    val names = Tab.entries.associateWith { tabName(it) }
+    val glyphs = tabs.associate { it.tab to it.glyph }
+    val edit =
+        GridEdit(
+            bar = EditBar(isEditing = true),
+            actions = GridActions(onTap = onChoose, onMove = onMove),
+            label = names::getValue,
+            scroll = scroll,
+        )
+    Column(
+        modifier = Modifier.padding(horizontal = Spacing.page),
+        verticalArrangement = Arrangement.spacedBy(Spacing.sectionTitle),
+    ) {
+        SectionHeader(title = stringResource(R.string.settings_navigation))
+        ReorderGrid(
+            items = tabs.map { it.tab },
+            isWide = { true },
+            edit = edit,
+            shape = RoundedCornerShape(Radii.card),
+        ) { tab ->
+            TabRow(glyph = glyphs.getValue(tab), name = names.getValue(tab))
+        }
+        Text(
+            text = stringResource(R.string.settings_navigation_note),
+            style = Zuhause.type.label,
+            colour = Zuhause.colours.inkSecondary,
+        )
+    }
+}
+
+// The glyphs [tab] can wear, its own and those no other tab wears; one chosen closes the sheet.
+@Composable
+private fun GlyphSheet(tab: Tab, tabs: List<ShownTab>, onTabs: (List<ShownTab>) -> Unit, onDismiss: () -> Unit) {
+    var isOpen by remember(tab) { mutableStateOf(true) }
+    val worn = tabs.firstOrNull { it.tab == tab }?.glyph ?: return
+    Sheet(
+        title = stringResource(R.string.settings_tab_glyph, tabName(tab)),
+        onDismiss = onDismiss,
+        isOpen = isOpen,
+    ) {
+        GlyphChoice(
+            glyphs = tabs.glyphsFor(tab),
+            selected = worn,
+            onSelect = { glyph ->
+                if (glyph != worn) onTabs(tabs.withGlyph(tab, glyph))
+                isOpen = false
+            },
+        )
     }
 }
 

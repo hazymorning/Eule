@@ -339,6 +339,7 @@ private fun Bottom(
     content: @Composable () -> Unit,
 ) {
     val notice by app.state.collectUiState { it.connectionNotice() }
+    val tabs by app.state.collectUiState { it.tabs }
     val sheets = LocalSheets.current
     val tab = top.shownTab
     val showsHome = tab != null
@@ -352,7 +353,9 @@ private fun Bottom(
         }
         Dock {
             content()
-            DockPart(isShown = showsHome) { BottomNavigation(selected = tab ?: Tab.Home, onSelect = onSelect) }
+            DockPart(isShown = showsHome) {
+                BottomNavigation(tabs = tabs, selected = tab ?: Tab.Home, onSelect = onSelect)
+            }
         }
         if (!showsHome) Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
     }

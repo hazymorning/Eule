@@ -13,6 +13,11 @@ import androidx.compose.ui.res.stringResource
 import io.github.hazymorning.zuhause.AppState
 import io.github.hazymorning.zuhause.ConnectionNotice
 import io.github.hazymorning.zuhause.R
+import io.github.hazymorning.zuhause.design.navigation.Tab
+import io.github.hazymorning.zuhause.design.navigation.defaultTabs
+import io.github.hazymorning.zuhause.design.navigation.glyphsFor
+import io.github.hazymorning.zuhause.design.navigation.tabName
+import io.github.hazymorning.zuhause.design.settings.GlyphChoice
 import io.github.hazymorning.zuhause.design.sheet.Pin
 import io.github.hazymorning.zuhause.design.sheet.SheetFrame
 import io.github.hazymorning.zuhause.design.sheet.SheetShape
@@ -35,7 +40,7 @@ import java.time.LocalTime
 
 // The sheets on the live home, each whole in its frame on the dimmed canvas, however tall: in the app a taller one
 // scrolls under its head. A device sheet is the first of its type, the light the one that takes the most; with nothing
-// unavailable, "offline" shows the first device as if it were.
+// unavailable, "offline" shows the first device as if it were; "glyphs" is the choice of Music's glyph in Settings.
 val sheetSpecimens: List<Specimen> =
     listOf(
         Specimen(
@@ -57,6 +62,7 @@ val sheetSpecimens: List<Specimen> =
                 },
                 "status" to { home: Home? -> Status(appState(checkNotNull(home))) },
                 "connection" to { _: Home? -> Connection() },
+                "glyphs" to { _: Home? -> Glyphs() },
             ),
             tall = true,
         ),
@@ -128,6 +134,16 @@ private fun Connection() {
     Frame {
         SheetFrame(title = title, onClose = {}) {
             Text(text = message, style = Zuhause.type.body, colour = Zuhause.colours.inkSecondary)
+        }
+    }
+}
+
+@Composable
+private fun Glyphs() {
+    Frame {
+        SheetFrame(title = stringResource(R.string.settings_tab_glyph, tabName(Tab.Music)), onClose = {}) {
+            val music = defaultTabs.first { it.tab == Tab.Music }
+            GlyphChoice(glyphs = defaultTabs.glyphsFor(Tab.Music), selected = music.glyph, onSelect = {})
         }
     }
 }

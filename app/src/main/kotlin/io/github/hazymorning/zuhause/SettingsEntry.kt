@@ -56,6 +56,7 @@ fun SettingsEntry(app: App, backStack: NavBackStack<NavKey>) {
             }
         },
         onAccent = app::setAccent,
+        onTabs = app::setTabs,
         onLicences = { add(LicencesKey) },
         onSignOut = app::signOut,
         contentPadding = WindowInsets.navigationBars.asPaddingValues(),
