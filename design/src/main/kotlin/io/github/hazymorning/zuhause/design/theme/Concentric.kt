@@ -17,16 +17,18 @@ public fun Enclosed(radius: Dp, inset: Dp, content: @Composable () -> Unit) {
 }
 
 /**
- * The radius of a rounded shape whose own radius is [own], so that inside another rounded shape its corner runs
- * parallel to the outer one, around the same centre: the outer radius less the inset between them, never under
- * [Radii.least]. On the page nothing holds the shape, and it keeps [own]. Circles and capsules keep their shape, as
- * their radius is half their height.
+ * The radius of a rounded shape whose own radius is [own], inside the rounded shape [Enclosed] gives: the outer radius
+ * less the inset between them, so that its corner runs parallel to the outer one around the same centre, as long as
+ * that is at least [own]. Where the inset takes up most of the outer radius, the difference would leave a corner far
+ * sharper than the shape's own, such as 4 dp for a cover 16 dp into a card of 20 dp, and the shape keeps [own]: the
+ * minimum of Apple's concentric corners, set to the shape's own radius. On the page nothing holds the shape, and it
+ * keeps [own]. Circles and capsules keep their shape, as their radius is half their height.
  */
 @Composable
 @ReadOnlyComposable
 public fun concentric(own: Dp): Dp {
     val around = LocalEnclosure.current ?: return own
-    return maxOf(around.radius - around.inset, Radii.least)
+    return maxOf(around.radius - around.inset, own)
 }
 
 // The rounded shape around what is drawn now, as [Enclosed] gave it.

@@ -5,10 +5,11 @@ import androidx.compose.ui.unit.dp
 
 /**
  * The corners: one large radius for every surface, smaller ones for what sits on a surface. These are the radii on
- * the page; inside a rounded shape a shape takes its radius from [concentric], so its corner follows the one around it.
+ * the page and the least anywhere; inside a rounded shape a shape takes its radius from [concentric], so its corner
+ * follows the one around it where the room between them allows.
  */
 public object Radii {
-    /** A sheet's corner: its content starts [Spacing.page] in, so what it holds takes a [key]'s radius. */
+    /** A sheet's corner: its content starts [Spacing.page] in, so a key at its edge runs parallel to it. */
     public val sheet: Dp = 34.dp
 
     /** Tiles, cards, room cards, sheet blocks, list groups, the remote's rockers. */
@@ -25,7 +26,4 @@ public object Radii {
 
     /** The docked player's cover. */
     public val cover: Dp = 7.dp
-
-    /** The least radius inside another shape, so that what sits deep inside still has round corners. */
-    public val least: Dp = 4.dp
 }
