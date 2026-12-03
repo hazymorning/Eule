@@ -40,6 +40,7 @@ import io.github.hazymorning.zuhause.design.settings.SettingsGroup
 import io.github.hazymorning.zuhause.design.settings.SettingsRow
 import io.github.hazymorning.zuhause.design.theme.Motion
 import io.github.hazymorning.zuhause.design.theme.Spacing
+import io.github.hazymorning.zuhause.design.theme.Zuhause
 import io.github.hazymorning.zuhause.haclient.Colour
 import io.github.hazymorning.zuhause.haclient.Command
 import io.github.hazymorning.zuhause.haclient.ControlId
@@ -84,6 +85,7 @@ internal fun LightDetails(state: DetailsSheetUiState, send: (Command, Boolean) -
                     valueText = Formats.percentage(percentOf(brightness.value), locale),
                     onValueChangeFinished = brightness::finish,
                     proportions = SliderSize.Sheet,
+                    face = Zuhause.colours.surfaceElevated,
                     isEnabled = !state.isDisabled,
                     isActive = isOn,
                 )

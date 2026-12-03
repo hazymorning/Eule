@@ -39,7 +39,8 @@ import kotlin.math.roundToInt
 
 /**
  * A slider from 0 to 1 in [resolution] equal steps, whole percents unless given: a fine rail with a solid thumb, its
- * centre kept half a thumb inside either end, so it sits flush at 0 and 100 %. Compose widens its touch area to 48 dp.
+ * centre kept half a thumb and its collar inside either end, so that the thumb, collar and all, sits flush with the
+ * rail's ends at 0 and 100 % and never reaches past them into the margin. Compose widens its touch area to 48 dp.
  * A tap sets the value where it lands, a tap on the thumb leaves it; a drag starts once the finger moved sideways past
  * the touch slop, more sideways than up or down, so a scroll over it scrolls. A drag that takes the thumb moves it by
  * as much as the finger moves, without a jump, and a slow finger moves it by a quarter of that, step by step, each step
@@ -81,10 +82,12 @@ public fun Slider(
         if (isDragging) shown.snapTo(value) else shown.animateTo(value, Motion.state())
     }
     val thumb = proportions.thumb
+    // How far the thumb's centre stays from either end: half the thumb and its collar.
+    val inset = thumb / 2 + Sizes.thumbCollar
     val drag =
         Modifier.sliderDrag(
             value = value,
-            inset = thumb / 2,
+            inset = inset,
             reach = Sizes.thumbReach,
             resolution = resolution,
             isProtected = isProtected,
@@ -121,8 +124,8 @@ public fun Slider(
         val railHeight = rail.toPx()
         val top = (size.height - railHeight) / 2
         val radius = CornerRadius(railHeight / 2)
-        val inset = thumb.toPx() / 2
-        val centre = inset + (size.width - inset * 2).coerceAtLeast(minimumValue = 0f) * (if (isDragging) value else shown.value)
+        val end = inset.toPx()
+        val centre = end + (size.width - end * 2).coerceAtLeast(minimumValue = 0f) * (if (isDragging) value else shown.value)
         when (track) {
             SliderTrack.Level -> {
                 drawRoundRect(colours.track, Offset(0f, top), Size(size.width, railHeight), radius)
@@ -136,10 +139,11 @@ public fun Slider(
         val isKelvin = track == SliderTrack.Kelvin
         drawThumb(
             centre = Offset(x = centre, y = size.height / 2),
-            radius = inset,
+            radius = thumb.toPx() / 2,
             fill = if (isKelvin) Color.White else fill,
             border = if (isKelvin) colours.ink else null,
             collar = face,
+            shadow = if (colours.isDark) null else FixedColours.thumbShadow,
         )
     }
 }
@@ -164,14 +168,17 @@ private val kelvinGradient =
         1f to FixedColours.kelvinDaylight,
     )
 
-// The thumb: a soft shadow, a collar of the face's colour that sets it off the rail, the disc and, on the colour
-// temperature, a ring of ink around a white disc.
-private fun DrawScope.drawThumb(centre: Offset, radius: Float, fill: Color, border: Color?, collar: Color) {
+// The thumb: a soft [shadow], in the light theme only, as every shadow, a collar of the face's colour that sets it
+// off the rail, the disc and, on the colour temperature, a ring of ink around a white disc.
+@Suppress("LongParameterList")
+private fun DrawScope.drawThumb(centre: Offset, radius: Float, fill: Color, border: Color?, collar: Color, shadow: Color?) {
     val ring = Sizes.thumbCollar.toPx()
     drawIntoCanvas { canvas ->
         val paint = Paint(Paint.ANTI_ALIAS_FLAG)
         paint.color = collar.toArgb()
-        paint.setShadowLayer(Sizes.thumbCollar.toPx() * 1.5f, 0f, Sizes.hairline.toPx(), FixedColours.thumbShadow.toArgb())
+        if (shadow != null) {
+            paint.setShadowLayer(Sizes.thumbCollar.toPx() * 1.5f, 0f, Sizes.hairline.toPx(), shadow.toArgb())
+        }
         canvas.nativeCanvas.drawCircle(centre.x, centre.y, radius + ring, paint)
     }
     drawCircle(color = fill, radius = radius, center = centre)
