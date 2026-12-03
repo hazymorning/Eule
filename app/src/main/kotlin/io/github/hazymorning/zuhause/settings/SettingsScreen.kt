@@ -156,8 +156,19 @@ private fun Group(title: String, rows: List<@Composable () -> Unit>, note: Strin
     ) {
         SectionHeader(title = title)
         SettingsGroup(rows = rows)
-        if (note != null) Text(text = note, style = Zuhause.type.label, colour = Zuhause.colours.inkSecondary)
+        if (note != null) Note(note)
     }
+}
+
+// A quiet line under a group, a little further off than the header above it, clear of the cards' shadow.
+@Composable
+private fun Note(text: String) {
+    Text(
+        text = text,
+        style = Zuhause.type.label,
+        colour = Zuhause.colours.inkSecondary,
+        modifier = Modifier.padding(top = Spacing.xs + Spacing.xxs),
+    )
 }
 
 // The bottom navigation's tabs as cards in their order, each to move by its grip or a long press, and a tap from the
@@ -191,11 +202,7 @@ private fun TabsGroup(
         ) { tab ->
             TabRow(glyph = glyphs.getValue(tab), name = names.getValue(tab))
         }
-        Text(
-            text = stringResource(R.string.settings_navigation_note),
-            style = Zuhause.type.label,
-            colour = Zuhause.colours.inkSecondary,
-        )
+        Note(stringResource(R.string.settings_navigation_note))
     }
 }
 
