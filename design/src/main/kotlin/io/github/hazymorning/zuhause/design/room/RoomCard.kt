@@ -107,13 +107,13 @@ private fun RoomName(name: String, summary: String, onPicture: Boolean, isTile: 
     Column(modifier = modifier) {
         Text(
             text = name,
-            style = if (isTile) Zuhause.type.tileTitle else Zuhause.type.cardTitle,
+            style = if (isTile) Zuhause.type.heading else Zuhause.type.title,
             colour = ink.strong,
             maxLines = if (isTile) 2 else 1,
         )
         Text(
             text = summary,
-            style = if (isTile) Zuhause.type.small else Zuhause.type.status,
+            style = Zuhause.type.label,
             colour = ink.muted,
             maxLines = 1,
             modifier = Modifier.padding(top = Spacing.xxs),

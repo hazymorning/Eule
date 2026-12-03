@@ -53,14 +53,14 @@ public fun SwitchBar(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Spacing.m),
     ) {
-        Text(text = label, style = Zuhause.type.row, colour = colours.ink, modifier = Modifier.weight(1f))
+        Text(text = label, style = Zuhause.type.body, colour = colours.ink, modifier = Modifier.weight(1f))
         Row(
             modifier = Modifier.background(fill, CircleShape).padding(horizontal = Spacing.m, vertical = Spacing.s),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
         ) {
             GlyphIcon(glyph = Glyph.Power, tint = ink, size = Sizes.iconMark)
-            if (value != null) Text(text = value, style = Zuhause.type.key, colour = ink, maxLines = 1)
+            if (value != null) Text(text = value, style = Zuhause.type.label, colour = ink, maxLines = 1)
         }
     }
 }

@@ -51,7 +51,7 @@ public fun MessageState(
         }
         Text(
             text = title,
-            style = Zuhause.type.key,
+            style = Zuhause.type.label,
             colour = colours.ink,
             align = TextAlign.Center,
             modifier = Modifier.padding(top = Spacing.m),

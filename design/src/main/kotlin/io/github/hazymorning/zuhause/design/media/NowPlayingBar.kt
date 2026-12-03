@@ -49,8 +49,8 @@ public fun NowPlayingBar(
     ) {
         Artwork(cover = cover, size = Sizes.coverBar, radius = Radii.cover)
         Column(modifier = Modifier.weight(1f)) {
-            Text(text = title, style = Zuhause.type.body, colour = colours.ink, maxLines = 1)
-            Text(text = detail, style = Zuhause.type.small, colour = colours.inkSecondary, maxLines = 1)
+            Text(text = title, style = Zuhause.type.heading, colour = colours.ink, maxLines = 1)
+            Text(text = detail, style = Zuhause.type.label, colour = colours.inkSecondary, maxLines = 1)
         }
         PlayAndNext(isPlaying = isPlaying, onPlayPause = onPlayPause, onNext = onNext)
     }

@@ -40,10 +40,10 @@ public fun RoomLightCard(
     Column(modifier = modifier.fillMaxWidth().raised(RoundedCornerShape(Radii.card)).padding(Spacing.inset)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.m)) {
             Column(modifier = Modifier.weight(1f)) {
-                Text(text = title, style = type.section, colour = colours.ink)
+                Text(text = title, style = type.heading, colour = colours.ink)
                 Text(
                     text = count,
-                    style = type.status,
+                    style = type.label,
                     colour = colours.inkSecondary,
                     modifier = Modifier.padding(top = Spacing.xxs),
                 )

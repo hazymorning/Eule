@@ -60,8 +60,8 @@ public fun Rocker(
             horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
         ) {
-            Text(text = label, style = Zuhause.type.micro, colour = colours.inkTertiary, maxLines = 1)
-            if (value != null) Text(text = value, style = Zuhause.type.key, colour = colours.ink, maxLines = 1)
+            Text(text = label, style = Zuhause.type.small, colour = colours.inkTertiary, maxLines = 1)
+            if (value != null) Text(text = value, style = Zuhause.type.label, colour = colours.ink, maxLines = 1)
         }
         RockerKey(glyph = downGlyph, description = downDescription, onPress = onDown)
     }

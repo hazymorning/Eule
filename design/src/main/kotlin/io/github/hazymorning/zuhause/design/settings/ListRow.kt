@@ -62,7 +62,7 @@ public fun ListRow(
         horizontalArrangement = Arrangement.spacedBy(Spacing.grid),
     ) {
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.xxs)) {
-            Text(text = title, style = if (mark == RowMark.Unselected) type.row else type.rowStrong, colour = colours.ink)
+            Text(text = title, style = if (mark == RowMark.Unselected) type.body else type.heading, colour = colours.ink)
             if (detail != null) Text(text = detail, style = type.label, colour = colours.inkSecondary)
         }
         when (mark) {

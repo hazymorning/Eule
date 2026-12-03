@@ -74,7 +74,7 @@ public fun SpeakerRow(
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = name,
-                    style = if (isGrouped) Zuhause.type.rowStrong else Zuhause.type.row,
+                    style = if (isGrouped) Zuhause.type.heading else Zuhause.type.body,
                     colour = colours.ink,
                     maxLines = 1,
                 )
@@ -82,7 +82,7 @@ public fun SpeakerRow(
                 if (line != null) {
                     Text(
                         text = line,
-                        style = Zuhause.type.small,
+                        style = Zuhause.type.label,
                         colour = if (error != null) colours.warning else colours.inkTertiary,
                         maxLines = 1,
                     )
@@ -131,7 +131,7 @@ internal fun HoldValue(valueText: String, isHintShown: Boolean) {
     val colours = Zuhause.colours
     Text(
         text = if (isHintShown) stringResource(R.string.control_hold_value, valueText) else valueText,
-        style = Zuhause.type.value,
+        style = Zuhause.type.label,
         colour = if (isHintShown) colours.accent else colours.inkSecondary,
     )
 }

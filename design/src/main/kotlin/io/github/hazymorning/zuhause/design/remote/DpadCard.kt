@@ -75,7 +75,7 @@ public fun DpadCard(onKey: (DpadKey) -> Unit, modifier: Modifier = Modifier) {
                         .floating(CircleShape, colours.surfaceActive),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text(text = stringResource(DpadKey.Ok.label), style = Zuhause.type.section, colour = colours.ink)
+                    Text(text = stringResource(DpadKey.Ok.label), style = Zuhause.type.heading, colour = colours.ink)
                 }
             }
         }

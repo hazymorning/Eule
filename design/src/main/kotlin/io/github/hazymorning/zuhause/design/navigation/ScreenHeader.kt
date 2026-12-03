@@ -36,8 +36,8 @@ import io.github.hazymorning.zuhause.design.theme.Zuhause
 import io.github.hazymorning.zuhause.design.theme.hairline
 
 /**
- * The opaque head of a sub view, such as Settings: back, then its [title] (and [subtitle]) in bold, and [content], its
- * actions, at the end. What scrolls goes under it, never through it.
+ * The opaque head of a sub view, such as Settings: back, then its [title] large and bold over its [subtitle], and
+ * [content], its actions, at the end. What scrolls goes under it, never through it.
  */
 @Composable
 public fun ScreenHeader(
@@ -68,7 +68,7 @@ public fun ScreenHeader(
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
-                style = Zuhause.type.headerTitle,
+                style = Zuhause.type.display,
                 colour = colours.ink,
                 maxLines = 2,
                 modifier = Modifier.semantics { heading() },
@@ -108,7 +108,7 @@ public fun TabHeader(
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
-                style = Zuhause.type.title,
+                style = Zuhause.type.display,
                 colour = colours.ink,
                 maxLines = 1,
                 modifier = Modifier.semantics { heading() },
@@ -171,7 +171,7 @@ public fun RoomBar(
             )
             Text(
                 text = name,
-                style = Zuhause.type.section,
+                style = Zuhause.type.heading,
                 colour = colours.ink,
                 maxLines = 1,
                 modifier = Modifier.weight(1f).graphicsLayer { alpha = reveal },

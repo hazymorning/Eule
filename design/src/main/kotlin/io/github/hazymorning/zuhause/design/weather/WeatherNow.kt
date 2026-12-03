@@ -31,7 +31,7 @@ public fun WeatherNow(
     val colours = Zuhause.colours
     Row(modifier = modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
         Column(modifier = Modifier.weight(1f)) {
-            Text(text = temperature, style = Zuhause.type.temperature, colour = colours.ink, maxLines = 1)
+            Text(text = temperature, style = Zuhause.type.display, colour = colours.ink, maxLines = 1)
             Text(
                 text = condition,
                 style = Zuhause.type.body,

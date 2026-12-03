@@ -84,7 +84,7 @@ private fun Playback(player: PlayerUiState, onSend: SendCommand, groupVolume: Ca
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = titleOf(player),
-                style = Zuhause.type.nameStrong,
+                style = Zuhause.type.heading,
                 colour = colours.ink,
                 maxLines = Counts.nameLines,
             )
@@ -92,7 +92,7 @@ private fun Playback(player: PlayerUiState, onSend: SendCommand, groupVolume: Ca
             if (detail != null) {
                 Text(
                     text = detail,
-                    style = Zuhause.type.status,
+                    style = Zuhause.type.label,
                     colour = if (player.error != null) colours.warning else colours.inkSecondary,
                 )
             }

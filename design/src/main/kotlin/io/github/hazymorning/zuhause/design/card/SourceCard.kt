@@ -48,7 +48,7 @@ public fun SourceCard(name: String, isSelected: Boolean, onTap: () -> Unit, modi
     ) {
         Text(
             text = name,
-            style = if (isSelected) Zuhause.type.key else Zuhause.type.chip,
+            style = Zuhause.type.label,
             colour = ink,
             maxLines = 2,
             modifier = Modifier.weight(1f),

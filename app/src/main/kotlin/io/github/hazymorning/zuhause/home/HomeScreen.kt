@@ -319,7 +319,7 @@ private fun Band(state: HomeUiState, actions: HomeActions, updateVersion: String
                 Column(modifier = Modifier.weight(1f).tappable(onTap = actions.onOpenWeather)) {
                     Text(
                         text = weather.temperature?.let { Formats.measuredTemperature(it, locale) } ?: Formats.UNKNOWN_NUMBER,
-                        style = Zuhause.type.temperature,
+                        style = Zuhause.type.display,
                         colour = colours.ink,
                         maxLines = 1,
                     )
@@ -344,7 +344,7 @@ private fun Band(state: HomeUiState, actions: HomeActions, updateVersion: String
                         } else {
                             pluralStringResource(R.plurals.home_lights_on, briefing.lightsOn, briefing.lightsOn)
                         },
-                        style = Zuhause.type.rowStrong,
+                        style = Zuhause.type.heading,
                         colour = colours.ink,
                         maxLines = 1,
                         modifier = Modifier.tappable(onTap = actions.onOpenLights),

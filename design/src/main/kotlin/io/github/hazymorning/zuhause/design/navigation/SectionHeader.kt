@@ -34,7 +34,7 @@ public fun SectionHeader(
     ) {
         Text(
             text = title,
-            style = Zuhause.type.section,
+            style = Zuhause.type.heading,
             colour = Zuhause.colours.ink,
             modifier = Modifier.weight(1f).semantics { heading() },
         )

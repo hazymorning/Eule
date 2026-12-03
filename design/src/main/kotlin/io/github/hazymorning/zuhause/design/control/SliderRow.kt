@@ -56,7 +56,7 @@ public fun SliderRow(
             )
             Text(
                 text = level.valueText,
-                style = Zuhause.type.value,
+                style = Zuhause.type.label,
                 colour = colours.inkSecondary,
                 align = TextAlign.End,
                 maxLines = 1,

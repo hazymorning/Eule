@@ -47,6 +47,6 @@ public fun ActionKey(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         GlyphIcon(glyph = glyph, tint = colours.ink, size = Sizes.iconSmall)
-        Text(text = label, style = Zuhause.type.key, colour = colours.ink, align = TextAlign.Center)
+        Text(text = label, style = Zuhause.type.label, colour = colours.ink, align = TextAlign.Center)
     }
 }

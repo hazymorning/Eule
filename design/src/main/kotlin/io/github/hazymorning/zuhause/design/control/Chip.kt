@@ -28,7 +28,7 @@ public fun Chip(text: String, onTap: () -> Unit, modifier: Modifier = Modifier, 
         }
     Text(
         text = text,
-        style = Zuhause.type.key,
+        style = Zuhause.type.label,
         colour = content,
         maxLines = 1,
         modifier =
@@ -49,7 +49,7 @@ public fun TextLink(text: String, onTap: () -> Unit, modifier: Modifier = Modifi
     val colours = Zuhause.colours
     Text(
         text = text,
-        style = Zuhause.type.link,
+        style = Zuhause.type.label,
         colour = if (isMuted) colours.inkSecondary else colours.accent,
         maxLines = 1,
         modifier =

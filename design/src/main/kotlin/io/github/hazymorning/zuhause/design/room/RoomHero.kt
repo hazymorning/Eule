@@ -91,7 +91,7 @@ private fun Title(name: String, line: String?, modifier: Modifier) {
     Column(modifier = modifier.fillMaxWidth()) {
         Text(
             text = name,
-            style = Zuhause.type.title,
+            style = Zuhause.type.display,
             colour = colours.ink,
             maxLines = 2,
             modifier = Modifier.semantics { heading() },

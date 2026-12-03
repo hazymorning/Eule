@@ -60,7 +60,7 @@ public fun LabelledSlider(
             Text(text = label, style = type.label, colour = colours.inkSecondary, modifier = Modifier.weight(1f))
             Text(
                 text = if (isHintShown) stringResource(R.string.control_hold_value, valueText) else valueText,
-                style = type.value,
+                style = type.label,
                 colour = if (isHintShown) colours.accent else colours.ink,
             )
         }

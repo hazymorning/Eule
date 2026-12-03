@@ -50,6 +50,6 @@ private fun Hour(hour: ForecastHour, isNow: Boolean) {
     ) {
         Text(text = hour.hour, style = Zuhause.type.small, colour = if (isNow) colours.ink else colours.inkSecondary)
         GlyphIcon(glyph = hour.glyph, tint = colours.ink, description = hour.condition)
-        Text(text = hour.temperature, style = Zuhause.type.value, colour = colours.ink)
+        Text(text = hour.temperature, style = Zuhause.type.label, colour = colours.ink)
     }
 }

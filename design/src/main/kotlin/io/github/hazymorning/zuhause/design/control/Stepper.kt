@@ -63,11 +63,11 @@ public fun Stepper(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(text = label, style = type.label, colour = colours.inkTertiary, align = TextAlign.Center)
-            Text(text = value, style = type.bigValue, colour = colours.ink, align = TextAlign.Center, maxLines = 1)
+            Text(text = value, style = type.display, colour = colours.ink, align = TextAlign.Center, maxLines = 1)
             if (caption != null) {
                 Text(
                     text = caption,
-                    style = type.status,
+                    style = type.label,
                     colour = colours.inkSecondary,
                     align = TextAlign.Center,
                 )

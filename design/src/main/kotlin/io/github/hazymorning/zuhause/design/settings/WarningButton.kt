@@ -18,7 +18,7 @@ import io.github.hazymorning.zuhause.design.theme.tappable
 public fun WarningButton(text: String, onTap: () -> Unit, modifier: Modifier = Modifier) {
     Text(
         text = text,
-        style = Zuhause.type.rowStrong,
+        style = Zuhause.type.body,
         colour = Zuhause.colours.warning,
         align = TextAlign.Center,
         modifier =

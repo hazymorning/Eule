@@ -185,7 +185,7 @@ private fun DiscoveryBlock(
 @Composable
 private fun Said(title: String, body: String?) {
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
-        Text(text = title, style = Zuhause.type.sheetTitle, colour = Zuhause.colours.ink)
+        Text(text = title, style = Zuhause.type.title, colour = Zuhause.colours.ink)
         if (body != null) Text(text = body, style = Zuhause.type.body, colour = Zuhause.colours.inkSecondary)
     }
 }
@@ -313,7 +313,7 @@ private fun SignInStep(
             Column(Modifier.weight(1f)) {
                 Text(
                     text = stringResource(R.string.connect_sign_in_heading, state.signInName),
-                    style = Zuhause.type.sheetTitle,
+                    style = Zuhause.type.title,
                     colour = colours.ink,
                 )
                 if (!request.origin.isHttps) {

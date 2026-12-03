@@ -50,7 +50,7 @@ public fun HoldButton(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         GlyphIcon(glyph = glyph, tint = inkNow)
-        Text(text = label, style = Zuhause.type.key, colour = inkNow)
+        Text(text = label, style = Zuhause.type.label, colour = inkNow)
     }
 }
 

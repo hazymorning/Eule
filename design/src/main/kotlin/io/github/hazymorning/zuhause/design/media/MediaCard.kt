@@ -120,18 +120,18 @@ private fun NowPlaying(source: String, title: String, detail: String?, error: St
     Column(modifier = modifier) {
         Text(
             text = error ?: source,
-            style = type.caption,
+            style = type.label,
             colour = if (error == null) colours.inkTertiary else colours.warning,
             maxLines = if (error == null) 1 else 2,
         )
         Text(
             text = title,
-            style = type.nameStrong,
+            style = type.heading,
             colour = colours.ink,
             maxLines = 2,
             modifier = Modifier.padding(top = Spacing.xxs),
         )
-        if (detail != null) Text(text = detail, style = type.status, colour = colours.inkSecondary, maxLines = 1)
+        if (detail != null) Text(text = detail, style = type.label, colour = colours.inkSecondary, maxLines = 1)
     }
 }
 

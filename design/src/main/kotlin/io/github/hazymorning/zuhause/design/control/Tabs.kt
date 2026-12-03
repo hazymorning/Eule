@@ -45,7 +45,7 @@ import io.github.hazymorning.zuhause.design.theme.tappable
 public fun Tabs(options: List<String>, selected: Int?, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
     val haptics = rememberHaptics()
     val measurer = rememberTextMeasurer()
-    val keyStyle = Zuhause.type.key
+    val style = Zuhause.type.label
     BoxWithConstraints(
         modifier =
         modifier
@@ -55,7 +55,7 @@ public fun Tabs(options: List<String>, selected: Int?, onSelect: (Int) -> Unit, 
             .selectableGroup(),
     ) {
         val share = maxWidth / options.size - Spacing.m * 2
-        val widest = options.flatMap { it.split(' ') }.maxOfOrNull { measurer.measure(it, keyStyle).size.width } ?: 0
+        val widest = options.flatMap { it.split(' ') }.maxOfOrNull { measurer.measure(it, style).size.width } ?: 0
         val isStacked = widest > with(LocalDensity.current) { share.roundToPx() }
         val tab = @Composable { index: Int, tabModifier: Modifier ->
             Tab(option = options[index], isSelected = index == selected, modifier = tabModifier) {
@@ -92,7 +92,7 @@ private fun Tab(option: String, isSelected: Boolean, modifier: Modifier, onTap: 
     ) {
         Text(
             text = option,
-            style = if (isSelected) Zuhause.type.key else Zuhause.type.chip,
+            style = Zuhause.type.label,
             colour = ink,
             align = TextAlign.Center,
         )

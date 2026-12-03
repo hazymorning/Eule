@@ -131,7 +131,7 @@ private fun TargetSteps(target: CardControl.Target, isEnabled: Boolean, isRaised
             modifier = Modifier.weight(1f).semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Text(text = target.value, style = Zuhause.type.target, colour = colours.ink, maxLines = 1)
+            Text(text = target.value, style = Zuhause.type.title, colour = colours.ink, maxLines = 1)
             Text(text = target.caption, style = Zuhause.type.small, colour = colours.inkTertiary, maxLines = 1)
         }
         RoundButton(

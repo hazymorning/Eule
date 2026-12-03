@@ -60,7 +60,7 @@ public fun PowerBlock(
                     modifier = Modifier.padding(top = Spacing.xs).semantics { liveRegion = LiveRegionMode.Polite },
                     label = "value",
                 ) { shown ->
-                    Text(text = shown, style = Zuhause.type.bigValue, colour = colours.ink, maxLines = 1)
+                    Text(text = shown, style = Zuhause.type.display, colour = colours.ink, maxLines = 1)
                 }
             }
             Row(
@@ -83,7 +83,7 @@ public fun PowerBlock(
                 horizontalArrangement = Arrangement.spacedBy(Spacing.s),
             ) {
                 GlyphIcon(glyph = Glyph.Power, tint = ink, size = Sizes.iconMark)
-                Text(text = switchLabel, style = Zuhause.type.key, colour = ink, maxLines = 1)
+                Text(text = switchLabel, style = Zuhause.type.label, colour = ink, maxLines = 1)
             }
         }
         if (content != null) Column(modifier = Modifier.padding(top = Spacing.l)) { content() }

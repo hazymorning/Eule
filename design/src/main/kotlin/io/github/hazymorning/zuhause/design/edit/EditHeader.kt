@@ -64,7 +64,7 @@ public fun EditHeader(
         }
         Text(
             text = title,
-            style = Zuhause.type.sheetTitle,
+            style = Zuhause.type.title,
             colour = colours.ink,
             maxLines = 1,
             modifier = Modifier.weight(1f).semantics { heading() },

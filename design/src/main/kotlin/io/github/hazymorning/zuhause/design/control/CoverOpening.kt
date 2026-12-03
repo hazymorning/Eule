@@ -88,7 +88,7 @@ public fun CoverOpening(
         Text(text = label, style = type.label, colour = colours.inkTertiary, maxLines = 1)
         Text(
             text = valueText,
-            style = type.bigValue,
+            style = type.display,
             colour = colours.ink,
             maxLines = 1,
             modifier = Modifier.padding(top = Spacing.xs),

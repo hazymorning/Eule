@@ -182,7 +182,7 @@ public fun SceneTile(
         }
         Text(
             text = error ?: name,
-            style = Zuhause.type.name,
+            style = Zuhause.type.heading,
             colour = if (error != null) colours.warning else colours.ink,
             maxLines = 1,
         )
@@ -204,14 +204,14 @@ private fun contentAlpha(look: CardLook): Float = if (look == CardLook.Offline) 
 private fun TileText(name: String, status: String, statusColour: Color, look: CardLook) {
     val colours = Zuhause.colours
     Column(modifier = Modifier.alpha(contentAlpha(look))) {
-        Text(text = name, style = Zuhause.type.name, colour = colours.ink, maxLines = 2)
+        Text(text = name, style = Zuhause.type.heading, colour = colours.ink, maxLines = 2)
         Crossfade(
             targetState = status,
             animationSpec = Motion.fade(),
             modifier = Modifier.padding(top = Spacing.xs).semantics { liveRegion = LiveRegionMode.Polite },
             label = "status",
         ) { shown ->
-            Text(text = shown, style = Zuhause.type.status, colour = statusColour, maxLines = 1)
+            Text(text = shown, style = Zuhause.type.label, colour = statusColour, maxLines = 1)
         }
     }
 }

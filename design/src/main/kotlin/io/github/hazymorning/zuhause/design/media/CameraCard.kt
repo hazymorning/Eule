@@ -105,10 +105,10 @@ private fun BoxScope.Words(name: String, caption: String, padding: Dp) {
             .padding(horizontal = padding)
             .padding(top = padding + Sizes.action + Spacing.m, bottom = padding),
     ) {
-        Text(text = name, style = Zuhause.type.name, colour = ink.strong, maxLines = 2)
+        Text(text = name, style = Zuhause.type.heading, colour = ink.strong, maxLines = 2)
         Text(
             text = caption,
-            style = Zuhause.type.status,
+            style = Zuhause.type.label,
             colour = ink.muted,
             maxLines = 2,
             modifier = Modifier.padding(top = Spacing.xxs),

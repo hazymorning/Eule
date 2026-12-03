@@ -76,7 +76,7 @@ public fun SheetFrame(
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = title,
-                    style = type.sheetTitle,
+                    style = type.title,
                     colour = colours.ink,
                     modifier = Modifier.semantics { heading() },
                 )
