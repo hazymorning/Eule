@@ -58,9 +58,10 @@ internal fun Source.toStructure(): Structure {
     val enabled = entities.filter { it.disabledBy == null && it.deviceId !in disabledDevices }
     val remotes = remotes(enabled)
     val keyTargets = remotes.values.mapNotNullTo(mutableSetOf()) { it.control.takeIf { id -> id.domain == "remote" } }
-    val controls =
+    val mapped =
         enabled.map { entity -> entity.toControl(states[entity.entityId]).withRemote(remotes, keyTargets) } +
             states.values.filter { it.entityId !in registered }.map { it.toControl() }
+    val controls = mapped.withMusicAssistant(enabled, devices, states)
     val weather = controls.map { it.id }.filter { it.domain == "weather" && registered[it.value].hasNoCategory }
     return Structure(
         name = config?.locationName.orEmpty(),
@@ -166,6 +167,68 @@ private fun Control.withRemote(remotes: Map<ControlId, Remote>, keyTargets: Set<
     }
 
 private val EntityJson.domain: String get() = entityId.substringBefore('.')
+
+/**
+ * Music Assistant adds a player for each speaker it plays on, on a device of its own, beside the speaker's players from
+ * the integrations it plays through. Its player is the one to control, as its documentation says: it holds Music
+ * Assistant's queue and groups. So while it is available it stands for its speaker on the speaker's own device, in the
+ * speaker's room and card, and the speaker's other players step back; while it is not, as when Music Assistant is
+ * down, they stand for the speaker again. A TV keeps its own player, which takes its keys, sources and power, and so
+ * does a speaker whose Music Assistant player is hidden in Home Assistant.
+ */
+private fun List<Control>.withMusicAssistant(
+    entities: List<EntityJson>,
+    devices: List<DeviceJson>,
+    states: Map<String, StateJson>,
+): List<Control> {
+    val byId = associateBy { it.id.value }
+    val players = entities.filter { it.domain == "media_player" && it.entityId in byId }
+    val (assistant, others) = players.partition { it.platform == MUSIC_ASSISTANT }
+    val speakers =
+        assistant.filter { it.uniqueId?.startsWith(DISPLAY) == false && !byId.getValue(it.entityId).isAuxiliary }
+    val isTv = { player: EntityJson -> byId.getValue(player.entityId).run { remote != null || kind == ControlKind.Tv } }
+    val claimed = mutableSetOf<String>()
+    val changed = mutableMapOf<String, Control>()
+    for (speaker in speakers.sortedBy { it.entityId }) {
+        val twins = speaker.twins(others, devices).filter { it.entityId !in claimed }
+        if (twins.isEmpty() || twins.any(isTv)) continue
+        claimed += twins.map { it.entityId }
+        val isAvailable = states[speaker.entityId]?.state.let { it != null && it != UNAVAILABLE }
+        val own = byId.getValue(speaker.entityId)
+        val first = twins.first()
+        changed[speaker.entityId] =
+            own.copy(
+                device = first.deviceId?.let(::DeviceId) ?: own.device,
+                room = own.room ?: first.areaId?.let(::RoomId),
+                isAuxiliary = !isAvailable,
+            )
+        if (isAvailable) twins.forEach { changed[it.entityId] = byId.getValue(it.entityId).copy(isAuxiliary = true) }
+    }
+    return map { changed[it.id.value] ?: it }
+}
+
+// The players of the speaker a Music Assistant player plays on, the one it names first. Its unique id is its player
+// id: the entity id of a player it takes from Home Assistant, the unique id that Google Cast, Sonos and Squeezebox
+// give the same speaker, and for AirPlay and Sonos an id that carries the speaker's hardware address, which a device
+// lists among its connections. Then the players of devices linked to theirs, the same speaker by another integration.
+private fun EntityJson.twins(players: List<EntityJson>, devices: List<DeviceJson>): List<EntityJson> {
+    val id = uniqueId ?: return emptyList()
+    val mac = macIn(id)
+    val addressed = devices.filter { device -> mac != null && device.connections.any { it == listOf("mac", mac) } }
+    val named = players.filter { it.entityId == id || it.uniqueId == id }
+    val found = named + players.filter { player -> addressed.any { it.id == player.deviceId } }
+    val own = found.mapNotNull { player -> devices.find { it.id == player.deviceId } }
+    val linked = own.flatMap { it.linked(devices) }.map { it.value }.toSet()
+    return (found + players.filter { it.deviceId in linked }).distinct()
+}
+
+// The hardware address in a Music Assistant player id, written as Home Assistant writes one: an AirPlay player's id
+// is "ap" and the address, a Sonos player's "RINCON_", the address and a port, and a Squeezelite player's the address.
+private fun macIn(playerId: String): String? {
+    val digits = playerId.removePrefix("ap").removePrefix("RINCON_").replace(":", "").take(MAC_DIGITS).lowercase()
+    val isAddress = digits.length == MAC_DIGITS && digits.all { it in HEX_DIGITS }
+    return if (isAddress) digits.chunked(2).joinToString(":") else null
+}
 
 private fun StateJson.toControl(): Control {
     val id = ControlId(entityId)
@@ -488,9 +551,16 @@ private fun JsonObject.instant(key: String): Long? =
 private fun StateJson.coverPosition(): Int? =
     (attributes.double("current_position") ?: attributes.double("current_valve_position"))?.roundToInt()
 
-/** Whether a state change can change the structure: a control's kind, capabilities, includes, name or unit. */
+/**
+ * Whether a state change can change the structure: a control's kind, capabilities, includes, name or unit, or whether a
+ * Music Assistant player stands for its speaker, which it does while it is available.
+ */
 internal fun isStructuralChange(old: StateJson, new: StateJson): Boolean =
-    STRUCTURAL_ATTRIBUTES.any { old.attributes[it] != new.attributes[it] }
+    STRUCTURAL_ATTRIBUTES.any { old.attributes[it] != new.attributes[it] } ||
+        (old.isAssistantPlayer || new.isAssistantPlayer) && (old.state == UNAVAILABLE) != (new.state == UNAVAILABLE)
+
+// Music Assistant's players report their kind, but only while they are available.
+private val StateJson.isAssistantPlayer: Boolean get() = "mass_player_type" in attributes
 
 internal fun Source.toWeather(control: ControlId?, previous: Weather?): Weather? {
     val state = control?.let { states[it.value] } ?: return null
@@ -741,6 +811,13 @@ private val webOsButtons =
     keys("UP", "DOWN", "LEFT", "RIGHT", "ENTER", "BACK", "HOME", "MENU", "CHANNELUP", "CHANNELDOWN")
 private const val WEBOS = "webostv"
 private const val SQUEEZEBOX = "squeezebox"
+private const val MUSIC_ASSISTANT = "music_assistant"
+
+// The unique ids of the displays Music Assistant adds as players, which are no speakers.
+private const val DISPLAY = "dashboard:"
+private const val UNAVAILABLE = "unavailable"
+private const val MAC_DIGITS = 12
+private const val HEX_DIGITS = "0123456789abcdef"
 
 private fun keys(vararg names: String): Map<RemoteKey, String> = RemoteKey.entries.zip(names).toMap()
 

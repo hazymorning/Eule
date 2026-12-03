@@ -16,4 +16,5 @@ internal data class EntityJson(
     val name: String? = null,
     @SerialName("original_name") val originalName: String? = null,
     val options: JsonObject = JsonObject(emptyMap()),
+    @SerialName("unique_id") val uniqueId: String? = null,
 )
