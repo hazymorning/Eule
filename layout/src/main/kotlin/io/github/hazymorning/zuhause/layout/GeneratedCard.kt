@@ -16,7 +16,16 @@ internal data class GeneratedCard(val unit: CardUnit, val room: RoomId, val left
 /** S12 in a room with [words]: trimmed, or the device's maker and model when trimming leaves nothing. */
 internal fun GeneratedCard.nameIn(words: WordSet): String? {
     val device = unit.device
-    val model = device?.model?.let { listOfNotNull(device.manufacturer, it).joinToString(" ") }
+    val model = device?.model?.let { makerAndModel(device.manufacturer, it) }
     val name = unit.generatedName ?: return null
     return trimmed(name, words).ifEmpty { model }
+}
+
+/**
+ * A device's [maker] and [model] as one name, the maker named once: a model that starts with its maker's first word
+ * already names it ("WiiM Ultra", not "WiiM WiiM Ultra"; "Apple TV" by Apple Inc.).
+ */
+internal fun makerAndModel(maker: String?, model: String): String {
+    val first = maker?.let(::foldedWords)?.firstOrNull() ?: return model
+    return if (foldedWords(model).firstOrNull() == first) model else "$maker $model"
 }
