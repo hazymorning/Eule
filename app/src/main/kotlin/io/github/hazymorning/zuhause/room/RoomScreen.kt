@@ -138,7 +138,14 @@ fun RoomScreen(
             contentPadding = padding,
         ) {
             item(key = HERO) {
-                Hero(room = room, name = name, picture = picture, edit = edit, modifier = swipe)
+                Hero(
+                    room = room,
+                    name = name,
+                    picture = picture,
+                    edit = edit,
+                    hasPower = canTurnOff(shownCards),
+                    modifier = swipe,
+                )
             }
             if (media != null) {
                 // The room's first speaker; a room with TVs alone has nothing to open in Music.
@@ -209,11 +216,25 @@ fun RoomScreen(
     }
 }
 
-// The room's head; in edit mode a tap on it opens the room's sheet: its name, picture and more.
+// The room's head, beside its power button where it [hasPower]; in edit mode a tap on it opens the room's sheet: its
+// name, picture and more.
 @Composable
-private fun Hero(room: RoomSummary, name: String, picture: ImageBitmap?, edit: RoomEdit, modifier: Modifier) {
+private fun Hero(
+    room: RoomSummary,
+    name: String,
+    picture: ImageBitmap?,
+    edit: RoomEdit,
+    hasPower: Boolean,
+    modifier: Modifier,
+) {
     Box(modifier) {
-        RoomHero(name = name, picture = picture, line = roomLine(room, withHumidity = true).ifEmpty { null })
+        RoomHero(
+            name = name,
+            picture = picture,
+            line = roomLine(room, withHumidity = true).ifEmpty { null },
+            hasPower = hasPower,
+            isUnderBar = edit.bar.isEditing,
+        )
         if (edit.bar.isEditing) {
             Box(
                 Modifier.matchParentSize().clickable(

@@ -29,18 +29,38 @@ import io.github.hazymorning.zuhause.design.theme.Zuhause
 /**
  * The head of a room. With a [picture], the picture spans the screen under the status bar, darkened quietly behind
  * the status bar alone so the clock and icons read white, and fades into the canvas at its foot, where the room's
- * [name] and [line] stand in ink: the picture becomes the page instead of ending at an edge. Without a picture the
- * head is compact: the name and line alone. Either way it leaves room at its top for the room's back button, which
- * the screen keeps above it.
+ * [name] and [line] stand in ink: the picture becomes the page instead of ending at an edge; the room's bar keeps its
+ * back button above it. Without a picture the head is one line with the bar, as a sub view's head is: the name large
+ * between the bar's back button and, where [hasPower], its power button, the line under the name. While a taller bar
+ * covers the top ([isUnderBar]), as edit mode's does, the name and line stand under it instead.
  */
 @Composable
-public fun RoomHero(name: String, modifier: Modifier = Modifier, picture: ImageBitmap? = null, line: String? = null) {
+public fun RoomHero(
+    name: String,
+    modifier: Modifier = Modifier,
+    picture: ImageBitmap? = null,
+    line: String? = null,
+    hasPower: Boolean = false,
+    isUnderBar: Boolean = false,
+) {
     val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     if (picture == null) {
+        // Beside the bar the name starts where a sub view's title does, after the back button, and its first line
+        // stands level with the bar's buttons.
+        val beside = Spacing.l + Sizes.button + Spacing.m
         Title(
             name = name,
             line = line,
-            modifier = modifier.padding(start = Spacing.page, end = Spacing.page, top = top + Sizes.roomBar),
+            modifier =
+            if (isUnderBar) {
+                modifier.padding(start = Spacing.page, end = Spacing.page, top = top + Sizes.roomBar)
+            } else {
+                modifier.padding(
+                    start = beside,
+                    end = if (hasPower) Spacing.page + Sizes.button + Spacing.m else Spacing.page,
+                    top = top + Spacing.m,
+                )
+            },
         )
         return
     }
