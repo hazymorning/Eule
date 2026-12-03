@@ -55,9 +55,16 @@ fun homeUiState(state: AppState): HomeUiState {
     )
 }
 
-/** The warmth inside: the mean of the shown rooms' temperatures; null when no room measures one. */
-fun insideTemperature(rooms: List<RoomSummary>): Double? =
-    rooms.filter { !it.isHidden }.mapNotNull { it.temperature }.takeIf { it.isNotEmpty() }?.average()
+/**
+ * The home's temperature: the median of the shown rooms' temperatures, the warmth of the typical room, which a garden
+ * or a balcony among the rooms does not pull down as it would a mean; null when no room measures one.
+ */
+fun insideTemperature(rooms: List<RoomSummary>): Double? {
+    val sorted = rooms.filter { !it.isHidden }.mapNotNull { it.temperature }.sorted()
+    if (sorted.isEmpty()) return null
+    val middle = sorted.size / 2
+    return if (sorted.size % 2 == 1) sorted[middle] else (sorted[middle - 1] + sorted[middle]) / 2
+}
 
 /** The rooms Home, the room grid and Lights show: not hidden, and More only while it holds a shown card. */
 fun HomeLayout.shownRooms(): List<RoomLayout> = editableRooms().filter { !it.isHidden }
