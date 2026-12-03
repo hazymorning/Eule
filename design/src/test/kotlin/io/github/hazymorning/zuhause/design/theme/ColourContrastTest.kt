@@ -39,10 +39,10 @@ class ColourContrastTest {
                     "surfaceElevated" to surfaceElevated,
                     "navigation" to navigation,
                 )
-            // The washes of rooms without a picture, and the discs and pills that carry a word, such as Off or a
+            // The faces of rooms without a picture, and the discs and pills that carry a word, such as Off or a
             // segment's label: ink and the second ink only.
             val others =
-                RoomTone.entries.flatMap { listOf("$it start" to toneStart(it), "$it" to tone(it)) }.toMap() +
+                RoomTone.entries.associate { "$it" to tone(it) } +
                     mapOf("control" to control, "controlRaised" to controlRaised)
             val inks =
                 (surfaces + others).flatMap { (name, face) ->

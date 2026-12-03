@@ -33,13 +33,9 @@ internal fun angledGradient(degrees: Double, vararg stops: Pair<Float, Color>): 
         }
     }
 
-/** The wash of a room without a picture. */
-internal fun toneGradient(colours: Colours, tone: RoomTone): Brush =
-    angledGradient(TONE_ANGLE, 0f to colours.toneStart(tone), 1f to colours.tone(tone))
-
 /** The stand-in cover of media without artwork. */
 internal val artworkGradient: Brush =
-    angledGradient(TONE_ANGLE, 0f to FixedColours.artworkStart, 1f to FixedColours.artworkEnd)
+    angledGradient(ARTWORK_ANGLE, 0f to FixedColours.artworkStart, 1f to FixedColours.artworkEnd)
 
 private const val HALF_TURN = 180.0
-private const val TONE_ANGLE = 135.0
+private const val ARTWORK_ANGLE = 135.0

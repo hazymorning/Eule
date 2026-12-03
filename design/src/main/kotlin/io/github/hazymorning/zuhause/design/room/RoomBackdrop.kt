@@ -14,16 +14,15 @@ import io.github.hazymorning.zuhause.design.theme.Alphas
 import io.github.hazymorning.zuhause.design.theme.FixedColours
 import io.github.hazymorning.zuhause.design.theme.RoomTone
 import io.github.hazymorning.zuhause.design.theme.Zuhause
-import io.github.hazymorning.zuhause.design.theme.toneGradient
 
 /**
  * A room's picture under a scrim that darkens it from [scrimFrom] (a fraction of its height) to its foot, enough for
- * white text on a white picture; or its tone's wash when it has no picture.
+ * white text on a white picture; or its tone's flat face when it has no picture.
  */
 @Composable
 internal fun BoxScope.RoomBackdrop(picture: ImageBitmap?, tone: RoomTone, scrimFrom: Float) {
     if (picture == null) {
-        Spacer(Modifier.matchParentSize().background(toneGradient(Zuhause.colours, tone)))
+        Spacer(Modifier.matchParentSize().background(Zuhause.colours.tone(tone)))
     } else {
         Image(
             bitmap = picture,

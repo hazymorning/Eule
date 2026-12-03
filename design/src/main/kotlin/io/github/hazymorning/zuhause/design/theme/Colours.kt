@@ -45,8 +45,6 @@ public data class Colours(
     public val warningSurface: Color,
     public val onWarning: Color,
 ) {
-    public fun toneStart(tone: RoomTone): Color = if (isDark) tone.darkStart else tone.lightStart
-
     public fun tone(tone: RoomTone): Color = if (isDark) tone.dark else tone.light
 
     public companion object {
