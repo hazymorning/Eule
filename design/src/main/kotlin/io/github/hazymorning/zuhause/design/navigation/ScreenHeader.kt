@@ -35,7 +35,8 @@ import io.github.hazymorning.zuhause.design.theme.Zuhause
 
 /**
  * The opaque head of a sub view, such as Settings: back, then its [title] large and bold over its [subtitle], and
- * [content], its actions, at the end. What scrolls goes under it, never through it.
+ * [content], its actions, at the end; back and the actions stand level with the title's first line. What scrolls goes
+ * under it, never through it.
  */
 @Composable
 public fun ScreenHeader(
@@ -53,16 +54,18 @@ public fun ScreenHeader(
             .background(colours.canvas)
             .windowInsetsPadding(WindowInsets.statusBars)
             .padding(start = Spacing.l, end = Spacing.page, top = Spacing.m, bottom = Spacing.l),
-        verticalAlignment = Alignment.CenterVertically,
+        verticalAlignment = Alignment.Top,
         horizontalArrangement = Arrangement.spacedBy(Spacing.m),
     ) {
-        RoundButton(
-            glyph = Glyph.ChevronLeft,
-            description = stringResource(R.string.control_back),
-            onTap = onBack,
-            tone = RoundTone.Quiet,
-            size = Sizes.button,
-        )
+        OnTitleLine {
+            RoundButton(
+                glyph = Glyph.ChevronLeft,
+                description = stringResource(R.string.control_back),
+                onTap = onBack,
+                tone = RoundTone.Quiet,
+                size = Sizes.button,
+            )
+        }
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
@@ -76,7 +79,7 @@ public fun ScreenHeader(
             }
         }
         if (content != null) {
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) { content() }
+            OnTitleLine { Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) { content() } }
         }
     }
 }
