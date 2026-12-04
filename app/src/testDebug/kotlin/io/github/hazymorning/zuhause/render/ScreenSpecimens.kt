@@ -1,12 +1,12 @@
 package io.github.hazymorning.zuhause.render
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Composable
-import io.github.hazymorning.zuhause.room.LocalRoomPictures
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -17,11 +17,14 @@ import io.github.hazymorning.zuhause.ConnectionNote
 import io.github.hazymorning.zuhause.connectionNotice
 import io.github.hazymorning.zuhause.design.navigation.BarOverlay
 import io.github.hazymorning.zuhause.design.navigation.BottomNavigation
-import io.github.hazymorning.zuhause.design.navigation.defaultTabs
 import io.github.hazymorning.zuhause.design.navigation.Dock
 import io.github.hazymorning.zuhause.design.navigation.Tab
+import io.github.hazymorning.zuhause.design.navigation.defaultTabs
+import io.github.hazymorning.zuhause.design.theme.LocalBackdrop
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.ZuhauseTheme
+import io.github.hazymorning.zuhause.design.theme.backdropSource
+import io.github.hazymorning.zuhause.design.theme.rememberBackdrop
 import io.github.hazymorning.zuhause.generatedAtStart
 import io.github.hazymorning.zuhause.haclient.CardType
 import io.github.hazymorning.zuhause.haclient.Connection
@@ -36,27 +39,29 @@ import io.github.hazymorning.zuhause.layout.LayoutChange
 import io.github.hazymorning.zuhause.layout.LayoutChangeRecord
 import io.github.hazymorning.zuhause.layout.LayoutKey
 import io.github.hazymorning.zuhause.layout.with
-import io.github.hazymorning.zuhause.media.LocalPlayerOpener
-import io.github.hazymorning.zuhause.media.PlayerOpener
 import io.github.hazymorning.zuhause.lights.LightsScreen
 import io.github.hazymorning.zuhause.lights.lightsUiState
+import io.github.hazymorning.zuhause.media.LocalPlayerOpener
 import io.github.hazymorning.zuhause.media.PlayerBar
+import io.github.hazymorning.zuhause.media.PlayerOpener
 import io.github.hazymorning.zuhause.media.players
 import io.github.hazymorning.zuhause.media.startOrder
 import io.github.hazymorning.zuhause.restored
+import io.github.hazymorning.zuhause.room.LocalRoomPictures
 import io.github.hazymorning.zuhause.room.RoomScreen
 import io.github.hazymorning.zuhause.room.roomUiState
 import io.github.hazymorning.zuhause.search.SearchUiState
 import io.github.hazymorning.zuhause.setupWords
 import io.github.hazymorning.zuhause.withSetupInput
-import java.time.Instant
 import kotlinx.coroutines.awaitCancellation
+import java.time.Instant
 
 // Home, a room and Lights on the live home, through the same derivations the app runs, under what floats
 // at the bottom in the app. "offline" shows the note as after a lost connection, "update" a ready update, "grid" the
 // rooms as tiles, "favourites" more favourites than show, and all of them on their page, "kinds" a favourite of each
-// kind of tile on that page, to its end in "kindsEnd", "weather" Home's end with the weather card; a room is the first one in the carousel, or the
-// one with the most cards; "longNames" shows Lights with the lights named as long as homes name them.
+// kind of tile on that page, its title gone up under the bar in "kindsScrolled", to its end in "kindsEnd", "weather"
+// Home's end with the weather card; a room is the first one in the carousel, or the one with the most cards;
+// "longNames" shows Lights with the lights named as long as homes name them.
 val screenSpecimens: List<Specimen> =
     listOf(
         Specimen(
@@ -73,6 +78,7 @@ val screenSpecimens: List<Specimen> =
                 "favourites" to { home: Home? -> Home(appState(checkNotNull(home)).moreFavourites()) },
                 "favouritesAll" to { home: Home? -> Favourites(appState(checkNotNull(home)).moreFavourites()) },
                 "kinds" to { home: Home? -> Favourites(appState(checkNotNull(home)).everyKind()) },
+                "kindsScrolled" to { home: Home? -> Favourites(appState(checkNotNull(home)).everyKind()) },
                 "kindsEnd" to { home: Home? -> Favourites(appState(checkNotNull(home)).everyKind()) },
                 "weather" to { home: Home? -> Home(appState(checkNotNull(home))) },
             ),
@@ -80,6 +86,7 @@ val screenSpecimens: List<Specimen> =
             mapOf(
                 "scrolled" to SOME_WAY,
                 "scrolledFar" to FAR,
+                "kindsScrolled" to PAST_TITLE,
                 "kindsEnd" to END,
                 "weather" to END,
             ),
@@ -208,10 +215,12 @@ private fun Lights(state: AppState) {
 @Composable
 internal fun Shell(state: AppState, tab: Tab?, screen: @Composable (PaddingValues) -> Unit) {
     val players = players(state)
+    val backdrop = rememberBackdrop()
     ZuhauseTheme {
         CompositionLocalProvider(
             LocalRoomPictures provides renderRoomPictures(state),
             LocalPlayerOpener provides PlayerOpener(players = { players }, toMusic = {}, toSheet = {}),
+            LocalBackdrop provides backdrop,
         ) {
             BarOverlay(
                 bar = {
@@ -233,8 +242,10 @@ internal fun Shell(state: AppState, tab: Tab?, screen: @Composable (PaddingValue
                 },
                 modifier = Modifier.fillMaxSize(),
                 isTop = false,
-                content = screen,
-            )
+            ) { padding ->
+                // The screen is kept as it draws, for the docked player to show it blurred, as in the app.
+                Box(Modifier.backdropSource(backdrop)) { screen(padding) }
+            }
         }
     }
 }
@@ -259,9 +270,11 @@ private fun AppState.offline(): AppState =
 
 private const val UPDATE = "0.2.0"
 
-// How far the scrolled states scroll Home, in dp: its head halfway out of sight, and well past it.
+// How far the scrolled states scroll Home, in dp: its head halfway out of sight, and well past it; and all favourites,
+// their large title just gone up under the bar.
 private const val SOME_WAY = 64f
 private const val FAR = 420f
+private const val PAST_TITLE = 140f
 private const val END = 4000f
 
 // How far a finger pulls Home down past its top, far enough to refresh.

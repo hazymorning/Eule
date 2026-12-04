@@ -17,12 +17,11 @@ import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
 import io.github.hazymorning.zuhause.App
 import io.github.hazymorning.zuhause.BottomBarKey
-import io.github.hazymorning.zuhause.HeaderList
 import io.github.hazymorning.zuhause.R
+import io.github.hazymorning.zuhause.StepList
 import io.github.hazymorning.zuhause.collectUiState
 import io.github.hazymorning.zuhause.design.control.TextLink
 import io.github.hazymorning.zuhause.design.navigation.MOST_TABS
-import io.github.hazymorning.zuhause.design.navigation.ScreenHeader
 import io.github.hazymorning.zuhause.design.navigation.SectionHeader
 import io.github.hazymorning.zuhause.design.navigation.ShownTab
 import io.github.hazymorning.zuhause.design.navigation.Tab
@@ -87,14 +86,10 @@ internal fun BottomBarScreen(
     val page = Modifier.padding(horizontal = Spacing.page)
     val names = tabs.associate { it.key to tabName(it) }
     val isFull = tabs.size >= MOST_TABS
-    HeaderList(
-        header = {
-            ScreenHeader(
-                title = stringResource(R.string.edit_tabs),
-                subtitle = stringResource(R.string.edit_tabs_subtitle, MOST_TABS),
-                onBack = onBack,
-            )
-        },
+    StepList(
+        title = stringResource(R.string.edit_tabs),
+        subtitle = stringResource(R.string.edit_tabs_subtitle, MOST_TABS),
+        onBack = onBack,
         contentPadding = contentPadding,
         scroll = scroll,
     ) {

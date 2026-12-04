@@ -28,6 +28,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
 import io.github.hazymorning.zuhause.R
 import io.github.hazymorning.zuhause.SendCommand
 import io.github.hazymorning.zuhause.card.AllOffNote
@@ -52,6 +53,7 @@ import io.github.hazymorning.zuhause.design.theme.Radii
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Zuhause
 import io.github.hazymorning.zuhause.design.theme.fadingEdges
+import io.github.hazymorning.zuhause.design.theme.seeThroughHeight
 import io.github.hazymorning.zuhause.edit.DragScroll
 import io.github.hazymorning.zuhause.edit.GridEdit
 import io.github.hazymorning.zuhause.edit.HiddenGrid
@@ -125,14 +127,15 @@ fun RoomScreen(
         LazyColumn(
             state = list,
             // A card being moved scrolls the list once it nears the bar, which covers the list's top. What scrolls
-            // fades out under the bar once it is opaque, and above the dock.
+            // fades out under the bar once it is opaque, and above the dock, under whose docked player it stays in
+            // sight, blurred.
             modifier =
             Modifier
                 .fillMaxSize()
                 .dragScrollArea(scroll, padding) { bar.intValue }
                 .fadingEdges(
                     top = with(density) { bar.intValue.toDp() },
-                    bottom = contentPadding.calculateBottomPadding(),
+                    bottom = (contentPadding.calculateBottomPadding() - seeThroughHeight()).coerceAtLeast(0.dp),
                     topShown = { reveal },
                 ),
             contentPadding = padding,

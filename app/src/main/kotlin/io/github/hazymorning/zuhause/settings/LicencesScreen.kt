@@ -10,9 +10,8 @@ import androidx.compose.runtime.produceState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import io.github.hazymorning.zuhause.HeaderList
 import io.github.hazymorning.zuhause.R
-import io.github.hazymorning.zuhause.design.navigation.ScreenHeader
+import io.github.hazymorning.zuhause.StepList
 import io.github.hazymorning.zuhause.design.settings.ListRow
 import io.github.hazymorning.zuhause.design.settings.SettingsGroup
 import io.github.hazymorning.zuhause.design.settings.licenceParagraphs
@@ -30,8 +29,9 @@ fun LicencesScreen(
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
 ) {
-    HeaderList(
-        header = { ScreenHeader(title = stringResource(R.string.settings_licences), onBack = onBack) },
+    StepList(
+        title = stringResource(R.string.settings_licences),
+        onBack = onBack,
         contentPadding = contentPadding,
         modifier = modifier,
     ) {
@@ -61,8 +61,10 @@ fun LicenceScreen(notice: Notice, onBack: () -> Unit, contentPadding: PaddingVal
                     licenceParagraphs(assets.open(notice.file).use { it.readBytes().decodeToString() })
             }
     }
-    HeaderList(
-        header = { ScreenHeader(title = notice.title, subtitle = notice.licence, onBack = onBack) },
+    StepList(
+        title = notice.title,
+        subtitle = notice.licence,
+        onBack = onBack,
         contentPadding = contentPadding,
         modifier = modifier,
     ) {

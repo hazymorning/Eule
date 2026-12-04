@@ -19,14 +19,13 @@ import androidx.navigation3.runtime.NavKey
 import io.github.hazymorning.zuhause.App
 import io.github.hazymorning.zuhause.BundleKey
 import io.github.hazymorning.zuhause.BundlesKey
-import io.github.hazymorning.zuhause.HeaderList
 import io.github.hazymorning.zuhause.R
+import io.github.hazymorning.zuhause.StepList
 import io.github.hazymorning.zuhause.collectUiState
 import io.github.hazymorning.zuhause.design.Formats
 import io.github.hazymorning.zuhause.design.control.Dropdown
 import io.github.hazymorning.zuhause.design.control.TextLink
 import io.github.hazymorning.zuhause.design.media.SpeakerRow
-import io.github.hazymorning.zuhause.design.navigation.ScreenHeader
 import io.github.hazymorning.zuhause.design.navigation.SectionHeader
 import io.github.hazymorning.zuhause.design.settings.ListRow
 import io.github.hazymorning.zuhause.design.settings.RowMark
@@ -89,14 +88,10 @@ internal fun BundlesScreen(
     contentPadding: PaddingValues,
 ) {
     val page = Modifier.padding(horizontal = Spacing.page)
-    HeaderList(
-        header = {
-            ScreenHeader(
-                title = stringResource(R.string.bundles_heading),
-                subtitle = stringResource(R.string.bundles_subtitle),
-                onBack = onBack,
-            )
-        },
+    StepList(
+        title = stringResource(R.string.bundles_heading),
+        subtitle = stringResource(R.string.bundles_subtitle),
+        onBack = onBack,
         contentPadding = contentPadding,
     ) {
         if (state.suggested.isNotEmpty()) {
@@ -190,8 +185,10 @@ internal fun BundleScreen(
     contentPadding: PaddingValues,
 ) {
     val page = Modifier.padding(horizontal = Spacing.page)
-    HeaderList(
-        header = { ScreenHeader(title = state.player.name, subtitle = detail(state.player), onBack = onBack) },
+    StepList(
+        title = state.player.name,
+        subtitle = detail(state.player),
+        onBack = onBack,
         contentPadding = contentPadding,
     ) {
         item(key = MEMBERS) {

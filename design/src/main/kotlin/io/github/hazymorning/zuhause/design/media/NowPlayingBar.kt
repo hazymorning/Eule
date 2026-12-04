@@ -1,6 +1,5 @@
 package io.github.hazymorning.zuhause.design.media
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -10,6 +9,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
+import io.github.hazymorning.zuhause.design.theme.Alphas
 import io.github.hazymorning.zuhause.design.theme.OnSurface
 import io.github.hazymorning.zuhause.design.theme.Radii
 import io.github.hazymorning.zuhause.design.theme.Sizes
@@ -18,11 +18,13 @@ import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
 import io.github.hazymorning.zuhause.design.theme.concentric
 import io.github.hazymorning.zuhause.design.theme.tappable
+import io.github.hazymorning.zuhause.design.theme.translucentFace
 
 /**
  * The player docked on top of the bottom navigation while something plays and the screen does not show it already:
- * cover, [title], [detail], play or pause and, where [onNext] is given, next, on the elevated surface across the
- * screen's width. A tap opens the player.
+ * cover, [title], [detail], play or pause and, where [onNext] is given, next, across the screen's width. Its face is a
+ * shade off the navigation's, and what scrolls under it shows through it blurred, so that it reads as a layer of its
+ * own. A tap opens the player.
  */
 @Composable
 public fun NowPlayingBar(
@@ -40,7 +42,7 @@ public fun NowPlayingBar(
         modifier =
         modifier
             .fillMaxWidth()
-            .background(colours.nav)
+            .translucentFace(tone = colours.dock, opacity = Alphas.dock)
             .tappable(onTap = onTap)
             .padding(start = Spacing.page, end = Spacing.m)
             .padding(vertical = Spacing.l + Spacing.xxs),

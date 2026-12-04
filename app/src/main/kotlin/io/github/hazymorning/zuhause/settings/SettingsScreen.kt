@@ -14,12 +14,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import io.github.hazymorning.zuhause.HeaderList
 import io.github.hazymorning.zuhause.R
+import io.github.hazymorning.zuhause.StepList
 import io.github.hazymorning.zuhause.design.Formats
 import io.github.hazymorning.zuhause.design.TestTags
 import io.github.hazymorning.zuhause.design.control.DropdownRow
-import io.github.hazymorning.zuhause.design.navigation.ScreenHeader
 import io.github.hazymorning.zuhause.design.navigation.SectionHeader
 import io.github.hazymorning.zuhause.design.navigation.ShownTab
 import io.github.hazymorning.zuhause.design.navigation.defaultTabs
@@ -30,7 +29,6 @@ import io.github.hazymorning.zuhause.design.settings.RowMark
 import io.github.hazymorning.zuhause.design.settings.SettingsGroup
 import io.github.hazymorning.zuhause.design.settings.SettingsRow
 import io.github.hazymorning.zuhause.design.settings.WarningButton
-import io.github.hazymorning.zuhause.design.settings.accentName
 import io.github.hazymorning.zuhause.design.sheet.Sheet
 import io.github.hazymorning.zuhause.design.theme.Accent
 import io.github.hazymorning.zuhause.design.theme.Spacing
@@ -55,9 +53,9 @@ data class SettingsEdit(
  * Settings (light-phone6), full screen under its header, in four calm groups. Edit first: edit mode, the bottom menu
  * and the bundles of speakers, each a row with what it holds now and a chevron. Then the home in one row, its name over
  * its connection and address, with a note while the connection is unencrypted. Then how the app looks: the theme and
- * the language, each a row that opens its choices, and the accent with its swatches, all of which apply at once. Then
- * about the app: its version, the update and the open-source licences ([onLicences]); last, apart, sign-out behind a
- * confirmation.
+ * the language, each a row that opens its choices, and the accent, Neutral or an own colour, all of which apply at
+ * once. Then about the app: its version, the update and the open-source licences ([onLicences]); last, apart, sign-out
+ * behind a confirmation.
  */
 @Composable
 fun SettingsScreen(
@@ -77,8 +75,9 @@ fun SettingsScreen(
     edit: SettingsEdit = SettingsEdit(),
 ) {
     var isSigningOut by rememberSaveable { mutableStateOf(false) }
-    HeaderList(
-        header = { ScreenHeader(title = stringResource(R.string.settings_heading), onBack = onBack) },
+    StepList(
+        title = stringResource(R.string.settings_heading),
+        onBack = onBack,
         contentPadding = contentPadding,
         modifier = modifier.testTag(TestTags.SETTINGS),
     ) {
@@ -214,7 +213,7 @@ private val Language.title: Int
         }
 
 // The theme and the language, each a row that opens its choices, the language each named in its own language as
-// Android's lists name them; then the accent, its name over its swatches in the same row, without a line between.
+// Android's lists name them; then the accent, its name over its choice of Neutral or an own colour, in the same row.
 @Composable
 private fun lookRows(
     appearance: Appearance,
@@ -244,7 +243,7 @@ private fun lookRows(
             )
         },
         {
-            SettingsRow(label = stringResource(R.string.settings_accent), value = accentName(accent))
+            SettingsRow(label = stringResource(R.string.settings_accent))
             AccentChoice(selected = accent, onSelect = onAccent)
         },
     )

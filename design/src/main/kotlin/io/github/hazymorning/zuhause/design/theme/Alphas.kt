@@ -2,6 +2,12 @@ package io.github.hazymorning.zuhause.design.theme
 
 /** Opacities that are part of the design, not of a colour. */
 public object Alphas {
+    /**
+     * How much of the docked player's face is its tone, the rest what scrolls under it, blurred: a little, so that the
+     * player reads as a layer of its own while its words stay clear.
+     */
+    public val dock: Float = 0.8f
+
     /** A device that cannot be reached: its tile recedes. */
     public val offline: Float = 0.55f
 

@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.foundation.lazy.LazyColumn
@@ -19,7 +20,11 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -27,14 +32,19 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.dp
 import io.github.hazymorning.zuhause.design.control.RefreshMark
+import io.github.hazymorning.zuhause.design.navigation.BackBar
 import io.github.hazymorning.zuhause.design.navigation.BarOverlay
+import io.github.hazymorning.zuhause.design.navigation.LargeTitle
 import io.github.hazymorning.zuhause.design.theme.Motion
 import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Zuhause
 import io.github.hazymorning.zuhause.design.theme.fadingEdges
+import io.github.hazymorning.zuhause.design.theme.seeThroughHeight
 import io.github.hazymorning.zuhause.edit.DragScroll
 import io.github.hazymorning.zuhause.edit.dragScrollArea
 import kotlin.math.roundToInt
@@ -50,6 +60,9 @@ import kotlin.math.roundToInt
  * A pull past the top or the end moves the whole page, header and all, and it springs back when let go ([PagePull]);
  * with [onRefresh], a pull down far enough loads the page afresh, its mark turning above the page until it has.
  *
+ * [lead] is what scrolls first, right under the header's room, such as a page's large title; [list] the list's state,
+ * where the caller needs to know how far it has scrolled.
+ *
  * The header is a slot like any other; the list's items are the trailing lambda, as LazyColumn has them.
  */
 @Suppress("ComposableLambdaParameterNaming", "ComposableLambdaParameterPosition")
@@ -59,7 +72,9 @@ fun HeaderList(
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
     scroll: DragScroll? = null,
+    list: LazyListState = scroll?.list ?: rememberLazyListState(),
     isHeaderFixed: Boolean = true,
+    lead: (@Composable () -> Unit)? = null,
     onRefresh: (suspend () -> Unit)? = null,
     content: LazyListScope.() -> Unit,
 ) {
@@ -69,7 +84,9 @@ fun HeaderList(
             header = header,
             contentPadding = contentPadding,
             scroll = scroll,
+            list = list,
             isHeaderFixed = isHeaderFixed,
+            lead = lead,
             modifier = Modifier.graphicsLayer { translationY = pull.offset },
             content = content,
         )
@@ -98,12 +115,12 @@ private fun Page(
     header: @Composable () -> Unit,
     contentPadding: PaddingValues,
     scroll: DragScroll?,
+    list: LazyListState,
     isHeaderFixed: Boolean,
+    lead: (@Composable () -> Unit)?,
     modifier: Modifier,
     content: LazyListScope.() -> Unit,
 ) {
-    val own = rememberLazyListState()
-    val list = scroll?.list ?: own
     ScrollsToTop(list)
     val fixed by animateFloatAsState(if (isHeaderFixed) 1f else 0f, Motion.state(), label = "header")
     // How far the sections have taken the header up with them, in pixels: none while it is fixed.
@@ -123,6 +140,8 @@ private fun Page(
         val bottom = contentPadding.calculateBottomPadding()
         val covered = PaddingValues(top = if (isHeaderFixed) head else statusBar, bottom = bottom)
         val area = if (scroll == null) Modifier else Modifier.dragScrollArea(scroll, covered)
+        // What scrolls stays in sight under the docked player, which shows it blurred, and fades out above the rest.
+        val faded = (bottom - seeThroughHeight()).coerceAtLeast(0.dp)
         LazyColumn(
             state = list,
             // The pull moves the whole page instead of stretching the list under the header.
@@ -131,15 +150,61 @@ private fun Page(
             Modifier
                 .fillMaxSize()
                 .then(area)
-                .fadingEdges(top = head, bottom = bottom, topShown = { fixed }),
+                .fadingEdges(top = head, bottom = faded, topShown = { fixed }),
             contentPadding = PaddingValues(bottom = bottom + Spacing.section),
             verticalArrangement = Arrangement.spacedBy(Spacing.section),
         ) {
-            // The header's room at the head of the sections: they start under it and take it up with them.
-            item(key = HEAD) { Spacer(Modifier.fillMaxWidth().height(head)) }
+            // The header's room at the head of the sections, and what leads them: they start under it and take it up
+            // with them.
+            item(key = HEAD) {
+                Column(Modifier.fillMaxWidth()) {
+                    Spacer(Modifier.fillMaxWidth().height(head))
+                    lead?.invoke()
+                }
+            }
             content()
         }
     }
+}
+
+/**
+ * A page one step down from a tab, such as Settings or all favourites, as a [HeaderList]: its [BackBar] stays at the
+ * top, and its large [title] over its [subtitle] leads the sections and goes up with them under the bar, which then
+ * shows the title small in its middle.
+ */
+@Composable
+fun StepList(
+    title: String,
+    onBack: () -> Unit,
+    contentPadding: PaddingValues,
+    modifier: Modifier = Modifier,
+    subtitle: String? = null,
+    scroll: DragScroll? = null,
+    content: LazyListScope.() -> Unit,
+) {
+    val list = scroll?.list ?: rememberLazyListState()
+    // How far the large title reaches down from the header's room, in pixels: under the bar once scrolled that far.
+    var reach by remember { mutableIntStateOf(Int.MAX_VALUE) }
+    val isTitleUnder by remember(list) { derivedStateOf { list.headerScrolled() >= reach } }
+    HeaderList(
+        header = { BackBar(title = title, isTitleShown = isTitleUnder, onBack = onBack) },
+        contentPadding = contentPadding,
+        modifier = modifier,
+        scroll = scroll,
+        list = list,
+        lead = {
+            LargeTitle(
+                title = title,
+                subtitle = subtitle,
+                modifier =
+                Modifier
+                    .padding(bottom = Spacing.l)
+                    .onSizeChanged { reach = it.height }
+                    .padding(top = Spacing.s),
+            )
+        },
+        content = content,
+    )
 }
 
 // How far the list has scrolled its first item, the header's room, out of sight: all of it once another item leads.

@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -13,8 +14,8 @@ import androidx.compose.ui.res.stringResource
 import io.github.hazymorning.zuhause.HeaderList
 import io.github.hazymorning.zuhause.R
 import io.github.hazymorning.zuhause.SendCommand
+import io.github.hazymorning.zuhause.StepList
 import io.github.hazymorning.zuhause.design.icon.Glyph
-import io.github.hazymorning.zuhause.design.navigation.ScreenHeader
 import io.github.hazymorning.zuhause.design.navigation.SectionHeader
 import io.github.hazymorning.zuhause.design.navigation.TabHeader
 import io.github.hazymorning.zuhause.design.state.MessageState
@@ -44,18 +45,7 @@ fun FavouritesScreen(
     val byKey = (state.favourites + state.removedFavourites).associateBy { it.key }
     val page = Modifier.padding(horizontal = Spacing.page)
     BackHandler(enabled = bar.isEditing, onBack = bar.onDone)
-    HeaderList(
-        header = {
-            when {
-                bar.isEditing -> TabEditHeader(bar = bar)
-                onBack != null -> ScreenHeader(title = title, subtitle = subtitle, onBack = onBack)
-                else -> TabHeader(title = title, subtitle = subtitle)
-            }
-        },
-        contentPadding = contentPadding,
-        scroll = scroll,
-        isHeaderFixed = true,
-    ) {
+    val sections: LazyListScope.() -> Unit = {
         if (state.favourites.isEmpty() && !bar.isEditing) {
             item(key = EMPTY) {
                 MessageState(
@@ -85,6 +75,24 @@ fun FavouritesScreen(
                 }
             }
         }
+    }
+    if (onBack != null && !bar.isEditing) {
+        StepList(
+            title = title,
+            subtitle = subtitle,
+            onBack = onBack,
+            contentPadding = contentPadding,
+            scroll = scroll,
+            content = sections,
+        )
+    } else {
+        HeaderList(
+            header = { if (bar.isEditing) TabEditHeader(bar = bar) else TabHeader(title = title, subtitle = subtitle) },
+            contentPadding = contentPadding,
+            scroll = scroll,
+            isHeaderFixed = true,
+            content = sections,
+        )
     }
 }
 

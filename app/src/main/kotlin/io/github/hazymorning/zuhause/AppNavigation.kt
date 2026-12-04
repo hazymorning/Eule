@@ -50,9 +50,12 @@ import io.github.hazymorning.zuhause.design.navigation.Dock
 import io.github.hazymorning.zuhause.design.navigation.DockPart
 import io.github.hazymorning.zuhause.design.navigation.ShownTab
 import io.github.hazymorning.zuhause.design.navigation.Tab
+import io.github.hazymorning.zuhause.design.theme.LocalBackdrop
 import io.github.hazymorning.zuhause.design.theme.Motion
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.ZuhauseTheme
+import io.github.hazymorning.zuhause.design.theme.backdropSource
+import io.github.hazymorning.zuhause.design.theme.rememberBackdrop
 import io.github.hazymorning.zuhause.edit.BottomBarEntry
 import io.github.hazymorning.zuhause.edit.BundleEntry
 import io.github.hazymorning.zuhause.edit.BundlesEntry
@@ -146,6 +149,7 @@ private fun Screens(app: App) {
     val tabs = rememberTabStates()
     val chosen = rememberChosenSpeaker()
     val opener = rememberPlayerOpener(backStack, sheets, tabs, chosen, rememberUpdatedState(players))
+    val backdrop = rememberBackdrop()
     FollowSignIn(app, backStack)
     LeaveEffect(isSafe = backStack.lastOrNull().isLeaveSafe(), onLeave = app.update::leave)
     ZuhauseTheme(accent = accent) {
@@ -156,6 +160,7 @@ private fun Screens(app: App) {
             LocalPictures provides app.picture,
             LocalEditMode provides editMode,
             LocalPlayerOpener provides opener,
+            LocalBackdrop provides backdrop,
         ) {
             // The emulator scenarios find controls by their test tags (TestTags).
             Box(Modifier.fillMaxSize().semantics { testTagsAsResourceId = true }) {
@@ -188,7 +193,9 @@ private fun Screens(app: App) {
                     // such as a padding without the navigation that slides back in after Settings.
                     val shownPadding = rememberUpdatedState(padding)
                     val shownPlayers = rememberUpdatedState(players)
+                    // The screens are kept as they draw, for the docked player to show them blurred through its face.
                     NavDisplay(
+                        modifier = Modifier.backdropSource(backdrop),
                         backStack = backStack,
                         onBack = { backStack.removeLastOrNull() },
                         transitionSpec = { Motion.crossfade },
