@@ -32,6 +32,9 @@ internal class ChangeIndex(changes: List<LayoutChange>, private val linkedKeys: 
         }
     val sizes: Map<CardKey, CardSize> = latest.filterIsInstance<LayoutChange.Resize>().associate { it.card to it.size }
     val pins: List<CardKey> = latest.filterIsInstance<LayoutChange.Pin>().map { it.card }
+
+    /** Whether the favourites are the user's own: the pinned cards and no others ([LayoutChange.KeepFavourites]). */
+    val keepsFavourites: Boolean = LayoutChange.KeepFavourites in latest
     val added: List<LayoutChange.AddCard> = latest.filterIsInstance<LayoutChange.AddCard>()
     val createdGroups: List<LayoutChange.CreateGroup> = latest.filterIsInstance<LayoutChange.CreateGroup>()
 
@@ -73,6 +76,7 @@ private val LayoutChange.slot: Pair<String, Any?>
             is LayoutChange.Unpin -> "pin" to LayoutKey.Card(card)
             is LayoutChange.SetBackdrop -> "backdrop" to room
             is LayoutChange.SetAccent -> "accent" to null
+            LayoutChange.KeepFavourites -> "favourites" to null
         }
 
 // A change written for a linked device applies to the card the linked devices make together.
@@ -130,7 +134,7 @@ private fun LayoutChange.merged(linkedKeys: Map<CardKey, CardKey>): LayoutChange
             this
         }
 
-        is LayoutChange.SetBackdrop, is LayoutChange.SetAccent -> {
+        is LayoutChange.SetBackdrop, is LayoutChange.SetAccent, LayoutChange.KeepFavourites -> {
             this
         }
     }

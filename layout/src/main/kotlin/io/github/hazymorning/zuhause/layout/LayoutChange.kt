@@ -89,6 +89,15 @@ public sealed interface LayoutChange {
     @Serializable
     @SerialName("set_accent")
     public data class SetAccent(public val accent: String) : LayoutChange
+
+    /**
+     * The favourites are the user's own: the cards pinned, in their order, and no others. Use brings no card in, and
+     * none takes the place of one taken out. The user's first change of the favourites writes it, after a pin for each
+     * favourite shown then, so that nothing changes but what the user changed.
+     */
+    @Serializable
+    @SerialName("keep_favourites")
+    public data object KeepFavourites : LayoutChange
 }
 
 /** What a change sets something of; a move sets the order of its container only. */
@@ -109,5 +118,5 @@ internal val LayoutChange.subjects: Set<LayoutKey>
             is LayoutChange.CreateRoom -> setOf(LayoutKey.Room(room))
             is LayoutChange.CreateGroup -> setOf(LayoutKey.Group(group), LayoutKey.Room(room))
             is LayoutChange.SetBackdrop -> setOfNotNull(room?.let(LayoutKey::Room))
-            is LayoutChange.Move, is LayoutChange.SetAccent -> emptySet()
+            is LayoutChange.Move, is LayoutChange.SetAccent, LayoutChange.KeepFavourites -> emptySet()
         }

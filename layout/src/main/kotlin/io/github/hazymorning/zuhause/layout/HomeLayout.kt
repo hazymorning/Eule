@@ -21,8 +21,23 @@ public data class HomeLayout(
 /** The generated layout with [changes] applied: placements, visibility, order, names, then favourites. */
 public fun GeneratedLayout.with(changes: List<LayoutChange>): HomeLayout = ChangedLayout(this, changes).layout()
 
-/** The edit step that drops [subject] into [into] before [before], or at its end; empty when nothing moves. */
+/**
+ * The edit step that drops [subject] into [into] before [before], or at its end; empty when nothing moves. A move among
+ * the favourites makes them the user's own first ([keptFavourites]).
+ */
 public fun GeneratedLayout.move(
+    changes: List<LayoutChange>,
+    subject: LayoutKey,
+    into: Container,
+    before: LayoutKey?,
+): List<LayoutChange> =
+    if (into == Container.Favourites) {
+        keepingFavourites(changes) { kept -> moveStep(kept, subject, into, before) }
+    } else {
+        moveStep(changes, subject, into, before)
+    }
+
+private fun GeneratedLayout.moveStep(
     changes: List<LayoutChange>,
     subject: LayoutKey,
     into: Container,
@@ -52,9 +67,64 @@ public fun GeneratedLayout.move(
 
 /**
  * The edit step of Add card for [control] into a group or the favourites: the card it is the main control of, shown
- * and moved there or pinned, or else a card of its own.
+ * and moved there or pinned, or else a card of its own. One added to the favourites makes them the user's own first
+ * ([keptFavourites]), and comes after them.
  */
 public fun GeneratedLayout.addCard(
+    changes: List<LayoutChange>,
+    control: ControlId,
+    into: Container,
+): List<LayoutChange> =
+    if (into == Container.Favourites) {
+        keepingFavourites(changes) { kept -> addCardStep(kept, control, into) }
+    } else {
+        addCardStep(changes, control, into)
+    }
+
+/**
+ * The edit step that makes [card] a favourite, after the others, or takes it out of the favourites, also where use
+ * would bring it in. It makes the favourites the user's own first ([keptFavourites]), so taking one out brings no
+ * other in. Empty when it is so already.
+ */
+public fun GeneratedLayout.setFavourite(
+    changes: List<LayoutChange>,
+    card: CardKey,
+    isFavourite: Boolean,
+): List<LayoutChange> =
+    keepingFavourites(changes) { kept ->
+        val changed = ChangedLayout(this, kept)
+        val key = LayoutKey.Card(card)
+        val isShown = key in changed.order(Container.Favourites)
+        when {
+            isFavourite == isShown -> emptyList()
+            isFavourite -> listOf(LayoutChange.Pin(card))
+            else -> listOf(LayoutChange.Hide(key, fromFavouritesOnly = true))
+        }
+    }
+
+/**
+ * What makes the favourites the user's own before their first change of them: a pin for each favourite shown, in its
+ * order, then [LayoutChange.KeepFavourites]; empty once they are. Nothing on Home changes by it, but from then on the
+ * favourites are what the user chose: use brings no card in, and none takes the place of one taken out.
+ */
+internal fun GeneratedLayout.keptFavourites(changes: List<LayoutChange>): List<LayoutChange> {
+    val changed = ChangedLayout(this, changes)
+    if (changed.index.keepsFavourites) return emptyList()
+    val shown = changed.order(Container.Favourites).mapNotNull { (it as? LayoutKey.Card)?.card }
+    return shown.map(LayoutChange::Pin) + LayoutChange.KeepFavourites
+}
+
+// [step] on the favourites kept as the user's own, with what keeps them first; empty when the step changes nothing.
+private fun GeneratedLayout.keepingFavourites(
+    changes: List<LayoutChange>,
+    step: (List<LayoutChange>) -> List<LayoutChange>,
+): List<LayoutChange> {
+    val kept = keptFavourites(changes)
+    val changed = step(changes + kept)
+    return if (changed.isEmpty()) emptyList() else kept + changed
+}
+
+private fun GeneratedLayout.addCardStep(
     changes: List<LayoutChange>,
     control: ControlId,
     into: Container,

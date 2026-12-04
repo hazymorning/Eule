@@ -8,6 +8,7 @@ import io.github.hazymorning.zuhause.layout.CardSize
 import io.github.hazymorning.zuhause.layout.Container
 import io.github.hazymorning.zuhause.layout.LayoutChange
 import io.github.hazymorning.zuhause.layout.LayoutKey
+import io.github.hazymorning.zuhause.layout.setFavourite
 import io.github.hazymorning.zuhause.layout.undone
 import java.util.UUID
 
@@ -35,10 +36,12 @@ fun App.setShownIn(view: Container, subject: LayoutKey, isShown: Boolean) {
     change(if (isShown) LayoutChange.ShowIn(subject, view) else LayoutChange.HideIn(subject, view))
 }
 
-/** Pins [card] ahead of the other favourites, or keeps it out of them, also where use would bring it in. */
+/**
+ * Makes [card] a favourite, after the others, or takes it out of the favourites, as one edit step. From the first such
+ * step the favourites are the user's own, so taking one out brings no other in.
+ */
 fun App.setFavourite(card: CardKey, isFavourite: Boolean) {
-    val subject = LayoutKey.Card(card)
-    change(if (isFavourite) LayoutChange.Pin(card) else LayoutChange.Hide(subject, fromFavouritesOnly = true))
+    edit { generated, state -> generated.setFavourite(state.changes.changes, card, isFavourite) }
 }
 
 /** A room's own picture, a file of the own pictures; null brings Home Assistant's picture back. */

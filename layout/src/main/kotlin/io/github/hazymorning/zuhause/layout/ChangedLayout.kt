@@ -74,14 +74,19 @@ internal class ChangedLayout(val generated: GeneratedLayout, changes: List<Layou
             cardLayouts.values
                 .filter { card -> card.isPinned && isPresent(card.key) && isEligible(card) }
                 .sortedBy { index.pins.indexOf(it.key) }
+        // The user's own favourites are the pinned cards alone; the app's are filled by use and plausibility.
         val chosen =
-            favourites(
-                rooms = shownRooms.map { it.id },
-                cards = eligibleCards,
-                pinned = pinned,
-                input = generated.input,
-                controlsOf = ::controlsOf,
-            )
+            if (index.keepsFavourites) {
+                pinned
+            } else {
+                favourites(
+                    rooms = shownRooms.map { it.id },
+                    cards = eligibleCards,
+                    pinned = pinned,
+                    input = generated.input,
+                    controlsOf = ::controlsOf,
+                )
+            }
         chosen.map { LayoutKey.Card(it.key) }
     }
 

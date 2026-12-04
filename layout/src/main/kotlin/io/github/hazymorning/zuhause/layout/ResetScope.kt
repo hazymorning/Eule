@@ -27,10 +27,22 @@ public fun List<LayoutChange>.reset(scope: ResetScope, generated: GeneratedLayou
     return kept.compact(generated)
 }
 
-/** How many changes a reset of [scope] drops or alters. */
+/** How many changes a reset of [scope] drops or alters, of those the user made ([counted]). */
 public fun List<LayoutChange>.count(scope: ResetScope, generated: GeneratedLayout): Int {
     val kept = reset(scope, generated).toSet()
-    return compact(generated).count { it !in kept }
+    return compact(generated).counted(generated).count { it !in kept }
+}
+
+/**
+ * These changes without those that only restate what the app shows anyway, so a count of them is a count of what the
+ * user changed: the mark that keeps the favourites as the user's own, and the pins of the app's own favourites written
+ * with it.
+ */
+public fun List<LayoutChange>.counted(generated: GeneratedLayout): List<LayoutChange> {
+    val own = ChangedLayout(generated, emptyList()).order(Container.Favourites).toSet()
+    return filterNot { change ->
+        change == LayoutChange.KeepFavourites || (change is LayoutChange.Pin && LayoutKey.Card(change.card) in own)
+    }
 }
 
 private val LayoutChange.isHomeWide: Boolean
@@ -42,7 +54,7 @@ private val LayoutChange.isHomeWide: Boolean
             is LayoutChange.HideIn, is LayoutChange.ShowIn -> false
             is LayoutChange.AddCard -> into == Container.Favourites
             is LayoutChange.SetBackdrop -> room == null
-            is LayoutChange.Pin, is LayoutChange.Unpin, is LayoutChange.SetAccent -> true
+            is LayoutChange.Pin, is LayoutChange.Unpin, is LayoutChange.SetAccent, LayoutChange.KeepFavourites -> true
             is LayoutChange.Resize, is LayoutChange.Rename, is LayoutChange.SetIcon, is LayoutChange.SetImage -> false
             is LayoutChange.CreateRoom, is LayoutChange.CreateGroup -> false
         }
@@ -79,6 +91,7 @@ private fun LayoutChange.isIn(inRoom: Set<LayoutKey>): Boolean {
         is LayoutChange.Resize, is LayoutChange.Rename, is LayoutChange.SetIcon, is LayoutChange.SetImage -> isAbout
         is LayoutChange.AddCard, is LayoutChange.CreateRoom, is LayoutChange.CreateGroup -> isAbout
         is LayoutChange.SetBackdrop, is LayoutChange.SetAccent -> isAbout
+        LayoutChange.KeepFavourites -> false
     }
 }
 

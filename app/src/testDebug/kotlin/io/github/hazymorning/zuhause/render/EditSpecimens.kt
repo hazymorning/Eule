@@ -21,6 +21,7 @@ import io.github.hazymorning.zuhause.layout.Container
 import io.github.hazymorning.zuhause.layout.HomeLayout
 import io.github.hazymorning.zuhause.layout.LayoutChange
 import io.github.hazymorning.zuhause.layout.LayoutKey
+import io.github.hazymorning.zuhause.layout.setFavourite
 import io.github.hazymorning.zuhause.layout.with
 import io.github.hazymorning.zuhause.lights.LightsScreen
 import io.github.hazymorning.zuhause.lights.lightsUiState
@@ -55,14 +56,17 @@ private val editing = EditBar(isEditing = true, canUndo = true)
 // Actions that move, so that the grids show their grips.
 private fun <K : Any> moving() = GridActions<K>(onMove = { _, _, _ -> })
 
+// The first favourite taken out as the app takes one out, so that no other takes its place, and the last room hidden.
 @Composable
 private fun EditHome(live: AppState) {
     val state =
         live.edited { layout ->
-            listOfNotNull(
-                layout.favourites.firstOrNull()?.let { LayoutChange.Hide(LayoutKey.Card(it.key), true) },
-                layout.shownRooms().lastOrNull()?.let { LayoutChange.Hide(LayoutKey.Room(it.id)) },
-            )
+            val taken =
+                layout.favourites.firstOrNull()?.let { favourite ->
+                    checkNotNull(live.generated).setFavourite(live.changes.changes, favourite.key, isFavourite = false)
+                }
+            val room = layout.shownRooms().lastOrNull()?.let { LayoutChange.Hide(LayoutKey.Room(it.id)) }
+            taken.orEmpty() + listOfNotNull(room)
         }
     Shell(state, Tab.Home) { padding ->
         HomeScreen(

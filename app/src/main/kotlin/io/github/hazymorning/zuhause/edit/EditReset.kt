@@ -6,6 +6,7 @@ import io.github.hazymorning.zuhause.haclient.RoomId
 import io.github.hazymorning.zuhause.layout.LayoutChange
 import io.github.hazymorning.zuhause.layout.ResetScope
 import io.github.hazymorning.zuhause.layout.compact
+import io.github.hazymorning.zuhause.layout.counted
 import io.github.hazymorning.zuhause.layout.reset
 
 /**
@@ -31,7 +32,7 @@ fun AppState.resetCount(room: RoomId?): Int {
     val generated = generated ?: return 0
     val all = changes.changes.compact(generated)
     val left = all.reset(scopeOf(room), generated).toSet()
-    return all.count { it !in left && !it.isKeptBy(room) }
+    return all.counted(generated).count { it !in left && !it.isKeptBy(room) }
 }
 
 private fun scopeOf(room: RoomId?): ResetScope = room?.let(ResetScope::Room) ?: ResetScope.Everything
