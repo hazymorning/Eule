@@ -71,4 +71,9 @@
     <string name="card_play">Play %1$s</string>
     <string name="card_pause">Pause %1$s</string>
     <string name="card_next">Next track on %1$s</string>
+    <string name="edit_bundle">Combine with</string>
+    <string name="edit_bundle_caption">Chosen players join this one as a single player, such as a TV and its amplifier.</string>
+    <string name="edit_bundle_volume">Volume from</string>
+    <string name="edit_bundle_power">On and off from</string>
+    <string name="edit_bundle_sources">Sources from</string>
 </resources>

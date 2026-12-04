@@ -1,9 +1,12 @@
 package io.github.hazymorning.zuhause.edit
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import io.github.hazymorning.zuhause.App
 import io.github.hazymorning.zuhause.collectUiState
+import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.layout.Container
 import io.github.hazymorning.zuhause.layout.LayoutKey
 import io.github.hazymorning.zuhause.media.players
@@ -12,7 +15,8 @@ import io.github.hazymorning.zuhause.sheet.SheetKey
 
 /**
  * A speaker without a card of its own on Music, or a TV on the remote, in edit mode: under its name and room as its
- * card shows them, whether it shows there, which ends with [onDone]. Null once it is gone.
+ * card shows them, the players it shows as one with, and whether it shows there, which ends with [onDone]. Null once
+ * it is gone.
  */
 @Composable
 internal fun playerEditPage(app: App, key: SheetKey.EditPlayer, onDone: () -> Unit): EditPage? {
@@ -24,12 +28,15 @@ internal fun playerEditPage(app: App, key: SheetKey.EditPlayer, onDone: () -> Un
     }
     val shown = player ?: return null
     return EditPage(title = shown.name, subtitle = shown.room) {
-        ShownButton(
-            place = key.place,
-            isShown = isShown,
-            onChange = { app.setShownIn(view, subject, it) },
-            onDone = onDone,
-        )
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.xl)) {
+            BundleField(app = app, main = shown.id)
+            ShownButton(
+                place = key.place,
+                isShown = isShown,
+                onChange = { app.setShownIn(view, subject, it) },
+                onDone = onDone,
+            )
+        }
     }
 }
 

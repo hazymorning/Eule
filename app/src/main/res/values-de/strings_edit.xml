@@ -71,4 +71,9 @@
     <string name="card_play">%1$s abspielen</string>
     <string name="card_pause">%1$s pausieren</string>
     <string name="card_next">Nächster Titel auf %1$s</string>
+    <string name="edit_bundle">Zusammenfassen mit</string>
+    <string name="edit_bundle_caption">Ausgewählte Geräte werden mit diesem zu einem Gerät zusammengefasst, etwa ein Fernseher und sein Verstärker.</string>
+    <string name="edit_bundle_volume">Lautstärke über</string>
+    <string name="edit_bundle_power">Ein- und Ausschalten über</string>
+    <string name="edit_bundle_sources">Quellen über</string>
 </resources>

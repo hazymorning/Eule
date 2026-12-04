@@ -20,8 +20,8 @@ import io.github.hazymorning.zuhause.sheet.SheetKey
 
 /**
  * A card in edit mode: its name, its size in a room (small, or across the row), the room it is in, whether it is
- * among the favourites, and last whether it shows where it was tapped. Each change applies at once; hiding or showing
- * it ends with [onDone]. Null once the card is gone.
+ * among the favourites, for a player the players it shows as one with, and last whether it shows where it was tapped.
+ * Each change applies at once; hiding or showing it ends with [onDone]. Null once the card is gone.
  */
 @Composable
 internal fun cardEditPage(app: App, key: SheetKey.EditCard, onDone: () -> Unit): EditPage? {
@@ -55,6 +55,7 @@ private fun CardEdit(app: App, shown: CardEditUiState, place: EditPlace, more: S
                 onToggle = { app.setFavourite(card.key, it) },
             )
         }
+        if (card.cardType == CardType.Media) BundleField(app = app, main = card.mainControl)
         ShownButton(
             place = place,
             isShown = shown.isShownHere,
