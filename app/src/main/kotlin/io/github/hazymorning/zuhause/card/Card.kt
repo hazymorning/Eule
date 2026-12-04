@@ -36,10 +36,11 @@ import io.github.hazymorning.zuhause.sheet.SheetKey
  * button runs its main action and its control, such as a light's brightness, sets it. [onSend] takes a command and
  * whether it is a use of its own; what a brightness drag shows on the light meanwhile is none, and its end is one. The
  * tile follows the home's state, which already holds the expectation of a tap, so it turns at once. A scene is a low
- * tile that runs it. A speaker or TV across the row ([isWide]) is the player card, with its volume unless not
- * [hasVolume]; in a grid it is a tile with its cover, play and pause and, while it plays, its volume. A tap on either
- * opens a speaker in Music, with its group in front, and a TV in its sheet. In edit mode ([isEditing]) the grip stands
- * for the card's action, and a [note] such as "Hidden" takes the status line.
+ * tile that runs it, or, where every card of a grid has the one size ([isWholeTile]), as among the favourites, a tile
+ * like any device's with a start button, which a tap anywhere presses. A speaker or TV across the row ([isWide]) is the
+ * player card, with its volume unless not [hasVolume]; in a grid it is a tile with its cover, play and pause and, while
+ * it plays, its volume. A tap on either opens a speaker in Music, with its group in front, and a TV in its sheet. In
+ * edit mode ([isEditing]) the grip stands for the card's action, and a [note] such as "Hidden" takes the status line.
  */
 @Composable
 fun Card(
@@ -50,6 +51,7 @@ fun Card(
     hasVolume: Boolean = true,
     isEditing: Boolean = false,
     note: String? = null,
+    isWholeTile: Boolean = false,
 ) {
     val opener = LocalPlayerOpener.current
     when {
@@ -66,6 +68,10 @@ fun Card(
 
         card.type == CardType.Camera -> {
             CameraCard(card = card, modifier = modifier, isEditing = isEditing, note = note)
+        }
+
+        card.type == CardType.Scene && isWholeTile -> {
+            WholeScene(card = card, onSend = onSend, modifier = modifier, isEditing = isEditing, note = note)
         }
 
         card.type == CardType.Scene -> {
@@ -130,6 +136,38 @@ private fun Scene(
         isPending = card.isPending,
         error = card.error?.let { errorText(it) },
         isEditing = isEditing,
+    )
+}
+
+// A scene or script as a whole tile, as a device has one: its start button where a device's switch stands, which a tap
+// anywhere on the tile presses too, with a confirming tick; the ring of a start the home has not confirmed yet turns
+// around the button.
+@Composable
+private fun WholeScene(
+    card: CardUiState,
+    onSend: (Command, Boolean) -> Unit,
+    modifier: Modifier,
+    isEditing: Boolean,
+    note: String?,
+) {
+    val haptics = rememberHaptics()
+    val run = {
+        haptics.confirm()
+        onSend(Command.Run(card.controls), true)
+    }
+    DeviceCard(
+        glyph = cardGlyph(card),
+        name = card.name,
+        status = note ?: status(card),
+        look = look(card),
+        action =
+        CardAction.Tap(glyph = Glyph.Play, description = stringResource(R.string.card_start, card.name), onTap = run),
+        onTap = run,
+        modifier = modifier.testTag(TestTags.card(card.main.value)),
+        isPending = card.isPending,
+        error = card.error?.let { errorText(it) },
+        isEditing = isEditing,
+        tapLabel = stringResource(R.string.sheet_start),
     )
 }
 

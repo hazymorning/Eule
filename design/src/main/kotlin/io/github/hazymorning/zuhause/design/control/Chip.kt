@@ -1,12 +1,15 @@
 package io.github.hazymorning.zuhause.design.control
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import io.github.hazymorning.zuhause.design.theme.Radii
 import io.github.hazymorning.zuhause.design.theme.Sizes
@@ -62,4 +65,26 @@ public fun TextLink(text: String, onTap: () -> Unit, modifier: Modifier = Modifi
             .wrapContentHeight()
             .padding(horizontal = Spacing.s),
     )
+}
+
+/**
+ * A quiet text in the middle of the page under a list cut short, such as "More favourites", that unfolds the rest, and
+ * once they show folds them back. It touches as a whole touch target tall, its words with room on either side.
+ */
+@Composable
+public fun FoldLink(text: String, onTap: () -> Unit, modifier: Modifier = Modifier) {
+    Box(modifier = modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        Text(
+            text = text,
+            style = Zuhause.type.label,
+            colour = Zuhause.colours.inkSecondary,
+            maxLines = 1,
+            modifier =
+            Modifier
+                .heightIn(min = Sizes.touch)
+                .tappable(onTap = onTap)
+                .wrapContentHeight()
+                .padding(horizontal = Spacing.l),
+        )
+    }
 }

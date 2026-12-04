@@ -70,8 +70,10 @@ import io.github.hazymorning.zuhause.design.theme.tappable
  * it did not. A touch too short to move a protected slider, a speaker's volume, says in the status line for a moment
  * that it moves after a brief hold. TalkBack offers its round button, its details and a light's brightness as actions
  * of the tile. A tile that [leadsWithStatus], a speaker's while it plays, shows the status in bold, what plays, and
- * the name thin under it; its [next] button, where given, stands after its action, quiet and without a disc. In edit
- * mode ([isEditing]) the grip stands where the actions were, and a slider rests grey, as edit mode does not move it.
+ * the name thin under it; its [next] button, where given, stands after its action, quiet and without a disc. A tile
+ * whose tap does what its round button does, such as a scene's that runs it, names that ([tapLabel]) instead of the
+ * details. In edit mode ([isEditing]) the grip stands where the actions were, and a slider rests grey, as edit mode
+ * does not move it.
  */
 @Composable
 public fun DeviceCard(
@@ -89,6 +91,7 @@ public fun DeviceCard(
     leadsWithStatus: Boolean = false,
     next: CardAction.Tap? = null,
     isEditing: Boolean = false,
+    tapLabel: String? = null,
 ) {
     val colours = Zuhause.colours
     ErrorHaptic(error)
@@ -100,7 +103,14 @@ public fun DeviceCard(
         label = "raise",
     )
     val isOffline = look == CardLook.Offline
-    val actions = cardActions(action = action, control = control, onTap = onTap, isOffline = isOffline, next = next)
+    val actions =
+        cardActions(
+            action = action,
+            control = control,
+            onTap = onTap.takeIf { tapLabel == null },
+            isOffline = isOffline,
+            next = next,
+        )
     var isHintShown by rememberHint()
     val hint = control?.level?.takeIf { isHintShown && it.isProtected }?.let { level ->
         stringResource(R.string.control_hold_value, level.valueText)
@@ -117,7 +127,7 @@ public fun DeviceCard(
             modifier
                 .fillMaxWidth()
                 .heightIn(min = Sizes.tile)
-                .tappable(onTap = onTap, label = stringResource(R.string.control_details))
+                .tappable(onTap = onTap, label = tapLabel ?: stringResource(R.string.control_details))
                 .semantics { customActions = actions }
                 .raisedBy(raise = raise, face = face, shape = RoundedCornerShape(radius))
                 .padding(Spacing.inset),

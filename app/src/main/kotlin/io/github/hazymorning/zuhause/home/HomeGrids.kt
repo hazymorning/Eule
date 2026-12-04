@@ -1,13 +1,16 @@
 package io.github.hazymorning.zuhause.home
 
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.key
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -15,11 +18,8 @@ import io.github.hazymorning.zuhause.R
 import io.github.hazymorning.zuhause.SendCommand
 import io.github.hazymorning.zuhause.card.Card
 import io.github.hazymorning.zuhause.card.CardUiState
-import io.github.hazymorning.zuhause.card.cardGlyph
-import io.github.hazymorning.zuhause.card.errorText
 import io.github.hazymorning.zuhause.design.TestTags
-import io.github.hazymorning.zuhause.design.card.ScenePill
-import io.github.hazymorning.zuhause.design.control.rememberHaptics
+import io.github.hazymorning.zuhause.design.control.FoldLink
 import io.github.hazymorning.zuhause.design.navigation.SectionHeader
 import io.github.hazymorning.zuhause.design.navigation.Tab
 import io.github.hazymorning.zuhause.design.navigation.tabName
@@ -35,8 +35,6 @@ import io.github.hazymorning.zuhause.edit.HiddenPart
 import io.github.hazymorning.zuhause.edit.HiddenSection
 import io.github.hazymorning.zuhause.edit.HomeEdit
 import io.github.hazymorning.zuhause.edit.ReorderGrid
-import io.github.hazymorning.zuhause.haclient.CardType
-import io.github.hazymorning.zuhause.haclient.Command
 import io.github.hazymorning.zuhause.haclient.RoomId
 import io.github.hazymorning.zuhause.layout.CardKey
 import io.github.hazymorning.zuhause.room.RoomSummary
@@ -45,11 +43,11 @@ import io.github.hazymorning.zuhause.room.roomLine
 import io.github.hazymorning.zuhause.room.roomName
 
 /**
- * Home's favourites: the scenes as a row of pills, then the other cards two to a row, speakers and TVs too, so every
- * row is one calm line of two and no low scene leaves a gap beside a tall tile. A long press moves a card, which pins
- * it; in edit mode the scenes are tiles of their own grid, so they move as well, a tap opens a card's sheet, which can
- * take it out of the favourites. The heading adds a card, quietly outside edit mode. [byKey] holds the cards taken out
- * as well.
+ * Home's favourites, every one a tile of the one size, two to a row, a scene too, so every row is one calm line of two:
+ * at most four of them, and under them, while there are more, a quiet "More favourites" in the middle that unfolds the
+ * rest and then folds them back. In edit mode all of them show; a long press or a grip moves a card, a tap opens its
+ * sheet, which can take it out of the favourites. The heading adds a card, quietly outside edit mode. [byKey] holds the
+ * cards taken out as well.
  */
 @Composable
 internal fun HomeFavourites(
@@ -60,23 +58,11 @@ internal fun HomeFavourites(
     scroll: DragScroll,
 ) {
     val isEditing = edit.bar.isEditing
-    val (scenes, tiles) = cards.partition { it.type == CardType.Scene }
-    val grid = @Composable { part: List<CardUiState> ->
-        ReorderGrid(
-            items = part.map { it.key },
-            isWide = { false },
-            edit =
-            GridEdit(
-                bar = edit.bar,
-                actions = edit.favourites,
-                label = { byKey[it]?.name.orEmpty() },
-                scroll = scroll,
-            ),
-            shape = RoundedCornerShape(Radii.card),
-        ) { key -> byKey[key]?.let { FavouriteCard(card = it, onSend = onSend, isEditing = isEditing) } }
-    }
+    var isUnfolded by rememberSaveable { mutableStateOf(false) }
+    val isCut = !isEditing && cards.size > SHOWN_FAVOURITES
+    val shown = if (isCut && !isUnfolded) cards.take(SHOWN_FAVOURITES) else cards
     Column(
-        modifier = Modifier.padding(horizontal = Spacing.page),
+        modifier = Modifier.padding(horizontal = Spacing.page).animateContentSize(Motion.fold),
         verticalArrangement = Arrangement.spacedBy(Spacing.sectionTitle),
     ) {
         SectionHeader(
@@ -86,37 +72,24 @@ internal fun HomeFavourites(
             isActionMuted = !isEditing,
         )
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.grid)) {
-            when {
-                scenes.isEmpty() -> Unit
-                isEditing -> grid(scenes)
-                else -> ScenePills(scenes = scenes, onSend = onSend)
-            }
-            if (tiles.isNotEmpty()) grid(tiles)
-        }
-    }
-}
-
-// The favourite scenes as pills, as many to a line as fit; a tap runs one with a confirming tick.
-@Composable
-private fun ScenePills(scenes: List<CardUiState>, onSend: SendCommand) {
-    val haptics = rememberHaptics()
-    FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(Spacing.grid),
-        verticalArrangement = Arrangement.spacedBy(Spacing.grid),
-    ) {
-        scenes.forEach { card ->
-            key(card.key) {
-                ScenePill(
-                    glyph = cardGlyph(card),
-                    name = card.name,
-                    onRun = {
-                        haptics.confirm()
-                        onSend(Command.Run(card.controls), card.subjects, true)
-                    },
-                    modifier = Modifier.testTag(TestTags.card(card.main.value)),
-                    description = stringResource(R.string.card_start, card.name),
-                    isPending = card.isPending,
-                    error = card.error?.let { errorText(it) },
+            ReorderGrid(
+                items = shown.map { it.key },
+                isWide = { false },
+                edit =
+                GridEdit(
+                    bar = edit.bar,
+                    actions = edit.favourites,
+                    label = { byKey[it]?.name.orEmpty() },
+                    scroll = scroll,
+                ),
+                shape = RoundedCornerShape(Radii.card),
+            ) { key -> byKey[key]?.let { FavouriteCard(card = it, onSend = onSend, isEditing = isEditing) } }
+            if (isCut) {
+                FoldLink(
+                    text =
+                    stringResource(if (isUnfolded) R.string.home_fewer_favourites else R.string.home_more_favourites),
+                    onTap = { isUnfolded = !isUnfolded },
+                    modifier = Modifier.testTag(TestTags.HOME_MORE_FAVOURITES),
                 )
             }
         }
@@ -232,6 +205,7 @@ private fun HomeHidden(
     }
 }
 
+// A favourite's tile, a scene's as whole as a device's.
 @Composable
 private fun FavouriteCard(card: CardUiState, onSend: SendCommand, isEditing: Boolean, note: String? = null) {
     Card(
@@ -240,6 +214,7 @@ private fun FavouriteCard(card: CardUiState, onSend: SendCommand, isEditing: Boo
         isWide = false,
         isEditing = isEditing,
         note = note,
+        isWholeTile = true,
     )
 }
 
@@ -256,3 +231,6 @@ private fun HomeTile(room: RoomSummary, onOpenRoom: (RoomId) -> Unit, onSend: Se
 }
 
 private const val HIDDEN = "hidden"
+
+// How many favourites Home shows until the rest are unfolded.
+private const val SHOWN_FAVOURITES = 4

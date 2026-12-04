@@ -50,6 +50,8 @@
     <string name="home_rooms">Räume</string>
     <string name="home_overview">Übersicht</string>
     <string name="home_add">Hinzufügen</string>
+    <string name="home_more_favourites">Mehr Favoriten</string>
+    <string name="home_fewer_favourites">Weniger Favoriten</string>
     <string name="card_target">Soll</string>
     <string name="room_open_music">In Musik öffnen</string>
     <plurals name="home_lights_on">

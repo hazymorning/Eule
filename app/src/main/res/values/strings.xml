@@ -52,6 +52,8 @@
     <string name="home_rooms">Rooms</string>
     <string name="home_overview">Overview</string>
     <string name="home_add">Add</string>
+    <string name="home_more_favourites">More favourites</string>
+    <string name="home_fewer_favourites">Fewer favourites</string>
     <string name="card_target">Target</string>
     <string name="room_open_music">Open in Music</string>
     <plurals name="home_lights_on">
