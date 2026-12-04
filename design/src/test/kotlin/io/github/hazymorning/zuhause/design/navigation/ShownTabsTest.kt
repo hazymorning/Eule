@@ -29,11 +29,32 @@ class ShownTabsTest {
     }
 
     @Test
-    fun unknownNamesArePassedOverAndMissingTabsFollowInTheirOwnOrder() {
+    fun unknownNamesArePassedOverAndHomeIsAlwaysThere() {
         val shown = shownTabs(listOf("Garden" to "Home", "Remote" to "Weather", "Remote" to "Tv"))
 
-        assertEquals(listOf(Tab.Remote, Tab.Home, Tab.Music, Tab.Lights), shown.map { it.tab })
-        assertEquals(Glyph.Remote, shown.first().glyph)
+        assertEquals(listOf(Tab.Home, Tab.Remote), shown.map { it.tab })
+        assertEquals(Glyph.Remote, shown.first { it.tab == Tab.Remote }.glyph)
+    }
+
+    @Test
+    fun aRoomShowsUnderItsNameAndAGoneRoomIsPassedOver() {
+        val stored = listOf("Home" to "Home", "room:kitchen" to "", "room:attic" to "")
+
+        val shown = shownTabs(stored, rooms = mapOf("kitchen" to "Küche"))
+
+        assertEquals(listOf("Home", "room:kitchen"), shown.map { it.key })
+        assertEquals("Küche", shown.last().name)
+    }
+
+    @Test
+    fun homeStaysAndNoMoreThanTheMostAreAdded() {
+        assertEquals(defaultTabs, defaultTabs.removed(Tab.Home.name))
+        assertEquals(defaultTabs.size - 1, defaultTabs.removed(Tab.Music.name).size)
+
+        val rooms = (1..MOST_TABS).map { ShownTab(Tab.Room, room = "room$it", name = "Room $it") }
+        val full = rooms.fold(defaultTabs) { tabs, room -> tabs.added(room) }
+
+        assertEquals(MOST_TABS, full.size)
     }
 
     @Test
@@ -55,21 +76,21 @@ class ShownTabsTest {
     fun aDropSetsTheTabDownBetweenTheTwoItLiesBetween() {
         assertEquals(
             listOf(Tab.Music, Tab.Remote, Tab.Home, Tab.Lights),
-            defaultTabs.moved(Tab.Home, before = Tab.Lights, after = Tab.Remote).map { it.tab },
+            defaultTabs.moved(Tab.Home.name, before = Tab.Lights.name, after = Tab.Remote.name).map { it.tab },
         )
         assertEquals(
             listOf(Tab.Music, Tab.Remote, Tab.Lights, Tab.Home),
-            defaultTabs.moved(Tab.Home, before = null, after = Tab.Lights).map { it.tab },
+            defaultTabs.moved(Tab.Home.name, before = null, after = Tab.Lights.name).map { it.tab },
         )
         assertEquals(
             listOf(Tab.Lights, Tab.Home, Tab.Music, Tab.Remote),
-            defaultTabs.moved(Tab.Lights, before = Tab.Home, after = null).map { it.tab },
+            defaultTabs.moved(Tab.Lights.name, before = Tab.Home.name, after = null).map { it.tab },
         )
     }
 
     @Test
     fun aTabChoosesAmongItsOwnGlyphAndTheFreeOnes() {
-        val choice = defaultTabs.glyphsFor(Tab.Music)
+        val choice = defaultTabs.glyphsFor(Tab.Music.name)
 
         assertEquals(tabGlyphs.size - 3, choice.size)
         assertTrue(Glyph.Music in choice)
@@ -78,7 +99,7 @@ class ShownTabsTest {
 
     @Test
     fun aChosenGlyphReplacesTheTabsOwn() {
-        val shown = defaultTabs.withGlyph(Tab.Lights, Glyph.Illuminance)
+        val shown = defaultTabs.withGlyph(Tab.Lights.name, Glyph.Illuminance)
 
         assertEquals(Glyph.Illuminance, shown.first { it.tab == Tab.Lights }.glyph)
         assertEquals(defaultTabs.map { it.tab }, shown.map { it.tab })
