@@ -86,7 +86,6 @@ GLYPHS = {
     "lock_closed": "lock",
     "lock_open": "lock-open",
     "camera": "cctv",
-    "vacuum": "bot",
     "dock": "house-plug",
     "locate": "locate-fixed",
     "spot": "scan",
@@ -113,8 +112,16 @@ GLYPHS = {
 
 # Drawn here because Lucide has no remote control, its square fills the grid where a stop sits as small as the
 # arrows beside it, and its scene is sparkles, which look loud; same grid, stroke and corner style. A scene is
-# Lucide's sunset without its arrow: a sun on the horizon, which neither rises nor sets.
+# Lucide's sunset without its arrow: a sun on the horizon, which neither rises nor sets. Lucide has no robot vacuum,
+# and its bot is a chat robot's head: the vacuum is a round robot seen from above, its bumper's seam across its
+# front and its laser turret behind it.
 OWN_GLYPHS = {
+    "vacuum": (
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">'
+        '<circle cx="12" cy="12" r="9"/>'
+        '<path d="M4.2 7.5h15.6"/>'
+        '<circle cx="12" cy="13" r="2.5"/></svg>'
+    ),
     "remote": (
         '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">'
         '<rect x="7" y="2" width="10" height="20" rx="3"/>'
