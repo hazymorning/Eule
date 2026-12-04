@@ -109,6 +109,8 @@ private val navKeyConfiguration =
                     subclass(SettingsKey::class, SettingsKey.serializer())
                     subclass(LicencesKey::class, LicencesKey.serializer())
                     subclass(LicenceKey::class, LicenceKey.serializer())
+                    subclass(AppearanceKey::class, AppearanceKey.serializer())
+                    subclass(ServerKey::class, ServerKey.serializer())
                     subclass(RoomProposalKey::class, RoomProposalKey.serializer())
                     subclass(RoomKey::class, RoomKey.serializer())
                     subclass(ConnectKey::class, ConnectKey.serializer())
@@ -270,6 +272,10 @@ private fun entries(
             RoomEntry(app = app, backStack = backStack, key = key, padding = padding.value)
         }
         entry<SettingsKey> { tabs.Content(Tab.Settings) { SettingsEntry(app, backStack, padding.value) } }
+        entry<AppearanceKey>(metadata = push) {
+            AppearanceEntry(app, WindowInsets.navigationBars.asPaddingValues())
+        }
+        entry<ServerKey>(metadata = push) { ServerEntry(app, WindowInsets.navigationBars.asPaddingValues()) }
         entry<LicencesKey>(metadata = push) {
             val add = rememberAdd(backStack)
             LicencesScreen(

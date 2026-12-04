@@ -6,29 +6,19 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import io.github.hazymorning.zuhause.HeaderList
 import io.github.hazymorning.zuhause.R
-import io.github.hazymorning.zuhause.design.Formats
 import io.github.hazymorning.zuhause.design.TestTags
-import io.github.hazymorning.zuhause.design.control.DropdownRow
+import io.github.hazymorning.zuhause.design.control.WideButton
 import io.github.hazymorning.zuhause.design.navigation.SectionHeader
 import io.github.hazymorning.zuhause.design.navigation.TabHeader
-import io.github.hazymorning.zuhause.design.settings.AccentChoice
 import io.github.hazymorning.zuhause.design.settings.ListRow
 import io.github.hazymorning.zuhause.design.settings.RowMark
 import io.github.hazymorning.zuhause.design.settings.SettingsGroup
-import io.github.hazymorning.zuhause.design.settings.SettingsRow
-import io.github.hazymorning.zuhause.design.settings.WarningButton
-import io.github.hazymorning.zuhause.design.sheet.Sheet
-import io.github.hazymorning.zuhause.design.theme.Accent
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
@@ -45,88 +35,72 @@ data class SettingsEdit(
     val onBundles: () -> Unit = {},
 )
 
+/** The pages Settings opens: how the app looks, the home and its server, and the open-source licences. */
+data class SettingsPages(
+    val onAppearance: () -> Unit = {},
+    val onServer: () -> Unit = {},
+    val onLicences: () -> Unit = {},
+)
+
 /**
- * Settings (light-phone6), the last tab, under its head, in four calm groups. Edit first: edit mode, the bottom menu
- * and the bundles of speakers, each a row with what it holds now and a chevron. Then the home in one row, its name over
- * its connection and address, with a note while the connection is unencrypted. Then how the app looks: the theme and
- * the language, each a row that opens its choices, and the accent, Neutral or an own colour, all of which apply at
- * once. Then about the app: its version, the update and the open-source licences ([onLicences]); last, apart, sign-out
- * behind a confirmation.
+ * Settings (light-phone6), the last tab, short enough to take in at once: every row either opens a page, which its
+ * chevron says, or tells one thing. First edit mode, as the one button of the screen, with a line that says what it
+ * arranges. Then what the app is set up with: how it looks, with the theme chosen now, and the bundles of speakers,
+ * with how many are suggested or made. Then the home, by its name and how it is connected, which opens the page of its
+ * server, where signing out is. Last the app itself: its version with what its update does, and the licences.
  */
 @Composable
 fun SettingsScreen(
     state: SettingsUiState,
     update: UpdateState,
-    language: Language,
     appearance: Appearance,
-    onLanguage: (Language) -> Unit,
-    onAppearance: (Appearance) -> Unit,
-    onAccent: (Accent) -> Unit,
-    onLicences: () -> Unit,
-    onSignOut: () -> Unit,
     actions: UpdateActions,
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
     edit: SettingsEdit = SettingsEdit(),
+    pages: SettingsPages = SettingsPages(),
 ) {
-    var isSigningOut by rememberSaveable { mutableStateOf(false) }
     HeaderList(
         header = { TabHeader(title = stringResource(R.string.settings_heading)) },
         contentPadding = contentPadding,
         modifier = modifier.testTag(TestTags.SETTINGS),
     ) {
-        item { Group(title = stringResource(R.string.settings_edit), rows = editRows(edit)) }
+        item { EditStart(onEdit = edit.onEdit) }
+        item { Group(rows = setUpRows(appearance = appearance, edit = edit, onAppearance = pages.onAppearance)) }
         item {
-            Group(
-                title = stringResource(R.string.settings_home),
-                rows = listOf { HomeRow(state) },
-                note = stringResource(R.string.connect_cleartext).takeIf { state.isCleartext },
-            )
-        }
-        item {
-            val rows =
-                lookRows(
-                    appearance = appearance,
-                    language = language,
-                    accent = state.accent,
-                    onAppearance = onAppearance,
-                    onLanguage = onLanguage,
-                    onAccent = onAccent,
-                )
-            Group(title = stringResource(R.string.settings_appearance), rows = rows)
+            Group(title = stringResource(R.string.settings_home), rows = listOf { HomeRow(state, pages.onServer) })
         }
         item {
             val title = stringResource(R.string.settings_about, stringResource(R.string.app_name))
-            Group(title = title, rows = aboutRows(update = update, actions = actions, onLicences = onLicences))
-        }
-        item {
-            WarningButton(
-                text = stringResource(R.string.sign_out),
-                onTap = { isSigningOut = true },
-                modifier = Modifier.padding(horizontal = Spacing.page).padding(top = Spacing.xl),
-            )
-        }
-    }
-    if (isSigningOut) {
-        Sheet(
-            title = stringResource(R.string.sign_out_title, state.homeName),
-            onDismiss = { isSigningOut = false },
-        ) {
-            Column(verticalArrangement = Arrangement.spacedBy(Spacing.xl)) {
-                Text(
-                    text = stringResource(R.string.sign_out_body),
-                    style = Zuhause.type.body,
-                    colour = Zuhause.colours.textSecondary,
-                )
-                WarningButton(text = stringResource(R.string.sign_out), onTap = onSignOut)
-            }
+            Group(title = title, rows = aboutRows(update = update, actions = actions, onLicences = pages.onLicences))
         }
     }
 }
 
-// Edit mode, whose name says what it does, and the bundles with how many are suggested, else made.
+// Edit mode, the screen's one button, and under it what it arranges, in a few words.
 @Composable
-private fun editRows(edit: SettingsEdit): List<@Composable () -> Unit> {
+private fun EditStart(onEdit: () -> Unit) {
+    Column(
+        modifier = Modifier.padding(horizontal = Spacing.page),
+        verticalArrangement = Arrangement.spacedBy(Spacing.m),
+    ) {
+        WideButton(
+            text = stringResource(R.string.settings_edit),
+            onTap = onEdit,
+            modifier = Modifier.testTag(TestTags.SETTINGS_EDIT),
+        )
+        Text(
+            text = stringResource(R.string.settings_edit_hint),
+            style = Zuhause.type.label,
+            colour = Zuhause.colours.textSecondary,
+        )
+    }
+}
+
+// How the app looks, with the theme chosen now, and the bundles of speakers with how many are suggested, else made;
+// each opens its page.
+@Composable
+private fun setUpRows(appearance: Appearance, edit: SettingsEdit, onAppearance: () -> Unit): List<@Composable () -> Unit> {
     val bundles =
         when {
             edit.suggested > 0 -> pluralStringResource(R.plurals.settings_bundles_suggested, edit.suggested, edit.suggested)
@@ -136,10 +110,10 @@ private fun editRows(edit: SettingsEdit): List<@Composable () -> Unit> {
     return listOf(
         {
             ListRow(
-                title = stringResource(R.string.settings_edit_start),
+                title = stringResource(R.string.settings_appearance),
+                detail = stringResource(appearance.title),
                 mark = RowMark.Next,
-                onTap = edit.onEdit,
-                modifier = Modifier.testTag(TestTags.SETTINGS_EDIT),
+                onTap = onAppearance,
             )
         },
         {
@@ -153,88 +127,32 @@ private fun editRows(edit: SettingsEdit): List<@Composable () -> Unit> {
     )
 }
 
-// The home in one row: its name over how it is connected and where its server is.
+// The home in one row, its name over how it is connected; it opens the page of its server.
 @Composable
-private fun HomeRow(state: SettingsUiState) {
-    val connection = stringResource(connectionText(state.connection, state.isAtHome))
+private fun HomeRow(state: SettingsUiState, onServer: () -> Unit) {
     ListRow(
         title = state.homeName,
-        detail = listOfNotNull(connection, state.address).joinToString(Formats.SEPARATOR),
+        detail = stringResource(connectionText(state.connection, state.isAtHome)),
+        mark = RowMark.Next,
+        onTap = onServer,
     )
 }
 
-// A section of rows under its header, and a [note] under the rows.
+// A group of rows, under its [title] where it has one.
 @Composable
-private fun Group(title: String, rows: List<@Composable () -> Unit>, note: String? = null) {
+private fun Group(rows: List<@Composable () -> Unit>, title: String? = null) {
     Column(
         modifier = Modifier.padding(horizontal = Spacing.page),
         verticalArrangement = Arrangement.spacedBy(Spacing.sectionTitle),
     ) {
-        SectionHeader(title = title)
+        if (title != null) SectionHeader(title = title)
         SettingsGroup(rows = rows)
-        if (note != null) Note(note)
     }
 }
 
-// A quiet line under a group, a little further off than the header above it, clear of the cards' shadow.
-@Composable
-private fun Note(text: String) {
-    Text(
-        text = text,
-        style = Zuhause.type.label,
-        colour = Zuhause.colours.textSecondary,
-        modifier = Modifier.padding(top = Spacing.xs + Spacing.xxs),
-    )
-}
-
+/** The theme's name, as Settings and its page of the app's look say it. */
 @get:StringRes
-private val Language.title: Int
-    get() =
-        when (this) {
-            Language.System -> R.string.settings_language_system
-            Language.English -> R.string.settings_language_english
-            Language.German -> R.string.settings_language_german
-        }
-
-// The theme and the language, each a row that opens its choices, the language each named in its own language as
-// Android's lists name them; then the accent, its name over its choice of Neutral or an own colour, in the same row.
-@Composable
-private fun lookRows(
-    appearance: Appearance,
-    language: Language,
-    accent: Accent,
-    onAppearance: (Appearance) -> Unit,
-    onLanguage: (Language) -> Unit,
-    onAccent: (Accent) -> Unit,
-): List<@Composable () -> Unit> {
-    val themes = Appearance.entries.map { stringResource(it.title) }
-    val languages = Language.entries.map { stringResource(it.title) }
-    return listOf(
-        {
-            DropdownRow(
-                label = stringResource(R.string.settings_theme),
-                options = themes,
-                selected = appearance.ordinal,
-                onSelect = { onAppearance(Appearance.entries[it]) },
-            )
-        },
-        {
-            DropdownRow(
-                label = stringResource(R.string.settings_language),
-                options = languages,
-                selected = language.ordinal,
-                onSelect = { onLanguage(Language.entries[it]) },
-            )
-        },
-        {
-            SettingsRow(label = stringResource(R.string.settings_accent))
-            AccentChoice(selected = accent, onSelect = onAccent)
-        },
-    )
-}
-
-@get:StringRes
-private val Appearance.title: Int
+internal val Appearance.title: Int
     get() =
         when (this) {
             Appearance.System -> R.string.settings_appearance_system
@@ -242,17 +160,15 @@ private val Appearance.title: Int
             Appearance.Dark -> R.string.settings_appearance_dark
         }
 
+// The app's version with what its update does, in one row, and the licences, which open their page.
 @Composable
 private fun aboutRows(
     update: UpdateState,
     actions: UpdateActions,
     onLicences: () -> Unit,
-): List<@Composable () -> Unit> {
-    val appName = stringResource(R.string.app_name)
-    val version = stringResource(R.string.settings_version_value, appName, update.version)
-    return listOf(
-        { SettingsRow(label = stringResource(R.string.settings_version), value = version) },
-        { UpdateRow(update.phase, actions) },
+): List<@Composable () -> Unit> =
+    listOf(
+        { UpdateRow(update, actions) },
         {
             ListRow(
                 title = stringResource(R.string.settings_licences),
@@ -261,9 +177,10 @@ private fun aboutRows(
             )
         },
     )
-}
 
-private fun connectionText(connection: SettingsConnection, isAtHome: Boolean): Int =
+/** How the home is connected, in a few words. */
+@StringRes
+internal fun connectionText(connection: SettingsConnection, isAtHome: Boolean): Int =
     when (connection) {
         SettingsConnection.Connected -> {
             if (isAtHome) R.string.settings_connected_home else R.string.settings_connected_away

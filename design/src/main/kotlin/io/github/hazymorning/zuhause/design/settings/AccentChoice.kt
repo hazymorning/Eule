@@ -5,12 +5,17 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.TextFieldState
@@ -21,6 +26,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -29,11 +36,16 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
@@ -43,37 +55,73 @@ import io.github.hazymorning.zuhause.design.card.percentOf
 import io.github.hazymorning.zuhause.design.control.ColourWheel
 import io.github.hazymorning.zuhause.design.control.LabelledSlider
 import io.github.hazymorning.zuhause.design.control.SliderTrack
-import io.github.hazymorning.zuhause.design.control.Tabs
 import io.github.hazymorning.zuhause.design.control.TextField
+import io.github.hazymorning.zuhause.design.control.rememberHaptics
 import io.github.hazymorning.zuhause.design.theme.Accent
+import io.github.hazymorning.zuhause.design.theme.Colours
 import io.github.hazymorning.zuhause.design.theme.Motion
+import io.github.hazymorning.zuhause.design.theme.Palette
 import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
 import io.github.hazymorning.zuhause.design.theme.colourOfHex
 import io.github.hazymorning.zuhause.design.theme.hex
+import io.github.hazymorning.zuhause.design.theme.selectionRing
+import io.github.hazymorning.zuhause.design.theme.tappable
 import java.util.Locale
 
 /**
- * The accent, as two tabs: Neutral, or a colour of the user's own, the tab chosen in the accent itself. While the own
- * colour is chosen, the ways to pick it lie under the tabs: a wheel of colours for its hue and how colourful it is, a
- * slider for how light it is, and its hex code to type, such as #3A7D5C, each showing what the others picked. A colour
- * applies once the finger lifts or its code is whole; a line under them says that the app shades a colour where it
- * would not stand out. The own colour picked last comes back when the own colour is chosen again.
+ * The accent, chosen with one tap: a row of discs, Neutral first, then four calm colours, and last a disc of every
+ * hue, which stands for a colour of the user's own. Each disc shows the accent as the theme draws it, and the chosen
+ * one wears a ring of its colour. While the own colour is chosen, the ways to pick it unfold under the row: a wheel of
+ * colours for its hue and how colourful it is, a slider for how light it is, and its hex code to type, such as
+ * #3A7D5C, each showing what the others picked. A colour applies once the finger lifts or its code is whole; a line
+ * under them says that the app shades a colour where it would not stand out. The own colour picked last comes back
+ * when its disc is chosen again.
  */
 @Composable
 public fun AccentChoice(selected: Accent, onSelect: (Accent) -> Unit, modifier: Modifier = Modifier) {
     val pick = rememberSaveable(saver = Pick.Saver) { Pick.of((selected as? Accent.Own ?: Accent.FirstOwn).seed) }
     // An own accent chosen elsewhere, or kept from before, is what the ways to pick it show.
     LaunchedEffect(selected) { (selected as? Accent.Own)?.let { pick.follow(it.seed) } }
-    val isOwn = selected is Accent.Own
-    Column(modifier = modifier.fillMaxWidth().padding(bottom = Spacing.m)) {
-        Tabs(
-            options = listOf(stringResource(R.string.accent_neutral), stringResource(R.string.accent_own)),
-            selected = if (isOwn) 1 else 0,
-            onSelect = { index -> onSelect(if (index == 0) Accent.Neutral else Accent.Own(pick.colour)) },
+    val given = givenAccents.indexOf(selected)
+    // The own colour is picked while its disc is the chosen one, and for a colour that is none of the given ones.
+    var isOwn by rememberSaveable { mutableStateOf(given < 0) }
+    LaunchedEffect(given) { if (given < 0) isOwn = true }
+    val names =
+        listOf(
+            stringResource(R.string.accent_neutral),
+            stringResource(R.string.accent_emerald),
+            stringResource(R.string.accent_sapphire),
+            stringResource(R.string.accent_copper),
+            stringResource(R.string.accent_plum),
         )
+    val isDark = Zuhause.colours.isDark
+    Column(modifier = modifier.fillMaxWidth()) {
+        Row(modifier = Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.SpaceBetween) {
+            givenAccents.forEachIndexed { index, accent ->
+                val colour = remember(accent, isDark) { Colours.forTheme(isDark, accent).accent }
+                AccentDisc(
+                    name = names[index],
+                    isSelected = !isOwn && index == given,
+                    ring = colour,
+                    onSelect = {
+                        isOwn = false
+                        onSelect(accent)
+                    },
+                ) { Modifier.background(colour, CircleShape) }
+            }
+            AccentDisc(
+                name = stringResource(R.string.accent_own),
+                isSelected = isOwn,
+                ring = Zuhause.colours.accent,
+                onSelect = {
+                    isOwn = true
+                    onSelect(Accent.Own(pick.colour))
+                },
+            ) { Modifier.background(everyHue, CircleShape) }
+        }
         AnimatedVisibility(
             visible = isOwn,
             enter = expandVertically(Motion.state(), expandFrom = Alignment.Top) + fadeIn(Motion.state()),
@@ -83,6 +131,45 @@ public fun AccentChoice(selected: Accent, onSelect: (Accent) -> Unit, modifier: 
         }
     }
 }
+
+// One accent to choose: a disc drawn by [face], which TalkBack reads by its [name], with the [ring] of the chosen one.
+@Composable
+private fun AccentDisc(
+    name: String,
+    isSelected: Boolean,
+    ring: Color,
+    onSelect: () -> Unit,
+    face: () -> Modifier,
+) {
+    val haptics = rememberHaptics()
+    Box(
+        modifier =
+        Modifier
+            .size(Sizes.touch)
+            .tappable(
+                onTap = {
+                    haptics.tick()
+                    onSelect()
+                },
+                role = Role.RadioButton,
+            )
+            .semantics {
+                contentDescription = name
+                selected = isSelected
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(Modifier.size(Sizes.swatch).then(if (isSelected) Modifier.selectionRing(ring) else Modifier).then(face()))
+    }
+}
+
+// The accents given to choose from besides a colour of one's own: Neutral and the concept's four colours.
+private val givenAccents: List<Accent> =
+    listOf(Accent.Neutral) + listOf(Palette.emerald, Palette.sapphire, Palette.copper, Palette.plum).map(Accent::Own)
+
+// Every hue around a disc, calm as the given colours are: what stands for a colour of one's own.
+private val everyHue: Brush =
+    Brush.sweepGradient((0..HUE_STEPS).map { Color.hsv(it * FULL_TURN / HUE_STEPS, HUE_SATURATION, HUE_VALUE) })
 
 // The ways to pick an own colour: the wheel, the slider of how light it is and the field of its code, and the line
 // that says how the app shades it.
@@ -221,6 +308,9 @@ private class Pick(hue: Float, saturation: Float, value: Float) {
     }
 }
 
+private const val HUE_STEPS = 6
+private const val HUE_SATURATION = 0.55f
+private const val HUE_VALUE = 0.85f
 private const val HASH = "#"
 private const val HEX = 16
 private const val HEX_DIGITS = 6

@@ -23,7 +23,9 @@ import io.github.hazymorning.zuhause.haclient.Address
 import io.github.hazymorning.zuhause.haclient.Home
 import io.github.hazymorning.zuhause.haclient.ParsedAddress
 import io.github.hazymorning.zuhause.settings.Appearance
+import io.github.hazymorning.zuhause.settings.AppearanceScreen
 import io.github.hazymorning.zuhause.settings.Language
+import io.github.hazymorning.zuhause.settings.ServerScreen
 import io.github.hazymorning.zuhause.settings.SettingsEdit
 import io.github.hazymorning.zuhause.settings.SettingsScreen
 import io.github.hazymorning.zuhause.settings.UpdateActions
@@ -33,9 +35,9 @@ import io.github.hazymorning.zuhause.update.UpdateError
 import io.github.hazymorning.zuhause.update.UpdatePhase
 import io.github.hazymorning.zuhause.update.UpdateState
 
-// Settings on the live home over a local http address, one state per kind of update row, and once with an own accent,
-// copper, scrolled down to the ways to pick it; and the bottom navigation as edit mode arranges it, with room for
-// another tab and full.
+// Settings on the live home over a local http address, one state per kind of update row; its pages, how the app looks
+// with a given accent and with an own one, scrolled down to the ways to pick it, and the home's server; and the bottom
+// navigation as edit mode arranges it, with room for another tab and full.
 val settingsSpecimens: List<Specimen> =
     listOf(
         Specimen(
@@ -50,12 +52,22 @@ val settingsSpecimens: List<Specimen> =
                 "allow" to UpdatePhase.Ready(NEXT, InstallPath.NeedsAllow, isNoticeDue = true),
                 "installing" to UpdatePhase.Installing(NEXT),
                 "noSpace" to UpdatePhase.Failed(UpdateError.NoSpace),
-                OWN to UpdatePhase.UpToDate,
-            ).mapValues { (key, phase) ->
-                val accent = if (key == OWN) Accent.fromKey(COPPER) else Accent.Default
-                { home: Home? -> Settings(appState(checkNotNull(home)).atHome(), phase, accent) }
-            },
+            ).mapValues { (_, phase) -> { home: Home? -> Settings(appState(checkNotNull(home)).atHome(), phase) } },
+        ),
+        Specimen(
+            name = "appearance",
+            states =
+            mapOf(
+                "neutral" to { _: Home? -> AppearancePage(Accent.Default) },
+                "given" to { _: Home? -> AppearancePage(Accent.fromKey(COPPER)) },
+                OWN to { _: Home? -> AppearancePage(Accent.fromKey(OWN_COLOUR)) },
+            ),
             scrolls = mapOf(OWN to TO_ACCENT),
+            needHome = false,
+        ),
+        Specimen(
+            name = "server",
+            states = mapOf("atHome" to { home: Home? -> ServerPage(appState(checkNotNull(home)).atHome()) }),
         ),
         Specimen(
             name = "bottomBar",
@@ -89,22 +101,40 @@ private fun ArrangedBar(tabs: List<ShownTab>) {
 
 // Settings as the bottom navigation's last tab, under the dock as the app shows it.
 @Composable
-private fun Settings(state: AppState, phase: UpdatePhase, accent: Accent) {
-    Shell(state = state, tab = Tab.Settings, accent = accent) { padding ->
+private fun Settings(state: AppState, phase: UpdatePhase) {
+    Shell(state = state, tab = Tab.Settings) { padding ->
         SettingsScreen(
-            state = settingsUiState(state).copy(accent = accent),
+            state = settingsUiState(state),
             edit = SettingsEdit(suggested = bundlesUiState(state).suggested.size),
             update = UpdateState(CURRENT, phase),
-            language = Language.System,
             appearance = Appearance.System,
-            onLanguage = {},
-            onAppearance = {},
-            onAccent = {},
-            onLicences = {},
-            onSignOut = {},
             actions = UpdateActions(fetch = {}, install = {}, allow = {}),
             contentPadding = padding,
         )
+    }
+}
+
+// How the app looks, on its page, in [accent].
+@Composable
+private fun AppearancePage(accent: Accent) {
+    ZuhauseTheme(accent = accent) {
+        AppearanceScreen(
+            appearance = Appearance.System,
+            accent = accent,
+            language = Language.System,
+            onAppearance = {},
+            onAccent = {},
+            onLanguage = {},
+            contentPadding = PaddingValues(),
+        )
+    }
+}
+
+// The home's server on its page.
+@Composable
+private fun ServerPage(state: AppState) {
+    ZuhauseTheme {
+        ServerScreen(state = settingsUiState(state), onSignOut = {}, contentPadding = PaddingValues())
     }
 }
 
@@ -114,10 +144,11 @@ private fun AppState.atHome(): AppState {
 }
 
 private const val CURRENT = "0.1.0"
-private const val OWN = "ownAccent"
+private const val OWN = "own"
 private const val COPPER = "#B45922"
+private const val OWN_COLOUR = "#3A6F8F"
 
-// How far the own accent's state scrolls Settings, in dp: down to the accent's tabs.
-private const val TO_ACCENT = 470f
+// How far the own accent's state scrolls the page, in dp: down to the ways to pick the colour.
+private const val TO_ACCENT = 260f
 private const val NEXT = "0.2.0"
 private const val LOCAL_ADDRESS = "http://homeassistant.local:8123"

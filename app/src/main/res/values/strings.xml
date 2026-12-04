@@ -75,8 +75,6 @@
     <string name="weather_windy_variant">Windy and cloudy</string>
     <string name="settings_heading">Settings</string>
     <string name="settings_home">Home</string>
-    <string name="settings_update">Update</string>
-    <string name="settings_version">Version</string>
     <string name="connection_starting">Starting</string>
     <string name="connection_reconnecting">Reconnecting</string>
     <string name="connection_unreachable">Not reachable</string>

@@ -73,8 +73,6 @@
     <string name="weather_windy_variant">Windig und bewölkt</string>
     <string name="settings_heading">Einstellungen</string>
     <string name="settings_home">Zuhause</string>
-    <string name="settings_update">Update</string>
-    <string name="settings_version">Version</string>
     <string name="connection_starting">Home Assistant startet</string>
     <string name="connection_reconnecting">Verbindung wird wiederhergestellt</string>
     <string name="connection_unreachable">Nicht erreichbar</string>

@@ -1,6 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="accent_neutral">Neutral</string>
+    <string name="accent_emerald">Smaragd</string>
+    <string name="accent_sapphire">Saphir</string>
+    <string name="accent_copper">Kupfer</string>
+    <string name="accent_plum">Pflaume</string>
     <string name="accent_own">Eigene Farbe</string>
     <string name="accent_wheel">Farbrad</string>
     <string name="accent_brightness">Helligkeit</string>

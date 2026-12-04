@@ -19,7 +19,9 @@
     <string name="sign_out_title">Von %1$s abmelden?</string>
     <string name="sign_out_body">Dieses Handy vergisst deine Anordnung und Favoriten. In Home Assistant bleibt alles erhalten.</string>
     <string name="settings_edit">Bearbeiten</string>
-    <string name="settings_edit_start">Bearbeitungsmodus starten</string>
+    <string name="settings_edit_hint">Karten, Räume und die Menüleiste anordnen.</string>
+    <string name="settings_connection">Verbindung</string>
+    <string name="settings_address">Adresse</string>
     <plurals name="settings_bundles_suggested">
         <item quantity="one">%1$d Vorschlag</item>
         <item quantity="other">%1$d Vorschläge</item>

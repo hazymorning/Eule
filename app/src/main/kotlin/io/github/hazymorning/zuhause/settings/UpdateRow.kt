@@ -13,11 +13,16 @@ import io.github.hazymorning.zuhause.design.settings.SettingsRow
 import io.github.hazymorning.zuhause.update.InstallPath
 import io.github.hazymorning.zuhause.update.UpdateError
 import io.github.hazymorning.zuhause.update.UpdatePhase
+import io.github.hazymorning.zuhause.update.UpdateState
 
-/** The update row: "Check" as a link, then from checking to installing what the update does and the tap it waits for. */
+/**
+ * The app's version and its update in one row: the app's name and version, with "Check" as a link, then from checking
+ * to installing what the update does and the tap it waits for.
+ */
 @Composable
-fun UpdateRow(phase: UpdatePhase, actions: UpdateActions) {
-    val label = stringResource(R.string.settings_update)
+fun UpdateRow(update: UpdateState, actions: UpdateActions) {
+    val phase = update.phase
+    val label = stringResource(R.string.settings_version_value, stringResource(R.string.app_name), update.version)
     val context = LocalContext.current
     val size = { bytes: Long -> Formatter.formatShortFileSize(context, bytes) }
     val action = { text: Int, onTap: () -> Unit -> @Composable { TextLink(text = stringResource(text), onTap = onTap) } }
