@@ -21,6 +21,11 @@ import io.github.hazymorning.zuhause.design.R
  * large titles run a little tighter, their words a little further apart (see [wordSpacing]). Figures are tabular
  * throughout, so a value that moves under a finger, a temperature, a percentage, a slider's value, does not shift its
  * neighbours. Sizes are sp, so the phone's font scale applies.
+ *
+ * What heads something, a title or a name, breaks its lines as a heading does, into lines of about one length, and
+ * between whole words: "Deckenlampe / rechts", never "Deckenlam- / pe rechts". Only a word wider than its line is
+ * hyphenated, where [Text] lays it out ("Wohnzimmer- / deckenleuchte"), rather than cut at any letter. Running text
+ * and labels break as paragraphs do and hyphenate where that fills their lines better.
  */
 public object TextStyles {
     /** A screen's title, a room's name on its picture, and the large value of a sheet or of the weather. */
@@ -78,6 +83,6 @@ private fun style(size: Float, weight: Int, tracking: Float = 0f, height: Float)
         fontFeatureSettings = "tnum",
         lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None),
         platformStyle = PlatformTextStyle(includeFontPadding = false),
-        lineBreak = LineBreak.Paragraph,
-        hyphens = Hyphens.Auto,
+        lineBreak = if (weight == STRONG) LineBreak.Heading else LineBreak.Paragraph,
+        hyphens = if (weight == STRONG) Hyphens.None else Hyphens.Auto,
     )

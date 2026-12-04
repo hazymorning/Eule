@@ -5,12 +5,23 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.IntrinsicMeasurable
+import androidx.compose.ui.layout.IntrinsicMeasureScope
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.Measurable
+import androidx.compose.ui.layout.MeasurePolicy
+import androidx.compose.ui.layout.MeasureResult
+import androidx.compose.ui.layout.MeasureScope
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.isSpecified
@@ -18,7 +29,9 @@ import io.github.hazymorning.zuhause.design.Formats
 
 /**
  * A text in one of the kit's [TextStyles]; a large title's spaces stand a little wider, as its style says, and the dot
- * of each [Formats.SEPARATOR] stands [SEPARATOR_GAP] sp off the words on either side.
+ * of each [Formats.SEPARATOR] stands [SEPARATOR_GAP] sp off the words on either side. What runs past its last line ends
+ * in an ellipsis. A text whose style keeps its words whole, as a title's or a name's does, hyphenates a word that is
+ * wider than its line, and only such a word ([WholeWords]).
  */
 @Composable
 public fun Text(
@@ -35,12 +48,69 @@ public fun Text(
     val spaced = remember(text, extra, tracking, size) { spaced(text, extra, tracking, size) }
     val merged = style.merge(color = colour, textAlign = align)
     val overflow = TextOverflow.Ellipsis
-    if (spaced == null) {
-        BasicText(text = text, modifier = modifier, style = merged, overflow = overflow, maxLines = maxLines)
-    } else {
-        BasicText(text = spaced, modifier = modifier, style = merged, overflow = overflow, maxLines = maxLines)
+    when {
+        maxLines > 1 && merged.hyphens == Hyphens.None -> {
+            WholeWords(text = spaced ?: AnnotatedString(text), style = merged, maxLines = maxLines, modifier = modifier)
+        }
+
+        spaced == null -> {
+            BasicText(text = text, modifier = modifier, style = merged, overflow = overflow, maxLines = maxLines)
+        }
+
+        else -> {
+            BasicText(text = spaced, modifier = modifier, style = merged, overflow = overflow, maxLines = maxLines)
+        }
     }
 }
+
+/**
+ * [text] in lines broken between whole words, unless one word is wider than a line: then hyphenated, as a cut at any
+ * letter ("Wohnzimmerdeckenleuc / hte") reads worse than a hyphen. Both are composed, the text as it is and hyphenated,
+ * and the measure picks one by the widest word, before anything is drawn; a screen reader reads the text once.
+ */
+@Composable
+private fun WholeWords(text: AnnotatedString, style: TextStyle, maxLines: Int, modifier: Modifier) {
+    val hyphenated = remember(style) { style.copy(hyphens = Hyphens.Auto) }
+    Layout(
+        content = {
+            BasicText(text = text, style = style, overflow = TextOverflow.Ellipsis, maxLines = maxLines)
+            BasicText(text = text, style = hyphenated, overflow = TextOverflow.Ellipsis, maxLines = maxLines)
+        },
+        modifier = modifier.clearAndSetSemantics { this.text = text },
+        measurePolicy = WholeWordsPolicy,
+    )
+}
+
+// Measures and places the whole words' text, or the hyphenated one where a word is wider than the width; its
+// intrinsic sizes are those of the one it would place.
+private object WholeWordsPolicy : MeasurePolicy {
+    override fun MeasureScope.measure(measurables: List<Measurable>, constraints: Constraints): MeasureResult {
+        val placeable = measurables[shown(measurables, constraints.maxWidth)].measure(constraints)
+        return layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+    }
+
+    override fun IntrinsicMeasureScope.minIntrinsicHeight(measurables: List<IntrinsicMeasurable>, width: Int): Int =
+        measurables[shown(measurables, width)].minIntrinsicHeight(width)
+
+    override fun IntrinsicMeasureScope.maxIntrinsicHeight(measurables: List<IntrinsicMeasurable>, width: Int): Int =
+        measurables[shown(measurables, width)].maxIntrinsicHeight(width)
+
+    // Hyphenated, the text fits a narrower width than its widest word.
+    override fun IntrinsicMeasureScope.minIntrinsicWidth(measurables: List<IntrinsicMeasurable>, height: Int): Int =
+        measurables[HYPHENATED].minIntrinsicWidth(height)
+
+    override fun IntrinsicMeasureScope.maxIntrinsicWidth(measurables: List<IntrinsicMeasurable>, height: Int): Int =
+        measurables[WHOLE].maxIntrinsicWidth(height)
+
+    // The hyphenated text where the widest word, the whole words' least width, is wider than [width].
+    private fun shown(measurables: List<IntrinsicMeasurable>, width: Int): Int {
+        val isTooWide = width != Constraints.Infinity && measurables[WHOLE].minIntrinsicWidth(Constraints.Infinity) > width
+        return if (isTooWide) HYPHENATED else WHOLE
+    }
+}
+
+private const val WHOLE = 0
+private const val HYPHENATED = 1
 
 // [text] with its spaces set apart, or null where none is: each space of a large title tracked by [extra] over the
 // letters' [tracking], and the two spaces around each separator's dot widened to part it evenly from its words.
