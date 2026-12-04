@@ -59,9 +59,6 @@ public data class Colours(
 
     public fun tone(tone: WeatherTone): Color = if (isDark) tone.dark else tone.light
 
-    /** A day's rain on the weather card, a muted blue that stands at least 3:1 off every [WeatherTone]. */
-    public val rain: Color get() = if (isDark) Palette.rainMarkDark else Palette.rainMark
-
     public companion object {
         public fun forTheme(isDark: Boolean, accent: Accent): Colours = if (isDark) dark(accent) else light(accent)
 

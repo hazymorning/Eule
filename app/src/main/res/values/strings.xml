@@ -119,6 +119,8 @@
     <string name="weather_card_day">%1$s: %2$s, high %3$s, low %4$s</string>
     <string name="weather_card_chance">chance of rain %1$s</string>
     <string name="weather_card_amount">precipitation %1$s</string>
+    <string name="weather_card_now">Now %1$s</string>
+    <string name="weather_card_range">High %1$s · Low %2$s</string>
     <plurals name="room_lights_on">
         <item quantity="one">%d light on</item>
         <item quantity="other">%d lights on</item>

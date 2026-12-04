@@ -98,8 +98,4 @@ internal object Palette {
     val windDark = Color(0xFF1F2527)
     val severe = Color(0xFFF1E2E1)
     val severeDark = Color(0xFF2B2120)
-
-    // A day's rain on the weather card: a muted blue that stands at least 3:1 off every face of the card.
-    val rainMark = Color(0xFF567896)
-    val rainMarkDark = Color(0xFF8BA9C2)
 }

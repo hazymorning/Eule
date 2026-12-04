@@ -94,8 +94,11 @@ class ColourContrastTest {
                     icon(name = "ink icon on control", foreground = ink, background = control),
                     icon(name = "inkTertiary icon on artwork", foreground = inkTertiary, background = artwork),
                 ) +
-                WeatherTone.entries.map { tone ->
-                    icon(name = "rain on weather $tone", foreground = rain, background = tone(tone))
+                WeatherTone.entries.flatMap { tone ->
+                    listOf(
+                        text(name = "ink on weather $tone", foreground = ink, background = tone(tone)),
+                        text(name = "inkSecondary on weather $tone", foreground = inkSecondary, background = tone(tone)),
+                    )
                 } +
                 photoRequirements()
         }

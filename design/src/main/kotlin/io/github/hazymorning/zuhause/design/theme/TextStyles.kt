@@ -65,12 +65,6 @@ private const val WORD_SPACING = 0.04f
 // The smallest size of a large title, the title's.
 private const val LARGE_TITLE = 20f
 
-/**
- * How tall Geologica's capitals stand over its baseline, as a share of its size: 1 400 of its 2 000 units. What sets a
- * line's capitals, not its line box, against a margin measures with it, so that the margin reads as large as it is.
- */
-internal const val CAP_HEIGHT: Float = 0.7f
-
 private val geologica: Map<Int, FontFamily> =
     listOf(REGULAR, STRONG).associateWith { weight ->
         FontFamily(

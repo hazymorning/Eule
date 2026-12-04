@@ -13,6 +13,7 @@ import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.WeatherTone
 import io.github.hazymorning.zuhause.design.weather.ForecastDay
 import io.github.hazymorning.zuhause.design.weather.WeatherCard
+import io.github.hazymorning.zuhause.design.weather.WeatherNow
 import io.github.hazymorning.zuhause.haclient.Forecast
 import io.github.hazymorning.zuhause.haclient.Weather
 import io.github.hazymorning.zuhause.haclient.WeatherCondition
@@ -79,9 +80,10 @@ fun weatherTone(condition: WeatherCondition?, isUnavailable: Boolean): WeatherTo
     }
 
 /**
- * The weather on Home, under the favourites: its title, then the [days] ahead on a card of the weather's tone, "Today"
- * first; a tap opens the weather ([onOpen]). A screen reader reads each day whole: its name, its weather, its high,
- * its low and its rain.
+ * The weather on Home, under the favourites: its title, then a card of the weather's tone with the weather now, today
+ * in words, and the [days] after today; a tap opens the weather ([onOpen]). A day tells its rain where it is likely
+ * enough to matter ([LEAST_RAIN]). A screen reader reads the weather now, then each day whole: its name, its weather,
+ * its high, its low and its rain.
  */
 @Composable
 internal fun HomeWeather(
@@ -95,11 +97,41 @@ internal fun HomeWeather(
     val today = stringResource(R.string.weather_today)
     val unknown = Formats.UNKNOWN_NUMBER
     val byChance = days.any { it.forecast.precipitationChance != null }
-    val spoken =
+    val first = days.firstOrNull()?.forecast
+    val condition = weatherText(weather.condition ?: first?.condition)?.let { stringResource(it) }
+    val now = (weather.temperature ?: first?.temperature)?.let { Formats.weatherTemperature(it, locale) } ?: unknown
+    val range =
+        first?.let { forecast ->
+            val high = forecast.temperature ?: return@let null
+            val low = forecast.lowTemperature ?: return@let null
+            stringResource(
+                R.string.weather_card_range,
+                Formats.weatherTemperature(high, locale),
+                Formats.weatherTemperature(low, locale),
+            )
+        }
+    val rains =
+        days.map { day ->
+            val forecast = day.forecast
+            when {
+                (day.rain ?: 0f) < LEAST_RAIN -> null
+                byChance -> forecast.precipitationChance?.let { Formats.percentage(it, locale) }
+                else ->
+                    forecast.precipitation?.let {
+                        Formats.valueWithUnit(
+                            value = it,
+                            unit = weather.precipitationUnit,
+                            precision = 0,
+                            locale = locale,
+                        )
+                    }
+            }
+        }
+    val spokenDays =
         days.mapIndexed { index, day ->
             val forecast = day.forecast
             val name = if (index == 0) today else day.date.dayOfWeek.getDisplayName(TextStyle.FULL, locale)
-            val condition = weatherText(forecast.condition)?.let { stringResource(it) } ?: unknown
+            val weatherWords = weatherText(forecast.condition)?.let { stringResource(it) } ?: unknown
             val high = forecast.temperature?.let { Formats.weatherTemperature(it, locale) } ?: unknown
             val low = forecast.lowTemperature?.let { Formats.weatherTemperature(it, locale) } ?: unknown
             val rain =
@@ -119,27 +151,32 @@ internal fun HomeWeather(
                         stringResource(R.string.weather_card_amount, amount)
                     }
                 }
-            listOfNotNull(stringResource(R.string.weather_card_day, name, condition, high, low), rain)
+            listOfNotNull(stringResource(R.string.weather_card_day, name, weatherWords, high, low), rain)
                 .joinToString(separator = ", ")
         }
+    val spokenNow = listOfNotNull(stringResource(R.string.weather_card_now, now), condition).joinToString(", ")
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(Spacing.sectionTitle)) {
         SectionHeader(title = stringResource(R.string.weather_title))
         WeatherCard(
+            now =
+            WeatherNow(
+                temperature = now,
+                glyph = weatherGlyph(weather.condition ?: first?.condition),
+                summary = listOfNotNull(condition, range).joinToString(separator = " · "),
+            ),
             days =
-            days.mapIndexed { index, day ->
+            days.drop(1).mapIndexed { index, day ->
                 val forecast = day.forecast
                 ForecastDay(
-                    day = if (index == 0) today else Formats.weekday(day.date.dayOfWeek, locale),
+                    day = Formats.weekday(day.date.dayOfWeek, locale),
                     glyph = weatherGlyph(forecast.condition),
                     high = forecast.temperature?.let { Formats.weatherTemperature(it, locale) } ?: unknown,
                     low = forecast.lowTemperature?.let { Formats.weatherTemperature(it, locale) } ?: unknown,
-                    highValue = forecast.temperature,
-                    rain = day.rain,
-                    isToday = index == 0,
+                    rain = rains[index + 1],
                 )
             },
             tone = weatherTone(weather.condition, isUnavailable),
-            description = spoken.joinToString(separator = ". "),
+            description = (listOf(spokenNow) + spokenDays).joinToString(separator = ". "),
             onTap = onOpen,
         )
     }
@@ -160,6 +197,9 @@ private const val WEEK = 7
 private const val LEAST_DAYS = 3
 
 private const val PERCENT = 100f
+
+// The least rain a day on the card tells: a chance of a fifth, or a fifth of a rainy day's amount.
+private const val LEAST_RAIN = 0.2f
 
 /** The amount of a rainy day, in millimetres, which fills a day's bar. */
 const val RAINY_DAY_MM = 10.0
