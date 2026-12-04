@@ -72,7 +72,7 @@ public fun SliderRow(
         if (isHintShown) {
             Text(
                 text = stringResource(R.string.control_hold_volume),
-                style = Zuhause.type.small,
+                style = Zuhause.type.label,
                 colour = colours.textPrimary,
                 modifier = Modifier.padding(top = Spacing.s),
             )

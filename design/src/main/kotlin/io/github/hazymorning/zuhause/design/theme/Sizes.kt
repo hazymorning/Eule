@@ -18,13 +18,13 @@ public object Sizes {
     /** A device's icon on its tile, and an icon in a list row. */
     public val icon: Dp = 20.dp
 
-    /** The glyph inside a round button. */
+    /** The glyph inside a round button, and the mark at a row's end: a chevron, or the check of what is chosen. */
     public val iconSmall: Dp = 15.dp
 
     /** The glyph inside a head's round button: as much larger than [iconSmall] as [headerButton] is than [button]. */
     public val iconHeader: Dp = 17.dp
 
-    /** A small mark, such as a check in a list or a chevron. */
+    /** A small mark inside a line of words or a small disc, such as the arrows of a low and a high. */
     public val iconMark: Dp = 13.dp
 
     /** A tab's icon in the bottom navigation, which stands alone: the glyphs' own 24 grid, a step above a tile's icon. */

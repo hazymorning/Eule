@@ -161,6 +161,8 @@ fun RoomScreen(
                     scroll = scroll,
                     action = openMusic.takeIf { speaker != null && !isEditing },
                     onAction = { speaker?.let { opener.openMusic(it.main) } },
+                    // It leads to another view, as Home's actions do, where the lights' one switches them.
+                    isActionMuted = true,
                 )
             }
             if (sections.isEmpty()) item(key = EMPTY) { Empty() }
@@ -257,12 +259,14 @@ private fun LazyListScope.section(
     scroll: DragScroll,
     action: String? = null,
     onAction: () -> Unit = {},
+    isActionMuted: Boolean = false,
 ) {
     item(key = section.kind.name) {
         SectionHeader(
             title = stringResource(section.kind.title),
             action = action,
             onAction = onAction,
+            isActionMuted = isActionMuted,
             modifier =
             Modifier.padding(
                 start = Spacing.page,

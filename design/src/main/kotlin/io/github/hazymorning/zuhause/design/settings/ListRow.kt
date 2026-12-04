@@ -69,8 +69,8 @@ public fun ListRow(
         action?.invoke()
         when (mark) {
             RowMark.Next -> GlyphIcon(glyph = Glyph.ChevronRight, tint = colours.textSecondary, size = Sizes.iconSmall)
-            RowMark.Selected -> GlyphIcon(glyph = Glyph.Check, tint = colours.accent)
-            RowMark.Done -> GlyphIcon(glyph = Glyph.Check, tint = colours.textSecondary)
+            RowMark.Selected -> GlyphIcon(glyph = Glyph.Check, tint = colours.accent, size = Sizes.iconSmall)
+            RowMark.Done -> GlyphIcon(glyph = Glyph.Check, tint = colours.textSecondary, size = Sizes.iconSmall)
             RowMark.Pending -> Box(turning)
             RowMark.Unselected, RowMark.None -> Unit
         }

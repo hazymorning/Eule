@@ -91,7 +91,7 @@ public fun Rocker(
                 },
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Text(text = label, style = Zuhause.type.small, colour = colours.textTertiary, maxLines = 1)
+            Text(text = label, style = Zuhause.type.label, colour = colours.textTertiary, maxLines = 1)
             if (value != null) {
                 Text(text = value, style = Zuhause.type.label, colour = colours.textPrimary, maxLines = 1)
             }

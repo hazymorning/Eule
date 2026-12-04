@@ -15,8 +15,8 @@ import androidx.compose.ui.unit.sp
 import io.github.hazymorning.zuhause.design.R
 
 /**
- * The type scale, all in Geologica, upright and with its soft ends (no sharpness): five sizes, two weights of its
- * variable weight. What heads something is set at [STRONG], a little short of bold, everything else at [REGULAR], a
+ * The type scale, all in Geologica, upright and with its soft ends (no sharpness): four sizes for what is read, and
+ * one more for the figures of a badge, in two weights of its variable weight. What heads something is set at [STRONG], a little short of bold, everything else at [REGULAR], a
  * little over regular; size sets a text's level and colour what is secondary in it, so no third weight is needed. The
  * large titles run a little tighter, their words a little further apart (see [wordSpacing]). Figures are tabular
  * throughout, so a value that moves under a finger, a temperature, a percentage, a slider's value, does not shift its
@@ -40,10 +40,13 @@ public object TextStyles {
     /** Running text, a subtitle and a row of a list. */
     public val body: TextStyle = style(size = 15f, weight = REGULAR, height = 1.4f)
 
-    /** A state line, a value, a key, a link or a note: "Off", "75 %", "All off". */
+    /**
+     * A state line, a value, a key, a link or a note: "Off", "75 %", "All off"; and what labels a figure: a graph's
+     * axis, a reading's name, the remote's VOL and CH.
+     */
     public val label: TextStyle = style(size = 13f, weight = REGULAR, height = 1.3f)
 
-    /** A scale's ends, a graph's axis and the remote's VOL and CH. */
+    /** The figures of a badge on a tab's icon, and nothing else: no text to read is set this small. */
     public val small: TextStyle = style(size = 11f, weight = REGULAR, tracking = 0.01f, height = 1.3f)
 }
 

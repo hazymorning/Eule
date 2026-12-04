@@ -30,8 +30,8 @@ import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
 
 /**
- * The opaque header of edit mode over a screen, as a sub view's header: the [title], then Undo and Done, which is the
- * way out.
+ * The opaque header of edit mode over a room, laid out as a tab's head in edit mode: the [title] large, then Undo and
+ * Done, which is the way out.
  */
 @Composable
 public fun EditHeader(
@@ -54,7 +54,7 @@ public fun EditHeader(
     ) {
         Text(
             text = title,
-            style = Zuhause.type.title,
+            style = Zuhause.type.display,
             colour = colours.textPrimary,
             maxLines = 1,
             modifier = Modifier.weight(1f).semantics { heading() },
@@ -85,7 +85,7 @@ public fun EditTabHeader(
             .windowInsetsPadding(WindowInsets.statusBars)
             .padding(start = Spacing.page, end = Spacing.page, top = Spacing.m, bottom = Spacing.l),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.m)) {
             Text(
                 text = title,
                 style = Zuhause.type.display,

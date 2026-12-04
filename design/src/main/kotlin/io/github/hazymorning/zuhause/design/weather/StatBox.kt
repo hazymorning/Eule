@@ -25,7 +25,7 @@ public fun StatBox(label: String, value: String, modifier: Modifier = Modifier) 
             .block(shape)
             .padding(Spacing.s),
     ) {
-        Text(text = label, style = Zuhause.type.small, colour = colours.textSecondary, maxLines = 2)
+        Text(text = label, style = Zuhause.type.label, colour = colours.textSecondary, maxLines = 2)
         Text(
             text = value,
             style = Zuhause.type.heading,

@@ -330,7 +330,7 @@ public fun SceneTile(
     ) {
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Box(Modifier.pendingRing(isPending = isPending, colour = colours.textSecondary)) {
-                GlyphIcon(glyph = glyph, tint = colours.textSecondary, size = Sizes.iconSmall)
+                GlyphIcon(glyph = glyph, tint = colours.textSecondary)
             }
             if (isEditing) EditGrip()
         }

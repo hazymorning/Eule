@@ -64,6 +64,6 @@ public fun SourceCard(name: String, isSelected: Boolean, onTap: () -> Unit, modi
             maxLines = 2,
             modifier = Modifier.weight(1f),
         )
-        if (isSelected) GlyphIcon(glyph = Glyph.Check, tint = colours.accent, size = Sizes.iconMark)
+        if (isSelected) GlyphIcon(glyph = Glyph.Check, tint = colours.accent, size = Sizes.iconSmall)
     }
 }

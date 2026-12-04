@@ -52,7 +52,7 @@ private fun Hour(hour: ForecastHour, isNow: Boolean) {
     ) {
         Text(
             text = hour.hour,
-            style = Zuhause.type.small,
+            style = Zuhause.type.label,
             colour = if (isNow) colours.textPrimary else colours.textSecondary,
         )
         WeatherIcon(

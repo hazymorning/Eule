@@ -62,7 +62,7 @@ public fun ColourSwatches(selected: Int?, onSelect: (Int) -> Unit, modifier: Mod
             stringResource(R.string.swatch_blue),
         )
     BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
-        val style = Zuhause.type.small
+        val style = Zuhause.type.label
         val measurer = rememberTextMeasurer()
         val widest = remember(names, style, measurer) { names.maxOf { measurer.measure(it, style).size.width } }
         // Whether the widest name fits a tile of a full row on one line: the tile's share of the width, less its sides.
@@ -127,7 +127,7 @@ private fun Swatch(index: Int, name: String, isSelected: Boolean, onSelect: (Int
         )
         Text(
             text = name,
-            style = Zuhause.type.small,
+            style = Zuhause.type.label,
             colour = colours.textPrimary,
             maxLines = NAME_LINES,
             align = TextAlign.Center,

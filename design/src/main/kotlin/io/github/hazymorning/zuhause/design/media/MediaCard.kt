@@ -164,12 +164,7 @@ private fun NowPlaying(
     val colours = Zuhause.colours
     val type = Zuhause.type
     val thin = error ?: if (isPlaying) source else title
-    val thinColour =
-        when {
-            error != null -> colours.warning
-            isPlaying -> colours.textTertiary
-            else -> colours.textSecondary
-        }
+    val thinColour = if (error != null) colours.warning else colours.textSecondary
     Column(modifier = modifier) {
         if (!isPlaying) Text(text = source, style = type.heading, colour = colours.textPrimary, maxLines = 2)
         Text(

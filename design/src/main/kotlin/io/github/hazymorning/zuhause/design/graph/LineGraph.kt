@@ -50,7 +50,7 @@ public fun LineGraph(
     empty: String? = null,
 ) {
     val colours = Zuhause.colours
-    val style = Zuhause.type.small.merge(color = colours.textSecondary)
+    val style = Zuhause.type.label.merge(color = colours.textSecondary)
     val measurer = rememberTextMeasurer()
     val presence by animateFloatAsState(if (points == null) 0f else 1f, Motion.fade(), label = "line")
     val values = points.orEmpty().mapNotNull { it.value }
