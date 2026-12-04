@@ -3,6 +3,7 @@ package io.github.hazymorning.zuhause.design.room
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -11,6 +12,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ImageBitmap
+import io.github.hazymorning.zuhause.design.card.tileHeight
 import io.github.hazymorning.zuhause.design.control.RoundButton
 import io.github.hazymorning.zuhause.design.control.RoundTone
 import io.github.hazymorning.zuhause.design.edit.EditGrip
@@ -25,8 +27,9 @@ import io.github.hazymorning.zuhause.design.theme.concentric
 import io.github.hazymorning.zuhause.design.theme.tappable
 
 /**
- * A room's card in Home's carousel: its picture, darkened towards its foot, or the face of a room without one; its
- * [name] and [summary] at the foot, and the [light] switch at its top end, where a tile has its round action, in the
+ * A room's card in Home's carousel: its picture, calmed and darkened towards its foot, or the face of a room without
+ * one; its [name] and [summary] at the foot, the summary in a second ink as a tile's state is, and the [light] switch
+ * at its top end, where a tile has its round action, in the
  * accent while the room's lights are on. A tap opens the room. In edit mode ([isEditing]) the grip stands where the
  * switch is.
  */
@@ -64,8 +67,9 @@ public fun RoomCard(
 }
 
 /**
- * A room's tile in Home's rooms grid: its picture or the face of a room without one, and its [name] and [summary] at
- * the foot. A tap opens the room. In edit mode ([isEditing]) a grip stands at its top end.
+ * A room's tile in Home's rooms grid, as tall as a device's tile, so that a grid of rooms and the favourites under it
+ * keep one line: its picture or the face of a room without one, and its [name] and [summary] at the foot. A tap opens
+ * the room. In edit mode ([isEditing]) a grip stands at its top end.
  */
 @Composable
 public fun RoomTile(
@@ -80,14 +84,14 @@ public fun RoomTile(
         modifier =
         modifier
             .fillMaxWidth()
-            .heightIn(min = Sizes.roomTile)
+            .height(tileHeight())
             .tappable(onTap = onTap)
             .clip(RoundedCornerShape(concentric(Radii.card))),
     ) {
         RoomBackdrop(picture = picture, scrimFrom = TILE_SCRIM)
         if (isEditing) {
-            Box(Modifier.align(Alignment.TopEnd).padding(Spacing.m)) {
-                EditGrip(size = Sizes.button, isOnPicture = picture != null)
+            Box(Modifier.align(Alignment.TopEnd).padding(Spacing.inset)) {
+                EditGrip(isOnPicture = picture != null)
             }
         }
         RoomName(
@@ -95,7 +99,7 @@ public fun RoomTile(
             summary = summary,
             onPicture = picture != null,
             isTile = true,
-            modifier = Modifier.align(Alignment.BottomStart).padding(horizontal = Spacing.l, vertical = Spacing.m),
+            modifier = Modifier.align(Alignment.BottomStart).padding(Spacing.inset),
         )
     }
 }
@@ -115,7 +119,7 @@ private fun RoomName(name: String, summary: String, onPicture: Boolean, isTile: 
             style = Zuhause.type.label,
             colour = ink.muted,
             maxLines = 1,
-            modifier = Modifier.padding(top = Spacing.xxs),
+            modifier = Modifier.padding(top = if (isTile) Spacing.xs else Spacing.xxs),
         )
     }
 }
@@ -137,6 +141,7 @@ private fun LightSwitch(light: RoomLight, onPicture: Boolean) {
     )
 }
 
-// Where a card's and a tile's picture starts to darken, as a share of its height from the top.
-private const val CARD_SCRIM = 0.36f
-private const val TILE_SCRIM = 0.32f
+// Where a card's and a tile's picture starts to darken, as a share of its height from the top: high up, so that the
+// picture eases into the dark its words stand on rather than meeting it at a line.
+private const val CARD_SCRIM = 0.12f
+private const val TILE_SCRIM = 0.08f

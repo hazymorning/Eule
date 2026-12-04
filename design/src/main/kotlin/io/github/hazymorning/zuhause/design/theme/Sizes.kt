@@ -30,10 +30,13 @@ public object Sizes {
     /** A tab's icon in the bottom navigation, which stands alone: the glyphs' own 24 grid, a step above a tile's icon. */
     public val iconNavigation: Dp = 24.dp
 
-    /** A day's weather on the weather card: the glyphs' own 24 grid, as a tab's, a step above a tile's icon. */
+    /** A day's weather on its tile of the forecast: the glyphs' own 24 grid, as a tab's, a step above a tile's icon. */
     public val forecastGlyph: Dp = 24.dp
 
-    /** The weather now on the weather card, beside its temperature, as tall as the temperature's line. */
+    /** A day's tile of the forecast, at the least: wide enough for its rain, narrow enough for four and a half a row. */
+    public val forecastDay: Dp = 68.dp
+
+    /** The weather now in Home's head, beside its temperature: large, as it stands for the sky outside. */
     public val nowGlyph: Dp = 32.dp
 
     /** A tile's switch and the minus and plus on a tile. */
@@ -75,12 +78,9 @@ public object Sizes {
     /** The narrowest column, at font scale 1, that keeps three stat boxes to a row. */
     public val statColumn: Dp = 80.dp
 
-    /** A room's card in the carousel; the next one peeks in at the screen's edge. */
-    public val roomCardWidth: Dp = 247.dp
-    public val roomCardHeight: Dp = 194.dp
-
-    /** A room's tile in the rooms grid. */
-    public val roomTile: Dp = 132.dp
+    /** A room's card in the carousel, a little taller than wide; the next one peeks in at the screen's edge. */
+    public val roomCardWidth: Dp = 222.dp
+    public val roomCardHeight: Dp = 214.dp
 
     /** The picture at the top of a room, below the status bar. */
     public val roomHero: Dp = 244.dp

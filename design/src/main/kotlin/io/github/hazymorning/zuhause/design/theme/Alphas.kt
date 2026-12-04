@@ -20,10 +20,10 @@ public object Alphas {
     /** A tile or room that is hidden, as edit mode shows it so that it can be shown again. */
     public val hidden: Float = 0.45f
 
-    /** The text under a room's name on a picture. */
-    public val onPhotoSecondary: Float = 0.85f
+    /** The text under a room's name on a picture: as far back from the name as the second ink is from the first. */
+    public val onPhotoSecondary: Float = 0.68f
 
-    /** The darkening at the foot of a room card's picture, from where its text sits, and at the top of a room. */
-    public val scrimFoot: Float = 0.76f
+    /** The darkening at the foot of a room card's picture, under its text, and at the top of a room. */
+    public val scrimFoot: Float = 0.84f
     public val scrimTop: Float = 0.48f
 }

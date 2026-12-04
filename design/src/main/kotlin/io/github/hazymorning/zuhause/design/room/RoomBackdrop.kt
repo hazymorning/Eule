@@ -13,28 +13,39 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import io.github.hazymorning.zuhause.design.theme.Alphas
 import io.github.hazymorning.zuhause.design.theme.FixedColours
+import io.github.hazymorning.zuhause.design.theme.PictureLook
 import io.github.hazymorning.zuhause.design.theme.Radii
 import io.github.hazymorning.zuhause.design.theme.Zuhause
+import io.github.hazymorning.zuhause.design.theme.calmPicture
 import io.github.hazymorning.zuhause.design.theme.concentric
 import io.github.hazymorning.zuhause.design.theme.face
 
 /**
- * A room's picture under a scrim that darkens it from [scrimFrom] (a fraction of its height) to its foot, enough for
- * white text on a white picture; or the flat face of a room without one
+ * A room's picture, calmed for the theme ([calmPicture]), under a scrim that darkens it from [scrimFrom] (a fraction
+ * of its height) to its foot, enough for white text on a white picture, and in the dark theme under a faint veil of
+ * the same tone all over; or the flat face of a room without one
  * ([io.github.hazymorning.zuhause.design.theme.Colours.surfaceCard]).
  */
 @Composable
 internal fun BoxScope.RoomBackdrop(picture: ImageBitmap?, scrimFrom: Float) {
+    val colours = Zuhause.colours
     if (picture == null) {
-        Spacer(Modifier.matchParentSize().face(Zuhause.colours.surfaceCard, RoundedCornerShape(concentric(Radii.card))))
+        Spacer(Modifier.matchParentSize().face(colours.surfaceCard, RoundedCornerShape(concentric(Radii.card))))
     } else {
+        val veil = if (colours.isDark) PictureLook.VEIL_DARK else 0f
         Image(
             bitmap = picture,
             contentDescription = null,
             contentScale = ContentScale.Crop,
+            colorFilter = calmPicture(),
             modifier = Modifier.matchParentSize(),
         )
-        Spacer(Modifier.matchParentSize().background(easedFade(scrimFrom, FixedColours.photoScrim, Alphas.scrimFoot)))
+        Spacer(
+            Modifier
+                .matchParentSize()
+                .background(FixedColours.photoScrim.copy(alpha = veil))
+                .background(easedFade(scrimFrom, FixedColours.photoScrim, Alphas.scrimFoot)),
+        )
     }
 }
 
