@@ -1,13 +1,16 @@
 package io.github.hazymorning.zuhause
 
 import androidx.navigation3.runtime.NavKey
+import io.github.hazymorning.zuhause.design.navigation.ShownTab
 import io.github.hazymorning.zuhause.design.navigation.Tab
+import io.github.hazymorning.zuhause.haclient.RoomId
 
 /** The tab a key is the place of; null for a room, Settings and the screens before Home. */
 val NavKey.tab: Tab?
     get() =
         when (this) {
             HomeKey -> Tab.Home
+            FavouritesKey -> Tab.Favourites
             LightsKey -> Tab.Lights
             MusicKey -> Tab.Music
             RemoteKey -> Tab.Remote
@@ -19,19 +22,36 @@ val NavKey?.shownTab: Tab?
     get() = this?.tab ?: Tab.Home.takeIf { this is RoomKey }
 
 /**
+ * The key of the tab among [tabs] that the bottom navigation shows as chosen while [this] is on top: its own, a room's
+ * where the room has a tab, else Home in a room and on the favourites; null where the navigation is gone.
+ */
+fun NavKey?.shownTabKey(tabs: List<ShownTab>): String? {
+    val home = Tab.Home.name
+    return when (this) {
+        is RoomKey -> tabs.find { it.room == roomId.value }?.key ?: home
+        FavouritesKey -> tabs.find { it.tab == Tab.Favourites }?.key ?: home
+        else -> this?.tab?.name
+    }
+}
+
+/**
  * Shows [tab] as the bottom navigation chooses it: Home stays at the bottom of the stack and at most one other tab lies
  * on it, so Back from a tab chosen there leads Home. A tab that shows already stays as it is, over what lies beneath
- * it; Home again closes the rooms on it.
+ * it; Home again closes the rooms on it. A room's tab opens its room.
  */
-fun MutableList<NavKey>.select(tab: Tab) {
-    if (tab != Tab.Home && lastOrNull()?.tab == tab) return
+fun MutableList<NavKey>.select(tab: ShownTab) {
+    val place: NavKey? =
+        when (tab.tab) {
+            Tab.Home -> null
+            Tab.Favourites -> FavouritesKey
+            Tab.Lights -> LightsKey
+            Tab.Music -> MusicKey
+            Tab.Remote -> RemoteKey
+            Tab.Room -> tab.room?.let { RoomKey(RoomId(it)) }
+        }
+    if (place != null && lastOrNull() == place) return
     subList(fromIndex = indexOf(HomeKey) + 1, toIndex = size).clear()
-    when (tab) {
-        Tab.Home -> Unit
-        Tab.Lights -> add(LightsKey)
-        Tab.Music -> add(MusicKey)
-        Tab.Remote -> add(RemoteKey)
-    }
+    if (place != null) add(place)
 }
 
 /**

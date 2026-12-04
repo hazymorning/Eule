@@ -35,8 +35,8 @@ import io.github.hazymorning.zuhause.design.theme.Zuhause
 @Composable
 public fun BottomNavigation(
     tabs: List<ShownTab>,
-    selected: Tab,
-    onSelect: (Tab) -> Unit,
+    selected: String?,
+    onSelect: (ShownTab) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val colours = Zuhause.colours
@@ -49,9 +49,9 @@ public fun BottomNavigation(
             .windowInsetsPadding(WindowInsets.navigationBars)
             .padding(horizontal = Spacing.l, vertical = Spacing.m),
     ) {
-        tabs.forEach { (tab, glyph) ->
-            key(tab) {
-                val isSelected = tab == selected
+        tabs.forEach { tab ->
+            key(tab.key) {
+                val isSelected = tab.key == selected
                 val tint by animateColorAsState(
                     if (isSelected) colours.accent else colours.inkTertiary,
                     Motion.state(),
@@ -62,7 +62,7 @@ public fun BottomNavigation(
                     Modifier
                         .weight(1f)
                         .height(Sizes.navigationTab)
-                        .testTag(tab.testTag)
+                        .testTag(tab.tab.testTag + tab.room?.let { "_$it" }.orEmpty())
                         .selectable(
                             selected = isSelected,
                             interactionSource = null,
@@ -72,7 +72,7 @@ public fun BottomNavigation(
                     contentAlignment = Alignment.Center,
                 ) {
                     GlyphIcon(
-                        glyph = glyph,
+                        glyph = tab.glyph,
                         tint = tint,
                         size = Sizes.iconNavigation,
                         description = tabName(tab),

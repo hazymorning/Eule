@@ -3,6 +3,8 @@
     <string name="navigation_home">Home</string>
     <string name="navigation_music">Music</string>
     <string name="navigation_remote">TV</string>
+    <string name="navigation_favourites">Favourites</string>
+    <string name="navigation_room">Room</string>
     <string name="navigation_lights">Lights</string>
     <string name="glyph_house">House</string>
     <string name="glyph_star">Star</string>

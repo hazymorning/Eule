@@ -186,7 +186,7 @@ private fun Glyphs() {
         SheetFrame(title = tabName(Tab.Music), subtitle = stringResource(R.string.edit_tabs), onClose = {}) {
             Field(stringResource(R.string.edit_tab_glyph)) {
                 val music = defaultTabs.first { it.tab == Tab.Music }
-                GlyphChoice(glyphs = defaultTabs.glyphsFor(Tab.Music), selected = music.glyph, onSelect = {})
+                GlyphChoice(glyphs = defaultTabs.glyphsFor(Tab.Music.name), selected = music.glyph, onSelect = {})
             }
         }
     }

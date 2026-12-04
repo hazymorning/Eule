@@ -35,17 +35,21 @@ fun App.setRoomGrid(isGrid: Boolean) {
 }
 
 /**
- * The bottom navigation's tabs in the order and with the glyphs chosen in edit mode: an edit step that Undo takes back,
+ * The bottom navigation's tabs in the order and with the glyphs chosen on its page: an edit step that Undo takes back,
  * out of reach of reset.
  */
 fun App.setTabs(tabs: List<ShownTab>) {
-    val chosen = tabs.map { TabChoice(tab = it.tab.name, glyph = it.glyph.name) }
+    val chosen = tabs.map { TabChoice(tab = it.key, glyph = it.glyph.name) }
     reduce { it.copy(changes = it.changes.withTabs(chosen)) }
 }
 
-/** The bottom navigation's tabs as edit mode arranged them, else as they come. */
+/** The bottom navigation's tabs as its page arranged them, else as they come; a room's tab while the room shows. */
 val AppState.tabs: List<ShownTab>
-    get() = shownTabs(changes.tabs.map { it.tab to it.glyph })
+    get() {
+        val rooms =
+            layout?.rooms.orEmpty().filter { !it.isHidden }.mapNotNull { room -> room.name?.let { room.id.value to it } }
+        return shownTabs(changes.tabs.map { it.tab to it.glyph }, rooms.toMap())
+    }
 
 /** Settings' accent, kept with the layout's changes on this phone. */
 fun App.setAccent(accent: Accent) {

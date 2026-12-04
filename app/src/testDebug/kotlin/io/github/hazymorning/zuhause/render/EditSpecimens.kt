@@ -32,7 +32,6 @@ import io.github.hazymorning.zuhause.media.players
 import io.github.hazymorning.zuhause.media.remoteUiState
 import io.github.hazymorning.zuhause.room.RoomScreen
 import io.github.hazymorning.zuhause.room.roomUiState
-import io.github.hazymorning.zuhause.tabs
 
 // Home, the room with the most cards and each tab in edit mode, on the live home, with a step to undo: one thing of
 // each hidden, which edit mode lists last.
@@ -81,8 +80,6 @@ private fun EditHome(live: AppState) {
                 bar = editing,
                 favourites = moving(),
                 rooms = moving(),
-                tabs = state.tabs,
-                tabActions = moving(),
             ),
         )
     }

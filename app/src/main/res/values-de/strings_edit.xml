@@ -9,7 +9,7 @@
     <string name="edit_hide_in">In „%1$s“ ausblenden</string>
     <string name="edit_show_in">Wieder in „%1$s“ anzeigen</string>
     <string name="edit_remote_sources_of">Quellen von %1$s</string>
-    <string name="edit_tabs">Navigationsleiste</string>
+    <string name="edit_tabs">Unteres Menü</string>
     <string name="edit_tab_glyph">Symbol</string>
     <string name="edit_room_change">Name und Bild ändern</string>
     <string name="edit_add_card">Kachel hinzufügen</string>
@@ -95,4 +95,11 @@
         <item quantity="other">%1$d Player</item>
     </plurals>
     <string name="bundles_bundle_named">%1$s bündeln</string>
+    <string name="edit_tabs_subtitle">Bis zu %1$d Einträge, jeweils einen Tipp entfernt</string>
+    <string name="edit_tabs_shown">Im Menü</string>
+    <string name="edit_tabs_add">Weitere Einträge</string>
+    <string name="edit_tabs_add_action">Hinzufügen</string>
+    <string name="edit_tabs_full">Das Menü hat Platz für %1$d Einträge. Nimm einen heraus, um einen anderen hinzuzufügen.</string>
+    <string name="edit_tabs_room">Raum</string>
+    <string name="edit_tab_remove">Aus dem Menü nehmen</string>
 </resources>

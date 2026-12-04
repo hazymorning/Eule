@@ -5,27 +5,23 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import io.github.hazymorning.zuhause.App
 import io.github.hazymorning.zuhause.collectUiState
-import io.github.hazymorning.zuhause.design.navigation.moved
 import io.github.hazymorning.zuhause.haclient.RoomId
 import io.github.hazymorning.zuhause.layout.Container
 import io.github.hazymorning.zuhause.layout.LayoutKey
 import io.github.hazymorning.zuhause.layout.canUndo
-import io.github.hazymorning.zuhause.setTabs
 import io.github.hazymorning.zuhause.sheet.EditPlace
 import io.github.hazymorning.zuhause.sheet.SheetKey
 import io.github.hazymorning.zuhause.sheet.Sheets
-import io.github.hazymorning.zuhause.tabs
 
 /**
  * Home's edit mode on the app: moves change the layout at once, taps and the headings' actions open the sheets. A
  * favourite's sheet takes it out of the favourites alone, a room's hides the room; each comes back from its sheet under
- * Hidden. The bottom bar's tabs move here and choose their glyphs in their sheets.
+ * Hidden.
  */
 @Composable
 fun rememberHomeEdit(app: App, sheets: Sheets): HomeEdit {
     val bar = rememberEditBar(app)
-    val tabs by app.state.collectUiState { it.tabs }
-    return remember(app, sheets, bar, tabs) {
+    return remember(app, sheets, bar) {
         HomeEdit(
             bar = bar,
             favourites =
@@ -41,12 +37,6 @@ fun rememberHomeEdit(app: App, sheets: Sheets): HomeEdit {
                 onMove = { room, before, _ ->
                     app.move(LayoutKey.Room(room), Container.Home, before?.let(LayoutKey::Room))
                 },
-            ),
-            tabs = tabs,
-            tabActions =
-            GridActions(
-                onTap = { sheets.open(SheetKey.EditTab(it.name)) },
-                onMove = { tab, before, after -> app.setTabs(tabs.moved(tab, before, after)) },
             ),
             onAddCard = { sheets.open(SheetKey.AddCard(room = null)) },
             onNewRoom = { sheets.open(SheetKey.NewRoom) },

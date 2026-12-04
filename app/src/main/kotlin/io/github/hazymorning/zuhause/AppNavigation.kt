@@ -48,10 +48,12 @@ import io.github.hazymorning.zuhause.design.navigation.BarOverlay
 import io.github.hazymorning.zuhause.design.navigation.BottomNavigation
 import io.github.hazymorning.zuhause.design.navigation.Dock
 import io.github.hazymorning.zuhause.design.navigation.DockPart
+import io.github.hazymorning.zuhause.design.navigation.ShownTab
 import io.github.hazymorning.zuhause.design.navigation.Tab
 import io.github.hazymorning.zuhause.design.theme.Motion
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.ZuhauseTheme
+import io.github.hazymorning.zuhause.edit.BottomBarEntry
 import io.github.hazymorning.zuhause.edit.BundleEntry
 import io.github.hazymorning.zuhause.edit.BundlesEntry
 import io.github.hazymorning.zuhause.edit.LocalEditMode
@@ -59,6 +61,7 @@ import io.github.hazymorning.zuhause.edit.rememberEditMode
 import io.github.hazymorning.zuhause.edit.rememberHomeEdit
 import io.github.hazymorning.zuhause.haclient.Connection
 import io.github.hazymorning.zuhause.haclient.ControlId
+import io.github.hazymorning.zuhause.home.FavouritesScreen
 import io.github.hazymorning.zuhause.home.HomeScreen
 import io.github.hazymorning.zuhause.home.HomeSearch
 import io.github.hazymorning.zuhause.home.homeUiState
@@ -108,6 +111,8 @@ private val navKeyConfiguration =
                     subclass(RoomKey::class, RoomKey.serializer())
                     subclass(ConnectKey::class, ConnectKey.serializer())
                     subclass(BundlesKey::class, BundlesKey.serializer())
+                    subclass(FavouritesKey::class, FavouritesKey.serializer())
+                    subclass(BottomBarKey::class, BottomBarKey.serializer())
                     subclass(BundleKey::class, BundleKey.serializer())
                 }
             }
@@ -158,11 +163,11 @@ private fun Screens(app: App) {
                     // While a sheet is open it is the only thing TalkBack reaches.
                     modifier = if (sheets.shown != null) Modifier.clearAndSetSemantics {} else Modifier,
                     bar = {
-                        val select = { tab: Tab ->
+                        val select = { tab: ShownTab ->
                             val shown = backStack.lastOrNull().shownTab
-                            if (tab == shown) tabs.toTop(tab)
+                            if (tab.tab == shown && tab.tab != Tab.Room) tabs.toTop(tab.tab)
                             // Music chosen here shows what plays, not the speaker it was last opened on.
-                            if (tab == Tab.Music && shown != Tab.Music) chosen.value = null
+                            if (tab.tab == Tab.Music && shown != Tab.Music) chosen.value = null
                             backStack.select(tab)
                         }
                         val top = backStack.lastOrNull()
@@ -269,6 +274,10 @@ private fun entries(
                 contentPadding = WindowInsets.navigationBars.asPaddingValues(),
             )
         }
+        entry<FavouritesKey> {
+            tabs.Content(Tab.Favourites) { FavouritesEntry(app = app, backStack = backStack, padding = padding.value) }
+        }
+        entry<BottomBarKey>(metadata = push) { BottomBarEntry(app, backStack) }
         entry<BundlesKey>(metadata = push) { BundlesEntry(app, backStack) }
         entry<BundleKey>(metadata = push) { key -> BundleEntry(app, backStack, key) }
         entry<ConnectKey> { key -> ConnectEntry(app, key.server) }
@@ -296,8 +305,24 @@ private fun HomeEntry(app: App, backStack: NavBackStack<NavKey>, padding: Paddin
         updateVersion = updateVersion,
         onOpenUpdate = { add(SettingsKey) },
         onRoomGrid = app::setRoomGrid,
+        onOpenFavourites = { add(FavouritesKey) },
         search = rememberHomeSearch(app),
         edit = rememberHomeEdit(app, sheets),
+    )
+}
+
+// All favourites: a tab of their own where the bottom navigation has one, else a page over Home with a back button.
+@Composable
+private fun FavouritesEntry(app: App, backStack: NavBackStack<NavKey>, padding: PaddingValues) {
+    val state by app.state.collectUiState(::homeUiState)
+    val isTab by app.state.collectUiState { shown -> shown.tabs.any { it.tab == Tab.Favourites } }
+    val back: () -> Unit = { backStack.remove(FavouritesKey) }
+    FavouritesScreen(
+        state = state,
+        onSend = app::send,
+        contentPadding = padding,
+        onBack = back.takeIf { !isTab },
+        edit = rememberHomeEdit(app, LocalSheets.current),
     )
 }
 
@@ -334,7 +359,7 @@ private fun rememberHomeSearch(app: App): HomeSearch {
 private fun AppState.showsDockedPlayer(top: NavKey?, playing: ControlId): Boolean {
     val shown = layout
     return when (top) {
-        HomeKey -> shown?.favourites?.none { playing in it.controls } ?: true
+        HomeKey, FavouritesKey -> shown?.favourites?.none { playing in it.controls } ?: true
         is RoomKey -> shown?.rooms?.find { it.id == top.roomId }?.shownCards()?.none { playing in it.controls } ?: true
         LightsKey, RemoteKey -> true
         else -> false
@@ -348,15 +373,15 @@ private fun AppState.showsDockedPlayer(top: NavKey?, playing: ControlId): Boolea
 private fun Bottom(
     app: App,
     top: NavKey?,
-    onSelect: (Tab) -> Unit,
+    onSelect: (ShownTab) -> Unit,
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
     val notice by app.state.collectUiState { it.connectionNotice() }
     val tabs by app.state.collectUiState { it.tabs }
     val sheets = LocalSheets.current
-    val tab = top.shownTab
-    val showsHome = tab != null
+    val selected = top.shownTabKey(tabs)
+    val showsHome = selected != null
     Column(modifier.fillMaxWidth().testTag(TestTags.BARS), horizontalAlignment = Alignment.CenterHorizontally) {
         notice?.takeIf { showsHome }?.let { shown ->
             ConnectionNote(
@@ -368,7 +393,7 @@ private fun Bottom(
         Dock {
             content()
             DockPart(isShown = showsHome) {
-                BottomNavigation(tabs = tabs, selected = tab ?: Tab.Home, onSelect = onSelect)
+                BottomNavigation(tabs = tabs, selected = selected, onSelect = onSelect)
             }
         }
         if (!showsHome) Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
