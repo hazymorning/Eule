@@ -118,7 +118,8 @@ private fun stats(weather: Weather): List<Pair<String, String>> {
     )
 }
 
-private fun weatherGlyph(condition: WeatherCondition?): Glyph =
+/** The glyph of [condition]; a cloud for an unknown one. */
+internal fun weatherGlyph(condition: WeatherCondition?): Glyph =
     when (condition) {
         WeatherCondition.ClearNight -> Glyph.WeatherClearNight
         WeatherCondition.Cloudy -> Glyph.WeatherCloudy
@@ -137,7 +138,7 @@ private fun weatherGlyph(condition: WeatherCondition?): Glyph =
 
 /** The condition in words; null for an unknown condition, which shows as "–". */
 @StringRes
-private fun weatherText(condition: WeatherCondition?): Int? =
+internal fun weatherText(condition: WeatherCondition?): Int? =
     when (condition) {
         WeatherCondition.ClearNight -> R.string.weather_clear_night
         WeatherCondition.Cloudy -> R.string.weather_cloudy

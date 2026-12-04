@@ -33,6 +33,7 @@ import io.github.hazymorning.zuhause.haclient.Home
 import io.github.hazymorning.zuhause.sheet.DetailsSheet
 import io.github.hazymorning.zuhause.sheet.DetailsSheetUiState
 import io.github.hazymorning.zuhause.sheet.StatusContent
+import io.github.hazymorning.zuhause.sheet.WeatherContent
 import io.github.hazymorning.zuhause.sheet.connectionTexts
 import io.github.hazymorning.zuhause.sheet.detailsSheetUiState
 import io.github.hazymorning.zuhause.sheet.statusSheetUiState
@@ -65,12 +66,13 @@ val sheetSpecimens: List<Specimen> =
                     }
                 },
                 "status" to { home: Home? -> Status(appState(checkNotNull(home))) },
+                "weather" to { home: Home? -> Weather(appState(checkNotNull(home))) },
                 "connection" to { _: Home? -> Connection() },
                 "glyphs" to { _: Home? -> Glyphs() },
             ),
             tall = true,
             sheets = setOf("light", "lightOff", "switch", "climate", "cover", "lock", "camera", "sensor", "generic",
-                "offline", "status", "connection", "glyphs"),
+                "offline", "status", "weather", "connection", "glyphs"),
         ),
     )
 
@@ -144,6 +146,16 @@ private fun Status(state: AppState) {
     Frame {
         SheetFrame(title = stringResource(R.string.status_title), subtitle = status.homeName, onClose = {}) {
             StatusContent(status) { _, _, _ -> }
+        }
+    }
+}
+
+@Composable
+private fun Weather(state: AppState) {
+    val status = checkNotNull(statusSheetUiState(state))
+    Frame {
+        SheetFrame(title = stringResource(R.string.weather_title), subtitle = status.homeName, onClose = {}) {
+            WeatherContent(weather = checkNotNull(status.weather), isUnavailable = status.isWeatherUnavailable)
         }
     }
 }

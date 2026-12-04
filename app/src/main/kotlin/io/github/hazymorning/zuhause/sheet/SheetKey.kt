@@ -37,6 +37,11 @@ sealed interface SheetKey {
     @SerialName("status")
     data object Status : SheetKey
 
+    /** The weather outside, from the weather card on Home: now, the hours ahead and the days ahead. */
+    @Serializable
+    @SerialName("weather")
+    data object Weather : SheetKey
+
     /** Why the home is out of reach and as of when its state is shown, from the connection note. */
     @Serializable
     @SerialName("connection")

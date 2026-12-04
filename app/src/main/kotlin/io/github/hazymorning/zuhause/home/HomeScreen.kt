@@ -75,12 +75,15 @@ import io.github.hazymorning.zuhause.room.roomName
 import io.github.hazymorning.zuhause.search.SearchUiState
 import io.github.hazymorning.zuhause.search.searchResults
 import kotlinx.coroutines.flow.filter
+import java.time.LocalDate
+import java.time.ZoneId
 
 /**
  * Home, the owner's calm head of the house, a tab like the others: the home's name in bold with Search, Edit and
  * Settings, and under it one line that tells how the house is, its temperature and its lights, and a line in amber
  * while a door or window stands open. A tap on these lines shows the house's status, with the weather outside. Then
- * the rooms as a carousel (or, after "All", as a grid) and the favourites two to a row. The head goes up with them as
+ * the rooms as a carousel (or, after "All", as a grid), the favourites two to a row and the days ahead on the weather
+ * card, a tap on which opens the weather ([onOpenWeather]). The head goes up with them as
  * they scroll, as the top of the page does, and stays in its place only while search or edit mode is open, whose
  * controls it holds. Search opens in the head itself: its field takes the place of the line and the results that of
  * the rest. Edit, the head's own button and the one way in, opens edit mode ([edit]) for the whole app: the head says
@@ -96,6 +99,7 @@ fun HomeScreen(
     onSend: SendCommand,
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
+    onOpenWeather: () -> Unit = {},
     updateVersion: String? = null,
     onOpenUpdate: () -> Unit = {},
     onRoomGrid: (Boolean) -> Unit = {},
@@ -116,6 +120,7 @@ fun HomeScreen(
         HomeActions(
             onOpenRoom = onOpenRoom,
             onOpenStatus = onOpenStatus,
+            onOpenWeather = onOpenWeather,
             onOpenUpdate = onOpenUpdate,
             onRoomGrid = onRoomGrid,
             onSend = onSend,
@@ -164,6 +169,7 @@ class HomeSearch(
 private class HomeActions(
     val onOpenRoom: (RoomId) -> Unit,
     val onOpenStatus: () -> Unit,
+    val onOpenWeather: () -> Unit,
     val onOpenUpdate: () -> Unit,
     val onRoomGrid: (Boolean) -> Unit,
     val onSend: SendCommand,
@@ -196,6 +202,19 @@ private fun LazyListScope.homeContent(
     if (state.favourites.isNotEmpty() || isEditing) {
         item(key = FAVOURITES) {
             HomeFavourites(cards = state.favourites, byKey = cards, onSend = actions.onSend, edit = edit, scroll = scroll)
+        }
+    }
+    val weather = state.weather
+    val days = weather?.let { weatherDays(it, today = LocalDate.now(), zone = ZoneId.systemDefault()) }.orEmpty()
+    if (weather != null && isForecast(days) && !isEditing) {
+        item(key = WEATHER) {
+            HomeWeather(
+                weather = weather,
+                days = days,
+                isUnavailable = state.isWeatherUnavailable,
+                onOpen = actions.onOpenWeather,
+                modifier = Modifier.padding(horizontal = Spacing.page),
+            )
         }
     }
     if (isEditing) {
@@ -445,3 +464,4 @@ private const val ROOMS = "rooms"
 private const val RESET = "reset"
 private const val TABS = "tabs"
 private const val UPDATE = "update"
+private const val WEATHER = "weather"

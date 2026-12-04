@@ -39,10 +39,11 @@ class ColourContrastTest {
                     "surfaceElevated" to surfaceElevated,
                     "navigation" to navigation,
                 )
-            // The faces of rooms without a picture, and the discs and pills that carry a word, such as Off or a
-            // segment's label: ink and the second ink only.
+            // The faces of rooms without a picture and of the weather card, and the discs and pills that carry a
+            // word, such as Off or a segment's label: ink and the second ink only.
             val others =
                 RoomTone.entries.associate { "$it" to tone(it) } +
+                    WeatherTone.entries.associate { "weather $it" to tone(it) } +
                     mapOf("control" to control, "controlRaised" to controlRaised)
             val inks =
                 (surfaces + others).flatMap { (name, face) ->
@@ -93,6 +94,9 @@ class ColourContrastTest {
                     icon(name = "ink icon on control", foreground = ink, background = control),
                     icon(name = "inkTertiary icon on artwork", foreground = inkTertiary, background = artwork),
                 ) +
+                WeatherTone.entries.map { tone ->
+                    icon(name = "rain on weather $tone", foreground = rain, background = tone(tone))
+                } +
                 photoRequirements()
         }
 

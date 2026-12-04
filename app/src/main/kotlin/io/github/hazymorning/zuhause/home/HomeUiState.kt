@@ -4,8 +4,10 @@ import io.github.hazymorning.zuhause.AppState
 import io.github.hazymorning.zuhause.card.CardUiState
 import io.github.hazymorning.zuhause.card.cardUiState
 import io.github.hazymorning.zuhause.design.theme.RoomTone
+import io.github.hazymorning.zuhause.haclient.ControlState
 import io.github.hazymorning.zuhause.haclient.Home
 import io.github.hazymorning.zuhause.haclient.RoomId
+import io.github.hazymorning.zuhause.haclient.Weather
 import io.github.hazymorning.zuhause.layout.CardLayout
 import io.github.hazymorning.zuhause.layout.HomeLayout
 import io.github.hazymorning.zuhause.layout.LayoutChange
@@ -16,7 +18,8 @@ import io.github.hazymorning.zuhause.room.roomTones
 
 /**
  * Home: the briefing, the favourites and the rooms, the hidden ones among them; edit mode lists those and the
- * [removedFavourites], each with the room it is in, last. [isRoomGrid] shows all rooms as a grid.
+ * [removedFavourites], each with the room it is in, last. [isRoomGrid] shows all rooms as a grid. The [weather]
+ * outside, where the home has one, [isWeatherUnavailable] while its control is out of reach.
  */
 data class HomeUiState(
     val name: String,
@@ -25,6 +28,8 @@ data class HomeUiState(
     val rooms: List<RoomSummary>,
     val removedFavourites: List<CardUiState> = emptyList(),
     val isRoomGrid: Boolean = false,
+    val weather: Weather? = null,
+    val isWeatherUnavailable: Boolean = false,
 )
 
 fun homeUiState(state: AppState): HomeUiState {
@@ -49,6 +54,8 @@ fun homeUiState(state: AppState): HomeUiState {
         removedFavourites =
         layout.removedFavourites.map { cardUiState(it, home, roomName = it.room?.let(allNames::get)) },
         isRoomGrid = state.changes.isRoomGrid,
+        weather = home.weather,
+        isWeatherUnavailable = home.weather?.let { home.states[it.control] == ControlState.Unavailable } == true,
     )
 }
 

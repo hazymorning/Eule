@@ -14,7 +14,8 @@ import kotlin.math.pow
  * is a muted pigment: its chroma stays at most [MOST_CHROMA], and a green's at most [MOST_GREEN_CHROMA], since a green
  * glows sooner than any other hue on a dark canvas. So no accent can turn loud again, as a bright green on black once
  * did. A room's tone is a grey with a faint tint, at most [MOST_TONE_CHROMA], and never a green one, which reads as a
- * cast on a grey face.
+ * cast on a grey face. The weather card's faces may tint a little more, at most [MOST_WEATHER_CHROMA], and never green;
+ * its plain face, while the weather is out of reach, is the passive face every card wears, no tint of its own.
  */
 class CalmColoursTest {
     @Test
@@ -38,6 +39,20 @@ class CalmColoursTest {
                     "$name: chroma ${chroma.rounded()} at hue ${hue.rounded()}, at most $most".takeIf { chroma > most }
                 }
         assertTrue(tinted.joinToString(separator = "\n"), tinted.isEmpty())
+    }
+
+    @Test
+    fun `no weather face is loud or green`() {
+        val loud =
+            WeatherTone.entries
+                .filter { it != WeatherTone.Plain }
+                .flatMap { tone -> listOf("$tone light" to tone.light, "$tone dark" to tone.dark) }
+                .mapNotNull { (name, colour) ->
+                    val (chroma, hue) = oklch(colour)
+                    val most = if (hue in GREENS) MOST_GREEN_TONE_CHROMA else MOST_WEATHER_CHROMA
+                    "$name: chroma ${chroma.rounded()} at hue ${hue.rounded()}, at most $most".takeIf { chroma > most }
+                }
+        assertTrue(loud.joinToString(separator = "\n"), loud.isEmpty())
     }
 
     // The chroma and the hue in degrees of an sRGB colour, by Björn Ottosson's OKLab.
@@ -65,6 +80,9 @@ private fun Double.rounded(): String = String.format(Locale.ROOT, "%.3f", this)
 private const val MOST_CHROMA = 0.065
 private const val MOST_GREEN_CHROMA = 0.045
 private const val MOST_TONE_CHROMA = 0.015
+
+// Enough to tell the sun from rain at a glance, far short of a colour.
+private const val MOST_WEATHER_CHROMA = 0.026
 
 // As little as the canvas's own: a grey whose hue no one can tell.
 private const val MOST_GREEN_TONE_CHROMA = 0.004

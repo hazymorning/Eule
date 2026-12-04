@@ -72,4 +72,34 @@ internal object Palette {
     val linenDark = Color(0xFF2A2823)
     val clay = Color(0xFFE6DDD7)
     val clayDark = Color(0xFF2C2522)
+
+    // The faces of the weather card, by the weather outside: greys with a faint tint, a little more of it than a
+    // room's, warm in the sun, blue in rain and snow, violet in a thunderstorm and at night, rose in severe weather and
+    // all but grey under clouds and fog; none of them green.
+    val sun = Color(0xFFEFE7D6)
+    val sunDark = Color(0xFF2C251B)
+    val night = Color(0xFFE0E2EF)
+    val nightDark = Color(0xFF20212B)
+    val clouds = Color(0xFFDFE7EE)
+    val cloudsDark = Color(0xFF1F2529)
+    val overcast = Color(0xFFE0E3E6)
+    val overcastDark = Color(0xFF222426)
+    val fog = Color(0xFFE5E4E2)
+    val fogDark = Color(0xFF262523)
+    val rain = Color(0xFFD8E5F0)
+    val rainDark = Color(0xFF1B242C)
+    val downpour = Color(0xFFD5DFEE)
+    val downpourDark = Color(0xFF19202B)
+    val snow = Color(0xFFE4EDF0)
+    val snowDark = Color(0xFF23292B)
+    val storm = Color(0xFFE3DFED)
+    val stormDark = Color(0xFF221E29)
+    val wind = Color(0xFFDFE8EA)
+    val windDark = Color(0xFF1F2527)
+    val severe = Color(0xFFF1E2E1)
+    val severeDark = Color(0xFF2B2120)
+
+    // A day's rain on the weather card: a muted blue that stands at least 3:1 off every face of the card.
+    val rainMark = Color(0xFF567896)
+    val rainMarkDark = Color(0xFF8BA9C2)
 }

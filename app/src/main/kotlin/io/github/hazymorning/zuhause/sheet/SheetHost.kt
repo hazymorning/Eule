@@ -26,6 +26,7 @@ fun SheetHost(app: App, sheets: Sheets, players: List<PlayerUiState>, onOpenRoom
         is SheetKey.Speakers -> SpeakersSheetEntry(app = app, players = players, leader = shown.leader, onClose = close)
         is SheetKey.Sources -> SourcesSheetEntry(app = app, players = players, control = shown.control, onClose = close)
         SheetKey.Status -> StatusSheet(app, onDismiss = close)
+        SheetKey.Weather -> WeatherSheet(app, onDismiss = close)
         SheetKey.Connection -> ConnectionSheet(app, onDismiss = close)
         is SheetKey.Edit -> EditSheet(app = app, sheets = sheets, key = shown, onOpenRoom = onOpenRoom)
         null -> Unit

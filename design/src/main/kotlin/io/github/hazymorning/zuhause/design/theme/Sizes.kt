@@ -27,6 +27,13 @@ public object Sizes {
      */
     public val iconNavigation: Dp = 24.dp
 
+    /** A day's weather on the weather card: the glyphs' own 24 grid, as a tab's, a step above a tile's icon. */
+    public val forecastGlyph: Dp = 24.dp
+
+    /** The bar of a day's rain on the weather card, long and thin. */
+    public val rainBar: Dp = 24.dp
+    public val rainBarHeight: Dp = 4.dp
+
     /** A tile's switch and the minus and plus on a tile. */
     public val action: Dp = 32.dp
 

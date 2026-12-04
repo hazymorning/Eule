@@ -119,6 +119,9 @@
     <string name="weather_title">Wetter</string>
     <string name="weather_today">Heute</string>
     <string name="weather_now">Jetzt</string>
+    <string name="weather_card_day">%1$s: %2$s, Höchstwert %3$s, Tiefstwert %4$s</string>
+    <string name="weather_card_chance">Regenwahrscheinlichkeit %1$s</string>
+    <string name="weather_card_amount">Niederschlag %1$s</string>
     <plurals name="room_lights_on">
         <item quantity="one">%d Licht an</item>
         <item quantity="other">%d Lichter an</item>

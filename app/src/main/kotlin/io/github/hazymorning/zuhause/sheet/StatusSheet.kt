@@ -34,6 +34,21 @@ fun StatusSheet(app: App, onDismiss: () -> Unit) {
     }
 }
 
+/** The weather outside, from the weather card on Home, while the home has one: now, the hours and the days ahead. */
+@Composable
+fun WeatherSheet(app: App, onDismiss: () -> Unit) {
+    val state by app.state.collectUiState(::statusSheetUiState)
+    val shown = state
+    val weather = shown?.weather
+    if (shown == null || weather == null) {
+        LaunchedEffect(Unit) { onDismiss() }
+        return
+    }
+    Sheet(title = stringResource(R.string.weather_title), subtitle = shown.homeName, onDismiss = onDismiss) {
+        WeatherContent(weather = weather, isUnavailable = shown.isWeatherUnavailable)
+    }
+}
+
 /**
  * The sections of [state], or a calm word when nothing needs a look; then the weather outside, after the house as on
  * Home, where the home has one.

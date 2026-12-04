@@ -270,6 +270,7 @@ private fun HomeEntry(app: App, backStack: NavBackStack<NavKey>, padding: Paddin
         onOpenStatus = { sheets.open(SheetKey.Status) },
         onSend = app::send,
         contentPadding = padding,
+        onOpenWeather = { sheets.open(SheetKey.Weather) },
         updateVersion = updateVersion,
         onOpenUpdate = { add(SettingsKey) },
         onRoomGrid = app::setRoomGrid,
