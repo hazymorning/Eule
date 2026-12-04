@@ -59,8 +59,8 @@ class ColourContrastTest {
                 }
         }
 
-    // White on the whitest picture: a room's name over the scrim at its foot, its second line and its lamp button, and
-    // the clock and the round buttons over the darkening at the top of a room.
+    // White on the whitest picture: a room's name over the scrim at its foot and its second line, a room card's lamp
+    // button at the top of its picture, and the clock and the round buttons over the darkening at the top of a room.
     private fun photoRequirements(): List<Requirement> {
         val foot = FixedColours.photoScrim.copy(alpha = Alphas.scrimFoot).compositeOver(Color.White)
         val top = FixedColours.photoScrim.copy(alpha = Alphas.scrimTop).compositeOver(Color.White)
@@ -74,9 +74,9 @@ class ColourContrastTest {
             ),
             pair("status bar icons over the top scrim", FixedColours.onPhoto, top, NON_TEXT),
             pair(
-                "a room card's lamp button over the scrim's foot",
+                "a room card's lamp button at the top of its picture",
                 FixedColours.onPhoto,
-                FixedColours.photoControl.compositeOver(foot),
+                FixedColours.photoControlDark.compositeOver(Color.White),
                 NON_TEXT,
             ),
             pair(

@@ -105,7 +105,6 @@ private fun disc(tone: RoundTone, colours: Colours, control: Color): Color =
         RoundTone.On -> colours.accent
         RoundTone.Off, RoundTone.Quiet -> control
         RoundTone.Raised -> colours.controlOnSurface
-        RoundTone.Photo -> FixedColours.photoControl
         RoundTone.PhotoDark -> FixedColours.photoControlDark
         RoundTone.Inverted -> colours.textPrimary
         RoundTone.Clear, RoundTone.Faint -> Color.Transparent
@@ -116,7 +115,7 @@ private fun content(tone: RoundTone, colours: Colours): Color =
         RoundTone.On -> colours.onAccent
         RoundTone.Off -> colours.textSecondary
         RoundTone.Quiet, RoundTone.Raised, RoundTone.Clear -> colours.textPrimary
-        RoundTone.Photo, RoundTone.PhotoDark -> FixedColours.onPhoto
+        RoundTone.PhotoDark -> FixedColours.onPhoto
         RoundTone.Faint -> colours.textTertiary
         RoundTone.Inverted -> colours.bg
     }

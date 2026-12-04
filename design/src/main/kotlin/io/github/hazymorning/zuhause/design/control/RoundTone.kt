@@ -22,10 +22,7 @@ public enum class RoundTone {
      */
     Raised,
 
-    /** White, faint, on a room card's picture, over the darkening at its foot, its symbol white. */
-    Photo,
-
-    /** A dark disc at the top of a room's picture, where the picture shows bright, its symbol white. */
+    /** A dark disc at the top of a room's picture or a room card's, where the picture shows bright, its symbol white. */
     PhotoDark,
 
     /** The primary ink on the page: the one button that ends a mode, such as closing search. */

@@ -67,8 +67,8 @@ public object Sizes {
     public val statColumn: Dp = 80.dp
 
     /** A room's card in the carousel; the next one peeks in at the screen's edge. */
-    public val roomCardWidth: Dp = 260.dp
-    public val roomCardHeight: Dp = 176.dp
+    public val roomCardWidth: Dp = 247.dp
+    public val roomCardHeight: Dp = 194.dp
 
     /** A room's tile in the rooms grid. */
     public val roomTile: Dp = 132.dp

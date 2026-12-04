@@ -1,9 +1,7 @@
 package io.github.hazymorning.zuhause.design.room
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -28,8 +26,9 @@ import io.github.hazymorning.zuhause.design.theme.tappable
 
 /**
  * A room's card in Home's carousel: its picture, darkened towards its foot, or the face of a room without one; its
- * [name] and [summary] at the foot, and the [light] switch beside them, in the accent while the room's lights are on.
- * A tap opens the room. In edit mode ([isEditing]) the grip stands where the switch is.
+ * [name] and [summary] at the foot, and the [light] switch at its top end, where a tile has its round action, in the
+ * accent while the room's lights are on. A tap opens the room. In edit mode ([isEditing]) the grip stands where the
+ * switch is.
  */
 @Composable
 public fun RoomCard(
@@ -49,16 +48,18 @@ public fun RoomCard(
             .clip(RoundedCornerShape(concentric(Radii.card))),
     ) {
         RoomBackdrop(picture = picture, scrimFrom = CARD_SCRIM)
-        Row(
-            modifier = Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(Spacing.inset),
-            verticalAlignment = Alignment.Bottom,
-            horizontalArrangement = Arrangement.spacedBy(Spacing.m),
-        ) {
-            RoomName(name = name, summary = summary, onPicture = picture != null, isTile = false, modifier = Modifier.weight(1f))
+        Box(modifier = Modifier.align(Alignment.TopEnd).padding(Spacing.inset)) {
             GripOr(isEditing = isEditing, grip = { EditGrip(size = Sizes.button, isOnPicture = picture != null) }) {
                 if (light != null) LightSwitch(light = light, onPicture = picture != null)
             }
         }
+        RoomName(
+            name = name,
+            summary = summary,
+            onPicture = picture != null,
+            isTile = false,
+            modifier = Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(Spacing.inset),
+        )
     }
 }
 
@@ -128,7 +129,7 @@ private fun LightSwitch(light: RoomLight, onPicture: Boolean) {
         tone =
         when {
             light.isOn -> RoundTone.On
-            onPicture -> RoundTone.Photo
+            onPicture -> RoundTone.PhotoDark
             else -> RoundTone.Quiet
         },
         size = Sizes.button,

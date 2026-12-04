@@ -11,14 +11,8 @@ public object FixedColours {
     public val photoScrim: Color = Color(0xFF0F1011)
 
     /**
-     * A round button on a room card's picture, over the darkening at its foot: white, faint, the picture through it,
-     * its symbol white.
-     */
-    public val photoControl: Color = onPhoto.copy(alpha = 0.2f)
-
-    /**
-     * A round button where a picture shows bright behind it, at the top of a room's picture, and a grip on a picture: a
-     * solid dark disc of the grey scale, the picture faint through it, its symbol white.
+     * A round button where a picture shows bright behind it, at the top of a room's picture and of a room card's, and a
+     * grip on a picture: a solid dark disc of the grey scale, the picture faint through it, its symbol white.
      */
     public val photoControlDark: Color = Palette.surfaceOffDark.copy(alpha = 0.9f)
 
