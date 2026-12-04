@@ -20,7 +20,7 @@ import io.github.hazymorning.zuhause.card.vacuumKeys
 import io.github.hazymorning.zuhause.card.vacuumMain
 import io.github.hazymorning.zuhause.design.control.ActionKeys
 import io.github.hazymorning.zuhause.design.control.KeyAction
-import io.github.hazymorning.zuhause.design.control.Tabs
+import io.github.hazymorning.zuhause.design.control.DropdownRow
 import io.github.hazymorning.zuhause.design.control.WideButton
 import io.github.hazymorning.zuhause.design.control.rememberHaptics
 import io.github.hazymorning.zuhause.design.theme.Spacing
@@ -34,7 +34,7 @@ import io.github.hazymorning.zuhause.haclient.VacuumPhase
 /**
  * A robot vacuum's sheet, its controls first: what it does now in large type with its battery under it; its main
  * action across the width, which starts, resumes or pauses a run; the keys it has besides that make sense now, such as
- * home while it is out; the suction it cleans with. Its device's readings follow, but for its battery, which stands at
+ * home while it is out; the suction it cleans with, in a menu. Its device's readings follow, but for its battery, which stands at
  * the top, and its diagnostics, which tell its upkeep rather than its state.
  */
 @Composable
@@ -45,19 +45,12 @@ internal fun VacuumDetails(state: DetailsSheetUiState, send: (Command, Boolean) 
     if (vacuum != null) VacuumActions(state, vacuum.phase, send)
     val speeds = card.capabilities.fanSpeeds
     if (speeds.isNotEmpty()) {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
-            Text(
-                text = stringResource(R.string.sheet_suction),
-                style = Zuhause.type.label,
-                colour = Zuhause.colours.inkSecondary,
-            )
-            Tabs(
-                options = speeds.map { suctionText(it) },
-                selected = speeds.indexOf(vacuum?.fanSpeed).takeIf { it >= 0 },
-                onSelect = { send(Command.SetFanSpeed(card.controls, speeds[it]), true) },
-                columns = if (speeds.size > ONE_ROW) PER_ROW else speeds.size,
-            )
-        }
+        DropdownRow(
+            label = stringResource(R.string.sheet_suction),
+            options = speeds.map { suctionText(it) },
+            selected = speeds.indexOf(vacuum?.fanSpeed).takeIf { it >= 0 },
+            onSelect = { send(Command.SetFanSpeed(card.controls, speeds[it]), true) },
+        )
     }
     ReadingRows(
         state.deviceControls.filter {
@@ -175,5 +168,4 @@ private val suctionTexts =
 
 // Up to three options share a row; more stand two to a row, so that each keeps room for its words, as four keys do:
 // stop and home side by side, finding and a spot under them.
-private const val ONE_ROW = 3
 private const val PER_ROW = 2

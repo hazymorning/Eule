@@ -8,6 +8,7 @@ import androidx.compose.ui.res.stringResource
 import io.github.hazymorning.zuhause.R
 import io.github.hazymorning.zuhause.card.rememberClimateSteps
 import io.github.hazymorning.zuhause.design.Formats
+import io.github.hazymorning.zuhause.design.control.DropdownRow
 import io.github.hazymorning.zuhause.design.control.Stepper
 import io.github.hazymorning.zuhause.design.control.Tabs
 import io.github.hazymorning.zuhause.design.theme.Spacing
@@ -40,12 +41,13 @@ internal fun ClimateDetails(state: DetailsSheetUiState, send: (Command, Boolean)
             canIncrease = steps.canWarm && !state.isDisabled,
         )
         val modes = card.capabilities.climateModes.sortedBy { it == ClimateMode.Off }
-        if (modes.isNotEmpty()) {
-            Tabs(
-                options = modes.map { stringResource(modeText(it)) },
-                selected = modes.indexOf(climate?.mode).takeIf { it >= 0 },
-                onSelect = { send(Command.SetClimateMode(card.controls, modes[it]), true) },
-            )
+        val names = modes.map { stringResource(modeText(it)) }
+        val chosen = modes.indexOf(climate?.mode).takeIf { it >= 0 }
+        val choose = { index: Int -> send(Command.SetClimateMode(card.controls, modes[index]), true) }
+        if (modes.size > MOST_TABS) {
+            DropdownRow(label = stringResource(R.string.sheet_mode), options = names, selected = chosen, onSelect = choose)
+        } else if (modes.isNotEmpty()) {
+            Tabs(options = names, selected = chosen, onSelect = choose)
         }
     }
 }
@@ -60,3 +62,6 @@ private fun modeText(mode: ClimateMode): Int =
         ClimateMode.Dry -> R.string.sheet_mode_dry
         ClimateMode.FanOnly -> R.string.sheet_mode_fan_only
     }
+
+// A thermostat's modes side by side as tabs while they are this few, in a menu once they are more.
+private const val MOST_TABS = 3

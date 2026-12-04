@@ -13,9 +13,8 @@ import io.github.hazymorning.zuhause.R
 import io.github.hazymorning.zuhause.SendCommand
 import io.github.hazymorning.zuhause.card.errorText
 import io.github.hazymorning.zuhause.design.Counts
-import io.github.hazymorning.zuhause.design.card.CardGrid
 import io.github.hazymorning.zuhause.design.card.CardLevel
-import io.github.hazymorning.zuhause.design.card.SourceCard
+import io.github.hazymorning.zuhause.design.control.Dropdown
 import io.github.hazymorning.zuhause.design.control.RoundButton
 import io.github.hazymorning.zuhause.design.control.RoundTone
 import io.github.hazymorning.zuhause.design.control.SliderRow
@@ -140,22 +139,21 @@ private fun Transport(player: PlayerUiState, onSend: SendCommand) {
     }
 }
 
-/** The inputs of a player under their title, two to a row, the current one in ink with its check. */
+/** The inputs of a player under their title: the current one in a field that opens all of them in a menu. */
 @Composable
 internal fun Sources(player: PlayerUiState, onSend: SendCommand, modifier: Modifier = Modifier) {
     val media = player.media
     if (media == null || !player.hasSources) return
+    val title = stringResource(R.string.player_source)
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(Spacing.sectionTitle)) {
-        SectionHeader(title = stringResource(R.string.player_source))
-        CardGrid(count = media.sources.size) { index, cardModifier ->
-            val source = media.sources[index]
-            SourceCard(
-                name = source,
-                isSelected = source == media.source,
-                onTap = { onSend(Command.SelectSource(listOf(player.id), source), player.subjects, true) },
-                modifier = cardModifier,
-            )
-        }
+        SectionHeader(title = title)
+        Dropdown(
+            options = media.sources,
+            selected = media.sources.indexOf(media.source).takeIf { it >= 0 },
+            onSelect = { onSend(Command.SelectSource(listOf(player.id), media.sources[it]), player.subjects, true) },
+            label = title,
+            placeholder = stringResource(R.string.player_source_none),
+        )
     }
 }
 

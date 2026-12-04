@@ -26,6 +26,7 @@ import io.github.hazymorning.zuhause.design.R as DesignR
 import io.github.hazymorning.zuhause.design.card.percentOf
 import io.github.hazymorning.zuhause.design.control.RoundButton
 import io.github.hazymorning.zuhause.design.control.RoundTone
+import io.github.hazymorning.zuhause.design.control.Dropdown
 import io.github.hazymorning.zuhause.design.control.Tabs
 import io.github.hazymorning.zuhause.design.icon.Glyph
 import io.github.hazymorning.zuhause.design.navigation.TabHeader
@@ -102,12 +103,19 @@ private fun Driving(
         if (state.tvs.size > 1) {
             item(key = PICKER) {
                 val picked = state.tvs.indexOfFirst { it.id == tv.id }
-                Tabs(
-                    options = state.tvs.map { it.name },
-                    selected = picked,
-                    onSelect = { onPick(state.tvs[it].id) },
-                    modifier = page,
-                )
+                val names = state.tvs.map { it.name }
+                val pick = { index: Int -> onPick(state.tvs[index].id) }
+                if (state.tvs.size > MOST_TABS) {
+                    Dropdown(
+                        options = names,
+                        selected = picked,
+                        onSelect = pick,
+                        label = stringResource(R.string.remote_tv),
+                        modifier = page,
+                    )
+                } else {
+                    Tabs(options = names, selected = picked, onSelect = pick, modifier = page)
+                }
             }
         }
         if (tv.hasKeys) item(key = KEYS) { Keys(tv = tv, onSend = onSend, modifier = page) }
@@ -290,3 +298,6 @@ private const val PICKER = "picker"
 private const val DPAD = "dpad"
 private const val KEYS = "keys"
 private const val SOURCES = "sources"
+
+// Two TVs side by side as tabs; more of them, whose names run long, in a menu.
+private const val MOST_TABS = 2

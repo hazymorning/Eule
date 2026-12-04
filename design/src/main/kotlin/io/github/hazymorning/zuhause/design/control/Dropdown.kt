@@ -51,7 +51,8 @@ import io.github.hazymorning.zuhause.design.theme.tappable
  * One of several [options] in a quiet field, as Tabs has its box: the [selected] one, and a chevron at the end. A tap
  * opens the options in a menu that floats under the field, as wide as it, or over it where the screen ends below; the
  * chosen one has a check. A tap on an option chooses it and closes the menu, as a tap beside it or Back closes it.
- * [label] names the choice for TalkBack. A long list scrolls in the menu.
+ * [label] names the choice for TalkBack. A long list scrolls in the menu. While none is chosen, the field shows
+ * [placeholder] in the muted ink.
  */
 @Composable
 public fun Dropdown(
@@ -60,6 +61,7 @@ public fun Dropdown(
     onSelect: (Int) -> Unit,
     label: String,
     modifier: Modifier = Modifier,
+    placeholder: String = "",
 ) {
     val colours = Zuhause.colours
     val shape = RoundedCornerShape(concentric(Radii.key))
@@ -77,10 +79,11 @@ public fun Dropdown(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Spacing.m),
         ) {
+            val chosen = selected?.let(options::getOrNull)
             Text(
-                text = selected?.let(options::getOrNull).orEmpty(),
+                text = chosen ?: placeholder,
                 style = Zuhause.type.body,
-                colour = colours.ink,
+                colour = if (chosen != null) colours.ink else colours.inkSecondary,
                 maxLines = 1,
                 modifier = Modifier.weight(1f),
             )
@@ -91,7 +94,8 @@ public fun Dropdown(
 
 /**
  * A settings row that chooses one of several [options]: the muted [label] at the start, the [selected] option in ink
- * and a chevron at the end. A tap opens the options in a menu under the row, as Dropdown's.
+ * and a chevron at the end, or the muted [placeholder] while none is chosen. A tap opens the options in a menu under
+ * the row, as Dropdown's.
  */
 @Composable
 public fun DropdownRow(
@@ -100,6 +104,7 @@ public fun DropdownRow(
     selected: Int?,
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
+    placeholder: String = "",
 ) {
     val colours = Zuhause.colours
     Opener(options = options, selected = selected, onSelect = onSelect) { width, open ->
@@ -115,7 +120,12 @@ public fun DropdownRow(
             horizontalArrangement = Arrangement.spacedBy(Spacing.m),
         ) {
             Text(text = label, style = Zuhause.type.body, colour = colours.inkSecondary, modifier = Modifier.weight(1f))
-            Text(text = selected?.let(options::getOrNull).orEmpty(), style = Zuhause.type.body, colour = colours.ink)
+            val chosen = selected?.let(options::getOrNull)
+            Text(
+                text = chosen ?: placeholder,
+                style = Zuhause.type.body,
+                colour = if (chosen != null) colours.ink else colours.inkSecondary,
+            )
             GlyphIcon(glyph = Glyph.ChevronDown, tint = colours.inkSecondary, size = Sizes.iconSmall)
         }
     }

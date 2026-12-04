@@ -28,6 +28,7 @@
     <string name="sheet_vacuum_spot">Punktreinigung</string>
     <string name="sheet_battery">Akku %1$s</string>
     <string name="sheet_suction">Saugkraft</string>
+    <string name="sheet_mode">Modus</string>
     <string name="sheet_suction_quiet">Leise</string>
     <string name="sheet_suction_gentle">Sanft</string>
     <string name="sheet_suction_low">Niedrig</string>

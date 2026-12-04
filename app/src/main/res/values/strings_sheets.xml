@@ -28,6 +28,7 @@
     <string name="sheet_vacuum_spot">Spot clean</string>
     <string name="sheet_battery">Battery %1$s</string>
     <string name="sheet_suction">Suction</string>
+    <string name="sheet_mode">Mode</string>
     <string name="sheet_suction_quiet">Quiet</string>
     <string name="sheet_suction_gentle">Gentle</string>
     <string name="sheet_suction_low">Low</string>
