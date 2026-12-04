@@ -112,7 +112,7 @@ public fun Slider(
             stateDescription = valueText
             progressBarRangeInfo = ProgressBarRangeInfo(current = value, range = 0f..1f)
         }
-    val rail = if (track == SliderTrack.Kelvin) Sizes.trackKelvin else proportions.track
+    val rail = if (track == SliderTrack.Level) proportions.track else Sizes.trackKelvin
     Canvas(
         modifier =
         modifier
@@ -136,18 +136,32 @@ public fun Slider(
             SliderTrack.Kelvin -> {
                 drawRoundRect(kelvinGradient, Offset(0f, top), Size(size.width, railHeight), radius)
             }
+
+            is SliderTrack.Shade -> {
+                val shades = Brush.horizontalGradient(listOf(Color.Black, track.full))
+                drawRoundRect(shades, Offset(0f, top), Size(size.width, railHeight), radius)
+            }
         }
         val isKelvin = track == SliderTrack.Kelvin
         drawThumb(
             centre = Offset(x = centre, y = size.height / 2),
             radius = thumb.toPx() / 2,
-            fill = if (isKelvin) Color.White else knob,
+            fill =
+            when (track) {
+                SliderTrack.Level -> knob
+                SliderTrack.Kelvin -> Color.White
+                is SliderTrack.Shade -> track.full.shaded(if (isDragging) value else shown.value)
+            },
             border = if (isKelvin) colours.textPrimary else null,
             collar = face,
             shadow = if (colours.isDark) null else FixedColours.thumbShadow,
         )
     }
 }
+
+// [this] as light as [value] says, from black at 0 to itself at 1, as a shade's track shows it.
+private fun Color.shaded(value: Float): Color =
+    Color(red = red * value, green = green * value, blue = blue * value, alpha = alpha)
 
 /** A slider's steps unless it is given others: whole percents. */
 public const val PERCENTS: Int = 100
@@ -172,7 +186,7 @@ private val kelvinGradient =
 // The thumb: a soft [shadow], in the light theme only, as every shadow, a collar of the face's colour that sets it
 // off the rail, the disc and, on the colour temperature, a ring of ink around a white disc.
 @Suppress("LongParameterList")
-private fun DrawScope.drawThumb(centre: Offset, radius: Float, fill: Color, border: Color?, collar: Color, shadow: Color?) {
+internal fun DrawScope.drawThumb(centre: Offset, radius: Float, fill: Color, border: Color?, collar: Color, shadow: Color?) {
     val ring = Sizes.thumbCollar.toPx()
     drawIntoCanvas { canvas ->
         val paint = Paint(Paint.ANTI_ALIAS_FLAG)

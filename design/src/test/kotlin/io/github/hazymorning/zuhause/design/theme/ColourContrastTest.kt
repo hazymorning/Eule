@@ -10,21 +10,21 @@ import kotlin.math.abs
 import kotlin.math.pow
 
 /**
- * The contrast guarantee of the owner's colour concept, in both themes with every accent: each pair it names meets the
- * least ratio it sets, by WCAG 2, and white on the whitest room picture meets WCAG AA. The primary ink on the page
- * does not glare in the dark theme, by APCA, as the concept also asks.
+ * The contrast guarantee of the owner's colour concept, in both themes with Neutral and own colours of every kind: each
+ * pair it names meets the least ratio it sets, by WCAG 2, and white on the whitest room picture meets WCAG AA. The
+ * primary ink on the page does not glare in the dark theme, by APCA, as the concept also asks.
  */
 class ColourContrastTest {
     @Test
-    fun `every pair meets its least contrast in both themes with every accent`() {
+    fun `every pair meets its least contrast in both themes with any accent`() {
         val failures =
             listOf(false, true).flatMap { isDark ->
-                Accent.entries.flatMap { accent ->
+                sampleAccents.flatMap { accent ->
                     requirements(Colours.forTheme(isDark = isDark, accent = accent))
                         .filter { it.ratio < it.minimum }
                         .map { failure ->
                             val theme = if (isDark) "dark" else "light"
-                            "$theme $accent ${failure.name}: ${failure.ratio.rounded()}, at least ${failure.minimum}"
+                            "$theme ${accent.key} ${failure.name}: ${failure.ratio.rounded()}, at least ${failure.minimum}"
                         }
                 }
             } + photoRequirements().filter { it.ratio < it.minimum }.map { "${it.name}: ${it.ratio.rounded()}" }

@@ -55,7 +55,7 @@ data class Render(
          * names `catalog.typeRamp` and the rest. A specimen that needs no home renders without an instance.
          * `render.photos` names a directory of area pictures that the palette's catalog entries also show.
          * `render.locale` renders in that language, such as `de`, and `render.accent` in that accent, such as
-         * `Plum` ([accent]).
+         * `#94436D` ([accent]).
          */
         fun requested(): List<Render> {
             val specimenStates =
@@ -88,9 +88,9 @@ data class Render(
             }
         }
 
-        /** The accent named by `render.accent`, else the default. */
+        /** The accent `render.accent` names by its key, Neutral or a hex code, else the default. */
         val accent: Accent
-            get() = System.getProperty("render.accent")?.let { name -> Accent.valueOf(name) } ?: Accent.Default
+            get() = Accent.fromKey(System.getProperty("render.accent"))
 
         private fun requestedValues(property: String): List<String>? =
             System.getProperty("render.$property")?.run { split(',').map(String::trim) }

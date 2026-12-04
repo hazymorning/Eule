@@ -25,7 +25,8 @@ import io.github.hazymorning.zuhause.update.UpdateError
 import io.github.hazymorning.zuhause.update.UpdatePhase
 import io.github.hazymorning.zuhause.update.UpdateState
 
-// Settings on the live home over a local http address, one state per kind of update row, and once in the copper accent.
+// Settings on the live home over a local http address, one state per kind of update row, and once with an own accent,
+// copper, scrolled down to the ways to pick it.
 val settingsSpecimens: List<Specimen> =
     listOf(
         Specimen(
@@ -40,11 +41,12 @@ val settingsSpecimens: List<Specimen> =
                 "allow" to UpdatePhase.Ready(NEXT, InstallPath.NeedsAllow, isNoticeDue = true),
                 "installing" to UpdatePhase.Installing(NEXT),
                 "noSpace" to UpdatePhase.Failed(UpdateError.NoSpace),
-                COPPER to UpdatePhase.UpToDate,
+                OWN to UpdatePhase.UpToDate,
             ).mapValues { (key, phase) ->
-                val accent = if (key == COPPER) Accent.Copper else Accent.Default
+                val accent = if (key == OWN) Accent.fromKey(COPPER) else Accent.Default
                 { home: Home? -> Settings(appState(checkNotNull(home)).atHome(), phase, accent) }
             },
+            scrolls = mapOf(OWN to TO_ACCENT),
         ),
         Specimen(
             name = "bottomBar",
@@ -96,6 +98,10 @@ private fun AppState.atHome(): AppState {
 }
 
 private const val CURRENT = "0.1.0"
-private const val COPPER = "copper"
+private const val OWN = "ownAccent"
+private const val COPPER = "#B45922"
+
+// How far the own accent's state scrolls Settings, in dp: down to the accent's tabs.
+private const val TO_ACCENT = 470f
 private const val NEXT = "0.2.0"
 private const val LOCAL_ADDRESS = "http://homeassistant.local:8123"

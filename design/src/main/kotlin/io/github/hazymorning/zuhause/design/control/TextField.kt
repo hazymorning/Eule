@@ -1,5 +1,6 @@
 package io.github.hazymorning.zuhause.design.control
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,6 +11,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicSecureTextField
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.KeyboardActionHandler
 import androidx.compose.foundation.text.input.TextFieldDecorator
 import androidx.compose.foundation.text.input.TextFieldLineLimits
@@ -19,6 +21,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
@@ -33,7 +36,9 @@ import io.github.hazymorning.zuhause.design.theme.raised
 /**
  * A one-line field on a raised block, as a key is shaped: [placeholder] while empty, [error] in the warning colour under
  * it. The accent caret shows where typing goes; there is no rim. [isSecret] hides what is typed (a lock's code);
- * [isFocusedFirst] takes the focus when it appears.
+ * [isFocusedFirst] takes the focus when it appears; [inputTransformation] keeps what is typed to what the field takes.
+ * A [isQuiet] field lies flat in a control's face instead, as a box of tabs does, for a card, where a raised block of
+ * the card's own face would not stand out.
  */
 @Composable
 public fun TextField(
@@ -45,6 +50,8 @@ public fun TextField(
     onImeAction: KeyboardActionHandler? = null,
     isFocusedFirst: Boolean = false,
     isSecret: Boolean = false,
+    inputTransformation: InputTransformation? = null,
+    isQuiet: Boolean = false,
 ) {
     val colours = Zuhause.colours
     val type = Zuhause.type
@@ -58,7 +65,7 @@ public fun TextField(
                 Modifier
                     .fillMaxWidth()
                     .heightIn(min = Sizes.touch)
-                    .raised(shape)
+                    .then(if (isQuiet) Modifier.clip(shape).background(Zuhause.controlFace) else Modifier.raised(shape))
                     .padding(horizontal = Spacing.inset, vertical = Spacing.m),
                 contentAlignment = Alignment.CenterStart,
             ) {
@@ -76,6 +83,7 @@ public fun TextField(
             BasicSecureTextField(
                 state = state,
                 modifier = field,
+                inputTransformation = inputTransformation,
                 textStyle = style,
                 keyboardOptions = keyboardOptions,
                 onKeyboardAction = onImeAction,
@@ -86,6 +94,7 @@ public fun TextField(
             BasicTextField(
                 state = state,
                 modifier = field,
+                inputTransformation = inputTransformation,
                 textStyle = style,
                 keyboardOptions = keyboardOptions,
                 onKeyboardAction = onImeAction,

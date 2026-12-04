@@ -1,10 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="accent_emerald">Emerald</string>
-    <string name="accent_sapphire">Sapphire</string>
-    <string name="accent_copper">Copper</string>
-    <string name="accent_plum">Plum</string>
     <string name="accent_neutral">Neutral</string>
+    <string name="accent_own">Own colour</string>
+    <string name="accent_wheel">Colour wheel</string>
+    <string name="accent_brightness">Brightness</string>
+    <string name="accent_code">Hex code</string>
+    <string name="accent_shaded">To keep everything easy to read, the app adjusts the brightness where needed.</string>
+    <string name="accent_code_example" translatable="false">#3A7D5C</string>
     <string name="control_open">Open</string>
     <string name="control_stop">Stop</string>
     <string name="control_cancel">Cancel</string>

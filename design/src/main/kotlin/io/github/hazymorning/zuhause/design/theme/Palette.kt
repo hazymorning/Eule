@@ -5,8 +5,8 @@ import androidx.compose.ui.graphics.Color
 /**
  * Every colour value of the kit, named once, as the owner's colour concept sets them: one neutral grey scale, a
  * breath cool (OKLCH hue 255°, chroma at most 0.008) and of the same hue in both themes, for every face, ink and
- * control; five accents, each a pair of one hue, darker in the light theme and lighter in the dark one; red for real
- * problems only; and the faces of the weather card, the one face with a colour of its own.
+ * control; the neutral accent and the coloured ones an own accent may start from; red for real problems only; and the
+ * faces of the weather card, the one face with a colour of its own.
  */
 internal object Palette {
     val bgLight = Color(0xFFF4F5F7)
@@ -39,24 +39,14 @@ internal object Palette {
 
     val white = Color(0xFFFFFFFF)
 
-    // The accents, each in the light theme and pressed there, then in the dark theme and pressed there. Pressed is the
-    // same hue 0.06 darker in OKLCH lightness; Neutral, the primary ink, a little lighter in light and darker in dark.
+    // The concept's four coloured accents in the light theme, which an own accent may be: emerald, the colour one starts
+    // from, and the others, which a choice kept from before own colours stands for.
     val emerald = Color(0xFF017C59)
-    val emeraldPressed = Color(0xFF02684A)
-    val emeraldDark = Color(0xFF77CEA9)
-    val emeraldDarkPressed = Color(0xFF64BA96)
     val sapphire = Color(0xFF2F62AC)
-    val sapphirePressed = Color(0xFF1E5099)
-    val sapphireDark = Color(0xFF90B8F2)
-    val sapphireDarkPressed = Color(0xFF7EA5DE)
     val copper = Color(0xFFB45922)
-    val copperPressed = Color(0xFFA04705)
-    val copperDark = Color(0xFFEFAA86)
-    val copperDarkPressed = Color(0xFFDB9774)
     val plum = Color(0xFF94436D)
-    val plumPressed = Color(0xFF81315C)
-    val plumDark = Color(0xFFE0A5C0)
-    val plumDarkPressed = Color(0xFFCC92AD)
+
+    // The neutral accent, the primary ink, a little lighter while pressed in the light theme and darker in the dark one.
     val neutral = Color(0xFF16181B)
     val neutralPressed = Color(0xFF313336)
     val neutralDark = Color(0xFFE1E3E5)

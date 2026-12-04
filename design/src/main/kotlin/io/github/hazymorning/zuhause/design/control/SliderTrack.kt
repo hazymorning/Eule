@@ -1,10 +1,20 @@
 package io.github.hazymorning.zuhause.design.control
 
+import androidx.compose.runtime.Immutable
+import androidx.compose.ui.graphics.Color
+
 /** What a slider's track shows. */
-public enum class SliderTrack {
+@Immutable
+public sealed interface SliderTrack {
     /** An accent fill up to the value: brightness, volume, position. */
-    Level,
+    public data object Level : SliderTrack
 
     /** The colour-temperature gradient from warm to daylight, without a fill. */
-    Kelvin,
+    public data object Kelvin : SliderTrack
+
+    /**
+     * How light a colour is, from black at the start to [full] at the end, without a fill; the thumb is the colour at
+     * the value, as light as the value says.
+     */
+    public data class Shade(public val full: Color) : SliderTrack
 }

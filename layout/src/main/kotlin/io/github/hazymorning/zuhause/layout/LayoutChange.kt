@@ -86,7 +86,7 @@ public sealed interface LayoutChange {
     @SerialName("set_backdrop")
     public data class SetBackdrop(public val room: RoomId?, public val image: String) : LayoutChange
 
-    /** [accent] is the name of one of the design system's accents. */
+    /** [accent] is the key of the design system's accent: Neutral, or a colour as a hex code, such as `#3A7D5C`. */
     @Serializable
     @SerialName("set_accent")
     public data class SetAccent(public val accent: String) : LayoutChange

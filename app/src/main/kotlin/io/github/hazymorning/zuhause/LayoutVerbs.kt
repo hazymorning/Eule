@@ -3,6 +3,7 @@ package io.github.hazymorning.zuhause
 import io.github.hazymorning.zuhause.design.navigation.ShownTab
 import io.github.hazymorning.zuhause.design.navigation.shownTabs
 import io.github.hazymorning.zuhause.design.theme.Accent
+import io.github.hazymorning.zuhause.design.theme.key
 import io.github.hazymorning.zuhause.haclient.RoomId
 import io.github.hazymorning.zuhause.layout.LayoutChange
 import io.github.hazymorning.zuhause.layout.LayoutKey
@@ -51,9 +52,9 @@ val AppState.tabs: List<ShownTab>
         return shownTabs(changes.tabs.map { it.tab to it.glyph }, rooms.toMap())
     }
 
-/** Settings' accent, kept with the layout's changes on this phone. */
+/** Settings' accent, kept with the layout's changes on this phone under its key. */
 fun App.setAccent(accent: Accent) {
-    change(LayoutChange.SetAccent(accent.name))
+    change(LayoutChange.SetAccent(accent.key))
 }
 
 /** The accent chosen in Settings, else the default. */
@@ -64,7 +65,7 @@ val AppState.accent: Accent
                 .filterIsInstance<LayoutChange.SetAccent>()
                 .lastOrNull()
                 ?.accent
-        return Accent.entries.find { it.name == chosen } ?: Accent.Default
+        return Accent.fromKey(chosen)
     }
 
 internal fun App.change(change: LayoutChange) {

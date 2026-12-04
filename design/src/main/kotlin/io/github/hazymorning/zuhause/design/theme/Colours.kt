@@ -7,10 +7,11 @@ import androidx.compose.ui.graphics.Color
  * Every colour of one theme with one accent, by role, named as the owner's colour concept names its tokens. One neutral
  * grey scale serves every face: the page's [bg]; a tile that is off, [surfaceOff], set into the page in the light
  * theme; a tile that is on, [surfaceOn], white in light and lit up in dark, where it may be lighter than the [nav]; a
- * room without a picture, [surfaceCard]; and what lies over the content, [nav]: the navigation, and with it the docked
- * player, sheets and menus, lighter than the page in either theme. In the light theme a face that is on also casts a
- * faint [shadow]; no face has an outline. A round control's disc is [control] on the page and on a tile that is off,
- * and [controlOnSurface] on a face that is on or floats; a slider's rail is the [track]. The inks are [textPrimary],
+ * room without a picture, [surfaceCard]; what lies over the content, [nav]: the navigation, sheets and menus, lighter
+ * than the page in either theme; and the docked player over the navigation, [dock], a shade off it, through which what
+ * scrolls under it shows blurred ([Alphas.dock]). In the light theme a face that is on also casts a faint [shadow]; no
+ * face has an outline. A round control's disc is [control] on the page and on a tile that is off, and
+ * [controlOnSurface] on a face that is on or floats; a slider's rail is the [track]. The inks are [textPrimary],
  * [textSecondary] and [textTertiary], never pure white in the dark theme. The [accent] marks a control that is active,
  * on, chosen or running, and nothing else, [accentPressed] while it is pressed, with [onAccent] for the symbol on it;
  * [warning] marks a real problem only, such as a device that cannot be reached. Only the weather card's face has a
@@ -24,6 +25,7 @@ public data class Colours(
     public val surfaceOn: Color,
     public val surfaceCard: Color,
     public val nav: Color,
+    public val dock: Color,
     public val control: Color,
     public val controlOnSurface: Color,
     public val track: Color,
@@ -50,51 +52,57 @@ public data class Colours(
     public companion object {
         public fun forTheme(isDark: Boolean, accent: Accent): Colours = if (isDark) dark(accent) else light(accent)
 
-        private fun light(accent: Accent): Colours =
-            Colours(
+        private fun light(accent: Accent): Colours {
+            val shades = accent.shades()
+            return Colours(
                 isDark = false,
                 bg = Palette.bgLight,
                 surfaceOff = Palette.surfaceOffLight,
                 surfaceOn = Palette.surfaceOnLight,
                 surfaceCard = Palette.surfaceCardLight,
                 nav = Palette.navLight,
+                dock = Palette.bgLight,
                 control = Palette.controlLight,
                 controlOnSurface = Palette.controlOnSurfaceLight,
                 track = Palette.trackLight,
                 textPrimary = Palette.textPrimaryLight,
                 textSecondary = Palette.textSecondaryLight,
                 textTertiary = Palette.textTertiaryLight,
-                accent = accent.light,
-                accentPressed = accent.lightPressed,
-                onAccent = Palette.onAccentLight,
+                accent = shades.light,
+                accentPressed = shades.lightPressed,
+                onAccent = shades.onLight,
                 warning = Palette.warningLight,
                 hairline = Palette.textPrimaryLight.copy(alpha = HAIRLINE),
                 shadow = Palette.textPrimaryLight,
                 scrim = Palette.bgDark.copy(alpha = SCRIM_LIGHT),
             )
+        }
 
-        private fun dark(accent: Accent): Colours =
-            Colours(
+        private fun dark(accent: Accent): Colours {
+            val shades = accent.shades()
+            return Colours(
                 isDark = true,
                 bg = Palette.bgDark,
                 surfaceOff = Palette.surfaceOffDark,
                 surfaceOn = Palette.surfaceOnDark,
                 surfaceCard = Palette.surfaceCardDark,
                 nav = Palette.navDark,
+                dock = Palette.surfaceOnDark,
                 control = Palette.controlDark,
                 controlOnSurface = Palette.controlOnSurfaceDark,
                 track = Palette.trackDark,
                 textPrimary = Palette.textPrimaryDark,
                 textSecondary = Palette.textSecondaryDark,
                 textTertiary = Palette.textTertiaryDark,
-                accent = accent.dark,
-                accentPressed = accent.darkPressed,
-                onAccent = Palette.onAccentDark,
+                accent = shades.dark,
+                accentPressed = shades.darkPressed,
+                onAccent = shades.onDark,
                 warning = Palette.warningDark,
                 hairline = Palette.textPrimaryDark.copy(alpha = HAIRLINE),
                 shadow = Color.Black,
                 scrim = Color.Black.copy(alpha = SCRIM_DARK),
             )
+        }
 
         private const val HAIRLINE = 0.08f
         private const val SCRIM_LIGHT = 0.42f

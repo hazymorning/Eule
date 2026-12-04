@@ -117,6 +117,11 @@ public object Sizes {
     public val selection: Dp = 2.dp
     public val swatch: Dp = 40.dp
 
+    /** The wheel an own accent is picked on, at most, and the thumb on it; the field for its hex code. */
+    public val colourWheel: Dp = 232.dp
+    public val wheelThumb: Dp = 24.dp
+    public val hexField: Dp = 136.dp
+
     /** How far what scrolls fades out where it meets a list's head or its foot. */
     public val scrollFade: Dp = 16.dp
 
