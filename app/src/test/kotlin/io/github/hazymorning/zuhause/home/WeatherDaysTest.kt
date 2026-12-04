@@ -17,10 +17,10 @@ class WeatherDaysTest {
     private val today = LocalDate.of(2026, 12, 4)
 
     @Test
-    fun `the card starts today, however old the forecast, and shows at most a week`() {
-        val days = weatherDays(weather((-1..8).map { day(it) }), today, zone)
+    fun `the days start today, however old the forecast, and reach at most two weeks ahead`() {
+        val days = weatherDays(weather((-1..20).map { day(it) }), today, zone)
         assertEquals(today, days.first().date)
-        assertEquals(7, days.size)
+        assertEquals(14, days.size)
     }
 
     @Test

@@ -69,10 +69,15 @@ sealed interface SheetKey {
     @SerialName("edit_source")
     data class EditSource(val tv: ControlId, val source: String) : Edit
 
-    /** A tab of the bottom navigation, by its name: the glyph it wears. */
+    /** A tab of the bottom navigation, by its key: the way to its place, the glyph it wears and taking it out. */
     @Serializable
     @SerialName("edit_tab")
     data class EditTab(val tab: String) : Edit
+
+    /** The places the bottom navigation can lead to besides, to add one as a tab. */
+    @Serializable
+    @SerialName("add_tab")
+    data object AddTab : Edit
 
     /** A room in edit mode: its name, picture and whether it shows; from Home and Lights it also opens the room. */
     @Serializable

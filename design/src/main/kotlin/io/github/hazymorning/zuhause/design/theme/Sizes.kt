@@ -165,11 +165,11 @@ public object Sizes {
     public val sheetThrow: Dp = 720.dp
 
     /**
-     * The bottom navigation's tab, and the disc of the accent under the selected tab's icon, with as much room around
-     * the icon as a head's round button has around its glyph.
+     * The bottom navigation's tab, as tall as its touch, the tile it stands on while edit mode arranges the bar, and
+     * the room the bar keeps above and under its tabs.
      */
     public val navigationTab: Dp = 48.dp
-    public val navigationDisc: Dp = 44.dp
+    public val navigationInset: Dp = 18.dp
 
     /**
      * A tab's badge at its icon's top end: a dot while something is on there, a disc a little larger with how many,

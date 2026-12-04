@@ -45,7 +45,7 @@ public val defaultTabs: List<ShownTab> = listOf(Tab.Home, Tab.Music, Tab.Remote,
 
 /**
  * Settings' tab, the last of the bottom navigation whatever the tabs chosen: it is none of them, so it is never moved,
- * taken out or given another glyph.
+ * taken out or given another glyph, and edit mode leaves it as it is.
  */
 public val settingsTab: ShownTab = ShownTab(Tab.Settings)
 

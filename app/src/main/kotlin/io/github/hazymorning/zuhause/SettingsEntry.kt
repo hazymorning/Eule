@@ -38,7 +38,6 @@ fun SettingsEntry(app: App, backStack: NavBackStack<NavKey>, padding: PaddingVal
     val choices = remember(activity) { Choices(activity) }
     val add = rememberAdd(backStack)
     val editMode = LocalEditMode.current
-    val tabs by app.state.collectUiState { it.tabs }
     val bundles by app.state.collectUiState { state ->
         bundlesUiState(state).let { it.suggested.size to it.bundles.size }
     }
@@ -67,14 +66,12 @@ fun SettingsEntry(app: App, backStack: NavBackStack<NavKey>, padding: PaddingVal
         onSignOut = app::signOut,
         edit =
         SettingsEdit(
-            tabs = tabs,
             suggested = bundles.first,
             bundles = bundles.second,
             onEdit = {
                 editMode.enter()
                 backStack.remove(SettingsKey)
             },
-            onBottomBar = { add(BottomBarKey) },
             onBundles = { add(BundlesKey) },
         ),
         contentPadding = padding,

@@ -5,6 +5,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import io.github.hazymorning.zuhause.App
 import io.github.hazymorning.zuhause.collectUiState
+import io.github.hazymorning.zuhause.design.navigation.ShownTab
 import io.github.hazymorning.zuhause.design.sheet.Sheet
 import io.github.hazymorning.zuhause.edit.EditSheet
 import io.github.hazymorning.zuhause.haclient.ControlId
@@ -16,7 +17,7 @@ import io.github.hazymorning.zuhause.media.SpeakersSheetEntry
 
 /**
  * The sheet [sheets] has open, in the middle of whichever screen is shown, live with the home's state; a device that
- * is gone closes its sheet. [onOpenRoom] opens a room from its edit sheet.
+ * is gone closes its sheet. [onOpenRoom] opens a room from its edit sheet, [onOpenTab] a tab's place from its.
  */
 @Composable
 fun SheetHost(
@@ -25,6 +26,7 @@ fun SheetHost(
     players: List<PlayerUiState>,
     onOpenRoom: (RoomId) -> Unit,
     onOpenBundle: (ControlId) -> Unit,
+    onOpenTab: (ShownTab) -> Unit,
 ) {
     val close = sheets::close
     when (val shown = sheets.shown) {
@@ -36,7 +38,14 @@ fun SheetHost(
         SheetKey.Weather -> WeatherSheet(app, onDismiss = close)
         SheetKey.Connection -> ConnectionSheet(app, onDismiss = close)
         is SheetKey.Edit -> {
-            EditSheet(app = app, sheets = sheets, key = shown, onOpenRoom = onOpenRoom, onOpenBundle = onOpenBundle)
+            EditSheet(
+                app = app,
+                sheets = sheets,
+                key = shown,
+                onOpenRoom = onOpenRoom,
+                onOpenBundle = onOpenBundle,
+                onOpenTab = onOpenTab,
+            )
         }
 
         null -> Unit

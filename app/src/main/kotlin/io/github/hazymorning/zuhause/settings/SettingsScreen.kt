@@ -20,10 +20,7 @@ import io.github.hazymorning.zuhause.design.Formats
 import io.github.hazymorning.zuhause.design.TestTags
 import io.github.hazymorning.zuhause.design.control.DropdownRow
 import io.github.hazymorning.zuhause.design.navigation.SectionHeader
-import io.github.hazymorning.zuhause.design.navigation.ShownTab
 import io.github.hazymorning.zuhause.design.navigation.TabHeader
-import io.github.hazymorning.zuhause.design.navigation.defaultTabs
-import io.github.hazymorning.zuhause.design.navigation.tabName
 import io.github.hazymorning.zuhause.design.settings.AccentChoice
 import io.github.hazymorning.zuhause.design.settings.ListRow
 import io.github.hazymorning.zuhause.design.settings.RowMark
@@ -38,15 +35,13 @@ import io.github.hazymorning.zuhause.design.theme.Zuhause
 import io.github.hazymorning.zuhause.update.UpdateState
 
 /**
- * The edit part of Settings, on its top: edit mode for the whole app ([onEdit]), the bottom navigation's page with its
- * [tabs] ([onBottomBar]) and the bundles page ([onBundles]) with how many bundles are [suggested] and made ([bundles]).
+ * The edit part of Settings, on its top: edit mode for the whole app ([onEdit]), in which the bottom menu is arranged
+ * where it lies, and the bundles page ([onBundles]) with how many bundles are [suggested] and made ([bundles]).
  */
 data class SettingsEdit(
-    val tabs: List<ShownTab> = defaultTabs,
     val suggested: Int = 0,
     val bundles: Int = 0,
     val onEdit: () -> Unit = {},
-    val onBottomBar: () -> Unit = {},
     val onBundles: () -> Unit = {},
 )
 
@@ -129,11 +124,9 @@ fun SettingsScreen(
     }
 }
 
-// Edit mode, whose name says what it does, the bottom menu with its tabs by name, and the bundles with how many are
-// suggested, else made.
+// Edit mode, whose name says what it does, and the bundles with how many are suggested, else made.
 @Composable
 private fun editRows(edit: SettingsEdit): List<@Composable () -> Unit> {
-    val tabs = edit.tabs.map { tabName(it) }.joinToString(", ")
     val bundles =
         when {
             edit.suggested > 0 -> pluralStringResource(R.plurals.settings_bundles_suggested, edit.suggested, edit.suggested)
@@ -147,14 +140,6 @@ private fun editRows(edit: SettingsEdit): List<@Composable () -> Unit> {
                 mark = RowMark.Next,
                 onTap = edit.onEdit,
                 modifier = Modifier.testTag(TestTags.SETTINGS_EDIT),
-            )
-        },
-        {
-            ListRow(
-                title = stringResource(R.string.edit_tabs),
-                detail = tabs,
-                mark = RowMark.Next,
-                onTap = edit.onBottomBar,
             )
         },
         {

@@ -10,6 +10,7 @@
     <string name="edit_show_in">Wieder in „%1$s“ anzeigen</string>
     <string name="edit_remote_sources_of">Quellen von %1$s</string>
     <string name="edit_tabs">Menüleiste</string>
+    <string name="edit_tab_open">Öffnen</string>
     <string name="edit_tab_glyph">Symbol</string>
     <string name="edit_room_change">Name und Bild ändern</string>
     <string name="edit_add_card">Kachel hinzufügen</string>
@@ -95,12 +96,7 @@
         <item quantity="other">%1$d Player</item>
     </plurals>
     <string name="bundles_bundle_named">%1$s kombinieren</string>
-    <string name="edit_tabs_subtitle">Bis zu %1$d Einträge</string>
-    <string name="edit_tabs_shown">Im Menü</string>
-    <string name="edit_tabs_add">Weitere Einträge</string>
-    <string name="edit_tabs_add_action">Hinzufügen</string>
-    <string name="edit_tabs_full">Das Menü ist voll. Entferne zuerst einen Eintrag.</string>
+    <string name="edit_tabs_add">Zum Menü hinzufügen</string>
     <string name="edit_tabs_room">Raum</string>
-    <string name="edit_tabs_fixed">Immer zuletzt</string>
     <string name="edit_tab_remove">Aus dem Menü entfernen</string>
 </resources>

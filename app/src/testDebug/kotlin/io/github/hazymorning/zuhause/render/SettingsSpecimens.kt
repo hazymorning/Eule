@@ -1,33 +1,41 @@
 package io.github.hazymorning.zuhause.render
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import io.github.hazymorning.zuhause.AppState
+import io.github.hazymorning.zuhause.design.navigation.BottomNavigation
+import io.github.hazymorning.zuhause.design.navigation.Dock
+import io.github.hazymorning.zuhause.design.navigation.MOST_TABS
+import io.github.hazymorning.zuhause.design.navigation.NavigationEdit
+import io.github.hazymorning.zuhause.design.navigation.ShownTab
 import io.github.hazymorning.zuhause.design.navigation.Tab
+import io.github.hazymorning.zuhause.design.navigation.added
+import io.github.hazymorning.zuhause.design.navigation.defaultTabs
 import io.github.hazymorning.zuhause.design.theme.Accent
 import io.github.hazymorning.zuhause.design.theme.ZuhauseTheme
-import io.github.hazymorning.zuhause.edit.BottomBarScreen
 import io.github.hazymorning.zuhause.edit.bundlesUiState
-import io.github.hazymorning.zuhause.edit.placesToAdd
 import io.github.hazymorning.zuhause.haclient.ActiveAddress
 import io.github.hazymorning.zuhause.haclient.Address
 import io.github.hazymorning.zuhause.haclient.Home
 import io.github.hazymorning.zuhause.haclient.ParsedAddress
-import io.github.hazymorning.zuhause.home.shownRooms
 import io.github.hazymorning.zuhause.settings.Appearance
 import io.github.hazymorning.zuhause.settings.Language
 import io.github.hazymorning.zuhause.settings.SettingsEdit
 import io.github.hazymorning.zuhause.settings.SettingsScreen
 import io.github.hazymorning.zuhause.settings.UpdateActions
 import io.github.hazymorning.zuhause.settings.settingsUiState
-import io.github.hazymorning.zuhause.tabs
 import io.github.hazymorning.zuhause.update.InstallPath
 import io.github.hazymorning.zuhause.update.UpdateError
 import io.github.hazymorning.zuhause.update.UpdatePhase
 import io.github.hazymorning.zuhause.update.UpdateState
 
 // Settings on the live home over a local http address, one state per kind of update row, and once with an own accent,
-// copper, scrolled down to the ways to pick it.
+// copper, scrolled down to the ways to pick it; and the bottom navigation as edit mode arranges it, with room for
+// another tab and full.
 val settingsSpecimens: List<Specimen> =
     listOf(
         Specimen(
@@ -51,23 +59,31 @@ val settingsSpecimens: List<Specimen> =
         ),
         Specimen(
             name = "bottomBar",
-            states = mapOf("default" to { home: Home? -> BottomBar(appState(checkNotNull(home))) }),
+            states =
+            mapOf(
+                "arranged" to { _: Home? -> ArrangedBar(defaultTabs) },
+                "full" to { _: Home? -> ArrangedBar(defaultTabs.added(ShownTab(Tab.Search))) },
+            ),
+            needHome = false,
         ),
     )
 
-// The bottom menu's page with the tabs a home starts with and every place it could add.
+// The bottom navigation as edit mode arranges it, at the foot of the page: [tabs] on their tiles, and the plus after
+// them while they leave room.
 @Composable
-private fun BottomBar(state: AppState) {
-    val rooms = checkNotNull(state.layout).shownRooms().mapNotNull { room -> room.name?.let { room.id.value to it } }
+private fun ArrangedBar(tabs: List<ShownTab>) {
     ZuhauseTheme {
-        BottomBarScreen(
-            tabs = state.tabs,
-            places = placesToAdd(state.tabs, rooms),
-            onTap = {},
-            onMove = { _, _, _ -> },
-            onAdd = {},
-            contentPadding = PaddingValues(),
-        )
+        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
+            Dock {
+                BottomNavigation(
+                    tabs = tabs,
+                    selected = Tab.Home.name,
+                    onSelect = {},
+                    edit =
+                    NavigationEdit(onOpen = {}, onMove = { _, _, _ -> }, onAdd = {}.takeIf { tabs.size < MOST_TABS }),
+                )
+            }
+        }
     }
 }
 
@@ -77,7 +93,7 @@ private fun Settings(state: AppState, phase: UpdatePhase, accent: Accent) {
     Shell(state = state, tab = Tab.Settings, accent = accent) { padding ->
         SettingsScreen(
             state = settingsUiState(state).copy(accent = accent),
-            edit = SettingsEdit(tabs = state.tabs, suggested = bundlesUiState(state).suggested.size),
+            edit = SettingsEdit(suggested = bundlesUiState(state).suggested.size),
             update = UpdateState(CURRENT, phase),
             language = Language.System,
             appearance = Appearance.System,

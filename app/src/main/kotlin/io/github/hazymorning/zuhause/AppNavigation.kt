@@ -44,8 +44,11 @@ import io.github.hazymorning.zuhause.design.navigation.BarOverlay
 import io.github.hazymorning.zuhause.design.navigation.BottomNavigation
 import io.github.hazymorning.zuhause.design.navigation.Dock
 import io.github.hazymorning.zuhause.design.navigation.DockPart
+import io.github.hazymorning.zuhause.design.navigation.MOST_TABS
+import io.github.hazymorning.zuhause.design.navigation.NavigationEdit
 import io.github.hazymorning.zuhause.design.navigation.ShownTab
 import io.github.hazymorning.zuhause.design.navigation.Tab
+import io.github.hazymorning.zuhause.design.navigation.moved
 import io.github.hazymorning.zuhause.design.navigation.settingsTab
 import io.github.hazymorning.zuhause.design.theme.LocalBackdrop
 import io.github.hazymorning.zuhause.design.theme.Motion
@@ -54,7 +57,6 @@ import io.github.hazymorning.zuhause.design.theme.ZuhauseTheme
 import io.github.hazymorning.zuhause.design.theme.backdropSource
 import io.github.hazymorning.zuhause.design.theme.behindSheets
 import io.github.hazymorning.zuhause.design.theme.rememberBackdrop
-import io.github.hazymorning.zuhause.edit.BottomBarEntry
 import io.github.hazymorning.zuhause.edit.BundleEntry
 import io.github.hazymorning.zuhause.edit.BundlesEntry
 import io.github.hazymorning.zuhause.edit.LocalEditMode
@@ -113,7 +115,6 @@ private val navKeyConfiguration =
                     subclass(BundlesKey::class, BundlesKey.serializer())
                     subclass(FavouritesKey::class, FavouritesKey.serializer())
                     subclass(SearchKey::class, SearchKey.serializer())
-                    subclass(BottomBarKey::class, BottomBarKey.serializer())
                     subclass(BundleKey::class, BundleKey.serializer())
                 }
             }
@@ -149,6 +150,13 @@ private fun Screens(app: App) {
     val chosen = rememberChosenSpeaker()
     val opener = rememberPlayerOpener(backStack, sheets, tabs, chosen, rememberUpdatedState(players))
     val backdrop = rememberBackdrop()
+    val select = { tab: ShownTab ->
+        val shown = backStack.lastOrNull().shownTab
+        if (tab.tab == shown && tab.tab != Tab.Room) tabs.toTop(tab.tab)
+        // Music chosen here shows what plays, not the speaker it was last opened on.
+        if (tab.tab == Tab.Music && shown != Tab.Music) chosen.value = null
+        backStack.select(tab)
+    }
     FollowSignIn(app, backStack)
     LeaveEffect(isSafe = backStack.lastOrNull().isLeaveSafe(), onLeave = app.update::leave)
     ZuhauseTheme(accent = accent) {
@@ -170,13 +178,6 @@ private fun Screens(app: App) {
                         .behindSheets(backdrop)
                         .then(if (sheets.shown != null) Modifier.clearAndSetSemantics {} else Modifier),
                     bar = {
-                        val select = { tab: ShownTab ->
-                            val shown = backStack.lastOrNull().shownTab
-                            if (tab.tab == shown && tab.tab != Tab.Room) tabs.toTop(tab.tab)
-                            // Music chosen here shows what plays, not the speaker it was last opened on.
-                            if (tab.tab == Tab.Music && shown != Tab.Music) chosen.value = null
-                            backStack.select(tab)
-                        }
                         val top = backStack.lastOrNull()
                         Bottom(app = app, top = top, onSelect = select) {
                             PlayerBar(
@@ -226,6 +227,7 @@ private fun Screens(app: App) {
                         sheets.close()
                         backStack += BundleKey(main)
                     },
+                    onOpenTab = select,
                 )
             }
         }
@@ -285,7 +287,6 @@ private fun entries(
             tabs.Content(Tab.Favourites) { FavouritesEntry(app = app, backStack = backStack, padding = padding.value) }
         }
         entry<SearchKey> { tabs.Content(Tab.Search) { SearchEntry(app, backStack, padding.value) } }
-        entry<BottomBarKey>(metadata = push) { BottomBarEntry(app, backStack) }
         entry<BundlesKey>(metadata = push) { BundlesEntry(app, backStack) }
         entry<BundleKey>(metadata = push) { key -> BundleEntry(app, backStack, key) }
         entry<ConnectKey> { key -> ConnectEntry(app, key.server) }
@@ -371,7 +372,8 @@ private fun AppState.showsDockedPlayer(top: NavKey?, playing: ControlId): Boolea
 
 // What stays at the bottom: the connection note over the screens that show the home, and the dock: the docked player
 // ([content]) over the bottom navigation with its tabs' badges, on the tabs and in rooms, which open from Home. Both
-// sink away while a page a step down covers its tab.
+// sink away while a page a step down covers its tab. In edit mode the navigation is arranged where it lies: a tab
+// dragged along it is moved, a tap on one opens its sheet, and its plus opens the places to add.
 @Composable
 private fun Bottom(
     app: App,
@@ -386,6 +388,12 @@ private fun Bottom(
     val sheets = LocalSheets.current
     val selected = top.shownTabKey(tabs)
     val showsHome = selected != null
+    val edit =
+        NavigationEdit(
+            onOpen = { sheets.open(SheetKey.EditTab(it.key)) },
+            onMove = { key, before, after -> app.setTabs(tabs.moved(key, before, after)) },
+            onAdd = { sheets.open(SheetKey.AddTab) }.takeIf { tabs.size < MOST_TABS },
+        ).takeIf { LocalEditMode.current.isOn }
     Column(modifier.fillMaxWidth().testTag(TestTags.BARS), horizontalAlignment = Alignment.CenterHorizontally) {
         notice?.takeIf { showsHome && top != SettingsKey }?.let { shown ->
             ConnectionNote(
@@ -397,7 +405,7 @@ private fun Bottom(
         Dock {
             content()
             DockPart(isShown = showsHome) {
-                BottomNavigation(tabs = tabs, selected = selected, onSelect = onSelect, badges = badges)
+                BottomNavigation(tabs = tabs, selected = selected, onSelect = onSelect, badges = badges, edit = edit)
             }
         }
         if (!showsHome) Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
@@ -413,8 +421,7 @@ private val rise: Map<String, Any> =
         NavDisplay.popTransitionSpec { Motion.sinkAway } +
         NavDisplay.predictivePopTransitionSpec { Motion.sinkAway }
 
-// A page a step down, such as the licences or the bottom menu's page, slides in from the end edge over its tab and back
-// out.
+// A page a step down, such as the licences or a bundle's page, slides in from the end edge over its tab and back out.
 @Suppress("MemberExtensionConflict")
 private val push: Map<String, Any> =
     NavDisplay.transitionSpec { Motion.pushIn togetherWith ExitTransition.KeepUntilTransitionsFinished } +

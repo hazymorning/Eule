@@ -10,6 +10,7 @@
     <string name="edit_show_in">Show in %1$s again</string>
     <string name="edit_remote_sources_of">Sources of %1$s</string>
     <string name="edit_tabs">Bottom menu</string>
+    <string name="edit_tab_open">Open</string>
     <string name="edit_tab_glyph">Icon</string>
     <string name="edit_room_change">Change name and picture</string>
     <string name="edit_add_card">Add card</string>
@@ -95,12 +96,7 @@
         <item quantity="other">%1$d players</item>
     </plurals>
     <string name="bundles_bundle_named">Bundle %1$s</string>
-    <string name="edit_tabs_subtitle">Up to %1$d places</string>
-    <string name="edit_tabs_shown">In the menu</string>
-    <string name="edit_tabs_add">More places</string>
-    <string name="edit_tabs_add_action">Add</string>
-    <string name="edit_tabs_full">The menu is full. Take one out first.</string>
+    <string name="edit_tabs_add">Add to the menu</string>
     <string name="edit_tabs_room">Room</string>
-    <string name="edit_tabs_fixed">Always last</string>
     <string name="edit_tab_remove">Take out of the menu</string>
 </resources>

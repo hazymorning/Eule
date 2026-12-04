@@ -38,7 +38,6 @@ fun NavKey?.isLeaveSafe(): Boolean =
     this?.tab != null ||
         this is RoomKey ||
         this is BundlesKey ||
-        this is BottomBarKey ||
         this is BundleKey ||
         this is LicencesKey ||
         this is LicenceKey
