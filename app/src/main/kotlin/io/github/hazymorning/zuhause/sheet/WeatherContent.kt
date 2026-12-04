@@ -23,15 +23,18 @@ import io.github.hazymorning.zuhause.design.weather.StatBox
 import io.github.hazymorning.zuhause.design.weather.WeatherNow
 import io.github.hazymorning.zuhause.haclient.Weather
 import io.github.hazymorning.zuhause.haclient.WeatherCondition
+import io.github.hazymorning.zuhause.home.weatherDays
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneId
 import java.time.ZonedDateTime
 import java.time.temporal.ChronoUnit
 import kotlin.math.roundToInt
 
 /**
- * The [weather] outside: now, how it feels, the wind and the humidity, the hours ahead, then the days ahead; while its
- * control cannot be reached ([isUnavailable]) it says so in the place of the condition.
+ * The [weather] outside: now, with today's low and high, how it feels, the wind and the humidity, the hours ahead, then
+ * the days ahead from today on, by their dates, as Home's card shows them, so that a forecast made yesterday does not
+ * call yesterday today; while its control cannot be reached ([isUnavailable]) it says so in the place of the condition.
  */
 @Composable
 fun WeatherContent(weather: Weather, isUnavailable: Boolean) {
@@ -40,6 +43,9 @@ fun WeatherContent(weather: Weather, isUnavailable: Boolean) {
     val degreesMeasured = { value: Double? ->
         value?.let { Formats.measuredTemperature(it, locale) } ?: Formats.UNKNOWN_NUMBER
     }
+    val today = LocalDate.now()
+    val days = weatherDays(weather, today, ZoneId.systemDefault()).take(Counts.forecastDays)
+    val todays = days.firstOrNull()?.takeIf { it.date == today }?.forecast
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.grid)) {
         WeatherNow(
             temperature = degreesMeasured(weather.temperature),
@@ -50,8 +56,8 @@ fun WeatherContent(weather: Weather, isUnavailable: Boolean) {
             } else {
                 weatherText(weather.condition)?.let { stringResource(it) } ?: Formats.UNKNOWN_NUMBER
             },
-            low = degrees(weather.low),
-            high = degrees(weather.high),
+            low = degrees(todays?.lowTemperature),
+            high = degrees(todays?.temperature),
         )
         val stats = stats(weather)
         CardGrid(count = stats.size, columns = stats.size, minColumn = Sizes.statColumn) { index, modifier ->
@@ -60,14 +66,14 @@ fun WeatherContent(weather: Weather, isUnavailable: Boolean) {
         val hours = hours(weather)
         if (hours.isNotEmpty()) HourlyForecast(hours = hours)
         Column {
-            val days = weather.daily.take(Counts.forecastDays)
+            val todayName = stringResource(R.string.weather_today)
             days.forEachIndexed { index, day ->
-                val weekday = Instant.ofEpochMilli(day.time).atZone(ZoneId.systemDefault()).dayOfWeek
+                val isToday = day.date == today
                 ForecastRow(
-                    day = if (index == 0) stringResource(R.string.weather_today) else Formats.weekday(weekday, locale),
-                    low = degrees(day.lowTemperature),
-                    high = degrees(day.temperature),
-                    isToday = index == 0,
+                    day = if (isToday) todayName else Formats.weekday(day.date.dayOfWeek, locale),
+                    low = degrees(day.forecast.lowTemperature),
+                    high = degrees(day.forecast.temperature),
+                    isToday = isToday,
                     isLast = index == days.lastIndex,
                 )
             }

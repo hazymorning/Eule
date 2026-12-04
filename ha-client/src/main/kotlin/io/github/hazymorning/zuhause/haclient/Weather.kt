@@ -19,10 +19,4 @@ public data class Weather(
     public val windSpeed: Double? = null,
     public val windSpeedUnit: String? = null,
     public val precipitationUnit: String? = null,
-) {
-    /** Today's low, from the daily forecast, which starts with today. */
-    public val low: Double? get() = daily.firstOrNull()?.lowTemperature
-
-    /** Today's high, from the daily forecast. */
-    public val high: Double? get() = daily.firstOrNull()?.temperature
-}
+)
