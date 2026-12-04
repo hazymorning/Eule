@@ -1,39 +1,39 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="connect_tagline">Dein Zuhause aus Home Assistant.</string>
+    <string name="connect_tagline">Dein Zuhause mit Home Assistant.</string>
     <string name="connect_search">Suchen</string>
     <string name="connect_looking">Suche nach Home Assistant</string>
-    <string name="connect_found">In diesem Netz gefunden</string>
-    <string name="connect_found_none">Kein Home Assistant in diesem Netz gefunden</string>
-    <string name="connect_no_network">Kein Netz</string>
-    <string name="connect_no_network_body">Verbinde das Handy mit deinem Heimnetz oder gib eine Adresse ein.</string>
+    <string name="connect_found">In deinem WLAN gefunden</string>
+    <string name="connect_found_none">Kein Home Assistant in deinem WLAN gefunden</string>
+    <string name="connect_no_network">Keine Verbindung</string>
+    <string name="connect_no_network_body">Verbinde dein Handy mit deinem WLAN oder gib eine Adresse ein.</string>
     <string name="connect_to_home">Mit %1$s verbinden</string>
     <string name="connect_enter_address">Adresse eingeben</string>
     <string name="connect_address">Adresse</string>
     <string name="connect_connect">Verbinden</string>
     <string name="connect_back_to_search">Zurück zur Suche</string>
-    <string name="connect_local_network_reason">Ohne Zugriff auf dein lokales Netz funktionieren nur Adressen außerhalb davon.</string>
+    <string name="connect_local_network_reason">Ohne Zugriff auf dein lokales Netzwerk funktionieren nur Adressen aus dem Internet.</string>
     <string name="connect_cleartext">Unverschlüsselt. Nur in deinem Heimnetz erlaubt.</string>
     <string name="connect_sign_in_heading">Bei %1$s anmelden</string>
     <string name="connect_sign_in_again">Melde dich wieder an, um weiterzumachen.</string>
     <string name="connect_step_rooms">Räume werden geladen</string>
     <string name="connect_step_devices">Geräte werden geladen</string>
     <string name="connect_step_arranging">Zuhause wird eingerichtet</string>
-    <string name="connect_error_not_found">Unter dieser Adresse antwortet nichts.</string>
-    <string name="connect_error_not_home_assistant">Das ist kein Home Assistant.</string>
+    <string name="connect_error_not_found">Diese Adresse ist nicht erreichbar.</string>
+    <string name="connect_error_not_home_assistant">Unter dieser Adresse läuft kein Home Assistant.</string>
     <string name="connect_error_not_set_up">Dieser Home Assistant ist noch nicht eingerichtet. Schließ zuerst die Einrichtung ab.</string>
-    <string name="connect_error_needs_https">Für Adressen außerhalb deines Heimnetzes brauchst du https.</string>
-    <string name="connect_error_certificate_not_trusted">Das Zertifikat dieser Adresse ist ungültig.</string>
-    <string name="connect_error_needs_local_network">Erlaube den Zugriff auf dein lokales Netz, um diese Adresse zu erreichen.</string>
+    <string name="connect_error_needs_https">Für Adressen außerhalb deines Heimnetzes brauchst du HTTPS.</string>
+    <string name="connect_error_certificate_not_trusted">Das Zertifikat dieser Adresse ist nicht vertrauenswürdig.</string>
+    <string name="connect_error_needs_local_network">Erlaube den Zugriff auf dein lokales Netzwerk, um diese Adresse zu erreichen.</string>
     <string name="connect_error_refused">Die Anmeldung wurde nicht abgeschlossen. Versuch es noch einmal.</string>
     <string name="connect_error_page_failed">Die Anmeldeseite konnte nicht geladen werden. Versuch es noch einmal.</string>
-    <string name="connect_error_no_web_view">Zum Anmelden wird Android System WebView benötigt. Aktiviere oder installiere es und versuch es dann noch einmal.</string>
+    <string name="connect_error_no_web_view">Zum Anmelden brauchst du Android System WebView. Aktiviere oder installiere es und versuch es dann noch einmal.</string>
     <string name="proposal_heading">Räume für %1$s</string>
-    <string name="proposal_body">Vorgeschlagen anhand deiner Gerätenamen. Du kannst sie später ändern.</string>
+    <string name="proposal_body">Anhand deiner Gerätenamen vorgeschlagen. Du kannst die Räume später noch ändern.</string>
     <string name="proposal_names_two">%1$s und %2$s</string>
     <string name="proposal_use">Diese Räume übernehmen</string>
     <string name="proposal_skip">Überspringen</string>
-    <string name="room_more_name">Weitere</string>
+    <string name="room_more_name">Sonstiges</string>
     <plurals name="proposal_devices">
         <item quantity="one">1 Gerät: %2$s</item>
         <item quantity="other">%1$d Geräte: %2$s</item>
@@ -43,8 +43,8 @@
         <item quantity="other">%1$s und %2$d weitere</item>
     </plurals>
     <plurals name="proposal_more_room">
-        <item quantity="one">1 Gerät, das in keinen Raum passt</item>
-        <item quantity="other">%d Geräte, die in keinen Raum passen</item>
+        <item quantity="one">1 Gerät ohne passenden Raum</item>
+        <item quantity="other">%d Geräte ohne passenden Raum</item>
     </plurals>
     <string name="home_favourites">Favoriten</string>
     <string name="home_rooms">Räume</string>
@@ -56,7 +56,7 @@
         <item quantity="other">%d Lichter an</item>
     </plurals>
     <string name="home_lights_off">Alle Lichter aus</string>
-    <string name="home_search_placeholder">Lampe, Raum oder Gerät suchen</string>
+    <string name="home_search_placeholder">Licht, Raum oder Gerät suchen</string>
     <string name="home_search_close">Suche schließen</string>
     <string name="weather_clear_night">Klar</string>
     <string name="weather_cloudy">Bewölkt</string>
@@ -78,11 +78,11 @@
     <string name="settings_update">Update</string>
     <string name="settings_version">Version</string>
     <string name="connection_starting">Home Assistant startet</string>
-    <string name="connection_reconnecting">Wird neu verbunden</string>
+    <string name="connection_reconnecting">Verbindung wird wiederhergestellt</string>
     <string name="connection_unreachable">Nicht erreichbar</string>
     <string name="update_status_available">%1$s ist verfügbar · %2$s</string>
     <string name="update_action_download">Herunterladen</string>
-    <string name="update_status_downloading">%1$s wird geladen</string>
+    <string name="update_status_downloading">%1$s wird heruntergeladen</string>
     <string name="update_status_ready_on_leave">%1$s wird installiert, sobald du die App verlässt</string>
     <string name="update_action_now">Jetzt aktualisieren</string>
     <string name="update_status_ready_allow">%1$s ist bereit. %2$s braucht deine Erlaubnis, um Updates zu installieren</string>
@@ -93,10 +93,10 @@
     <string name="update_error_unreachable">Suche nach Updates nicht möglich</string>
     <string name="update_error_no_space">Nicht genug Speicherplatz für das Update</string>
     <string name="update_error_damaged">Der Download war beschädigt und wurde gelöscht</string>
-    <string name="update_error_foreign">Dieses Update kommt nicht aus der gewohnten Quelle und wurde nicht installiert</string>
-    <string name="update_error_install_failed">Das Update ließ sich nicht installieren</string>
+    <string name="update_error_foreign">Dieses Update stammt aus einer unbekannten Quelle und wurde nicht installiert</string>
+    <string name="update_error_install_failed">Das Update konnte nicht installiert werden</string>
     <string name="update_error_blocked">Android hat dieses Update blockiert</string>
-    <string name="home_fewer_rooms">Weniger</string>
+    <string name="home_fewer_rooms">Weniger anzeigen</string>
     <string name="home_update">Update %1$s ist bereit</string>
     <string name="briefing_open_one">%1$s ist offen</string>
     <plurals name="briefing_open_doors">
@@ -118,13 +118,13 @@
     <string name="weather_card_chance">Regenwahrscheinlichkeit %1$s</string>
     <string name="weather_card_amount">Niederschlag %1$s</string>
     <string name="weather_card_now">Jetzt %1$s</string>
-    <string name="weather_card_range">Höchst %1$s · Tiefst %2$s</string>
+    <string name="weather_card_range">Max. %1$s · Min. %2$s</string>
     <plurals name="room_lights_on">
         <item quantity="one">%d Licht an</item>
         <item quantity="other">%d Lichter an</item>
     </plurals>
     <string name="room_lights_off">Lichter aus</string>
-    <string name="room_light_switch">Licht in %1$s</string>
+    <string name="room_light_switch">Licht im Raum %1$s</string>
     <string name="room_turn_off">%1$s ausschalten</string>
     <string name="room_turned_off">%1$s ausgeschaltet</string>
     <string name="room_section_lighting">Beleuchtung</string>
@@ -139,7 +139,7 @@
     <string name="room_next">Nächster Raum: %1$s</string>
     <string name="lights_title">Licht</string>
     <plurals name="lights_count">
-        <item quantity="one">%1$d von %2$d Lichtern an</item>
+        <item quantity="one">%1$d von %2$d Licht an</item>
         <item quantity="other">%1$d von %2$d Lichtern an</item>
     </plurals>
     <string name="lights_all_off">Alle aus</string>
@@ -153,7 +153,7 @@
     <string name="music_title">Musik</string>
     <string name="remote_title">Fernbedienung</string>
     <string name="notice_starting">Home Assistant startet</string>
-    <string name="notice_reconnecting">Wird neu verbunden …</string>
+    <string name="notice_reconnecting">Verbindung wird wiederhergestellt …</string>
     <string name="notice_offline">Offline · Stand %1$s</string>
     <string name="notice_unreachable">Zuhause nicht erreichbar · Stand %1$s</string>
     <string name="notice_home_only">Nur zu Hause erreichbar · Stand %1$s</string>
@@ -189,18 +189,18 @@
     <string name="card_paused">Pausiert</string>
     <string name="card_idle">Bereit</string>
     <string name="card_cleaning">Reinigt</string>
-    <string name="card_docked">In der Station</string>
+    <string name="card_docked">Angedockt</string>
     <string name="card_returning">Fährt zur Station</string>
-    <string name="card_fault">Störung</string>
+    <string name="card_fault">Fehler</string>
     <string name="card_turn_on">%1$s einschalten</string>
     <string name="card_turn_off">%1$s ausschalten</string>
     <string name="card_start">%1$s starten</string>
     <string name="card_dock">%1$s zur Station schicken</string>
     <string name="card_stop">%1$s anhalten</string>
-    <string name="card_hold_unlock">Halten, um %1$s zu entriegeln</string>
-    <string name="card_hold_lock">Halten, um %1$s zu verriegeln</string>
-    <string name="card_hold_open">Halten, um %1$s zu öffnen</string>
-    <string name="card_hold_close">Halten, um %1$s zu schließen</string>
+    <string name="card_hold_unlock">Gedrückt halten, um %1$s zu entriegeln</string>
+    <string name="card_hold_lock">Gedrückt halten, um %1$s zu verriegeln</string>
+    <string name="card_hold_open">Gedrückt halten, um %1$s zu öffnen</string>
+    <string name="card_hold_close">Gedrückt halten, um %1$s zu schließen</string>
     <string name="card_error_not_connected">Keine Verbindung, bitte erneut versuchen</string>
     <string name="card_error_connection_lost">Verbindung unterbrochen, bitte erneut versuchen</string>
     <string name="card_error_timed_out">Keine Antwort, bitte erneut versuchen</string>
@@ -214,5 +214,5 @@
         <item quantity="other">%1$d Favoriten</item>
     </plurals>
     <string name="favourites_empty_title">Noch keine Favoriten</string>
-    <string name="favourites_empty_body">Karten fügst du im Bearbeiten-Modus hinzu, den du in den Einstellungen startest.</string>
+    <string name="favourites_empty_body">Kacheln fügst du im Bearbeitungsmodus hinzu. Du startest ihn in den Einstellungen.</string>
 </resources>

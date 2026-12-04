@@ -9,7 +9,7 @@
     <string name="glyph_house">Haus</string>
     <string name="glyph_star">Stern</string>
     <string name="glyph_person">Person</string>
-    <string name="glyph_note">Note</string>
+    <string name="glyph_note">Musiknote</string>
     <string name="glyph_speaker">Lautsprecher</string>
     <string name="glyph_waves">Funkwellen</string>
     <string name="glyph_remote">Fernbedienung</string>
@@ -25,12 +25,12 @@
     <string name="control_pause">Pausieren</string>
     <string name="control_next">Nächster Titel</string>
     <string name="control_volume">Lautstärke</string>
-    <string name="control_hold_value">Kurz halten · %1$s</string>
-    <string name="control_hold_volume">Zum Verstellen kurz halten</string>
+    <string name="control_hold_value">Gedrückt halten · %1$s</string>
+    <string name="control_hold_volume">Zum Verstellen kurz gedrückt halten</string>
     <string name="control_kelvin_warm">Warm</string>
     <string name="control_kelvin_daylight">Tageslicht</string>
-    <string name="control_decrease">Niedriger</string>
-    <string name="control_increase">Höher</string>
+    <string name="control_decrease">Kälter</string>
+    <string name="control_increase">Wärmer</string>
     <string name="control_details">Details öffnen</string>
     <string name="control_brighter">Heller</string>
     <string name="control_dimmer">Dunkler</string>
