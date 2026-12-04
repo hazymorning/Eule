@@ -17,10 +17,9 @@
     <string name="update_installing">Wird installiert …</string>
     <string name="sign_out">Abmelden</string>
     <string name="sign_out_title">Von %1$s abmelden?</string>
-    <string name="sign_out_body">Auf diesem Handy werden die Serveradresse, die Anordnung deiner Räume und deine Favoriten gelöscht. In Home Assistant bleibt alles erhalten – du kannst dich jederzeit wieder anmelden.</string>
+    <string name="sign_out_body">Dieses Handy vergisst deine Anordnung und Favoriten. In Home Assistant bleibt alles erhalten.</string>
     <string name="settings_edit">Bearbeiten</string>
     <string name="settings_edit_start">Bearbeitungsmodus starten</string>
-    <string name="settings_edit_start_detail">Kacheln, Räume und Favoriten anordnen, ändern und ausblenden</string>
     <plurals name="settings_bundles_suggested">
         <item quantity="one">%1$d Vorschlag</item>
         <item quantity="other">%1$d Vorschläge</item>

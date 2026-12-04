@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="edit_heading">Edit</string>
-    <string name="edit_hint">Tap something to change it. Hold and drag it to move it.</string>
-    <string name="edit_hint_tap">Tap something to change or hide it.</string>
+    <string name="edit_hint">Tap to change, hold to move.</string>
+    <string name="edit_hint_tap">Tap to change or hide.</string>
     <string name="edit_hidden">Hidden</string>
     <string name="edit_favourite_remove">Remove from favourites</string>
     <string name="edit_favourite_add">Back to favourites</string>
@@ -40,8 +40,8 @@
     <string name="edit_picture_for_everyone">For everyone at home</string>
     <string name="edit_picture_everyone">Everyone at home sees this picture, in Home Assistant too.</string>
     <string name="edit_picture_this_phone">Your picture is only on this phone.</string>
-    <string name="edit_picture_not_admin">Pictures you choose stay on this phone: only an administrator in Home Assistant can set them for everyone.</string>
-    <string name="edit_picture_app_room">Pictures you choose stay on this phone: this room exists only in %1$s.</string>
+    <string name="edit_picture_not_admin">Your pictures stay on this phone. Only an admin can set them for everyone.</string>
+    <string name="edit_picture_app_room">Your pictures stay on this phone: this room exists only in %1$s.</string>
     <string name="edit_hide_room">Hide room</string>
     <string name="edit_show_room">Show room again</string>
     <string name="edit_crop_heading">Choose the part to show</string>
@@ -60,8 +60,8 @@
         <item quantity="other">%1$d more. Search to narrow them down.</item>
     </plurals>
     <string name="edit_reset_heading">Reset</string>
-    <string name="edit_reset_room_body">Names, sizes, order, hidden cards and the picture of %1$s go back to what the app arranges by itself. Home Assistant stays as it is.</string>
-    <string name="edit_reset_everything_body">Everything you changed in the app goes back to what it arranges by itself: names, sizes, order, hidden cards, favourites, your own rooms and pictures. Home Assistant stays as it is.</string>
+    <string name="edit_reset_room_body">Your changes to %1$s are undone. Home Assistant stays as it is.</string>
+    <string name="edit_reset_everything_body">All your changes in the app are undone. Home Assistant stays as it is.</string>
     <plurals name="edit_reset_count">
         <item quantity="one">1 change. Undo brings it back.</item>
         <item quantity="other">%d changes. Undo brings them back.</item>
@@ -72,7 +72,7 @@
     <string name="card_pause">Pause %1$s</string>
     <string name="card_next">Next track on %1$s</string>
     <string name="edit_bundle">Together with</string>
-    <string name="edit_bundle_caption">Chosen players join this one as a single player, such as a TV and its amplifier.</string>
+    <string name="edit_bundle_caption">Chosen players join this one, such as a TV and its amplifier.</string>
     <string name="edit_bundle_volume">Volume from</string>
     <string name="edit_bundle_power">On and off from</string>
     <string name="edit_bundle_sources">Sources from</string>
@@ -95,7 +95,7 @@
         <item quantity="other">%1$d players</item>
     </plurals>
     <string name="bundles_bundle_named">Bundle %1$s</string>
-    <string name="edit_tabs_subtitle">Up to %1$d places, one tap away</string>
+    <string name="edit_tabs_subtitle">Up to %1$d places</string>
     <string name="edit_tabs_shown">In the menu</string>
     <string name="edit_tabs_add">More places</string>
     <string name="edit_tabs_add_action">Add</string>

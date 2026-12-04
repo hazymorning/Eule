@@ -129,7 +129,8 @@ fun SettingsScreen(
     }
 }
 
-// Edit mode, the bottom menu with its tabs by name, and the bundles with how many are suggested, else made.
+// Edit mode, whose name says what it does, the bottom menu with its tabs by name, and the bundles with how many are
+// suggested, else made.
 @Composable
 private fun editRows(edit: SettingsEdit): List<@Composable () -> Unit> {
     val tabs = edit.tabs.map { tabName(it) }.joinToString(", ")
@@ -143,7 +144,6 @@ private fun editRows(edit: SettingsEdit): List<@Composable () -> Unit> {
         {
             ListRow(
                 title = stringResource(R.string.settings_edit_start),
-                detail = stringResource(R.string.settings_edit_start_detail),
                 mark = RowMark.Next,
                 onTap = edit.onEdit,
                 modifier = Modifier.testTag(TestTags.SETTINGS_EDIT),

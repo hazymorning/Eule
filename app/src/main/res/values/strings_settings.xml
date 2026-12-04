@@ -19,10 +19,9 @@
     <string name="update_installing">Installing…</string>
     <string name="sign_out">Sign out</string>
     <string name="sign_out_title">Sign out of %1$s?</string>
-    <string name="sign_out_body">This phone forgets the server, the arrangement of your rooms and your favourites. Home Assistant keeps everything; you can sign in again at any time.</string>
+    <string name="sign_out_body">This phone forgets your layout and favourites. Home Assistant keeps everything.</string>
     <string name="settings_edit">Edit</string>
     <string name="settings_edit_start">Start edit mode</string>
-    <string name="settings_edit_start_detail">Arrange, change and hide cards, rooms and favourites</string>
     <plurals name="settings_bundles_suggested">
         <item quantity="one">%1$d suggestion</item>
         <item quantity="other">%1$d suggestions</item>

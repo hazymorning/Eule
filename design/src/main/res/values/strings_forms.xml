@@ -5,7 +5,7 @@
     <string name="accent_wheel">Colour wheel</string>
     <string name="accent_brightness">Brightness</string>
     <string name="accent_code">Hex code</string>
-    <string name="accent_shaded">To keep everything easy to read, the app adjusts the brightness where needed.</string>
+    <string name="accent_shaded">Adjusted where needed, so that everything stays readable.</string>
     <string name="accent_code_example" translatable="false">#3A7D5C</string>
     <string name="control_open">Open</string>
     <string name="control_stop">Stop</string>

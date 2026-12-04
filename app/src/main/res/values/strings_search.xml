@@ -2,7 +2,7 @@
 <resources>
     <string name="search_title">Search</string>
     <string name="search_hint_title">Search your home</string>
-    <string name="search_hint">Find devices, rooms and scenes by their name or their room.</string>
+    <string name="search_hint">Find devices, rooms and scenes.</string>
     <string name="search_no_match_title">No results</string>
     <string name="search_no_match">Nothing matches “%1$s”.</string>
     <string name="search_rooms">Rooms</string>

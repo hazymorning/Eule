@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="edit_heading">Bearbeiten</string>
-    <string name="edit_hint">Zum Ändern antippen. Zum Verschieben gedrückt halten und ziehen.</string>
-    <string name="edit_hint_tap">Zum Ändern oder Ausblenden antippen.</string>
+    <string name="edit_hint">Tippen zum Ändern, halten zum Verschieben.</string>
+    <string name="edit_hint_tap">Tippen zum Ändern oder Ausblenden.</string>
     <string name="edit_hidden">Ausgeblendet</string>
     <string name="edit_favourite_remove">Aus den Favoriten entfernen</string>
     <string name="edit_favourite_add">Zu den Favoriten hinzufügen</string>
@@ -40,7 +40,7 @@
     <string name="edit_picture_for_everyone">Für alle im Haushalt</string>
     <string name="edit_picture_everyone">Alle im Haushalt sehen dieses Bild, auch in Home Assistant.</string>
     <string name="edit_picture_this_phone">Dein Bild ist nur auf diesem Handy gespeichert.</string>
-    <string name="edit_picture_not_admin">Deine Bilder bleiben auf diesem Handy. Nur Administratoren in Home Assistant können Bilder für alle festlegen.</string>
+    <string name="edit_picture_not_admin">Deine Bilder bleiben auf diesem Handy. Nur Admins können sie für alle festlegen.</string>
     <string name="edit_picture_app_room">Deine Bilder bleiben auf diesem Handy, weil es diesen Raum nur in %1$s gibt.</string>
     <string name="edit_hide_room">Raum ausblenden</string>
     <string name="edit_show_room">Raum wieder anzeigen</string>
@@ -60,8 +60,8 @@
         <item quantity="other">%1$d weitere Treffer. Grenz die Suche ein, um sie zu sehen.</item>
     </plurals>
     <string name="edit_reset_heading">Zurücksetzen</string>
-    <string name="edit_reset_room_body">Namen, Größen, Reihenfolge, ausgeblendete Kacheln und das Bild des Raums „%1$s“ werden zurückgesetzt. In Home Assistant ändert sich nichts.</string>
-    <string name="edit_reset_everything_body">Alles, was du in der App geändert hast, wird zurückgesetzt: Namen, Größen, Reihenfolge, ausgeblendete Kacheln, Favoriten, eigene Räume und Bilder. In Home Assistant ändert sich nichts.</string>
+    <string name="edit_reset_room_body">Deine Änderungen an „%1$s“ werden zurückgesetzt. In Home Assistant ändert sich nichts.</string>
+    <string name="edit_reset_everything_body">Alle deine Änderungen in der App werden zurückgesetzt. In Home Assistant ändert sich nichts.</string>
     <plurals name="edit_reset_count">
         <item quantity="one">1 Änderung. Das Zurücksetzen lässt sich rückgängig machen.</item>
         <item quantity="other">%d Änderungen. Das Zurücksetzen lässt sich rückgängig machen.</item>
@@ -72,7 +72,7 @@
     <string name="card_pause">%1$s pausieren</string>
     <string name="card_next">Nächster Titel auf %1$s</string>
     <string name="edit_bundle">Kombiniert mit</string>
-    <string name="edit_bundle_caption">Die ausgewählten Player werden mit diesem zu einem zusammengefasst, etwa ein Fernseher und sein Verstärker.</string>
+    <string name="edit_bundle_caption">Fasst die gewählten Player mit diesem zusammen, etwa Fernseher und Verstärker.</string>
     <string name="edit_bundle_volume">Lautstärke über</string>
     <string name="edit_bundle_power">Ein- und Ausschalten über</string>
     <string name="edit_bundle_sources">Quellen über</string>
@@ -95,7 +95,7 @@
         <item quantity="other">%1$d Player</item>
     </plurals>
     <string name="bundles_bundle_named">%1$s kombinieren</string>
-    <string name="edit_tabs_subtitle">Bis zu %1$d Einträge für den schnellen Zugriff</string>
+    <string name="edit_tabs_subtitle">Bis zu %1$d Einträge</string>
     <string name="edit_tabs_shown">Im Menü</string>
     <string name="edit_tabs_add">Weitere Einträge</string>
     <string name="edit_tabs_add_action">Hinzufügen</string>
