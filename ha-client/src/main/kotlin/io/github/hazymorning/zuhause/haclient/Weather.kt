@@ -4,7 +4,7 @@ import kotlinx.serialization.Serializable
 
 /**
  * The current weather of the weather [control] and its forecast. [apparentTemperature] is in [temperatureUnit],
- * [humidity] in percent, the forecast's amounts of precipitation in [precipitationUnit].
+ * [humidity] and [cloudCoverage] in percent, the forecast's amounts of precipitation in [precipitationUnit].
  */
 @Serializable
 public data class Weather(
@@ -19,4 +19,5 @@ public data class Weather(
     public val windSpeed: Double? = null,
     public val windSpeedUnit: String? = null,
     public val precipitationUnit: String? = null,
+    public val cloudCoverage: Double? = null,
 )

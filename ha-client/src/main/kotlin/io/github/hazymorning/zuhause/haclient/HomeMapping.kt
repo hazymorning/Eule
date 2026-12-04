@@ -595,6 +595,7 @@ internal fun Source.toWeather(control: ControlId?, previous: Weather?): Weather?
         windSpeed = state.attributes.double("wind_speed"),
         windSpeedUnit = state.attributes.string("wind_speed_unit"),
         precipitationUnit = state.attributes.string("precipitation_unit"),
+        cloudCoverage = state.attributes.double("cloud_coverage"),
     )
 }
 
