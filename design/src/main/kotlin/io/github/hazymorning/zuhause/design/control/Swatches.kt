@@ -5,23 +5,31 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextAlign
 import io.github.hazymorning.zuhause.design.R
 import io.github.hazymorning.zuhause.design.theme.FixedColours
 import io.github.hazymorning.zuhause.design.theme.Motion
@@ -37,13 +45,13 @@ import io.github.hazymorning.zuhause.design.theme.tappable
 import kotlin.math.abs
 
 /**
- * The light sheet's six light moods (`FixedColours.swatches`) as tiles three to a row, each its colour as a disc over
- * its name; the [selected] one is a raised tile whose disc wears a ring of its colour just outside it.
+ * The light sheet's six light moods (`FixedColours.swatches`) as tiles, each its colour as a disc over its name; the
+ * [selected] one is a raised tile whose disc wears a ring of its colour just outside it. They lie three to a row where
+ * each name fits its tile on one line, else two, as with a large font, where a long name runs onto a second line and
+ * the tiles of its row grow with it.
  */
 @Composable
 public fun ColourSwatches(selected: Int?, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
-    val colours = Zuhause.colours
-    val haptics = rememberHaptics()
     val names =
         listOf(
             stringResource(R.string.swatch_candle),
@@ -53,42 +61,31 @@ public fun ColourSwatches(selected: Int?, onSelect: (Int) -> Unit, modifier: Mod
             stringResource(R.string.swatch_sage),
             stringResource(R.string.swatch_blue),
         )
-    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
-        FixedColours.swatches.indices.chunked(ROW).forEach { row ->
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
-                row.forEach { index ->
-                    val isSelected = index == selected
-                    val raise by animateFloatAsState(if (isSelected) 1f else 0f, Motion.state(), label = "raise")
-                    Column(
-                        modifier =
-                        Modifier
-                            .weight(1f)
-                            .tappable(
-                                onTap = {
-                                    haptics.tick()
-                                    onSelect(index)
-                                },
-                                role = Role.RadioButton,
-                            )
-                            .raisedBy(
-                                raise = raise,
-                                face = if (isSelected) colours.surfaceActive else colours.fill,
-                                shape = RoundedCornerShape(concentric(Radii.key)),
-                            )
-                            .semantics { this.selected = isSelected }
-                            .padding(vertical = Spacing.m, horizontal = Spacing.s),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(Spacing.s),
-                    ) {
-                        Box(
-                            Modifier
-                                .size(Sizes.moodDisc)
-                                .background(FixedColours.swatches[index], CircleShape)
-                                .then(
-                                    if (isSelected) Modifier.selectionRing(FixedColours.swatches[index]) else Modifier,
-                                ),
+    BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
+        val style = Zuhause.type.small
+        val measurer = rememberTextMeasurer()
+        val widest = remember(names, style, measurer) { names.maxOf { measurer.measure(it, style).size.width } }
+        // Whether the widest name fits a tile of a full row on one line: the tile's share of the width, less its sides.
+        val fits =
+            with(LocalDensity.current) {
+                val gap = Spacing.s.roundToPx()
+                widest <= (constraints.maxWidth - gap * (MOST - 1)) / MOST - gap * 2
+            }
+        val perRow = if (fits) MOST else LEAST
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
+            FixedColours.swatches.indices.chunked(perRow).forEach { row ->
+                Row(
+                    modifier = Modifier.height(IntrinsicSize.Min),
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.s),
+                ) {
+                    row.forEach { index ->
+                        Swatch(
+                            index = index,
+                            name = names[index],
+                            isSelected = index == selected,
+                            onSelect = onSelect,
+                            modifier = Modifier.weight(1f).fillMaxHeight(),
                         )
-                        Text(text = names[index], style = Zuhause.type.small, colour = colours.ink, maxLines = 1)
                     }
                 }
             }
@@ -96,7 +93,54 @@ public fun ColourSwatches(selected: Int?, onSelect: (Int) -> Unit, modifier: Mod
     }
 }
 
-private const val ROW = 3
+@Composable
+private fun Swatch(index: Int, name: String, isSelected: Boolean, onSelect: (Int) -> Unit, modifier: Modifier) {
+    val colours = Zuhause.colours
+    val haptics = rememberHaptics()
+    val raise by animateFloatAsState(if (isSelected) 1f else 0f, Motion.state(), label = "raise")
+    Column(
+        modifier =
+        modifier
+            .tappable(
+                onTap = {
+                    haptics.tick()
+                    onSelect(index)
+                },
+                role = Role.RadioButton,
+            )
+            .raisedBy(
+                raise = raise,
+                face = if (isSelected) colours.surfaceActive else colours.fill,
+                shape = RoundedCornerShape(concentric(Radii.key)),
+            )
+            .semantics { this.selected = isSelected }
+            .padding(vertical = Spacing.m, horizontal = Spacing.s),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(Spacing.s),
+    ) {
+        val colour = FixedColours.swatches[index]
+        Box(
+            Modifier
+                .size(Sizes.moodDisc)
+                .background(colour, CircleShape)
+                .then(if (isSelected) Modifier.selectionRing(colour) else Modifier),
+        )
+        Text(
+            text = name,
+            style = Zuhause.type.small,
+            colour = colours.ink,
+            maxLines = NAME_LINES,
+            align = TextAlign.Center,
+        )
+    }
+}
+
+// Tiles to a row: three where every name fits a tile on one line, else two.
+private const val MOST = 3
+private const val LEAST = 2
+
+// The lines of a swatch's name, the second for a long one in a large font.
+private const val NAME_LINES = 2
 
 /** The hue (0 to 360) and saturation (0 to 1) of swatch [index], to send to a light. */
 public fun swatchHueSaturation(index: Int): Pair<Float, Float> =
