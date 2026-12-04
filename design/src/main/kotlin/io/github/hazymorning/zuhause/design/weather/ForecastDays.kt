@@ -44,9 +44,10 @@ public data class ForecastDay(
 )
 
 /**
- * The [days] of the forecast side by side, each on a tile of its own, on the face of a tile that is off: no card holds
- * them, so the row runs to the screen's edges and scrolls sideways through as many days as the forecast has, its first
- * tile [contentPadding] in. Each tile is its day, the glyph of its weather, alive, its rain where any day tells rain,
+ * The [days] of the forecast side by side, each on a tile of its own, on the face of a tile that is off, its corners
+ * a small block's, as a card's radius would round so narrow a tile into a pill: no card holds them, so the row runs to
+ * the screen's edges and scrolls sideways through as many days as the forecast has, its first tile [contentPadding]
+ * in. Each tile is its day, the glyph of its weather, alive, its rain where any day tells rain,
  * its high and its low, each part on one line across the days. A tap on a day opens the weather ([onTap]).
  */
 @Composable
@@ -77,7 +78,7 @@ private fun Day(day: ForecastDay, hasRain: Boolean, onTap: () -> Unit) {
             .widthIn(min = Sizes.forecastDay)
             .tappable(onTap = onTap, label = stringResource(R.string.control_details))
             .clearAndSetSemantics { contentDescription = day.description }
-            .face(colours.surfaceOff, RoundedCornerShape(Radii.card))
+            .face(colours.surfaceOff, RoundedCornerShape(Radii.key))
             .padding(horizontal = Spacing.s, vertical = Spacing.l),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {

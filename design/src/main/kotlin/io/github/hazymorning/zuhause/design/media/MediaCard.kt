@@ -19,6 +19,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import io.github.hazymorning.zuhause.design.Formats
 import io.github.hazymorning.zuhause.design.R
 import io.github.hazymorning.zuhause.design.card.CardLevel
 import io.github.hazymorning.zuhause.design.card.ErrorHaptic
@@ -43,8 +44,9 @@ import io.github.hazymorning.zuhause.design.theme.raisedBy
 import io.github.hazymorning.zuhause.design.theme.tappable
 
 /**
- * A speaker or TV across the full width: cover, the quiet [source] line ("Living room · DLNA"), [title] in bold and
- * [detail], play or pause and next on one capsule, and a protected [volume] slider that moves only after a short
+ * A speaker or TV across the full width: its cover, beside it two lines, [title] in bold over the quiet [source] and
+ * [detail] ("Speaker · Erik Satie"), and play or pause and next on one capsule, all three on the cover's centre line,
+ * as a tile's glyph and its button share one; under them a protected [volume] slider that moves only after a short
  * hold. A short touch on it says how. While it plays the card is raised, its pause and volume in the accent; while it
  * is idle or off it lies flat and grey, its play on a control's disc and its volume grey. A tap elsewhere opens the
  * player. An [error] takes the source line, in the warning red, on the flat face. In edit mode ([isEditing]) the grip
@@ -150,8 +152,9 @@ public fun playerFace(isPlaying: Boolean, isFailing: Boolean): PlayerFace {
     return PlayerFace(colour = colour, raise = raise)
 }
 
-// While it plays, the player's name thin over what plays in bold and the artist; while it is idle or off, its name in
-// bold over its state ("Off", its source) thin. An error takes the thin line.
+// Two lines, whatever the player does, so that its card keeps its height and its transport stands beside them as beside
+// the cover: while it plays, what plays in bold over the player's name and the artist; while it is idle or off, its
+// name in bold over its state ("Off", its source). An error takes the thin line.
 @Composable
 private fun NowPlaying(
     source: String,
@@ -163,27 +166,15 @@ private fun NowPlaying(
 ) {
     val colours = Zuhause.colours
     val type = Zuhause.type
-    val thin = error ?: if (isPlaying) source else title
-    val thinColour = if (error != null) colours.warning else colours.textSecondary
-    Column(modifier = modifier) {
-        if (!isPlaying) Text(text = source, style = type.heading, colour = colours.textPrimary, maxLines = 2)
+    val thin = if (isPlaying) listOfNotNull(source, detail) else listOfNotNull(title, detail)
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(Spacing.xxs)) {
+        Text(text = if (isPlaying) title else source, style = type.heading, colour = colours.textPrimary, maxLines = 1)
         Text(
-            text = thin,
+            text = error ?: thin.joinToString(Formats.SEPARATOR),
             style = type.label,
-            colour = thinColour,
-            maxLines = if (isPlaying && error == null) 1 else 2,
-            modifier = if (isPlaying) Modifier else Modifier.padding(top = Spacing.xxs),
+            colour = if (error != null) colours.warning else colours.textSecondary,
+            maxLines = if (error != null) 2 else 1,
         )
-        if (isPlaying) {
-            Text(
-                text = title,
-                style = type.heading,
-                colour = colours.textPrimary,
-                maxLines = 2,
-                modifier = Modifier.padding(top = Spacing.xxs),
-            )
-        }
-        if (detail != null) Text(text = detail, style = type.label, colour = colours.textSecondary, maxLines = 1)
     }
 }
 
