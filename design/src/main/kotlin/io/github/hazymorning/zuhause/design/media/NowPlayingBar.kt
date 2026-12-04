@@ -24,7 +24,8 @@ import io.github.hazymorning.zuhause.design.theme.translucentFace
  * The player docked on top of the bottom navigation while something plays and the screen does not show it already:
  * cover, [title], [detail], play or pause and, where [onNext] is given, next, across the screen's width. Its face is a
  * shade off the navigation's, and what scrolls under it shows through it blurred, so that it reads as a layer of its
- * own. Its transport, a face as solid as the cover, keeps the cover's margin. A tap opens the player.
+ * own. Its transport, a face as solid as the cover and exactly as tall, keeps the cover's margin. A tap opens the
+ * player.
  */
 @Composable
 public fun NowPlayingBar(
@@ -48,11 +49,13 @@ public fun NowPlayingBar(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Spacing.m),
     ) {
-        Artwork(cover = cover, size = Sizes.coverBar, radius = concentric(Radii.cover))
+        Artwork(cover = cover, size = Sizes.coverLines, radius = concentric(Radii.cover))
         Column(modifier = Modifier.weight(1f)) {
             Text(text = title, style = Zuhause.type.heading, colour = colours.textPrimary, maxLines = 1)
             Text(text = detail, style = Zuhause.type.label, colour = colours.textSecondary, maxLines = 1)
         }
-        OnSurface { PlayAndNext(isPlaying = isPlaying, onPlayPause = onPlayPause, onNext = onNext) }
+        OnSurface {
+            PlayAndNext(isPlaying = isPlaying, onPlayPause = onPlayPause, onNext = onNext, size = Sizes.coverLines)
+        }
     }
 }

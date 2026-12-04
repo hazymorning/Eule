@@ -170,8 +170,9 @@ public class PairedButton(
 /**
  * Two buttons that belong together on one face, such as a thermostat's minus and plus or a speaker's pause and next:
  * a capsule as tall as a round button of [size] in [tone], each half a button of its own, a little wider than tall
- * ([Sizes.pairRoom]). One face for the two reads calmer than two discs side by side and takes a little less room. With
- * [isPending] the ring turns around the capsule.
+ * ([Sizes.pairRoom]) where the capsule is small, and as wide as tall where it is as tall as a cover. One face for the
+ * two reads calmer than two discs side by side and takes a little less room. With [isPending] the ring turns around
+ * the capsule.
  */
 @Composable
 public fun ButtonPair(
@@ -197,7 +198,7 @@ public fun ButtonPair(
             Box(
                 modifier =
                 Modifier
-                    .size(width = size + Sizes.pairRoom, height = size)
+                    .size(width = if (size > Sizes.button) size else size + Sizes.pairRoom, height = size)
                     .tappable(onTap = button.onTap, isEnabled = button.isEnabled)
                     .alpha(if (button.isEnabled) 1f else Alphas.disabled)
                     .semantics { contentDescription = button.description },

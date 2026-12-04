@@ -96,12 +96,13 @@ public object Sizes {
     public val heroScrim: Dp = 40.dp
 
     /**
-     * Covers: on a tile, in a room's media card, in the docked player, where the cover stands a little taller than
-     * the title and the line under it beside it (36 dp), so the two lines rest against it rather than overhang it.
+     * Covers: on a tile; beside two lines of words, on a player's card and in the docked player, where the cover
+     * stands a little taller than the title and the line under it (36 dp), so the two lines rest against it rather than
+     * overhang it, and the transport across from it is exactly as tall; and beside the three lines of Music's card.
      */
     public val coverTile: Dp = 32.dp
+    public val coverLines: Dp = 40.dp
     public val coverCard: Dp = 52.dp
-    public val coverBar: Dp = 40.dp
 
     /** A slider: its rail and thumb on a tile, and in a sheet. */
     public val track: Dp = 3.dp

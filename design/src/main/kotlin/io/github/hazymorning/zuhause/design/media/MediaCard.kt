@@ -19,6 +19,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
 import io.github.hazymorning.zuhause.design.Formats
 import io.github.hazymorning.zuhause.design.R
 import io.github.hazymorning.zuhause.design.card.CardLevel
@@ -44,13 +45,14 @@ import io.github.hazymorning.zuhause.design.theme.raisedBy
 import io.github.hazymorning.zuhause.design.theme.tappable
 
 /**
- * A speaker or TV across the full width: its cover, beside it two lines, [title] in bold over the quiet [source] and
- * [detail] ("Speaker · Erik Satie"), and play or pause and next on one capsule, all three on the cover's centre line,
- * as a tile's glyph and its button share one; under them a protected [volume] slider that moves only after a short
- * hold. A short touch on it says how. While it plays the card is raised, its pause and volume in the accent; while it
- * is idle or off it lies flat and grey, its play on a control's disc and its volume grey. A tap elsewhere opens the
- * player. An [error] takes the source line, in the warning red, on the flat face. In edit mode ([isEditing]) the grip
- * stands where the transport was, and the volume rests grey, as edit mode does not move it.
+ * A speaker or TV across the full width: its cover, as tall as the two lines beside it, [title] in bold over the quiet
+ * [source] and [detail] ("Speaker · Erik Satie"), and play or pause and next on one capsule exactly as tall as the
+ * cover, so that the card's two ends weigh the same and its top line stands level; under them a protected [volume]
+ * slider that moves only after a short hold. A short touch on it says how. While it plays the card is raised, its
+ * pause and volume in the accent; while it is idle or off it lies flat and grey, its play on a control's disc and its
+ * volume grey. A tap elsewhere opens the player. An [error] takes the source line, in the warning red, on the flat
+ * face. In edit mode ([isEditing]) the grip stands where the transport was, and the volume rests grey, as edit mode
+ * does not move it.
  */
 @Composable
 public fun MediaCard(
@@ -81,8 +83,8 @@ public fun MediaCard(
                 .padding(Spacing.inset),
         ) {
             // At a large font scale the transport leaves the title too little room, so it moves down beside the volume.
-            val buttons = if (onNext == null) Sizes.button else (Sizes.button + Sizes.pairRoom) * 2
-            val textWidth = maxWidth - Sizes.coverCard - buttons - Spacing.m * 2
+            val buttons = if (onNext == null) Sizes.coverLines else Sizes.coverLines * 2
+            val textWidth = maxWidth - Sizes.coverLines - buttons - Spacing.m * 2
             val isStacked = textWidth / LocalDensity.current.fontScale < Sizes.tileColumn
             val transport = @Composable {
                 OnSurface(isOn = isPlaying && error == null) {
@@ -100,7 +102,7 @@ public fun MediaCard(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(Spacing.m),
                 ) {
-                    Artwork(cover = cover, size = Sizes.coverCard, radius = concentric(Radii.chip))
+                    Artwork(cover = cover, size = Sizes.coverLines, radius = concentric(Radii.chip))
                     NowPlaying(
                         source = source,
                         title = title,
@@ -178,7 +180,7 @@ private fun NowPlaying(
     }
 }
 
-// Play or pause and next; in edit mode the grip stands in their place.
+// Play or pause and next, as tall as the card's cover; in edit mode the grip stands in their place, as tall too.
 @Composable
 private fun Transport(
     isPlaying: Boolean,
@@ -187,24 +189,31 @@ private fun Transport(
     isPending: Boolean,
     isEditing: Boolean,
 ) {
-    GripOr(isEditing = isEditing, grip = { EditGrip(size = Sizes.button) }) {
-        PlayAndNext(isPlaying = isPlaying, onPlayPause = onPlayPause, onNext = onNext, isPending = isPending)
+    GripOr(isEditing = isEditing, grip = { EditGrip(size = Sizes.coverLines) }) {
+        PlayAndNext(
+            isPlaying = isPlaying,
+            onPlayPause = onPlayPause,
+            onNext = onNext,
+            size = Sizes.coverLines,
+            isPending = isPending,
+        )
     }
 }
 
 /**
  * Play or pause, and next where [onNext] is given, on the one capsule the two share: the media card's and the docked
- * player's transport, in the accent while it plays.
+ * player's transport, in the accent while it plays, [size] tall: as tall as the cover it stands across from.
  */
 @Composable
 internal fun PlayAndNext(
     isPlaying: Boolean,
     onPlayPause: () -> Unit,
     onNext: (() -> Unit)?,
+    size: Dp,
     isPending: Boolean = false,
 ) {
     if (onNext == null) {
-        PlayPause(isPlaying = isPlaying, onPlayPause = onPlayPause, isPending = isPending)
+        PlayPause(isPlaying = isPlaying, onPlayPause = onPlayPause, size = size, isPending = isPending)
         return
     }
     ButtonPair(
@@ -216,20 +225,21 @@ internal fun PlayAndNext(
         ),
         end = PairedButton(glyph = Glyph.Next, description = stringResource(R.string.control_next), onTap = onNext),
         tone = if (isPlaying) RoundTone.On else RoundTone.Quiet,
-        size = Sizes.button,
+        size = size,
         isPending = isPending,
     )
 }
 
 /**
- * Play or pause as the 36 dp button of the media card, the player bar and the player: pause in the accent while it
- * plays, play on a control's disc in the primary ink while it does not.
+ * Play or pause as the button of the media card, the player bar and the player, 36 dp unless a [size] is given: pause
+ * in the accent while it plays, play on a control's disc in the primary ink while it does not.
  */
 @Composable
 public fun PlayPause(
     isPlaying: Boolean,
     onPlayPause: () -> Unit,
     modifier: Modifier = Modifier,
+    size: Dp = Sizes.button,
     isPending: Boolean = false,
 ) {
     RoundButton(
@@ -237,7 +247,7 @@ public fun PlayPause(
         description = stringResource(if (isPlaying) R.string.control_pause else R.string.control_play),
         onTap = onPlayPause,
         tone = if (isPlaying) RoundTone.On else RoundTone.Quiet,
-        size = Sizes.button,
+        size = size,
         isPending = isPending,
         modifier = modifier,
     )
