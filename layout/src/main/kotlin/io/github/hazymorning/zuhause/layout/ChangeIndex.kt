@@ -77,6 +77,8 @@ private val LayoutChange.slot: Pair<String, Any?>
             is LayoutChange.SetBackdrop -> "backdrop" to room
             is LayoutChange.SetAccent -> "accent" to null
             LayoutChange.KeepFavourites -> "favourites" to null
+            is LayoutChange.Bundle -> "bundle" to bundle.main
+            is LayoutChange.Unbundle -> "bundle" to main
         }
 
 // A change written for a linked device applies to the card the linked devices make together.
@@ -135,6 +137,10 @@ private fun LayoutChange.merged(linkedKeys: Map<CardKey, CardKey>): LayoutChange
         }
 
         is LayoutChange.SetBackdrop, is LayoutChange.SetAccent, LayoutChange.KeepFavourites -> {
+            this
+        }
+
+        is LayoutChange.Bundle, is LayoutChange.Unbundle -> {
             this
         }
     }

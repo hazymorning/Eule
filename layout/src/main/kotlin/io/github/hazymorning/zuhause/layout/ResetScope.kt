@@ -57,6 +57,7 @@ private val LayoutChange.isHomeWide: Boolean
             is LayoutChange.Pin, is LayoutChange.Unpin, is LayoutChange.SetAccent, LayoutChange.KeepFavourites -> true
             is LayoutChange.Resize, is LayoutChange.Rename, is LayoutChange.SetIcon, is LayoutChange.SetImage -> false
             is LayoutChange.CreateRoom, is LayoutChange.CreateGroup -> false
+            is LayoutChange.Bundle, is LayoutChange.Unbundle -> false
         }
 
 // A card reset drops the card's own changes and takes it out of every user order, so the others keep theirs.
@@ -91,6 +92,7 @@ private fun LayoutChange.isIn(inRoom: Set<LayoutKey>): Boolean {
         is LayoutChange.Resize, is LayoutChange.Rename, is LayoutChange.SetIcon, is LayoutChange.SetImage -> isAbout
         is LayoutChange.AddCard, is LayoutChange.CreateRoom, is LayoutChange.CreateGroup -> isAbout
         is LayoutChange.SetBackdrop, is LayoutChange.SetAccent -> isAbout
+        is LayoutChange.Bundle, is LayoutChange.Unbundle -> false
         LayoutChange.KeepFavourites -> false
     }
 }

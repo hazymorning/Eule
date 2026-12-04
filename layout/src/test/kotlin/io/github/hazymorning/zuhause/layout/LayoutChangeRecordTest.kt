@@ -1,5 +1,8 @@
 package io.github.hazymorning.zuhause.layout
 
+import io.github.hazymorning.zuhause.haclient.ControlId
+import io.github.hazymorning.zuhause.haclient.PlayerBundle
+import io.github.hazymorning.zuhause.haclient.bundled
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -37,4 +40,32 @@ class LayoutChangeRecordTest {
         assertEquals(listOf(home, lights), moved.tabs)
         assertEquals(listOf(home, lights), moved.undone().tabs)
     }
+
+    @Test
+    fun `a bundle is kept as its main player's latest, undone as a step, and taken apart without a trace`() {
+        val generated = SelfSetup.generate(tidy, inputFor(tidy))
+        val bundle = PlayerBundle(main = TV, members = listOf(TV, SPEAKER))
+        val bundled = LayoutChangeRecord().with(LayoutChange.Bundle(bundle), generated)
+        assertEquals(listOf(bundle), bundled.changes.bundles())
+        val wider = bundle.copy(members = listOf(TV, SPEAKER, KITCHEN))
+        val widened = bundled.with(LayoutChange.Bundle(wider), generated)
+        val steps = listOf(widened, widened.undone()).map { it.changes.bundles() }
+        assertEquals(listOf(listOf(wider), listOf(bundle)), steps)
+        assertEquals(emptyList<LayoutChange>(), widened.with(LayoutChange.Unbundle(TV), generated).changes)
+        // A newer bundle keeps a player an older one names too, which leaves the older one none to bundle with.
+        val kitchen = PlayerBundle(main = KITCHEN, members = listOf(KITCHEN, SPEAKER))
+        assertEquals(listOf(kitchen), bundled.with(LayoutChange.Bundle(kitchen), generated).changes.bundles())
+    }
+
+    @Test
+    fun `a bundled home generates one card for the bundle and none for its other members`() {
+        val home = tidy.bundled(listOf(PlayerBundle(main = TV, members = listOf(TV, SPEAKER))))
+        val layout = SelfSetup.generate(home, inputFor(home)).with(emptyList())
+        val players = layout.rooms.flatMap { room -> room.groups.flatMap { it.cards } }.map { it.mainControl }
+        assertTrue(TV in players && SPEAKER !in players)
+    }
 }
+
+private val TV = ControlId("media_player.living_room_tv")
+private val SPEAKER = ControlId("media_player.living_room_speaker")
+private val KITCHEN = ControlId("media_player.kitchen_speaker")

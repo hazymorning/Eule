@@ -1,6 +1,7 @@
 package io.github.hazymorning.zuhause.layout
 
 import io.github.hazymorning.zuhause.haclient.ControlId
+import io.github.hazymorning.zuhause.haclient.PlayerBundle
 import io.github.hazymorning.zuhause.haclient.RoomId
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -98,6 +99,43 @@ public sealed interface LayoutChange {
     @Serializable
     @SerialName("keep_favourites")
     public data object KeepFavourites : LayoutChange
+
+    /** [bundle]'s players as one, in place of the bundle its main player was in before, if any. */
+    @Serializable
+    @SerialName("bundle")
+    public data class Bundle(public val bundle: PlayerBundle) : LayoutChange
+
+    /** The players of [main]'s bundle each on its own again. */
+    @Serializable
+    @SerialName("unbundle")
+    public data class Unbundle(public val main: ControlId) : LayoutChange
+}
+
+/**
+ * The bundles of players these changes make, the latest of each main player, in the order they were made; a player in
+ * more than one of them is in the newest only.
+ */
+public fun List<LayoutChange>.bundles(): List<PlayerBundle> {
+    val latest = LinkedHashMap<ControlId, PlayerBundle>()
+    for (change in this) {
+        val main =
+            when (change) {
+                is LayoutChange.Bundle -> change.bundle.main
+                is LayoutChange.Unbundle -> change.main
+                else -> continue
+            }
+        latest.remove(main)
+        if (change is LayoutChange.Bundle) latest[main] = change.bundle
+    }
+    val claimed = mutableSetOf<ControlId>()
+    val kept =
+        latest.values.reversed().mapNotNull { bundle ->
+            val members = bundle.members.filter { it !in claimed }
+            if (bundle.main !in members || members.size < 2) return@mapNotNull null
+            claimed += members
+            bundle.copy(members = members)
+        }
+    return kept.reversed()
 }
 
 /** What a change sets something of; a move sets the order of its container only. */
@@ -118,5 +156,7 @@ internal val LayoutChange.subjects: Set<LayoutKey>
             is LayoutChange.CreateRoom -> setOf(LayoutKey.Room(room))
             is LayoutChange.CreateGroup -> setOf(LayoutKey.Group(group), LayoutKey.Room(room))
             is LayoutChange.SetBackdrop -> setOfNotNull(room?.let(LayoutKey::Room))
+            is LayoutChange.Bundle -> setOf(LayoutKey.Player(bundle.main))
+            is LayoutChange.Unbundle -> setOf(LayoutKey.Player(main))
             is LayoutChange.Move, is LayoutChange.SetAccent, LayoutChange.KeepFavourites -> emptySet()
         }
