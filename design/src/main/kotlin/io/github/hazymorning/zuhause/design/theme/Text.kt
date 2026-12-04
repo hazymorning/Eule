@@ -37,8 +37,7 @@ import io.github.hazymorning.zuhause.design.Formats
  * line, and only such a word ([WholeWords]). A text that [fits], a value such as a temperature, which must not be cut,
  * stays whole on one line: where the line is too narrow for it, it shrinks, by as little as it needs and as far as
  * three quarters of its size, and ends in an ellipsis only past that. Its foot is marked as where its words end
- * ([WordsEnd]), so that a block it ends can end on its last baseline ([endingOnWords]). A text that starts with [lead]
- * draws that part in [leadColour], such as a thermostat's target before what the room measures.
+ * ([WordsEnd]), so that a block it ends can end on its last baseline ([endingOnWords]).
  */
 @Composable
 public fun Text(
@@ -49,17 +48,11 @@ public fun Text(
     maxLines: Int = Int.MAX_VALUE,
     align: TextAlign = TextAlign.Unspecified,
     fits: Boolean = false,
-    lead: String? = null,
-    leadColour: Color = colour,
 ) {
     val extra = wordSpacing(style)
     val tracking = style.letterSpacing
     val size = style.fontSize
-    val leads = if (lead != null && leadColour != colour && text.startsWith(lead)) lead.length else 0
-    val spaced =
-        remember(text, extra, tracking, size, leads, leadColour) {
-            spaced(text, extra, tracking, size, Lead(leads, leadColour))
-        }
+    val spaced = remember(text, extra, tracking, size) { spaced(text, extra, tracking, size) }
     val merged = style.merge(color = colour, textAlign = align)
     val overflow = TextOverflow.Ellipsis
     val ended = modifier.endOfWords()
@@ -162,26 +155,21 @@ private class WholeWordsPolicy(private val isHeld: (width: Int) -> Boolean) : Me
     }
 }
 
-// How far a text that fits its line shrinks at most: a title to a heading's size.
+// How far a text that fits its line shrinks at most: to three quarters of its size.
 private const val FIT_FLOOR = 0.75f
 
 private const val WHOLE = 0
 private const val HYPHENATED = 1
 private const val FILLED = 2
 
-// The first [length] characters of a text, drawn in [colour].
-private class Lead(val length: Int, val colour: Color)
-
-// [text] with its spaces set apart and its [lead] in its own colour, or null where neither is: each space of a large
-// title tracked by [extra] over the letters' [tracking], and the two spaces around each separator's dot widened to part
-// it evenly from its words.
-private fun spaced(text: String, extra: TextUnit, tracking: TextUnit, size: TextUnit, lead: Lead): AnnotatedString? {
+// [text] with its spaces set apart, or null where none is: each space of a large title tracked by [extra] over the
+// letters' [tracking], and the two spaces around each separator's dot widened to part it evenly from its words.
+private fun spaced(text: String, extra: TextUnit, tracking: TextUnit, size: TextUnit): AnnotatedString? {
     val widens = extra.isSpecified && ' ' in text
     val separates = size.isSp && Formats.SEPARATOR in text
-    if (!widens && !separates && lead.length == 0) return null
+    if (!widens && !separates) return null
     return buildAnnotatedString {
         append(text)
-        if (lead.length > 0) addStyle(SpanStyle(color = lead.colour), start = 0, end = lead.length)
         if (widens) {
             val spacing = (tracking.value + extra.value).em
             text.forEachIndexed { index, character ->

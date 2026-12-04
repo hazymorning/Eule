@@ -16,8 +16,9 @@ import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
 
 /**
- * A section's title, flush with the page's line, with an optional text [action] at the end: "Overview", "All off". The
- * row is as tall as the action's touch area, so the title and the action share one centre line.
+ * A section's title, flush with the page's line and a step larger than the names of what it heads, with an optional
+ * text [action] at the end: "Overview", "All off". The row is as tall as the action's touch area, so the title and the
+ * action share one centre line.
  */
 @Composable
 public fun SectionHeader(
@@ -34,7 +35,7 @@ public fun SectionHeader(
     ) {
         Text(
             text = title,
-            style = Zuhause.type.heading,
+            style = Zuhause.type.title,
             colour = Zuhause.colours.textPrimary,
             modifier = Modifier.weight(1f).semantics { heading() },
         )

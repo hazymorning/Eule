@@ -12,21 +12,26 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathMeasure
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -120,33 +125,89 @@ private fun content(tone: RoundTone, colours: Colours): Color =
         RoundTone.Inverted -> colours.bg
     }
 
-/** A short arc that turns around the element while [isPending]. */
+/**
+ * A short arc that turns around the element while [isPending], along its outline: around a disc, and around the capsule
+ * two buttons share.
+ */
 @Composable
 internal fun Modifier.pendingRing(isPending: Boolean, colour: Color): Modifier {
     if (!isPending) return this
     val turn by rememberInfiniteTransition(label = "pending").animateFloat(
         initialValue = 0f,
-        targetValue = FULL_TURN,
+        targetValue = 1f,
         animationSpec = infiniteRepeatable(tween(Motion.pendingTurn, easing = LinearEasing), RepeatMode.Restart),
         label = "turn",
     )
-    return drawWithContent {
-        drawContent()
+    return drawWithCache {
         val inset = Sizes.pendingRingInset.toPx()
-        val stroke = Sizes.pendingRing.toPx()
-        rotate(turn) {
-            drawArc(
-                color = colour,
-                startAngle = 0f,
-                sweepAngle = PENDING_SWEEP,
-                useCenter = false,
-                topLeft = Offset(x = -inset, y = -inset),
-                size = Size(width = size.width + 2 * inset, height = size.height + 2 * inset),
-                style = Stroke(width = stroke, cap = StrokeCap.Round),
-            )
+        val around = Rect(left = -inset, top = -inset, right = size.width + inset, bottom = size.height + inset)
+        val outline = Path().apply { addRoundRect(RoundRect(around, CornerRadius(around.minDimension / 2))) }
+        val measure = PathMeasure().apply { setPath(outline, forceClosed = true) }
+        val length = measure.length
+        val arc = Path()
+        val stroke = Stroke(width = Sizes.pendingRing.toPx(), cap = StrokeCap.Round)
+        onDrawWithContent {
+            drawContent()
+            val from = turn * length
+            val to = from + length * PENDING_SHARE
+            arc.rewind()
+            measure.getSegment(from, minOf(to, length), arc, startWithMoveTo = true)
+            if (to > length) measure.getSegment(0f, to - length, arc, startWithMoveTo = true)
+            drawPath(path = arc, color = colour, style = stroke)
         }
     }
 }
 
-private const val FULL_TURN = 360f
-private const val PENDING_SWEEP = 90f
+/** One of two buttons that share a capsule ([ButtonPair]): its [glyph], what it does, and whether it does it now. */
+@Immutable
+public class PairedButton(
+    public val glyph: Glyph,
+    public val description: String,
+    public val isEnabled: Boolean = true,
+    public val onTap: () -> Unit,
+)
+
+/**
+ * Two buttons that belong together on one face, such as a thermostat's minus and plus or a speaker's pause and next:
+ * a capsule as tall as a round button of [RoundTone], each half a button of its own, [Sizes.actionHalf] wide. One face
+ * for the two reads calmer than two discs side by side and takes a little less room. With [isPending] the ring turns
+ * around the capsule.
+ */
+@Composable
+public fun ButtonPair(
+    start: PairedButton,
+    end: PairedButton,
+    modifier: Modifier = Modifier,
+    tone: RoundTone = RoundTone.Quiet,
+    isPending: Boolean = false,
+) {
+    val colours = Zuhause.colours
+    val face by animateColorAsState(disc(tone, colours, Zuhause.controlFace), Motion.state(), label = "face")
+    val content by animateColorAsState(content(tone, colours), Motion.state(), label = "content")
+    val ring = if (tone == RoundTone.On) colours.accent else colours.textSecondary
+    Row(
+        modifier =
+        modifier
+            .height(Sizes.action)
+            .pendingRing(isPending = isPending, colour = ring)
+            .background(color = face, shape = CircleShape),
+    ) {
+        listOf(start, end).forEach { button ->
+            Box(
+                modifier =
+                Modifier
+                    .size(width = Sizes.actionHalf, height = Sizes.action)
+                    .tappable(onTap = button.onTap, isEnabled = button.isEnabled)
+                    .alpha(if (button.isEnabled) 1f else Alphas.disabled)
+                    .semantics { contentDescription = button.description },
+                contentAlignment = Alignment.Center,
+            ) {
+                Crossfade(targetState = button.glyph, animationSpec = Motion.fade(), label = "glyph") { shown ->
+                    GlyphIcon(glyph = shown, tint = content, size = Sizes.iconSmall)
+                }
+            }
+        }
+    }
+}
+
+private const val PENDING_SHARE = 0.25f

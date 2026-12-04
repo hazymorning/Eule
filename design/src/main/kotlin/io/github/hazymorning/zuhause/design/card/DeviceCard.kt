@@ -35,6 +35,8 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Constraints
 import io.github.hazymorning.zuhause.design.R
+import io.github.hazymorning.zuhause.design.control.ButtonPair
+import io.github.hazymorning.zuhause.design.control.PairedButton
 import io.github.hazymorning.zuhause.design.control.RoundButton
 import io.github.hazymorning.zuhause.design.control.RoundTone
 import io.github.hazymorning.zuhause.design.control.holdToRun
@@ -66,10 +68,12 @@ import kotlin.math.roundToInt
  * [glyph] (or a [cover]) and the round [action] on one centre line at the top; at the foot the [name] and [status],
  * left-aligned, and under them its [control], where it has one: a light's brightness folds out while the light is on, a
  * blind shows its position. A thermostat's minus and plus, and the Open and Close of a blind without a position, stand
- * where another tile has its round action. The words fit the tile, never the tile the words ([TileWords]): they keep
- * their gap to the top line, and the name takes two lines where it needs them and they fit, else one that ends in an
- * ellipsis. The status line gives way to a name of two lines where it only says what the slider under it shows, a
- * light's brightness or a blind's position. A tap anywhere else opens the device's sheet. The tile lies on the face
+ * where another tile has its round action, the two on one capsule. The words fit the tile, never the tile the words
+ * ([TileWords]): they keep their gap to the top line, and the name takes two lines where it needs them and they fit,
+ * else one that ends in an ellipsis. The status line gives way to a name of two lines where it only says what the
+ * slider under it shows, a light's brightness or a blind's position. A tile across the row ([isWide]) has the room to
+ * set all of that on one line, and is only as tall as that line: the glyph, beside it the name over the status, and the
+ * action at the end, the control under them. A tap anywhere else opens the device's sheet. The tile lies on the face
  * that is off while the device is off and on the lifted face that is on while it is on, which lies flat on a sheet in
  * the tone of a face that is on there ([Zuhause.onFace]); only the action carries the accent, and the device's icon
  * stays neutral. The screen flips [look] at once on a tap; [isPending] turns a ring
@@ -77,7 +81,7 @@ import kotlin.math.roundToInt
  * A touch too short to move a protected slider, a speaker's volume, says in the status line for a moment that it moves
  * after a brief hold. TalkBack offers its round button, its details and a light's brightness as actions of the tile. A
  * tile that [leadsWithStatus], a speaker's while it plays, shows the status in bold, what plays, and the name thin
- * under it; its [next] button, where given, stands after its action, quiet and without a disc. A tile whose tap does
+ * under it; its [next] button, where given, shares a capsule with its action. A tile whose tap does
  * what its round button does, such as a scene's that runs it, names that ([tapLabel]) instead of the details. In edit
  * mode ([isEditing]) the grip stands where the actions were, and a slider rests grey, as edit mode does not move it.
  */
@@ -98,6 +102,7 @@ public fun DeviceCard(
     next: CardAction.Tap? = null,
     isEditing: Boolean = false,
     tapLabel: String? = null,
+    isWide: Boolean = false,
 ) {
     val colours = Zuhause.colours
     ErrorHaptic(error)
@@ -134,44 +139,49 @@ public fun DeviceCard(
     val slider = control?.shownLevel
     val mayYield = !leads && slider != null && shownStatus == slider.valueText
     val radius = concentric(Radii.card)
+    val leading = @Composable { Leading(glyph = glyph, cover = cover, tint = icon) }
+    val trailing = @Composable {
+        Trailing(
+            action = action,
+            look = look,
+            isPending = isPending,
+            next = next,
+            isEditing = isEditing,
+            buttons = control?.takeIf { it.isButtons },
+        )
+    }
+    val primary = @Composable { lines: Int -> Primary(name = name, status = shownStatus, leads = leads, lines = lines) }
+    val secondary = @Composable {
+        Secondary(name = name, status = shownStatus, statusColour = statusColour, leads = leads)
+    }
     Enclosed(radius = radius, inset = Spacing.inset) {
         OnSurface(isOn = isOn) {
-            // The tile's anatomy: the top line, the words at the foot of the room between, and the control under them.
+            // The tile's anatomy: the top line, the words at the foot of the room between, and the control under them;
+            // across the row, the words beside the glyph on the one line.
             Column(
                 modifier =
                 modifier
                     .fillMaxWidth()
-                    .height(tileHeight())
+                    .then(if (isWide) Modifier else Modifier.height(tileHeight()))
                     .tappable(onTap = onTap, label = tapLabel ?: stringResource(R.string.control_details))
                     .semantics { customActions = actions }
                     .raisedBy(raise = raise, face = face, shape = RoundedCornerShape(radius))
                     .padding(Spacing.inset),
             ) {
-                TileHead(
-                    glyph = glyph,
-                    cover = cover,
-                    tint = icon,
-                    look = look,
-                    action = action,
-                    isPending = isPending,
-                    next = next,
-                    isEditing = isEditing,
-                    buttons = control?.takeIf { it.isButtons },
-                )
-                TileWords(
-                    mayYield = mayYield,
-                    modifier = Modifier.weight(1f).padding(top = Spacing.m),
-                    primary = { Primary(name = name, status = shownStatus, leads = leads) },
-                    secondary = {
-                        Secondary(
-                            name = name,
-                            status = shownStatus,
-                            statusColour = statusColour,
-                            lead = (control as? CardControl.Target)?.target,
-                            leads = leads,
-                        )
-                    },
-                )
+                if (isWide) {
+                    WideLine(leading = leading, trailing = trailing) {
+                        primary(1)
+                        secondary()
+                    }
+                } else {
+                    TileHead(leading = leading, trailing = trailing)
+                    TileWords(
+                        mayYield = mayYield,
+                        modifier = Modifier.weight(1f).padding(top = Spacing.m),
+                        primary = { primary(2) },
+                        secondary = secondary,
+                    )
+                }
                 control?.takeIf { !it.isButtons }?.let { shown ->
                     CardFeature(
                         control = shown,
@@ -187,49 +197,74 @@ public fun DeviceCard(
     }
 }
 
-// The top line: the glyph, or a cover, at the start, and at the end the round action with the next button where given,
-// a thermostat's minus and plus or a blind's Open and Close ([buttons]) in their place, or, in edit mode, the grip.
-@Suppress("LongParameterList")
+// A tile's top line: the glyph, or a cover, at the start, and its action at the end.
 @Composable
-private fun TileHead(
-    glyph: Glyph,
-    cover: ImageBitmap?,
-    tint: Color,
-    look: CardLook,
-    action: CardAction,
-    isPending: Boolean,
-    next: CardAction.Tap?,
-    isEditing: Boolean,
-    buttons: CardControl?,
-) {
+private fun TileHead(leading: @Composable () -> Unit, trailing: @Composable () -> Unit) {
     Row(
         modifier = Modifier.fillMaxWidth().height(Sizes.action),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
-        if (cover != null) {
-            Cover(cover)
-        } else {
-            Crossfade(targetState = glyph, animationSpec = Motion.fade(), label = "glyph") { shown ->
-                GlyphIcon(glyph = shown, tint = tint)
-            }
+        leading()
+        trailing()
+    }
+}
+
+// The one line of a tile across the row: the glyph, or a cover, its [words] beside it, one under the other, and its
+// action at the end, all on one centre line.
+@Composable
+private fun WideLine(
+    leading: @Composable () -> Unit,
+    trailing: @Composable () -> Unit,
+    words: @Composable () -> Unit,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth().heightIn(min = Sizes.action),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Spacing.m),
+    ) {
+        leading()
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) { words() }
+        trailing()
+    }
+}
+
+// What a tile starts with: its glyph, or a cover.
+@Composable
+private fun Leading(glyph: Glyph, cover: ImageBitmap?, tint: Color) {
+    if (cover != null) {
+        Cover(cover)
+    } else {
+        Crossfade(targetState = glyph, animationSpec = Motion.fade(), label = "glyph") { shown ->
+            GlyphIcon(glyph = shown, tint = tint)
         }
-        GripOr(isEditing = isEditing, grip = { EditGrip() }) {
-            if (buttons != null && look != CardLook.Offline) {
-                HeadButtons(control = buttons, isRaised = look == CardLook.Active)
-            } else {
-                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
-                    Trailing(action = action, look = look, isPending = isPending)
-                    if (next != null && look != CardLook.Offline) {
-                        RoundButton(
-                            glyph = next.glyph,
-                            description = next.description,
-                            onTap = next.onTap,
-                            tone = RoundTone.Clear,
-                        )
-                    }
-                }
+    }
+}
+
+// What a tile ends with: its round action, on one capsule with the next button where given; a thermostat's minus and
+// plus or a blind's Open and Close ([buttons]) in their place; or, in edit mode, the grip.
+@Composable
+private fun Trailing(
+    action: CardAction,
+    look: CardLook,
+    isPending: Boolean,
+    next: CardAction.Tap?,
+    isEditing: Boolean,
+    buttons: CardControl?,
+) {
+    GripOr(isEditing = isEditing, grip = { EditGrip() }) {
+        when {
+            look == CardLook.Offline -> Action(action = action, look = look, isPending = isPending)
+            buttons != null -> HeadButtons(control = buttons, isRaised = look == CardLook.Active)
+            next != null && action is CardAction.Tap -> {
+                ButtonPair(
+                    start = PairedButton(glyph = action.glyph, description = action.description, onTap = action.onTap),
+                    end = PairedButton(glyph = next.glyph, description = next.description, onTap = next.onTap),
+                    tone = actionTone(action, look),
+                    isPending = isPending,
+                )
             }
+            else -> Action(action = action, look = look, isPending = isPending)
         }
     }
 }
@@ -317,9 +352,9 @@ internal fun ErrorHaptic(error: String?) {
     }
 }
 
-// The bold line, in the primary ink: the name, or, where the status [leads], the status, what plays.
+// The bold line, in the primary ink, on at most [lines]: the name, or, where the status [leads], the status, what plays.
 @Composable
-private fun Primary(name: String, status: String, leads: Boolean) {
+private fun Primary(name: String, status: String, leads: Boolean, lines: Int) {
     val type = Zuhause.type
     val ink = Zuhause.colours.textPrimary
     if (leads) {
@@ -328,36 +363,25 @@ private fun Primary(name: String, status: String, leads: Boolean) {
             animationSpec = Motion.fade(),
             modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
             label = "status",
-        ) { shown -> Text(text = shown, style = type.heading, colour = ink, maxLines = 2) }
+        ) { shown -> Text(text = shown, style = type.heading, colour = ink, maxLines = lines) }
     } else {
-        Text(text = name, style = type.heading, colour = ink, maxLines = 2)
+        Text(text = name, style = type.heading, colour = ink, maxLines = lines)
     }
 }
 
-// The thin line under it: the status, in [statusColour] after its [lead], a thermostat's target, in the primary ink;
-// or, where the status [leads], the name.
+// The thin line under it: the status, in [statusColour]; or, where the status [leads], the name.
 @Composable
-private fun Secondary(name: String, status: String, statusColour: Color, lead: String?, leads: Boolean) {
+private fun Secondary(name: String, status: String, statusColour: Color, leads: Boolean) {
     val type = Zuhause.type
-    val colours = Zuhause.colours
     if (leads) {
-        Text(text = name, style = type.label, colour = colours.textSecondary, maxLines = 1)
+        Text(text = name, style = type.label, colour = Zuhause.colours.textSecondary, maxLines = 1)
     } else {
         Crossfade(
             targetState = status,
             animationSpec = Motion.fade(),
             modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
             label = "status",
-        ) { shown ->
-            Text(
-                text = shown,
-                style = type.label,
-                colour = statusColour,
-                maxLines = 1,
-                lead = lead,
-                leadColour = colours.textPrimary,
-            )
-        }
+        ) { shown -> Text(text = shown, style = type.label, colour = statusColour, maxLines = 1) }
     }
 }
 
@@ -371,16 +395,10 @@ private fun Cover(cover: ImageBitmap) {
     )
 }
 
-// The action at the top right, in the accent while the device is on or runs; while it is off, a switch's symbol
-// recedes and what starts something, such as play, keeps the primary ink. A change to the chevron crossfades.
+// The round action, in the accent while the device is on or runs; while it is off, a switch's symbol recedes and what
+// starts something, such as play, keeps the primary ink. A change to the chevron crossfades.
 @Composable
-private fun Trailing(action: CardAction, look: CardLook, isPending: Boolean) {
-    val tone =
-        when {
-            look == CardLook.Active -> RoundTone.On
-            action is CardAction.Tap && action.isSwitch -> RoundTone.Off
-            else -> RoundTone.Quiet
-        }
+private fun Action(action: CardAction, look: CardLook, isPending: Boolean) {
     val isChevron = look == CardLook.Offline || action is CardAction.Details
     Crossfade(targetState = isChevron, animationSpec = Motion.fade(), label = "action") { chevron ->
         when {
@@ -393,7 +411,7 @@ private fun Trailing(action: CardAction, look: CardLook, isPending: Boolean) {
                     glyph = action.glyph,
                     description = action.description,
                     onTap = action.onTap,
-                    tone = tone,
+                    tone = actionTone(action, look),
                     isPending = isPending,
                 )
             }
@@ -404,6 +422,13 @@ private fun Trailing(action: CardAction, look: CardLook, isPending: Boolean) {
         }
     }
 }
+
+private fun actionTone(action: CardAction.Tap, look: CardLook): RoundTone =
+    when {
+        look == CardLook.Active -> RoundTone.On
+        action.isSwitch -> RoundTone.Off
+        else -> RoundTone.Quiet
+    }
 
 // A lock's or a garage door's round button, a control's disc with its symbol receding, locked or not: the accent
 // fills it from its centre while it is held.

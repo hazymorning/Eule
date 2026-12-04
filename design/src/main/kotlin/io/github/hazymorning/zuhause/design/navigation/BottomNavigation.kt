@@ -37,7 +37,6 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
@@ -45,6 +44,7 @@ import androidx.compose.ui.unit.dp
 import io.github.hazymorning.zuhause.design.R
 import io.github.hazymorning.zuhause.design.icon.Glyph
 import io.github.hazymorning.zuhause.design.icon.GlyphIcon
+import io.github.hazymorning.zuhause.design.icon.glyphVector
 import io.github.hazymorning.zuhause.design.theme.Motion
 import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
@@ -193,7 +193,7 @@ private fun Badged(corner: Offset, icon: @Composable () -> Unit, badge: @Composa
 // end and how high, as its vector draws them, whatever room its grid leaves around them.
 @Composable
 private fun inkCorner(glyph: Glyph): Offset {
-    val vector = ImageVector.vectorResource(glyph.drawable)
+    val vector = glyphVector(glyph, Sizes.iconNavigation)
     return remember(vector) { vector.inkCorner() }
 }
 

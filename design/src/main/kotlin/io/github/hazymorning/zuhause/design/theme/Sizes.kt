@@ -9,6 +9,12 @@ public object Sizes {
     public val touch: Dp = 48.dp
     public val hairline: Dp = 1.dp
 
+    /**
+     * The stroke of every glyph, whatever its size, so that a small mark and a large icon are drawn by one pen: a
+     * little over the stroke a glyph of a tile's size had when it grew with the glyph.
+     */
+    public val glyphStroke: Dp = 1.4.dp
+
     /** A device's icon on its tile, and an icon in a list row. */
     public val icon: Dp = 20.dp
 
@@ -21,10 +27,7 @@ public object Sizes {
     /** A small mark, such as a check in a list or a chevron. */
     public val iconMark: Dp = 13.dp
 
-    /**
-     * A tab's icon in the bottom navigation, which stands alone: the glyphs' own 24 grid, so that its stroke is the
-     * 1.6 dp it is drawn at and the remote's buttons stay open; a step above the 20 dp of a tile's icon.
-     */
+    /** A tab's icon in the bottom navigation, which stands alone: the glyphs' own 24 grid, a step above a tile's icon. */
     public val iconNavigation: Dp = 24.dp
 
     /** A day's weather on the weather card: the glyphs' own 24 grid, as a tab's, a step above a tile's icon. */
@@ -35,6 +38,12 @@ public object Sizes {
 
     /** A tile's switch and the minus and plus on a tile. */
     public val action: Dp = 32.dp
+
+    /**
+     * Each half of the capsule two actions of a tile share, such as a thermostat's minus and plus: a little wider than
+     * the capsule is tall, so that the two glyphs stand apart as two.
+     */
+    public val actionHalf: Dp = 34.dp
 
     /** Sheet buttons, transport, a room card's light switch. */
     public val button: Dp = 36.dp

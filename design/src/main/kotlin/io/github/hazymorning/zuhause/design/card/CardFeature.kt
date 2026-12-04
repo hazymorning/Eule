@@ -5,16 +5,14 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import io.github.hazymorning.zuhause.design.R
-import io.github.hazymorning.zuhause.design.control.RoundButton
+import io.github.hazymorning.zuhause.design.control.ButtonPair
+import io.github.hazymorning.zuhause.design.control.PairedButton
 import io.github.hazymorning.zuhause.design.control.RoundTone
 import io.github.hazymorning.zuhause.design.control.Slider
 import io.github.hazymorning.zuhause.design.control.rememberHaptics
@@ -56,7 +54,7 @@ internal fun CardFeature(
             slider(control.level)
         }
 
-        // A thermostat's minus and plus and a blind's Open and Close stand in the tile's top line instead.
+        // A thermostat's minus and plus and a blind's Open and Close stand where the tile's action does instead.
         is CardControl.Target, is CardControl.Travel -> {}
     }
 }
@@ -80,7 +78,7 @@ internal val CardControl.shownLevel: CardLevel?
             is CardControl.Target, is CardControl.Travel -> null
         }
 
-/** A tile's control of round buttons, which stand in its top line: a thermostat's − and +, a blind's Open and Close. */
+/** A tile's control of two buttons, which stand where its action does: a thermostat's − and +, a blind's Open and Close. */
 internal val CardControl.isButtons: Boolean
     get() = this is CardControl.Target || this is CardControl.Travel
 
@@ -121,54 +119,60 @@ private fun LevelSlider(
 }
 
 /**
- * A tile's round buttons in its top line, where another tile has its round action, each tap ticking: a thermostat's
- * minus and plus, whose target the tile's state line says, or a blind's Open and Close, the one of the way it moves
- * turned into Stop while it moves. [isRaised] lifts them off an active tile's face.
+ * A tile's two buttons where another tile has its round action, on the one capsule they share, each tap ticking: a
+ * thermostat's minus and plus, whose target the tile's state line says, or a blind's Open and Close, the one of the way
+ * it moves turned into Stop while it moves. [isRaised] lifts the capsule off an active tile's face.
  */
 @Composable
 internal fun HeadButtons(control: CardControl, isRaised: Boolean) {
     val haptics = rememberHaptics()
     val tone = if (isRaised) RoundTone.Raised else RoundTone.Quiet
     val tap = { onTap: () -> Unit ->
-        haptics.tick()
-        onTap()
+        {
+            haptics.tick()
+            onTap()
+        }
     }
     val stop = stringResource(R.string.control_stop)
-    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
-        when (control) {
-            is CardControl.Target -> {
-                RoundButton(
+    when (control) {
+        is CardControl.Target -> {
+            ButtonPair(
+                start =
+                PairedButton(
                     glyph = Glyph.Minus,
                     description = stringResource(R.string.control_decrease),
-                    onTap = { tap(control.onLower) },
-                    tone = tone,
                     isEnabled = control.canLower,
-                )
-                RoundButton(
+                    onTap = tap(control.onLower),
+                ),
+                end =
+                PairedButton(
                     glyph = Glyph.Plus,
                     description = stringResource(R.string.control_increase),
-                    onTap = { tap(control.onRaise) },
-                    tone = tone,
                     isEnabled = control.canRaise,
-                )
-            }
+                    onTap = tap(control.onRaise),
+                ),
+                tone = tone,
+            )
+        }
 
-            is CardControl.Travel -> {
-                RoundButton(
+        is CardControl.Travel -> {
+            ButtonPair(
+                start =
+                PairedButton(
                     glyph = if (control.isOpening) Glyph.Stop else Glyph.ArrowUp,
                     description = if (control.isOpening) stop else stringResource(R.string.control_open),
-                    onTap = { tap(if (control.isOpening) control.onStop else control.onOpen) },
-                    tone = tone,
-                )
-                RoundButton(
+                    onTap = tap(if (control.isOpening) control.onStop else control.onOpen),
+                ),
+                end =
+                PairedButton(
                     glyph = if (control.isClosing) Glyph.Stop else Glyph.ArrowDown,
                     description = if (control.isClosing) stop else stringResource(R.string.control_close),
-                    onTap = { tap(if (control.isClosing) control.onStop else control.onClose) },
-                    tone = tone,
-                )
-            }
-
-            else -> {}
+                    onTap = tap(if (control.isClosing) control.onStop else control.onClose),
+                ),
+                tone = tone,
+            )
         }
+
+        else -> {}
     }
 }
