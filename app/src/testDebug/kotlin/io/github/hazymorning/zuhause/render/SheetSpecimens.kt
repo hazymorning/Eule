@@ -62,7 +62,12 @@ val sheetSpecimens: List<Specimen> =
                 "sensor" to { home: Home? -> Device(appState(checkNotNull(home))) { it.firstOf(CardType.Sensor) } },
                 "generic" to { home: Home? -> Device(appState(checkNotNull(home))) { it.firstOf(CardType.Generic) } },
                 "vacuum" to { home: Home? -> Device(appState(checkNotNull(home))) { it.firstOf(CardType.Vacuum) } },
-                "vacuumOut" to { home: Home? -> Device(appState(checkNotNull(home))) { it.vacuumOut() } },
+                "vacuumOut" to { home: Home? ->
+                    Device(appState(checkNotNull(home))) { it.vacuumOut(VacuumPhase.Cleaning) }
+                },
+                "vacuumPaused" to { home: Home? ->
+                    Device(appState(checkNotNull(home))) { it.vacuumOut(VacuumPhase.Paused) }
+                },
                 "offline" to { home: Home? ->
                     Device(appState(checkNotNull(home))) { sheets ->
                         sheets.firstOrNull { it.card.state == ControlState.Unavailable }
@@ -128,12 +133,13 @@ private fun List<DetailsSheetUiState>.richestLight(): DetailsSheetUiState? =
         count + if (isOn) LIT else 0
     }
 
-// The first robot vacuum out on a run, with every action a vacuum can have, so that its sheet shows each of its keys.
-private fun List<DetailsSheetUiState>.vacuumOut(): DetailsSheetUiState? =
+// The first robot vacuum out on a run, cleaning or paused as [phase] says, with every action a vacuum can have, so that
+// its sheet shows each of its keys that make sense then.
+private fun List<DetailsSheetUiState>.vacuumOut(phase: VacuumPhase): DetailsSheetUiState? =
     firstOf(CardType.Vacuum)?.run {
         val fanSpeed = (card.state as? ControlState.Vacuum)?.fanSpeed
         val capabilities = card.capabilities.copy(vacuumActions = VacuumAction.entries.toSet())
-        copy(card = card.copy(state = ControlState.Vacuum(VacuumPhase.Cleaning, fanSpeed), capabilities = capabilities))
+        copy(card = card.copy(state = ControlState.Vacuum(phase, fanSpeed), capabilities = capabilities))
     }
 
 // More than any count of capabilities, so a light that is on always comes first.

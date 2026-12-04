@@ -161,6 +161,15 @@ class HomeTest {
     }
 
     @Test
+    fun `a robot vacuum asked to clean its spot calls clean_spot and is expected to clean`() {
+        val spot = Command.Vacuum(listOf(VACUUM), VacuumAction.CleanSpot)
+        val call = spot.toCalls(KEY).single()
+        assertEquals("vacuum" to "clean_spot", call.domain to call.service)
+        val cleaning = loaded().sent(spot)
+        assertEquals(ControlState.Vacuum(VacuumPhase.Cleaning, fanSpeed = "balanced"), cleaning.states[VACUUM])
+    }
+
+    @Test
     fun `a playing track moves on from the position it reported, to its end, and a paused one stays`() {
         val report = """{"+": {"a": {"media_position": 30, "media_position_updated_at": "$NOON+00:00"}}}"""
         val home = loaded().apply(HomeInput.StatesChanged(changes("c", mapOf("living_room_speaker" to report))))

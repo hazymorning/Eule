@@ -27,7 +27,8 @@ fun vacuumMain(phase: VacuumPhase, can: Set<VacuumAction>): VacuumAction? =
 /**
  * The keys under the main action of a robot vacuum's sheet: those it [can] do that make sense now. It stops only while
  * it is out on a run or on its way home, and heads home only while it is neither home nor on its way there; it can be
- * found, and clean a spot, at any time.
+ * found at any time. It cleans the spot it stands on only while it stands still away from its dock, set down there or
+ * paused: in its dock the spot would be the dock's, and a run or its way home would end for it.
  */
 fun vacuumKeys(phase: VacuumPhase, can: Set<VacuumAction>): List<VacuumAction> =
     keys.filter { action ->
@@ -35,6 +36,7 @@ fun vacuumKeys(phase: VacuumPhase, can: Set<VacuumAction>): List<VacuumAction> =
             when (action) {
                 VacuumAction.Stop -> phase !in atRest
                 VacuumAction.ReturnHome -> phase != VacuumPhase.Docked && phase != VacuumPhase.Returning
+                VacuumAction.CleanSpot -> phase in standingOut
                 else -> true
             }
     }
@@ -62,3 +64,6 @@ private val separators = Regex("[\\s_-]+")
 private val keys = listOf(VacuumAction.Stop, VacuumAction.ReturnHome, VacuumAction.Locate, VacuumAction.CleanSpot)
 
 private val atRest = setOf(VacuumPhase.Docked, VacuumPhase.Idle)
+
+// Where a robot stands still away from its dock: set down somewhere, or paused on a run.
+private val standingOut = setOf(VacuumPhase.Idle, VacuumPhase.Paused)

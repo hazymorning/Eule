@@ -69,14 +69,15 @@ private fun ControlState.Climate.switched(isOn: Boolean): ControlState.Climate {
 private fun ControlState?.opened(): ControlState? =
     (this as? ControlState.Cover)?.moved(FULLY_OPEN, isPositionKnown = false) ?: locked(LockPhase.Opening)
 
-// A robot vacuum sets off, pauses, stops or heads home; where it is found or which spot it cleans says nothing ahead.
+// A robot vacuum sets off, on a run or on the spot it stands on, pauses, stops or heads home; being found changes
+// nothing it reports.
 private fun ControlState.Vacuum.after(action: VacuumAction): ControlState.Vacuum? =
     when (action) {
-        VacuumAction.Start -> copy(phase = VacuumPhase.Cleaning)
+        VacuumAction.Start, VacuumAction.CleanSpot -> copy(phase = VacuumPhase.Cleaning)
         VacuumAction.Pause -> copy(phase = VacuumPhase.Paused)
         VacuumAction.Stop -> copy(phase = VacuumPhase.Idle)
         VacuumAction.ReturnHome -> copy(phase = VacuumPhase.Returning)
-        VacuumAction.Locate, VacuumAction.CleanSpot -> null
+        VacuumAction.Locate -> null
     }
 
 private fun ControlState?.light(): ControlState.Light? = this as? ControlState.Light

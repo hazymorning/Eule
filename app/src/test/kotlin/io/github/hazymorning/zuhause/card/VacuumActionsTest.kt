@@ -42,12 +42,22 @@ class VacuumActionsTest {
     @Test
     fun `the sheet's keys are those the vacuum has that make sense now`() {
         val keys = listOf(VacuumAction.Stop, VacuumAction.ReturnHome, VacuumAction.Locate, VacuumAction.CleanSpot)
-        assertEquals(keys, vacuumKeys(VacuumPhase.Cleaning, all))
+        assertEquals(keys - VacuumAction.CleanSpot, vacuumKeys(VacuumPhase.Cleaning, all))
         assertEquals(keys, vacuumKeys(VacuumPhase.Paused, all))
         assertEquals(keys - VacuumAction.Stop, vacuumKeys(VacuumPhase.Idle, all))
-        assertEquals(keys.drop(2), vacuumKeys(VacuumPhase.Docked, all))
-        assertEquals(keys - VacuumAction.ReturnHome, vacuumKeys(VacuumPhase.Returning, all))
+        assertEquals(listOf(VacuumAction.Locate), vacuumKeys(VacuumPhase.Docked, all))
+        assertEquals(listOf(VacuumAction.Stop, VacuumAction.Locate), vacuumKeys(VacuumPhase.Returning, all))
         assertEquals(listOf(VacuumAction.Stop), vacuumKeys(VacuumPhase.Cleaning, setOf(VacuumAction.Stop)))
+    }
+
+    @Test
+    fun `a spot is cleaned only where the vacuum stands still away from its dock`() {
+        val spot = setOf(VacuumAction.CleanSpot)
+        assertEquals(listOf(VacuumAction.CleanSpot), vacuumKeys(VacuumPhase.Idle, spot))
+        assertEquals(listOf(VacuumAction.CleanSpot), vacuumKeys(VacuumPhase.Paused, spot))
+        for (phase in listOf(VacuumPhase.Docked, VacuumPhase.Cleaning, VacuumPhase.Returning, VacuumPhase.Error)) {
+            assertEquals(emptyList<VacuumAction>(), vacuumKeys(phase, spot))
+        }
     }
 
     @Test
