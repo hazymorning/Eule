@@ -57,6 +57,13 @@ public object Motion {
     /** One turn of the pending ring. */
     public val pendingTurn: Int = 900
 
+    /** Half a turn of the app's mark while the app is at work, after which it looks as it did: slow, as a tide. */
+    public val markTurn: Int = 2400
+
+    /** One breath of a placeholder, out or in, and how far it fades as it breathes out. */
+    public val placeholderBreath: Int = 1100
+    public val placeholderRest: Float = 0.55f
+
     /** A room rising from the bottom edge. */
     public val riseIn: EnterTransition = slideInVertically(arrive<IntOffset>()) { it }
 

@@ -55,6 +55,7 @@
         <item quantity="one">%d Licht an</item>
         <item quantity="other">%d Lichter an</item>
     </plurals>
+    <string name="home_loading">Dein Zuhause wird geladen</string>
     <string name="home_lights_off">Alle Lichter aus</string>
     <string name="weather_clear_night">Klar</string>
     <string name="weather_cloudy">Bewölkt</string>

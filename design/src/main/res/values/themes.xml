@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- The canvas (theme/Palette.kt), so that the window and the first frame match. -->
-    <color name="window_canvas">#FFF5F5F2</color>
+    <color name="window_canvas">#FFF4F5F7</color>
     <style name="Theme.App" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@color/window_canvas</item>
     </style>

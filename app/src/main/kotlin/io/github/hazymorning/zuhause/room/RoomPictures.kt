@@ -3,6 +3,7 @@ package io.github.hazymorning.zuhause.room
 import android.graphics.Bitmap
 import android.graphics.ColorSpace
 import android.graphics.ImageDecoder
+import android.util.LruCache
 import android.util.AtomicFile
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -97,12 +98,16 @@ class RoomPictures(
         }
     }
 
-    /** The stored picture of [key], decoded off the main thread; null when it is gone. */
-    suspend fun load(key: String): ImageBitmap? =
+    /**
+     * The stored picture of [key], decoded off the main thread, whole for a room's head ([isLarge]) and smaller for
+     * its card; null when it is gone.
+     */
+    suspend fun load(key: String, isLarge: Boolean): ImageBitmap? =
         withContext(worker) {
             try {
                 val bitmap =
                     ImageDecoder.decodeBitmap(ImageDecoder.createSource(fileOf(key))) { decoder, _, _ ->
+                        if (!isLarge) decoder.setTargetSampleSize(Pictures.cardSample)
                         decoder.setTargetColorSpace(ColorSpace.get(ColorSpace.Named.SRGB))
                     }
                 bitmap.prepareToDraw()
@@ -145,20 +150,44 @@ val LocalRoomPictures = staticCompositionLocalOf<RoomPictures?> { null }
 
 /**
  * The room's picture once it is loaded: the one the user chose, else Home Assistant's; null while it loads and for a
- * room without one, which shows its tone.
+ * room without one, which shows its tone. It is decoded for where it shows, whole for the room's head ([isLarge]) and
+ * smaller for a card or tile, and what was decoded stays in memory: a picture shown before is there in the first
+ * frame, and a room's head opens on its card's picture until its own is decoded.
  */
 @Composable
-fun rememberRoomPicture(room: RoomSummary): ImageBitmap? {
+fun rememberRoomPicture(room: RoomSummary, isLarge: Boolean = false): ImageBitmap? {
     val pictures = LocalRoomPictures.current ?: return null
     val own = LocalOwnPictures.current
     val stored by pictures.stored.collectAsStateWithLifecycle()
     val key = room.picture?.takeIf { it in stored }
     val chosen = room.ownPicture
-    val picture by produceState<ImageBitmap?>(initialValue = null, key1 = key, key2 = chosen, key3 = own) {
-        value = chosen?.let { own?.load(it) } ?: key?.let { pictures.load(it) }
+    val picture by produceState(initialValue = keptPicture(chosen, key, isLarge), key1 = key, key2 = chosen, key3 = own) {
+        value = keptPicture(chosen, key, isLarge)
+        value = chosen?.let { name -> kept(name, isLarge) { own?.load(name, isLarge) } }
+            ?: key?.let { name -> kept(name, isLarge) { pictures.load(name, isLarge) } }
     }
     return picture
 }
+
+// The decoded pictures kept in memory, by their name and whether whole, up to Pictures.roomsKept bytes of them.
+private val decoded =
+    object : LruCache<String, ImageBitmap>(Pictures.roomsKept) {
+        override fun sizeOf(key: String, value: ImageBitmap): Int = value.width * value.height * BYTES_PER_PIXEL
+    }
+
+// The picture of [name] as kept, else as [load] decodes it, which is then kept.
+private suspend fun kept(name: String, isLarge: Boolean, load: suspend () -> ImageBitmap?): ImageBitmap? =
+    decoded[keptAs(name, isLarge)] ?: load()?.also { decoded.put(keptAs(name, isLarge), it) }
+
+// What is in memory of the chosen picture, else of the home's: for a room's head its card's picture stands in.
+private fun keptPicture(chosen: String?, key: String?, isLarge: Boolean): ImageBitmap? =
+    listOfNotNull(chosen, key).firstNotNullOfOrNull { name ->
+        decoded[keptAs(name, isLarge)] ?: decoded[keptAs(name, isLarge = false)].takeIf { isLarge }
+    }
+
+private fun keptAs(name: String, isLarge: Boolean): String = "$name/$isLarge"
+
+private const val BYTES_PER_PIXEL = 4
 
 /** The key of [room]'s picture: a new one when the server's picture changes. Null without a picture. */
 fun pictureKey(room: Room): String? = room.image?.let { pictureKey(room.id, it) }

@@ -1,7 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- The system's splash screen: the launcher icon on the canvas, until the app draws its first frame. -->
+    <!--
+    The system's splash screen: the app's mark on the canvas, turning as it does wherever the app is at work, until
+    the app draws its first frame.
+    -->
     <style name="Theme.App.Starting" parent="Theme.App">
         <item name="android:windowSplashScreenBackground">@color/window_canvas</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_mark</item>
+        <item name="android:windowSplashScreenAnimationDuration">1000</item>
     </style>
 </resources>

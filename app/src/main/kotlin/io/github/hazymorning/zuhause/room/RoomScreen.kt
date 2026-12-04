@@ -94,7 +94,7 @@ fun RoomScreen(
     val list = rememberLazyListState()
     val scroll = rememberDragScroll(list)
     val bar = remember { mutableIntStateOf(0) }
-    val picture = rememberRoomPicture(room)
+    val picture = rememberRoomPicture(room, isLarge = true)
     val isRevealed by remember {
         derivedStateOf {
             val head = list.layoutInfo.visibleItemsInfo.firstOrNull()

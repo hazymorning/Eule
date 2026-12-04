@@ -1,6 +1,5 @@
 package io.github.hazymorning.zuhause.connect
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -12,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
@@ -28,7 +26,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -44,7 +41,7 @@ import io.github.hazymorning.zuhause.design.navigation.SectionHeader
 import io.github.hazymorning.zuhause.design.settings.ListRow
 import io.github.hazymorning.zuhause.design.settings.RowMark
 import io.github.hazymorning.zuhause.design.settings.SettingsGroup
-import io.github.hazymorning.zuhause.design.theme.Sizes
+import io.github.hazymorning.zuhause.design.state.BrandMark
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
@@ -111,10 +108,9 @@ private fun Blocks(state: ConnectUiState, modifier: Modifier, content: @Composab
             verticalArrangement = Arrangement.SpaceBetween,
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
-                Image(
-                    painter = painterResource(DesignR.drawable.brand_mark),
-                    contentDescription = null,
-                    modifier = Modifier.padding(bottom = Spacing.section).size(Sizes.mark),
+                BrandMark(
+                    modifier = Modifier.padding(bottom = Spacing.section),
+                    isTurning = state.isPending || state.step == ConnectStep.FirstLoad,
                 )
                 Text(
                     text = state.title ?: stringResource(R.string.app_name),

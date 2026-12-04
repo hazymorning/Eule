@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- The same in dark theme. -->
-    <color name="window_canvas">#FF0F1011</color>
+    <color name="window_canvas">#FF0F1113</color>
     <style name="Theme.App" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/window_canvas</item>
     </style>

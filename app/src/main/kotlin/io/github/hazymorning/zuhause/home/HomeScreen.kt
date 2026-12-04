@@ -136,6 +136,10 @@ private fun LazyListScope.homeContent(
     edit: HomeEdit,
     scroll: DragScroll,
 ) {
+    if (state.isLoading) {
+        homeSkeleton()
+        return
+    }
     val isEditing = edit.bar.isEditing
     val cards = (state.favourites + state.removedFavourites).associateBy { it.key }
     val rooms = state.rooms.associateBy { it.id }

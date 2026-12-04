@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+The splash screen's icon from Android 12 on: the mark alone on the canvas, two fifths of the icon's 288dp across, well
+inside the circle the system shows of it, turning slowly around its dot for as long as the app takes to draw its first
+frame, half a turn in the time the mark takes in the app (Motion.markTurn), after which it looks as it did.
+-->
+<animated-vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt">
+    <aapt:attr name="android:drawable">
+        <vector
+            android:width="288dp"
+            android:height="288dp"
+            android:viewportWidth="2500"
+            android:viewportHeight="2500">
+            <group
+                android:name="mark"
+                android:pivotX="500"
+                android:pivotY="500"
+                android:translateX="750"
+                android:translateY="750">
+                <path
+                    android:fillColor="@color/brand_mark"
+                    android:pathData="M1000 500C1000 223.86 776.14 0 500 0C223.86 0 0 223.86 0 500C0 776.14 223.86 1000 500 1000C776.14 1000 1000 776.14 1000 500ZM65.91 625.99C18.46 462.5 66.89 286.22 191.2 169.93C315.52 53.63 494.63 17.04 654.59 75.26C838.31 142.13 933.04 345.27 866.17 528.99C799.3 712.7 596.16 807.43 412.44 740.56C311.31 703.75 244 607.62 244 500C244 486.75 233.25 476 220 476C206.75 476 196 486.75 196 500C196 627.8 275.93 741.96 396.03 785.67C524.92 832.58 668.84 810.53 777.79 727.19C886.73 643.84 945.65 510.69 934.09 374.01C981.54 537.5 933.11 713.78 808.8 830.07C684.48 946.37 505.37 982.96 345.41 924.74C161.69 857.87 66.96 654.73 133.83 471.01C200.7 287.3 403.84 192.57 587.56 259.44C688.69 296.25 756 392.38 756 500C756 513.25 766.75 524 780 524C793.25 524 804 513.25 804 500C804 372.2 724.07 258.04 603.97 214.33C475.08 167.42 331.16 189.47 222.21 272.81C113.27 356.16 54.35 489.31 65.91 625.99ZM585 500C585 453.06 546.94 415 500 415C453.06 415 415 453.06 415 500C415 546.94 453.06 585 500 585C546.94 585 585 546.94 585 500Z" />
+            </group>
+        </vector>
+    </aapt:attr>
+    <target android:name="mark">
+        <aapt:attr name="android:animation">
+            <objectAnimator
+                android:duration="2400"
+                android:interpolator="@android:interpolator/linear"
+                android:propertyName="rotation"
+                android:repeatCount="infinite"
+                android:valueFrom="0"
+                android:valueTo="180" />
+        </aapt:attr>
+    </target>
+</animated-vector>

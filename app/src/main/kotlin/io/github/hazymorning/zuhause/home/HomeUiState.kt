@@ -17,7 +17,8 @@ import io.github.hazymorning.zuhause.room.roomSummary
 /**
  * Home: the briefing, the favourites and the rooms, the hidden ones among them; edit mode lists those and the
  * [removedFavourites], each with the room it is in, last. [isRoomGrid] shows all rooms as a grid. The [weather]
- * outside, where the home has one, [isWeatherUnavailable] while its control is out of reach.
+ * outside, where the home has one, [isWeatherUnavailable] while its control is out of reach. While the home or its
+ * layout is not there yet ([isLoading]), Home keeps their places.
  */
 data class HomeUiState(
     val name: String,
@@ -28,6 +29,7 @@ data class HomeUiState(
     val isRoomGrid: Boolean = false,
     val weather: Weather? = null,
     val isWeatherUnavailable: Boolean = false,
+    val isLoading: Boolean = false,
 )
 
 fun homeUiState(state: AppState): HomeUiState {
@@ -40,6 +42,7 @@ fun homeUiState(state: AppState): HomeUiState {
             favourites = emptyList(),
             rooms = emptyList(),
             isRoomGrid = state.changes.isRoomGrid,
+            isLoading = true,
         )
     }
     val roomNames = layout.shownRooms().associate { it.id to it.name }

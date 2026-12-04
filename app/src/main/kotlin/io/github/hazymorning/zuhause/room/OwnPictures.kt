@@ -80,12 +80,16 @@ class OwnPictures(private val directory: File, private val worker: CoroutineDisp
             }
         }
 
-    /** The picture named [name], decoded off the main thread; null when it is gone. */
-    suspend fun load(name: String): ImageBitmap? =
+    /**
+     * The picture named [name], decoded off the main thread, whole for a room's head ([isLarge]) and smaller for its
+     * card; null when it is gone.
+     */
+    suspend fun load(name: String, isLarge: Boolean): ImageBitmap? =
         withContext(worker) {
             try {
                 val bitmap =
                     ImageDecoder.decodeBitmap(ImageDecoder.createSource(File(directory, name))) { decoder, _, _ ->
+                        if (!isLarge) decoder.setTargetSampleSize(Pictures.cardSample)
                         decoder.setTargetColorSpace(ColorSpace.get(ColorSpace.Named.SRGB))
                     }
                 bitmap.prepareToDraw()

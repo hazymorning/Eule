@@ -62,9 +62,10 @@ import kotlinx.coroutines.awaitCancellation
 import java.time.Instant
 
 // Home, a room and Lights on the live home, through the same derivations the app runs, under what floats
-// at the bottom in the app. "offline" shows the note as after a lost connection, "update" a ready update, "grid" the
-// rooms as tiles, "favourites" more favourites than show, and all of them on their page, "kinds" a favourite of each
-// kind of tile on that page, its title gone up under the bar in "kindsScrolled", to its end in "kindsEnd", "weather"
+// at the bottom in the app. "offline" shows the note as after a lost connection, "loading" Home before its layout is
+// there, "update" a ready update, "grid" the rooms as tiles, "favourites" more favourites than show, and all of them on
+// their page, "kinds" a favourite of each kind of tile on that page, its title gone up under the bar in
+// "kindsScrolled", to its end in "kindsEnd", "weather"
 // Home's end with the days of the forecast, "sheet" the vacuum's sheet open over Home; a room is the first one in the
 // carousel, or the one with the most cards; "longNames" shows Lights with the lights named as long as homes name them;
 // search shows its tab before anything is typed and with what the home holds of a word.
@@ -77,6 +78,7 @@ val screenSpecimens: List<Specimen> =
                 CONNECTED to { home: Home? -> Home(appState(checkNotNull(home))) },
                 "pulled" to { home: Home? -> Home(appState(checkNotNull(home)), onRefresh = { awaitCancellation() }) },
                 "offline" to { home: Home? -> Home(appState(checkNotNull(home)).offline()) },
+                "loading" to { home: Home? -> Home(appState(checkNotNull(home)).copy(layout = null)) },
                 "update" to { home: Home? -> Home(appState(checkNotNull(home)), updateVersion = UPDATE) },
                 "grid" to { home: Home? -> Home(appState(checkNotNull(home)).roomGrid()) },
                 "scrolled" to { home: Home? -> Home(appState(checkNotNull(home))) },
