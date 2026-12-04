@@ -193,6 +193,10 @@
     <string name="card_playing">Playing</string>
     <string name="card_paused">Paused</string>
     <string name="card_idle">Idle</string>
+    <string name="card_cleaning">Cleaning</string>
+    <string name="card_docked">Docked</string>
+    <string name="card_returning">Returning to dock</string>
+    <string name="card_fault">Error</string>
     <string name="card_turn_on">Turn on %1$s</string>
     <string name="card_turn_off">Turn off %1$s</string>
     <string name="card_start">Start %1$s</string>

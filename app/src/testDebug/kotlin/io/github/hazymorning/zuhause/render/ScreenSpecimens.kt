@@ -159,7 +159,15 @@ private fun AppState.everyKind(): AppState {
 }
 
 private val TILE_KINDS =
-    setOf(CardType.Light, CardType.Climate, CardType.Media, CardType.Camera, CardType.Lock, CardType.Scene)
+    setOf(
+        CardType.Light,
+        CardType.Climate,
+        CardType.Media,
+        CardType.Camera,
+        CardType.Lock,
+        CardType.Scene,
+        CardType.Vacuum,
+    )
 
 // The rooms as tiles, as after "Overview".
 private fun AppState.roomGrid(): AppState = copy(changes = changes.copy(isRoomGrid = true))

@@ -140,6 +140,27 @@ class HomeTest {
     }
 
     @Test
+    fun `a recorded robot vacuum maps to its activity, its actions and its suction, and runs by its own actions`() {
+        val home = loaded()
+        val vacuum = home.controls.getValue(VACUUM)
+        val actions = setOf(VacuumAction.Start, VacuumAction.Pause, VacuumAction.Stop, VacuumAction.ReturnHome)
+        assertEquals(CardType.Vacuum to actions, vacuum.cardType to vacuum.capabilities.vacuumActions)
+        assertEquals(listOf("quiet", "balanced", "turbo", "max"), vacuum.capabilities.fanSpeeds)
+        assertEquals(ControlState.Vacuum(VacuumPhase.Docked, fanSpeed = "balanced"), home.states[VACUUM])
+        val battery = home.controls.getValue(ControlId("sensor.robot_vacuum_battery"))
+        assertEquals(true to vacuum.device, battery.isBattery to battery.device)
+        val start = Command.Vacuum(listOf(VACUUM), VacuumAction.Start).toCalls(KEY).single()
+        assertEquals("vacuum" to "start", start.domain to start.service)
+        val dock = Command.Vacuum(listOf(VACUUM), VacuumAction.ReturnHome).toCalls(KEY).single()
+        assertEquals("vacuum" to "return_to_base", dock.domain to dock.service)
+        val speed = Command.SetFanSpeed(listOf(VACUUM), speed = "turbo").toCalls(KEY).single()
+        val level = speed.data.getValue("fan_speed").jsonPrimitive.content
+        assertEquals("set_fan_speed" to "turbo", speed.service to level)
+        val started = home.sent(Command.Vacuum(listOf(VACUUM), VacuumAction.Start))
+        assertEquals(ControlState.Vacuum(VacuumPhase.Cleaning, fanSpeed = "balanced"), started.states[VACUUM])
+    }
+
+    @Test
     fun `a playing track moves on from the position it reported, to its end, and a paused one stays`() {
         val report = """{"+": {"a": {"media_position": 30, "media_position_updated_at": "$NOON+00:00"}}}"""
         val home = loaded().apply(HomeInput.StatesChanged(changes("c", mapOf("living_room_speaker" to report))))
@@ -360,6 +381,7 @@ class HomeTest {
 
 private val CEILING = ControlId("light.living_room_ceiling")
 private val TV = ControlId("media_player.living_room_tv")
+private val VACUUM = ControlId("vacuum.robot_vacuum")
 private val LIVING_SPEAKER = ControlId("media_player.living_room_speaker")
 private val OFFICE_SPEAKER = ControlId("media_player.office_speaker")
 private val KITCHEN_SPEAKER = ControlId("media_player.kitchen_speaker")

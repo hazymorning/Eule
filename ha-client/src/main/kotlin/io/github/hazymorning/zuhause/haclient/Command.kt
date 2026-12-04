@@ -69,6 +69,12 @@ public sealed interface Command {
     /** Each of [controls] leaves its group. */
     public data class Unjoin(override val controls: List<ControlId>) : Command
 
+    /** Asks a robot vacuum to do [action], one of its [Capabilities.vacuumActions]. */
+    public data class Vacuum(override val controls: List<ControlId>, public val action: VacuumAction) : Command
+
+    /** Sets a robot vacuum's suction to [speed], one of its [Capabilities.fanSpeeds]. */
+    public data class SetFanSpeed(override val controls: List<ControlId>, public val speed: String) : Command
+
     public data class PressKey(public val remote: Remote, public val key: RemoteKey) : Command {
         override val controls: List<ControlId> get() = listOf(remote.control)
     }

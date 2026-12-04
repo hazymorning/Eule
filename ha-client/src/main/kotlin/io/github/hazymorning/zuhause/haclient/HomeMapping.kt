@@ -141,6 +141,7 @@ private fun EntityJson.toControl(state: StateJson?): Control {
         isUserNamed = name != null,
         unit = attributes.string("unit_of_measurement"),
         integration = platform,
+        isBattery = id.isBattery(attributes),
     )
 }
 
@@ -246,8 +247,12 @@ private fun StateJson.toControl(): Control {
         name = attributes.string("friendly_name").orEmpty(),
         isUserNamed = false,
         unit = attributes.string("unit_of_measurement"),
+        isBattery = id.isBattery(attributes),
     )
 }
+
+private fun ControlId.isBattery(attributes: JsonObject): Boolean =
+    domain == "sensor" && attributes.string("device_class") == "battery"
 
 private fun cardType(domain: String, attributes: JsonObject): CardType =
     when (domain) {
@@ -299,10 +304,22 @@ private fun capabilities(domain: String, attributes: JsonObject, options: JsonOb
             Capabilities(needsCode = attributes.string("code_format") != null && defaultCode.isNullOrEmpty())
         }
 
+        "vacuum" -> {
+            vacuumCapabilities(attributes)
+        }
+
         else -> {
             Capabilities()
         }
     }
+
+// What a robot vacuum can be asked to do, and its levels of suction where it takes one; the deprecated features, such
+// as turning on and off, ask nothing of a vacuum of today, so none of them counts.
+private fun vacuumCapabilities(attributes: JsonObject): Capabilities =
+    Capabilities(
+        vacuumActions = vacuumFeatures.filterValues { attributes.hasFeature(it) }.keys,
+        fanSpeeds = if (attributes.hasFeature(VACUUM_FAN_SPEED)) attributes.strings("fan_speed_list") else emptyList(),
+    )
 
 // The range of targets a thermostat or water heater takes, and its step between them.
 private fun targetCapabilities(attributes: JsonObject): Capabilities =
@@ -377,6 +394,7 @@ private fun StateJson.toKnownState(domain: String, zone: ZoneId): ControlState? 
         "climate", "water_heater" -> toClimateState(domain)
         "cover", "valve" -> coverPhases[state]?.let { ControlState.Cover(it, coverPosition()) }
         "lock" -> lockPhases[state]?.let(ControlState::Lock)
+        "vacuum" -> vacuumPhases[state]?.let { ControlState.Vacuum(it, attributes.string("fan_speed")) }
         "media_player" -> mediaPhases[state]?.let(::toMediaState)
         "calendar" -> ControlState.Calendar(attributes.toEvent(zone))
         else -> ControlState.Value(state, state.toDoubleOrNull())
@@ -668,6 +686,8 @@ private fun Command.service(domain: String): Pair<String, String> =
         is Command.SelectSource -> domain to "select_source"
         is Command.Join -> domain to "join"
         is Command.Unjoin -> domain to "unjoin"
+        is Command.Vacuum -> domain to action.service
+        is Command.SetFanSpeed -> domain to "set_fan_speed"
         is Command.PressKey -> if (domain == "remote") domain to "send_command" else WEBOS to "button"
     }
 
@@ -698,7 +718,8 @@ private fun Command.serviceData(): JsonObject =
         is Command.PressKey -> keyData()
         is Command.TurnOn, is Command.TurnOff, is Command.Open, is Command.Close, is Command.Stop -> NO_DATA
         is Command.Play, is Command.Pause, is Command.Run, is Command.SkipNext, is Command.SkipPrevious -> NO_DATA
-        is Command.Unjoin, is Command.StepVolume -> NO_DATA
+        is Command.SetFanSpeed -> data("fan_speed", JsonPrimitive(speed))
+        is Command.Unjoin, is Command.StepVolume, is Command.Vacuum -> NO_DATA
     }
 
 private fun Command.PressKey.keyData(): JsonObject {
@@ -772,6 +793,7 @@ private val cardTypes =
         "binary_sensor" to CardType.Detector,
         "lock" to CardType.Lock,
         "camera" to CardType.Camera,
+        "vacuum" to CardType.Vacuum,
     )
 
 private val Enum<*>.wireName: String get() = name.replace(Regex("(?<=[a-z0-9])(?=[A-Z])"), "_").lowercase()
@@ -859,6 +881,19 @@ private val lockPhases =
         "jammed" to LockPhase.Jammed,
         "open" to LockPhase.Open,
         "opening" to LockPhase.Opening,
+    )
+
+// A vacuum of old reported on while it cleaned and off while it did not, as Home Assistant's own frontend still reads.
+private val vacuumPhases =
+    mapOf(
+        "cleaning" to VacuumPhase.Cleaning,
+        "on" to VacuumPhase.Cleaning,
+        "docked" to VacuumPhase.Docked,
+        "idle" to VacuumPhase.Idle,
+        "off" to VacuumPhase.Idle,
+        "paused" to VacuumPhase.Paused,
+        "returning" to VacuumPhase.Returning,
+        "error" to VacuumPhase.Error,
     )
 
 private val mediaPhases =
@@ -958,6 +993,18 @@ private const val MEDIA_VOLUME_STEP = 1024L
 private const val MEDIA_SELECT_SOURCE = 2048L
 private const val MEDIA_PLAY = 16_384L
 private const val MEDIA_GROUPING = 524_288L
+
+// VacuumEntityFeature, the flag of each action.
+private val vacuumFeatures =
+    mapOf(
+        VacuumAction.Start to 8192L,
+        VacuumAction.Pause to 4L,
+        VacuumAction.Stop to 8L,
+        VacuumAction.ReturnHome to 16L,
+        VacuumAction.Locate to 512L,
+        VacuumAction.CleanSpot to 1024L,
+    )
+private const val VACUUM_FAN_SPEED = 32L
 
 private val LOCAL_TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")
 

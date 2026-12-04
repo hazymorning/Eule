@@ -191,6 +191,10 @@
     <string name="card_playing">Läuft</string>
     <string name="card_paused">Pausiert</string>
     <string name="card_idle">Bereit</string>
+    <string name="card_cleaning">Reinigt</string>
+    <string name="card_docked">In der Station</string>
+    <string name="card_returning">Fährt zur Station</string>
+    <string name="card_fault">Störung</string>
     <string name="card_turn_on">%1$s einschalten</string>
     <string name="card_turn_off">%1$s ausschalten</string>
     <string name="card_start">%1$s starten</string>

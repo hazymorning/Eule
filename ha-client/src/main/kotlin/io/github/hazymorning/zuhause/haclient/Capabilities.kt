@@ -36,4 +36,8 @@ public data class Capabilities(
     public val canGroup: Boolean = false,
     /** A media player that is a group of others, such as a Music Assistant group player: it plays through them. */
     public val isGroup: Boolean = false,
+    /** What a robot vacuum can be asked to do ([Command.Vacuum]). */
+    public val vacuumActions: Set<VacuumAction> = emptySet(),
+    /** The levels of suction a robot vacuum takes, as its integration names them ([Command.SetFanSpeed]). */
+    public val fanSpeeds: List<String> = emptyList(),
 )

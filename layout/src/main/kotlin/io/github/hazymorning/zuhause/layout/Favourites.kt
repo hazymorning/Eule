@@ -77,6 +77,7 @@ private val typeWeights =
         CardType.Climate to 0.55,
         CardType.Switch to 0.5,
         CardType.Camera to 0.45,
+        CardType.Vacuum to 0.3,
         CardType.Generic to 0.3,
         CardType.Sensor to 0.15,
         CardType.Detector to 0.1,

@@ -20,6 +20,7 @@ import io.github.hazymorning.zuhause.haclient.ControlState
 import io.github.hazymorning.zuhause.haclient.CoverPhase
 import io.github.hazymorning.zuhause.haclient.LockPhase
 import io.github.hazymorning.zuhause.haclient.MediaPhase
+import io.github.hazymorning.zuhause.haclient.VacuumPhase
 import io.github.hazymorning.zuhause.media.LocalPlayerOpener
 import io.github.hazymorning.zuhause.media.nextOf
 import io.github.hazymorning.zuhause.media.PlayerCard
@@ -213,6 +214,7 @@ private fun look(card: CardUiState): CardLook =
         is ControlState.Media -> onLook(state.phase == MediaPhase.Playing)
         is ControlState.Lock -> if (state.phase == LockPhase.Locked) CardLook.Inactive else CardLook.Warning
         is ControlState.Detector -> detectorLook(card.kind, state.isDetected)
+        is ControlState.Vacuum -> vacuumLook(state.phase)
         ControlState.Unknown, is ControlState.Calendar, is ControlState.Value -> CardLook.Inactive
     }
 
@@ -234,6 +236,14 @@ private fun detectorLook(kind: ControlKind?, isDetected: Boolean): CardLook =
     }
 
 private val presenceKinds = setOf(ControlKind.Motion, ControlKind.Occupancy, ControlKind.Presence)
+
+// A robot vacuum out on the floor is active; one that is stuck wants attention.
+private fun vacuumLook(phase: VacuumPhase): CardLook =
+    when (phase) {
+        VacuumPhase.Cleaning, VacuumPhase.Returning -> CardLook.Active
+        VacuumPhase.Error -> CardLook.Warning
+        VacuumPhase.Docked, VacuumPhase.Idle, VacuumPhase.Paused -> CardLook.Inactive
+    }
 
 // The round button's action; it clicks as a toggle, or confirms that a scene or script started.
 @Composable

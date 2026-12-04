@@ -13,6 +13,7 @@ import io.github.hazymorning.zuhause.haclient.ControlState
 import io.github.hazymorning.zuhause.haclient.CoverPhase
 import io.github.hazymorning.zuhause.haclient.LockPhase
 import io.github.hazymorning.zuhause.haclient.MediaPhase
+import io.github.hazymorning.zuhause.haclient.VacuumPhase
 import java.util.Locale
 
 /** The status line of a card: its state in a few words. */
@@ -38,6 +39,7 @@ fun controlStatus(state: ControlState, kind: ControlKind?, unit: String?): Strin
         is ControlState.Media -> mediaStatus(state)
         is ControlState.Detector -> detectorStatus(kind, state.isDetected)
         is ControlState.Value -> valueStatus(state, unit, locale)
+        is ControlState.Vacuum -> vacuumStatus(state.phase)
         is ControlState.Calendar -> state.event?.title ?: stringResource(R.string.card_unknown)
         ControlState.Unavailable -> stringResource(R.string.connection_unreachable)
         ControlState.Unknown -> stringResource(R.string.card_unknown)
@@ -115,6 +117,19 @@ private fun mediaStatus(media: ControlState.Media): String =
         MediaPhase.Idle -> stringResource(R.string.card_idle)
         MediaPhase.Off -> stringResource(R.string.card_off)
     }
+
+@Composable
+private fun vacuumStatus(phase: VacuumPhase): String =
+    stringResource(
+        when (phase) {
+            VacuumPhase.Cleaning -> R.string.card_cleaning
+            VacuumPhase.Docked -> R.string.card_docked
+            VacuumPhase.Idle -> R.string.card_idle
+            VacuumPhase.Paused -> R.string.card_paused
+            VacuumPhase.Returning -> R.string.card_returning
+            VacuumPhase.Error -> R.string.card_fault
+        },
+    )
 
 // What a detector says when it detects and when not; smoke, gas and the rest raise an alarm.
 @Composable

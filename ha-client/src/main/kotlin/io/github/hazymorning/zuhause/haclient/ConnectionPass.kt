@@ -288,8 +288,12 @@ private val LATE_ANSWER = 30.seconds
 private val CONFIRMATION_WINDOW = 5.seconds
 
 // A group changes once each member has followed, and some integrations report it only at their next poll (LinkPlay
-// and Squeezebox every 5 seconds).
-private val GROUP_WINDOW = 15.seconds
+// and Squeezebox every 5 seconds). A robot vacuum reports a run only once it is under way, many through the cloud.
+private val SLOW_WINDOW = 15.seconds
 
 private val Command.confirmationWindow: Duration
-    get() = if (this is Command.Join || this is Command.Unjoin) GROUP_WINDOW else CONFIRMATION_WINDOW
+    get() =
+        when (this) {
+            is Command.Join, is Command.Unjoin, is Command.Vacuum, is Command.SetFanSpeed -> SLOW_WINDOW
+            else -> CONFIRMATION_WINDOW
+        }

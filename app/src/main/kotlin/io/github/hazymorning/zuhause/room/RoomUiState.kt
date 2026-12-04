@@ -34,5 +34,5 @@ private val CardType.section: SectionKind
             CardType.Climate, CardType.Cover -> SectionKind.ClimateAndShading
             CardType.Scene -> SectionKind.Scenes
             CardType.Lock, CardType.Detector, CardType.Sensor, CardType.Camera -> SectionKind.SecurityAndSensors
-            CardType.Switch, CardType.Generic -> SectionKind.Other
+            CardType.Switch, CardType.Vacuum, CardType.Generic -> SectionKind.Other
         }

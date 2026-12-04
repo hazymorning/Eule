@@ -23,5 +23,5 @@ private val CardType.mayBeLarge: Boolean
         when (this) {
             CardType.Light, CardType.Climate, CardType.Media, CardType.Camera -> true
             CardType.Switch, CardType.Cover, CardType.Scene, CardType.Sensor -> false
-            CardType.Detector, CardType.Lock, CardType.Generic -> false
+            CardType.Detector, CardType.Lock, CardType.Vacuum, CardType.Generic -> false
         }

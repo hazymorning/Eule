@@ -30,6 +30,8 @@ internal fun Command.expect(control: ControlId, states: Map<ControlId, ControlSt
         is Command.SelectSource -> reported.media()?.copy(source = source)
         is Command.Join -> reported.media()?.copy(group = joined(states))
         is Command.Unjoin -> reported.media()?.copy(group = emptyList())
+        is Command.Vacuum -> (reported as? ControlState.Vacuum)?.after(action)
+        is Command.SetFanSpeed -> (reported as? ControlState.Vacuum)?.copy(fanSpeed = speed)
         is Command.Stop, is Command.Run, is Command.SkipNext, is Command.SkipPrevious -> null
         is Command.PressKey, is Command.StepVolume -> null
     }
@@ -66,6 +68,16 @@ private fun ControlState.Climate.switched(isOn: Boolean): ControlState.Climate {
 
 private fun ControlState?.opened(): ControlState? =
     (this as? ControlState.Cover)?.moved(FULLY_OPEN, isPositionKnown = false) ?: locked(LockPhase.Opening)
+
+// A robot vacuum sets off, pauses, stops or heads home; where it is found or which spot it cleans says nothing ahead.
+private fun ControlState.Vacuum.after(action: VacuumAction): ControlState.Vacuum? =
+    when (action) {
+        VacuumAction.Start -> copy(phase = VacuumPhase.Cleaning)
+        VacuumAction.Pause -> copy(phase = VacuumPhase.Paused)
+        VacuumAction.Stop -> copy(phase = VacuumPhase.Idle)
+        VacuumAction.ReturnHome -> copy(phase = VacuumPhase.Returning)
+        VacuumAction.Locate, VacuumAction.CleanSpot -> null
+    }
 
 private fun ControlState?.light(): ControlState.Light? = this as? ControlState.Light
 

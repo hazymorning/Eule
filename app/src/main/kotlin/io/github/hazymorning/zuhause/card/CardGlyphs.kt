@@ -19,6 +19,7 @@ fun cardGlyph(card: CardUiState): Glyph =
         CardType.Detector -> detectorGlyph(card.kind, (card.state as? ControlState.Detector)?.isDetected == true)
         CardType.Lock -> lockGlyph((card.state as? ControlState.Lock)?.phase)
         CardType.Camera -> Glyph.Camera
+        CardType.Vacuum -> Glyph.Vacuum
         CardType.Generic -> Glyph.Generic
     }
 

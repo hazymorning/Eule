@@ -71,6 +71,11 @@ public sealed interface ControlState {
         public val positionAt: Long? = null,
     ) : ControlState
 
+    /** A robot vacuum: what it does ([phase]), and its suction ([fanSpeed]) as its integration names it, if any. */
+    @Serializable
+    @SerialName("vacuum")
+    public data class Vacuum(public val phase: VacuumPhase, public val fanSpeed: String? = null) : ControlState
+
     /** A calendar and its event under way or next to come, if any. */
     @Serializable
     @SerialName("calendar")

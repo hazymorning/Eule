@@ -215,6 +215,7 @@ private fun ControlState.isReachedBy(reported: ControlState, command: Command?):
         is ControlState.Lock -> reported is ControlState.Lock && reported.phase in phase.reachedBy()
         is ControlState.Climate -> reported is ControlState.Climate && reported.hasTargetOf(this)
         is ControlState.Media -> reported is ControlState.Media && reported.hasPlaybackOf(this, command)
+        is ControlState.Vacuum -> reported is ControlState.Vacuum && reported.hasRunOf(this)
         is ControlState.Switch, is ControlState.Detector, is ControlState.Value -> reported == this
         is ControlState.Calendar, ControlState.Unavailable, ControlState.Unknown -> reported == this
     }
@@ -227,6 +228,12 @@ private fun ControlState.Light.hasLightOf(expected: ControlState.Light): Boolean
     val isTemperatureReached = kelvin == null || colourTemperature.isAboutKelvin(kelvin)
     val isSetReached = isBrightnessReached && isColourReached && isTemperatureReached
     return isOn == expected.isOn && (!isOn || isSetReached)
+}
+
+// A robot vacuum sent home may be home before it is seen on its way.
+private fun ControlState.Vacuum.hasRunOf(expected: ControlState.Vacuum): Boolean {
+    val isHome = expected.phase == VacuumPhase.Returning && phase == VacuumPhase.Docked
+    return fanSpeed == expected.fanSpeed && (phase == expected.phase || isHome)
 }
 
 private fun ControlState.Cover.hasPositionOf(expected: ControlState.Cover): Boolean =

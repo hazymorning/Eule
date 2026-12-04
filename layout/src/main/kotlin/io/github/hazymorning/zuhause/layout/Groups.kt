@@ -101,6 +101,7 @@ private val typeOrder =
         CardType.Cover,
         CardType.Media,
         CardType.Switch,
+        CardType.Vacuum,
         CardType.Generic,
         CardType.Sensor,
         CardType.Lock,
@@ -116,6 +117,6 @@ public val CardType.topic: GroupTopic
             CardType.Climate -> GroupTopic.Climate
             CardType.Cover -> GroupTopic.Cover
             CardType.Media -> GroupTopic.Media
-            CardType.Switch, CardType.Generic, CardType.Sensor -> GroupTopic.Other
+            CardType.Switch, CardType.Vacuum, CardType.Generic, CardType.Sensor -> GroupTopic.Other
             CardType.Lock, CardType.Camera, CardType.Detector -> GroupTopic.Safety
         }
