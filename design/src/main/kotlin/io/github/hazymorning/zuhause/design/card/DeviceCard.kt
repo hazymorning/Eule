@@ -73,12 +73,12 @@ import kotlin.math.roundToInt
 /**
  * A device's tile, exactly as tall as every other tile at the phone's font scale ([tileHeight]), whatever it shows,
  * so the tiles of a grid share their lines: the [glyph] (or a [cover]) and the round [action] on one centre line at the
- * top, the [name] and [status] anchored to the bottom, and under them its [control]: a light's brightness folds out
- * while the light is on, a blind shows its position. A thermostat's minus and plus stand where another tile has its
- * round action, so its name and state stand where every tile has them, the state saying the target. A blind without a
- * position has its Open, Stop and Close as a row of round buttons instead of a top line, its name and state above it. The words fit the tile, never the tile the words ([TileParts]): they keep their gap
+ * top, the [name] and [status] at the foot, where every tile has them, and right over them its [control]: a light's
+ * brightness folds out while the light is on, a blind shows its position. A thermostat's minus and plus, and the Open
+ * and Close of a blind without a position, stand where another tile has its round action, the state saying the
+ * target or the way the blind goes. The words fit the tile, never the tile the words ([TileParts]): they keep their gap
  * to the top line, and the name takes two lines where they fit, else one that ends in an ellipsis. Under a name of two
- * lines, the status line gives way where it only says what the slider under it shows, a light's brightness or a
+ * lines, the status line gives way where it only says what the slider over it shows, a light's brightness or a
  * blind's position, and comes back as the slider folds away. A tap anywhere else opens the device's sheet. The tile is
  * passive while the device is off and an active, lifted surface while it is on; only the action carries the accent. The
  * screen flips [look] at once on a tap; [isPending] turns a ring around the action until the home confirms, and an
@@ -135,17 +135,15 @@ public fun DeviceCard(
     val leads = leadsWithStatus && error == null && hint == null
     val statusColour = if (error == null && hint != null) colours.accent else statusTint(look, error, control, colours)
     val showHint = { isHintShown = true }
-    // The status line may give way to the name only where it says what the slider under it shows, and it gives way and
+    // The status line may give way to the name only where it says what the slider over it shows, and it gives way and
     // comes back as the slider folds out and in.
     val slider = control?.shownLevel
     val isRepeated = !leads && slider != null && shownStatus == slider.valueText
     val presence by animateFloatAsState(if (isRepeated) 0f else 1f, Motion.state(), label = "presence")
     val radius = concentric(Radii.card)
-    val slot = LocalTileSlot.current
     Enclosed(radius = radius, inset = Spacing.inset) {
         TileParts(
             presence = { presence },
-            slot = slot,
             modifier =
             modifier
                 .fillMaxWidth()
@@ -236,17 +234,17 @@ private fun TileHead(
 }
 
 /**
- * The parts of a tile in its fixed height: the [head] at the top, the [control] at the foot and the words above the
- * tallest foot of the tile's row ([slot]), so that tiles side by side hold their words on one line. The [primary] line, a name or what plays, takes the room the others leave,
- * two lines at most and at least one, which ends in an ellipsis where the text runs on; the [secondary] line under it
- * takes one. Where the primary needs two lines and the tile holds them in the secondary's room, that room goes to it
- * as [presence] goes from 1 to 0, and the secondary fades with it. Where even that room would not hold them, as with
- * large text, the primary ends in an ellipsis on one line and the secondary keeps its own.
+ * The parts of a tile in its fixed height: the [head] at the top, the words at the foot and the [control], such as a
+ * slider, right over them. Every tile thus holds its words on the same line at its foot, whatever it shows over them,
+ * and they stay put as a slider folds out and in. The [primary] line, a name or what plays, takes the room the others
+ * leave, two lines at most and at least one, which ends in an ellipsis where the text runs on; the [secondary] line
+ * under it takes one. Where the primary needs two lines and the tile holds them in the secondary's room, that room goes
+ * to it as [presence] goes from 1 to 0, and the secondary fades with it. Where even that room would not hold them, as
+ * with large text, the primary ends in an ellipsis on one line and the secondary keeps its own.
  */
 @Composable
 private fun TileParts(
     presence: () -> Float,
-    slot: TileSlot?,
     modifier: Modifier,
     head: @Composable () -> Unit,
     primary: @Composable () -> Unit,
@@ -254,13 +252,12 @@ private fun TileParts(
     control: (@Composable () -> Unit)?,
 ) {
     val line = Zuhause.type.heading.lineHeight
-    val policy = remember(presence, slot, line) { TilePartsPolicy(presence, slot, line) }
+    val policy = remember(presence, line) { TilePartsPolicy(presence, line) }
     Layout(contents = listOf(head, primary, secondary, control ?: {}), modifier = modifier, measurePolicy = policy)
 }
 
 private class TilePartsPolicy(
     private val presence: () -> Float,
-    private val slot: TileSlot?,
     private val line: TextUnit,
 ) : MultiContentMeasurePolicy {
     override fun MeasureScope.measure(measurables: List<List<Measurable>>, constraints: Constraints): MeasureResult {
@@ -274,24 +271,22 @@ private class TilePartsPolicy(
         val primary = primaries.first()
         val oneLine = line.roundToPx()
         val top = (head?.height ?: 0) + Spacing.m.roundToPx()
-        // The words stand above the tallest foot of the tile's row, so that they share a line with their neighbours'.
         val own = control?.height ?: 0
-        slot?.let { if (it.foot != own) it.foot = own }
-        val foot = maxOf(own, slot?.rowFoot ?: 0)
         // A primary of two lines takes the secondary's room as it gives it up, where both its lines then fit.
         val wanted = primary.minIntrinsicHeight(width)
-        val isTwoLines = wanted > oneLine * 3 / 2 && height - top - foot >= wanted
+        val isTwoLines = wanted > oneLine * 3 / 2 && height - top - own >= wanted
         val share = if (isTwoLines) presence() else 1f
         val gap = Spacing.xs.roundToPx()
         val words = ((gap + secondary.height) * share).roundToInt()
-        val room = (height - top - foot - words).coerceAtLeast(oneLine)
+        val room = (height - top - own - words).coerceAtLeast(oneLine)
         val shown = primary.measure(Constraints(maxWidth = width, maxHeight = room))
         return layout(width, height) {
             head?.place(0, 0)
-            control?.place(0, height - own)
-            val y = height - foot - words - shown.height
+            val y = height - words - shown.height
             shown.place(0, y)
             secondary.placeWithLayer(0, y + shown.height + (gap * share).roundToInt()) { alpha = share }
+            // The control over a name of one line and its state, higher only where a name of two lines needs it.
+            control?.place(0, minOf(y, height - oneLine - gap - secondary.height) - own)
         }
     }
 

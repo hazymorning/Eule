@@ -12,7 +12,7 @@ import io.github.hazymorning.zuhause.design.theme.Zuhause
 /**
  * The height of every tile at the phone's font scale, so that the tiles of a grid are exactly as tall as each other,
  * whatever each shows: [Sizes.tile], or, where the words have grown, the least height that holds the top line, a name
- * of one line and its state, and a slider under them. What a tile shows fits this height, never this height what a
+ * of one line and its state, and a slider over them. What a tile shows fits this height, never this height what a
  * tile shows.
  */
 @Composable

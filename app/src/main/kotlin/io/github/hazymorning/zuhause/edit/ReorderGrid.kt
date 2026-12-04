@@ -4,7 +4,6 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -26,9 +25,6 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Constraints
 import io.github.hazymorning.zuhause.design.Counts
-import io.github.hazymorning.zuhause.design.card.LocalTileSlot
-import io.github.hazymorning.zuhause.design.card.TileSlot
-import io.github.hazymorning.zuhause.design.card.alignFeet
 import io.github.hazymorning.zuhause.design.edit.lifted
 import io.github.hazymorning.zuhause.design.theme.Alphas
 import io.github.hazymorning.zuhause.design.theme.Motion
@@ -108,30 +104,22 @@ private fun <K : Any> Grid(
     val state = remember { ReorderState<K>(scope) }
     val wide by rememberUpdatedState(isWide)
     val shown = state.shownFor(items)
-    val tiles = remember { HashMap<K, TileSlot>() }
     SideEffect {
         state.items = items
         state.shown = shown
-        tiles.keys.retainAll(shown.toSet())
     }
     if (state.dragged != null) edit.scroll?.let { AutoScroll(state, it) }
     Layout(
         content = {
             shown.forEach { key ->
-                key(key) {
-                    // Cards share their rows' lines; items that hold cards leave that to the grids they hold.
-                    val tile = if (kind == GridKind.Holders) null else tiles.getOrPut(key) { TileSlot() }
-                    CompositionLocalProvider(LocalTileSlot provides tile) {
-                        GridItem(key = key, state = state, edit = edit, shape = shape, kind = kind) { item(key) }
-                    }
-                }
+                key(key) { GridItem(key = key, state = state, edit = edit, shape = shape, kind = kind) { item(key) } }
             }
         },
         modifier =
         modifier
             .onGloballyPositioned { state.coordinates = it }
             .reorderGestures(state = state, edit = edit, isGripOnly = kind == GridKind.Holders),
-        measurePolicy = remember(state) { gridPolicy(state, tiles) { wide(it) } },
+        measurePolicy = remember(state) { gridPolicy(state) { wide(it) } },
     )
 }
 
@@ -186,13 +174,8 @@ private fun <K : Any> AutoScroll(state: ReorderState<K>, scroll: DragScroll) {
     }
 }
 
-// Rows of cards as [ReorderGrid] lays them out; each card is drawn where the state says, on its way to its place. The
-// cards of a row, as their [tiles] tell it, hold their words above the tallest control at the foot of any of them.
-private fun <K : Any> gridPolicy(
-    state: ReorderState<K>,
-    tiles: Map<K, TileSlot>,
-    isWide: (K) -> Boolean,
-): MeasurePolicy =
+// Rows of cards as [ReorderGrid] lays them out; each card is drawn where the state says, on its way to its place.
+private fun <K : Any> gridPolicy(state: ReorderState<K>, isWide: (K) -> Boolean): MeasurePolicy =
     MeasurePolicy { measurables, constraints ->
         val width = constraints.maxWidth
         val gap = Spacing.grid.roundToPx()
@@ -214,7 +197,6 @@ private fun <K : Any> gridPolicy(
             val slot = slots.getValue(key)
             placeables[key] = byKey.getValue(key).measure(Constraints.fixed(width = slot.width, height = slot.height))
         }
-        order.groupBy { slots.getValue(it).top }.values.forEach { row -> alignFeet(row.mapNotNull(tiles::get)) }
         state.measured(layout)
         layout(width, layout.height) {
             order.forEach { key ->
