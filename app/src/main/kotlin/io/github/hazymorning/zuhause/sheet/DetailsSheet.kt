@@ -69,6 +69,10 @@ fun DetailsSheet(
                 CameraDetails(card, still)
             }
 
+            card.type == CardType.Vacuum -> {
+                VacuumDetails(state, send)
+            }
+
             card.type == CardType.Switch -> {
                 val isOn = (card.state as? ControlState.Switch)?.isOn == true
                 PowerBlock(
@@ -114,7 +118,12 @@ internal fun subtitle(state: DetailsSheetUiState): String? {
 // The device's controls as rows, its main one first unless the sheet shows that above.
 @Composable
 private fun Readings(state: DetailsSheetUiState, isMainShown: Boolean) {
-    val rows = state.deviceControls.filter { isMainShown || it.id !in state.card.controls }
+    ReadingRows(state.deviceControls.filter { isMainShown || it.id !in state.card.controls })
+}
+
+/** [rows] of a device's controls, each its name and its state in a few words; nothing where there are none. */
+@Composable
+internal fun ReadingRows(rows: List<ListedControl>) {
     if (rows.isEmpty()) return
     SettingsGroup(
         rows =

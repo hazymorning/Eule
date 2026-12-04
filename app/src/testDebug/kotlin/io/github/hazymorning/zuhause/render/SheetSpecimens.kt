@@ -30,6 +30,8 @@ import io.github.hazymorning.zuhause.edit.Field
 import io.github.hazymorning.zuhause.haclient.CardType
 import io.github.hazymorning.zuhause.haclient.ControlState
 import io.github.hazymorning.zuhause.haclient.Home
+import io.github.hazymorning.zuhause.haclient.VacuumAction
+import io.github.hazymorning.zuhause.haclient.VacuumPhase
 import io.github.hazymorning.zuhause.sheet.DetailsSheet
 import io.github.hazymorning.zuhause.sheet.DetailsSheetUiState
 import io.github.hazymorning.zuhause.sheet.StatusContent
@@ -59,6 +61,8 @@ val sheetSpecimens: List<Specimen> =
                 "camera" to { home: Home? -> Device(appState(checkNotNull(home))) { it.firstOf(CardType.Camera) } },
                 "sensor" to { home: Home? -> Device(appState(checkNotNull(home))) { it.firstOf(CardType.Sensor) } },
                 "generic" to { home: Home? -> Device(appState(checkNotNull(home))) { it.firstOf(CardType.Generic) } },
+                "vacuum" to { home: Home? -> Device(appState(checkNotNull(home))) { it.firstOf(CardType.Vacuum) } },
+                "vacuumOut" to { home: Home? -> Device(appState(checkNotNull(home))) { it.vacuumOut() } },
                 "offline" to { home: Home? ->
                     Device(appState(checkNotNull(home))) { sheets ->
                         sheets.firstOrNull { it.card.state == ControlState.Unavailable }
@@ -72,7 +76,7 @@ val sheetSpecimens: List<Specimen> =
             ),
             tall = true,
             sheets = setOf("light", "lightOff", "switch", "climate", "cover", "lock", "camera", "sensor", "generic",
-                "offline", "status", "weather", "connection", "glyphs"),
+                "vacuum", "vacuumOut", "offline", "status", "weather", "connection", "glyphs"),
         ),
     )
 
@@ -122,6 +126,14 @@ private fun List<DetailsSheetUiState>.richestLight(): DetailsSheetUiState? =
                 .count { can -> can }
         val isOn = (sheet.card.state as? ControlState.Light)?.isOn == true
         count + if (isOn) LIT else 0
+    }
+
+// The first robot vacuum out on a run, with every action a vacuum can have, so that its sheet shows each of its keys.
+private fun List<DetailsSheetUiState>.vacuumOut(): DetailsSheetUiState? =
+    firstOf(CardType.Vacuum)?.run {
+        val fanSpeed = (card.state as? ControlState.Vacuum)?.fanSpeed
+        val capabilities = card.capabilities.copy(vacuumActions = VacuumAction.entries.toSet())
+        copy(card = card.copy(state = ControlState.Vacuum(VacuumPhase.Cleaning, fanSpeed), capabilities = capabilities))
     }
 
 // More than any count of capabilities, so a light that is on always comes first.

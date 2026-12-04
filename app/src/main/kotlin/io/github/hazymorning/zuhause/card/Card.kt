@@ -20,6 +20,7 @@ import io.github.hazymorning.zuhause.haclient.ControlState
 import io.github.hazymorning.zuhause.haclient.CoverPhase
 import io.github.hazymorning.zuhause.haclient.LockPhase
 import io.github.hazymorning.zuhause.haclient.MediaPhase
+import io.github.hazymorning.zuhause.haclient.VacuumAction
 import io.github.hazymorning.zuhause.haclient.VacuumPhase
 import io.github.hazymorning.zuhause.media.LocalPlayerOpener
 import io.github.hazymorning.zuhause.media.nextOf
@@ -274,6 +275,10 @@ private fun action(card: CardUiState, onSend: (Command, Boolean) -> Unit, onHold
             garageAction(card, state.phase, onSend)
         }
 
+        state is ControlState.Vacuum -> {
+            vacuumAction(card, state.phase, onSend)
+        }
+
         else -> {
             CardAction.Details
         }
@@ -308,6 +313,25 @@ private fun garageAction(card: CardUiState, phase: CoverPhase, onSend: (Command,
         description = stringResource(if (isClosed) R.string.card_hold_open else R.string.card_hold_close, card.name),
     ) { onSend(if (isClosed) Command.Open(card.controls) else Command.Close(card.controls), true) }
 }
+
+// A robot vacuum starts and pauses from its round button; on its way home or stuck, a tap on it opens its sheet.
+@Composable
+private fun vacuumAction(card: CardUiState, phase: VacuumPhase, onSend: (Command, Boolean) -> Unit): CardAction {
+    val haptics = rememberHaptics()
+    val action = vacuumTap(phase, card.capabilities.vacuumActions) ?: return CardAction.Details
+    return CardAction.Tap(glyph = vacuumGlyph(action), description = stringResource(tapText(action), card.name)) {
+        haptics.toggle(action == VacuumAction.Start)
+        onSend(Command.Vacuum(card.controls, action), true)
+    }
+}
+
+private fun tapText(action: VacuumAction): Int =
+    when (action) {
+        VacuumAction.Pause -> R.string.card_pause
+        VacuumAction.Stop -> R.string.card_stop
+        VacuumAction.ReturnHome -> R.string.card_dock
+        VacuumAction.Start, VacuumAction.Locate, VacuumAction.CleanSpot -> R.string.card_start
+    }
 
 // A speaker or TV in a grid plays and pauses from its round button, as the player card does.
 @Composable

@@ -198,6 +198,8 @@
     <string name="card_turn_on">%1$s einschalten</string>
     <string name="card_turn_off">%1$s ausschalten</string>
     <string name="card_start">%1$s starten</string>
+    <string name="card_dock">%1$s zur Station schicken</string>
+    <string name="card_stop">%1$s anhalten</string>
     <string name="card_hold_unlock">Halten, um %1$s zu entriegeln</string>
     <string name="card_hold_lock">Halten, um %1$s zu verriegeln</string>
     <string name="card_hold_open">Halten, um %1$s zu öffnen</string>
