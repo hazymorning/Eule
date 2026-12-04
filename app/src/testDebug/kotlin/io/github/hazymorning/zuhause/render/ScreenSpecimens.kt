@@ -38,6 +38,7 @@ import io.github.hazymorning.zuhause.home.HomeScreen
 import io.github.hazymorning.zuhause.home.homeUiState
 import io.github.hazymorning.zuhause.home.shownCards
 import io.github.hazymorning.zuhause.home.shownRooms
+import io.github.hazymorning.zuhause.layout.CardSize
 import io.github.hazymorning.zuhause.layout.LayoutChange
 import io.github.hazymorning.zuhause.layout.LayoutChangeRecord
 import io.github.hazymorning.zuhause.layout.LayoutKey
@@ -67,8 +68,9 @@ import java.time.Instant
 // their page, "kinds" a favourite of each kind of tile on that page, its title gone up under the bar in
 // "kindsScrolled", to its end in "kindsEnd", "weather"
 // Home's end with the days of the forecast, "sheet" the vacuum's sheet open over Home; a room is the first one in the
-// carousel, or the one with the most cards; "longNames" shows Lights with the lights named as long as homes name them;
-// search shows its tab before anything is typed and with what the home holds of a word.
+// carousel, or the one with the most cards, or the first with its devices set wide; "longNames" shows Lights with the
+// lights named as long as homes name them; search shows its tab before anything is typed and with what the home holds
+// of a word.
 val screenSpecimens: List<Specimen> =
     listOf(
         Specimen(
@@ -110,6 +112,7 @@ val screenSpecimens: List<Specimen> =
             mapOf(
                 "first" to { home: Home? -> Room(appState(checkNotNull(home)), isLargest = false) },
                 "largest" to { home: Home? -> Room(appState(checkNotNull(home)), isLargest = true) },
+                "wide" to { home: Home? -> Room(appState(checkNotNull(home)).wideCards(), isLargest = false) },
             ),
         ),
         Specimen(
@@ -211,6 +214,14 @@ private val TILE_KINDS =
         CardType.Scene,
         CardType.Vacuum,
     )
+
+// The first room's lights, thermostats and blinds across the row, as their sheets set them wide: each on one line.
+private fun AppState.wideCards(): AppState {
+    val kinds = setOf(CardType.Light, CardType.Climate, CardType.Cover)
+    val cards = checkNotNull(layout).shownRooms().first().shownCards().filter { it.cardType in kinds }
+    val resized = cards.map { LayoutChange.Resize(it.key, CardSize.Wide) }
+    return copy(layout = checkNotNull(generated).with(changes.changes + resized))
+}
 
 // The rooms as tiles, as after "Overview".
 private fun AppState.roomGrid(): AppState = copy(changes = changes.copy(isRoomGrid = true))

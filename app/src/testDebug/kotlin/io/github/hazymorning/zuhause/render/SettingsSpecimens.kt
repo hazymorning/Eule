@@ -36,7 +36,7 @@ import io.github.hazymorning.zuhause.update.UpdatePhase
 import io.github.hazymorning.zuhause.update.UpdateState
 
 // Settings on the live home over a local http address, one state per kind of update row; its pages, how the app looks
-// with a given accent and with an own one, scrolled down to the ways to pick it, and the home's server; and the bottom
+// with a given accent and with an own one, the ways to pick it unfolded, and the home's server; and the bottom
 // navigation as edit mode arranges it, with room for another tab and full.
 val settingsSpecimens: List<Specimen> =
     listOf(
@@ -60,9 +60,8 @@ val settingsSpecimens: List<Specimen> =
             mapOf(
                 "neutral" to { _: Home? -> AppearancePage(Accent.Default) },
                 "given" to { _: Home? -> AppearancePage(Accent.fromKey(COPPER)) },
-                OWN to { _: Home? -> AppearancePage(Accent.fromKey(OWN_COLOUR)) },
+                "own" to { _: Home? -> AppearancePage(Accent.fromKey(OWN_COLOUR)) },
             ),
-            scrolls = mapOf(OWN to TO_ACCENT),
             needHome = false,
         ),
         Specimen(
@@ -144,11 +143,7 @@ private fun AppState.atHome(): AppState {
 }
 
 private const val CURRENT = "0.1.0"
-private const val OWN = "own"
 private const val COPPER = "#B45922"
 private const val OWN_COLOUR = "#3A6F8F"
-
-// How far the own accent's state scrolls the page, in dp: down to the ways to pick the colour.
-private const val TO_ACCENT = 260f
 private const val NEXT = "0.2.0"
 private const val LOCAL_ADDRESS = "http://homeassistant.local:8123"
