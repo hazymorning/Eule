@@ -58,6 +58,15 @@ class ShownTabsTest {
     }
 
     @Test
+    fun settingsIsNoTabToChooseAndAStoredOneIsPassedOver() {
+        val shown = shownTabs(listOf("Home" to "Home", "Settings" to "Settings", "Music" to "Music"))
+
+        assertEquals(listOf(Tab.Home, Tab.Music), shown.map { it.tab })
+        assertTrue(Tab.Settings !in choosablePlaces && Tab.Room !in choosablePlaces)
+        assertEquals(Tab.Settings, settingsTab.tab)
+    }
+
+    @Test
     fun aGlyphOutsideTheChoiceGivesWayToTheTabsOwn() {
         val shown = shownTabs(listOf("Home" to "Warning"))
 

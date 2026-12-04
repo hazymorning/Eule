@@ -14,13 +14,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import io.github.hazymorning.zuhause.HeaderList
 import io.github.hazymorning.zuhause.R
-import io.github.hazymorning.zuhause.StepList
 import io.github.hazymorning.zuhause.design.Formats
 import io.github.hazymorning.zuhause.design.TestTags
 import io.github.hazymorning.zuhause.design.control.DropdownRow
 import io.github.hazymorning.zuhause.design.navigation.SectionHeader
 import io.github.hazymorning.zuhause.design.navigation.ShownTab
+import io.github.hazymorning.zuhause.design.navigation.TabHeader
 import io.github.hazymorning.zuhause.design.navigation.defaultTabs
 import io.github.hazymorning.zuhause.design.navigation.tabName
 import io.github.hazymorning.zuhause.design.settings.AccentChoice
@@ -50,7 +51,7 @@ data class SettingsEdit(
 )
 
 /**
- * Settings (light-phone6), full screen under its header, in four calm groups. Edit first: edit mode, the bottom menu
+ * Settings (light-phone6), the last tab, under its head, in four calm groups. Edit first: edit mode, the bottom menu
  * and the bundles of speakers, each a row with what it holds now and a chevron. Then the home in one row, its name over
  * its connection and address, with a note while the connection is unencrypted. Then how the app looks: the theme and
  * the language, each a row that opens its choices, and the accent, Neutral or an own colour, all of which apply at
@@ -63,7 +64,6 @@ fun SettingsScreen(
     update: UpdateState,
     language: Language,
     appearance: Appearance,
-    onBack: () -> Unit,
     onLanguage: (Language) -> Unit,
     onAppearance: (Appearance) -> Unit,
     onAccent: (Accent) -> Unit,
@@ -75,9 +75,8 @@ fun SettingsScreen(
     edit: SettingsEdit = SettingsEdit(),
 ) {
     var isSigningOut by rememberSaveable { mutableStateOf(false) }
-    StepList(
-        title = stringResource(R.string.settings_heading),
-        onBack = onBack,
+    HeaderList(
+        header = { TabHeader(title = stringResource(R.string.settings_heading)) },
         contentPadding = contentPadding,
         modifier = modifier.testTag(TestTags.SETTINGS),
     ) {

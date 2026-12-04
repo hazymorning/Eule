@@ -9,7 +9,6 @@ public object TestTags {
     public const val CONNECT_ADDRESS: String = "connect_address"
     public const val CONNECT: String = "connect"
     public const val PROPOSAL_USE: String = "proposal_use"
-    public const val HOME_SETTINGS: String = "home_settings"
     public const val HOME_SEARCH: String = "home_search"
     public const val SETTINGS_EDIT: String = "settings_edit"
     public const val HOME_ALL_FAVOURITES: String = "home_all_favourites"
@@ -24,6 +23,7 @@ public object TestTags {
     public const val TAB_LIGHTS: String = "tab_lights"
     public const val TAB_FAVOURITES: String = "tab_favourites"
     public const val TAB_ROOM: String = "tab_room"
+    public const val TAB_SETTINGS: String = "tab_settings"
 
     /** A robot vacuum's suction choice in its sheet. */
     public const val SUCTION: String = "suction"

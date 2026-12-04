@@ -26,7 +26,9 @@ import io.github.hazymorning.zuhause.design.navigation.SectionHeader
 import io.github.hazymorning.zuhause.design.navigation.ShownTab
 import io.github.hazymorning.zuhause.design.navigation.Tab
 import io.github.hazymorning.zuhause.design.navigation.added
+import io.github.hazymorning.zuhause.design.navigation.choosablePlaces
 import io.github.hazymorning.zuhause.design.navigation.moved
+import io.github.hazymorning.zuhause.design.navigation.settingsTab
 import io.github.hazymorning.zuhause.design.navigation.tabName
 import io.github.hazymorning.zuhause.design.settings.ListRow
 import io.github.hazymorning.zuhause.design.settings.SettingsGroup
@@ -43,8 +45,9 @@ import io.github.hazymorning.zuhause.tabs
 
 /**
  * The bottom navigation on its page, from Settings' edit part: its tabs, each a row with its glyph and name, which a
- * long press or its grip moves and a tap opens, to choose its glyph or take it out; then the places it can lead to
- * besides, the favourites, a tab taken out and every room, each added at its end with a tap while it has room.
+ * long press or its grip moves and a tap opens, to choose its glyph or take it out, and Settings under them, which
+ * keeps its place last; then the places it can lead to besides, the favourites, a tab taken out and every room, each
+ * added at the end of the tabs with a tap while they have room.
  */
 @Composable
 fun BottomBarEntry(app: App, backStack: NavBackStack<NavKey>) {
@@ -67,7 +70,7 @@ fun BottomBarEntry(app: App, backStack: NavBackStack<NavKey>) {
 /** The places the bottom navigation does not lead to yet: the favourites and the tabs taken out, then [rooms]. */
 internal fun placesToAdd(tabs: List<ShownTab>, rooms: List<Pair<String, String>>): List<ShownTab> {
     val keys = tabs.map { it.key }.toSet()
-    val pages = Tab.entries.filter { it != Tab.Room }.map(::ShownTab)
+    val pages = choosablePlaces.map(::ShownTab)
     val roomTabs = rooms.map { (id, name) -> ShownTab(tab = Tab.Room, room = id, name = name) }
     return (pages + roomTabs).filter { it.key !in keys }
 }
@@ -96,18 +99,25 @@ internal fun BottomBarScreen(
         item(key = SHOWN) {
             Column(modifier = page, verticalArrangement = Arrangement.spacedBy(Spacing.sectionTitle)) {
                 SectionHeader(title = stringResource(R.string.edit_tabs_shown))
-                ReorderGrid(
-                    items = tabs.map { it.key },
-                    isWide = { true },
-                    edit =
-                    GridEdit(
-                        bar = EditBar(isEditing = true),
-                        actions = GridActions(onTap = onTap, onMove = onMove),
-                        label = { names[it].orEmpty() },
-                        scroll = scroll,
-                    ),
-                    shape = RoundedCornerShape(Radii.card),
-                ) { key -> tabs.find { it.key == key }?.let { TabRow(glyph = it.glyph, name = tabName(it)) } }
+                Column(verticalArrangement = Arrangement.spacedBy(Spacing.grid)) {
+                    ReorderGrid(
+                        items = tabs.map { it.key },
+                        isWide = { true },
+                        edit =
+                        GridEdit(
+                            bar = EditBar(isEditing = true),
+                            actions = GridActions(onTap = onTap, onMove = onMove),
+                            label = { names[it].orEmpty() },
+                            scroll = scroll,
+                        ),
+                        shape = RoundedCornerShape(Radii.card),
+                    ) { key -> tabs.find { it.key == key }?.let { TabRow(glyph = it.glyph, name = tabName(it)) } }
+                    TabRow(
+                        glyph = settingsTab.glyph,
+                        name = tabName(settingsTab),
+                        fixed = stringResource(R.string.edit_tabs_fixed),
+                    )
+                }
             }
         }
         if (places.isNotEmpty()) {
@@ -116,7 +126,7 @@ internal fun BottomBarScreen(
                     SectionHeader(title = stringResource(R.string.edit_tabs_add))
                     if (isFull) {
                         Text(
-                            text = stringResource(R.string.edit_tabs_full, MOST_TABS),
+                            text = stringResource(R.string.edit_tabs_full),
                             style = Zuhause.type.body,
                             colour = Zuhause.colours.textSecondary,
                         )

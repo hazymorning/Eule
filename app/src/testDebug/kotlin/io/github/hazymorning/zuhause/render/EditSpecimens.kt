@@ -71,7 +71,6 @@ private fun EditHome(live: AppState) {
         HomeScreen(
             state = homeUiState(state),
             onOpenRoom = {},
-            onOpenSettings = {},
             onOpenStatus = {},
             onSend = { _, _, _ -> },
             contentPadding = padding,

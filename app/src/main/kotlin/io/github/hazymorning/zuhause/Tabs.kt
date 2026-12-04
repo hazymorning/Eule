@@ -5,7 +5,7 @@ import io.github.hazymorning.zuhause.design.navigation.ShownTab
 import io.github.hazymorning.zuhause.design.navigation.Tab
 import io.github.hazymorning.zuhause.haclient.RoomId
 
-/** The tab a key is the place of; null for a room, Settings and the screens before Home. */
+/** The tab a key is the place of; null for a room, the pages a step down and the screens before Home. */
 val NavKey.tab: Tab?
     get() =
         when (this) {
@@ -14,6 +14,7 @@ val NavKey.tab: Tab?
             LightsKey -> Tab.Lights
             MusicKey -> Tab.Music
             RemoteKey -> Tab.Remote
+            SettingsKey -> Tab.Settings
             else -> null
         }
 
@@ -48,6 +49,7 @@ fun MutableList<NavKey>.select(tab: ShownTab) {
             Tab.Music -> MusicKey
             Tab.Remote -> RemoteKey
             Tab.Room -> tab.room?.let { RoomKey(RoomId(it)) }
+            Tab.Settings -> SettingsKey
         }
     if (place != null && lastOrNull() == place) return
     subList(fromIndex = indexOf(HomeKey) + 1, toIndex = size).clear()

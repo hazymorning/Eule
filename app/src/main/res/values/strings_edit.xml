@@ -99,7 +99,8 @@
     <string name="edit_tabs_shown">In the menu</string>
     <string name="edit_tabs_add">More places</string>
     <string name="edit_tabs_add_action">Add</string>
-    <string name="edit_tabs_full">The menu holds %1$d places. Take one out to add another.</string>
+    <string name="edit_tabs_full">The menu is full. Take one out first.</string>
     <string name="edit_tabs_room">Room</string>
+    <string name="edit_tabs_fixed">Always last</string>
     <string name="edit_tab_remove">Take out of the menu</string>
 </resources>

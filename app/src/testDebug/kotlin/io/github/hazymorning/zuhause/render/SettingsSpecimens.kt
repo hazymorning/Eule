@@ -3,6 +3,7 @@ package io.github.hazymorning.zuhause.render
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Composable
 import io.github.hazymorning.zuhause.AppState
+import io.github.hazymorning.zuhause.design.navigation.Tab
 import io.github.hazymorning.zuhause.design.theme.Accent
 import io.github.hazymorning.zuhause.design.theme.ZuhauseTheme
 import io.github.hazymorning.zuhause.edit.BottomBarScreen
@@ -71,23 +72,23 @@ private fun BottomBar(state: AppState) {
     }
 }
 
+// Settings as the bottom navigation's last tab, under the dock as the app shows it.
 @Composable
 private fun Settings(state: AppState, phase: UpdatePhase, accent: Accent) {
-    ZuhauseTheme(accent = accent) {
+    Shell(state = state, tab = Tab.Settings, accent = accent) { padding ->
         SettingsScreen(
             state = settingsUiState(state).copy(accent = accent),
             edit = SettingsEdit(tabs = state.tabs, suggested = bundlesUiState(state).suggested.size),
             update = UpdateState(CURRENT, phase),
             language = Language.System,
             appearance = Appearance.System,
-            onBack = {},
             onLanguage = {},
             onAppearance = {},
             onAccent = {},
             onLicences = {},
             onSignOut = {},
             actions = UpdateActions(fetch = {}, install = {}, allow = {}),
-            contentPadding = PaddingValues(),
+            contentPadding = padding,
         )
     }
 }

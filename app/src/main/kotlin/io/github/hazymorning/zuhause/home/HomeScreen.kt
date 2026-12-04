@@ -79,8 +79,8 @@ import java.time.LocalDate
 import java.time.ZoneId
 
 /**
- * Home, the owner's calm head of the house, a tab like the others: the home's name in bold with Search and Settings,
- * and under it one line that tells how the house is, its temperature and its lights, and a line with a sign while a
+ * Home, the owner's calm head of the house, a tab like the others: the home's name in bold with Search, and under it
+ * one line that tells how the house is, its temperature and its lights, and a line with a sign while a
  * door or window stands open. A tap on these lines shows the house's status, with the weather outside. Then the rooms
  * as a carousel (or, after "All", as a grid), four favourites two to a row, whose "Show all" opens all of them
  * ([onOpenFavourites]), and the days ahead on the weather card, a tap on which opens the weather ([onOpenWeather]). The
@@ -95,7 +95,6 @@ import java.time.ZoneId
 fun HomeScreen(
     state: HomeUiState,
     onOpenRoom: (RoomId) -> Unit,
-    onOpenSettings: () -> Unit,
     onOpenStatus: () -> Unit,
     onSend: SendCommand,
     contentPadding: PaddingValues,
@@ -136,7 +135,6 @@ fun HomeScreen(
                 bar = bar,
                 search = search.takeIf { !bar.isEditing },
                 actions = actions,
-                onOpenSettings = onOpenSettings,
             )
         },
         contentPadding = contentPadding,
@@ -243,16 +241,15 @@ private fun LazyListScope.homeContent(
     }
 }
 
-// The head, laid out as every tab's: the home's name with Search, Edit and Settings, and under it how the house is,
-// or the search field while search is open; in edit mode what the screen is now with Undo and Done, and what to do. A
-// name too long for its line beside the buttons takes a second line, the buttons staying level with the first.
+// The head, laid out as every tab's: the home's name with Search, and under it how the house is, or the search field
+// while search is open; in edit mode what the screen is now with Undo and Done, and what to do. A name too long for its
+// line beside the buttons takes a second line, the buttons staying level with the first.
 @Composable
 private fun Head(
     state: HomeUiState,
     bar: EditBar,
     search: HomeSearch?,
     actions: HomeActions,
-    onOpenSettings: () -> Unit,
 ) {
     val colours = Zuhause.colours
     Column(
@@ -276,7 +273,7 @@ private fun Head(
                     if (isEditing) {
                         EditActions(canUndo = bar.canUndo, onUndo = bar.onUndo, onDone = bar.onDone)
                     } else {
-                        HeadButtons(search = search, onOpenSettings = onOpenSettings)
+                        SearchButton(search)
                     }
                 }
             }
@@ -321,22 +318,7 @@ private fun Head(
 // What the head shows under the name.
 private enum class HeadLine { Status, Search, Hint }
 
-// Search and Settings, the head's buttons outside edit mode; edit mode opens from Settings.
-@Composable
-private fun HeadButtons(search: HomeSearch?, onOpenSettings: () -> Unit) {
-    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
-        SearchButton(search)
-        RoundButton(
-            glyph = Glyph.Settings,
-            description = stringResource(R.string.settings_heading),
-            onTap = onOpenSettings,
-            tone = RoundTone.Quiet,
-            size = Sizes.headerButton,
-            modifier = Modifier.testTag(TestTags.HOME_SETTINGS),
-        )
-    }
-}
-
+// Search, the head's button outside edit mode; Settings, where edit mode starts, is the bottom navigation's last tab.
 @Composable
 private fun SearchButton(search: HomeSearch?) {
     if (search == null) return

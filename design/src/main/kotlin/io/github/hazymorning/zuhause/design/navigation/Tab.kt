@@ -8,8 +8,8 @@ import io.github.hazymorning.zuhause.design.TestTags
 import io.github.hazymorning.zuhause.design.icon.Glyph
 
 /**
- * The places the bottom navigation can lead to: Home, the favourites, Music, the remote and Lights, and rooms the user
- * puts there ([Room], one tab per room).
+ * The places the bottom navigation can lead to: Home, the favourites, Music, the remote and Lights, rooms the user
+ * puts there ([Room], one tab per room), and Settings, which always closes the row ([settingsTab]).
  */
 public enum class Tab(
     internal val glyph: Glyph,
@@ -22,6 +22,7 @@ public enum class Tab(
     Remote(glyph = Glyph.Remote, label = R.string.navigation_remote, testTag = TestTags.TAB_REMOTE),
     Lights(glyph = Glyph.Lights, label = R.string.navigation_lights, testTag = TestTags.TAB_LIGHTS),
     Room(glyph = Glyph.Presence, label = R.string.navigation_room, testTag = TestTags.TAB_ROOM),
+    Settings(glyph = Glyph.Settings, label = R.string.navigation_settings, testTag = TestTags.TAB_SETTINGS),
 }
 
 /**
@@ -41,8 +42,14 @@ public data class ShownTab(
 /** The tabs a new home starts with, each with its own glyph: Home, Music, the remote and Lights. */
 public val defaultTabs: List<ShownTab> = listOf(Tab.Home, Tab.Music, Tab.Remote, Tab.Lights).map(::ShownTab)
 
-/** The most tabs the bottom navigation holds: each stays wide enough to hit with a thumb. */
-public const val MOST_TABS: Int = 6
+/**
+ * Settings' tab, the last of the bottom navigation whatever the tabs chosen: it is none of them, so it is never moved,
+ * taken out or given another glyph.
+ */
+public val settingsTab: ShownTab = ShownTab(Tab.Settings)
+
+/** The most tabs the user puts in the bottom navigation: with Settings after them, each stays wide enough for a thumb. */
+public const val MOST_TABS: Int = 5
 
 /** The glyphs a tab can wear: calm outlines of the home, its rooms, its music and its lights. Each is on one tab. */
 public val tabGlyphs: List<Glyph> =
@@ -69,10 +76,10 @@ public val tabGlyphs: List<Glyph> =
 
 /**
  * The tabs as edit mode arranged them, from the keys stored for them, each tab's to its glyph's, in their order: the
- * default tabs while none is stored. A key that names no place, a room not among [rooms] (id to name), a tab named
- * again and a glyph outside [tabGlyphs] are passed over; Home is always there, first unless moved, and past [MOST_TABS]
- * the rest are left out. A glyph that an earlier tab wears already gives way to the tab's own, or else to the first one
- * free, so that no two tabs look alike.
+ * default tabs while none is stored. A key that names no place, a room not among [rooms] (id to name), Settings, which
+ * the navigation adds itself, a tab named again and a glyph outside [tabGlyphs] are passed over; Home is always there,
+ * first unless moved, and past [MOST_TABS] the rest are left out. A glyph that an earlier tab wears already gives way
+ * to the tab's own, or else to the first one free, so that no two tabs look alike.
  */
 public fun shownTabs(chosen: List<Pair<String, String>>, rooms: Map<String, String> = emptyMap()): List<ShownTab> {
     if (chosen.isEmpty()) return defaultTabs
@@ -82,7 +89,7 @@ public fun shownTabs(chosen: List<Pair<String, String>>, rooms: Map<String, Stri
             val room = key.removePrefix(ROOM_KEY).takeIf { key.startsWith(ROOM_KEY) }
             when {
                 room != null -> rooms[room]?.let { name -> ShownTab(Tab.Room, Tab.Room.glyph, room, name) to wanted }
-                else -> Tab.entries.find { it.name == key && it != Tab.Room }?.let { ShownTab(it) to wanted }
+                else -> choosablePlaces.find { it.name == key }?.let { ShownTab(it) to wanted }
             }
         }.distinctBy { it.first.key }
     val withHome = if (named.any { it.first.tab == Tab.Home }) named else listOf(ShownTab(Tab.Home) to null) + named
@@ -136,5 +143,8 @@ public fun List<ShownTab>.added(tab: ShownTab): List<ShownTab> {
 
 /** These tabs without the one of [key]; Home stays. */
 public fun List<ShownTab>.removed(key: String): List<ShownTab> = filter { it.key != key || it.tab == Tab.Home }
+
+/** The places a tab of their own can be chosen for, each once: all but a room, which has one per room, and Settings. */
+public val choosablePlaces: List<Tab> = Tab.entries.filter { it != Tab.Room && it != Tab.Settings }
 
 private const val ROOM_KEY = "room:"

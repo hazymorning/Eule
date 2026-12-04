@@ -99,7 +99,8 @@
     <string name="edit_tabs_shown">Im Menü</string>
     <string name="edit_tabs_add">Weitere Einträge</string>
     <string name="edit_tabs_add_action">Hinzufügen</string>
-    <string name="edit_tabs_full">Das Menü hat Platz für %1$d Einträge. Entferne einen, um einen anderen hinzuzufügen.</string>
+    <string name="edit_tabs_full">Das Menü ist voll. Entferne zuerst einen Eintrag.</string>
     <string name="edit_tabs_room">Raum</string>
+    <string name="edit_tabs_fixed">Immer zuletzt</string>
     <string name="edit_tab_remove">Aus dem Menü entfernen</string>
 </resources>

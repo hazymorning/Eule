@@ -37,7 +37,6 @@ fun LeaveEffect(isSafe: Boolean, onLeave: () -> Unit) {
 fun NavKey?.isLeaveSafe(): Boolean =
     this?.tab != null ||
         this is RoomKey ||
-        this is SettingsKey ||
         this is BundlesKey ||
         this is BottomBarKey ||
         this is BundleKey ||

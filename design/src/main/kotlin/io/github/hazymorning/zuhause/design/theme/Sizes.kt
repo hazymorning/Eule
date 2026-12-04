@@ -152,11 +152,20 @@ public object Sizes {
     /** How fast, per second, a sheet let go to close flies on down at least as it fades, however slow the finger was. */
     public val sheetThrow: Dp = 720.dp
 
-    /** The bottom navigation's tab. */
+    /**
+     * The bottom navigation's tab, and the disc of the accent under the selected tab's icon, with as much room around
+     * the icon as a head's round button has around its glyph.
+     */
     public val navigationTab: Dp = 48.dp
+    public val navigationDisc: Dp = 44.dp
 
-    /** The dot under the selected tab's icon. */
-    public val navigationDot: Dp = 4.dp
+    /**
+     * A tab's badge at its icon's top end: a dot while something is on there, a disc a little larger with how many,
+     * and the gap of the bar's tone around either where it meets the icon.
+     */
+    public val badgeDot: Dp = 6.dp
+    public val badgeCount: Dp = 16.dp
+    public val badgeGap: Dp = 2.dp
 
     /**
      * The remote's D-pad: its ring takes [DPAD_SHARE] of the width it is given, at least [dpadRing] and at most

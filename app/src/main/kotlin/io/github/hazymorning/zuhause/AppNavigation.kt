@@ -50,6 +50,7 @@ import io.github.hazymorning.zuhause.design.navigation.Dock
 import io.github.hazymorning.zuhause.design.navigation.DockPart
 import io.github.hazymorning.zuhause.design.navigation.ShownTab
 import io.github.hazymorning.zuhause.design.navigation.Tab
+import io.github.hazymorning.zuhause.design.navigation.settingsTab
 import io.github.hazymorning.zuhause.design.theme.LocalBackdrop
 import io.github.hazymorning.zuhause.design.theme.Motion
 import io.github.hazymorning.zuhause.design.theme.Spacing
@@ -130,8 +131,9 @@ fun <S, T> StateFlow<S>.collectUiState(derive: (S) -> T): State<T> =
 
 /**
  * The screens on one back stack, composed once the stored files are read: Connect without a sign-in, else the room
- * proposal while it is due, else Home with the last known state. The other three tabs lie on Home; a room grows over
- * Home from its card, Music comes over whatever shows when a speaker opens it, and Settings covers Home whole.
+ * proposal while it is due, else Home with the last known state. The other tabs, Settings last among them, lie on Home
+ * one at a time; a room grows over Home from its card, Music comes over whatever shows when a speaker opens it, and a
+ * page a step down, such as the licences, slides in over its tab.
  */
 @Composable
 fun AppNavigation(app: App) {
@@ -194,7 +196,7 @@ private fun Screens(app: App) {
                 ) { padding ->
                     // NavDisplay keeps each entry's content from when its key joined the back stack, so the entries
                     // read the padding and the players when they show: values taken then would stay as they were,
-                    // such as a padding without the navigation that slides back in after Settings.
+                    // such as a padding without the navigation that slides back in after a page a step down.
                     val shownPadding = rememberUpdatedState(padding)
                     val shownPlayers = rememberUpdatedState(players)
                     // The screens are kept as they draw, for the docked player to show them blurred through its face.
@@ -269,7 +271,7 @@ private fun entries(
         entry<RoomKey>(metadata = rise) { key ->
             RoomEntry(app = app, backStack = backStack, key = key, padding = padding.value)
         }
-        entry<SettingsKey>(metadata = push) { SettingsEntry(app, backStack) }
+        entry<SettingsKey> { tabs.Content(Tab.Settings) { SettingsEntry(app, backStack, padding.value) } }
         entry<LicencesKey>(metadata = push) {
             val add = rememberAdd(backStack)
             LicencesScreen(
@@ -308,13 +310,12 @@ private fun HomeEntry(app: App, backStack: NavBackStack<NavKey>, padding: Paddin
             add(RoomKey(room))
             app.countUse(room)
         },
-        onOpenSettings = { add(SettingsKey) },
         onOpenStatus = { sheets.open(SheetKey.Status) },
         onSend = app::send,
         contentPadding = padding,
         onOpenWeather = { sheets.open(SheetKey.Weather) },
         updateVersion = updateVersion,
-        onOpenUpdate = { add(SettingsKey) },
+        onOpenUpdate = { backStack.select(settingsTab) },
         onRoomGrid = app::setRoomGrid,
         onOpenFavourites = { add(FavouritesKey) },
         onRefresh = app::refresh,
@@ -364,23 +365,23 @@ private fun rememberHomeSearch(app: App): HomeSearch {
 }
 
 /**
- * Whether the docked player shows over [top] while [playing] plays: on Lights and the remote, and on Home and in a room
- * while the screen does not show that player itself, as a favourite or among the room's media; never on Music, which
- * is all players, nor where the navigation is gone.
+ * Whether the docked player shows over [top] while [playing] plays: on Lights, the remote and Settings, and on Home and
+ * in a room while the screen does not show that player itself, as a favourite or among the room's media; never on
+ * Music, which is all players, nor where the navigation is gone.
  */
 private fun AppState.showsDockedPlayer(top: NavKey?, playing: ControlId): Boolean {
     val shown = layout
     return when (top) {
         HomeKey, FavouritesKey -> shown?.favourites?.none { playing in it.controls } ?: true
         is RoomKey -> shown?.rooms?.find { it.id == top.roomId }?.shownCards()?.none { playing in it.controls } ?: true
-        LightsKey, RemoteKey -> true
+        LightsKey, RemoteKey, SettingsKey -> true
         else -> false
     }
 }
 
 // What stays at the bottom: the connection note over the screens that show the home, and the dock: the docked player
-// ([content]) over the bottom navigation, on the tabs and in rooms, which open from Home. Both sink away while Settings
-// covers Home.
+// ([content]) over the bottom navigation with its tabs' badges, on the tabs and in rooms, which open from Home. Both
+// sink away while a page a step down covers its tab.
 @Composable
 private fun Bottom(
     app: App,
@@ -391,11 +392,12 @@ private fun Bottom(
 ) {
     val notice by app.state.collectUiState { it.connectionNotice() }
     val tabs by app.state.collectUiState { it.tabs }
+    val badges by app.state.collectUiState { it.tabBadges() }
     val sheets = LocalSheets.current
     val selected = top.shownTabKey(tabs)
     val showsHome = selected != null
     Column(modifier.fillMaxWidth().testTag(TestTags.BARS), horizontalAlignment = Alignment.CenterHorizontally) {
-        notice?.takeIf { showsHome }?.let { shown ->
+        notice?.takeIf { showsHome && top != SettingsKey }?.let { shown ->
             ConnectionNote(
                 shown,
                 modifier = Modifier.padding(bottom = Spacing.s),
@@ -405,7 +407,7 @@ private fun Bottom(
         Dock {
             content()
             DockPart(isShown = showsHome) {
-                BottomNavigation(tabs = tabs, selected = selected, onSelect = onSelect)
+                BottomNavigation(tabs = tabs, selected = selected, onSelect = onSelect, badges = badges)
             }
         }
         if (!showsHome) Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
@@ -421,7 +423,8 @@ private val rise: Map<String, Any> =
         NavDisplay.popTransitionSpec { Motion.sinkAway } +
         NavDisplay.predictivePopTransitionSpec { Motion.sinkAway }
 
-// Settings slides in from the end edge over Home and back out.
+// A page a step down, such as the licences or the bottom menu's page, slides in from the end edge over its tab and back
+// out.
 @Suppress("MemberExtensionConflict")
 private val push: Map<String, Any> =
     NavDisplay.transitionSpec { Motion.pushIn togetherWith ExitTransition.KeepUntilTransitionsFinished } +

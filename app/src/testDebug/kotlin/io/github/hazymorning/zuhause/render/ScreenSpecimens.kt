@@ -20,6 +20,7 @@ import io.github.hazymorning.zuhause.design.navigation.BottomNavigation
 import io.github.hazymorning.zuhause.design.navigation.Dock
 import io.github.hazymorning.zuhause.design.navigation.Tab
 import io.github.hazymorning.zuhause.design.navigation.defaultTabs
+import io.github.hazymorning.zuhause.design.theme.Accent
 import io.github.hazymorning.zuhause.design.theme.LocalBackdrop
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.ZuhauseTheme
@@ -53,6 +54,7 @@ import io.github.hazymorning.zuhause.room.RoomScreen
 import io.github.hazymorning.zuhause.room.roomUiState
 import io.github.hazymorning.zuhause.search.SearchUiState
 import io.github.hazymorning.zuhause.setupWords
+import io.github.hazymorning.zuhause.tabBadges
 import io.github.hazymorning.zuhause.withSetupInput
 import kotlinx.coroutines.awaitCancellation
 import java.time.Instant
@@ -127,7 +129,6 @@ private fun Home(
         HomeScreen(
             state = homeUiState(state),
             onOpenRoom = {},
-            onOpenSettings = {},
             onOpenStatus = {},
             onSend = { _, _, _ -> },
             contentPadding = padding,
@@ -222,17 +223,19 @@ private fun Lights(state: AppState) {
 }
 
 
-// The screen under what floats at the bottom in the app: the connection note, the player, and the navigation on a tab.
+// The screen under what floats at the bottom in the app: the connection note, the player, and the navigation on a tab,
+// with its badges.
 @Composable
 internal fun Shell(
     state: AppState,
     tab: Tab?,
     overlay: @Composable () -> Unit = {},
+    accent: Accent = Accent.Default,
     screen: @Composable (PaddingValues) -> Unit,
 ) {
     val players = players(state)
     val backdrop = rememberBackdrop()
-    ZuhauseTheme {
+    ZuhauseTheme(accent = accent) {
         CompositionLocalProvider(
             LocalRoomPictures provides renderRoomPictures(state),
             LocalPlayerOpener provides PlayerOpener(players = { players }, toMusic = {}, toSheet = {}),
@@ -242,9 +245,12 @@ internal fun Shell(
                 BarOverlay(
                     bar = {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            state.connectionNotice()?.let { ConnectionNote(it, Modifier.padding(bottom = Spacing.s)) }
+                            state.connectionNotice()?.takeIf { tab != Tab.Settings }?.let {
+                                ConnectionNote(it, Modifier.padding(bottom = Spacing.s))
+                            }
                             Dock {
-                                // The docked player where the app docks it: on Lights and the remote, and in a room.
+                                // The docked player where the app docks it: on Lights, the remote and Settings, and in
+                                // a room.
                                 if (tab != Tab.Home && tab != Tab.Music) {
                                     PlayerBar(
                                         players = players,
@@ -253,7 +259,14 @@ internal fun Shell(
                                         onOpen = {},
                                     )
                                 }
-                                if (tab != null) BottomNavigation(tabs = defaultTabs, selected = tab.name, onSelect = {})
+                                if (tab != null) {
+                                    BottomNavigation(
+                                        tabs = defaultTabs,
+                                        selected = tab.name,
+                                        onSelect = {},
+                                        badges = state.tabBadges(),
+                                    )
+                                }
                             }
                         }
                     },
