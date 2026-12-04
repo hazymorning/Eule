@@ -15,11 +15,12 @@ import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
+import io.github.hazymorning.zuhause.design.theme.endingOnWords
 import io.github.hazymorning.zuhause.design.theme.hairline
 
 /**
  * One day of the forecast: its name, strong for today, its low and high, a hairline under all but the last. The last
- * keeps no air under it, so a list of days ends where its last day's words do.
+ * keeps no air under it and ends on its words' baseline, so a list of days ends where its last day's letters do.
  */
 @Composable
 public fun ForecastRow(
@@ -37,7 +38,7 @@ public fun ForecastRow(
         modifier
             .fillMaxWidth()
             .semantics(mergeDescendants = true) {}
-            .then(if (isLast) Modifier else Modifier.hairline(colours.hairline, isTop = false))
+            .then(if (isLast) Modifier.endingOnWords() else Modifier.hairline(colours.hairline, isTop = false))
             .padding(top = Spacing.s, bottom = if (isLast) 0.dp else Spacing.s),
         verticalAlignment = Alignment.CenterVertically,
     ) {

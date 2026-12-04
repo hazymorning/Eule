@@ -35,6 +35,7 @@ import io.github.hazymorning.zuhause.design.theme.FixedColours
 import io.github.hazymorning.zuhause.design.theme.Motion
 import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Zuhause
+import io.github.hazymorning.zuhause.design.theme.endOfControl
 import kotlin.math.roundToInt
 
 /**
@@ -51,7 +52,8 @@ import kotlin.math.roundToInt
  * on it never picks its card up. [proportions] are a tile's or a sheet's; [face] is the surface it lies on, whose
  * colour rings the thumb. [description] names it for TalkBack and [valueText] says its value. While what it sets is off
  * or idle (not [isActive]), such as a light that is off, its fill and thumb are a neutral grey, as a disabled slider's
- * are, and it still takes a touch.
+ * are, and it still takes a touch. Its foot marks where a control ends ([ControlEnd]), so that a block that ends on
+ * the words beside it keeps it whole ([endingOnWords]).
  */
 @Composable
 public fun Slider(
@@ -118,6 +120,7 @@ public fun Slider(
         modifier
             .fillMaxWidth()
             .height(thumb)
+            .endOfControl()
             .then(input)
             .then(meaning),
     ) {

@@ -36,7 +36,8 @@ import io.github.hazymorning.zuhause.design.Formats
  * in an ellipsis. A text whose style keeps its words whole, as a title's or a name's does, hyphenates a word that is
  * wider than its line, and only such a word ([WholeWords]). A text that [fits], a value such as a temperature, which
  * must not be cut, stays whole on one line: where the line is too narrow for it, it shrinks, by as little as it needs
- * and as far as three quarters of its size, and ends in an ellipsis only past that.
+ * and as far as three quarters of its size, and ends in an ellipsis only past that. Its foot is marked as where its
+ * words end ([WordsEnd]), so that a block it ends can end on its last baseline ([endingOnWords]).
  */
 @Composable
 public fun Text(
@@ -54,12 +55,13 @@ public fun Text(
     val spaced = remember(text, extra, tracking, size) { spaced(text, extra, tracking, size) }
     val merged = style.merge(color = colour, textAlign = align)
     val overflow = TextOverflow.Ellipsis
+    val ended = modifier.endOfWords()
     when {
         fits -> {
             val fit = remember(size) { TextAutoSize.StepBased(minFontSize = size * FIT_FLOOR, maxFontSize = size) }
             BasicText(
                 text = spaced ?: AnnotatedString(text),
-                modifier = modifier,
+                modifier = ended,
                 style = merged,
                 overflow = overflow,
                 maxLines = 1,
@@ -68,15 +70,15 @@ public fun Text(
         }
 
         maxLines > 1 && merged.hyphens == Hyphens.None -> {
-            WholeWords(text = spaced ?: AnnotatedString(text), style = merged, maxLines = maxLines, modifier = modifier)
+            WholeWords(text = spaced ?: AnnotatedString(text), style = merged, maxLines = maxLines, modifier = ended)
         }
 
         spaced == null -> {
-            BasicText(text = text, modifier = modifier, style = merged, overflow = overflow, maxLines = maxLines)
+            BasicText(text = text, modifier = ended, style = merged, overflow = overflow, maxLines = maxLines)
         }
 
         else -> {
-            BasicText(text = spaced, modifier = modifier, style = merged, overflow = overflow, maxLines = maxLines)
+            BasicText(text = spaced, modifier = ended, style = merged, overflow = overflow, maxLines = maxLines)
         }
     }
 }

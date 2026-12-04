@@ -25,6 +25,7 @@ import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
+import io.github.hazymorning.zuhause.design.theme.endingOnWords
 import kotlinx.coroutines.delay
 
 /**
@@ -82,9 +83,9 @@ public fun LabelledSlider(
         )
         if (track == SliderTrack.Kelvin) {
             // Each end has half the width, so that at a large font scale both wrap alike instead of one squeezing the
-            // other.
+            // other. The names end on their baseline, so the room under them is measured from their letters.
             Row(
-                modifier = Modifier.fillMaxWidth().padding(top = Spacing.m),
+                modifier = Modifier.fillMaxWidth().endingOnWords().padding(top = Spacing.m),
                 horizontalArrangement = Arrangement.spacedBy(Spacing.m),
             ) {
                 Text(

@@ -27,11 +27,12 @@ import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
 import io.github.hazymorning.zuhause.design.theme.concentric
+import io.github.hazymorning.zuhause.design.theme.endingOnWords
 
 /**
  * A camera's [still] across the sheet with [caption] under it, such as the time it was taken; a new
  * still fades in over the last. Until one has come, a muted block with the camera glyph stands in, its
- * ring turning while [isLoading].
+ * ring turning while [isLoading]. The caption, the sheet's last line, ends on its baseline.
  */
 @Composable
 public fun CameraStill(
@@ -43,7 +44,7 @@ public fun CameraStill(
 ) {
     val colours = Zuhause.colours
     val shape = RoundedCornerShape(concentric(Radii.card))
-    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
+    Column(modifier = modifier.fillMaxWidth().endingOnWords(), verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
         Box(
             modifier =
             Modifier
