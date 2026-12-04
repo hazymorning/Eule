@@ -64,7 +64,9 @@ tasks.register<Test>("render") {
     include("io/github/hazymorning/zuhause/render/**")
     val directory = providers.gradleProperty("render.dir").getOrElse("/tmp/renders")
     systemProperty("render.dir", directory)
-    listOf("specimen", "state", "instance", "theme", "fontScale", "phone", "photos", "fixtures", "locale").forEach { key ->
+    val keys =
+        listOf("specimen", "state", "instance", "theme", "fontScale", "phone", "photos", "fixtures", "locale", "accent")
+    keys.forEach { key ->
         providers.gradleProperty("render.$key").orNull?.let { systemProperty("render.$key", it) }
     }
     systemProperty("robolectric.pixelCopyRenderMode", "hardware")

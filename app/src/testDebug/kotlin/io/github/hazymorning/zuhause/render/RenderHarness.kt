@@ -62,7 +62,7 @@ class RenderHarness(private val render: Render) {
                 density = activity.resources.displayMetrics.density
                 activity.enableEdgeToEdge()
                 activity.setContent {
-                    ZuhauseTheme { Box(Modifier.testTag(SPECIMEN)) { render.content(home) } }
+                    ZuhauseTheme(accent = Render.accent) { Box(Modifier.testTag(SPECIMEN)) { render.content(home) } }
                 }
                 render.specimen.taps[render.state]?.let { tag -> compose.tap(tag) }
                 render.specimen.scrolls[render.state]?.let { dp -> compose.scrollList(by = dp * density) }

@@ -1,6 +1,7 @@
 package io.github.hazymorning.zuhause.render
 
 import androidx.compose.runtime.Composable
+import io.github.hazymorning.zuhause.design.theme.Accent
 import io.github.hazymorning.zuhause.haclient.Home
 import io.github.hazymorning.zuhause.haclient.liveHome
 
@@ -53,7 +54,8 @@ data class Render(
          * the font scales 1.0 and 2.0. A specimen value also names every specimen under it: `catalog`
          * names `catalog.typeRamp` and the rest. A specimen that needs no home renders without an instance.
          * `render.photos` names a directory of area pictures that the palette's catalog entries also show.
-         * `render.locale` renders in that language, such as `de`.
+         * `render.locale` renders in that language, such as `de`, and `render.accent` in that accent, such as
+         * `Plum` ([accent]).
          */
         fun requested(): List<Render> {
             val specimenStates =
@@ -85,6 +87,10 @@ data class Render(
                     .ifEmpty { error("Unknown specimen $value. Known: $known") }
             }
         }
+
+        /** The accent named by `render.accent`, else the default. */
+        val accent: Accent
+            get() = System.getProperty("render.accent")?.let { name -> Accent.valueOf(name) } ?: Accent.Default
 
         private fun requestedValues(property: String): List<String>? =
             System.getProperty("render.$property")?.run { split(',').map(String::trim) }
