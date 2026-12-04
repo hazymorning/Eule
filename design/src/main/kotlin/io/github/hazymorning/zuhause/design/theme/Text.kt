@@ -33,11 +33,11 @@ import io.github.hazymorning.zuhause.design.Formats
 /**
  * A text in one of the kit's [TextStyles]; a large title's spaces stand a little wider, as its style says, and the dot
  * of each [Formats.SEPARATOR] stands [SEPARATOR_GAP] sp off the words on either side. What runs past its last line ends
- * in an ellipsis. A text whose style keeps its words whole, as a title's or a name's does, hyphenates a word that is
- * wider than its line, and only such a word ([WholeWords]). A text that [fits], a value such as a temperature, which
- * must not be cut, stays whole on one line: where the line is too narrow for it, it shrinks, by as little as it needs
- * and as far as three quarters of its size, and ends in an ellipsis only past that. Its foot is marked as where its
- * words end ([WordsEnd]), so that a block it ends can end on its last baseline ([endingOnWords]).
+ * in an ellipsis. A text of more than one line keeps its words whole and hyphenates a word that is wider than its
+ * line, and only such a word ([WholeWords]). A text that [fits], a value such as a temperature, which must not be cut,
+ * stays whole on one line: where the line is too narrow for it, it shrinks, by as little as it needs and as far as
+ * three quarters of its size, and ends in an ellipsis only past that. Its foot is marked as where its words end
+ * ([WordsEnd]), so that a block it ends can end on its last baseline ([endingOnWords]).
  */
 @Composable
 public fun Text(
@@ -69,7 +69,7 @@ public fun Text(
             )
         }
 
-        maxLines > 1 && merged.hyphens == Hyphens.None -> {
+        maxLines > 1 -> {
             WholeWords(text = spaced ?: AnnotatedString(text), style = merged, maxLines = maxLines, modifier = ended)
         }
 
@@ -85,11 +85,12 @@ public fun Text(
 
 /**
  * [text] in lines broken between whole words, unless one word is wider than a line: then hyphenated, as a cut at any
- * letter ("Wohnzimmerdeckenleuc / hte") reads worse than a hyphen. Hyphenated, its lines stay balanced where the whole
- * text fits them ("Abend- / stimmung"); where it does not, each line takes as many words as fit it and only the end is
- * cut, as balancing lines that are cut off would break a short word too ("Steckdo- / se Weihnac…" becomes
- * "Steckdose / Weihnachts…"). All three are composed, and the measure picks one by the widest word and, hyphenated,
- * by whether the balanced lines hold the text, before anything is drawn; a screen reader reads the text once.
+ * letter ("Wohnzimmerdeckenleuc / hte") reads worse than a hyphen. Hyphenated, its lines break as its style breaks
+ * them, a heading's balanced ("Abend- / stimmung"), where the whole text fits them; where it does not, each line takes
+ * as many words as fit it and only the end is cut, as balancing lines that are cut off would break a short word too
+ * ("Steckdo- / se Weihnac…" becomes "Steckdose / Weihnachts…"). All three are composed, and the measure picks one
+ * by the widest word and, hyphenated, by whether its lines hold the text, before anything is drawn; a screen reader
+ * reads the text once.
  */
 @Composable
 private fun WholeWords(text: AnnotatedString, style: TextStyle, maxLines: Int, modifier: Modifier) {
@@ -121,9 +122,9 @@ private fun WholeWords(text: AnnotatedString, style: TextStyle, maxLines: Int, m
     )
 }
 
-// Measures and places the whole words' text, or where a word is wider than the width the hyphenated one: balanced
-// where [isHeld] says its balanced lines hold all of it at that width, else filled. Its intrinsic sizes are those of
-// the one it would place.
+// Measures and places the whole words' text, or where a word is wider than the width the hyphenated one, where
+// [isHeld] says its lines hold all of it at that width, else the filled one. Its intrinsic sizes are those of the one
+// it would place.
 private class WholeWordsPolicy(private val isHeld: (width: Int) -> Boolean) : MeasurePolicy {
     override fun MeasureScope.measure(measurables: List<Measurable>, constraints: Constraints): MeasureResult {
         val placeable = measurables[shown(measurables, constraints.maxWidth)].measure(constraints)
