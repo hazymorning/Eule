@@ -13,7 +13,10 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteractionsProvider
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
@@ -59,6 +62,7 @@ class RenderHarness(private val render: Render) {
                 activity.setContent {
                     ZuhauseTheme { Box(Modifier.testTag(SPECIMEN)) { render.content(home) } }
                 }
+                render.specimen.taps[render.state]?.let { tag -> compose.tap(tag) }
                 render.specimen.scrolls[render.state]?.let { dp -> compose.scrollList(by = dp * density) }
                 val node = if (render.specimen.tall) compose.onNodeWithTag(SPECIMEN) else compose.onRoot()
                 val height = node.fetchSemanticsNode().size.height
@@ -81,6 +85,13 @@ class RenderHarness(private val render: Render) {
         @ParameterizedRobolectricTestRunner.Parameters(name = "{0}")
         fun renders(): List<Array<Any>> = Render.requested().map { arrayOf(it) }
     }
+}
+
+// Taps what the node tagged [tag] is, or holds, to be tapped: by its action rather than a touch, which misses what lies
+// scrolled out of the window.
+private fun SemanticsNodeInteractionsProvider.tap(tag: String) {
+    val tagged = hasTestTag(tag)
+    onNode(hasClickAction() and (tagged or hasAnyAncestor(tagged))).performSemanticsAction(SemanticsActions.OnClick)
 }
 
 // Scrolls the screen's list, the first that scrolls up and down, [by] pixels down.
