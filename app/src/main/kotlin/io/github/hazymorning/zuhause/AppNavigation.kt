@@ -306,6 +306,7 @@ private fun HomeEntry(app: App, backStack: NavBackStack<NavKey>, padding: Paddin
         onOpenUpdate = { add(SettingsKey) },
         onRoomGrid = app::setRoomGrid,
         onOpenFavourites = { add(FavouritesKey) },
+        onRefresh = app::refresh,
         search = rememberHomeSearch(app),
         edit = rememberHomeEdit(app, sheets),
     )

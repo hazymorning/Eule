@@ -200,6 +200,11 @@ class App : Application() {
         if (isLive) client.lastKnown()?.let { scope.launch { withContext(NonCancellable) { homeStore.write(it) } } }
     }
 
+    /** Loads the home afresh, as a pull on Home asks; returns once it has loaded, or once that takes too long. */
+    suspend fun refresh() {
+        if (::client.isInitialized) client.refresh()
+    }
+
     /**
      * Sends [command], what it asks of a bundle of players to the member that takes it, and shows its expectation in
      * the next frame. [subjects] are the card and the room it is shown in, or the room alone; a command that is part

@@ -85,7 +85,8 @@ import java.time.ZoneId
  * carousel (or, after "All", as a grid), four favourites two to a row, whose "Show all" opens all of them
  * ([onOpenFavourites]), and the days ahead on the weather card, a tap on which opens the weather ([onOpenWeather]).
  * The head goes up with them as they scroll, as the top of the page does, and stays in its place only while search or
- * edit mode is open, whose controls it holds. Search opens in the head itself: its field takes the place of the line
+ * edit mode is open, whose controls it holds. A pull down past the top moves the whole page and loads the home afresh
+ * ([onRefresh]). Search opens in the head itself: its field takes the place of the line
  * and the results that of the rest. In edit mode ([edit]), which Settings opens for the whole app, the head says what
  * the screen is now with Undo and Done and what to do, the tiles and the rooms move, a tap opens the sheet of any of
  * them, and what is hidden shows last under Hidden.
@@ -104,6 +105,7 @@ fun HomeScreen(
     onOpenUpdate: () -> Unit = {},
     onRoomGrid: (Boolean) -> Unit = {},
     onOpenFavourites: () -> Unit = {},
+    onRefresh: (suspend () -> Unit)? = null,
     search: HomeSearch? = null,
     edit: HomeEdit = HomeEdit(),
 ) {
@@ -141,6 +143,7 @@ fun HomeScreen(
         modifier = modifier,
         scroll = scroll,
         isHeaderFixed = bar.isEditing || isSearching,
+        onRefresh = onRefresh.takeIf { !bar.isEditing && !isSearching },
     ) {
         if (isSearching && search != null) {
             searchResults(

@@ -20,11 +20,15 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
+import io.github.hazymorning.zuhause.design.control.RefreshMark
 import io.github.hazymorning.zuhause.design.navigation.BarOverlay
 import io.github.hazymorning.zuhause.design.theme.Motion
 import io.github.hazymorning.zuhause.design.theme.Sizes
@@ -43,6 +47,9 @@ import kotlin.math.roundToInt
  * Unless [isHeaderFixed], the header goes up with the sections as if it were the first of them, and they all fade out
  * under the status bar; once it is fixed again, it slides back to its place.
  *
+ * A pull past the top or the end moves the whole page, header and all, and it springs back when let go ([PagePull]);
+ * with [onRefresh], a pull down far enough loads the page afresh, its mark turning above the page until it has.
+ *
  * The header is a slot like any other; the list's items are the trailing lambda, as LazyColumn has them.
  */
 @Suppress("ComposableLambdaParameterNaming", "ComposableLambdaParameterPosition")
@@ -53,6 +60,46 @@ fun HeaderList(
     modifier: Modifier = Modifier,
     scroll: DragScroll? = null,
     isHeaderFixed: Boolean = true,
+    onRefresh: (suspend () -> Unit)? = null,
+    content: LazyListScope.() -> Unit,
+) {
+    val pull = rememberPagePull(onRefresh)
+    Box(modifier = modifier.fillMaxSize().background(Zuhause.colours.canvas).nestedScroll(pull)) {
+        Page(
+            header = header,
+            contentPadding = contentPadding,
+            scroll = scroll,
+            isHeaderFixed = isHeaderFixed,
+            modifier = Modifier.graphicsLayer { translationY = pull.offset },
+            content = content,
+        )
+        if (onRefresh != null) {
+            val statusBar = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+            RefreshMark(
+                progress = { pull.progress },
+                isTurning = pull.isRefreshing,
+                modifier =
+                Modifier
+                    .align(Alignment.TopCenter)
+                    .graphicsLayer {
+                        // In the middle of the room the pull opens above the page.
+                        val room = pull.offset.coerceAtLeast(0f)
+                        translationY = statusBar.toPx() + (room - Sizes.refreshMark.toPx()) / 2
+                    },
+            )
+        }
+    }
+}
+
+// The page itself, which a pull moves as a whole.
+@Suppress("ComposableLambdaParameterNaming", "ComposableLambdaParameterPosition")
+@Composable
+private fun Page(
+    header: @Composable () -> Unit,
+    contentPadding: PaddingValues,
+    scroll: DragScroll?,
+    isHeaderFixed: Boolean,
+    modifier: Modifier,
     content: LazyListScope.() -> Unit,
 ) {
     val own = rememberLazyListState()
@@ -78,6 +125,8 @@ fun HeaderList(
         val area = if (scroll == null) Modifier else Modifier.dragScrollArea(scroll, covered)
         LazyColumn(
             state = list,
+            // The pull moves the whole page instead of stretching the list under the header.
+            overscrollEffect = null,
             modifier =
             Modifier
                 .fillMaxSize()

@@ -4,6 +4,7 @@ import io.github.hazymorning.zuhause.haclient.protocol.NetworkUrlJson
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
@@ -32,6 +33,9 @@ internal class ClientState(
     val revocations = MutableStateFlow<List<Revocation>>(emptyList())
     val activeAddress = MutableStateFlow<ActiveAddress?>(null)
     val homeOnlyAway = MutableStateFlow(false)
+
+    /** Asks the connection to load the home afresh, as a pull on the home screen does. */
+    val refreshes = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
 
     /** The socket the sign-in opened, signed in and waiting for the loop to serve it first. */
     val firstSocket = AtomicReference<Pair<AddressCandidate, Socket>?>(null)

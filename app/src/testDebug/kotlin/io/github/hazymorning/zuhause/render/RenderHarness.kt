@@ -6,6 +6,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Box
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
@@ -22,6 +23,7 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTouchInput
 import io.github.hazymorning.zuhause.design.theme.ZuhauseTheme
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -64,6 +66,7 @@ class RenderHarness(private val render: Render) {
                 }
                 render.specimen.taps[render.state]?.let { tag -> compose.tap(tag) }
                 render.specimen.scrolls[render.state]?.let { dp -> compose.scrollList(by = dp * density) }
+                render.specimen.pulls[render.state]?.let { dp -> compose.pullList(by = dp * density) }
                 val node = if (render.specimen.tall) compose.onNodeWithTag(SPECIMEN) else compose.onRoot()
                 val height = node.fetchSemanticsNode().size.height
                 check(height < activity.resources.displayMetrics.heightPixels || !render.specimen.tall) {
@@ -101,6 +104,17 @@ private fun SemanticsNodeInteractionsProvider.scrollList(by: Float) {
         scroll(0f, by)
     }
 }
+
+// Pulls the screen's list [by] pixels down with a finger that stays down, in steps past the touch slop.
+private fun SemanticsNodeInteractionsProvider.pullList(by: Float) {
+    val vertical = SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange)
+    onAllNodes(vertical and hasScrollAction()).onFirst().performTouchInput {
+        down(center)
+        repeat(PULL_STEPS) { moveBy(Offset(0f, by / PULL_STEPS)) }
+    }
+}
+
+private const val PULL_STEPS = 12
 
 private val fetchTimeout = 10.seconds
 

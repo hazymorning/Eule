@@ -50,6 +50,7 @@ import io.github.hazymorning.zuhause.search.SearchUiState
 import io.github.hazymorning.zuhause.setupWords
 import io.github.hazymorning.zuhause.withSetupInput
 import java.time.Instant
+import kotlinx.coroutines.awaitCancellation
 
 // Home, a room and Lights on the live home, through the same derivations the app runs, under what floats
 // at the bottom in the app. "offline" shows the note as after a lost connection, "update" a ready update, "grid" the
@@ -63,6 +64,7 @@ val screenSpecimens: List<Specimen> =
             states =
             mapOf(
                 CONNECTED to { home: Home? -> Home(appState(checkNotNull(home))) },
+                "pulled" to { home: Home? -> Home(appState(checkNotNull(home)), onRefresh = { awaitCancellation() }) },
                 "offline" to { home: Home? -> Home(appState(checkNotNull(home)).offline()) },
                 "update" to { home: Home? -> Home(appState(checkNotNull(home)), updateVersion = UPDATE) },
                 "grid" to { home: Home? -> Home(appState(checkNotNull(home)).roomGrid()) },
@@ -81,6 +83,7 @@ val screenSpecimens: List<Specimen> =
                 "kindsEnd" to END,
                 "weather" to END,
             ),
+            pulls = mapOf("pulled" to PULL),
         ),
         Specimen(
             name = "room",
@@ -101,7 +104,7 @@ val screenSpecimens: List<Specimen> =
     )
 
 @Composable
-private fun Home(state: AppState, updateVersion: String? = null) {
+private fun Home(state: AppState, updateVersion: String? = null, onRefresh: (suspend () -> Unit)? = null) {
     Shell(state, Tab.Home) { padding ->
         HomeScreen(
             state = homeUiState(state),
@@ -111,6 +114,7 @@ private fun Home(state: AppState, updateVersion: String? = null) {
             onSend = { _, _, _ -> },
             contentPadding = padding,
             updateVersion = updateVersion,
+            onRefresh = onRefresh,
             search = closedSearch(),
         )
     }
@@ -259,6 +263,9 @@ private const val UPDATE = "0.2.0"
 private const val SOME_WAY = 64f
 private const val FAR = 420f
 private const val END = 4000f
+
+// How far a finger pulls Home down past its top, far enough to refresh.
+private const val PULL = 240f
 private const val CONNECTED = "connected"
 private const val MORE = 3
 

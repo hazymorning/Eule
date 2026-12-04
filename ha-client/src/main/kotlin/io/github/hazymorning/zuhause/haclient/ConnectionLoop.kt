@@ -40,6 +40,9 @@ internal class ConnectionLoop(private val state: ClientState, private val authen
 
     @Volatile private var localSince = TimeSource.Monotonic.markNow()
 
+    // Whether the pass that ended last was ended by a refresh, so that the next one starts at once.
+    @Volatile private var isRefreshing = false
+
     // Home addresses that failed to take over from an address away since the routes last changed; not tried again.
     private val failedAtHome = MutableStateFlow<Set<Pair<Address, Long>>>(emptySet())
 
@@ -130,9 +133,14 @@ internal class ConnectionLoop(private val state: ClientState, private val authen
         }
 
     // Waits before the next attempt and returns its number. The delays start again once a pass has loaded the home,
-    // and when a route change, the return to the screen or an announcement of the server cuts the wait short.
+    // and when a route change, the return to the screen, an announcement of the server or a refresh cuts the wait
+    // short; after a pass a refresh ended, the next starts at once.
     private suspend fun waitToRetry(attempt: Int, ended: RunningPass?, signIn: SignIn): Int {
         state.connection.value = if (state.routes.value.isEmpty) Connection.Offline else Connection.Reconnecting
+        if (isRefreshing) {
+            isRefreshing = false
+            return 0
+        }
         val count = if (ended?.run { pass.loaded.isCompleted } == true) 1 else attempt + 1
         val base = RETRY_DELAYS[(count - 1).coerceIn(minimumValue = 0, maximumValue = RETRY_DELAYS.lastIndex)]
         val jitter = Random.nextDouble(from = 1 - JITTER, until = 1 + JITTER)
@@ -180,6 +188,11 @@ internal class ConnectionLoop(private val state: ClientState, private val authen
                     }
                     launch {
                         state.awaitRouteLost(running.candidate)
+                        outcome.complete(null)
+                    }
+                    launch {
+                        state.refreshes.first()
+                        isRefreshing = true
                         outcome.complete(null)
                     }
                     if (!running.candidate.isInternal) launch { outcome.complete(comeHome(scope, running.candidate)) }
@@ -283,7 +296,7 @@ private suspend fun ClientState.awaitRouteLost(candidate: AddressCandidate) {
     routes.first { it.local?.id != candidate.route.id && it.internet?.id != candidate.route.id }
 }
 
-// Returns when a route changes, the app returns to the screen, or discovery sees the server.
+// Returns when a route changes, the app returns to the screen, discovery sees the server, or a refresh asks.
 private suspend fun ClientState.retryCue(signIn: SignIn) {
     val routeChanged = routes.drop(1).map { }
     val onScreen =
@@ -296,7 +309,7 @@ private suspend fun ClientState.retryCue(signIn: SignIn) {
             .drop(1)
             .filter { list -> list.any { it.isOf(signIn.server) } }
             .map { }
-    merge(routeChanged, onScreen, seen).first()
+    merge(routeChanged, onScreen, seen, refreshes).first()
 }
 
 // The home address the candidates would try first, once the server announces itself on the local route; never

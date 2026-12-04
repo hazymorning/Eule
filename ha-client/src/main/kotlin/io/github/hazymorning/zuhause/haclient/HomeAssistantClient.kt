@@ -2,6 +2,7 @@ package io.github.hazymorning.zuhause.haclient
 
 import io.github.hazymorning.zuhause.haclient.protocol.TokenJson
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -92,6 +93,24 @@ public class HomeAssistantClient(
             announcements.collect { announced ->
                 val ids = state.revocations.value.mapNotNull { it.serverId?.value }
                 if (announced.any { it.text("uuid") in ids }) retryRevocations()
+            }
+        }
+    }
+
+    /**
+     * Loads the home afresh, as a pull on the home screen asks: the connection signs in again and loads all of it anew,
+     * or, while it waits to try again, tries at once. Returns once the home has loaded, or after [REFRESH_LONGEST].
+     */
+    public suspend fun refresh() {
+        withTimeoutOrNull(REFRESH_LONGEST) {
+            coroutineScope {
+                val loaded =
+                    async(start = CoroutineStart.UNDISPATCHED) {
+                        state.connection.first { it != Connection.Connected }
+                        state.connection.first { it == Connection.Connected }
+                    }
+                state.refreshes.emit(Unit)
+                loaded.await()
             }
         }
     }
@@ -383,6 +402,9 @@ private val EXCHANGE_TIMEOUT = 10.seconds
 private val REVOKE_TIMEOUT = 5.seconds
 private val AWAY_CHECK_TIMEOUT = 10.seconds
 private val REVOCATION_LIFETIME = 90.days
+
+// The longest a refresh holds its mark on screen while the home loads anew.
+private val REFRESH_LONGEST = 10.seconds
 private val CHECK_ERROR_ORDER =
     listOf(
         SignInError.NeedsLocalNetwork,

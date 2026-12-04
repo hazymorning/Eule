@@ -188,4 +188,13 @@ public object Sizes {
 
     /** How far a list scrolls in a second under a tile being moved at its very edge. */
     public val scrollSpeed: Dp = 900.dp
+
+    /** The mark a pull to refresh shows above the page, and the width of its arc. */
+    public val refreshMark: Dp = 24.dp
+    public val refreshStroke: Dp = 2.dp
+
+    /** How far a pull moves a page at most, how far it goes to refresh, and where the page waits while it loads. */
+    public val pullReach: Dp = 160.dp
+    public val pullRefresh: Dp = 80.dp
+    public val pullHold: Dp = 56.dp
 }
