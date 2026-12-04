@@ -11,12 +11,16 @@ import kotlin.math.abs
  */
 internal data class SheetMargins(val left: Float, val right: Float, val top: Float, val bottom: Float) {
     /**
-     * Whether the four margins are one: the sides and the top alike, and the foot no wider than the air a last line of
-     * text keeps under its letters at [fontScale].
+     * Whether the four margins are one at [fontScale]: the sides and the top alike, as far as a letter stands off the
+     * start of its line, and the foot no wider than the nearer side, as a last line of words ends on its baseline. Only
+     * letters that reach below their line, such as a g, may hang into the margin under it, as far as they reach.
      */
     fun isEven(fontScale: Float): Boolean {
-        val same = SAME * fontScale
-        return abs(left - right) <= same && abs(top - left) <= same && bottom - left in -same..TEXT_AIR * fontScale
+        val margin = minOf(left, right)
+        val bearing = BEARING * fontScale
+        return abs(left - right) <= bearing &&
+            abs(top - margin) <= bearing &&
+            bottom - margin in -DESCENT * fontScale..SAME * fontScale
     }
 
     override fun toString(): String = "left $left, right $right, top $top, bottom $bottom dp"
@@ -74,11 +78,16 @@ private fun differs(a: Int, b: Int, by: Int): Boolean =
         abs((a shr GREEN and BYTE) - (b shr GREEN and BYTE)) +
         abs((a and BYTE) - (b and BYTE)) > by
 
-// How far apart two margins may lie and still be one at font scale 1, in dp: the room a letter keeps beside it.
+// How much wider the foot may measure than the sides and still be one with them at font scale 1, in dp: what a
+// block draws may stand that far inside its box.
 private const val SAME = 1.5f
 
-// The air under a last line of text at font scale 1, in dp: under its letters, inside its line.
-private const val TEXT_AIR = 6f
+// How far apart the sides and the top may lie at font scale 1, in dp: as far as a title's first letter stands off the
+// start of its line, as the stem of an H does.
+private const val BEARING = 2f
+
+// How far letters that reach below their line hang into the margin under a last line at font scale 1, in dp.
+private const val DESCENT = 4f
 
 // How much a pixel differs from the canvas to belong to the sheet, and from the sheet's face to be drawn on it, as
 // the sum of its channels' differences.
