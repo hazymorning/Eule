@@ -236,8 +236,9 @@ private fun TileHead(
  * The parts of a tile in its fixed height: the [head] at the top, the [control] at the foot and the words above the
  * control, or, without a head, at the top. The [primary] line, a name or what plays, takes the room the others leave,
  * two lines at most and at least one, which ends in an ellipsis where the text runs on; the [secondary] line under it
- * takes one. Where the primary takes two lines, the secondary's room goes to it as [presence] goes from 1 to 0, and
- * the secondary fades with it.
+ * takes one. Where the primary needs two lines and the tile holds them in the secondary's room, that room goes to it
+ * as [presence] goes from 1 to 0, and the secondary fades with it. Where even that room would not hold them, as with
+ * large text, the primary ends in an ellipsis on one line and the secondary keeps its own.
  */
 @Composable
 private fun TileParts(
@@ -264,12 +265,14 @@ private class TilePartsPolicy(private val presence: () -> Float, private val lin
         val secondary = secondaries.first().measure(loose)
         val primary = primaries.first()
         val oneLine = line.roundToPx()
-        // A primary of two lines takes the secondary's room as it gives it up.
-        val share = if (primary.minIntrinsicHeight(width) > oneLine * 3 / 2) presence() else 1f
-        val gap = Spacing.xs.roundToPx()
-        val words = ((gap + secondary.height) * share).roundToInt()
         val top = head?.let { it.height + Spacing.m.roundToPx() } ?: 0
         val foot = control?.height ?: 0
+        // A primary of two lines takes the secondary's room as it gives it up, where both its lines then fit.
+        val wanted = primary.minIntrinsicHeight(width)
+        val isTwoLines = wanted > oneLine * 3 / 2 && height - top - foot >= wanted
+        val share = if (isTwoLines) presence() else 1f
+        val gap = Spacing.xs.roundToPx()
+        val words = ((gap + secondary.height) * share).roundToInt()
         val room = (height - top - foot - words).coerceAtLeast(oneLine)
         val shown = primary.measure(Constraints(maxWidth = width, maxHeight = room))
         return layout(width, height) {
