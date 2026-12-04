@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <plurals name="music_playing">
-        <item quantity="one">%d Lautsprecher spielt</item>
-        <item quantity="other">%d Lautsprecher spielen</item>
+        <item quantity="one">Läuft auf einem Lautsprecher</item>
+        <item quantity="other">Läuft auf %d Lautsprechern</item>
     </plurals>
     <plurals name="music_places_more">
         <item quantity="one">%1$s, %2$s und %3$d weiterer</item>
@@ -19,7 +19,7 @@
     <string name="music_others">Weitere Lautsprecher</string>
     <string name="music_empty_title">Noch keine Lautsprecher</string>
     <string name="music_empty_body">Lautsprecher und Mediaplayer aus Home Assistant erscheinen hier.</string>
-    <string name="player_idle">Nichts läuft</string>
+    <string name="player_idle">Es läuft nichts</string>
     <string name="player_previous">Vorheriger Titel</string>
     <string name="player_next">Nächster Titel</string>
     <string name="player_volume">Lautstärke</string>
@@ -31,7 +31,7 @@
     <string name="remote_turn_off">Ausschalten</string>
     <string name="remote_channel_up">Nächster Kanal</string>
     <string name="remote_channel_down">Vorheriger Kanal</string>
-    <string name="speaker_plays">spielt %1$s</string>
+    <string name="speaker_plays">%1$s läuft</string>
     <string name="speaker_paused">%1$s pausiert</string>
     <string name="speaker_off">Aus</string>
     <string name="speaker_main">Hauptlautsprecher</string>

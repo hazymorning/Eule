@@ -4,12 +4,12 @@
     <string name="edit_hint">Tippe etwas an, um es zu ändern. Halte es gedrückt und ziehe es, um es zu verschieben.</string>
     <string name="edit_hint_tap">Tippe etwas an, um es zu ändern oder auszublenden.</string>
     <string name="edit_hidden">Ausgeblendet</string>
-    <string name="edit_favourite_remove">Aus den Favoriten nehmen</string>
-    <string name="edit_favourite_add">Zurück in die Favoriten</string>
+    <string name="edit_favourite_remove">Aus den Favoriten entfernen</string>
+    <string name="edit_favourite_add">Zu den Favoriten hinzufügen</string>
     <string name="edit_hide_in">In „%1$s“ ausblenden</string>
     <string name="edit_show_in">Wieder in „%1$s“ anzeigen</string>
     <string name="edit_remote_sources_of">Quellen von %1$s</string>
-    <string name="edit_tabs">Leiste unten</string>
+    <string name="edit_tabs">Navigationsleiste</string>
     <string name="edit_tab_glyph">Symbol</string>
     <string name="edit_room_change">Name und Bild ändern</string>
     <string name="edit_add_card">Kachel hinzufügen</string>
@@ -35,12 +35,12 @@
     <string name="edit_picture">Bild</string>
     <string name="edit_choose_picture">Bild wählen</string>
     <string name="edit_remove_picture">Eigenes Bild entfernen</string>
-    <string name="edit_share_picture">Mit allen im Zuhause teilen</string>
+    <string name="edit_share_picture">Mit allen im Haushalt teilen</string>
     <string name="edit_remove_shared_picture">Bild entfernen</string>
-    <string name="edit_picture_for_everyone">Für alle im Zuhause</string>
-    <string name="edit_picture_everyone">Alle im Zuhause sehen dieses Bild, auch in Home Assistant.</string>
-    <string name="edit_picture_this_phone">Dein Bild ist nur auf diesem Telefon.</string>
-    <string name="edit_picture_not_admin">Gewählte Bilder bleiben auf diesem Telefon: Nur ein Administrator in Home Assistant kann sie für alle setzen.</string>
+    <string name="edit_picture_for_everyone">Für alle im Haushalt</string>
+    <string name="edit_picture_everyone">Alle im Haushalt sehen dieses Bild, auch in Home Assistant.</string>
+    <string name="edit_picture_this_phone">Dein Bild ist nur auf diesem Telefon gespeichert.</string>
+    <string name="edit_picture_not_admin">Gewählte Bilder bleiben auf diesem Telefon: Nur ein Administrator in Home Assistant kann sie für alle festlegen.</string>
     <string name="edit_picture_app_room">Gewählte Bilder bleiben auf diesem Telefon: Diesen Raum gibt es nur in %1$s.</string>
     <string name="edit_hide_room">Raum ausblenden</string>
     <string name="edit_show_room">Raum wieder anzeigen</string>
@@ -60,8 +60,8 @@
         <item quantity="other">%1$d weitere Treffer. Such genauer, um sie einzugrenzen.</item>
     </plurals>
     <string name="edit_reset_heading">Zurücksetzen</string>
-    <string name="edit_reset_room_body">Namen, Größen, Reihenfolge, ausgeblendete Kacheln und das Bild von %1$s gehen zurück zu dem, was die App selbst anordnet. Home Assistant bleibt, wie es ist.</string>
-    <string name="edit_reset_everything_body">Alles, was du in der App geändert hast, geht zurück zu dem, was sie selbst anordnet: Namen, Größen, Reihenfolge, ausgeblendete Kacheln, Favoriten, eigene Räume und Bilder. Home Assistant bleibt, wie es ist.</string>
+    <string name="edit_reset_room_body">Namen, Größen, Reihenfolge, ausgeblendete Kacheln und das Bild von %1$s werden zurückgesetzt. In Home Assistant ändert sich nichts.</string>
+    <string name="edit_reset_everything_body">Alles, was du in der App geändert hast, wird zurückgesetzt: Namen, Größen, Reihenfolge, ausgeblendete Kacheln, Favoriten, eigene Räume und Bilder. In Home Assistant ändert sich nichts.</string>
     <plurals name="edit_reset_count">
         <item quantity="one">1 Änderung. Mit Rückgängig holst du sie zurück.</item>
         <item quantity="other">%d Änderungen. Mit Rückgängig holst du sie zurück.</item>

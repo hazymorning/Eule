@@ -119,7 +119,7 @@ private fun mediaStatus(media: ControlState.Media): String =
 // What a detector says when it detects and when not; smoke, gas and the rest raise an alarm.
 @Composable
 private fun detectorStatus(kind: ControlKind?, isDetected: Boolean): String {
-    val (detected, clear) = detectorTexts[kind] ?: R.string.card_alarm to R.string.card_all_clear
+    val (detected, clear) = detectorTexts[kind] ?: R.string.card_alarm to R.string.card_no_alarm
     return stringResource(if (isDetected) detected else clear)
 }
 
@@ -130,9 +130,9 @@ private val detectorTexts =
         ControlKind.GarageDoor to (R.string.card_open to R.string.card_closed),
         ControlKind.Opening to (R.string.card_open to R.string.card_closed),
         ControlKind.Moisture to (R.string.card_water to R.string.card_dry),
-        ControlKind.Motion to (R.string.card_detected to R.string.card_clear),
-        ControlKind.Occupancy to (R.string.card_detected to R.string.card_clear),
-        ControlKind.Presence to (R.string.card_detected to R.string.card_clear),
+        ControlKind.Motion to (R.string.card_motion to R.string.card_no_motion),
+        ControlKind.Occupancy to (R.string.card_occupied to R.string.card_vacant),
+        ControlKind.Presence to (R.string.card_present to R.string.card_away),
     )
 
 /** Why a command on a card did not take effect, in the card's status line. */
