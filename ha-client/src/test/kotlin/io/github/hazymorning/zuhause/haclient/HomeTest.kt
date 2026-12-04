@@ -268,6 +268,63 @@ class HomeTest {
     }
 
     @Test
+    fun `a bundle shows its players as one, by the member that takes each part, and sends each command there`() {
+        val raw = loaded()
+        val bundles = listOf(PlayerBundle(main = TV, members = listOf(TV, LIVING_SPEAKER)))
+        val home = raw.bundled(bundles)
+        val tv = home.controls.getValue(TV)
+        assertEquals(listOf(true, false), listOf(home.controls.getValue(LIVING_SPEAKER).isAuxiliary, tv.isAuxiliary))
+        assertEquals(listOf(TV, LIVING_SPEAKER), tv.bundle)
+        assertTrue(tv.capabilities.canGroup && tv.capabilities.canSkipNext && tv.capabilities.canSelectSource)
+        // What the speaker plays, at its volume, on the TV's input, in the speaker's group.
+        val state = home.states.getValue(TV) as ControlState.Media
+        val group = listOf(TV, OFFICE_SPEAKER)
+        val shown = listOf(state.phase, state.title, state.volume, state.source, state.group)
+        assertEquals(listOf(MediaPhase.Playing, "Weightless", 0.25, "Live TV", group), shown)
+        assertEquals(group, home.group(OFFICE_SPEAKER))
+        // The volume goes to the speaker, on and off and the input to the TV, playback to what plays, which also
+        // turns off with the bundle.
+        val routed =
+            listOf(
+                Command.SetVolume(listOf(TV), VOLUME),
+                Command.TurnOff(listOf(TV)),
+                Command.SelectSource(listOf(TV), "HDMI 2"),
+                Command.Pause(listOf(TV)),
+                Command.Join(OFFICE_SPEAKER, listOf(TV)),
+            ).map(home::routed)
+        val expected =
+            listOf(
+                Command.SetVolume(listOf(LIVING_SPEAKER), VOLUME),
+                Command.TurnOff(listOf(TV, LIVING_SPEAKER)),
+                Command.SelectSource(listOf(TV), "HDMI 2"),
+                Command.Pause(listOf(LIVING_SPEAKER)),
+                Command.Join(OFFICE_SPEAKER, listOf(LIVING_SPEAKER)),
+            )
+        assertEquals(expected, routed)
+        // A command to the member shows on the bundle at once, which keeps its structure.
+        val sent = raw.sent(home.routed(Command.SetVolume(listOf(TV), VOLUME))).bundled(bundles)
+        assertEquals(VOLUME, (sent.states.getValue(TV) as ControlState.Media).volume)
+        assertTrue(TV in sent.pending && sent.hasSameStructure(home))
+        // Named for the volume, the TV takes it; without bundles, the players are apart again.
+        val named = raw.bundled(listOf(bundles.single().copy(roles = mapOf(BundleRole.Volume to TV))))
+        assertEquals(Command.SetVolume(listOf(TV), VOLUME), named.routed(Command.SetVolume(listOf(TV), VOLUME)))
+        assertEquals(0.18, (named.states.getValue(TV) as ControlState.Media).volume)
+        val apart = home.bundled(emptyList())
+        assertTrue(apart.hasSameStructure(raw) && !apart.controls.getValue(LIVING_SPEAKER).isAuxiliary)
+    }
+
+    @Test
+    fun `a bundle is on as its member for on and off is, and sound passed through an input plays nothing of its own`() {
+        val bundles = listOf(PlayerBundle(main = TV, members = listOf(TV, KITCHEN_SPEAKER)))
+        val input = """{"+": {"s": "playing", "a": {"source": "Optical In"}}}"""
+        val off = """{"+": {"s": "off"}}"""
+        val on = loaded().apply(HomeInput.StatesChanged(changes("c", mapOf("kitchen_speaker" to input))))
+        val tvOff = on.apply(HomeInput.StatesChanged(changes("c", mapOf("living_room_tv" to off))))
+        val phases = listOf(on, tvOff).map { (it.bundled(bundles).states.getValue(TV) as ControlState.Media).phase }
+        assertEquals(listOf(MediaPhase.Idle, MediaPhase.Off), phases)
+    }
+
+    @Test
     fun `a recorded forecast fills the weather`() {
         val event = recorded("weather_subscribe_forecast").filterIsInstance<EventMessage>().single()
         val forecast = protocolJson.decodeFromJsonElement<ForecastEventJson>(event.event)
@@ -386,6 +443,7 @@ private val LIVING_SPEAKER = ControlId("media_player.living_room_speaker")
 private val OFFICE_SPEAKER = ControlId("media_player.office_speaker")
 private val KITCHEN_SPEAKER = ControlId("media_player.kitchen_speaker")
 private const val GROUPING = 524_288
+private const val VOLUME = 0.3
 private const val KEY = 1L
 private const val TWO_HOURS = 7200L
 private const val THREE_HOURS = 10_800L

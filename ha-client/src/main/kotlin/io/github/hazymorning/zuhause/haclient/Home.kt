@@ -14,6 +14,7 @@ public class Home internal constructor(
     public val weather: Weather? = null,
     internal val source: Source = Source(),
     internal val commands: Commands = Commands(),
+    internal val bundling: Bundling? = null,
 ) {
     public val name: String get() = structure.name
 
@@ -36,13 +37,52 @@ public class Home internal constructor(
      */
     public val prior: List<ControlId> by lazy { source.prior.map(::ControlId) }
 
-    public val states: Map<ControlId, ControlState> =
+    /** The states as the players report them or pending commands expect them, before bundles stand in for them. */
+    internal val ownStates: Map<ControlId, ControlState> =
         commands.expectations().let { if (it.isEmpty()) reported else reported + it }
-    public val pending: Set<ControlId> = commands.pending()
-    public val errors: Map<ControlId, CommandError> = commands.errors.mapValues { it.value.error }
+    public val states: Map<ControlId, ControlState> = bundling?.states(ownStates) ?: ownStates
+    public val pending: Set<ControlId> = commands.pending().let { bundling?.pending(it) ?: it }
+    public val errors: Map<ControlId, CommandError> =
+        commands.errors.mapValues { it.value.error }.let { bundling?.errors(it) ?: it }
 
     internal val isRunning: Boolean get() = source.isRunning
 }
+
+/**
+ * This home with [bundles] standing in for their members, each as one player under its main one's id, which can do
+ * what its members can between them; its members show nowhere of their own. Bundling a bundled home again starts from
+ * the players as the server shows them. The structure stays the same instance while the server's and the bundles do.
+ */
+public fun Home.bundled(bundles: List<PlayerBundle>): Home {
+    val raw = bundling?.raw ?: structure
+    val next = Bundling.of(raw, bundles)
+    if (next === bundling) return this
+    return Home(
+        structure = next?.structure ?: raw,
+        reported = reported,
+        weather = weather,
+        source = source,
+        commands = commands,
+        bundling = next,
+    )
+}
+
+/**
+ * [command] as the server takes it: what it asks of a bundle goes to the member that takes that, such as the volume to
+ * the amplifier a TV plays through, playback to the member that plays, on and off to the TV.
+ */
+public fun Home.routed(command: Command): Command = bundling?.routed(command, ownStates) ?: command
+
+/** The bundle [main] stands for, of the members that hold, with the parts named; null while it stands for none. */
+public fun Home.bundleOf(main: ControlId): PlayerBundle? = bundling?.bundles?.find { it.main == main }
+
+/** The members of [bundle] that could take [role], each as the server shows it. */
+public fun Home.membersFor(bundle: PlayerBundle, role: BundleRole): List<ControlId> =
+    bundle.membersFor(role, (bundling?.raw ?: structure).controls)
+
+/** The member of [bundle] that takes [role], each as the server shows it; null when none can. */
+public fun Home.memberFor(bundle: PlayerBundle, role: BundleRole): ControlId? =
+    bundle.memberFor(role, (bundling?.raw ?: structure).controls)
 
 /** Whether the levels, rooms, devices, controls and weather control are the same as in [other]. */
 public fun Home.hasSameStructure(other: Home?): Boolean =
