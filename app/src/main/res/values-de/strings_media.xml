@@ -9,10 +9,12 @@
         <item quantity="other">%1$s, %2$s und %3$d weitere</item>
     </plurals>
     <string name="music_group">Lautsprecher</string>
-    <string name="music_speakers_key">Lautsprecher: %1$s</string>
+    <string name="music_grouping">Gruppieren</string>
+    <string name="music_speakers_key">Gruppieren, spielt in %1$s</string>
+    <string name="music_plays_in">Spielt in %1$s</string>
     <string name="music_speakers_all">Alle hinzufügen</string>
     <string name="music_speakers_none">Alle entfernen</string>
-    <string name="music_play_along">Mitspielen</string>
+    <string name="music_play_along">Gruppieren mit</string>
     <string name="music_source_key">Quelle: %1$s</string>
     <string name="music_others">Weitere Lautsprecher</string>
     <string name="music_empty_title">Noch keine Lautsprecher</string>

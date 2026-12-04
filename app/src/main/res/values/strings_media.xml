@@ -9,10 +9,12 @@
         <item quantity="other">%1$s, %2$s and %3$d more</item>
     </plurals>
     <string name="music_group">Speakers</string>
-    <string name="music_speakers_key">Speakers: %1$s</string>
+    <string name="music_grouping">Group speakers</string>
+    <string name="music_speakers_key">Group, playing in %1$s</string>
+    <string name="music_plays_in">Playing in %1$s</string>
     <string name="music_speakers_all">Add all</string>
     <string name="music_speakers_none">Remove all</string>
-    <string name="music_play_along">Play along</string>
+    <string name="music_play_along">Group with</string>
     <string name="music_source_key">Source: %1$s</string>
     <string name="music_others">Other speakers</string>
     <string name="music_empty_title">No speakers yet</string>

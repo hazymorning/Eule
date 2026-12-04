@@ -18,7 +18,8 @@ import io.github.hazymorning.zuhause.haclient.Command
 
 /**
  * A player's sheet, one surface without tabs: what it plays with previous, play or pause and next and its protected
- * volume; for a speaker, the music of others it could play along with ([streams]); then the sources to choose from. A
+ * volume; for a speaker, the music of others it could group with to play along ([streams]); then the sources to choose
+ * from. A
  * TV opens here; a speaker opens here while it plays nothing, else in Music.
  */
 @Composable
@@ -79,7 +80,7 @@ internal fun SourceChoice(player: PlayerUiState, onSend: SendCommand) {
     )
 }
 
-// The music of others the speaker could play along with, each its title over where it plays, with the mark of a
+// The music of others the speaker could group with, each where it plays over what it plays, with the mark of a
 // speaker row: a tap joins it, or leaves the one it plays along with, at once.
 @Composable
 private fun PlayAlong(player: PlayerUiState, streams: List<SpeakerGroupUiState>, onSend: SendCommand) {
@@ -98,11 +99,11 @@ private fun PlayAlong(player: PlayerUiState, streams: List<SpeakerGroupUiState>,
                                 Command.Join(group.leader.id, listOf(player.id))
                             }
                         SpeakerRow(
-                            name = titleOf(group.leader),
+                            name = placeOf(group),
                             isGrouped = isAlong,
                             onToggle = { onSend(command, player.subjects, true) },
                             volume = null,
-                            detail = placeOf(group),
+                            detail = whatPlays(group.leader),
                             isPending = player.isPending,
                         )
                     }

@@ -18,16 +18,20 @@ import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.haclient.Command
 
 /**
- * The speakers of a piece of music, from the key at the foot of its card: the main one, whose music it is and which
- * stays, first, then those that play it along and those that could, in the order they had when the sheet opened, so a
- * row stays under the finger. A tap on a row adds it or takes it out at once, its mark turning until the home
- * confirms; there is nothing to apply. While more than one plays it, each has its own protected volume, and the
+ * The speakers of a piece of music to group, from the link at the foot of its card: the main one, whose music it is
+ * and which stays, first, then those that play it along and those that could, in the order they had when the sheet
+ * opened, so a row stays under the finger. A tap on a row adds it or takes it out at once, its mark turning until the
+ * home confirms; there is nothing to apply. While more than one plays it, each has its own protected volume, and the
  * phone's volume keys turn all of them as the card's volume does. While two or more could join, "Add all" adds them;
  * else while two or more play along, "Remove all" takes them out.
  */
 @Composable
 fun SpeakersSheet(group: SpeakerGroupUiState, onSend: SendCommand, onClose: () -> Unit) {
-    Sheet(title = stringResource(R.string.music_group), subtitle = whatPlays(group.leader), onDismiss = onClose) {
+    Sheet(
+        title = stringResource(R.string.music_grouping),
+        subtitle = whatPlays(group.leader),
+        onDismiss = onClose,
+    ) {
         SpeakersContent(group = group, onSend = onSend)
     }
 }

@@ -90,7 +90,11 @@ private fun Speakers(players: List<PlayerUiState>) {
     val group = checkNotNull(musicUiState(players).streams.firstOrNull())
     ZuhauseTheme {
         SheetOnCanvas {
-            SheetFrame(title = stringResource(R.string.music_group), subtitle = whatPlays(group.leader), onClose = {}) {
+            SheetFrame(
+                title = stringResource(R.string.music_grouping),
+                subtitle = whatPlays(group.leader),
+                onClose = {},
+            ) {
                 SpeakersContent(group = group, onSend = { _, _, _ -> })
             }
         }

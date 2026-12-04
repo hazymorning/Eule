@@ -43,7 +43,7 @@ import io.github.hazymorning.zuhause.sheet.SheetKey
  * Music (reference phone4): what plays where. Each piece of music that plays or is paused is one card, the one of the
  * speaker Music was opened on first: the speaker it plays on, its cover, title and artist, previous, play or pause and
  * next, one protected volume for all its speakers, which the phone's volume keys turn too, and at its foot the rooms
- * it plays in, a key that opens the speakers to add and take out, and where it has sources the one it plays, a key
+ * it plays in, a key with a link that opens the speakers to group, and where it has sources the one it plays, a key
  * that opens them.
  * Every other speaker is one quiet row under them, with play where it can start; a tap opens its sheet. Each speaker
  * shows once. In edit mode ([edit]), opened on Home, the speakers are listed one by one to move and to take out of
@@ -130,9 +130,9 @@ private fun Playing(state: MusicUiState, onSend: SendCommand, contentPadding: Pa
 
 // A piece of music on a card of its own, as a player card looks: raised while it plays, flat and grey while it is
 // paused, amber while its speaker fails. Over what plays it names the speaker it plays on, the main one of a group.
-// Its foot says where it plays and opens the speakers where there is any choice or more than one volume; a speaker
-// that plays it alone and could not group says only where it is, and nothing where that is its name again. A player
-// with sources says which one plays, and opens them.
+// Its foot says where it plays and, with a link, opens the speakers to group where there is any choice or more than
+// one volume; a speaker that plays it alone and could not group says only where it is, and nothing where that is its
+// name again. A player with sources says which one plays, and opens them.
 @Composable
 private fun Stream(
     group: SpeakerGroupUiState,
@@ -170,8 +170,8 @@ private fun Stream(
     }
 }
 
-// The keys at a card's foot: where its music plays, which opens its speakers where there is a choice, and the source
-// it plays where it has sources.
+// The keys at a card's foot: where its music plays, a link that opens its speakers to group where there is a choice,
+// and the source it plays where it has sources.
 @Composable
 private fun Foot(
     leader: PlayerUiState,
@@ -182,11 +182,12 @@ private fun Foot(
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
         if (showsPlace) {
+            val description = if (hasChoice) R.string.music_speakers_key else R.string.music_plays_in
             MediaKey(
-                glyph = Glyph.Speaker,
+                glyph = if (hasChoice) Glyph.Link else Glyph.Speaker,
                 text = places,
                 onTap = { onOpen(SheetKey.Speakers(leader.id)) }.takeIf { hasChoice },
-                description = stringResource(R.string.music_speakers_key, places),
+                description = stringResource(description, places),
             )
         }
         if (leader.hasSources) {
