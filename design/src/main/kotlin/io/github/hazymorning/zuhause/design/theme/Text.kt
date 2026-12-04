@@ -19,7 +19,9 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.Hyphens
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
@@ -81,25 +83,46 @@ public fun Text(
 
 /**
  * [text] in lines broken between whole words, unless one word is wider than a line: then hyphenated, as a cut at any
- * letter ("Wohnzimmerdeckenleuc / hte") reads worse than a hyphen. Both are composed, the text as it is and hyphenated,
- * and the measure picks one by the widest word, before anything is drawn; a screen reader reads the text once.
+ * letter ("Wohnzimmerdeckenleuc / hte") reads worse than a hyphen. Hyphenated, its lines stay balanced where the whole
+ * text fits them ("Abend- / stimmung"); where it does not, each line takes as many words as fit it and only the end is
+ * cut, as balancing lines that are cut off would break a short word too ("Steckdo- / se Weihnac…" becomes
+ * "Steckdose / Weihnachts…"). All three are composed, and the measure picks one by the widest word and, hyphenated,
+ * by whether the balanced lines hold the text, before anything is drawn; a screen reader reads the text once.
  */
 @Composable
 private fun WholeWords(text: AnnotatedString, style: TextStyle, maxLines: Int, modifier: Modifier) {
     val hyphenated = remember(style) { style.copy(hyphens = Hyphens.Auto) }
+    val filled = remember(style) { style.copy(hyphens = Hyphens.Auto, lineBreak = LineBreak.Simple) }
+    val measurer = rememberTextMeasurer(cacheSize = 1)
+    val policy =
+        remember(text, hyphenated, maxLines, measurer) {
+            WholeWordsPolicy { width ->
+                val layout =
+                    measurer.measure(
+                        text = text,
+                        style = hyphenated,
+                        overflow = TextOverflow.Ellipsis,
+                        maxLines = maxLines,
+                        constraints = Constraints(maxWidth = width),
+                    )
+                !layout.didOverflowHeight
+            }
+        }
     Layout(
         content = {
             BasicText(text = text, style = style, overflow = TextOverflow.Ellipsis, maxLines = maxLines)
             BasicText(text = text, style = hyphenated, overflow = TextOverflow.Ellipsis, maxLines = maxLines)
+            BasicText(text = text, style = filled, overflow = TextOverflow.Ellipsis, maxLines = maxLines)
         },
         modifier = modifier.clearAndSetSemantics { this.text = text },
-        measurePolicy = WholeWordsPolicy,
+        measurePolicy = policy,
     )
 }
 
-// Measures and places the whole words' text, or the hyphenated one where a word is wider than the width; its
-// intrinsic sizes are those of the one it would place.
-private object WholeWordsPolicy : MeasurePolicy {
+// Measures and places the whole words' text, or where a word is wider than the width the hyphenated one: balanced
+// where [isHeld] says its balanced lines hold all of it at that width, else filled. Its intrinsic sizes are those of
+// the one it would place.
+private class WholeWordsPolicy(private val isHeld: (width: Int) -> Boolean) : MeasurePolicy {
     override fun MeasureScope.measure(measurables: List<Measurable>, constraints: Constraints): MeasureResult {
         val placeable = measurables[shown(measurables, constraints.maxWidth)].measure(constraints)
         return layout(placeable.width, placeable.height) { placeable.place(0, 0) }
@@ -118,10 +141,14 @@ private object WholeWordsPolicy : MeasurePolicy {
     override fun IntrinsicMeasureScope.maxIntrinsicWidth(measurables: List<IntrinsicMeasurable>, height: Int): Int =
         measurables[WHOLE].maxIntrinsicWidth(height)
 
-    // The hyphenated text where the widest word, the whole words' least width, is wider than [width].
+    // The whole words where the widest word, their least width, fits [width]; else hyphenated, balanced or filled.
     private fun shown(measurables: List<IntrinsicMeasurable>, width: Int): Int {
         val widest = measurables[WHOLE].minIntrinsicWidth(Constraints.Infinity)
-        return if (width != Constraints.Infinity && widest > width) HYPHENATED else WHOLE
+        return when {
+            width == Constraints.Infinity || widest <= width -> WHOLE
+            isHeld(width) -> HYPHENATED
+            else -> FILLED
+        }
     }
 }
 
@@ -130,6 +157,7 @@ private const val FIT_FLOOR = 0.75f
 
 private const val WHOLE = 0
 private const val HYPHENATED = 1
+private const val FILLED = 2
 
 // [text] with its spaces set apart, or null where none is: each space of a large title tracked by [extra] over the
 // letters' [tracking], and the two spaces around each separator's dot widened to part it evenly from its words.
