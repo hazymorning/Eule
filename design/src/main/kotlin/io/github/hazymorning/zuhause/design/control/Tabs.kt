@@ -38,18 +38,25 @@ import io.github.hazymorning.zuhause.design.theme.concentric
 import io.github.hazymorning.zuhause.design.theme.tappable
 
 /**
- * One of a few [options] as tabs: one quiet box split into equal parts, and the [selected] part a step darker, as a
- * key that stays down. A screen's raised white blocks hold what it shows; the chosen option is their opposite, so it
- * never reads as one more block, and the box holds the options together, so they read as tabs. Tapped, the chosen
- * part darkens as the one before lightens, and it ticks. When a word of an option would not fit its part, as at a
- * large font scale, the options stand one under the other in the box.
+ * One of a few [options] as tabs: one quiet box split into equal parts, at most [columns] to a row, and the [selected]
+ * part a step darker, as a key that stays down. A screen's raised white blocks hold what it shows; the chosen option is
+ * their opposite, so it never reads as one more block, and the box holds the options together, so they read as tabs.
+ * Tapped, the chosen part darkens as the one before lightens, and it ticks. When a word of an option would not fit its
+ * part, as at a large font scale, the options stand one under the other in the box.
  */
 @Composable
-public fun Tabs(options: List<String>, selected: Int?, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
+public fun Tabs(
+    options: List<String>,
+    selected: Int?,
+    onSelect: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+    columns: Int = options.size,
+) {
     val haptics = rememberHaptics()
     val measurer = rememberTextMeasurer()
     val style = Zuhause.type.label
     val radius = concentric(Radii.key)
+    val perRow = columns.coerceIn(1, options.size.coerceAtLeast(1))
     BoxWithConstraints(
         modifier =
         modifier
@@ -58,7 +65,7 @@ public fun Tabs(options: List<String>, selected: Int?, onSelect: (Int) -> Unit, 
             .background(Zuhause.colours.fill)
             .selectableGroup(),
     ) {
-        val share = maxWidth / options.size - Spacing.m * 2
+        val share = maxWidth / perRow - Spacing.m * 2
         val widest = options.flatMap { it.split(' ') }.maxOfOrNull { measurer.measure(it, style).size.width } ?: 0
         val isStacked = widest > with(LocalDensity.current) { share.roundToPx() }
         val tab = @Composable { index: Int, tabModifier: Modifier ->
@@ -74,8 +81,12 @@ public fun Tabs(options: List<String>, selected: Int?, onSelect: (Int) -> Unit, 
             if (isStacked) {
                 Column { options.indices.forEach { tab(it, Modifier.fillMaxWidth()) } }
             } else {
-                Row(modifier = Modifier.height(IntrinsicSize.Min)) {
-                    options.indices.forEach { tab(it, Modifier.weight(1f).fillMaxHeight()) }
+                Column {
+                    options.indices.chunked(perRow).forEach { row ->
+                        Row(modifier = Modifier.height(IntrinsicSize.Min)) {
+                            row.forEach { tab(it, Modifier.weight(1f).fillMaxHeight()) }
+                        }
+                    }
                 }
             }
         }

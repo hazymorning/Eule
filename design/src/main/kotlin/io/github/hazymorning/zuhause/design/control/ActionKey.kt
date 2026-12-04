@@ -4,8 +4,11 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -61,26 +64,42 @@ public fun ActionKey(
 public data class KeyAction(public val glyph: Glyph, public val label: String, public val onTap: () -> Unit)
 
 /**
- * [actions] as a row of [ActionKey]s that share its width equally, such as a blind's Open, Stop and Close. When a word
- * of a label would not fit its key, as at a large font scale, the keys stand one under the other instead, each as wide
- * as the row, so that no word breaks.
+ * [actions] in rows of at most [columns] [ActionKey]s, the keys of a row sharing its width equally and as tall as
+ * each other, such as a blind's Open, Stop and Close. When a word of a label would not fit its key, as at a large font
+ * scale, the keys stand one under the other instead, each as wide as the row, so that no word breaks.
  */
 @Composable
-public fun ActionKeys(actions: List<KeyAction>, modifier: Modifier = Modifier, isEnabled: Boolean = true) {
+public fun ActionKeys(
+    actions: List<KeyAction>,
+    modifier: Modifier = Modifier,
+    isEnabled: Boolean = true,
+    columns: Int = actions.size,
+) {
     val measurer = rememberTextMeasurer()
     val style = Zuhause.type.label
+    val perRow = columns.coerceIn(1, actions.size.coerceAtLeast(1))
     BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
-        val key = (maxWidth - Spacing.m * (actions.size - 1)) / actions.size
+        val key = (maxWidth - Spacing.m * (perRow - 1)) / perRow
         val room = key - Spacing.s * 2 - Sizes.iconSmall - KEY_GAP
         val widest = actions.flatMap { it.label.split(' ') }.maxOfOrNull { measurer.measure(it, style).size.width } ?: 0
         val isStacked = widest > with(LocalDensity.current) { room.roundToPx() }
+        val actionKey = @Composable { action: KeyAction, keyModifier: Modifier ->
+            ActionKey(action.glyph, action.label, action.onTap, keyModifier, isEnabled)
+        }
         if (isStacked) {
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
-                actions.forEach { ActionKey(it.glyph, it.label, it.onTap, Modifier.fillMaxWidth(), isEnabled) }
+                actions.forEach { actionKey(it, Modifier.fillMaxWidth()) }
             }
         } else {
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.m)) {
-                actions.forEach { ActionKey(it.glyph, it.label, it.onTap, Modifier.weight(1f), isEnabled) }
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.m)) {
+                actions.chunked(perRow).forEach { row ->
+                    Row(
+                        modifier = Modifier.height(IntrinsicSize.Min),
+                        horizontalArrangement = Arrangement.spacedBy(Spacing.m),
+                    ) {
+                        row.forEach { actionKey(it, Modifier.weight(1f).fillMaxHeight()) }
+                    }
+                }
             }
         }
     }
