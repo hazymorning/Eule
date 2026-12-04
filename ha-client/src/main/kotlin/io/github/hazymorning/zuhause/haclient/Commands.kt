@@ -18,6 +18,9 @@ internal fun Commands.expectations(): Map<ControlId, ControlState> =
 
 internal fun Commands.pending(): Set<ControlId> = entries.flatMapTo(mutableSetOf()) { it.pending }
 
+/** The keys of the calls a control follows without having reached what they expect. */
+internal fun Commands.following(): Set<Long> = entries.filter { it.followed.isNotEmpty() }.mapTo(mutableSetOf()) { it.key }
+
 /** Held calls that can be written now: none of their targets has a call in flight. */
 internal fun Commands.writable(): List<CommandEntry> {
     val inFlight = entries.filter { it.isInFlight }.flatMapTo(mutableSetOf()) { it.call.targets }
@@ -25,13 +28,16 @@ internal fun Commands.writable(): List<CommandEntry> {
 }
 
 /**
- * A tap: offline it fails at once; otherwise its expectation shows, and it replaces an earlier held call. The players
- * a join takes in are pending with its call.
+ * A tap: offline it fails at once; otherwise its expectation shows, and it replaces an earlier held call. It builds on
+ * what the cards show, the expectations of the commands before it among that, and stands for those commands from then
+ * on: only the last command to a control is expected of it, so that a lamp that reports one brightness for several set
+ * in a row fails none of them. The players a join takes in are pending with its call.
  */
 internal fun Commands.sent(input: HomeInput.Sent, reported: Map<ControlId, ControlState>): Commands {
     val calls = input.calls
     val targets = calls.flatMap { it.targets }.toSet()
     val others = calls.firstOrNull()?.run { command.affected - targets }.orEmpty()
+    val covered = targets + others
     val key = calls.firstOrNull()?.key
     return when {
         key == null -> {
@@ -39,14 +45,15 @@ internal fun Commands.sent(input: HomeInput.Sent, reported: Map<ControlId, Contr
         }
 
         input.isOffline -> {
-            val failed = (targets + others).associateWith { ErrorEntry(CommandError.NotConnected, key, null) }
+            val failed = covered.associateWith { ErrorEntry(CommandError.NotConnected, key, null) }
             copy(errors = errors + failed)
         }
 
         else -> {
-            val first = calls.first().toEntry(reported, input.at, others)
-            val sent = listOf(first) + calls.drop(1).map { it.toEntry(reported, input.at) }
-            Commands(entries.mapNotNull { it.without(targets) } + sent, errors - targets - others.toSet())
+            val shown = expectations().let { if (it.isEmpty()) reported else reported + it }
+            val first = calls.first().toEntry(shown, input.at, others)
+            val sent = listOf(first) + calls.drop(1).map { it.toEntry(shown, input.at) }
+            Commands(entries.mapNotNull { it.without(targets, covered) } + sent, errors - covered)
         }
     }
 }
@@ -54,8 +61,15 @@ internal fun Commands.sent(input: HomeInput.Sent, reported: Map<ControlId, Contr
 internal fun Commands.written(key: Long, messageId: Int): Commands =
     copy(entries = entries.map { if (it.key == key) it.copy(messageId = messageId) else it })
 
-/** An answer confirms what it caused; a refusal ends the call with its reason, even after a change was attributed. */
-internal fun Commands.answered(answer: HomeInput.Answered, contexts: (ControlId) -> ContextJson?): Commands {
+/**
+ * An answer confirms what it caused and what stands as expected already; a refusal ends the call with its reason,
+ * even after a change was attributed, but for the controls a later command stands for.
+ */
+internal fun Commands.answered(
+    answer: HomeInput.Answered,
+    reported: Map<ControlId, ControlState>,
+    contexts: (ControlId) -> ContextJson?,
+): Commands {
     val entry = entries.find { it.messageId == answer.messageId }
     return when {
         entry == null -> {
@@ -64,13 +78,13 @@ internal fun Commands.answered(answer: HomeInput.Answered, contexts: (ControlId)
 
         !answer.isSuccess -> {
             val rejected = CommandError.Rejected(answer.refusal)
-            Commands(entries - entry, errors + entry.covered.associateWith { entry.error(rejected, it) })
+            val later = entries.takeLastWhile { it !== entry }.flatMapTo(mutableSetOf()) { it.covered }
+            Commands(entries - entry, errors + (entry.covered - later).associateWith { entry.error(rejected, it) })
         }
 
         else -> {
             val answered = entry.copy(isAnswered = true, contextId = answer.contextId)
-            val confirmed = answered.pending.filter { answered.isCausing(contexts(it)) }.toSet()
-            replace(old = entry, new = answered.copy(pending = answered.pending - confirmed))
+            replace(old = entry, new = answered.checked(answered.pending, reported, contexts))
         }
     }
 }
@@ -83,11 +97,7 @@ internal fun Commands.reported(
 ): Commands {
     val updated =
         entries.mapNotNull { entry ->
-            val confirmed =
-                entry.pending.filter { control ->
-                    control in changed && (entry.isCausing(contexts(control)) || entry.isReachedIn(control, reported))
-                }
-            entry.copy(pending = entry.pending - confirmed.toSet()).takeUnless { it.isAnswered && it.pending.isEmpty() }
+            entry.checked(changed, reported, contexts).takeUnless { it.isAnswered && it.pending.isEmpty() }
         }
     val cleared =
         errors.filterNot { (control, error) ->
@@ -98,13 +108,24 @@ internal fun Commands.reported(
 
 /**
  * The confirmation window after a successful answer is over. A player may report its new position only when it next
- * polls, so a seek it has not reported yet ends without an error.
+ * polls, so a seek it has not reported yet ends without an error, as does a control that followed the call to another
+ * value than the one expected.
  */
 internal fun Commands.windowOver(key: Long, reported: Map<ControlId, ControlState>): Commands {
     val entry = entries.find { it.key == key } ?: return this
     val isChecked = entry.call.command !is Command.Seek
-    val noEffect = entry.pending.filter { isChecked && it in entry.expectations && !entry.isReachedIn(it, reported) }
+    val unmoved = entry.pending - entry.followed
+    val noEffect = unmoved.filter { isChecked && it in entry.expectations && !entry.isReachedIn(it, reported) }
     return Commands(entries - entry, errors + noEffect.associateWith { entry.error(CommandError.NoEffect, it) })
+}
+
+/**
+ * The controls that followed a call without reaching what it expects have had their time to arrive: they show what
+ * they report from now on.
+ */
+internal fun Commands.settled(key: Long): Commands {
+    val entry = entries.find { it.key == key && it.followed.isNotEmpty() } ?: return this
+    return replace(old = entry, new = entry.copy(pending = entry.pending - entry.followed, followed = emptySet()))
 }
 
 /** Written, and neither answered nor confirmed in time. The entry stays for a late refusal. */
@@ -162,15 +183,37 @@ private fun Call.toEntry(
 private fun CommandEntry.error(error: CommandError, control: ControlId): ErrorEntry =
     ErrorEntry(error = error, key = key, expectation = expectations[control], command = call.command)
 
-// A newer command takes its targets from an earlier one that is still held.
-private fun CommandEntry.without(targets: Set<ControlId>): CommandEntry? {
+// A newer command to [targets], which changes [covered], takes its targets from an earlier call that is still held, and
+// from a written one all it still waited for among what the newer one changes.
+private fun CommandEntry.without(targets: Set<ControlId>, covered: Set<ControlId>): CommandEntry? {
     val left = call.targets - targets
+    val waiting = copy(pending = pending - covered, expectations = expectations - covered, followed = followed - covered)
     return when {
-        !isHeld -> this
+        !isHeld -> waiting.takeUnless { it.isAnswered && it.pending.isEmpty() }
         left.isEmpty() -> null
-        else -> copy(call = call.copy(targets = left), pending = pending - targets)
+        else -> waiting.copy(call = call.copy(targets = left))
     }
 }
+
+/**
+ * The call after the reports of [changed] controls: a control that reports what was expected is confirmed, and so is
+ * one the call changed. A lamp sent to a brightness or a colour reports the steps of its fade, and the values set just
+ * before, in the call's name too: it is only [CommandEntry.followed] until it arrives.
+ */
+private fun CommandEntry.checked(
+    changed: Collection<ControlId>,
+    reported: Map<ControlId, ControlState>,
+    contexts: (ControlId) -> ContextJson?,
+): CommandEntry {
+    val reached = pending.filterTo(mutableSetOf()) { it in changed && isReachedIn(it, reported) }
+    val caused = pending.filterTo(mutableSetOf()) { it in changed && it !in reached && isCausing(contexts(it)) }
+    val following = if (call.command.isSetOnTheWay) caused else emptySet()
+    return copy(pending = pending - reached - (caused - following), followed = followed - reached + following)
+}
+
+// A lamp's brightness, colour or colour temperature: it may fade there, and several are set in a row under a finger.
+private val Command.isSetOnTheWay: Boolean
+    get() = this is Command.SetBrightness || this is Command.SetColour || this is Command.SetColourTemperature
 
 private fun CommandEntry.lost(): ErrorEntry =
     ErrorEntry(error = CommandError.ConnectionLost, key = key, expectation = null)

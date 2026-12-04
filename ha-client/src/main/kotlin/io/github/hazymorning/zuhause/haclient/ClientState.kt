@@ -17,6 +17,7 @@ import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicReference
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.seconds
 
 /** What the client's parts share: the phone's inputs, the client's state, and the one writer of the home. */
 internal class ClientState(
@@ -59,7 +60,8 @@ internal class ClientState(
     val wake = Channel<Unit>(Channel.CONFLATED)
 
     /**
-     * Applies [input] to the home and arms the expiry of each new command error. Returns the new home. An
+     * Applies [input] to the home and arms the expiry of each new command error, and the time a control that newly
+     * follows a call has to arrive. Returns the new home. An
      * input of a pass for a forgotten sign-in ([generation] no longer current) changes nothing, and no home is
      * created while signed out.
      */
@@ -75,6 +77,10 @@ internal class ClientState(
         val earlier = before?.run { commands.errors }.orEmpty()
         for ((control, error) in after?.run { commands.errors }.orEmpty()) {
             if (earlier[control] != error) after(errorDuration, HomeInput.ErrorExpired(control, error.key))
+        }
+        val following = before?.run { commands.following() }.orEmpty()
+        for (key in after?.run { commands.following() }.orEmpty()) {
+            if (key !in following) after(SETTLE, HomeInput.Settled(key))
         }
         return after
     }
@@ -138,3 +144,7 @@ internal class ClientState(
 // lastUsedAt only decides when a stored revocation lapses, so a day is precise enough and spares a write per
 // connection.
 private val LAST_USED_PRECISION = 1.days
+
+// How long a lamp that follows a call may take to arrive at what was set: the fade of a bulb, or of a Zigbee lamp that
+// works through the values a finger set on its way.
+private val SETTLE = 2.seconds

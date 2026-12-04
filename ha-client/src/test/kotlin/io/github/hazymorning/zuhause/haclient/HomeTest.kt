@@ -47,15 +47,59 @@ class HomeTest {
     }
 
     @Test
-    fun `a command shows its expectation at once and the recorded answer confirms it by context`() {
-        val sent = loaded().sent(Command.SetBrightness(listOf(CEILING), brightness = 40))
-        assertEquals(ControlState.Light(isOn = true, brightness = 40), sent.states[CEILING])
+    fun `a command shows its expectation at once and the recorded report confirms it`() {
+        val sent = loaded().sent(Command.SetBrightness(listOf(CEILING), brightness = 60))
+        assertEquals(ControlState.Light(isOn = true, brightness = 60), sent.states[CEILING])
         assertTrue(CEILING in sent.pending)
         val written = sent.apply(HomeInput.Written(KEY, messageId = 5))
         val answered = recorded("call_service").fold(written) { home, message -> home.received(message) }
         assertTrue(answered.pending.isEmpty() && answered.errors.isEmpty())
         val reported = ControlState.Light(isOn = true, brightness = 60, colourTemperature = 2700)
         assertEquals(reported, answered.states[CEILING])
+    }
+
+    @Test
+    fun `a lamp that reports another brightness in the call's name keeps what was set until it has settled`() {
+        val written =
+            loaded()
+                .sent(Command.SetBrightness(listOf(CEILING), brightness = 40))
+                .apply(HomeInput.Written(KEY, messageId = 5))
+        val followed = recorded("call_service").fold(written) { home, message -> home.received(message) }
+        assertEquals(ControlState.Light(isOn = true, brightness = 40), followed.states[CEILING])
+        assertTrue(CEILING in followed.pending)
+        val settled = followed.apply(HomeInput.Settled(KEY))
+        assertTrue(settled.pending.isEmpty())
+        assertEquals(60, (settled.states[CEILING] as ControlState.Light).brightness)
+        assertTrue(settled.apply(HomeInput.WindowOver(KEY)).errors.isEmpty())
+    }
+
+    @Test
+    fun `a later command to a lamp stands for the earlier one, whose window ends without an error`() {
+        val first =
+            loaded()
+                .sent(Command.SetBrightness(listOf(CEILING), brightness = 40))
+                .apply(HomeInput.Written(KEY, messageId = 1))
+                .apply(answer(messageId = 1, contextId = "first"))
+        val second = first.sent(Command.SetBrightness(listOf(CEILING), brightness = 60), key = 2)
+        assertEquals(ControlState.Light(isOn = true, brightness = 60), second.states[CEILING])
+        val written = second.apply(HomeInput.Written(2, messageId = 5))
+        val reported = recorded("call_service").fold(written) { home, message -> home.received(message) }
+        val over = reported.apply(HomeInput.WindowOver(KEY))
+        assertTrue(over.pending.isEmpty() && over.errors.isEmpty())
+    }
+
+    @Test
+    fun `a command builds on what the one before it expects, and its refusal fails nothing a later one stands for`() {
+        val dimmed =
+            loaded()
+                .sent(Command.SetBrightness(listOf(CEILING), brightness = 40))
+                .apply(HomeInput.Written(KEY, messageId = 1))
+        val tuned = dimmed.sent(Command.SetColourTemperature(listOf(CEILING), colourTemperature = 3000), key = 2)
+        val expected = ControlState.Light(isOn = true, brightness = 40, colourTemperature = 3000)
+        assertEquals(expected, tuned.states[CEILING])
+        val refused = tuned.apply(answer(messageId = 1, refusal = "Failed to send request"))
+        assertTrue(refused.errors.isEmpty())
+        assertEquals(setOf(CEILING), refused.pending)
     }
 
     @Test

@@ -28,7 +28,7 @@ internal sealed interface HomeInput {
 
     data class ForecastReceived(val type: String, val forecast: List<ForecastJson>) : HomeInput
 
-    /** What happens to commands: sent, written, answered, confirmed, timed out, dropped or lost. */
+    /** What happens to commands: sent, written, answered, confirmed, settled, timed out, dropped or lost. */
     sealed interface CommandInput : HomeInput
 
     /** [at] is when the calls were sent, in epoch milliseconds: a player's position is expected as of then. */
@@ -40,6 +40,8 @@ internal sealed interface HomeInput {
         CommandInput
 
     data class WindowOver(val key: Long) : CommandInput
+
+    data class Settled(val key: Long) : CommandInput
 
     data class TimedOut(val key: Long) : CommandInput
 
@@ -66,8 +68,9 @@ private fun Home.commandsAfter(input: HomeInput.CommandInput): Commands =
     when (input) {
         is HomeInput.Sent -> commands.sent(input, reported)
         is HomeInput.Written -> commands.written(input.key, input.messageId)
-        is HomeInput.Answered -> commands.answered(input, ::contextOf)
+        is HomeInput.Answered -> commands.answered(input, reported, ::contextOf)
         is HomeInput.WindowOver -> commands.windowOver(input.key, reported)
+        is HomeInput.Settled -> commands.settled(input.key)
         is HomeInput.TimedOut -> commands.timedOut(input.key)
         is HomeInput.LateAnswerOver -> commands.lateAnswerOver(input.key)
         is HomeInput.HoldOver -> commands.holdOver(input.key)
