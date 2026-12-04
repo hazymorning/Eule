@@ -1,5 +1,6 @@
 package io.github.hazymorning.zuhause.design.control
 
+import android.view.View
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -14,20 +15,23 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
@@ -49,10 +53,10 @@ import io.github.hazymorning.zuhause.design.theme.tappable
 
 /**
  * One of several [options] in a quiet field, as Tabs has its box: the [selected] one, and a chevron at the end. A tap
- * opens the options in a menu that floats under the field, as wide as it, or over it where the screen ends below; the
- * chosen one has a check. A tap on an option chooses it and closes the menu, as a tap beside it or Back closes it.
- * [label] names the choice for TalkBack. A long list scrolls in the menu. While none is chosen, the field shows
- * [placeholder] in the muted ink.
+ * opens the options in a menu that floats right under the field, as wide as it; the chosen one has a check. A tap on an
+ * option chooses it and closes the menu, as a tap beside it or Back closes it. [label] names the choice for TalkBack.
+ * A long list scrolls in the menu, which ends short of the screen's foot; only where not even a few options would fit
+ * under the field does the menu open over it. While none is chosen, the field shows [placeholder] in the muted ink.
  */
 @Composable
 public fun Dropdown(
@@ -65,13 +69,13 @@ public fun Dropdown(
 ) {
     val colours = Zuhause.colours
     val shape = RoundedCornerShape(concentric(Radii.key))
-    Opener(options = options, selected = selected, onSelect = onSelect) { width, open ->
+    Opener(options = options, selected = selected, onSelect = onSelect) { anchor, open ->
         Row(
             modifier =
             modifier
                 .fillMaxWidth()
                 .heightIn(min = Sizes.key)
-                .onSizeChanged { width(it.width) }
+                .then(anchor)
                 .clip(shape)
                 .background(Zuhause.controlFace)
                 .choice(label = label, chosen = selected?.let(options::getOrNull), onOpen = open)
@@ -107,13 +111,13 @@ public fun DropdownRow(
     placeholder: String = "",
 ) {
     val colours = Zuhause.colours
-    Opener(options = options, selected = selected, onSelect = onSelect) { width, open ->
+    Opener(options = options, selected = selected, onSelect = onSelect) { anchor, open ->
         Row(
             modifier =
             modifier
                 .fillMaxWidth()
                 .heightIn(min = Sizes.touch)
-                .onSizeChanged { width(it.width) }
+                .then(anchor)
                 .choice(label = label, chosen = selected?.let(options::getOrNull), onOpen = open)
                 .padding(vertical = Spacing.m),
             verticalAlignment = Alignment.CenterVertically,
@@ -136,29 +140,38 @@ public fun DropdownRow(
     }
 }
 
-// What opens the menu, given how wide it is and a way to open it, and the menu while it is open.
+// What opens the menu, given the modifier that marks where it lies and a way to open it, and the menu while it is open:
+// under it, as high as the room down to the screen's foot allows, or over it where that room holds too few options.
 @Composable
 private fun Opener(
     options: List<String>,
     selected: Int?,
     onSelect: (Int) -> Unit,
-    content: @Composable (width: (Int) -> Unit, open: () -> Unit) -> Unit,
+    content: @Composable (anchor: Modifier, open: () -> Unit) -> Unit,
 ) {
     val haptics = rememberHaptics()
+    val view = LocalView.current
+    val density = LocalDensity.current
     var isOpen by remember { mutableStateOf(false) }
-    var width by remember { mutableIntStateOf(0) }
-    content({ width = it }, { isOpen = true })
+    var bounds by remember { mutableStateOf(Rect.Zero) }
+    content(Modifier.onGloballyPositioned { bounds = it.boundsInWindow() }, { isOpen = true })
     if (isOpen) {
-        val gap = with(LocalDensity.current) { Spacing.xs.roundToPx() }
+        val room = remember(bounds) { roomAround(bounds, view, density) }
+        val least = with(density) { Sizes.key.toPx() } * minOf(options.size.toFloat(), LEAST_SHOWN)
+        val isAbove = room.below < least && room.above > room.below
+        val space = with(density) { (if (isAbove) room.above else room.below).toDp() }
+        val height = space.coerceIn(Sizes.key, Sizes.key * MOST_SHOWN)
+        val gap = with(density) { Spacing.xs.roundToPx() }
         Popup(
-            popupPositionProvider = remember(gap) { BelowOrAbove(gap) },
+            popupPositionProvider = remember(gap, isAbove) { UnderOrOver(gap, isAbove) },
             onDismissRequest = { isOpen = false },
             properties = PopupProperties(focusable = true),
         ) {
             Menu(
                 options = options,
                 selected = selected,
-                width = with(LocalDensity.current) { width.toDp() },
+                width = with(density) { bounds.width.toDp() },
+                height = height,
                 onSelect = { index ->
                     isOpen = false
                     if (index != selected) {
@@ -179,8 +192,18 @@ private fun Modifier.choice(label: String, chosen: String?, onOpen: () -> Unit):
         if (chosen != null) stateDescription = chosen
     }.tappable(onTap = onOpen, role = Role.DropdownList)
 
+// The room in pixels above and below a field at [bounds] in its window, inside the window's visible frame, less the
+// gap the menu keeps to the field and the margin it keeps to the frame's edge.
+private fun roomAround(bounds: Rect, view: View, density: Density): Room {
+    val frame = android.graphics.Rect().also(view::getWindowVisibleDisplayFrame)
+    val keep = with(density) { (Spacing.xs + Spacing.page).toPx() }
+    return Room(above = bounds.top - frame.top - keep, below = frame.bottom - bounds.bottom - keep)
+}
+
+private class Room(val above: Float, val below: Float)
+
 @Composable
-private fun Menu(options: List<String>, selected: Int?, width: Dp, onSelect: (Int) -> Unit) {
+private fun Menu(options: List<String>, selected: Int?, width: Dp, height: Dp, onSelect: (Int) -> Unit) {
     val colours = Zuhause.colours
     val radius = concentric(Radii.card)
     val shape = RoundedCornerShape(radius)
@@ -188,7 +211,7 @@ private fun Menu(options: List<String>, selected: Int?, width: Dp, onSelect: (In
         modifier =
         Modifier
             .width(width)
-            .heightIn(max = Sizes.key * MOST_SHOWN)
+            .heightIn(max = height)
             .floating(shape = shape, face = colours.nav)
             .clip(shape)
             .verticalScroll(rememberScrollState())
@@ -220,18 +243,15 @@ private fun Menu(options: List<String>, selected: Int?, width: Dp, onSelect: (In
     }
 }
 
-// The menu under its field where it fits, else over it, at the field's start, kept on the screen.
-private class BelowOrAbove(private val gap: Int) : PopupPositionProvider {
+// The menu right under its field, or right over it where [isAbove], at the field's start, kept on the screen.
+private class UnderOrOver(private val gap: Int, private val isAbove: Boolean) : PopupPositionProvider {
     override fun calculatePosition(
         anchorBounds: IntRect,
         windowSize: IntSize,
         layoutDirection: LayoutDirection,
         popupContentSize: IntSize,
     ): IntOffset {
-        val below = anchorBounds.bottom + gap
-        val above = anchorBounds.top - gap - popupContentSize.height
-        val fitsBelow = below + popupContentSize.height <= windowSize.height
-        val y = if (fitsBelow || above < 0) below.coerceAtMost(windowSize.height - popupContentSize.height) else above
+        val y = if (isAbove) anchorBounds.top - gap - popupContentSize.height else anchorBounds.bottom + gap
         val x = anchorBounds.left.coerceIn(0, (windowSize.width - popupContentSize.width).coerceAtLeast(0))
         return IntOffset(x, y.coerceAtLeast(0))
     }
@@ -239,3 +259,6 @@ private class BelowOrAbove(private val gap: Int) : PopupPositionProvider {
 
 // Past this many options the menu scrolls, half an option showing that there is more.
 private const val MOST_SHOWN = 6.5f
+
+// The fewest options, half of the last one showing, that the room under a field must hold for the menu to open there.
+private const val LEAST_SHOWN = 3.5f
