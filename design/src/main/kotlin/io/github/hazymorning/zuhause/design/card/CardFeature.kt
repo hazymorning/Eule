@@ -6,18 +6,13 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.semantics
 import io.github.hazymorning.zuhause.design.R
 import io.github.hazymorning.zuhause.design.control.RoundButton
 import io.github.hazymorning.zuhause.design.control.RoundTone
@@ -26,16 +21,14 @@ import io.github.hazymorning.zuhause.design.control.rememberHaptics
 import io.github.hazymorning.zuhause.design.icon.Glyph
 import io.github.hazymorning.zuhause.design.theme.Motion
 import io.github.hazymorning.zuhause.design.theme.Spacing
-import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
 
 /**
- * A tile's [control] under its text, a gap ([Spacing.m]) below the words; a device that cannot be reached shows it, but
- * it takes no touch. A light's brightness and a speaker's volume fold out, gap and all, while it is on and fold back in
- * when it goes off, so what lies above moves with it. [name] names a slider for TalkBack; [face] is the tile's colour,
- * which rings the slider's thumb and decides the tone of the minus and plus. A slider is grey while the device is off
- * or idle (not [isActive]), such as a closed blind's. A protected level's slider calls [onShortTouch] after a touch too
- * short to move it.
+ * A tile's slider under its text, a gap ([Spacing.m]) below the words; a device that cannot be reached shows it, but it
+ * takes no touch. A light's brightness and a speaker's volume fold out, gap and all, while it is on and fold back in
+ * when it goes off, and the words of its row move with it. [name] names a slider for TalkBack; [face] is the tile's
+ * colour, which rings the slider's thumb. A slider is grey while the device is off or idle (not [isActive]), such as a
+ * closed blind's. A protected level's slider calls [onShortTouch] after a touch too short to move it.
  */
 @Composable
 internal fun CardFeature(
@@ -63,13 +56,8 @@ internal fun CardFeature(
             slider(control.level)
         }
 
-        is CardControl.Target -> {
-            TargetSteps(control, isEnabled, isRaised = face == Zuhause.colours.surfaceActive, modifier = below)
-        }
-
-        is CardControl.Travel -> {
-            TravelButtons(control, isEnabled, isRaised = face == Zuhause.colours.surfaceActive, modifier = below)
-        }
+        // A thermostat's minus and plus and a blind's Open and Close stand in the tile's top line instead.
+        is CardControl.Target, is CardControl.Travel -> {}
     }
 }
 
@@ -92,8 +80,8 @@ internal val CardControl.shownLevel: CardLevel?
             is CardControl.Target, is CardControl.Travel -> null
         }
 
-/** A tile's control that is a row of round buttons: a thermostat's minus and plus, a blind's Open, Stop and Close. */
-internal val CardControl.isRow: Boolean
+/** A tile's control of round buttons, which stand in its top line: a thermostat's − and +, a blind's Open and Close. */
+internal val CardControl.isButtons: Boolean
     get() = this is CardControl.Target || this is CardControl.Travel
 
 /** The level a tile's control shows as a slider, if it shows one. */
@@ -132,76 +120,55 @@ private fun LevelSlider(
     )
 }
 
-// The target over its caption between round minus and plus buttons, each step ticking, as a sheet's stepper has them;
-// the target as large as the tile's name, and where the tile is narrow a little smaller, whole, clear of the buttons.
+/**
+ * A tile's round buttons in its top line, where another tile has its round action, each tap ticking: a thermostat's
+ * minus and plus, whose target the tile's state line says, or a blind's Open and Close, the one of the way it moves
+ * turned into Stop while it moves. [isRaised] lifts them off an active tile's face.
+ */
 @Composable
-private fun TargetSteps(target: CardControl.Target, isEnabled: Boolean, isRaised: Boolean, modifier: Modifier) {
-    val haptics = rememberHaptics()
-    val colours = Zuhause.colours
-    val tone = if (isRaised) RoundTone.Raised else RoundTone.Off
-    val step = { onStep: () -> Unit ->
-        haptics.tick()
-        onStep()
-    }
-    Row(
-        modifier = modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Spacing.s),
-    ) {
-        RoundButton(
-            glyph = Glyph.Minus,
-            description = stringResource(R.string.control_decrease),
-            onTap = { step(target.onLower) },
-            tone = tone,
-            isEnabled = isEnabled && target.canLower,
-        )
-        Column(
-            modifier = Modifier.weight(1f).semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Text(text = target.value, style = Zuhause.type.heading, colour = colours.ink, fits = true)
-            Text(text = target.caption, style = Zuhause.type.small, colour = colours.inkTertiary, maxLines = 1)
-        }
-        RoundButton(
-            glyph = Glyph.Plus,
-            description = stringResource(R.string.control_increase),
-            onTap = { step(target.onRaise) },
-            tone = tone,
-            isEnabled = isEnabled && target.canRaise,
-        )
-    }
-}
-
-// Open, Stop and Close as round buttons in a row, each tap ticking, as a sheet's tray has them.
-@Composable
-private fun TravelButtons(travel: CardControl.Travel, isEnabled: Boolean, isRaised: Boolean, modifier: Modifier) {
+internal fun HeadButtons(control: CardControl, isRaised: Boolean) {
     val haptics = rememberHaptics()
     val tone = if (isRaised) RoundTone.Raised else RoundTone.Off
     val tap = { onTap: () -> Unit ->
         haptics.tick()
         onTap()
     }
-    Row(modifier = modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        RoundButton(
-            glyph = Glyph.ArrowUp,
-            description = stringResource(R.string.control_open),
-            onTap = { tap(travel.onOpen) },
-            tone = tone,
-            isEnabled = isEnabled,
-        )
-        RoundButton(
-            glyph = Glyph.Stop,
-            description = stringResource(R.string.control_stop),
-            onTap = { tap(travel.onStop) },
-            tone = tone,
-            isEnabled = isEnabled,
-        )
-        RoundButton(
-            glyph = Glyph.ArrowDown,
-            description = stringResource(R.string.control_close),
-            onTap = { tap(travel.onClose) },
-            tone = tone,
-            isEnabled = isEnabled,
-        )
+    val stop = stringResource(R.string.control_stop)
+    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
+        when (control) {
+            is CardControl.Target -> {
+                RoundButton(
+                    glyph = Glyph.Minus,
+                    description = stringResource(R.string.control_decrease),
+                    onTap = { tap(control.onLower) },
+                    tone = tone,
+                    isEnabled = control.canLower,
+                )
+                RoundButton(
+                    glyph = Glyph.Plus,
+                    description = stringResource(R.string.control_increase),
+                    onTap = { tap(control.onRaise) },
+                    tone = tone,
+                    isEnabled = control.canRaise,
+                )
+            }
+
+            is CardControl.Travel -> {
+                RoundButton(
+                    glyph = if (control.isOpening) Glyph.Stop else Glyph.ArrowUp,
+                    description = if (control.isOpening) stop else stringResource(R.string.control_open),
+                    onTap = { tap(if (control.isOpening) control.onStop else control.onOpen) },
+                    tone = tone,
+                )
+                RoundButton(
+                    glyph = if (control.isClosing) Glyph.Stop else Glyph.ArrowDown,
+                    description = if (control.isClosing) stop else stringResource(R.string.control_close),
+                    onTap = { tap(if (control.isClosing) control.onStop else control.onClose) },
+                    tone = tone,
+                )
+            }
+
+            else -> {}
+        }
     }
 }

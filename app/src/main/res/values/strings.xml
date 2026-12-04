@@ -51,7 +51,7 @@
     <string name="home_favourites">Favourites</string>
     <string name="home_rooms">Rooms</string>
     <string name="home_overview">Overview</string>
-    <string name="card_target">Target</string>
+    <string name="card_target">Target %1$s</string>
     <string name="room_open_music">Open in Music</string>
     <plurals name="home_lights_on">
         <item quantity="one">%d light on</item>

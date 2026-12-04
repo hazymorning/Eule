@@ -15,9 +15,13 @@ import io.github.hazymorning.zuhause.haclient.CardType
 import io.github.hazymorning.zuhause.haclient.Command
 import io.github.hazymorning.zuhause.haclient.ControlKind
 import io.github.hazymorning.zuhause.haclient.ControlState
+import io.github.hazymorning.zuhause.haclient.CoverPhase
 
-/** The control a card shows under its name, and the card as it shows while the user sets that control. */
-internal data class CardControlUiState(val control: CardControl?, val shown: CardUiState)
+/**
+ * The control a card shows, the card as it shows while the user sets that control, and the state line that says what
+ * the control sets where the card's own state does not ([status]), as a thermostat's target.
+ */
+internal data class CardControlUiState(val control: CardControl?, val shown: CardUiState, val status: String? = null)
 
 /**
  * The control of [card], as Home Assistant's tile card shows its features: a dimmable light's brightness, a
@@ -30,7 +34,7 @@ internal fun rememberControl(card: CardUiState, onSend: (Command, Boolean) -> Un
     key(card.key) {
         when {
             card.type == CardType.Light && card.capabilities.canSetBrightness -> rememberBrightness(card, onSend)
-            card.type == CardType.Climate -> CardControlUiState(control = rememberTarget(card, onSend), shown = card)
+            card.type == CardType.Climate -> rememberTarget(card, onSend)
             card.type == CardType.Cover && card.kind != ControlKind.GarageDoor -> rememberCover(card, onSend)
             else -> CardControlUiState(control = null, shown = card)
         }
@@ -64,32 +68,45 @@ private fun rememberBrightness(card: CardUiState, onSend: (Command, Boolean) -> 
     return CardControlUiState(control = CardControl.Brightness(level, isShown = isShown), shown = shown)
 }
 
-// The target between − and +, by the thermostat's own step and debounced as its sheet's.
+// A thermostat's − and +, by its own step and debounced as its sheet's, and the state line that says the target they
+// set, then what the room measures ("Target 21.5° · 20.6°"); off, it says so.
 @Composable
-private fun rememberTarget(card: CardUiState, onSend: (Command, Boolean) -> Unit): CardControl.Target {
+private fun rememberTarget(card: CardUiState, onSend: (Command, Boolean) -> Unit): CardControlUiState {
     val steps = rememberClimateSteps(card, onSend)
     val locale = LocalConfiguration.current.locales[0]
-    return CardControl.Target(
-        value = steps.target?.let { Formats.setTemperature(it, locale) } ?: Formats.UNKNOWN_NUMBER,
-        caption = stringResource(R.string.card_target),
-        onLower = steps.onCooler,
-        onRaise = steps.onWarmer,
-        canLower = steps.canCool,
-        canRaise = steps.canWarm,
-    )
+    val climate = card.state as? ControlState.Climate
+    val target = steps.target?.let { stringResource(R.string.card_target, Formats.setTemperature(it, locale)) }
+    val measured = climate?.temperature?.let { Formats.measuredTemperature(it, locale) }
+    val status =
+        if (climate?.isOn == false) {
+            null
+        } else {
+            listOfNotNull(target, measured).joinToString(Formats.SEPARATOR).ifEmpty { null }
+        }
+    val control =
+        CardControl.Target(
+            onLower = steps.onCooler,
+            onRaise = steps.onWarmer,
+            canLower = steps.canCool,
+            canRaise = steps.canWarm,
+        )
+    return CardControlUiState(control = control, shown = card, status = status)
 }
 
 // A blind that reports a position shows it as a slider that sets it when the finger lifts, as Home Assistant's cover
 // position feature does; another one has Open, Stop and Close.
 @Composable
 private fun rememberCover(card: CardUiState, onSend: (Command, Boolean) -> Unit): CardControlUiState {
-    val position = (card.state as? ControlState.Cover)?.position
+    val cover = card.state as? ControlState.Cover
+    val position = cover?.position
     if (!card.capabilities.canSetPosition || position == null) {
         val travel =
             CardControl.Travel(
                 onOpen = { onSend(Command.Open(card.controls), true) },
                 onStop = { onSend(Command.Stop(card.controls), true) },
                 onClose = { onSend(Command.Close(card.controls), true) },
+                isOpening = cover?.phase == CoverPhase.Opening,
+                isClosing = cover?.phase == CoverPhase.Closing,
             )
         return CardControlUiState(control = travel, shown = card)
     }

@@ -74,9 +74,9 @@ import kotlin.math.roundToInt
  * A device's tile, exactly as tall as every other tile at the phone's font scale ([tileHeight]), whatever it shows,
  * so the tiles of a grid share their lines: the [glyph] (or a [cover]) and the round [action] on one centre line at the
  * top, the [name] and [status] anchored to the bottom, and under them its [control]: a light's brightness folds out
- * while the light is on, a blind shows its position. A tile whose control is a row of round buttons, a thermostat's
- * target between minus and plus or the Open, Stop and Close of a blind without a position, has no top line: its name
- * and state stand above that row. The words fit the tile, never the tile the words ([TileParts]): they keep their gap
+ * while the light is on, a blind shows its position. A thermostat's minus and plus stand where another tile has its
+ * round action, so its name and state stand where every tile has them, the state saying the target. A blind without a
+ * position has its Open, Stop and Close as a row of round buttons instead of a top line, its name and state above it. The words fit the tile, never the tile the words ([TileParts]): they keep their gap
  * to the top line, and the name takes two lines where they fit, else one that ends in an ellipsis. Under a name of two
  * lines, the status line gives way where it only says what the slider under it shows, a light's brightness or a
  * blind's position, and comes back as the slider folds away. A tap anywhere else opens the device's sheet. The tile is
@@ -141,9 +141,11 @@ public fun DeviceCard(
     val isRepeated = !leads && slider != null && shownStatus == slider.valueText
     val presence by animateFloatAsState(if (isRepeated) 0f else 1f, Motion.state(), label = "presence")
     val radius = concentric(Radii.card)
+    val slot = LocalTileSlot.current
     Enclosed(radius = radius, inset = Spacing.inset) {
         TileParts(
             presence = { presence },
+            slot = slot,
             modifier =
             modifier
                 .fillMaxWidth()
@@ -152,29 +154,25 @@ public fun DeviceCard(
                 .semantics { customActions = actions }
                 .raisedBy(raise = raise, face = face, shape = RoundedCornerShape(radius))
                 .padding(Spacing.inset),
-            head =
-            if (control?.isRow == true) {
-                null
-            } else {
-                {
-                    TileHead(
-                        glyph = glyph,
-                        cover = cover,
-                        tint = icon,
-                        look = look,
-                        action = action,
-                        isPending = isPending,
-                        next = next,
-                        isEditing = isEditing,
-                    )
-                }
+            head = {
+                TileHead(
+                    glyph = glyph,
+                    cover = cover,
+                    tint = icon,
+                    look = look,
+                    action = action,
+                    isPending = isPending,
+                    next = next,
+                    isEditing = isEditing,
+                    buttons = control?.takeIf { it.isButtons },
+                )
             },
             primary = { Primary(name = name, status = shownStatus, look = look, leads = leads) },
             secondary = {
                 Secondary(name = name, status = shownStatus, statusColour = statusColour, look = look, leads = leads)
             },
             control =
-            control?.let { shown ->
+            control?.takeIf { !it.isButtons }?.let { shown ->
                 {
                     CardFeature(
                         control = shown,
@@ -191,7 +189,7 @@ public fun DeviceCard(
 }
 
 // The top line: the glyph, or a cover, at the start, and at the end the round action with the next button where given,
-// or, in edit mode, the grip.
+// a thermostat's minus and plus or a blind's Open and Close ([buttons]) in their place, or, in edit mode, the grip.
 @Suppress("LongParameterList")
 @Composable
 private fun TileHead(
@@ -203,6 +201,7 @@ private fun TileHead(
     isPending: Boolean,
     next: CardAction.Tap?,
     isEditing: Boolean,
+    buttons: CardControl?,
 ) {
     Row(
         modifier = Modifier.fillMaxWidth().height(Sizes.action),
@@ -217,15 +216,19 @@ private fun TileHead(
             }
         }
         GripOr(isEditing = isEditing, grip = { EditGrip() }) {
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
-                Trailing(action = action, look = look, isPending = isPending)
-                if (next != null && look != CardLook.Offline) {
-                    RoundButton(
-                        glyph = next.glyph,
-                        description = next.description,
-                        onTap = next.onTap,
-                        tone = RoundTone.Clear,
-                    )
+            if (buttons != null && look != CardLook.Offline) {
+                HeadButtons(control = buttons, isRaised = look == CardLook.Active)
+            } else {
+                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
+                    Trailing(action = action, look = look, isPending = isPending)
+                    if (next != null && look != CardLook.Offline) {
+                        RoundButton(
+                            glyph = next.glyph,
+                            description = next.description,
+                            onTap = next.onTap,
+                            tone = RoundTone.Clear,
+                        )
+                    }
                 }
             }
         }
@@ -234,7 +237,7 @@ private fun TileHead(
 
 /**
  * The parts of a tile in its fixed height: the [head] at the top, the [control] at the foot and the words above the
- * control, or, without a head, at the top. The [primary] line, a name or what plays, takes the room the others leave,
+ * tallest foot of the tile's row ([slot]), so that tiles side by side hold their words on one line. The [primary] line, a name or what plays, takes the room the others leave,
  * two lines at most and at least one, which ends in an ellipsis where the text runs on; the [secondary] line under it
  * takes one. Where the primary needs two lines and the tile holds them in the secondary's room, that room goes to it
  * as [presence] goes from 1 to 0, and the secondary fades with it. Where even that room would not hold them, as with
@@ -243,18 +246,23 @@ private fun TileHead(
 @Composable
 private fun TileParts(
     presence: () -> Float,
+    slot: TileSlot?,
     modifier: Modifier,
-    head: (@Composable () -> Unit)?,
+    head: @Composable () -> Unit,
     primary: @Composable () -> Unit,
     secondary: @Composable () -> Unit,
     control: (@Composable () -> Unit)?,
 ) {
     val line = Zuhause.type.heading.lineHeight
-    val policy = remember(presence, line) { TilePartsPolicy(presence, line) }
-    Layout(contents = listOf(head ?: {}, primary, secondary, control ?: {}), modifier = modifier, measurePolicy = policy)
+    val policy = remember(presence, slot, line) { TilePartsPolicy(presence, slot, line) }
+    Layout(contents = listOf(head, primary, secondary, control ?: {}), modifier = modifier, measurePolicy = policy)
 }
 
-private class TilePartsPolicy(private val presence: () -> Float, private val line: TextUnit) : MultiContentMeasurePolicy {
+private class TilePartsPolicy(
+    private val presence: () -> Float,
+    private val slot: TileSlot?,
+    private val line: TextUnit,
+) : MultiContentMeasurePolicy {
     override fun MeasureScope.measure(measurables: List<List<Measurable>>, constraints: Constraints): MeasureResult {
         val (heads, primaries, secondaries, controls) = measurables
         val width = constraints.maxWidth
@@ -265,8 +273,11 @@ private class TilePartsPolicy(private val presence: () -> Float, private val lin
         val secondary = secondaries.first().measure(loose)
         val primary = primaries.first()
         val oneLine = line.roundToPx()
-        val top = head?.let { it.height + Spacing.m.roundToPx() } ?: 0
-        val foot = control?.height ?: 0
+        val top = (head?.height ?: 0) + Spacing.m.roundToPx()
+        // The words stand above the tallest foot of the tile's row, so that they share a line with their neighbours'.
+        val own = control?.height ?: 0
+        slot?.let { if (it.foot != own) it.foot = own }
+        val foot = maxOf(own, slot?.rowFoot ?: 0)
         // A primary of two lines takes the secondary's room as it gives it up, where both its lines then fit.
         val wanted = primary.minIntrinsicHeight(width)
         val isTwoLines = wanted > oneLine * 3 / 2 && height - top - foot >= wanted
@@ -277,8 +288,8 @@ private class TilePartsPolicy(private val presence: () -> Float, private val lin
         val shown = primary.measure(Constraints(maxWidth = width, maxHeight = room))
         return layout(width, height) {
             head?.place(0, 0)
-            control?.place(0, height - foot)
-            val y = if (head == null) 0 else height - foot - words - shown.height
+            control?.place(0, height - own)
+            val y = height - foot - words - shown.height
             shown.place(0, y)
             secondary.placeWithLayer(0, y + shown.height + (gap * share).roundToInt()) { alpha = share }
         }

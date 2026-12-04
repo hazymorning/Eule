@@ -104,7 +104,7 @@ private fun Device(
     DeviceCard(
         glyph = cardGlyph(card),
         name = card.name,
-        status = note ?: status(controlled.shown),
+        status = note ?: controlled.status ?: status(controlled.shown),
         look = look(card),
         action = action(card, onSend, onHold = open),
         onTap = open,

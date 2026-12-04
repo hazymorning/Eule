@@ -49,7 +49,7 @@
     <string name="home_favourites">Favoriten</string>
     <string name="home_rooms">Räume</string>
     <string name="home_overview">Übersicht</string>
-    <string name="card_target">Ziel</string>
+    <string name="card_target">Ziel %1$s</string>
     <string name="room_open_music">Zur Musik</string>
     <plurals name="home_lights_on">
         <item quantity="one">%d Licht an</item>

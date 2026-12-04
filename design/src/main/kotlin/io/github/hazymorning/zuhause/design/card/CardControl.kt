@@ -11,20 +11,26 @@ public sealed interface CardControl {
     /** A playing speaker's volume, a slider [isShown] while it plays. */
     public data class Volume(public val level: CardLevel, public val isShown: Boolean) : CardControl
 
-    /** A thermostat's target [value] over its [caption] between − and +, each of which can be at the end of the range. */
+    /**
+     * A thermostat's − and +, which stand at the top of its tile where another tile has its round button; either can be
+     * at the end of the range. The tile's state line says the target they set.
+     */
     public data class Target(
-        public val value: String,
-        public val caption: String,
         public val onLower: () -> Unit,
         public val onRaise: () -> Unit,
         public val canLower: Boolean,
         public val canRaise: Boolean,
     ) : CardControl
 
-    /** A blind's Open, Stop and Close, for a blind that takes no position. */
+    /**
+     * A blind's Open and Close, for a blind that takes no position, which stand at the top of its tile; the one of the
+     * way it moves ([isOpening], [isClosing]) stops it instead.
+     */
     public data class Travel(
         public val onOpen: () -> Unit,
         public val onStop: () -> Unit,
         public val onClose: () -> Unit,
+        public val isOpening: Boolean = false,
+        public val isClosing: Boolean = false,
     ) : CardControl
 }

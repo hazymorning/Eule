@@ -11,9 +11,9 @@ import io.github.hazymorning.zuhause.design.theme.Zuhause
 
 /**
  * The height of every tile at the phone's font scale, so that the tiles of a grid are exactly as tall as each other,
- * whatever each shows: [Sizes.tile], or, where the words have grown, the least height that holds a name of one line
- * and its state over the tallest control, a slider under the top line or a thermostat's target. What a tile shows fits
- * this height, never this height what a tile shows.
+ * whatever each shows: [Sizes.tile], or, where the words have grown, the least height that holds the top line, a name
+ * of one line and its state, and a slider under them. What a tile shows fits this height, never this height what a
+ * tile shows.
  */
 @Composable
 @ReadOnlyComposable
@@ -22,7 +22,6 @@ internal fun tileHeight(): Dp {
     with(LocalDensity.current) {
         val words = type.heading.lineHeight.toDp() + Spacing.xs + type.label.lineHeight.toDp() + Spacing.m
         val slider = Sizes.action + Spacing.m + Sizes.thumb
-        val target = max(Sizes.action, type.heading.lineHeight.toDp() + type.small.lineHeight.toDp())
-        return max(Sizes.tile, Spacing.inset * 2 + words + max(slider, target))
+        return max(Sizes.tile, Spacing.inset * 2 + words + slider)
     }
 }
