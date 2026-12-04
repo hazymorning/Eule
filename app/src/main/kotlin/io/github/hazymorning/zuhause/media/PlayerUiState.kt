@@ -19,7 +19,8 @@ import io.github.hazymorning.zuhause.layout.LayoutKey
  * A speaker, TV or receiver as Music, the remote, the player bar and a TV's sheet show it: by the name the user
  * gave its card, else by its full name, since these places do not show its room. [media] is null while the player is
  * unavailable. [subjects] are what a command on it is a use of: its card and room. [integration] names what provides
- * it; players group only with others of theirs.
+ * it; players group only with others of theirs. [hasSpeaker] marks a bundle with a speaker or receiver among its
+ * players.
  */
 data class PlayerUiState(
     val id: ControlId,
@@ -33,6 +34,7 @@ data class PlayerUiState(
     val error: CommandError?,
     val subjects: List<LayoutKey>,
     val integration: String = "",
+    val hasSpeaker: Boolean = false,
 ) {
     val isPlaying: Boolean get() = media?.phase == MediaPhase.Playing
 
@@ -42,6 +44,9 @@ data class PlayerUiState(
     val isOff: Boolean get() = media == null || media.phase == MediaPhase.Off
 
     val isTv: Boolean get() = kind == ControlKind.Tv || remote != null
+
+    /** It plays music, which Music lists: a speaker or receiver, or a TV bundled with one. */
+    val isSpeaker: Boolean get() = !isTv || hasSpeaker
 
     /** The player whose playback this one follows: the first of its group, or itself. */
     val leader: ControlId get() = media?.group.orEmpty().firstOrNull() ?: id
@@ -57,6 +62,13 @@ fun players(state: AppState): List<PlayerUiState> {
     return home.controls.values
         .filter { it.cardType == CardType.Media && !it.isAuxiliary }
         .map { home.player(it, cards[it.id], state.layout) }
+}
+
+/** [control] as a player, as [players] lists it, or as it would list it while a bundle hides it; null for no player. */
+fun player(state: AppState, control: ControlId): PlayerUiState? {
+    val home = state.home ?: return null
+    val found = home.controls[control]?.takeIf { it.cardType == CardType.Media } ?: return null
+    return home.player(found, state.layout?.cardsByControl()?.get(control), state.layout)
 }
 
 /** The leaders that play or are paused, the one that started last first, as [previous] last saw them. */
@@ -81,8 +93,11 @@ private fun Home.player(control: Control, card: CardLayout?, layout: HomeLayout?
         error = errors[control.id],
         subjects = listOfNotNull(card?.let { LayoutKey.Card(it.key) }, roomId?.let(LayoutKey::Room)),
         integration = control.integration,
+        hasSpeaker = control.bundle.any { controls[it]?.isTv == false },
     )
 }
+
+private val Control.isTv: Boolean get() = kind == ControlKind.Tv || remote != null
 
 // A room's card wins over the same card among the favourites, which has no room of its own to count.
 private fun HomeLayout.cardsByControl(): Map<ControlId, CardLayout> =

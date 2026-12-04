@@ -15,7 +15,7 @@ class PlayerOpener(
     private val toSheet: (ControlId) -> Unit,
 ) {
     /** Whether [control] is a speaker, as Music lists them, so Music can open on it. */
-    fun opensMusic(control: ControlId): Boolean = players().any { it.id == control && !it.isTv }
+    fun opensMusic(control: ControlId): Boolean = players().any { it.id == control && it.isSpeaker }
 
     /** Opens [control]: Music with its music on top for a speaker that plays some, its sheet for any other player. */
     fun open(control: ControlId) {

@@ -61,9 +61,9 @@ fun speakersOf(players: List<PlayerUiState>, leader: ControlId, view: ViewLayout
  */
 fun playAlongOf(players: List<PlayerUiState>, speaker: ControlId): List<SpeakerGroupUiState> {
     val player = players.find { it.id == speaker }
-    val canJoin = player != null && !player.isTv && player.capabilities.canGroup && !player.capabilities.isGroup
+    val canJoin = player != null && player.isSpeaker && player.capabilities.canGroup && !player.capabilities.isGroup
     if (!canJoin) return emptyList()
-    return speakerGroups(players.filterNot { it.isTv }).filter { group ->
+    return speakerGroups(players.filter { it.isSpeaker }).filter { group ->
         val leader = group.leader
         val isOthers = leader.id != speaker && leader.integration == player.integration
         isOthers && leader.isActive && leader.capabilities.canGroup
@@ -77,7 +77,7 @@ fun playAlongOf(players: List<PlayerUiState>, speaker: ControlId): List<SpeakerG
 fun isInMusic(players: List<PlayerUiState>, speaker: ControlId): Boolean {
     val player = players.find { it.id == speaker } ?: return false
     val leader = players.find { it.id == player.leader } ?: player
-    return !player.isTv && leader.isActive
+    return player.isSpeaker && leader.isActive
 }
 
 /**
@@ -88,11 +88,11 @@ fun placesOf(speakers: List<PlayerUiState>): List<String> = speakers.map { it.ro
 
 private fun SpeakerGroupUiState.has(speaker: ControlId?): Boolean = members.any { it.id == speaker }
 
-// Music's players, without TVs, in the order of its own list; those its list hides are [removed].
+// Music's players, its speakers, in the order of its own list; those its list hides are [removed].
 private class Music(players: List<PlayerUiState>, view: ViewLayout) {
     private val place = view.order.withIndex().associate { (index, key) -> key to index }
     val rank = { player: PlayerUiState -> place[LayoutKey.Player(player.id)] ?: Int.MAX_VALUE }
-    val all = players.filterNot { it.isTv }.sortedBy(rank)
+    val all = players.filter { it.isSpeaker }.sortedBy(rank)
     val removed = all.filter { LayoutKey.Player(it.id) in view.hidden }
     val speakers = all - removed.toSet()
     val gone = removed.map { it.id }.toSet()

@@ -8,6 +8,7 @@ import io.github.hazymorning.zuhause.haclient.ControlState
 import io.github.hazymorning.zuhause.haclient.Home
 import io.github.hazymorning.zuhause.haclient.Server
 import io.github.hazymorning.zuhause.haclient.SignIn
+import io.github.hazymorning.zuhause.haclient.bundled
 import io.github.hazymorning.zuhause.haclient.hasSameStructure
 import io.github.hazymorning.zuhause.layout.GeneratedLayout
 import io.github.hazymorning.zuhause.layout.HomeLayout
@@ -16,6 +17,7 @@ import io.github.hazymorning.zuhause.layout.LayoutChangeRecord
 import io.github.hazymorning.zuhause.layout.SelfSetup
 import io.github.hazymorning.zuhause.layout.SetupInput
 import io.github.hazymorning.zuhause.layout.UseRecord
+import io.github.hazymorning.zuhause.layout.bundles
 import io.github.hazymorning.zuhause.layout.rerank
 import java.time.Instant
 
@@ -56,14 +58,16 @@ fun AppState.restored(
     changes: LayoutChangeRecord?,
     use: UseRecord?,
     lastKnownAt: Long?,
-): AppState =
-    copy(
+): AppState {
+    val record = changes ?: LayoutChangeRecord()
+    return copy(
         isSignedIn = isSignedIn,
-        home = home.takeIf { isSignedIn },
-        changes = changes ?: LayoutChangeRecord(),
+        home = home.takeIf { isSignedIn }?.bundled(record.changes.bundles()),
+        changes = record,
         use = use ?: UseRecord(),
         lastKnownAt = lastKnownAt,
     )
+}
 
 /** Signed out: no server, no changes, no use; what the client reports stays. */
 fun AppState.signedOut(): AppState =
@@ -76,9 +80,12 @@ fun AppState.signedOut(): AppState =
         isUnreachable = isUnreachable,
     )
 
-/** The client's home, shown only while signed in. Its prior is copied into use once per sign-in. */
+/**
+ * The client's home, shown only while signed in, with the user's bundles of players standing in for their members. Its
+ * prior is copied into use once per sign-in.
+ */
 fun AppState.withHome(home: Home?): AppState {
-    val shown = home.takeIf { isSignedIn }
+    val shown = home.takeIf { isSignedIn }?.bundled(changes.changes.bundles())
     val prior = shown?.prior.orEmpty()
     if (use.isPriorFetched || prior.isEmpty()) return copy(home = shown)
     val withPrior = { record: UseRecord -> record.copy(prior = prior, isPriorFetched = true) }

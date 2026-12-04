@@ -21,12 +21,14 @@ import io.github.hazymorning.zuhause.haclient.SignIn
 import io.github.hazymorning.zuhause.haclient.canChangeRooms
 import io.github.hazymorning.zuhause.haclient.hasSameStructure
 import io.github.hazymorning.zuhause.haclient.history
+import io.github.hazymorning.zuhause.haclient.routed
 import io.github.hazymorning.zuhause.haclient.setRoomPicture
 import io.github.hazymorning.zuhause.haclient.storePicture
 import io.github.hazymorning.zuhause.layout.LayoutKey
 import io.github.hazymorning.zuhause.layout.RERANK_BACKGROUND_MINUTES
 import io.github.hazymorning.zuhause.layout.SelfSetup
 import io.github.hazymorning.zuhause.layout.SetupInput
+import io.github.hazymorning.zuhause.layout.bundles
 import io.github.hazymorning.zuhause.layout.counted
 import io.github.hazymorning.zuhause.layout.with
 import io.github.hazymorning.zuhause.room.OwnPictures
@@ -199,11 +201,12 @@ class App : Application() {
     }
 
     /**
-     * Sends [command] and shows its expectation in the next frame. [subjects] are the card and the room it is shown
-     * in, or the room alone; a command that is part of a gesture still under way is no use of its own.
+     * Sends [command], what it asks of a bundle of players to the member that takes it, and shows its expectation in
+     * the next frame. [subjects] are the card and the room it is shown in, or the room alone; a command that is part
+     * of a gesture still under way is no use of its own.
      */
     fun send(command: Command, subjects: List<LayoutKey>, isUse: Boolean = true) {
-        client.send(command)
+        client.send(state.value.home?.routed(command) ?: command)
         reduce { current ->
             val sent = current.withHome(client.home.value)
             if (isUse) sent.copy(use = sent.use.counted(subjects, Instant.now())) else sent
@@ -219,6 +222,9 @@ class App : Application() {
     internal fun reduce(transform: (AppState) -> AppState) {
         val old = mutableState.value
         var new = transform(old)
+        // A change of the bundles, an undo or a reset among them, bundles the client's home anew.
+        val isRebundled = new.changes !== old.changes && new.changes.changes.bundles() != old.changes.changes.bundles()
+        if (isRebundled && ::client.isInitialized) new = new.withHome(client.home.value)
         words?.let { new = new.withSetupInput(old, it) }
         if (new.generated !== old.generated || new.changes !== old.changes) {
             new = new.copy(layout = new.generated?.with(new.changes.changes))

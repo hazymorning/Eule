@@ -87,6 +87,14 @@ class MusicUiStateTest {
     }
 
     @Test
+    fun `a TV plays in Music bundled with a speaker, as the speaker it plays through`() {
+        val bundle = tv.copy(id = ControlId("media_player.bundle"), hasSpeaker = true)
+        val players = listOf(tv, bundle, kitchen)
+        assertEquals(listOf("bundle"), musicUiState(players).streams.map { it.leader.key })
+        assertTrue(isInMusic(players, bundle.id) && !isInMusic(players, tv.id))
+    }
+
+    @Test
     fun `the speakers of music follow its leader, and are gone once it leads none`() {
         val players = listOf(living, office, kitchen)
         assertEquals(listOf("living", "office"), speakersOf(players, living.id)?.members?.map { it.key })
