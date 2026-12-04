@@ -23,7 +23,6 @@ import io.github.hazymorning.zuhause.design.sheet.SheetShape
 import io.github.hazymorning.zuhause.design.sheet.sheetSide
 import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
-import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
 import io.github.hazymorning.zuhause.design.theme.ZuhauseTheme
 import io.github.hazymorning.zuhause.edit.Field
@@ -32,6 +31,7 @@ import io.github.hazymorning.zuhause.haclient.ControlState
 import io.github.hazymorning.zuhause.haclient.Home
 import io.github.hazymorning.zuhause.haclient.VacuumAction
 import io.github.hazymorning.zuhause.haclient.VacuumPhase
+import io.github.hazymorning.zuhause.sheet.ConnectionMessage
 import io.github.hazymorning.zuhause.sheet.DetailsSheet
 import io.github.hazymorning.zuhause.sheet.DetailsSheetUiState
 import io.github.hazymorning.zuhause.sheet.StatusContent
@@ -176,9 +176,7 @@ private fun Weather(state: AppState) {
 private fun Connection() {
     val (title, message) = connectionTexts(ConnectionNotice.Unreachable(LocalTime.now()))
     Frame {
-        SheetFrame(title = title, onClose = {}) {
-            Text(text = message, style = Zuhause.type.body, colour = Zuhause.colours.inkSecondary)
-        }
+        SheetFrame(title = title, onClose = {}) { ConnectionMessage(message) }
     }
 }
 

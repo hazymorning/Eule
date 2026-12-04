@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import io.github.hazymorning.zuhause.App
 import io.github.hazymorning.zuhause.R
@@ -17,6 +18,7 @@ import io.github.hazymorning.zuhause.design.navigation.SectionHeader
 import io.github.hazymorning.zuhause.design.sheet.Sheet
 import io.github.hazymorning.zuhause.design.state.MessageState
 import io.github.hazymorning.zuhause.design.theme.Spacing
+import io.github.hazymorning.zuhause.design.theme.endingOnWords
 import io.github.hazymorning.zuhause.haclient.Command
 import io.github.hazymorning.zuhause.home.StatusKind
 
@@ -51,11 +53,11 @@ fun WeatherSheet(app: App, onDismiss: () -> Unit) {
 
 /**
  * The sections of [state], or a calm word when nothing needs a look; then the weather outside, after the house as on
- * Home, where the home has one.
+ * Home, where the home has one. Where words end it, it ends on their baseline.
  */
 @Composable
 fun StatusContent(state: StatusSheetUiState, onSend: (CardUiState, Command, Boolean) -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(Spacing.section)) {
+    Column(modifier = Modifier.endingOnWords(), verticalArrangement = Arrangement.spacedBy(Spacing.section)) {
         if (state.sections.isEmpty()) {
             MessageState(
                 glyph = Glyph.Check,

@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import io.github.hazymorning.zuhause.R
 import io.github.hazymorning.zuhause.SendCommand
@@ -14,6 +15,7 @@ import io.github.hazymorning.zuhause.design.settings.RowMark
 import io.github.hazymorning.zuhause.design.settings.SettingsGroup
 import io.github.hazymorning.zuhause.design.sheet.Sheet
 import io.github.hazymorning.zuhause.design.theme.Spacing
+import io.github.hazymorning.zuhause.design.theme.endingOnWords
 import io.github.hazymorning.zuhause.haclient.Command
 
 /**
@@ -34,7 +36,10 @@ fun PlayerSheet(
     }
 }
 
-/** What [PlayerSheet] holds. While it shows, the phone's volume keys turn the player's volume. */
+/**
+ * What [PlayerSheet] holds. While it shows, the phone's volume keys turn the player's volume. Where words end it, such
+ * as the volume's value at a large font scale, it ends on their baseline.
+ */
 @Composable
 internal fun PlayerDetails(
     player: PlayerUiState,
@@ -44,7 +49,7 @@ internal fun PlayerDetails(
     val canSetVolume = player.capabilities.canSetVolume && player.media?.volume != null
     val volume = rememberVolume(player, onSend).takeIf { canSetVolume }
     VolumeKeysTo(volumeKeysOf(player, onSend))
-    Column(verticalArrangement = Arrangement.spacedBy(Spacing.xl)) {
+    Column(modifier = Modifier.endingOnWords(), verticalArrangement = Arrangement.spacedBy(Spacing.xl)) {
         Playback(player = player, onSend = onSend, volume = volume)
         if (streams.isNotEmpty()) PlayAlong(player = player, streams = streams, onSend = onSend)
         Sources(player = player, onSend = onSend)

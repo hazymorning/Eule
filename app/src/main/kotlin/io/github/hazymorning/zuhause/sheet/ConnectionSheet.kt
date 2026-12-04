@@ -4,6 +4,7 @@ import android.text.format.DateFormat
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -16,6 +17,7 @@ import io.github.hazymorning.zuhause.design.Formats
 import io.github.hazymorning.zuhause.design.sheet.Sheet
 import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
+import io.github.hazymorning.zuhause.design.theme.endingOnWords
 
 /**
  * The offline explanation behind the connection note: why the home is out of reach and as of when the state shown is,
@@ -30,9 +32,18 @@ fun ConnectionSheet(app: App, onDismiss: () -> Unit) {
         return
     }
     val (title, message) = connectionTexts(notice)
-    Sheet(title = title, onDismiss = onDismiss) {
-        Text(text = message, style = Zuhause.type.body, colour = Zuhause.colours.inkSecondary)
-    }
+    Sheet(title = title, onDismiss = onDismiss) { ConnectionMessage(message) }
+}
+
+/** What the connection sheet says under its title: [message], its last line, ending on its baseline. */
+@Composable
+internal fun ConnectionMessage(message: String) {
+    Text(
+        text = message,
+        style = Zuhause.type.body,
+        colour = Zuhause.colours.inkSecondary,
+        modifier = Modifier.endingOnWords(),
+    )
 }
 
 /** The title and the explanation of [notice], with the time its state is from. */

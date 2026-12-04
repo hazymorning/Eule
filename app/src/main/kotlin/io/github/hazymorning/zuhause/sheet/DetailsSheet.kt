@@ -3,6 +3,7 @@ package io.github.hazymorning.zuhause.sheet
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import io.github.hazymorning.zuhause.R
@@ -20,6 +21,7 @@ import io.github.hazymorning.zuhause.design.settings.SettingsRow
 import io.github.hazymorning.zuhause.design.state.MessageState
 import io.github.hazymorning.zuhause.design.state.StatusNote
 import io.github.hazymorning.zuhause.design.theme.Spacing
+import io.github.hazymorning.zuhause.design.theme.endingOnWords
 import io.github.hazymorning.zuhause.haclient.CardType
 import io.github.hazymorning.zuhause.haclient.Command
 import io.github.hazymorning.zuhause.haclient.ControlId
@@ -45,6 +47,7 @@ fun DetailsSheet(
                     glyph = Glyph.Offline,
                     title = stringResource(R.string.connection_unreachable),
                     message = stringResource(R.string.sheet_offline_message, card.name),
+                    modifier = Modifier.endingOnWords(),
                 )
             }
 
