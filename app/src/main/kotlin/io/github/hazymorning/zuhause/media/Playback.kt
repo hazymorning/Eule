@@ -32,10 +32,11 @@ import io.github.hazymorning.zuhause.design.theme.concentric
 import io.github.hazymorning.zuhause.haclient.Command
 
 /**
- * What [player] plays, in full: its cover beside the title and the artist, or why the player fails; previous, play or
- * pause and next; and its protected [volume], the group's where [isGroupVolume], where it can be set, grey while
- * nothing plays. [face] is the surface it lies on. Its parts lie 20 dp apart, as a sheet's blocks do. It shows no
- * slider for the track's position, which would look like the volume's and take a touch meant for it.
+ * What [player] plays, in full: its cover beside the title and the artist, or why the player fails, and over them
+ * the [name] of the speaker it plays on, where nothing around it names the speaker; previous, play or pause and next;
+ * and its protected [volume], the group's where [isGroupVolume], where it can be set, grey while nothing plays. [face]
+ * is the surface it lies on. Its parts lie 20 dp apart, as a sheet's blocks do. It shows no slider for the track's
+ * position, which would look like the volume's and take a touch meant for it.
  */
 @Composable
 internal fun Playback(
@@ -43,6 +44,7 @@ internal fun Playback(
     onSend: SendCommand,
     volume: CardLevel?,
     modifier: Modifier = Modifier,
+    name: String? = null,
     isGroupVolume: Boolean = false,
     face: Color = Zuhause.colours.surfaceElevated,
 ) {
@@ -56,7 +58,7 @@ internal fun Playback(
                 size = Sizes.coverCard,
                 radius = concentric(Radii.chip),
             )
-            NowPlaying(player = player, modifier = Modifier.weight(1f))
+            NowPlaying(player = player, name = name, modifier = Modifier.weight(1f))
         }
         Transport(player = player, onSend = onSend)
         if (volume != null) {
@@ -72,14 +74,18 @@ internal fun Playback(
     }
 }
 
-// The title in bold while something is loaded, else the player's state thin ("Nothing playing"); under it the artist,
-// or in its place why the player fails.
+// The speaker's name thin over the rest where it is given, as a media card has it; the title in bold while something
+// is loaded, else the player's state thin ("Nothing playing"); under it the artist, or in its place why the player
+// fails.
 @Composable
-private fun NowPlaying(player: PlayerUiState, modifier: Modifier) {
+private fun NowPlaying(player: PlayerUiState, name: String?, modifier: Modifier) {
     val colours = Zuhause.colours
     val type = Zuhause.type
     val isActive = player.isActive
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(Spacing.xxs)) {
+        if (name != null) {
+            Text(text = name, style = type.label, colour = colours.inkTertiary, maxLines = Counts.nameLines)
+        }
         Text(
             text = titleOf(player),
             style = if (isActive) type.heading else type.label,

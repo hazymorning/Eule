@@ -41,9 +41,10 @@ import io.github.hazymorning.zuhause.sheet.SheetKey
 
 /**
  * Music (reference phone4): what plays where. Each piece of music that plays or is paused is one card, the one of the
- * speaker Music was opened on first: its cover, title and artist, previous, play or pause and next, one protected
- * volume for all its speakers, which the phone's volume keys turn too, and at its foot the rooms it plays in, a key
- * that opens the speakers to add and take out, and where it has sources the one it plays, a key that opens them.
+ * speaker Music was opened on first: the speaker it plays on, its cover, title and artist, previous, play or pause and
+ * next, one protected volume for all its speakers, which the phone's volume keys turn too, and at its foot the rooms
+ * it plays in, a key that opens the speakers to add and take out, and where it has sources the one it plays, a key
+ * that opens them.
  * Every other speaker is one quiet row under them, with play where it can start; a tap opens its sheet. Each speaker
  * shows once. In edit mode ([edit]), opened on Home, the speakers are listed one by one to move and to take out of
  * Music.
@@ -128,9 +129,10 @@ private fun Playing(state: MusicUiState, onSend: SendCommand, contentPadding: Pa
 }
 
 // A piece of music on a card of its own, as a player card looks: raised while it plays, flat and grey while it is
-// paused, amber while its speaker fails. Its foot says where it plays and opens the speakers where there is any choice
-// or more than one volume; a speaker that plays it alone and could not group says only where it is. A player with
-// sources says which one plays, and opens them.
+// paused, amber while its speaker fails. Over what plays it names the speaker it plays on, the main one of a group.
+// Its foot says where it plays and opens the speakers where there is any choice or more than one volume; a speaker
+// that plays it alone and could not group says only where it is, and nothing where that is its name again. A player
+// with sources says which one plays, and opens them.
 @Composable
 private fun Stream(
     group: SpeakerGroupUiState,
@@ -143,6 +145,7 @@ private fun Stream(
     val face = playerFace(isPlaying = leader.isPlaying, isFailing = leader.error != null)
     val places = placeOf(group)
     val hasChoice = group.isEditable || group.speakers.size > 1
+    val showsPlace = hasChoice || places != leader.name
     Enclosed(radius = Radii.card, inset = Spacing.inset) {
         Column(
             modifier =
@@ -156,26 +159,44 @@ private fun Stream(
                 player = leader,
                 onSend = onSend,
                 volume = volume,
+                name = leader.name,
                 isGroupVolume = group.isGroup,
                 face = face.colour,
             )
-            Column(verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
-                MediaKey(
-                    glyph = Glyph.Speaker,
-                    text = places,
-                    onTap = { onOpen(SheetKey.Speakers(leader.id)) }.takeIf { hasChoice },
-                    description = stringResource(R.string.music_speakers_key, places),
-                )
-                if (leader.hasSources) {
-                    val source = leader.media?.source ?: stringResource(R.string.player_source)
-                    MediaKey(
-                        glyph = Glyph.Music,
-                        text = source,
-                        onTap = { onOpen(SheetKey.Sources(leader.id)) },
-                        description = stringResource(R.string.music_source_key, source),
-                    )
-                }
+            if (showsPlace || leader.hasSources) {
+                Foot(leader = leader, places = places, hasChoice = hasChoice, showsPlace = showsPlace, onOpen = onOpen)
             }
+        }
+    }
+}
+
+// The keys at a card's foot: where its music plays, which opens its speakers where there is a choice, and the source
+// it plays where it has sources.
+@Composable
+private fun Foot(
+    leader: PlayerUiState,
+    places: String,
+    hasChoice: Boolean,
+    showsPlace: Boolean,
+    onOpen: (SheetKey) -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
+        if (showsPlace) {
+            MediaKey(
+                glyph = Glyph.Speaker,
+                text = places,
+                onTap = { onOpen(SheetKey.Speakers(leader.id)) }.takeIf { hasChoice },
+                description = stringResource(R.string.music_speakers_key, places),
+            )
+        }
+        if (leader.hasSources) {
+            val source = leader.media?.source ?: stringResource(R.string.player_source)
+            MediaKey(
+                glyph = Glyph.Music,
+                text = source,
+                onTap = { onOpen(SheetKey.Sources(leader.id)) },
+                description = stringResource(R.string.music_source_key, source),
+            )
         }
     }
 }
