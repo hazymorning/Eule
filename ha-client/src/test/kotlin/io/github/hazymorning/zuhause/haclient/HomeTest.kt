@@ -255,6 +255,9 @@ class HomeTest {
         val daily = checkNotNull(weather).daily
         assertEquals(WeatherCondition.Cloudy, daily.first().condition)
         assertEquals(7, daily.size)
+        assertEquals(listOf(20, 80), daily.take(2).map { it.precipitationChance })
+        assertEquals(listOf(0.2, 4.6), daily.take(2).map { it.precipitation })
+        assertEquals("mm", weather.precipitationUnit)
     }
 
     @Test

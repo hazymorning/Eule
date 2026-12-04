@@ -9,5 +9,6 @@ internal data class ForecastJson(
     val condition: String? = null,
     val temperature: Double? = null,
     val templow: Double? = null,
+    val precipitation: Double? = null,
     @SerialName("precipitation_probability") val precipitationProbability: Int? = null,
 )

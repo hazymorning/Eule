@@ -576,6 +576,7 @@ internal fun Source.toWeather(control: ControlId?, previous: Weather?): Weather?
         humidity = state.attributes.double("humidity"),
         windSpeed = state.attributes.double("wind_speed"),
         windSpeedUnit = state.attributes.string("wind_speed_unit"),
+        precipitationUnit = state.attributes.string("precipitation_unit"),
     )
 }
 
@@ -587,6 +588,7 @@ private fun ForecastJson.toForecast(): Forecast? =
             temperature = temperature,
             lowTemperature = templow,
             precipitationChance = precipitationProbability,
+            precipitation = precipitation,
         )
     } catch (_: DateTimeParseException) {
         null
