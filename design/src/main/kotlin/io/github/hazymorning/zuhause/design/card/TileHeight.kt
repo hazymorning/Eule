@@ -22,7 +22,7 @@ internal fun tileHeight(): Dp {
     with(LocalDensity.current) {
         val words = type.heading.lineHeight.toDp() + Spacing.xs + type.label.lineHeight.toDp() + Spacing.m
         val slider = Sizes.action + Spacing.m + Sizes.thumb
-        val target = max(Sizes.action, type.title.lineHeight.toDp() + type.small.lineHeight.toDp())
+        val target = max(Sizes.action, type.heading.lineHeight.toDp() + type.small.lineHeight.toDp())
         return max(Sizes.tile, Spacing.inset * 2 + words + max(slider, target))
     }
 }

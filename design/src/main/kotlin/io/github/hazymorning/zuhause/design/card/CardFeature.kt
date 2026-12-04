@@ -132,7 +132,8 @@ private fun LevelSlider(
     )
 }
 
-// The target over its caption between round minus and plus buttons, each step ticking, as a sheet's stepper has them.
+// The target over its caption between round minus and plus buttons, each step ticking, as a sheet's stepper has them;
+// the target as large as the tile's name, and where the tile is narrow a little smaller, whole, clear of the buttons.
 @Composable
 private fun TargetSteps(target: CardControl.Target, isEnabled: Boolean, isRaised: Boolean, modifier: Modifier) {
     val haptics = rememberHaptics()
@@ -145,7 +146,7 @@ private fun TargetSteps(target: CardControl.Target, isEnabled: Boolean, isRaised
     Row(
         modifier = modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.s),
     ) {
         RoundButton(
             glyph = Glyph.Minus,
@@ -158,7 +159,7 @@ private fun TargetSteps(target: CardControl.Target, isEnabled: Boolean, isRaised
             modifier = Modifier.weight(1f).semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Text(text = target.value, style = Zuhause.type.title, colour = colours.ink, maxLines = 1)
+            Text(text = target.value, style = Zuhause.type.heading, colour = colours.ink, fits = true)
             Text(text = target.caption, style = Zuhause.type.small, colour = colours.inkTertiary, maxLines = 1)
         }
         RoundButton(

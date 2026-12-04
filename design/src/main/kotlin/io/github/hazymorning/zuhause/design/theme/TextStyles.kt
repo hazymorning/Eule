@@ -31,10 +31,13 @@ public object TextStyles {
     /** A screen's title, a room's name on its picture, and the large value of a sheet or of the weather. */
     public val display: TextStyle = style(size = 30f, weight = STRONG, tracking = TITLE_TRACKING, height = 1.1f)
 
-    /** A sheet's title, a room's name on its card and a thermostat's target on its tile. */
+    /** A sheet's title and a room's name on its card. */
     public val title: TextStyle = style(size = 20f, weight = STRONG, tracking = TITLE_TRACKING, height = 1.2f)
 
-    /** A section's title, and a name that heads its tile, card or row: a device, a room, what is playing. */
+    /**
+     * A section's title, and a name that heads its tile, card or row: a device, a room, what is playing; and a
+     * thermostat's target on its tile, as large as the tile's name.
+     */
     public val heading: TextStyle = style(size = 15f, weight = STRONG, tracking = -0.01f, height = 1.25f)
 
     /** Running text, a subtitle and a row of a list. */

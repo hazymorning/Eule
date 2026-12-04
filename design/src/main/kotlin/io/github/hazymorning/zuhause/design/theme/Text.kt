@@ -1,6 +1,7 @@
 package io.github.hazymorning.zuhause.design.theme
 
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -31,7 +32,9 @@ import io.github.hazymorning.zuhause.design.Formats
  * A text in one of the kit's [TextStyles]; a large title's spaces stand a little wider, as its style says, and the dot
  * of each [Formats.SEPARATOR] stands [SEPARATOR_GAP] sp off the words on either side. What runs past its last line ends
  * in an ellipsis. A text whose style keeps its words whole, as a title's or a name's does, hyphenates a word that is
- * wider than its line, and only such a word ([WholeWords]).
+ * wider than its line, and only such a word ([WholeWords]). A text that [fits], a value such as a temperature, which
+ * must not be cut, stays whole on one line: where the line is too narrow for it, it shrinks, by as little as it needs
+ * and as far as three quarters of its size, and ends in an ellipsis only past that.
  */
 @Composable
 public fun Text(
@@ -41,6 +44,7 @@ public fun Text(
     modifier: Modifier = Modifier,
     maxLines: Int = Int.MAX_VALUE,
     align: TextAlign = TextAlign.Unspecified,
+    fits: Boolean = false,
 ) {
     val extra = wordSpacing(style)
     val tracking = style.letterSpacing
@@ -49,6 +53,18 @@ public fun Text(
     val merged = style.merge(color = colour, textAlign = align)
     val overflow = TextOverflow.Ellipsis
     when {
+        fits -> {
+            val fit = remember(size) { TextAutoSize.StepBased(minFontSize = size * FIT_FLOOR, maxFontSize = size) }
+            BasicText(
+                text = spaced ?: AnnotatedString(text),
+                modifier = modifier,
+                style = merged,
+                overflow = overflow,
+                maxLines = 1,
+                autoSize = fit,
+            )
+        }
+
         maxLines > 1 && merged.hyphens == Hyphens.None -> {
             WholeWords(text = spaced ?: AnnotatedString(text), style = merged, maxLines = maxLines, modifier = modifier)
         }
@@ -104,10 +120,13 @@ private object WholeWordsPolicy : MeasurePolicy {
 
     // The hyphenated text where the widest word, the whole words' least width, is wider than [width].
     private fun shown(measurables: List<IntrinsicMeasurable>, width: Int): Int {
-        val isTooWide = width != Constraints.Infinity && measurables[WHOLE].minIntrinsicWidth(Constraints.Infinity) > width
-        return if (isTooWide) HYPHENATED else WHOLE
+        val widest = measurables[WHOLE].minIntrinsicWidth(Constraints.Infinity)
+        return if (width != Constraints.Infinity && widest > width) HYPHENATED else WHOLE
     }
 }
+
+// How far a text that fits its line shrinks at most: a title to a heading's size.
+private const val FIT_FLOOR = 0.75f
 
 private const val WHOLE = 0
 private const val HYPHENATED = 1
