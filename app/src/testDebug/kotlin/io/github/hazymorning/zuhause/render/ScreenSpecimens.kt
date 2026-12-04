@@ -15,7 +15,6 @@ import androidx.compose.ui.platform.LocalContext
 import io.github.hazymorning.zuhause.AppState
 import io.github.hazymorning.zuhause.ConnectionNote
 import io.github.hazymorning.zuhause.connectionNotice
-import io.github.hazymorning.zuhause.design.TestTags
 import io.github.hazymorning.zuhause.design.navigation.BarOverlay
 import io.github.hazymorning.zuhause.design.navigation.BottomNavigation
 import io.github.hazymorning.zuhause.design.navigation.defaultTabs
@@ -27,6 +26,7 @@ import io.github.hazymorning.zuhause.generatedAtStart
 import io.github.hazymorning.zuhause.haclient.CardType
 import io.github.hazymorning.zuhause.haclient.Connection
 import io.github.hazymorning.zuhause.haclient.Home
+import io.github.hazymorning.zuhause.home.FavouritesScreen
 import io.github.hazymorning.zuhause.home.HomeScreen
 import io.github.hazymorning.zuhause.home.HomeSearch
 import io.github.hazymorning.zuhause.home.homeUiState
@@ -53,8 +53,8 @@ import java.time.Instant
 
 // Home, a room and Lights on the live home, through the same derivations the app runs, under what floats
 // at the bottom in the app. "offline" shows the note as after a lost connection, "update" a ready update, "grid" the
-// rooms as tiles, "favourites" more favourites than show, and unfolded, "kinds" a favourite of each kind of tile, to
-// its end in "kindsEnd", "weather" Home's end with the weather card; a room is the first one in the carousel, or the
+// rooms as tiles, "favourites" more favourites than show, and all of them on their page, "kinds" a favourite of each
+// kind of tile on that page, to its end in "kindsEnd", "weather" Home's end with the weather card; a room is the first one in the carousel, or the
 // one with the most cards; "longNames" shows Lights with the lights named as long as homes name them.
 val screenSpecimens: List<Specimen> =
     listOf(
@@ -69,25 +69,17 @@ val screenSpecimens: List<Specimen> =
                 "scrolled" to { home: Home? -> Home(appState(checkNotNull(home))) },
                 "scrolledFar" to { home: Home? -> Home(appState(checkNotNull(home))) },
                 "favourites" to { home: Home? -> Home(appState(checkNotNull(home)).moreFavourites()) },
-                "favouritesUnfolded" to { home: Home? -> Home(appState(checkNotNull(home)).moreFavourites()) },
-                "kinds" to { home: Home? -> Home(appState(checkNotNull(home)).everyKind()) },
-                "kindsEnd" to { home: Home? -> Home(appState(checkNotNull(home)).everyKind()) },
+                "favouritesAll" to { home: Home? -> Favourites(appState(checkNotNull(home)).moreFavourites()) },
+                "kinds" to { home: Home? -> Favourites(appState(checkNotNull(home)).everyKind()) },
+                "kindsEnd" to { home: Home? -> Favourites(appState(checkNotNull(home)).everyKind()) },
                 "weather" to { home: Home? -> Home(appState(checkNotNull(home))) },
             ),
             scrolls =
             mapOf(
                 "scrolled" to SOME_WAY,
                 "scrolledFar" to FAR,
-                "favouritesUnfolded" to FAR,
-                "kinds" to FAR,
                 "kindsEnd" to END,
                 "weather" to END,
-            ),
-            taps =
-            mapOf(
-                "favouritesUnfolded" to TestTags.HOME_MORE_FAVOURITES,
-                "kinds" to TestTags.HOME_MORE_FAVOURITES,
-                "kindsEnd" to TestTags.HOME_MORE_FAVOURITES,
             ),
         ),
         Specimen(
@@ -124,6 +116,19 @@ private fun Home(state: AppState, updateVersion: String? = null) {
     }
 }
 
+// All favourites on their page, opened from Home.
+@Composable
+private fun Favourites(state: AppState) {
+    Shell(state, Tab.Home) { padding ->
+        FavouritesScreen(
+            state = homeUiState(state),
+            onSend = { _, _, _ -> },
+            contentPadding = padding,
+            onBack = {},
+        )
+    }
+}
+
 // Search as Home has it before it opens: the button in the head.
 @Composable
 private fun closedSearch(): HomeSearch =
@@ -135,7 +140,7 @@ private fun closedSearch(): HomeSearch =
         onClose = {},
     )
 
-// Three cards more among the favourites than Home shows until they are unfolded.
+// Three cards more among the favourites than Home shows; its "Show all" opens all of them.
 private fun AppState.moreFavourites(): AppState {
     val layout = checkNotNull(layout)
     val more = layout.statusCards.filter { it !in layout.favourites && it.cardType != CardType.Camera }.take(MORE)
@@ -218,7 +223,7 @@ internal fun Shell(state: AppState, tab: Tab?, screen: @Composable (PaddingValue
                                     onOpen = {},
                                 )
                             }
-                            if (tab != null) BottomNavigation(tabs = defaultTabs, selected = tab, onSelect = {})
+                            if (tab != null) BottomNavigation(tabs = defaultTabs, selected = tab.name, onSelect = {})
                         }
                     }
                 },

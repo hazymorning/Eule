@@ -79,16 +79,16 @@ import java.time.LocalDate
 import java.time.ZoneId
 
 /**
- * Home, the owner's calm head of the house, a tab like the others: the home's name in bold with Search, Edit and
- * Settings, and under it one line that tells how the house is, its temperature and its lights, and a line in amber
- * while a door or window stands open. A tap on these lines shows the house's status, with the weather outside. Then
- * the rooms as a carousel (or, after "All", as a grid), the favourites two to a row and the days ahead on the weather
- * card, a tap on which opens the weather ([onOpenWeather]). The head goes up with them as
- * they scroll, as the top of the page does, and stays in its place only while search or edit mode is open, whose
- * controls it holds. Search opens in the head itself: its field takes the place of the line and the results that of
- * the rest. Edit, the head's own button and the one way in, opens edit mode ([edit]) for the whole app: the head says
- * what the screen is now with Undo and Done and what to do, the tiles, the rooms and the bottom bar's tabs move, a tap
- * opens the sheet of any of them, and what is hidden shows last under Hidden.
+ * Home, the owner's calm head of the house, a tab like the others: the home's name in bold with Search and Settings,
+ * and under it one line that tells how the house is, its temperature and its lights, and a line in amber while a door
+ * or window stands open. A tap on these lines shows the house's status, with the weather outside. Then the rooms as a
+ * carousel (or, after "All", as a grid), four favourites two to a row, whose "Show all" opens all of them
+ * ([onOpenFavourites]), and the days ahead on the weather card, a tap on which opens the weather ([onOpenWeather]).
+ * The head goes up with them as they scroll, as the top of the page does, and stays in its place only while search or
+ * edit mode is open, whose controls it holds. Search opens in the head itself: its field takes the place of the line
+ * and the results that of the rest. In edit mode ([edit]), which Settings opens for the whole app, the head says what
+ * the screen is now with Undo and Done and what to do, the tiles and the rooms move, a tap opens the sheet of any of
+ * them, and what is hidden shows last under Hidden.
  */
 @Composable
 fun HomeScreen(
@@ -103,6 +103,7 @@ fun HomeScreen(
     updateVersion: String? = null,
     onOpenUpdate: () -> Unit = {},
     onRoomGrid: (Boolean) -> Unit = {},
+    onOpenFavourites: () -> Unit = {},
     search: HomeSearch? = null,
     edit: HomeEdit = HomeEdit(),
 ) {
@@ -123,6 +124,7 @@ fun HomeScreen(
             onOpenWeather = onOpenWeather,
             onOpenUpdate = onOpenUpdate,
             onRoomGrid = onRoomGrid,
+            onOpenFavourites = onOpenFavourites,
             onSend = onSend,
         )
     HeaderList(
@@ -172,6 +174,7 @@ private class HomeActions(
     val onOpenWeather: () -> Unit,
     val onOpenUpdate: () -> Unit,
     val onRoomGrid: (Boolean) -> Unit,
+    val onOpenFavourites: () -> Unit,
     val onSend: SendCommand,
 )
 
@@ -201,7 +204,14 @@ private fun LazyListScope.homeContent(
     }
     if (state.favourites.isNotEmpty() || isEditing) {
         item(key = FAVOURITES) {
-            HomeFavourites(cards = state.favourites, byKey = cards, onSend = actions.onSend, edit = edit, scroll = scroll)
+            HomeFavourites(
+                cards = state.favourites,
+                byKey = cards,
+                onSend = actions.onSend,
+                onOpenAll = actions.onOpenFavourites,
+                edit = edit,
+                scroll = scroll,
+            )
         }
     }
     val weather = state.weather
@@ -218,7 +228,6 @@ private fun LazyListScope.homeContent(
         }
     }
     if (isEditing) {
-        item(key = TABS) { HomeTabs(edit = edit, scroll = scroll) }
         homeHidden(state = state, byKey = cards, byId = rooms, onSend = actions.onSend, edit = edit)
         item(key = RESET) {
             WideButton(
@@ -264,7 +273,7 @@ private fun Head(
                     if (isEditing) {
                         EditActions(canUndo = bar.canUndo, onUndo = bar.onUndo, onDone = bar.onDone)
                     } else {
-                        HeadButtons(search = search, onEdit = bar.onEdit, onOpenSettings = onOpenSettings)
+                        HeadButtons(search = search, onOpenSettings = onOpenSettings)
                     }
                 }
             }
@@ -309,19 +318,11 @@ private fun Head(
 // What the head shows under the name.
 private enum class HeadLine { Status, Search, Hint }
 
-// Search, Edit, which opens edit mode, and Settings, the head's buttons outside edit mode.
+// Search and Settings, the head's buttons outside edit mode; edit mode opens from Settings.
 @Composable
-private fun HeadButtons(search: HomeSearch?, onEdit: () -> Unit, onOpenSettings: () -> Unit) {
+private fun HeadButtons(search: HomeSearch?, onOpenSettings: () -> Unit) {
     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
         SearchButton(search)
-        RoundButton(
-            glyph = Glyph.Edit,
-            description = stringResource(R.string.home_edit),
-            onTap = onEdit,
-            tone = RoundTone.Quiet,
-            size = Sizes.headerButton,
-            modifier = Modifier.testTag(TestTags.HOME_EDIT),
-        )
         RoundButton(
             glyph = Glyph.Settings,
             description = stringResource(R.string.settings_heading),
@@ -462,6 +463,5 @@ private fun Carousel(rooms: List<RoomSummary>, onOpenRoom: (RoomId) -> Unit, onS
 private const val FAVOURITES = "favourites"
 private const val ROOMS = "rooms"
 private const val RESET = "reset"
-private const val TABS = "tabs"
 private const val UPDATE = "update"
 private const val WEATHER = "weather"

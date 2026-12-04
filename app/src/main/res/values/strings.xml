@@ -51,9 +51,6 @@
     <string name="home_favourites">Favourites</string>
     <string name="home_rooms">Rooms</string>
     <string name="home_overview">Overview</string>
-    <string name="home_add">Add</string>
-    <string name="home_more_favourites">More favourites</string>
-    <string name="home_fewer_favourites">Fewer favourites</string>
     <string name="card_target">Target</string>
     <string name="room_open_music">Open in Music</string>
     <plurals name="home_lights_on">
@@ -61,7 +58,6 @@
         <item quantity="other">%d lights on</item>
     </plurals>
     <string name="home_lights_off">All lights off</string>
-    <string name="home_edit">Edit</string>
     <string name="home_search_placeholder">Search lights, rooms and devices</string>
     <string name="home_search_close">Close search</string>
     <string name="weather_clear_night">Clear</string>
@@ -81,7 +77,6 @@
     <string name="weather_windy_variant">Windy and cloudy</string>
     <string name="settings_heading">Settings</string>
     <string name="settings_home">Home</string>
-    <string name="settings_connection">Connection</string>
     <string name="settings_update">Update</string>
     <string name="settings_version">Version</string>
     <string name="connection_starting">Starting</string>
@@ -213,4 +208,11 @@
     <string name="card_error_rejected">Home Assistant refused</string>
     <string name="shortcut_lights_off">Lights off</string>
     <string name="shortcut_lights_off_long">Turn all lights off</string>
+    <string name="home_all">Show all</string>
+    <plurals name="favourites_count">
+        <item quantity="one">%1$d favourite</item>
+        <item quantity="other">%1$d favourites</item>
+    </plurals>
+    <string name="favourites_empty_title">No favourites yet</string>
+    <string name="favourites_empty_body">Add cards in edit mode, which opens from Settings.</string>
 </resources>

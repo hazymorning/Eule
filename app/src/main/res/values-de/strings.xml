@@ -49,9 +49,6 @@
     <string name="home_favourites">Favoriten</string>
     <string name="home_rooms">Räume</string>
     <string name="home_overview">Übersicht</string>
-    <string name="home_add">Hinzufügen</string>
-    <string name="home_more_favourites">Mehr Favoriten</string>
-    <string name="home_fewer_favourites">Weniger Favoriten</string>
     <string name="card_target">Ziel</string>
     <string name="room_open_music">Zur Musik</string>
     <plurals name="home_lights_on">
@@ -59,7 +56,6 @@
         <item quantity="other">%d Lichter an</item>
     </plurals>
     <string name="home_lights_off">Alle Lichter aus</string>
-    <string name="home_edit">Bearbeiten</string>
     <string name="home_search_placeholder">Lampe, Raum oder Gerät suchen</string>
     <string name="home_search_close">Suche schließen</string>
     <string name="weather_clear_night">Klar</string>
@@ -79,7 +75,6 @@
     <string name="weather_windy_variant">Windig und bewölkt</string>
     <string name="settings_heading">Einstellungen</string>
     <string name="settings_home">Zuhause</string>
-    <string name="settings_connection">Verbindung</string>
     <string name="settings_update">Update</string>
     <string name="settings_version">Version</string>
     <string name="connection_starting">Home Assistant startet</string>
@@ -211,4 +206,11 @@
     <string name="card_error_rejected">Von Home Assistant abgelehnt</string>
     <string name="shortcut_lights_off">Licht aus</string>
     <string name="shortcut_lights_off_long">Alle Lichter ausschalten</string>
+    <string name="home_all">Alle anzeigen</string>
+    <plurals name="favourites_count">
+        <item quantity="one">%1$d Favorit</item>
+        <item quantity="other">%1$d Favoriten</item>
+    </plurals>
+    <string name="favourites_empty_title">Noch keine Favoriten</string>
+    <string name="favourites_empty_body">Karten fügst du im Bearbeiten-Modus hinzu, den du in den Einstellungen startest.</string>
 </resources>

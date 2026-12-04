@@ -11,8 +11,8 @@ public object TestTags {
     public const val PROPOSAL_USE: String = "proposal_use"
     public const val HOME_SETTINGS: String = "home_settings"
     public const val HOME_SEARCH: String = "home_search"
-    public const val HOME_EDIT: String = "home_edit"
-    public const val HOME_MORE_FAVOURITES: String = "home_more_favourites"
+    public const val SETTINGS_EDIT: String = "settings_edit"
+    public const val HOME_ALL_FAVOURITES: String = "home_all_favourites"
     public const val SETTINGS: String = "settings"
     public const val SHEET: String = "sheet"
     public const val SHEET_CLOSE: String = "sheet_close"
@@ -23,6 +23,7 @@ public object TestTags {
     public const val TAB_REMOTE: String = "tab_remote"
     public const val TAB_LIGHTS: String = "tab_lights"
     public const val TAB_FAVOURITES: String = "tab_favourites"
+    public const val TAB_ROOM: String = "tab_room"
 
     /** Home's card of the room with the id [room]. */
     public fun room(room: String): String = "room_$room"

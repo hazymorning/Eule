@@ -1,0 +1,92 @@
+package io.github.hazymorning.zuhause.home
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import io.github.hazymorning.zuhause.HeaderList
+import io.github.hazymorning.zuhause.R
+import io.github.hazymorning.zuhause.SendCommand
+import io.github.hazymorning.zuhause.design.icon.Glyph
+import io.github.hazymorning.zuhause.design.navigation.ScreenHeader
+import io.github.hazymorning.zuhause.design.navigation.SectionHeader
+import io.github.hazymorning.zuhause.design.navigation.TabHeader
+import io.github.hazymorning.zuhause.design.state.MessageState
+import io.github.hazymorning.zuhause.design.theme.Spacing
+import io.github.hazymorning.zuhause.edit.HomeEdit
+import io.github.hazymorning.zuhause.edit.TabEditHeader
+import io.github.hazymorning.zuhause.edit.rememberDragScroll
+
+/**
+ * The favourites, all of them, as Home shows its first four: tiles of the one size, two to a row. Opened from Home's
+ * "Show all", it has a back button ([onBack]); as a tab of the bottom navigation, none. In edit mode ([edit]) the head
+ * holds Undo and Done, a card moves by its grip or a long press, a tap opens its sheet and Add card adds one.
+ */
+@Composable
+fun FavouritesScreen(
+    state: HomeUiState,
+    onSend: SendCommand,
+    contentPadding: PaddingValues,
+    onBack: (() -> Unit)?,
+    edit: HomeEdit = HomeEdit(),
+) {
+    val scroll = rememberDragScroll(rememberLazyListState())
+    val bar = edit.bar
+    val title = stringResource(R.string.home_favourites)
+    val count = state.favourites.size
+    val subtitle = pluralStringResource(R.plurals.favourites_count, count, count).takeIf { count > 0 }
+    val byKey = (state.favourites + state.removedFavourites).associateBy { it.key }
+    val page = Modifier.padding(horizontal = Spacing.page)
+    BackHandler(enabled = bar.isEditing, onBack = bar.onDone)
+    HeaderList(
+        header = {
+            when {
+                bar.isEditing -> TabEditHeader(bar = bar)
+                onBack != null -> ScreenHeader(title = title, subtitle = subtitle, onBack = onBack)
+                else -> TabHeader(title = title, subtitle = subtitle)
+            }
+        },
+        contentPadding = contentPadding,
+        scroll = scroll,
+        isHeaderFixed = true,
+    ) {
+        if (state.favourites.isEmpty() && !bar.isEditing) {
+            item(key = EMPTY) {
+                MessageState(
+                    glyph = Glyph.Star,
+                    title = stringResource(R.string.favourites_empty_title),
+                    message = stringResource(R.string.favourites_empty_body),
+                    modifier = Modifier.padding(vertical = Spacing.xxxl),
+                )
+            }
+        } else {
+            item(key = GRID) {
+                Column(modifier = page, verticalArrangement = Arrangement.spacedBy(Spacing.sectionTitle)) {
+                    if (bar.isEditing) {
+                        SectionHeader(
+                            title = title,
+                            action = stringResource(R.string.edit_add_card),
+                            onAction = edit.onAddCard,
+                        )
+                    }
+                    FavouritesGrid(
+                        cards = state.favourites,
+                        byKey = byKey,
+                        onSend = onSend,
+                        edit = edit,
+                        scroll = scroll,
+                    )
+                }
+            }
+        }
+    }
+}
+
+private const val EMPTY = "empty"
+private const val GRID = "grid"
