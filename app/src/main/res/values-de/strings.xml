@@ -56,8 +56,6 @@
         <item quantity="other">%d Lichter an</item>
     </plurals>
     <string name="home_lights_off">Alle Lichter aus</string>
-    <string name="home_search_placeholder">Licht, Raum oder Gerät suchen</string>
-    <string name="home_search_close">Suche schließen</string>
     <string name="weather_clear_night">Klar</string>
     <string name="weather_cloudy">Bewölkt</string>
     <string name="weather_exceptional">Unwetter</string>
@@ -98,19 +96,6 @@
     <string name="update_error_blocked">Android hat dieses Update blockiert</string>
     <string name="home_fewer_rooms">Weniger anzeigen</string>
     <string name="home_update">Update %1$s ist bereit</string>
-    <string name="briefing_open_one">%1$s ist offen</string>
-    <plurals name="briefing_open_doors">
-        <item quantity="one">%d Tür ist offen</item>
-        <item quantity="other">%d Türen sind offen</item>
-    </plurals>
-    <plurals name="briefing_open_windows">
-        <item quantity="one">%d Fenster ist offen</item>
-        <item quantity="other">%d Fenster sind offen</item>
-    </plurals>
-    <plurals name="briefing_open_doors_windows">
-        <item quantity="one">%d Tür oder Fenster ist offen</item>
-        <item quantity="other">%d Türen und Fenster sind offen</item>
-    </plurals>
     <string name="weather_title">Wetter</string>
     <string name="weather_today">Heute</string>
     <string name="weather_now">Jetzt</string>
@@ -118,7 +103,6 @@
     <string name="weather_card_chance">Regenwahrscheinlichkeit %1$s</string>
     <string name="weather_card_amount">Niederschlag %1$s</string>
     <string name="weather_card_now">Jetzt %1$s</string>
-    <string name="weather_card_range">Max. %1$s · Min. %2$s</string>
     <plurals name="room_lights_on">
         <item quantity="one">%d Licht an</item>
         <item quantity="other">%d Lichter an</item>

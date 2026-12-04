@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="search_title">Search</string>
+    <string name="search_placeholder">Search lights, rooms and devices</string>
     <string name="search_hint_title">Search your home</string>
     <string name="search_hint">Find devices, rooms and scenes.</string>
     <string name="search_no_match_title">No results</string>

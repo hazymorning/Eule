@@ -58,8 +58,6 @@
         <item quantity="other">%d lights on</item>
     </plurals>
     <string name="home_lights_off">All lights off</string>
-    <string name="home_search_placeholder">Search lights, rooms and devices</string>
-    <string name="home_search_close">Close search</string>
     <string name="weather_clear_night">Clear</string>
     <string name="weather_cloudy">Cloudy</string>
     <string name="weather_exceptional">Severe weather</string>
@@ -100,19 +98,6 @@
     <string name="update_error_blocked">Android blocked this update</string>
     <string name="home_fewer_rooms">Fewer</string>
     <string name="home_update">Update %1$s is ready</string>
-    <string name="briefing_open_one">%1$s is open</string>
-    <plurals name="briefing_open_doors">
-        <item quantity="one">%d door is open</item>
-        <item quantity="other">%d doors are open</item>
-    </plurals>
-    <plurals name="briefing_open_windows">
-        <item quantity="one">%d window is open</item>
-        <item quantity="other">%d windows are open</item>
-    </plurals>
-    <plurals name="briefing_open_doors_windows">
-        <item quantity="one">%d door or window is open</item>
-        <item quantity="other">%d doors and windows are open</item>
-    </plurals>
     <string name="weather_title">Weather</string>
     <string name="weather_today">Today</string>
     <string name="weather_now">Now</string>
@@ -120,7 +105,6 @@
     <string name="weather_card_chance">chance of rain %1$s</string>
     <string name="weather_card_amount">precipitation %1$s</string>
     <string name="weather_card_now">Now %1$s</string>
-    <string name="weather_card_range">High %1$s · Low %2$s</string>
     <plurals name="room_lights_on">
         <item quantity="one">%d light on</item>
         <item quantity="other">%d lights on</item>

@@ -12,8 +12,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import io.github.hazymorning.zuhause.AppState
 import io.github.hazymorning.zuhause.ConnectionNote
+import io.github.hazymorning.zuhause.R
 import io.github.hazymorning.zuhause.connectionNotice
 import io.github.hazymorning.zuhause.design.navigation.BarOverlay
 import io.github.hazymorning.zuhause.design.navigation.BottomNavigation
@@ -33,7 +35,6 @@ import io.github.hazymorning.zuhause.haclient.Connection
 import io.github.hazymorning.zuhause.haclient.Home
 import io.github.hazymorning.zuhause.home.FavouritesScreen
 import io.github.hazymorning.zuhause.home.HomeScreen
-import io.github.hazymorning.zuhause.home.HomeSearch
 import io.github.hazymorning.zuhause.home.homeUiState
 import io.github.hazymorning.zuhause.home.shownCards
 import io.github.hazymorning.zuhause.home.shownRooms
@@ -52,7 +53,8 @@ import io.github.hazymorning.zuhause.restored
 import io.github.hazymorning.zuhause.room.LocalRoomPictures
 import io.github.hazymorning.zuhause.room.RoomScreen
 import io.github.hazymorning.zuhause.room.roomUiState
-import io.github.hazymorning.zuhause.search.SearchUiState
+import io.github.hazymorning.zuhause.search.SearchScreen
+import io.github.hazymorning.zuhause.search.searchUiState
 import io.github.hazymorning.zuhause.setupWords
 import io.github.hazymorning.zuhause.tabBadges
 import io.github.hazymorning.zuhause.withSetupInput
@@ -63,9 +65,9 @@ import java.time.Instant
 // at the bottom in the app. "offline" shows the note as after a lost connection, "update" a ready update, "grid" the
 // rooms as tiles, "favourites" more favourites than show, and all of them on their page, "kinds" a favourite of each
 // kind of tile on that page, its title gone up under the bar in "kindsScrolled", to its end in "kindsEnd", "weather"
-// Home's end with the weather card, "sheet" the vacuum's sheet open over Home; a room is the first one in the carousel,
-// or the one with the most cards;
-// "longNames" shows Lights with the lights named as long as homes name them.
+// Home's end with the days of the forecast, "sheet" the vacuum's sheet open over Home; a room is the first one in the
+// carousel, or the one with the most cards; "longNames" shows Lights with the lights named as long as homes name them;
+// search shows its tab before anything is typed and with what the home holds of a word.
 val screenSpecimens: List<Specimen> =
     listOf(
         Specimen(
@@ -116,6 +118,14 @@ val screenSpecimens: List<Specimen> =
                 "longNames" to { home: Home? -> Lights(appState(checkNotNull(home)).longNames()) },
             ),
         ),
+        Specimen(
+            name = "search",
+            states =
+            mapOf(
+                "empty" to { home: Home? -> Search(appState(checkNotNull(home)), typed = "") },
+                "typed" to { home: Home? -> Search(appState(checkNotNull(home)), typed = TYPED) },
+            ),
+        ),
     )
 
 @Composable
@@ -134,7 +144,6 @@ private fun Home(
             contentPadding = padding,
             updateVersion = updateVersion,
             onRefresh = onRefresh,
-            search = closedSearch(),
         )
     }
 }
@@ -152,16 +161,19 @@ private fun Favourites(state: AppState) {
     }
 }
 
-// Search as Home has it before it opens: the button in the head.
+// Search on its tab, with [typed] in its field and what the home holds of it.
 @Composable
-private fun closedSearch(): HomeSearch =
-    HomeSearch(
-        query = remember { TextFieldState() },
-        isOpen = false,
-        results = SearchUiState(),
-        onOpen = {},
-        onClose = {},
-    )
+private fun Search(state: AppState, typed: String) {
+    Shell(state, Tab.Search) { padding ->
+        SearchScreen(
+            query = remember { TextFieldState(typed) },
+            results = searchUiState(state = state, query = typed, moreName = stringResource(R.string.room_more_name)),
+            onOpenRoom = {},
+            onSend = { _, _, _ -> },
+            contentPadding = padding,
+        )
+    }
+}
 
 // Three cards more among the favourites than Home shows; its "Show all" opens all of them.
 private fun AppState.moreFavourites(): AppState {
@@ -314,6 +326,9 @@ private const val END = 4000f
 private const val PULL = 240f
 private const val CONNECTED = "connected"
 private const val MORE = 3
+
+// A word a home's lights and rooms hold.
+private const val TYPED = "li"
 
 private val LONG_NAMES =
     listOf(

@@ -6,7 +6,7 @@ import androidx.compose.ui.graphics.Color
  * Every colour value of the kit, named once, as the owner's colour concept sets them: one neutral grey scale, a
  * breath cool (OKLCH hue 255°, chroma at most 0.008) and of the same hue in both themes, for every face, ink and
  * control; the neutral accent and the coloured ones an own accent may start from; red for real problems only; and the
- * faces of the weather card, the one face with a colour of its own.
+ * faces of the weather in Home's head, the one face with a colour of its own.
  */
 internal object Palette {
     val bgLight = Color(0xFFF4F5F7)
@@ -52,7 +52,7 @@ internal object Palette {
     val neutralDark = Color(0xFFE1E3E5)
     val neutralDarkPressed = Color(0xFFCECFD2)
 
-    // The faces of the weather card by the weather outside: one lightness in every weather, OKLCH L 0.92 in the light
+    // The faces of the weather in Home's head by the weather outside: one lightness in every weather, OKLCH L 0.92 in the light
     // theme and 0.255 in the dark one, only the hue and the faintest chroma (at most 0.024) changing; sky colours of
     // the cool family, of one hue in both themes.
     val clearDay = Color(0xFFD8E7F0)

@@ -8,16 +8,12 @@ import io.github.hazymorning.zuhause.haclient.Home
 import io.github.hazymorning.zuhause.haclient.LockPhase
 import io.github.hazymorning.zuhause.layout.CardLayout
 
-/** The briefing's part from live states: the open doors and windows and how many lights are on. */
-fun briefingParts(cards: List<CardLayout>, home: Home): Briefing {
-    val named = cards.map { card -> StatusCard(card, home) }
-    return Briefing(
-        openDoors = named.filter { it.isOpenDoor }.map { it.name },
-        openWindows = named.filter { it.isOpenWindow }.map { it.name },
-        lightsOn = named.count { it.isLightOn },
+/** The briefing's part from live states: how many lights are on, and whether the home has any. */
+fun briefingParts(cards: List<CardLayout>, home: Home): Briefing =
+    Briefing(
+        lightsOn = cards.count { StatusCard(it, home).isLightOn },
         hasLights = cards.any { it.cardType == CardType.Light },
     )
-}
 
 /** The cards a status sheet of [kinds] shows (components 7.11), hidden and left-out ones included. */
 fun statusCards(cards: List<CardLayout>, home: Home, kinds: Collection<StatusKind>): List<CardLayout> =

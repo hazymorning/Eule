@@ -11,6 +11,7 @@ val NavKey.tab: Tab?
         when (this) {
             HomeKey -> Tab.Home
             FavouritesKey -> Tab.Favourites
+            SearchKey -> Tab.Search
             LightsKey -> Tab.Lights
             MusicKey -> Tab.Music
             RemoteKey -> Tab.Remote
@@ -45,6 +46,7 @@ fun MutableList<NavKey>.select(tab: ShownTab) {
         when (tab.tab) {
             Tab.Home -> null
             Tab.Favourites -> FavouritesKey
+            Tab.Search -> SearchKey
             Tab.Lights -> LightsKey
             Tab.Music -> MusicKey
             Tab.Remote -> RemoteKey

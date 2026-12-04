@@ -1,10 +1,5 @@
 package io.github.hazymorning.zuhause.home
 
 
-/** What Home's head tells from live states only: what stands open and how many lights are on. */
-data class Briefing(
-    val openDoors: List<String> = emptyList(),
-    val openWindows: List<String> = emptyList(),
-    val lightsOn: Int = 0,
-    val hasLights: Boolean = false,
-)
+/** What Home's head tells from live states only: how many lights are on, and whether the home has any. */
+data class Briefing(val lightsOn: Int = 0, val hasLights: Boolean = false)

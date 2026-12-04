@@ -24,7 +24,7 @@ import kotlin.time.Duration.Companion.milliseconds
 /**
  * The app's motion: short and plain. Things slide or fade, nothing zooms or bounces. A screen or sheet arrives on a
  * decelerating curve and leaves a little faster on an accelerating one; a state change crossfades in 200 ms, the
- * weather card's face in 300.
+ * face of the weather in 300.
  */
 public object Motion {
     private const val DIM = 90
@@ -100,7 +100,7 @@ public object Motion {
     /** A colour or state change on a card, a button or a bar. */
     public fun <T> state(): FiniteAnimationSpec<T> = tween(durationMillis = STATE, easing = FastOutSlowInEasing)
 
-    /** The weather card's face turning with the weather: a slower crossfade. */
+    /** The face of the weather in Home's head turning with the weather: a slower crossfade. */
     public fun <T> weather(): FiniteAnimationSpec<T> = tween(durationMillis = WEATHER, easing = FastOutSlowInEasing)
 
     /** Fading content in and out: the 180 to 220 ms of the reference. */

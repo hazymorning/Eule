@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.windowInsetsBottomHeight
-import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -21,11 +20,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -68,7 +64,6 @@ import io.github.hazymorning.zuhause.haclient.Connection
 import io.github.hazymorning.zuhause.haclient.ControlId
 import io.github.hazymorning.zuhause.home.FavouritesScreen
 import io.github.hazymorning.zuhause.home.HomeScreen
-import io.github.hazymorning.zuhause.home.HomeSearch
 import io.github.hazymorning.zuhause.home.homeUiState
 import io.github.hazymorning.zuhause.home.shownCards
 import io.github.hazymorning.zuhause.home.updateNotice
@@ -85,7 +80,7 @@ import io.github.hazymorning.zuhause.media.rememberChosenSpeaker
 import io.github.hazymorning.zuhause.media.rememberStartOrder
 import io.github.hazymorning.zuhause.room.LocalOwnPictures
 import io.github.hazymorning.zuhause.room.LocalRoomPictures
-import io.github.hazymorning.zuhause.search.SearchUiState
+import io.github.hazymorning.zuhause.search.SearchScreen
 import io.github.hazymorning.zuhause.search.searchUiState
 import io.github.hazymorning.zuhause.settings.LicenceScreen
 import io.github.hazymorning.zuhause.settings.LicencesScreen
@@ -117,6 +112,7 @@ private val navKeyConfiguration =
                     subclass(ConnectKey::class, ConnectKey.serializer())
                     subclass(BundlesKey::class, BundlesKey.serializer())
                     subclass(FavouritesKey::class, FavouritesKey.serializer())
+                    subclass(SearchKey::class, SearchKey.serializer())
                     subclass(BottomBarKey::class, BottomBarKey.serializer())
                     subclass(BundleKey::class, BundleKey.serializer())
                 }
@@ -290,6 +286,7 @@ private fun entries(
         entry<FavouritesKey> {
             tabs.Content(Tab.Favourites) { FavouritesEntry(app = app, backStack = backStack, padding = padding.value) }
         }
+        entry<SearchKey> { tabs.Content(Tab.Search) { SearchEntry(app, backStack, padding.value) } }
         entry<BottomBarKey>(metadata = push) { BottomBarEntry(app, backStack) }
         entry<BundlesKey>(metadata = push) { BundlesEntry(app, backStack) }
         entry<BundleKey>(metadata = push) { key -> BundleEntry(app, backStack, key) }
@@ -319,7 +316,6 @@ private fun HomeEntry(app: App, backStack: NavBackStack<NavKey>, padding: Paddin
         onRoomGrid = app::setRoomGrid,
         onOpenFavourites = { add(FavouritesKey) },
         onRefresh = app::refresh,
-        search = rememberHomeSearch(app),
         edit = rememberHomeEdit(app, sheets),
     )
 }
@@ -339,34 +335,31 @@ private fun FavouritesEntry(app: App, backStack: NavBackStack<NavKey>, padding: 
     )
 }
 
-// Search on Home: what is typed stays while a room it found is open, and the results follow the home's state, so a
-// card found switches in place. Closing it empties the field.
+// Search, where the bottom navigation has its tab: the results follow the home's state, so a card found switches in
+// place, and a room found opens over the tab, which Back returns to.
 @Composable
-private fun rememberHomeSearch(app: App): HomeSearch {
+private fun SearchEntry(app: App, backStack: NavBackStack<NavKey>, padding: PaddingValues) {
     val query = rememberTextFieldState()
-    var isOpen by rememberSaveable { mutableStateOf(false) }
     val more = stringResource(R.string.room_more_name)
     val appState by app.state.collectAsStateWithLifecycle()
     val typed = query.text.toString()
-    val results =
-        remember(appState, typed, more, isOpen) {
-            if (isOpen) searchUiState(state = appState, query = typed, moreName = more) else SearchUiState()
-        }
-    return HomeSearch(
+    val results = remember(appState, typed, more) { searchUiState(state = appState, query = typed, moreName = more) }
+    val add = rememberAdd(backStack)
+    SearchScreen(
         query = query,
-        isOpen = isOpen,
         results = results,
-        onOpen = { isOpen = true },
-        onClose = {
-            isOpen = false
-            query.clearText()
+        onOpenRoom = { room ->
+            add(RoomKey(room))
+            app.countUse(room)
         },
+        onSend = app::send,
+        contentPadding = padding,
     )
 }
 
 /**
- * Whether the docked player shows over [top] while [playing] plays: on Lights, the remote and Settings, and on Home and
- * in a room while the screen does not show that player itself, as a favourite or among the room's media; never on
+ * Whether the docked player shows over [top] while [playing] plays: on Lights, the remote, search and Settings, and on
+ * Home and in a room while the screen does not show that player itself, as a favourite or among the room's media; never on
  * Music, which is all players, nor where the navigation is gone.
  */
 private fun AppState.showsDockedPlayer(top: NavKey?, playing: ControlId): Boolean {
@@ -374,7 +367,7 @@ private fun AppState.showsDockedPlayer(top: NavKey?, playing: ControlId): Boolea
     return when (top) {
         HomeKey, FavouritesKey -> shown?.favourites?.none { playing in it.controls } ?: true
         is RoomKey -> shown?.rooms?.find { it.id == top.roomId }?.shownCards()?.none { playing in it.controls } ?: true
-        LightsKey, RemoteKey, SettingsKey -> true
+        LightsKey, RemoteKey, SearchKey, SettingsKey -> true
         else -> false
     }
 }

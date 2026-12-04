@@ -3,7 +3,7 @@ package io.github.hazymorning.zuhause.design.theme
 import androidx.compose.ui.graphics.Color
 
 /**
- * The face of the weather card by the weather outside, [light] in the light theme and [dark] in the dark one, whatever
+ * The face of the weather in Home's head by the weather outside, [light] in the light theme and [dark] in the dark one, whatever
  * the accent: the one face with a colour of its own, a sky colour of one lightness in every weather. Only a clear sky
  * has a face of its own at night; every other weather keeps its face, and its glyph tells the night. [Plain], a tile's
  * face when off, stands where the weather is not known.

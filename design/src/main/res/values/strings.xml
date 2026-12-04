@@ -4,6 +4,7 @@
     <string name="navigation_music">Music</string>
     <string name="navigation_remote">TV</string>
     <string name="navigation_favourites">Favourites</string>
+    <string name="navigation_search">Search</string>
     <string name="navigation_room">Room</string>
     <string name="navigation_lights">Lights</string>
     <string name="navigation_settings">Settings</string>

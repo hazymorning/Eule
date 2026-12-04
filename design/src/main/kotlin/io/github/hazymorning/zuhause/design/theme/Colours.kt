@@ -14,8 +14,8 @@ import androidx.compose.ui.graphics.Color
  * [controlOnSurface] on a face that is on or floats; a slider's rail is the [track]. The inks are [textPrimary],
  * [textSecondary] and [textTertiary], never pure white in the dark theme. The [accent] marks a control that is active,
  * on, chosen or running, and nothing else, [accentPressed] while it is pressed, with [onAccent] for the symbol on it;
- * [warning] marks a real problem only, such as a device that cannot be reached. Only the weather card's face has a
- * colour of its own ([weather]).
+ * [warning] marks a real problem only, such as a device that cannot be reached. Only the weather in Home's head has a
+ * face with a colour of its own ([weather]).
  */
 @Immutable
 public data class Colours(
@@ -46,7 +46,7 @@ public data class Colours(
      */
     public val scrim: Color,
 ) {
-    /** The weather card's face in [tone]. */
+    /** The face of the weather in Home's head in [tone]. */
     public fun weather(tone: WeatherTone): Color = if (isDark) tone.dark else tone.light
 
     public companion object {

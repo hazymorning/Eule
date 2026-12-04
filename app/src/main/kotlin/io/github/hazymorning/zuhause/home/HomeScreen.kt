@@ -1,12 +1,12 @@
 package io.github.hazymorning.zuhause.home
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
-import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.snapping.SnapPosition
 import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
@@ -24,34 +24,24 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.input.ImeAction
 import io.github.hazymorning.zuhause.HeaderList
 import io.github.hazymorning.zuhause.R
 import io.github.hazymorning.zuhause.SendCommand
 import io.github.hazymorning.zuhause.design.Formats
 import io.github.hazymorning.zuhause.design.TestTags
 import io.github.hazymorning.zuhause.design.control.Chip
-import io.github.hazymorning.zuhause.design.control.RoundButton
-import io.github.hazymorning.zuhause.design.control.RoundTone
-import io.github.hazymorning.zuhause.design.control.TextField
 import io.github.hazymorning.zuhause.design.control.WideButton
 import io.github.hazymorning.zuhause.design.edit.EditActions
-import io.github.hazymorning.zuhause.design.icon.Glyph
-import io.github.hazymorning.zuhause.design.icon.GlyphIcon
+import io.github.hazymorning.zuhause.design.edit.EditHint
 import io.github.hazymorning.zuhause.design.navigation.OnTitleLine
 import io.github.hazymorning.zuhause.design.navigation.SectionHeader
 import io.github.hazymorning.zuhause.design.navigation.titleInset
@@ -72,24 +62,19 @@ import io.github.hazymorning.zuhause.room.rememberRoomPicture
 import io.github.hazymorning.zuhause.room.roomLight
 import io.github.hazymorning.zuhause.room.roomLine
 import io.github.hazymorning.zuhause.room.roomName
-import io.github.hazymorning.zuhause.search.SearchUiState
-import io.github.hazymorning.zuhause.search.searchResults
-import kotlinx.coroutines.flow.filter
 import java.time.LocalDate
 import java.time.ZoneId
 
 /**
- * Home, the owner's calm head of the house, a tab like the others: the home's name in bold with Search, and under it
- * one line that tells how the house is, its temperature and its lights, and a line with a sign while a
- * door or window stands open. A tap on these lines shows the house's status, with the weather outside. Then the rooms
- * as a carousel (or, after "All", as a grid), four favourites two to a row, whose "Show all" opens all of them
- * ([onOpenFavourites]), and the days ahead on the weather card, a tap on which opens the weather ([onOpenWeather]). The
- * head goes up with them as they scroll, as the top of the page does, and stays in its place only while search or edit
- * mode is open, whose controls it holds. A pull down past the top moves the whole page and loads the home afresh
- * ([onRefresh]). Search opens in the head itself: its field takes the place of the line and the results that of the
- * rest. In edit mode ([edit]), which Settings opens for the whole app, the head says what the screen is now with Undo
- * and Done and what to do, the tiles and the rooms move, a tap opens the sheet of any of them, and what is hidden shows
- * last under Hidden.
+ * Home, the owner's calm head of the house, a tab like the others: the home's name in bold, under it one line that
+ * tells how the house is, its temperature and its lights, a tap on which shows the house's status, and at the end of
+ * the head the weather now, small, which opens the weather ([onOpenWeather]). Then the rooms as a carousel (or, after
+ * "All", as a grid), four favourites two to a row, whose "Show all" opens all of them ([onOpenFavourites]), and the
+ * days ahead, each on its tile. The head goes up with them as they scroll, as the top of the page does, and stays in
+ * its place only while edit mode is open, whose controls it holds. A pull down past the top moves the whole page and
+ * loads the home afresh ([onRefresh]). In edit mode ([edit]), which Settings opens for the whole app, the head says
+ * what the screen is now with Undo and Done and what to do, the tiles and the rooms move, a tap opens the sheet of any
+ * of them, and what is hidden shows last under Hidden.
  */
 @Composable
 fun HomeScreen(
@@ -105,19 +90,12 @@ fun HomeScreen(
     onRoomGrid: (Boolean) -> Unit = {},
     onOpenFavourites: () -> Unit = {},
     onRefresh: (suspend () -> Unit)? = null,
-    search: HomeSearch? = null,
     edit: HomeEdit = HomeEdit(),
 ) {
     val list = rememberLazyListState()
     val scroll = rememberDragScroll(list)
     val bar = edit.bar
-    val isSearching = search?.isOpen == true && !bar.isEditing
-    val keyboard = LocalSoftwareKeyboardController.current
     BackHandler(enabled = bar.isEditing, onBack = bar.onDone)
-    BackHandler(enabled = isSearching) { search?.onClose?.invoke() }
-    LaunchedEffect(list, isSearching) {
-        if (isSearching) snapshotFlow { list.isScrollInProgress }.filter { it }.collect { keyboard?.hide() }
-    }
     val actions =
         HomeActions(
             onOpenRoom = onOpenRoom,
@@ -129,44 +107,16 @@ fun HomeScreen(
             onSend = onSend,
         )
     HeaderList(
-        header = {
-            Head(
-                state = state,
-                bar = bar,
-                search = search.takeIf { !bar.isEditing },
-                actions = actions,
-            )
-        },
+        header = { Head(state = state, bar = bar, actions = actions) },
         contentPadding = contentPadding,
         modifier = modifier,
         scroll = scroll,
-        isHeaderFixed = bar.isEditing || isSearching,
-        onRefresh = onRefresh.takeIf { !bar.isEditing && !isSearching },
+        isHeaderFixed = bar.isEditing,
+        onRefresh = onRefresh.takeIf { !bar.isEditing },
     ) {
-        if (isSearching && search != null) {
-            searchResults(
-                typed = search.query.text.toString(),
-                state = search.results,
-                onOpenRoom = onOpenRoom,
-                onSend = onSend,
-            )
-        } else {
-            homeContent(state = state, actions = actions, updateVersion = updateVersion, edit = edit, scroll = scroll)
-        }
+        homeContent(state = state, actions = actions, updateVersion = updateVersion, edit = edit, scroll = scroll)
     }
 }
-
-/**
- * Search on Home: what is typed ([query]), whether the field shows ([isOpen]), what it found ([results]); [onOpen]
- * and [onClose] show and hide it, and closing empties it.
- */
-class HomeSearch(
-    val query: TextFieldState,
-    val isOpen: Boolean,
-    val results: SearchUiState,
-    val onOpen: () -> Unit,
-    val onClose: () -> Unit,
-)
 
 // Where Home's parts lead.
 private class HomeActions(
@@ -218,15 +168,7 @@ private fun LazyListScope.homeContent(
     val weather = state.weather
     val days = weather?.let { weatherDays(it, today = LocalDate.now(), zone = ZoneId.systemDefault()) }.orEmpty()
     if (weather != null && isForecast(days) && !isEditing) {
-        item(key = WEATHER) {
-            HomeWeather(
-                weather = weather,
-                days = days,
-                isUnavailable = state.isWeatherUnavailable,
-                onOpen = actions.onOpenWeather,
-                modifier = Modifier.padding(horizontal = Spacing.page),
-            )
-        }
+        item(key = WEATHER) { HomeWeather(weather = weather, days = days, onOpen = actions.onOpenWeather) }
     }
     if (isEditing) {
         homeHidden(state = state, byKey = cards, byId = rooms, onSend = actions.onSend, edit = edit)
@@ -241,16 +183,11 @@ private fun LazyListScope.homeContent(
     }
 }
 
-// The head, laid out as every tab's: the home's name with Search, and under it how the house is, or the search field
-// while search is open; in edit mode what the screen is now with Undo and Done, and what to do. A name too long for its
-// line beside the buttons takes a second line, the buttons staying level with the first.
+// The head, laid out as every tab's: the home's name over how the house is, and at their end the weather now; in edit
+// mode what the screen is now with Undo and Done, and under them what to do. A name too long for its line takes a
+// second one.
 @Composable
-private fun Head(
-    state: HomeUiState,
-    bar: EditBar,
-    search: HomeSearch?,
-    actions: HomeActions,
-) {
+private fun Head(state: HomeUiState, bar: EditBar, actions: HomeActions) {
     val colours = Zuhause.colours
     Column(
         modifier =
@@ -261,95 +198,56 @@ private fun Head(
             .padding(start = Spacing.page, end = Spacing.page, top = Spacing.m, bottom = Spacing.l),
     ) {
         Crossfade(targetState = bar.isEditing, animationSpec = Motion.fade(), label = "head") { isEditing ->
-            Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(Spacing.m)) {
-                Text(
-                    text = if (isEditing) stringResource(R.string.edit_heading) else state.name,
-                    style = Zuhause.type.display,
-                    colour = colours.textPrimary,
-                    maxLines = 2,
-                    modifier = Modifier.weight(1f).padding(top = titleInset()).semantics { heading() },
-                )
-                OnTitleLine {
-                    if (isEditing) {
-                        EditActions(canUndo = bar.canUndo, onUndo = bar.onUndo, onDone = bar.onDone)
-                    } else {
-                        SearchButton(search)
+            Row(
+                verticalAlignment = if (isEditing) Alignment.Top else Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Spacing.m),
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = if (isEditing) stringResource(R.string.edit_heading) else state.name,
+                        style = Zuhause.type.display,
+                        colour = colours.textPrimary,
+                        maxLines = 2,
+                        modifier = Modifier.padding(top = titleInset()).semantics { heading() },
+                    )
+                    if (!isEditing) Status(state = state, actions = actions)
+                }
+                if (isEditing) {
+                    OnTitleLine { EditActions(canUndo = bar.canUndo, onUndo = bar.onUndo, onDone = bar.onDone) }
+                } else {
+                    state.weather?.let { weather ->
+                        HomeWeatherChip(
+                            weather = weather,
+                            isUnavailable = state.isWeatherUnavailable,
+                            onOpen = actions.onOpenWeather,
+                            modifier = Modifier.testTag(TestTags.HOME_WEATHER),
+                        )
                     }
                 }
             }
         }
-        val line =
-            when {
-                bar.isEditing -> HeadLine.Hint
-                search?.isOpen == true -> HeadLine.Search
-                else -> HeadLine.Status
-            }
-        AnimatedContent(
-            targetState = line,
-            transitionSpec = {
-                fadeIn(Motion.fade()) togetherWith fadeOut(Motion.fade()) using SizeTransform { _, _ -> Motion.fold }
-            },
-            label = "line",
-        ) { shown ->
-            when (shown) {
-                HeadLine.Status -> Status(state = state, actions = actions)
-                HeadLine.Search ->
-                    if (search != null) {
-                        TextField(
-                            state = search.query,
-                            placeholder = stringResource(R.string.home_search_placeholder),
-                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                            isFocusedFirst = true,
-                            modifier = Modifier.padding(top = Spacing.m),
-                        )
-                    }
-                HeadLine.Hint ->
-                    Text(
-                        text = stringResource(R.string.edit_hint),
-                        style = Zuhause.type.body,
-                        colour = colours.textSecondary,
-                        modifier = Modifier.padding(top = Spacing.xs),
-                    )
-            }
+        AnimatedVisibility(
+            visible = bar.isEditing,
+            enter = expandVertically(Motion.fold) + fadeIn(Motion.fade()),
+            exit = shrinkVertically(Motion.fold) + fadeOut(Motion.fade()),
+        ) {
+            EditHint(text = stringResource(R.string.edit_hint), modifier = Modifier.padding(top = Spacing.xs))
         }
     }
 }
 
-// What the head shows under the name.
-private enum class HeadLine { Status, Search, Hint }
-
-// Search, the head's button outside edit mode; Settings, where edit mode starts, is the bottom navigation's last tab.
-@Composable
-private fun SearchButton(search: HomeSearch?) {
-    if (search == null) return
-    val isOpen = search.isOpen
-    RoundButton(
-        glyph = if (isOpen) Glyph.Close else Glyph.Search,
-        description = stringResource(if (isOpen) R.string.home_search_close else R.string.search_title),
-        onTap = if (isOpen) search.onClose else search.onOpen,
-        tone = if (isOpen) RoundTone.Inverted else RoundTone.Quiet,
-        size = Sizes.headerButton,
-        modifier = Modifier.testTag(TestTags.HOME_SEARCH),
-    )
-}
-
-// How the house is, under its name, as a room's card tells how the room is: "20.6° · 4 lights on", and under it, in the
-// primary ink with a sign, what stands open while something does: a state, not a problem, so not in red. A tap on the
-// lines shows the house's status.
+// How the house is, under its name, as a room's card tells how the room is: "20.6° · 4 lights on". A tap on the line
+// shows the house's status, with what stands open among it.
 @Composable
 private fun Status(state: HomeUiState, actions: HomeActions) {
-    val summary = summary(state)
-    val open = openText(doors = state.briefing.openDoors, windows = state.briefing.openWindows)
-    if (summary == null && open == null) return
-    Column(
-        modifier = Modifier.fillMaxWidth().padding(top = Spacing.xs).tappable(onTap = actions.onOpenStatus),
-        verticalArrangement = Arrangement.spacedBy(Spacing.xs),
-    ) {
-        if (summary != null) {
-            Text(text = summary, style = Zuhause.type.body, colour = Zuhause.colours.textSecondary, maxLines = 2)
-        }
-        if (open != null) OpenLine(open)
-    }
+    val summary = summary(state) ?: return
+    Text(
+        text = summary,
+        style = Zuhause.type.body,
+        colour = Zuhause.colours.textSecondary,
+        maxLines = 2,
+        modifier = Modifier.padding(top = Spacing.xs).tappable(onTap = actions.onOpenStatus),
+    )
 }
 
 // "20.6° · 4 lights on": the home's temperature, then its lights; null without either.
@@ -365,16 +263,6 @@ private fun summary(state: HomeUiState): String? {
         }
     val parts = listOfNotNull(insideTemperature(state.rooms)?.let { Formats.measuredTemperature(it, locale) }, lights)
     return parts.takeIf { it.isNotEmpty() }?.joinToString(Formats.SEPARATOR)
-}
-
-// "Patio door is open", with its sign.
-@Composable
-private fun OpenLine(text: String) {
-    val colours = Zuhause.colours
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
-        GlyphIcon(glyph = Glyph.Warning, tint = colours.textPrimary, size = Sizes.iconSmall)
-        Text(text = text, style = Zuhause.type.body, colour = colours.textPrimary, maxLines = 2)
-    }
 }
 
 // The rooms that are not hidden as a carousel, or as tiles after "Overview" ([isGrid]) and in edit mode, where "New
@@ -421,8 +309,8 @@ private fun Rooms(
     }
 }
 
-// The room cards side by side on the page's line, each 260 dp wide so the next one shows; a fling settles a card on
-// the line.
+// The room cards side by side on the page's line, each narrow enough for the next one to show; a fling settles a card
+// on the line.
 @Composable
 private fun Carousel(rooms: List<RoomSummary>, onOpenRoom: (RoomId) -> Unit, onSend: SendCommand) {
     val state = rememberLazyListState()
