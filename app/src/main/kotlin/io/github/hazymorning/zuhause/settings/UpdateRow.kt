@@ -9,73 +9,75 @@ import io.github.hazymorning.zuhause.R
 import io.github.hazymorning.zuhause.design.Formats
 import io.github.hazymorning.zuhause.design.card.percentOf
 import io.github.hazymorning.zuhause.design.control.TextLink
-import io.github.hazymorning.zuhause.design.settings.SettingsRow
+import io.github.hazymorning.zuhause.design.settings.ListRow
+import io.github.hazymorning.zuhause.design.theme.Text
+import io.github.hazymorning.zuhause.design.theme.Zuhause
 import io.github.hazymorning.zuhause.update.InstallPath
 import io.github.hazymorning.zuhause.update.UpdateError
 import io.github.hazymorning.zuhause.update.UpdatePhase
 import io.github.hazymorning.zuhause.update.UpdateState
 
 /**
- * The app's version and its update in one row: the app's name and version, with "Check" as a link, then from checking
- * to installing what the update does and the tap it waits for.
+ * The app's version and its update in one row, as the rows around it are: the app's name and version in bold, under
+ * it what the update does from checking to installing, and at the end the tap it waits for, "Check" while it rests.
  */
 @Composable
 fun UpdateRow(update: UpdateState, actions: UpdateActions) {
     val phase = update.phase
-    val label = stringResource(R.string.settings_version_value, stringResource(R.string.app_name), update.version)
+    val title = stringResource(R.string.settings_version_value, stringResource(R.string.app_name), update.version)
     val context = LocalContext.current
     val size = { bytes: Long -> Formatter.formatShortFileSize(context, bytes) }
-    val action = { text: Int, onTap: () -> Unit -> @Composable { TextLink(text = stringResource(text), onTap = onTap) } }
+    val link = { text: Int, onTap: () -> Unit -> @Composable { TextLink(text = stringResource(text), onTap = onTap) } }
     when (phase) {
         UpdatePhase.UpToDate -> {
-            SettingsRow(label = label, content = action(R.string.settings_check, actions.fetch))
+            ListRow(title = title, action = link(R.string.settings_check, actions.fetch))
         }
 
         UpdatePhase.Checking -> {
-            SettingsRow(label = label, value = stringResource(R.string.update_checking))
+            ListRow(title = title, detail = stringResource(R.string.update_checking))
         }
 
         is UpdatePhase.Available -> {
-            SettingsRow(
-                label = label,
+            ListRow(
+                title = title,
                 detail = stringResource(R.string.update_status_available, phase.versionName, size(phase.size)),
-                content = action(R.string.update_action_download, actions.fetch),
+                action = link(R.string.update_action_download, actions.fetch),
             )
         }
 
         is UpdatePhase.Downloading -> {
             val percent = Formats.percentage(percentOf(phase.fraction), LocalConfiguration.current.locales[0])
-            SettingsRow(
-                label = label,
+            ListRow(
+                title = title,
                 detail = stringResource(R.string.update_status_downloading, phase.versionName),
-                value = percent,
+                action = { Text(text = percent, style = Zuhause.type.body, colour = Zuhause.colours.textPrimary) },
             )
         }
 
         is UpdatePhase.Ready -> {
-            Ready(label, phase, actions)
+            Ready(title, phase, actions)
         }
 
         is UpdatePhase.Installing -> {
-            SettingsRow(label = label, value = stringResource(R.string.update_installing))
+            ListRow(title = title, detail = stringResource(R.string.update_installing))
         }
 
         is UpdatePhase.Installed -> {
-            SettingsRow(label = label, value = stringResource(R.string.update_status_installed, phase.versionName))
+            ListRow(title = title, detail = stringResource(R.string.update_status_installed, phase.versionName))
         }
 
         is UpdatePhase.Failed -> {
-            SettingsRow(
-                label = label,
+            ListRow(
+                title = title,
                 detail = stringResource(errorText(phase.error)),
-                content = action(R.string.settings_check, actions.fetch),
+                action = link(R.string.settings_check, actions.fetch),
             )
         }
     }
 }
 
 @Composable
-private fun Ready(label: String, phase: UpdatePhase.Ready, actions: UpdateActions) {
+private fun Ready(title: String, phase: UpdatePhase.Ready, actions: UpdateActions) {
     val appName = stringResource(R.string.app_name)
     val (detail, action, onTap) =
         when (phase.path) {
@@ -103,7 +105,7 @@ private fun Ready(label: String, phase: UpdatePhase.Ready, actions: UpdateAction
                 )
             }
         }
-    SettingsRow(label = label, detail = detail) { TextLink(text = stringResource(action), onTap = onTap) }
+    ListRow(title = title, detail = detail, action = { TextLink(text = stringResource(action), onTap = onTap) })
 }
 
 private fun errorText(error: UpdateError): Int =

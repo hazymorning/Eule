@@ -22,6 +22,8 @@ import androidx.compose.ui.res.stringResource
 import io.github.hazymorning.zuhause.design.R
 import io.github.hazymorning.zuhause.design.card.CardLevel
 import io.github.hazymorning.zuhause.design.card.ErrorHaptic
+import io.github.hazymorning.zuhause.design.control.ButtonPair
+import io.github.hazymorning.zuhause.design.control.PairedButton
 import io.github.hazymorning.zuhause.design.control.RoundButton
 import io.github.hazymorning.zuhause.design.control.RoundTone
 import io.github.hazymorning.zuhause.design.control.SliderRow
@@ -42,7 +44,7 @@ import io.github.hazymorning.zuhause.design.theme.tappable
 
 /**
  * A speaker or TV across the full width: cover, the quiet [source] line ("Living room · DLNA"), [title] in bold and
- * [detail], play or pause and next as 36 dp buttons, and a protected [volume] slider that moves only after a short
+ * [detail], play or pause and next on one capsule, and a protected [volume] slider that moves only after a short
  * hold. A short touch on it says how. While it plays the card is raised, its pause and volume in the accent; while it
  * is idle or off it lies flat and grey, its play on a control's disc and its volume grey. A tap elsewhere opens the
  * player. An [error] takes the source line, in the warning red, on the flat face. In edit mode ([isEditing]) the grip
@@ -77,7 +79,7 @@ public fun MediaCard(
                 .padding(Spacing.inset),
         ) {
             // At a large font scale the transport leaves the title too little room, so it moves down beside the volume.
-            val buttons = if (onNext == null) Sizes.button else Sizes.button * 2 + Spacing.s
+            val buttons = if (onNext == null) Sizes.button else (Sizes.button + Sizes.pairRoom) * 2
             val textWidth = maxWidth - Sizes.coverCard - buttons - Spacing.m * 2
             val isStacked = textWidth / LocalDensity.current.fontScale < Sizes.tileColumn
             val transport = @Composable {
@@ -204,7 +206,10 @@ private fun Transport(
     }
 }
 
-/** Play or pause, and next where [onNext] is given: the media card's and the docked player's transport. */
+/**
+ * Play or pause, and next where [onNext] is given, on the one capsule the two share: the media card's and the docked
+ * player's transport, in the accent while it plays.
+ */
 @Composable
 internal fun PlayAndNext(
     isPlaying: Boolean,
@@ -212,18 +217,22 @@ internal fun PlayAndNext(
     onNext: (() -> Unit)?,
     isPending: Boolean = false,
 ) {
-    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
+    if (onNext == null) {
         PlayPause(isPlaying = isPlaying, onPlayPause = onPlayPause, isPending = isPending)
-        if (onNext != null) {
-            RoundButton(
-                glyph = Glyph.Next,
-                description = stringResource(R.string.control_next),
-                onTap = onNext,
-                tone = if (isPlaying) RoundTone.Clear else RoundTone.Faint,
-                size = Sizes.button,
-            )
-        }
+        return
     }
+    ButtonPair(
+        start =
+        PairedButton(
+            glyph = if (isPlaying) Glyph.Pause else Glyph.Play,
+            description = stringResource(if (isPlaying) R.string.control_pause else R.string.control_play),
+            onTap = onPlayPause,
+        ),
+        end = PairedButton(glyph = Glyph.Next, description = stringResource(R.string.control_next), onTap = onNext),
+        tone = if (isPlaying) RoundTone.On else RoundTone.Quiet,
+        size = Sizes.button,
+        isPending = isPending,
+    )
 }
 
 /**

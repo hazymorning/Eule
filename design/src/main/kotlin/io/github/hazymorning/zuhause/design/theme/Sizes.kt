@@ -43,10 +43,10 @@ public object Sizes {
     public val action: Dp = 32.dp
 
     /**
-     * Each half of the capsule two actions of a tile share, such as a thermostat's minus and plus: a little wider than
-     * the capsule is tall, so that the two glyphs stand apart as two.
+     * How much wider than the capsule is tall each half of a capsule that two buttons share is, such as a thermostat's
+     * minus and plus: enough for the two glyphs to stand apart as two.
      */
-    public val actionHalf: Dp = 34.dp
+    public val pairRoom: Dp = 2.dp
 
     /** Sheet buttons, transport, a room card's light switch. */
     public val button: Dp = 36.dp

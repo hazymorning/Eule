@@ -169,9 +169,9 @@ public class PairedButton(
 
 /**
  * Two buttons that belong together on one face, such as a thermostat's minus and plus or a speaker's pause and next:
- * a capsule as tall as a round button of [RoundTone], each half a button of its own, [Sizes.actionHalf] wide. One face
- * for the two reads calmer than two discs side by side and takes a little less room. With [isPending] the ring turns
- * around the capsule.
+ * a capsule as tall as a round button of [size] in [tone], each half a button of its own, a little wider than tall
+ * ([Sizes.pairRoom]). One face for the two reads calmer than two discs side by side and takes a little less room. With
+ * [isPending] the ring turns around the capsule.
  */
 @Composable
 public fun ButtonPair(
@@ -179,6 +179,7 @@ public fun ButtonPair(
     end: PairedButton,
     modifier: Modifier = Modifier,
     tone: RoundTone = RoundTone.Quiet,
+    size: Dp = Sizes.action,
     isPending: Boolean = false,
 ) {
     val colours = Zuhause.colours
@@ -188,7 +189,7 @@ public fun ButtonPair(
     Row(
         modifier =
         modifier
-            .height(Sizes.action)
+            .height(size)
             .pendingRing(isPending = isPending, colour = ring)
             .background(color = face, shape = CircleShape),
     ) {
@@ -196,14 +197,14 @@ public fun ButtonPair(
             Box(
                 modifier =
                 Modifier
-                    .size(width = Sizes.actionHalf, height = Sizes.action)
+                    .size(width = size + Sizes.pairRoom, height = size)
                     .tappable(onTap = button.onTap, isEnabled = button.isEnabled)
                     .alpha(if (button.isEnabled) 1f else Alphas.disabled)
                     .semantics { contentDescription = button.description },
                 contentAlignment = Alignment.Center,
             ) {
                 Crossfade(targetState = button.glyph, animationSpec = Motion.fade(), label = "glyph") { shown ->
-                    GlyphIcon(glyph = shown, tint = content, size = Sizes.iconSmall)
+                    GlyphIcon(glyph = shown, tint = content, size = glyphSize(size))
                 }
             }
         }
