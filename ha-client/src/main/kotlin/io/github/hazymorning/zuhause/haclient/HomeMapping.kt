@@ -805,34 +805,41 @@ private val climateActions: Map<String, ClimateAction> = ClimateAction.entries.a
 // Each integration's names of the keys, in the order of RemoteKey, as its remote.send_command passes them on: the
 // key codes of androidtvremote2, the remote_control methods of pyatv (menu is Apple TV's back), the keys of rokuecp
 // and samsungtvws, the IRCC names of Bravia TVs, the JointSpace keys of Philips TVs. LG webOS takes webostv.button
-// with the buttons of aiowebostv. An integration not listed here gets no keys.
+// with the buttons of aiowebostv. The keys for volume, mute and play follow apart, as far as an integration has them,
+// so that a remote has them where its TV's player does not. An integration not listed here gets no keys.
 private val remoteKeys: Map<String, Map<RemoteKey, String>> =
     mapOf(
         "androidtv_remote" to
             keys(
                 "DPAD_UP", "DPAD_DOWN", "DPAD_LEFT", "DPAD_RIGHT", "DPAD_CENTER", "BACK", "HOME", "MENU",
                 "CHANNEL_UP", "CHANNEL_DOWN",
-            ),
+            ) + sound("VOLUME_UP", "VOLUME_DOWN", "VOLUME_MUTE", "MEDIA_PLAY_PAUSE"),
         "apple_tv" to
-            keys("up", "down", "left", "right", "select", "menu", "home", "top_menu", "channel_up", "channel_down"),
-        "roku" to keys("up", "down", "left", "right", "select", "back", "home", "info", "channel_up", "channel_down"),
+            keys("up", "down", "left", "right", "select", "menu", "home", "top_menu", "channel_up", "channel_down") +
+                sound("volume_up", "volume_down", mute = null, playPause = "play_pause"),
+        "roku" to
+            keys("up", "down", "left", "right", "select", "back", "home", "info", "channel_up", "channel_down") +
+                sound("volume_up", "volume_down", "volume_mute", "play"),
         "samsungtv" to
             keys(
                 "KEY_UP", "KEY_DOWN", "KEY_LEFT", "KEY_RIGHT", "KEY_ENTER", "KEY_RETURN", "KEY_HOME", "KEY_MENU",
                 "KEY_CHUP", "KEY_CHDOWN",
-            ),
+            ) + sound("KEY_VOLUP", "KEY_VOLDOWN", "KEY_MUTE", playPause = null),
         "braviatv" to
-            keys("Up", "Down", "Left", "Right", "Confirm", "Return", "Home", "ActionMenu", "ChannelUp", "ChannelDown"),
+            keys("Up", "Down", "Left", "Right", "Confirm", "Return", "Home", "ActionMenu", "ChannelUp", "ChannelDown") +
+                sound("VolumeUp", "VolumeDown", "Mute", playPause = null),
         "philips_js" to
             keys(
                 "CursorUp", "CursorDown", "CursorLeft", "CursorRight", "Confirm", "Back", "Home", "Options",
                 "ChannelStepUp", "ChannelStepDown",
-            ),
+            ) + sound("VolumeUp", "VolumeDown", "Mute", "PlayPause"),
         "simulated" to
-            keys("up", "down", "left", "right", "select", "back", "home", "menu", "channel_up", "channel_down"),
+            keys("up", "down", "left", "right", "select", "back", "home", "menu", "channel_up", "channel_down") +
+                sound("volume_up", "volume_down", "mute", "play_pause"),
     )
 private val webOsButtons =
-    keys("UP", "DOWN", "LEFT", "RIGHT", "ENTER", "BACK", "HOME", "MENU", "CHANNELUP", "CHANNELDOWN")
+    keys("UP", "DOWN", "LEFT", "RIGHT", "ENTER", "BACK", "HOME", "MENU", "CHANNELUP", "CHANNELDOWN") +
+        sound("VOLUMEUP", "VOLUMEDOWN", "MUTE", playPause = null)
 private const val WEBOS = "webostv"
 private const val SQUEEZEBOX = "squeezebox"
 private const val MUSIC_ASSISTANT = "music_assistant"
@@ -844,6 +851,15 @@ private const val MAC_DIGITS = 12
 private const val HEX_DIGITS = "0123456789abcdef"
 
 private fun keys(vararg names: String): Map<RemoteKey, String> = RemoteKey.entries.zip(names).toMap()
+
+// The names of an integration's keys for the sound and play, each null where it has none.
+private fun sound(up: String, down: String, mute: String?, playPause: String?): Map<RemoteKey, String> =
+    listOfNotNull(
+        RemoteKey.VolumeUp to up,
+        RemoteKey.VolumeDown to down,
+        mute?.let { RemoteKey.Mute to it },
+        playPause?.let { RemoteKey.PlayPause to it },
+    ).toMap()
 
 private val conditions: Map<String, WeatherCondition> =
     mapOf(

@@ -45,8 +45,8 @@ import io.github.hazymorning.zuhause.haclient.RemoteKey
 
 /**
  * The remote: the TV it drives under its title, with its room and input and, at the title's height, its power; the
- * TVs to choose from when there are several; volume and channel as rockers on either side of mute and play; under them
- * the D-pad, with Back and Home at its ring's upper edge; then the TV's inputs. A finger that holds an arrow, the
+ * TVs to choose from when there are several; volume and channel as rockers on either side of mute and play, on or off;
+ * under them the D-pad, with Back at the far left and Home at the far right; then the TV's inputs. A finger that holds an arrow, the
  * volume or the channel repeats it. In edit mode ([edit]), opened on Home, a tap on a TV or a source opens its sheet,
  * which can hide it on the remote.
  */
@@ -150,12 +150,24 @@ private fun Power(tv: PlayerUiState, onSend: SendCommand) {
     )
 }
 
-// Volume and channel as rockers, on either side of mute above play, as far as the TV offers them. A rocker's place
-// stays empty without it, so that the keys between stay in the middle.
+// Volume and channel as rockers, on either side of mute above play, as far as the TV offers them, through its player
+// or else its remote's keys, whether it is on or not, as a remote in the hand has them. A rocker's place stays empty
+// without it, so that the keys between stay in the middle.
 @Composable
 private fun Keys(tv: PlayerUiState, onSend: SendCommand, modifier: Modifier) {
     val remote = tv.remote
     val isMuted = tv.mutedKey
+    val press = { key: RemoteKey, isRepeat: Boolean ->
+        remote?.takeIf { key in it.keys }?.let { onSend(Command.PressKey(it, key), tv.subjects, !isRepeat) }
+    }
+    val volume = { isUp: Boolean, isRepeat: Boolean ->
+        val step = volumeStep(tv, isUp)
+        if (step != null) {
+            onSend(step, tv.subjects, !isRepeat)
+        } else {
+            press(if (isUp) RemoteKey.VolumeUp else RemoteKey.VolumeDown, isRepeat)
+        }
+    }
     val locale = LocalConfiguration.current.locales[0]
     // The rockers stand as tall as each other, the taller one's label setting the height of both.
     Row(
@@ -173,8 +185,8 @@ private fun Keys(tv: PlayerUiState, onSend: SendCommand, modifier: Modifier) {
                     downGlyph = Glyph.Minus,
                     upDescription = stringResource(R.string.remote_volume_up),
                     downDescription = stringResource(R.string.remote_volume_down),
-                    onUp = { isRepeat -> volumeStep(tv, isUp = true)?.let { onSend(it, tv.subjects, !isRepeat) } },
-                    onDown = { isRepeat -> volumeStep(tv, isUp = false)?.let { onSend(it, tv.subjects, !isRepeat) } },
+                    onUp = { isRepeat -> volume(true, isRepeat) },
+                    onDown = { isRepeat -> volume(false, isRepeat) },
                     modifier = Modifier.fillMaxSize(),
                 )
             }
@@ -189,7 +201,13 @@ private fun Keys(tv: PlayerUiState, onSend: SendCommand, modifier: Modifier) {
                 RemoteKeyButton(
                     glyph = if (isMuted) Glyph.VolumeOff else Glyph.Volume,
                     description = stringResource(if (isMuted) R.string.remote_unmute else R.string.remote_mute),
-                    onPress = { onSend(Command.SetMuted(listOf(tv.id), !isMuted), tv.subjects, true) },
+                    onPress = {
+                        if (tv.capabilities.canMute) {
+                            onSend(Command.SetMuted(listOf(tv.id), !isMuted), tv.subjects, true)
+                        } else {
+                            press(RemoteKey.Mute, false)
+                        }
+                    },
                     isOn = isMuted,
                 )
             }
@@ -198,7 +216,13 @@ private fun Keys(tv: PlayerUiState, onSend: SendCommand, modifier: Modifier) {
                     glyph = if (tv.isPlaying) Glyph.Pause else Glyph.Play,
                     description =
                     stringResource(if (tv.isPlaying) DesignR.string.control_pause else DesignR.string.control_play),
-                    onPress = { onSend(playPause(tv), tv.subjects, true) },
+                    onPress = {
+                        if (tv.capabilities.canPlay || tv.capabilities.canPause) {
+                            onSend(playPause(tv), tv.subjects, true)
+                        } else {
+                            press(RemoteKey.PlayPause, false)
+                        }
+                    },
                     isOn = tv.isPlaying,
                 )
             }
@@ -225,18 +249,28 @@ private fun Keys(tv: PlayerUiState, onSend: SendCommand, modifier: Modifier) {
     }
 }
 
-// Whether the TV offers any of the keys beside the D-pad; none while it is off.
+// Whether the TV offers any of the keys beside the D-pad, through its player or its remote, on or off.
 private val PlayerUiState.hasKeys: Boolean
-    get() = !isOff && (hasVolume || hasChannels || mutedKey != null || canPlay)
+    get() = hasVolume || hasChannels || mutedKey != null || canPlay
 
-private val PlayerUiState.hasVolume: Boolean get() = volumeStep(this, isUp = true) != null
+private val PlayerUiState.hasVolume: Boolean
+    get() = capabilities.canStepVolume || capabilities.canSetVolume || hasRemoteKeys(volumeKeys)
 
-private val PlayerUiState.hasChannels: Boolean get() = remote?.keys?.containsAll(channelKeys) == true
+private val PlayerUiState.hasChannels: Boolean get() = hasRemoteKeys(channelKeys)
 
-// Whether the sound is off, for the mute key; null where the TV cannot mute.
-private val PlayerUiState.mutedKey: Boolean? get() = media?.isMuted?.takeIf { capabilities.canMute }
+// Whether the sound is off, for the mute key, as far as the TV says; null where neither it nor its remote can mute.
+private val PlayerUiState.mutedKey: Boolean?
+    get() =
+        when {
+            capabilities.canMute -> media?.isMuted == true
+            hasRemoteKeys(setOf(RemoteKey.Mute)) -> false
+            else -> null
+        }
 
-private val PlayerUiState.canPlay: Boolean get() = capabilities.canPlay || capabilities.canPause
+private val PlayerUiState.canPlay: Boolean
+    get() = capabilities.canPlay || capabilities.canPause || hasRemoteKeys(setOf(RemoteKey.PlayPause))
+
+private fun PlayerUiState.hasRemoteKeys(keys: Set<RemoteKey>): Boolean = remote?.keys?.containsAll(keys) == true
 
 private val remoteKeys =
     mapOf(
@@ -250,6 +284,7 @@ private val remoteKeys =
     )
 
 private val channelKeys = setOf(RemoteKey.ChannelDown, RemoteKey.ChannelUp)
+private val volumeKeys = setOf(RemoteKey.VolumeDown, RemoteKey.VolumeUp)
 
 private const val PICKER = "picker"
 private const val DPAD = "dpad"

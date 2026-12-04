@@ -42,7 +42,8 @@ import kotlin.math.sqrt
 
 /**
  * The remote's D-pad, as hardware has it: a flat ring, each quarter of it an arrow, and a raised OK disc in its middle;
- * Back and Home stand at the ring's upper left and right, just outside its edge, as round keys like mute and play. The
+ * Back stands at the far left and Home at the far right, level with the ring's top, as round keys like mute and play,
+ * the ring a gap clear of them. The
  * ring grows with the width it is given. A finger that holds an arrow repeats it, and the ring's whole area is a
  * touchpad too, where a swipe sends an arrow ([touchpad]); a tap beside the ring sends nothing, and a touch on Back or
  * Home is theirs alone. [onKey] is told whether a key repeats one the same touch sent already.
@@ -59,10 +60,12 @@ public fun DpadCard(onKey: (key: DpadKey, isRepeat: Boolean) -> Unit, modifier: 
     BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
         val ring = (maxWidth * Sizes.DPAD_SHARE).coerceIn(Sizes.dpadRing, Sizes.dpadRingMost)
         val disc = ring * Sizes.DPAD_OK_SHARE
-        // Back and Home lie on the ring's upper diagonals, a gap outside its edge, [corner] from its middle each way;
-        // the ring sits as far down as they reach above it.
-        val corner = (ring / 2 + Spacing.m + Sizes.stepper / 2) / sqrt(2f)
-        val above = (corner + Sizes.stepper / 2 - ring / 2).coerceAtLeast(0.dp)
+        // Back and Home stand in the upper corners; the ring sits as far down as it takes to keep a gap from them.
+        val button = Sizes.stepper
+        val across = maxWidth / 2 - button / 2
+        val clear = ring / 2 + Spacing.m + button / 2
+        val down = if (clear > across) sqrt(clear.value * clear.value - across.value * across.value).dp else 0.dp
+        val above = (down + button / 2 - ring / 2).coerceAtLeast(0.dp)
         Box(
             modifier =
             Modifier
@@ -82,15 +85,12 @@ public fun DpadCard(onKey: (key: DpadKey, isRepeat: Boolean) -> Unit, modifier: 
             }
         }
         // Over the pad rather than in it, so that the pad never takes a touch on them for a swipe.
-        for ((key, glyph, side) in shoulders) {
+        for ((shoulder, glyph, corner) in shoulders) {
             RemoteKeyButton(
                 glyph = glyph,
-                description = stringResource(key.label),
-                onPress = { onKey(key, false) },
-                modifier =
-                Modifier
-                    .align(Alignment.TopCenter)
-                    .offset(x = corner * side, y = above + ring / 2 - corner - Sizes.stepper / 2),
+                description = stringResource(shoulder.label),
+                onPress = { onKey(shoulder, false) },
+                modifier = Modifier.align(corner),
             )
         }
     }
@@ -154,8 +154,9 @@ private fun BoxScope.Disc(size: Dp, isPressed: Boolean, press: (DpadKey) -> Unit
     }
 }
 
-// Back at the ring's upper left and Home at its upper right.
-private val shoulders = listOf(Triple(DpadKey.Back, Glyph.Back, -1f), Triple(DpadKey.Home, Glyph.Home, 1f))
+// Back at the far left and Home at the far right, at the top.
+private val shoulders =
+    listOf(Triple(DpadKey.Back, Glyph.Back, Alignment.TopStart), Triple(DpadKey.Home, Glyph.Home, Alignment.TopEnd))
 
 private val arrows =
     listOf(
