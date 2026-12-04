@@ -31,17 +31,17 @@ public fun WeatherNow(
     val colours = Zuhause.colours
     Row(modifier = modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
         Column(modifier = Modifier.weight(1f)) {
-            Text(text = temperature, style = Zuhause.type.display, colour = colours.ink, maxLines = 1)
+            Text(text = temperature, style = Zuhause.type.display, colour = colours.textPrimary, maxLines = 1)
             Text(
                 text = condition,
                 style = Zuhause.type.body,
-                colour = colours.inkSecondary,
+                colour = colours.textSecondary,
                 maxLines = 1,
                 modifier = Modifier.padding(top = Spacing.xs),
             )
         }
         Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
-            GlyphIcon(glyph = glyph, tint = colours.ink, size = Sizes.stateIcon)
+            GlyphIcon(glyph = glyph, tint = colours.textPrimary, size = Sizes.stateIcon)
             LowHigh(low = low, high = high)
         }
     }

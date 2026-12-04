@@ -35,7 +35,7 @@ internal fun CardFeature(
     control: CardControl,
     name: String,
     isEnabled: Boolean,
-    face: Color = Zuhause.colours.surfaceActive,
+    face: Color = Zuhause.colours.surfaceOn,
     isActive: Boolean = true,
     onShortTouch: () -> Unit = {},
 ) {
@@ -128,7 +128,7 @@ private fun LevelSlider(
 @Composable
 internal fun HeadButtons(control: CardControl, isRaised: Boolean) {
     val haptics = rememberHaptics()
-    val tone = if (isRaised) RoundTone.Raised else RoundTone.Off
+    val tone = if (isRaised) RoundTone.Raised else RoundTone.Quiet
     val tap = { onTap: () -> Unit ->
         haptics.tick()
         onTap()

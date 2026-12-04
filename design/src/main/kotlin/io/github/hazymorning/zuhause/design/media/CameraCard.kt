@@ -64,7 +64,7 @@ public fun CameraCard(
             .height(tileHeight())
             .tappable(onTap = onTap, label = stringResource(R.string.control_details))
             .clip(RoundedCornerShape(concentric(Radii.card)))
-            .background(Zuhause.colours.surfacePassive)
+            .background(Zuhause.colours.surfaceOff)
             .semantics(mergeDescendants = true) { if (description != null) contentDescription = description },
     ) {
         Still(still)

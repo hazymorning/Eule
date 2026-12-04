@@ -36,11 +36,15 @@ public fun SourceCard(name: String, isSelected: Boolean, onTap: () -> Unit, modi
     val colours = Zuhause.colours
     val raise by animateFloatAsState(if (isSelected) 1f else 0f, Motion.state(), label = "raise")
     val face by animateColorAsState(
-        if (isSelected) colours.chosen else colours.fill,
+        if (isSelected) colours.surfaceOn else Zuhause.controlFace,
         Motion.state(),
         label = "face",
     )
-    val ink by animateColorAsState(if (isSelected) colours.ink else colours.inkSecondary, Motion.state(), label = "ink")
+    val ink by animateColorAsState(
+        if (isSelected) colours.textPrimary else colours.textSecondary,
+        Motion.state(),
+        label = "ink",
+    )
     Row(
         modifier =
         modifier

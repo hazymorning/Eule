@@ -10,6 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
+import io.github.hazymorning.zuhause.design.theme.OnSurface
 import io.github.hazymorning.zuhause.design.theme.Radii
 import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
@@ -39,7 +40,7 @@ public fun NowPlayingBar(
         modifier =
         modifier
             .fillMaxWidth()
-            .background(colours.surfaceElevated)
+            .background(colours.nav)
             .tappable(onTap = onTap)
             .padding(start = Spacing.page, end = Spacing.m)
             .padding(vertical = Spacing.l + Spacing.xxs),
@@ -48,9 +49,9 @@ public fun NowPlayingBar(
     ) {
         Artwork(cover = cover, size = Sizes.coverBar, radius = concentric(Radii.cover))
         Column(modifier = Modifier.weight(1f)) {
-            Text(text = title, style = Zuhause.type.heading, colour = colours.ink, maxLines = 1)
-            Text(text = detail, style = Zuhause.type.label, colour = colours.inkSecondary, maxLines = 1)
+            Text(text = title, style = Zuhause.type.heading, colour = colours.textPrimary, maxLines = 1)
+            Text(text = detail, style = Zuhause.type.label, colour = colours.textSecondary, maxLines = 1)
         }
-        PlayAndNext(isPlaying = isPlaying, onPlayPause = onPlayPause, onNext = onNext)
+        OnSurface { PlayAndNext(isPlaying = isPlaying, onPlayPause = onPlayPause, onNext = onNext) }
     }
 }

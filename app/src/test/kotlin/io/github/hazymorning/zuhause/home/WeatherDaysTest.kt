@@ -54,6 +54,23 @@ class WeatherDaysTest {
         assertEquals(WeatherTone.Plain, weatherTone(null, isUnavailable = false))
     }
 
+    @Test
+    fun `a weather without a tone of its own takes the nearest`() {
+        assertEquals(WeatherTone.Snow, weatherTone(WeatherCondition.Hail, isUnavailable = false))
+        assertEquals(WeatherTone.Rain, weatherTone(WeatherCondition.Pouring, isUnavailable = false))
+        assertEquals(WeatherTone.Thunderstorm, weatherTone(WeatherCondition.LightningRainy, isUnavailable = false))
+        assertEquals(WeatherTone.ClearNight, weatherTone(WeatherCondition.ClearNight, isUnavailable = false))
+    }
+
+    @Test
+    fun `wind takes the tone of the clouds`() {
+        assertEquals(WeatherTone.ClearDay, weatherTone(WeatherCondition.Windy, isUnavailable = false, 10.0))
+        assertEquals(WeatherTone.PartlyCloudy, weatherTone(WeatherCondition.WindyVariant, isUnavailable = false, 50.0))
+        assertEquals(WeatherTone.Cloudy, weatherTone(WeatherCondition.Windy, isUnavailable = false, 90.0))
+        assertEquals(WeatherTone.Cloudy, weatherTone(WeatherCondition.WindyVariant, isUnavailable = false))
+        assertEquals(WeatherTone.PartlyCloudy, weatherTone(WeatherCondition.Windy, isUnavailable = false))
+    }
+
     // The forecast of [offset] days from today, stamped at midnight, as Home Assistant sends a day.
     private fun day(offset: Int, chance: Int? = null, amount: Double? = null) =
         Forecast(

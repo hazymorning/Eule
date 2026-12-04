@@ -69,12 +69,12 @@ private fun Choice(glyph: Glyph, isSelected: Boolean, modifier: Modifier, onTap:
     val colours = Zuhause.colours
     val raise by animateFloatAsState(if (isSelected) 1f else 0f, Motion.state(), label = "raise")
     val face by animateColorAsState(
-        if (isSelected) colours.surfaceActive else colours.fill,
+        if (isSelected) colours.surfaceOn else Zuhause.controlFace,
         Motion.state(),
         label = "face",
     )
     val tint by animateColorAsState(
-        if (isSelected) colours.accent else colours.inkSecondary,
+        if (isSelected) colours.accent else colours.textSecondary,
         Motion.state(),
         label = "tint",
     )

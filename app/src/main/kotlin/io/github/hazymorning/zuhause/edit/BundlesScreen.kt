@@ -215,7 +215,7 @@ internal fun BundleScreen(
                 Text(
                     text = stringResource(R.string.edit_bundle_caption),
                     style = Zuhause.type.label,
-                    colour = Zuhause.colours.inkSecondary,
+                    colour = Zuhause.colours.textSecondary,
                     modifier = Modifier.padding(top = Spacing.xs),
                 )
             }

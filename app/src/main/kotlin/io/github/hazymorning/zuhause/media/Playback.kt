@@ -45,7 +45,7 @@ internal fun Playback(
     modifier: Modifier = Modifier,
     name: String? = null,
     isGroupVolume: Boolean = false,
-    face: Color = Zuhause.colours.surfaceElevated,
+    face: Color = Zuhause.colours.nav,
 ) {
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(Spacing.xl)) {
         Row(
@@ -83,12 +83,12 @@ private fun NowPlaying(player: PlayerUiState, name: String?, modifier: Modifier)
     val isActive = player.isActive
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(Spacing.xxs)) {
         if (name != null) {
-            Text(text = name, style = type.label, colour = colours.inkTertiary, maxLines = Counts.nameLines)
+            Text(text = name, style = type.label, colour = colours.textTertiary, maxLines = Counts.nameLines)
         }
         Text(
             text = titleOf(player),
             style = if (isActive) type.heading else type.label,
-            colour = if (isActive) colours.ink else colours.inkSecondary,
+            colour = if (isActive) colours.textPrimary else colours.textSecondary,
             maxLines = Counts.nameLines,
         )
         val detail = player.error?.let { errorText(it) } ?: player.media?.artist?.takeIf { isActive }
@@ -96,7 +96,7 @@ private fun NowPlaying(player: PlayerUiState, name: String?, modifier: Modifier)
             Text(
                 text = detail,
                 style = type.label,
-                colour = if (player.error != null) colours.warning else colours.inkSecondary,
+                colour = if (player.error != null) colours.warning else colours.textSecondary,
             )
         }
     }

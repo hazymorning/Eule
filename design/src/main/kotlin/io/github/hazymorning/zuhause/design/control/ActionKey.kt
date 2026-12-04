@@ -50,13 +50,13 @@ public fun ActionKey(
             .alpha(if (isEnabled) 1f else Alphas.disabled)
             .heightIn(min = Sizes.key)
             .tappable(onTap = onTap, isEnabled = isEnabled)
-            .background(colours.fill, RoundedCornerShape(concentric(Radii.key)))
+            .background(Zuhause.controlFace, RoundedCornerShape(concentric(Radii.key)))
             .padding(horizontal = Spacing.s, vertical = Spacing.xs),
         horizontalArrangement = Arrangement.spacedBy(KEY_GAP, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        GlyphIcon(glyph = glyph, tint = colours.ink, size = Sizes.iconSmall)
-        Text(text = label, style = Zuhause.type.label, colour = colours.ink, align = TextAlign.Center)
+        GlyphIcon(glyph = glyph, tint = colours.textPrimary, size = Sizes.iconSmall)
+        Text(text = label, style = Zuhause.type.label, colour = colours.textPrimary, align = TextAlign.Center)
     }
 }
 

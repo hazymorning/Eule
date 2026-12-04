@@ -110,7 +110,7 @@ private fun Swatch(index: Int, name: String, isSelected: Boolean, onSelect: (Int
             )
             .raisedBy(
                 raise = raise,
-                face = if (isSelected) colours.surfaceActive else colours.fill,
+                face = if (isSelected) colours.surfaceOn else Zuhause.controlFace,
                 shape = RoundedCornerShape(concentric(Radii.key)),
             )
             .semantics { this.selected = isSelected }
@@ -128,7 +128,7 @@ private fun Swatch(index: Int, name: String, isSelected: Boolean, onSelect: (Int
         Text(
             text = name,
             style = Zuhause.type.small,
-            colour = colours.ink,
+            colour = colours.textPrimary,
             maxLines = NAME_LINES,
             align = TextAlign.Center,
         )

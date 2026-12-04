@@ -19,7 +19,6 @@ import io.github.hazymorning.zuhause.design.edit.EditGrip
 import io.github.hazymorning.zuhause.design.edit.GripOr
 import io.github.hazymorning.zuhause.design.icon.Glyph
 import io.github.hazymorning.zuhause.design.theme.Radii
-import io.github.hazymorning.zuhause.design.theme.RoomTone
 import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Text
@@ -28,15 +27,14 @@ import io.github.hazymorning.zuhause.design.theme.concentric
 import io.github.hazymorning.zuhause.design.theme.tappable
 
 /**
- * A room's card in Home's carousel: its picture, darkened towards its foot, or its tone; its [name] and [summary] at
- * the foot, and the [light] switch beside them, white while the room's lights are on. A tap opens the room. In edit
- * mode ([isEditing]) the grip stands where the switch is.
+ * A room's card in Home's carousel: its picture, darkened towards its foot, or the face of a room without one; its
+ * [name] and [summary] at the foot, and the [light] switch beside them, in the accent while the room's lights are on.
+ * A tap opens the room. In edit mode ([isEditing]) the grip stands where the switch is.
  */
 @Composable
 public fun RoomCard(
     name: String,
     summary: String,
-    tone: RoomTone,
     onTap: () -> Unit,
     modifier: Modifier = Modifier,
     picture: ImageBitmap? = null,
@@ -50,7 +48,7 @@ public fun RoomCard(
             .tappable(onTap = onTap)
             .clip(RoundedCornerShape(concentric(Radii.card))),
     ) {
-        RoomBackdrop(picture = picture, tone = tone, scrimFrom = CARD_SCRIM)
+        RoomBackdrop(picture = picture, scrimFrom = CARD_SCRIM)
         Row(
             modifier = Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(Spacing.inset),
             verticalAlignment = Alignment.Bottom,
@@ -65,14 +63,13 @@ public fun RoomCard(
 }
 
 /**
- * A room's tile in Home's rooms grid: its picture or tone and its [name] and [summary] at the foot. A tap opens the
- * room. In edit mode ([isEditing]) a grip stands at its top end.
+ * A room's tile in Home's rooms grid: its picture or the face of a room without one, and its [name] and [summary] at
+ * the foot. A tap opens the room. In edit mode ([isEditing]) a grip stands at its top end.
  */
 @Composable
 public fun RoomTile(
     name: String,
     summary: String,
-    tone: RoomTone,
     onTap: () -> Unit,
     modifier: Modifier = Modifier,
     picture: ImageBitmap? = null,
@@ -86,7 +83,7 @@ public fun RoomTile(
             .tappable(onTap = onTap)
             .clip(RoundedCornerShape(concentric(Radii.card))),
     ) {
-        RoomBackdrop(picture = picture, tone = tone, scrimFrom = TILE_SCRIM)
+        RoomBackdrop(picture = picture, scrimFrom = TILE_SCRIM)
         if (isEditing) {
             Box(Modifier.align(Alignment.TopEnd).padding(Spacing.m)) {
                 EditGrip(size = Sizes.button, isOnPicture = picture != null)
@@ -130,10 +127,9 @@ private fun LightSwitch(light: RoomLight, onPicture: Boolean) {
         onTap = light.onToggle,
         tone =
         when {
-            onPicture && light.isOn -> RoundTone.PhotoOn
-            onPicture -> RoundTone.Photo
             light.isOn -> RoundTone.On
-            else -> RoundTone.Off
+            onPicture -> RoundTone.Photo
+            else -> RoundTone.Quiet
         },
         size = Sizes.button,
         isPending = light.isPending,

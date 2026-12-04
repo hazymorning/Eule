@@ -9,11 +9,14 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -33,7 +36,6 @@ import io.github.hazymorning.zuhause.design.icon.GlyphIcon
 import io.github.hazymorning.zuhause.design.theme.Alphas
 import io.github.hazymorning.zuhause.design.theme.Colours
 import io.github.hazymorning.zuhause.design.theme.FixedColours
-import io.github.hazymorning.zuhause.design.theme.Palette
 import io.github.hazymorning.zuhause.design.theme.Motion
 import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Zuhause
@@ -57,15 +59,23 @@ public fun RoundButton(
     state: String? = null,
 ) {
     val colours = Zuhause.colours
-    val disc by animateColorAsState(disc(tone, colours), Motion.state(), label = "disc")
+    val interactions = remember { MutableInteractionSource() }
+    val isPressed by interactions.collectIsPressedAsState()
+    val isAccent = tone == RoundTone.On
+    val face = if (isAccent && isPressed) colours.accentPressed else disc(tone, colours, Zuhause.controlFace)
+    val disc by animateColorAsState(face, if (isPressed) Motion.dim() else Motion.state(), label = "disc")
     val content by animateColorAsState(content(tone, colours), Motion.state(), label = "content")
-    val ring = if (tone == RoundTone.On) colours.accent else colours.inkSecondary
+    val ring = if (isAccent) colours.accent else colours.textSecondary
+    val tap =
+        onTap?.let {
+            Modifier.tappable(onTap = it, isEnabled = isEnabled, interactions = interactions, isDimmed = !isAccent)
+        }
     Box(
         modifier =
         modifier
             .size(size)
             .pendingRing(isPending = isPending, colour = ring)
-            .then(if (onTap != null) Modifier.tappable(onTap = onTap, isEnabled = isEnabled) else Modifier)
+            .then(tap ?: Modifier)
             .alpha(if (isEnabled) 1f else Alphas.disabled)
             .background(color = disc, shape = CircleShape)
             .semantics {
@@ -89,31 +99,26 @@ private fun glyphSize(size: Dp): Dp =
         else -> Sizes.iconSmall
     }
 
-private fun disc(tone: RoundTone, colours: Colours): Color =
+// The disc of [tone], where a control's disc lies on [control].
+private fun disc(tone: RoundTone, colours: Colours, control: Color): Color =
     when (tone) {
         RoundTone.On -> colours.accent
-        RoundTone.Off -> colours.control
-        RoundTone.Raised -> colours.controlRaised
-        RoundTone.Quiet -> colours.fill
-        RoundTone.Soft -> colours.accentSoft
-        RoundTone.Warning -> colours.warning
+        RoundTone.Off, RoundTone.Quiet -> control
+        RoundTone.Raised -> colours.controlOnSurface
         RoundTone.Photo -> FixedColours.photoControl
-        RoundTone.PhotoOn -> FixedColours.onPhoto
-        RoundTone.Inverted -> colours.ink
+        RoundTone.PhotoDark -> FixedColours.photoControlDark
+        RoundTone.Inverted -> colours.textPrimary
         RoundTone.Clear, RoundTone.Faint -> Color.Transparent
     }
 
 private fun content(tone: RoundTone, colours: Colours): Color =
     when (tone) {
         RoundTone.On -> colours.onAccent
-        RoundTone.Off -> colours.inkTertiary
-        RoundTone.Raised, RoundTone.Quiet, RoundTone.Clear -> colours.ink
-        RoundTone.Soft -> colours.accent
-        RoundTone.Warning -> colours.onWarning
-        RoundTone.Photo -> FixedColours.onPhoto
-        RoundTone.PhotoOn -> Palette.inkLight
-        RoundTone.Faint -> colours.inkTertiary
-        RoundTone.Inverted -> colours.canvas
+        RoundTone.Off -> colours.textSecondary
+        RoundTone.Quiet, RoundTone.Raised, RoundTone.Clear -> colours.textPrimary
+        RoundTone.Photo, RoundTone.PhotoDark -> FixedColours.onPhoto
+        RoundTone.Faint -> colours.textTertiary
+        RoundTone.Inverted -> colours.bg
     }
 
 /** A short arc that turns around the element while [isPending]. */

@@ -34,7 +34,7 @@ public fun SliderRow(
     modifier: Modifier = Modifier,
     leadingGlyph: Glyph? = null,
     size: SliderSize = SliderSize.Tile,
-    face: Color = Zuhause.colours.surfaceActive,
+    face: Color = Zuhause.colours.surfaceOn,
     isActive: Boolean = true,
     content: (@Composable () -> Unit)? = null,
 ) {
@@ -45,7 +45,7 @@ public fun SliderRow(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Spacing.m),
         ) {
-            if (leadingGlyph != null) GlyphIcon(glyph = leadingGlyph, tint = colours.inkSecondary, size = Sizes.iconMark)
+            if (leadingGlyph != null) GlyphIcon(glyph = leadingGlyph, tint = colours.textSecondary, size = Sizes.iconMark)
             content?.invoke()
             Slider(
                 value = level.value,
@@ -63,7 +63,7 @@ public fun SliderRow(
             Text(
                 text = level.valueText,
                 style = Zuhause.type.label,
-                colour = colours.inkSecondary,
+                colour = colours.textSecondary,
                 align = TextAlign.End,
                 maxLines = 1,
                 modifier = Modifier.widthIn(min = Spacing.xxxl + Spacing.xs),
@@ -73,7 +73,7 @@ public fun SliderRow(
             Text(
                 text = stringResource(R.string.control_hold_volume),
                 style = Zuhause.type.small,
-                colour = colours.accent,
+                colour = colours.textPrimary,
                 modifier = Modifier.padding(top = Spacing.s),
             )
         }

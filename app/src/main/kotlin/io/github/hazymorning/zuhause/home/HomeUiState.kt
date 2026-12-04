@@ -3,7 +3,6 @@ package io.github.hazymorning.zuhause.home
 import io.github.hazymorning.zuhause.AppState
 import io.github.hazymorning.zuhause.card.CardUiState
 import io.github.hazymorning.zuhause.card.cardUiState
-import io.github.hazymorning.zuhause.design.theme.RoomTone
 import io.github.hazymorning.zuhause.haclient.ControlState
 import io.github.hazymorning.zuhause.haclient.Home
 import io.github.hazymorning.zuhause.haclient.RoomId
@@ -14,7 +13,6 @@ import io.github.hazymorning.zuhause.layout.LayoutChange
 import io.github.hazymorning.zuhause.layout.RoomLayout
 import io.github.hazymorning.zuhause.room.RoomSummary
 import io.github.hazymorning.zuhause.room.roomSummary
-import io.github.hazymorning.zuhause.room.roomTones
 
 /**
  * Home: the briefing, the favourites and the rooms, the hidden ones among them; edit mode lists those and the
@@ -84,12 +82,11 @@ fun RoomLayout.shownCards(): List<CardLayout> = editableCards().filter { !it.isH
 fun RoomLayout.editableCards(): List<CardLayout> =
     groups.filter { !it.isHidden }.flatMap { group -> group.cards.filter { it.leftOut == null } }
 
-/** The summaries of [rooms], each with its tone and the picture the user chose for it. */
+/** The summaries of [rooms], each with the picture the user chose for it. */
 fun AppState.roomSummaries(rooms: List<RoomLayout>, home: Home): List<RoomSummary> {
-    val tones = roomTones(home.rooms, changes)
     val own = ownPictures()
     return rooms.map { room ->
-        roomSummary(room = room, home = home, tone = tones[room.id] ?: RoomTone.Stone, ownPicture = own[room.id])
+        roomSummary(room = room, home = home, ownPicture = own[room.id])
     }
 }
 

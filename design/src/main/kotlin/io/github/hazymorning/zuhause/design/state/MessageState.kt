@@ -21,9 +21,9 @@ import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
 
 /**
- * An empty or failed place, said calmly: the [glyph] in a tone-in-tone disc, [title], [message] and
- * an optional [action]. [isError] tints the glyph terracotta. It keeps no air above or below it: a page gives it the
- * room it stands in, a sheet its margin.
+ * An empty or failed place, said calmly: the [glyph] in a tone-in-tone disc, [title], [message] and an optional
+ * [action]. [isError] tints the glyph in the warning red. It keeps no air above or below it: a page gives it the room
+ * it stands in, a sheet its margin.
  */
 @Composable
 public fun MessageState(
@@ -45,19 +45,19 @@ public fun MessageState(
             modifier =
             Modifier
                 .size(Sizes.stepper)
-                .background(if (isError) colours.warningSurface else colours.control, CircleShape),
+                .background(Zuhause.controlFace, CircleShape),
             contentAlignment = Alignment.Center,
         ) {
-            GlyphIcon(glyph = glyph, tint = if (isError) colours.warning else colours.inkSecondary, size = Sizes.stateIcon)
+            GlyphIcon(glyph = glyph, tint = if (isError) colours.warning else colours.textSecondary, size = Sizes.stateIcon)
         }
         Text(
             text = title,
             style = Zuhause.type.label,
-            colour = colours.ink,
+            colour = colours.textPrimary,
             align = TextAlign.Center,
             modifier = Modifier.padding(top = Spacing.m),
         )
-        Text(text = message, style = Zuhause.type.body, colour = colours.inkSecondary, align = TextAlign.Center)
+        Text(text = message, style = Zuhause.type.body, colour = colours.textSecondary, align = TextAlign.Center)
         if (action != null) Chip(text = action, onTap = onAction, modifier = Modifier.padding(top = Spacing.m))
     }
 }

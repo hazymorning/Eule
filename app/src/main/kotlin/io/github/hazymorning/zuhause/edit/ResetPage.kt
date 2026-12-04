@@ -40,8 +40,8 @@ internal fun resetPage(app: App, room: RoomId?, onDone: () -> Unit): EditPage {
         }
     return EditPage(title = stringResource(R.string.edit_reset_heading), subtitle = room?.let { name ?: more }) {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.xl)) {
-            Text(text = body, style = Zuhause.type.body, colour = Zuhause.colours.ink)
-            Text(text = summary, style = Zuhause.type.label, colour = Zuhause.colours.inkSecondary)
+            Text(text = body, style = Zuhause.type.body, colour = Zuhause.colours.textPrimary)
+            Text(text = summary, style = Zuhause.type.label, colour = Zuhause.colours.textSecondary)
             if (count > 0) {
                 WideButton(
                     text = stringResource(R.string.edit_reset_button),

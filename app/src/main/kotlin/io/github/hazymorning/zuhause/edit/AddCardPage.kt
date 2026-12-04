@@ -84,5 +84,5 @@ private fun Matches(entries: List<AddCardUiState.Entry>, query: String, more: St
 
 @Composable
 private fun Hint(text: String) {
-    Text(text = text, style = Zuhause.type.label, colour = Zuhause.colours.inkSecondary)
+    Text(text = text, style = Zuhause.type.label, colour = Zuhause.colours.textSecondary)
 }

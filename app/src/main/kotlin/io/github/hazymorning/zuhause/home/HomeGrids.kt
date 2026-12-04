@@ -198,7 +198,6 @@ private fun HomeTile(room: RoomSummary, onOpenRoom: (RoomId) -> Unit, onSend: Se
     RoomTile(
         name = roomName(room),
         summary = roomLine(room, false),
-        tone = room.tone,
         onTap = { onOpenRoom(room.id) },
         picture = rememberRoomPicture(room),
         isEditing = isEditing,

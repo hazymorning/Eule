@@ -32,7 +32,7 @@ public fun SettingsRow(
     val colours = Zuhause.colours
     val type = Zuhause.type
     val end: @Composable () -> Unit = {
-        if (value != null) Text(text = value, style = type.body, colour = colours.ink)
+        if (value != null) Text(text = value, style = type.body, colour = colours.textPrimary)
         content?.invoke()
     }
     SideOrStacked(
@@ -44,8 +44,8 @@ public fun SettingsRow(
             .padding(vertical = Spacing.m),
         start = {
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.xxs)) {
-                Text(text = label, style = type.body, colour = colours.inkSecondary)
-                if (detail != null) Text(text = detail, style = type.label, colour = colours.ink)
+                Text(text = label, style = type.body, colour = colours.textSecondary)
+                if (detail != null) Text(text = detail, style = type.label, colour = colours.textPrimary)
             }
         },
         end = end,

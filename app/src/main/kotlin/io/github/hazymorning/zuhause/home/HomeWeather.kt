@@ -58,25 +58,44 @@ fun weatherDays(weather: Weather, today: LocalDate, zone: ZoneId): List<WeatherD
 /** Whether [days] make a forecast worth a card: three days or more, as Home Assistant's own card asks. */
 fun isForecast(days: List<WeatherDay>): Boolean = days.size >= LEAST_DAYS
 
-/** The tone of the weather card for [condition], plain while the weather is out of reach ([isUnavailable]). */
-fun weatherTone(condition: WeatherCondition?, isUnavailable: Boolean): WeatherTone =
-    if (isUnavailable) {
-        WeatherTone.Plain
-    } else {
-        when (condition) {
-            WeatherCondition.Sunny -> WeatherTone.Sun
-            WeatherCondition.ClearNight -> WeatherTone.Night
-            WeatherCondition.PartlyCloudy -> WeatherTone.Clouds
-            WeatherCondition.Cloudy -> WeatherTone.Overcast
-            WeatherCondition.Fog -> WeatherTone.Fog
-            WeatherCondition.Rainy -> WeatherTone.Rain
-            WeatherCondition.Pouring, WeatherCondition.Hail -> WeatherTone.Downpour
-            WeatherCondition.Snowy, WeatherCondition.SnowyRainy -> WeatherTone.Snow
-            WeatherCondition.Lightning, WeatherCondition.LightningRainy -> WeatherTone.Storm
-            WeatherCondition.Windy, WeatherCondition.WindyVariant -> WeatherTone.Wind
-            WeatherCondition.Exceptional -> WeatherTone.Severe
-            null -> WeatherTone.Plain
-        }
+/**
+ * The tone of the weather card for [condition], plain while the weather is out of reach ([isUnavailable]) or not
+ * known. A weather without a tone of its own takes the nearest: hail snow's, pouring rain rain's, the exceptional a
+ * thunderstorm's. Wind tells nothing of the sky, so it takes the tone of the clouds the weather reports
+ * ([cloudCoverage], in percent); where it reports none, Home Assistant's wind with clouds is cloudy and its wind alone
+ * partly so.
+ */
+fun weatherTone(condition: WeatherCondition?, isUnavailable: Boolean, cloudCoverage: Double? = null): WeatherTone =
+    when {
+        isUnavailable -> WeatherTone.Plain
+        condition in windy && cloudCoverage != null -> cloudTone(cloudCoverage)
+        else -> conditionTone(condition)
+    }
+
+private val windy = setOf(WeatherCondition.Windy, WeatherCondition.WindyVariant)
+
+private fun conditionTone(condition: WeatherCondition?): WeatherTone =
+    when (condition) {
+        WeatherCondition.Sunny -> WeatherTone.ClearDay
+        WeatherCondition.ClearNight -> WeatherTone.ClearNight
+        WeatherCondition.PartlyCloudy -> WeatherTone.PartlyCloudy
+        WeatherCondition.Cloudy, WeatherCondition.WindyVariant -> WeatherTone.Cloudy
+        WeatherCondition.Fog -> WeatherTone.Fog
+        WeatherCondition.Rainy, WeatherCondition.Pouring -> WeatherTone.Rain
+        WeatherCondition.Snowy, WeatherCondition.SnowyRainy, WeatherCondition.Hail -> WeatherTone.Snow
+        WeatherCondition.Lightning, WeatherCondition.LightningRainy, WeatherCondition.Exceptional ->
+            WeatherTone.Thunderstorm
+        WeatherCondition.Windy -> WeatherTone.PartlyCloudy
+        null -> WeatherTone.Plain
+    }
+
+// The sky by how much of it the clouds cover, in eighths as weather services tell it: up to two clear, up to six
+// partly cloudy, more cloudy. Wind tells no night, so a clear sky takes the day's tone.
+private fun cloudTone(coverage: Double): WeatherTone =
+    when {
+        coverage <= CLEAR_SKY -> WeatherTone.ClearDay
+        coverage <= BROKEN_SKY -> WeatherTone.PartlyCloudy
+        else -> WeatherTone.Cloudy
     }
 
 /**
@@ -175,7 +194,7 @@ internal fun HomeWeather(
                     rain = rains[index + 1],
                 )
             },
-            tone = weatherTone(weather.condition, isUnavailable),
+            tone = weatherTone(weather.condition, isUnavailable, weather.cloudCoverage),
             description = (listOf(spokenNow) + spokenDays).joinToString(separator = ". "),
             onTap = onOpen,
         )
@@ -192,6 +211,11 @@ private fun rainyDay(unit: String?): Double =
 
 // A week of days, the most the card could hold side by side.
 private const val WEEK = 7
+
+// The share of the sky, in percent, that clouds cover at most where it is clear (two eighths) and where it is partly
+// cloudy (six eighths).
+private const val CLEAR_SKY = 25.0
+private const val BROKEN_SKY = 75.0
 
 // Fewer days than these are no forecast to speak of.
 private const val LEAST_DAYS = 3

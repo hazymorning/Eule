@@ -2,12 +2,12 @@ package io.github.hazymorning.zuhause.design.control
 
 /** How a chip stands out. */
 public enum class ChipTone {
-    /** Soft accent: "Check" for updates. */
-    Soft,
+    /** A control's face, its words in the primary ink: a short action, such as "Check" for updates. */
+    Quiet,
 
-    /** Solid accent: the one main action of a header, such as "All off" on Lights. */
+    /** The accent: the chosen one of a row of chips, such as the room a device is in. */
     Solid,
 
-    /** Muted surface: an action that is not the obvious next step. */
-    Quiet,
+    /** The primary ink on the page: the one chip that ends a mode, such as "Done" in edit mode. */
+    Inverted,
 }

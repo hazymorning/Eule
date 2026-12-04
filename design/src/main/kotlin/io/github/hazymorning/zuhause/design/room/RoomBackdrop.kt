@@ -14,19 +14,19 @@ import androidx.compose.ui.layout.ContentScale
 import io.github.hazymorning.zuhause.design.theme.Alphas
 import io.github.hazymorning.zuhause.design.theme.FixedColours
 import io.github.hazymorning.zuhause.design.theme.Radii
-import io.github.hazymorning.zuhause.design.theme.RoomTone
 import io.github.hazymorning.zuhause.design.theme.Zuhause
 import io.github.hazymorning.zuhause.design.theme.concentric
 import io.github.hazymorning.zuhause.design.theme.face
 
 /**
  * A room's picture under a scrim that darkens it from [scrimFrom] (a fraction of its height) to its foot, enough for
- * white text on a white picture; or its tone's flat face when it has no picture.
+ * white text on a white picture; or the flat face of a room without one
+ * ([io.github.hazymorning.zuhause.design.theme.Colours.surfaceCard]).
  */
 @Composable
-internal fun BoxScope.RoomBackdrop(picture: ImageBitmap?, tone: RoomTone, scrimFrom: Float) {
+internal fun BoxScope.RoomBackdrop(picture: ImageBitmap?, scrimFrom: Float) {
     if (picture == null) {
-        Spacer(Modifier.matchParentSize().face(Zuhause.colours.tone(tone), RoundedCornerShape(concentric(Radii.card))))
+        Spacer(Modifier.matchParentSize().face(Zuhause.colours.surfaceCard, RoundedCornerShape(concentric(Radii.card))))
     } else {
         Image(
             bitmap = picture,
@@ -58,12 +58,12 @@ internal val photoScrim: Brush = easedFade(from = 0.4f, colour = FixedColours.ph
 private const val EASE_STEPS = 8
 private const val EASE_CURVE = 3f
 
-/** The text colours over a room's picture or tone. */
+/** The text colours over a room's picture or its face. */
 internal class RoomInk(val strong: Color, val muted: Color)
 
 @Composable
 internal fun roomInk(onPicture: Boolean): RoomInk {
     val colours = Zuhause.colours
-    if (!onPicture) return RoomInk(strong = colours.ink, muted = colours.inkSecondary)
+    if (!onPicture) return RoomInk(strong = colours.textPrimary, muted = colours.textSecondary)
     return RoomInk(strong = FixedColours.onPhoto, muted = FixedColours.onPhoto.copy(alpha = Alphas.onPhotoSecondary))
 }

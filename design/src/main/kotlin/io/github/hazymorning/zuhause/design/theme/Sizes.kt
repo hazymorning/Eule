@@ -147,6 +147,9 @@ public object Sizes {
     /** The bottom navigation's tab. */
     public val navigationTab: Dp = 48.dp
 
+    /** The dot under the selected tab's icon. */
+    public val navigationDot: Dp = 4.dp
+
     /**
      * The remote's D-pad: its ring takes [DPAD_SHARE] of the width it is given, at least [dpadRing] and at most
      * [dpadRingMost] across, and its OK disc [DPAD_OK_SHARE] of the ring.

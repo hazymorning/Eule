@@ -44,7 +44,7 @@ public fun MediaKey(
         } else {
             Modifier
                 .tappable(onTap = onTap)
-                .background(colours.fill, RoundedCornerShape(concentric(Radii.key)))
+                .background(Zuhause.controlFace, RoundedCornerShape(concentric(Radii.key)))
                 .padding(horizontal = Spacing.l)
         }
     Row(
@@ -58,13 +58,13 @@ public fun MediaKey(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Spacing.m),
     ) {
-        GlyphIcon(glyph = glyph, tint = colours.inkSecondary, size = Sizes.iconSmall)
+        GlyphIcon(glyph = glyph, tint = colours.textSecondary, size = Sizes.iconSmall)
         Text(
             text = text,
             style = Zuhause.type.label,
-            colour = if (onTap == null) colours.inkSecondary else colours.ink,
+            colour = if (onTap == null) colours.textSecondary else colours.textPrimary,
             modifier = Modifier.weight(1f).clearAndSetSemantics {},
         )
-        if (onTap != null) GlyphIcon(glyph = Glyph.ChevronRight, tint = colours.inkSecondary, size = Sizes.iconSmall)
+        if (onTap != null) GlyphIcon(glyph = Glyph.ChevronRight, tint = colours.textSecondary, size = Sizes.iconSmall)
     }
 }

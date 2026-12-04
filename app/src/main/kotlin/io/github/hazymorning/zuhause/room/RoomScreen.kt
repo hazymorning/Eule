@@ -117,7 +117,7 @@ fun RoomScreen(
     Box(
         modifier
             .fillMaxSize()
-            .background(Zuhause.colours.canvas)
+            .background(Zuhause.colours.bg)
             .semantics { paneTitle = name },
     ) {
         val density = LocalDensity.current

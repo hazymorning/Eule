@@ -89,6 +89,7 @@ private fun rememberTarget(card: CardUiState, onSend: (Command, Boolean) -> Unit
             onRaise = steps.onWarmer,
             canLower = steps.canCool,
             canRaise = steps.canWarm,
+            target = target.takeIf { status != null },
         )
     return CardControlUiState(control = control, shown = card, status = status)
 }

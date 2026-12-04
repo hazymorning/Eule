@@ -93,7 +93,7 @@ internal fun SheetOnCanvas(content: @Composable () -> Unit) {
         modifier =
         Modifier
             .fillMaxWidth()
-            .background(colours.canvas)
+            .background(colours.bg)
             .background(colours.scrim)
             .padding(vertical = Spacing.l),
         contentAlignment = Alignment.Center,
@@ -103,7 +103,7 @@ internal fun SheetOnCanvas(content: @Composable () -> Unit) {
                 .padding(horizontal = sheetSide(maxWidth))
                 .widthIn(max = Sizes.sheetWidth)
                 .fillMaxWidth()
-                .background(colours.surfaceElevated, SheetShape)
+                .background(colours.nav, SheetShape)
         Column(face) { content() }
     }
 }

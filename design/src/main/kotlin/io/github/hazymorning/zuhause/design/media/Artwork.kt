@@ -27,7 +27,7 @@ public fun Artwork(cover: ImageBitmap?, size: Dp, radius: Dp) {
         Modifier
             .size(size)
             .clip(shape)
-            .background(Zuhause.colours.artwork),
+            .background(Zuhause.controlFace),
         contentAlignment = Alignment.Center,
     ) {
         Crossfade(targetState = cover, animationSpec = Motion.fade(), label = "cover") { shown ->
@@ -40,7 +40,7 @@ public fun Artwork(cover: ImageBitmap?, size: Dp, radius: Dp) {
                         modifier = Modifier.size(size),
                     )
                 } else {
-                    GlyphIcon(glyph = Glyph.Music, tint = Zuhause.colours.inkTertiary)
+                    GlyphIcon(glyph = Glyph.Music, tint = Zuhause.colours.textTertiary)
                 }
             }
         }

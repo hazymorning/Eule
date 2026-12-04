@@ -64,7 +64,7 @@ public fun RoomHero(
         )
         return
     }
-    val canvas = Zuhause.colours.canvas
+    val canvas = Zuhause.colours.bg
     Box(modifier = modifier.fillMaxWidth().height(top + Sizes.roomHero)) {
         Image(
             bitmap = picture,
@@ -115,7 +115,7 @@ private fun Title(name: String, line: String?, modifier: Modifier) {
         Text(
             text = name,
             style = Zuhause.type.display,
-            colour = colours.ink,
+            colour = colours.textPrimary,
             maxLines = 2,
             modifier = Modifier.semantics { heading() },
         )
@@ -123,7 +123,7 @@ private fun Title(name: String, line: String?, modifier: Modifier) {
             Text(
                 text = line,
                 style = Zuhause.type.body,
-                colour = colours.inkSecondary,
+                colour = colours.textSecondary,
                 maxLines = 1,
                 modifier = Modifier.padding(top = Spacing.xxs),
             )

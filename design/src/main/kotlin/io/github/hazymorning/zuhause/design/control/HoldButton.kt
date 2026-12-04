@@ -20,8 +20,9 @@ import io.github.hazymorning.zuhause.design.theme.Zuhause
 import io.github.hazymorning.zuhause.design.theme.concentric
 
 /**
- * A wide button that runs [onHeld] after a hold of about a second, for locking and unlocking; the
- * fill sweeps across it while the finger stays. [isWarning] colours it terracotta, as for unlocking.
+ * A wide button that runs [onHeld] after a hold of about a second, for locking and unlocking; on a control's face, the
+ * accent sweeps across it while the finger stays, as a slider fills. Neither way is a warning: the red marks real
+ * problems only.
  */
 @Composable
 public fun HoldButton(
@@ -29,23 +30,21 @@ public fun HoldButton(
     glyph: Glyph,
     onHeld: () -> Unit,
     modifier: Modifier = Modifier,
-    isWarning: Boolean = false,
 ) {
     val colours = Zuhause.colours
     val progress = rememberHoldProgress()
-    val soft = if (isWarning) colours.warningSurface else colours.accentSoft
-    val strong = if (isWarning) colours.warning else colours.accent
-    val ink = if (isWarning) colours.onWarning else colours.onAccent
+    val face = Zuhause.controlFace
+    val sweep = colours.accent
     val shape = RoundedCornerShape(concentric(Radii.card))
-    val inkNow = if (progress.value > HALF) ink else strong
+    val inkNow = if (progress.value > HALF) colours.onAccent else colours.textPrimary
     Row(
         modifier =
         modifier
             .fillMaxWidth()
             .holdToRun(progress = progress, description = label, onHeld = onHeld)
             .clip(shape)
-            .background(soft)
-            .drawBehind { drawRect(color = strong, size = size.copy(width = size.width * progress.value)) }
+            .background(face)
+            .drawBehind { drawRect(color = sweep, size = size.copy(width = size.width * progress.value)) }
             .padding(horizontal = Spacing.l, vertical = Spacing.inset),
         horizontalArrangement = Arrangement.spacedBy(Spacing.m, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,

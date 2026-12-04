@@ -73,7 +73,7 @@ public fun Rocker(
         modifier =
         modifier
             .heightIn(min = Sizes.rocker)
-            .background(colours.fill, RoundedCornerShape(concentric(Radii.card))),
+            .background(Zuhause.controlFace, RoundedCornerShape(concentric(Radii.card))),
     ) {
         Column(modifier = Modifier.matchParentSize()) {
             RockerKey(upGlyph, upDescription, onUp, Alignment.TopCenter, Modifier.weight(1f))
@@ -91,8 +91,10 @@ public fun Rocker(
                 },
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Text(text = label, style = Zuhause.type.small, colour = colours.inkTertiary, maxLines = 1)
-            if (value != null) Text(text = value, style = Zuhause.type.label, colour = colours.ink, maxLines = 1)
+            Text(text = label, style = Zuhause.type.small, colour = colours.textTertiary, maxLines = 1)
+            if (value != null) {
+                Text(text = value, style = Zuhause.type.label, colour = colours.textPrimary, maxLines = 1)
+            }
         }
     }
 }
@@ -119,7 +121,7 @@ private fun RockerKey(
             modifier = Modifier.padding(vertical = Spacing.xs).height(Sizes.button).graphicsLayer { alpha = shown },
             contentAlignment = Alignment.Center,
         ) {
-            GlyphIcon(glyph = glyph, tint = Zuhause.colours.ink, size = Sizes.iconSmall)
+            GlyphIcon(glyph = glyph, tint = Zuhause.colours.textPrimary, size = Sizes.iconSmall)
         }
     }
 }

@@ -25,7 +25,7 @@ import io.github.hazymorning.zuhause.update.UpdateError
 import io.github.hazymorning.zuhause.update.UpdatePhase
 import io.github.hazymorning.zuhause.update.UpdateState
 
-// Settings on the live home over a local http address, one state per kind of update row, and once in the clay accent.
+// Settings on the live home over a local http address, one state per kind of update row, and once in the copper accent.
 val settingsSpecimens: List<Specimen> =
     listOf(
         Specimen(
@@ -40,9 +40,9 @@ val settingsSpecimens: List<Specimen> =
                 "allow" to UpdatePhase.Ready(NEXT, InstallPath.NeedsAllow, isNoticeDue = true),
                 "installing" to UpdatePhase.Installing(NEXT),
                 "noSpace" to UpdatePhase.Failed(UpdateError.NoSpace),
-                CLAY to UpdatePhase.UpToDate,
+                COPPER to UpdatePhase.UpToDate,
             ).mapValues { (key, phase) ->
-                val accent = if (key == CLAY) Accent.ClayOchre else Accent.NordicMoss
+                val accent = if (key == COPPER) Accent.Copper else Accent.Default
                 { home: Home? -> Settings(appState(checkNotNull(home)).atHome(), phase, accent) }
             },
         ),
@@ -96,6 +96,6 @@ private fun AppState.atHome(): AppState {
 }
 
 private const val CURRENT = "0.1.0"
-private const val CLAY = "clay"
+private const val COPPER = "copper"
 private const val NEXT = "0.2.0"
 private const val LOCAL_ADDRESS = "http://homeassistant.local:8123"

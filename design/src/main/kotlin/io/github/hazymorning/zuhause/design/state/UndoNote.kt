@@ -32,12 +32,12 @@ public fun UndoNote(text: String, onUndo: () -> Unit, modifier: Modifier = Modif
         modifier =
         modifier
             .semantics { liveRegion = LiveRegionMode.Polite }
-            .background(colours.fill, shape)
+            .background(Zuhause.controlFace, shape)
             .padding(horizontal = Spacing.m, vertical = Spacing.s),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Spacing.m),
     ) {
-        Text(text = text, style = Zuhause.type.label, colour = colours.ink)
+        Text(text = text, style = Zuhause.type.label, colour = colours.textPrimary)
         TextLink(text = stringResource(R.string.control_undo), onTap = onUndo)
     }
 }

@@ -70,13 +70,13 @@ private fun VacuumState(state: DetailsSheetUiState) {
     Column(
         modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
     ) {
-        Text(text = status(state.card), style = Zuhause.type.display, colour = colours.ink, maxLines = 2)
+        Text(text = status(state.card), style = Zuhause.type.display, colour = colours.textPrimary, maxLines = 2)
         if (battery != null) {
             val charge = controlStatus(battery.state, battery.control.kind, battery.control.unit)
             Text(
                 text = stringResource(R.string.sheet_battery, charge),
                 style = Zuhause.type.label,
-                colour = colours.inkSecondary,
+                colour = colours.textSecondary,
             )
         }
     }

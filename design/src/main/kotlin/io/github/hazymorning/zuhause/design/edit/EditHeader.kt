@@ -47,7 +47,7 @@ public fun EditHeader(
         modifier =
         modifier
             .fillMaxWidth()
-            .background(colours.canvas)
+            .background(colours.bg)
             .windowInsetsPadding(WindowInsets.statusBars)
             .padding(horizontal = Spacing.page, vertical = Spacing.m),
         verticalAlignment = Alignment.CenterVertically,
@@ -65,7 +65,7 @@ public fun EditHeader(
         Text(
             text = title,
             style = Zuhause.type.title,
-            colour = colours.ink,
+            colour = colours.textPrimary,
             maxLines = 1,
             modifier = Modifier.weight(1f).semantics { heading() },
         )
@@ -91,7 +91,7 @@ public fun EditTabHeader(
         modifier =
         modifier
             .fillMaxWidth()
-            .background(colours.canvas)
+            .background(colours.bg)
             .windowInsetsPadding(WindowInsets.statusBars)
             .padding(start = Spacing.page, end = Spacing.page, top = Spacing.m, bottom = Spacing.l),
     ) {
@@ -99,7 +99,7 @@ public fun EditTabHeader(
             Text(
                 text = title,
                 style = Zuhause.type.display,
-                colour = colours.ink,
+                colour = colours.textPrimary,
                 maxLines = 1,
                 modifier = Modifier.weight(1f).semantics { heading() },
             )
@@ -112,7 +112,7 @@ public fun EditTabHeader(
 /** What to do in edit mode, in plain words, in the second ink. */
 @Composable
 public fun EditHint(text: String, modifier: Modifier = Modifier) {
-    Text(text = text, style = Zuhause.type.body, colour = Zuhause.colours.inkSecondary, modifier = modifier)
+    Text(text = text, style = Zuhause.type.body, colour = Zuhause.colours.textSecondary, modifier = modifier)
 }
 
 /** Undo, which rests while there is nothing to undo, and Done, the way out of edit mode, side by side. */
@@ -135,7 +135,7 @@ public fun EditActions(canUndo: Boolean, onUndo: () -> Unit, onDone: () -> Unit,
         Chip(
             text = stringResource(R.string.control_done),
             onTap = onDone,
-            tone = ChipTone.Solid,
+            tone = ChipTone.Inverted,
             modifier = Modifier.testTag(TestTags.EDIT_DONE).heightIn(min = Sizes.headerButton),
         )
     }

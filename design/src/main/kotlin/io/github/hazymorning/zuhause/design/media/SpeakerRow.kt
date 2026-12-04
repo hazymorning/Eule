@@ -33,7 +33,7 @@ import io.github.hazymorning.zuhause.design.theme.Zuhause
 /**
  * A speaker in the list of where a piece of music plays: its [name] over where it is and what it does ([detail]:
  * "Kitchen · nothing playing"), so a tap never interrupts something unseen, and at its end a round mark that says
- * whether it plays the music too (the soft accent with a check) or could (a quiet plus). The whole row adds it or takes
+ * whether it plays the music too (the accent with a check) or could (a quiet plus). The whole row adds it or takes
  * it out ([onToggle]) at once; the speaker whose music it is has no mark and stays. While it plays along with others,
  * its own protected [volume] lies under it. [isPending] turns a ring around the mark until the home confirms; an
  * [error] says under the name why the last change did not take. Rows go in a `SettingsGroup`.
@@ -68,7 +68,7 @@ public fun SpeakerRow(
                 Text(
                     text = name,
                     style = if (isGrouped) Zuhause.type.heading else Zuhause.type.body,
-                    colour = colours.ink,
+                    colour = colours.textPrimary,
                     maxLines = 2,
                 )
                 val line = error ?: detail
@@ -76,7 +76,7 @@ public fun SpeakerRow(
                     Text(
                         text = line,
                         style = Zuhause.type.label,
-                        colour = if (error != null) colours.warning else colours.inkSecondary,
+                        colour = if (error != null) colours.warning else colours.textSecondary,
                         maxLines = 2,
                     )
                 }
@@ -94,17 +94,18 @@ public fun SpeakerRow(
     }
 }
 
-// The speaker's mark: the soft accent with a check while it plays along, a quiet plus while it could join.
+// The speaker's mark: the accent with a check while it plays along, a quiet plus while it could join.
 @Composable
 private fun Mark(isGrouped: Boolean, isPending: Boolean) {
     val colours = Zuhause.colours
-    val disc by animateColorAsState(if (isGrouped) colours.accentSoft else colours.controlRaised, Motion.state(), label = "disc")
-    val ink by animateColorAsState(if (isGrouped) colours.accent else colours.ink, Motion.state(), label = "ink")
+    val quiet = Zuhause.controlFace
+    val disc by animateColorAsState(if (isGrouped) colours.accent else quiet, Motion.state(), label = "disc")
+    val ink by animateColorAsState(if (isGrouped) colours.onAccent else colours.textPrimary, Motion.state(), label = "ink")
     Box(
         modifier =
         Modifier
             .size(Sizes.groupMark)
-            .pendingRing(isPending = isPending, colour = colours.inkSecondary)
+            .pendingRing(isPending = isPending, colour = colours.textSecondary)
             .background(disc, CircleShape),
         contentAlignment = Alignment.Center,
     ) {

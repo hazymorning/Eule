@@ -29,7 +29,7 @@ import io.github.hazymorning.zuhause.design.theme.Zuhause
 import io.github.hazymorning.zuhause.design.theme.selectionRing
 import io.github.hazymorning.zuhause.design.theme.tappable
 
-/** The four accents as discs in the current theme's shade; the [selected] one carries a check. */
+/** The five accents as discs in the current theme's shade; the [selected] one carries a check. */
 @Composable
 public fun AccentChoice(selected: Accent, onSelect: (Accent) -> Unit, modifier: Modifier = Modifier) {
     val colours = Zuhause.colours
@@ -75,9 +75,10 @@ public fun AccentChoice(selected: Accent, onSelect: (Accent) -> Unit, modifier: 
 public fun accentName(accent: Accent): String =
     stringResource(
         when (accent) {
-            Accent.NordicMoss -> R.string.accent_nordic_moss
-            Accent.OakBronze -> R.string.accent_oak_bronze
-            Accent.FjordSlate -> R.string.accent_fjord_slate
-            Accent.ClayOchre -> R.string.accent_clay_ochre
+            Accent.Emerald -> R.string.accent_emerald
+            Accent.Sapphire -> R.string.accent_sapphire
+            Accent.Copper -> R.string.accent_copper
+            Accent.Plum -> R.string.accent_plum
+            Accent.Neutral -> R.string.accent_neutral
         },
     )

@@ -8,6 +8,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import io.github.hazymorning.zuhause.design.theme.Enclosed
+import io.github.hazymorning.zuhause.design.theme.OnSurface
 import io.github.hazymorning.zuhause.design.theme.Radii
 import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
@@ -32,7 +33,7 @@ public fun SettingsGroup(rows: List<@Composable () -> Unit>, modifier: Modifier 
                     } else {
                         Modifier.drawBehind { drawRect(divider, size = size.copy(height = Sizes.hairline.toPx())) }
                     },
-                ) { row() }
+                ) { OnSurface { row() } }
             }
         }
     }

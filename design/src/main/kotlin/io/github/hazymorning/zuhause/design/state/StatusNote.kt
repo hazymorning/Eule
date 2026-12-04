@@ -39,12 +39,12 @@ public fun StatusNote(
         modifier
             .then(if (onTap != null) Modifier.tappable(onTap = onTap) else Modifier)
             .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }
-            .background(colours.fill, shape)
+            .background(Zuhause.controlFace, shape)
             .padding(horizontal = Spacing.m, vertical = Spacing.s),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Spacing.s),
     ) {
-        GlyphIcon(glyph = glyph, tint = colours.inkSecondary, size = Sizes.iconSmall)
-        Text(text = text, style = Zuhause.type.label, colour = colours.ink)
+        GlyphIcon(glyph = glyph, tint = colours.textSecondary, size = Sizes.iconSmall)
+        Text(text = text, style = Zuhause.type.label, colour = colours.textPrimary)
     }
 }

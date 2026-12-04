@@ -63,13 +63,13 @@ public fun TextField(
                 contentAlignment = Alignment.CenterStart,
             ) {
                 if (state.text.isEmpty()) {
-                    Text(text = placeholder, style = type.body, colour = colours.inkTertiary, maxLines = 1)
+                    Text(text = placeholder, style = type.body, colour = colours.textTertiary, maxLines = 1)
                 }
                 inner()
             }
         }
     val field = Modifier.fillMaxWidth().focusRequester(focus)
-    val style = type.body.merge(color = colours.ink)
+    val style = type.body.merge(color = colours.textPrimary)
     val cursor = SolidColor(colours.accent)
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
         if (isSecret) {

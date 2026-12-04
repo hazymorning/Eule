@@ -1,9 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="accent_nordic_moss">Nordisches Moos</string>
-    <string name="accent_oak_bronze">Eiche &amp; Bronze</string>
-    <string name="accent_fjord_slate">Fjord-Schiefer</string>
-    <string name="accent_clay_ochre">Lehm-Ocker</string>
+    <string name="accent_emerald">Smaragd</string>
+    <string name="accent_sapphire">Saphir</string>
+    <string name="accent_copper">Kupfer</string>
+    <string name="accent_plum">Pflaume</string>
+    <string name="accent_neutral">Neutral</string>
     <string name="control_open">Öffnen</string>
     <string name="control_stop">Stopp</string>
     <string name="control_cancel">Abbrechen</string>

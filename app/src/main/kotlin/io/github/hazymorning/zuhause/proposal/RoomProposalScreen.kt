@@ -44,7 +44,7 @@ fun RoomProposalScreen(
     val colours = Zuhause.colours
     BarOverlay(
         bar = { Answers(onUse = { onUse(state.proposal) }, onSkip = onSkip) },
-        modifier = modifier.fillMaxSize().background(colours.canvas),
+        modifier = modifier.fillMaxSize().background(colours.bg),
         isTop = false,
     ) { padding ->
         val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
@@ -64,13 +64,13 @@ fun RoomProposalScreen(
                     Text(
                         text = stringResource(R.string.proposal_heading, state.homeName),
                         style = Zuhause.type.display,
-                        colour = colours.ink,
+                        colour = colours.textPrimary,
                         modifier = Modifier.semantics { heading() },
                     )
                     Text(
                         text = stringResource(R.string.proposal_body),
                         style = Zuhause.type.body,
-                        colour = colours.inkSecondary,
+                        colour = colours.textSecondary,
                     )
                 }
             }
@@ -98,7 +98,7 @@ private fun Answers(onUse: () -> Unit, onSkip: () -> Unit) {
         modifier =
         Modifier
             .fillMaxWidth()
-            .background(Zuhause.colours.canvas)
+            .background(Zuhause.colours.bg)
             .navigationBarsPadding()
             .padding(horizontal = Spacing.page, vertical = Spacing.grid),
         verticalArrangement = Arrangement.spacedBy(Spacing.s),

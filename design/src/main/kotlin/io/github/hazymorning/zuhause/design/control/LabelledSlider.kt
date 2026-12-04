@@ -47,7 +47,7 @@ public fun LabelledSlider(
     isEnabled: Boolean = true,
     startLabel: String? = null,
     endLabel: String? = null,
-    face: Color = Zuhause.colours.surfaceElevated,
+    face: Color = Zuhause.colours.nav,
     resolution: Int = PERCENTS,
 ) {
     val colours = Zuhause.colours
@@ -59,11 +59,11 @@ public fun LabelledSlider(
             horizontalArrangement = Arrangement.spacedBy(Spacing.m),
             verticalAlignment = Alignment.Bottom,
         ) {
-            Text(text = label, style = type.label, colour = colours.inkSecondary, modifier = Modifier.weight(1f))
+            Text(text = label, style = type.label, colour = colours.textSecondary, modifier = Modifier.weight(1f))
             Text(
                 text = if (isHintShown) stringResource(R.string.control_hold_value, valueText) else valueText,
                 style = type.label,
-                colour = if (isHintShown) colours.accent else colours.ink,
+                colour = colours.textPrimary,
             )
         }
         Spacer(Modifier.height(Spacing.m))
@@ -91,13 +91,13 @@ public fun LabelledSlider(
                 Text(
                     text = startLabel ?: stringResource(R.string.control_kelvin_warm),
                     style = type.small,
-                    colour = colours.inkTertiary,
+                    colour = colours.textTertiary,
                     modifier = Modifier.weight(1f),
                 )
                 Text(
                     text = endLabel ?: stringResource(R.string.control_kelvin_daylight),
                     style = type.small,
-                    colour = colours.inkTertiary,
+                    colour = colours.textTertiary,
                     modifier = Modifier.weight(1f),
                     align = TextAlign.End,
                 )

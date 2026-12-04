@@ -152,7 +152,7 @@ private fun Power(tv: PlayerUiState, onSend: SendCommand) {
         glyph = Glyph.Power,
         description = stringResource(if (tv.isOff) R.string.remote_turn_on else R.string.remote_turn_off),
         onTap = { onSend(if (tv.isOff) Command.TurnOn(controls) else Command.TurnOff(controls), tv.subjects, true) },
-        tone = if (tv.isOff) RoundTone.Quiet else RoundTone.On,
+        tone = if (tv.isOff) RoundTone.Off else RoundTone.On,
         size = Sizes.headerButton,
         isPending = tv.isPending,
     )

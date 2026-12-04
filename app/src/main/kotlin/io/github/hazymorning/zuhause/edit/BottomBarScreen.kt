@@ -123,7 +123,7 @@ internal fun BottomBarScreen(
                         Text(
                             text = stringResource(R.string.edit_tabs_full, MOST_TABS),
                             style = Zuhause.type.body,
-                            colour = Zuhause.colours.inkSecondary,
+                            colour = Zuhause.colours.textSecondary,
                         )
                     } else {
                         SettingsGroup(

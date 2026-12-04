@@ -75,7 +75,7 @@ public fun DpadCard(onKey: (key: DpadKey, isRepeat: Boolean) -> Unit, modifier: 
                 .touchpad(ring = ring, disc = disc, onKey = onKey, onPressed = { pressed = it }),
             contentAlignment = Alignment.Center,
         ) {
-            Box(modifier = Modifier.size(ring).background(colours.surfacePassive, CircleShape)) {
+            Box(modifier = Modifier.size(ring).background(colours.surfaceOff, CircleShape)) {
                 // Each arrow in the middle of the ring's band, between the disc and the ring's edge.
                 val reach = (ring + disc) / 4
                 for ((key, glyph) in arrows) {
@@ -125,7 +125,7 @@ private fun BoxScope.Arrow(key: DpadKey, glyph: Glyph, reach: Dp, isPressed: Boo
             .graphicsLayer { alpha = shown },
         contentAlignment = Alignment.Center,
     ) {
-        GlyphIcon(glyph = glyph, tint = Zuhause.colours.inkSecondary)
+        GlyphIcon(glyph = glyph, tint = Zuhause.colours.textSecondary)
     }
 }
 
@@ -147,10 +147,10 @@ private fun BoxScope.Disc(size: Dp, isPressed: Boolean, press: (DpadKey) -> Unit
                 }
             }
             .graphicsLayer { alpha = shown }
-            .floating(CircleShape, colours.surfaceActive),
+            .floating(CircleShape, colours.surfaceOn),
         contentAlignment = Alignment.Center,
     ) {
-        Text(text = stringResource(DpadKey.Ok.label), style = Zuhause.type.heading, colour = colours.ink)
+        Text(text = stringResource(DpadKey.Ok.label), style = Zuhause.type.heading, colour = colours.textPrimary)
     }
 }
 

@@ -50,10 +50,10 @@ import kotlin.math.roundToInt
  * [onShortTouch] so the screen can say how. The thumb follows the finger at once and moves to any other value, such as
  * one reported from elsewhere. The ends tick under the finger. Its touches are its own ([HeldTouches]), so a long hold
  * on it never picks its card up. [proportions] are a tile's or a sheet's; [face] is the surface it lies on, whose
- * colour rings the thumb. [description] names it for TalkBack and [valueText] says its value. While what it sets is off
- * or idle (not [isActive]), such as a light that is off, its fill and thumb are a neutral grey, as a disabled slider's
- * are, and it still takes a touch. Its foot marks where a control ends ([ControlEnd]), so that a block that ends on
- * the words beside it keeps it whole ([endingOnWords]).
+ * colour rings the thumb. [description] names it for TalkBack and [valueText] says its value. Its fill and thumb are
+ * in the accent; while what it sets is off or idle (not [isActive]), such as a speaker that is idle, the rail shows no
+ * fill and the thumb is in the third ink, as a disabled slider's, and it still takes a touch. Its foot marks where a
+ * control ends ([ControlEnd]), so that a block that ends on the words beside it keeps it whole ([endingOnWords]).
  */
 @Composable
 public fun Slider(
@@ -65,7 +65,7 @@ public fun Slider(
     onValueChangeFinished: () -> Unit = {},
     track: SliderTrack = SliderTrack.Level,
     proportions: SliderSize = SliderSize.Tile,
-    face: Color = Zuhause.colours.surfaceActive,
+    face: Color = Zuhause.colours.surfaceOn,
     isProtected: Boolean = false,
     onShortTouch: () -> Unit = {},
     isEnabled: Boolean = true,
@@ -73,11 +73,9 @@ public fun Slider(
     resolution: Int = PERCENTS,
 ) {
     val colours = Zuhause.colours
-    val fill by animateColorAsState(
-        if (isEnabled && isActive) colours.accent else colours.inkTertiary,
-        Motion.state(),
-        label = "fill",
-    )
+    val isOn = isEnabled && isActive
+    val fill by animateColorAsState(if (isOn) colours.accent else colours.track, Motion.state(), label = "fill")
+    val knob by animateColorAsState(if (isOn) colours.accent else colours.textTertiary, Motion.state(), label = "knob")
     var isDragging by remember { mutableStateOf(false) }
     val shown = remember { Animatable(value) }
     LaunchedEffect(value, isDragging) {
@@ -143,8 +141,8 @@ public fun Slider(
         drawThumb(
             centre = Offset(x = centre, y = size.height / 2),
             radius = thumb.toPx() / 2,
-            fill = if (isKelvin) Color.White else fill,
-            border = if (isKelvin) colours.ink else null,
+            fill = if (isKelvin) Color.White else knob,
+            border = if (isKelvin) colours.textPrimary else null,
             collar = face,
             shadow = if (colours.isDark) null else FixedColours.thumbShadow,
         )

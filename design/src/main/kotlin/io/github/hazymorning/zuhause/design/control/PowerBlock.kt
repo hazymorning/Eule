@@ -31,10 +31,10 @@ import io.github.hazymorning.zuhause.design.theme.Zuhause
 
 /**
  * The top of a sheet for something that switches, right on the sheet: what it is now, as its [value] in large type
- * ("11 %", "Off"), and at the end its switch, the power glyph alone on a round face, in the accent while on and a
- * neutral grey while off. The words say the state, so the switch carries none that could be read as what a tap would
- * do. A screen reader names the switch [description], such as the light's name, and says whether it is on. [content],
- * such as the brightness, lies under them.
+ * ("11 %", "Off"), and at the end its switch, the power glyph alone on a round face: the accent while on, a control's
+ * face with the glyph receding while off. The words say the state, so the switch carries none that could be read as
+ * what a tap would do. A screen reader names the switch [description], such as the light's name, and says whether it
+ * is on. [content], such as the brightness, lies under them.
  */
 @Composable
 public fun PowerBlock(
@@ -48,8 +48,9 @@ public fun PowerBlock(
 ) {
     val colours = Zuhause.colours
     val haptics = rememberHaptics()
-    val fill by animateColorAsState(if (isOn) colours.accent else colours.control, Motion.state(), label = "fill")
-    val ink by animateColorAsState(if (isOn) colours.onAccent else colours.inkSecondary, Motion.state(), label = "ink")
+    val off = Zuhause.controlFace
+    val fill by animateColorAsState(if (isOn) colours.accent else off, Motion.state(), label = "fill")
+    val ink by animateColorAsState(if (isOn) colours.onAccent else colours.textSecondary, Motion.state(), label = "ink")
     Column(modifier = modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.m)) {
             Crossfade(
@@ -58,7 +59,7 @@ public fun PowerBlock(
                 modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
                 label = "value",
             ) { shown ->
-                Text(text = shown, style = Zuhause.type.display, colour = colours.ink, maxLines = 1)
+                Text(text = shown, style = Zuhause.type.display, colour = colours.textPrimary, maxLines = 1)
             }
             Box(
                 modifier =

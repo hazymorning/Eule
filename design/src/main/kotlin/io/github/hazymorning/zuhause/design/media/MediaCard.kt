@@ -30,6 +30,7 @@ import io.github.hazymorning.zuhause.design.edit.GripOr
 import io.github.hazymorning.zuhause.design.icon.Glyph
 import io.github.hazymorning.zuhause.design.theme.Enclosed
 import io.github.hazymorning.zuhause.design.theme.Motion
+import io.github.hazymorning.zuhause.design.theme.OnSurface
 import io.github.hazymorning.zuhause.design.theme.Radii
 import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
@@ -43,9 +44,9 @@ import io.github.hazymorning.zuhause.design.theme.tappable
  * A speaker or TV across the full width: cover, the quiet [source] line ("Living room · DLNA"), [title] in bold and
  * [detail], play or pause and next as 36 dp buttons, and a protected [volume] slider that moves only after a short
  * hold. A short touch on it says how. While it plays the card is raised, its pause and volume in the accent; while it
- * is idle or off it lies flat and grey, its play and volume grey too. A tap elsewhere opens the player. An [error]
- * takes the source line and tints the card amber. In edit mode ([isEditing]) the grip stands where the transport was,
- * and the volume rests grey, as edit mode does not move it.
+ * is idle or off it lies flat and grey, its play on a control's disc and its volume grey. A tap elsewhere opens the
+ * player. An [error] takes the source line, in the warning red, on the flat face. In edit mode ([isEditing]) the grip
+ * stands where the transport was, and the volume rests grey, as edit mode does not move it.
  */
 @Composable
 public fun MediaCard(
@@ -80,13 +81,15 @@ public fun MediaCard(
             val textWidth = maxWidth - Sizes.coverCard - buttons - Spacing.m * 2
             val isStacked = textWidth / LocalDensity.current.fontScale < Sizes.tileColumn
             val transport = @Composable {
-                Transport(
-                    isPlaying = isPlaying,
-                    onPlayPause = onPlayPause,
-                    onNext = onNext,
-                    isPending = isPending,
-                    isEditing = isEditing,
-                )
+                OnSurface(isOn = isPlaying && error == null) {
+                    Transport(
+                        isPlaying = isPlaying,
+                        onPlayPause = onPlayPause,
+                        onNext = onNext,
+                        isPending = isPending,
+                        isEditing = isEditing,
+                    )
+                }
             }
             Column {
                 Row(
@@ -131,18 +134,14 @@ public fun MediaCard(
 public data class PlayerFace(public val colour: Color, public val raise: Float)
 
 /**
- * The face of a player's card, which changes softly: white and raised while it plays ([isPlaying]), flat and grey while
- * it is idle or off, amber and flat while it fails ([isFailing]).
+ * The face of a player's card, which changes softly: the face that is on, raised, while it plays ([isPlaying]); the
+ * face that is off, flat, while it is idle, off or fails ([isFailing]), which its state line says in the warning red.
  */
 @Composable
 public fun playerFace(isPlaying: Boolean, isFailing: Boolean): PlayerFace {
     val colours = Zuhause.colours
     val colour by animateColorAsState(
-        when {
-            isFailing -> colours.warningSurface
-            isPlaying -> colours.surfaceActive
-            else -> colours.surfacePassive
-        },
+        if (isPlaying && !isFailing) colours.surfaceOn else colours.surfaceOff,
         Motion.state(),
         label = "face",
     )
@@ -167,11 +166,11 @@ private fun NowPlaying(
     val thinColour =
         when {
             error != null -> colours.warning
-            isPlaying -> colours.inkTertiary
-            else -> colours.inkSecondary
+            isPlaying -> colours.textTertiary
+            else -> colours.textSecondary
         }
     Column(modifier = modifier) {
-        if (!isPlaying) Text(text = source, style = type.heading, colour = colours.ink, maxLines = 2)
+        if (!isPlaying) Text(text = source, style = type.heading, colour = colours.textPrimary, maxLines = 2)
         Text(
             text = thin,
             style = type.label,
@@ -183,12 +182,12 @@ private fun NowPlaying(
             Text(
                 text = title,
                 style = type.heading,
-                colour = colours.ink,
+                colour = colours.textPrimary,
                 maxLines = 2,
                 modifier = Modifier.padding(top = Spacing.xxs),
             )
         }
-        if (detail != null) Text(text = detail, style = type.label, colour = colours.inkSecondary, maxLines = 1)
+        if (detail != null) Text(text = detail, style = type.label, colour = colours.textSecondary, maxLines = 1)
     }
 }
 
@@ -230,7 +229,7 @@ internal fun PlayAndNext(
 
 /**
  * Play or pause as the 36 dp button of the media card, the player bar and the player: pause in the accent while it
- * plays, play in a neutral grey while it does not.
+ * plays, play on a control's disc in the primary ink while it does not.
  */
 @Composable
 public fun PlayPause(
@@ -243,7 +242,7 @@ public fun PlayPause(
         glyph = if (isPlaying) Glyph.Pause else Glyph.Play,
         description = stringResource(if (isPlaying) R.string.control_pause else R.string.control_play),
         onTap = onPlayPause,
-        tone = if (isPlaying) RoundTone.On else RoundTone.Off,
+        tone = if (isPlaying) RoundTone.On else RoundTone.Quiet,
         size = Sizes.button,
         isPending = isPending,
         modifier = modifier,

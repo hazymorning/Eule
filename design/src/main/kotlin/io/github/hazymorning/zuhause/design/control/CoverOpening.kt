@@ -89,11 +89,11 @@ public fun CoverOpening(
     val radius = concentric(Radii.card)
     Enclosed(radius = radius, inset = Spacing.inset) {
         Column(modifier = modifier.fillMaxWidth().raised(RoundedCornerShape(radius)).padding(Spacing.inset)) {
-            Text(text = label, style = type.label, colour = colours.inkTertiary, maxLines = 1)
+            Text(text = label, style = type.label, colour = colours.textTertiary, maxLines = 1)
             Text(
                 text = valueText,
                 style = type.display,
-                colour = colours.ink,
+                colour = colours.textPrimary,
                 maxLines = 1,
                 modifier = Modifier.padding(top = Spacing.xs),
             )
@@ -106,7 +106,7 @@ public fun CoverOpening(
                     .then(meaning)
                     .then(drag)
                     .clip(RoundedCornerShape(concentric(Radii.segment)))
-                    .background(colours.surfacePassive)
+                    .background(colours.surfaceOff)
                     .drawBehind { drawBlind(colours, open = if (isDragging) fraction else animated.value) },
             )
         }
@@ -163,5 +163,5 @@ private fun DrawScope.drawBlind(colours: Colours, open: Float) {
         y += slat
     }
     val rail = Sizes.coverRail.toPx()
-    bar(colours.inkSecondary, blind - rail, rail)
+    bar(colours.textSecondary, blind - rail, rail)
 }

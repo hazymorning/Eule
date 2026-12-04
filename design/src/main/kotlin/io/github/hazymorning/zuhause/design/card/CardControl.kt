@@ -13,13 +13,15 @@ public sealed interface CardControl {
 
     /**
      * A thermostat's − and +, which stand at the top of its tile where another tile has its round button; either can be
-     * at the end of the range. The tile's state line says the target they set.
+     * at the end of the range. The tile's state line says the [target] they set, as it reads, first and in the primary
+     * ink, before what the room measures.
      */
     public data class Target(
         public val onLower: () -> Unit,
         public val onRaise: () -> Unit,
         public val canLower: Boolean,
         public val canRaise: Boolean,
+        public val target: String? = null,
     ) : CardControl
 
     /**

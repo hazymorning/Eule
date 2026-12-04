@@ -46,6 +46,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import io.github.hazymorning.zuhause.design.TestTags
 import io.github.hazymorning.zuhause.design.theme.Motion
+import io.github.hazymorning.zuhause.design.theme.OnSurface
 import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Zuhause
@@ -129,7 +130,7 @@ public fun Sheet(
                             alpha = 1f - back.value / 2
                         }
                         .clip(SheetShape)
-                        .face(colours.surfaceElevated, SheetShape)
+                        .face(colours.nav, SheetShape)
                         .semantics { paneTitle = title }
                         .testTag(TestTags.SHEET)
                         .nestedScroll(pull.connection)
@@ -139,7 +140,7 @@ public fun Sheet(
                             onDragStopped = { velocity -> pull.release(velocity) },
                         ),
                 ) {
-                    SheetFrame(title = title, subtitle = subtitle, onClose = leave, content = content)
+                    OnSurface { SheetFrame(title = title, subtitle = subtitle, onClose = leave, content = content) }
                 }
             }
         }

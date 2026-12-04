@@ -1,6 +1,5 @@
 package io.github.hazymorning.zuhause.room
 
-import io.github.hazymorning.zuhause.design.theme.RoomTone
 import io.github.hazymorning.zuhause.haclient.Command
 import io.github.hazymorning.zuhause.haclient.CommandError
 import io.github.hazymorning.zuhause.haclient.ControlId
@@ -12,7 +11,7 @@ import io.github.hazymorning.zuhause.layout.RoomLayout
 
 /**
  * What a room card, a room tile and a room's hero show of a room: its name (null for More), its floor, its lights as
- * one, its temperature and humidity, and its picture or tone. They read the same states as the
+ * one, its temperature and humidity, and its picture. They read the same states as the
  * room's cards, so they move with a tap. [ownPicture] is the picture the user chose, which goes before Home
  * Assistant's; edit mode shows a hidden room faintly.
  */
@@ -30,7 +29,6 @@ data class RoomSummary(
     val humidity: Int?,
     /** The key of its stored picture; null without one. */
     val picture: String?,
-    val tone: RoomTone,
     val ownPicture: String? = null,
     val isHidden: Boolean = false,
 ) {
@@ -45,7 +43,7 @@ data class RoomSummary(
     val subjects: List<LayoutKey> get() = listOf(LayoutKey.Room(id))
 }
 
-fun roomSummary(room: RoomLayout, home: Home, tone: RoomTone, ownPicture: String? = null): RoomSummary {
+fun roomSummary(room: RoomLayout, home: Home, ownPicture: String? = null): RoomSummary {
     val lights = room.roomLight
     val on = lights.mapNotNull { home.states[it] as? ControlState.Light }.filter { it.isOn }
     val level = home.rooms.find { it.id == room.id }?.level
@@ -65,7 +63,6 @@ fun roomSummary(room: RoomLayout, home: Home, tone: RoomTone, ownPicture: String
         temperature = room.temperatureSources.firstNotNullOfOrNull { home.number(it) },
         humidity = room.humiditySources.firstNotNullOfOrNull { home.number(it) }?.toInt(),
         picture = home.rooms.find { it.id == room.id }?.let(::pictureKey),
-        tone = tone,
         ownPicture = ownPicture,
         isHidden = room.isHidden,
     )

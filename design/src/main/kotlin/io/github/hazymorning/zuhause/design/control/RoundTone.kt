@@ -1,37 +1,39 @@
 package io.github.hazymorning.zuhause.design.control
 
-/** How a round button sits on its surface. */
+/** How a round button reads: its disc and the colour of its symbol. */
 public enum class RoundTone {
-    /** The accent: a device that is on, play. */
+    /** The accent, the symbol on it: a device that is on, a scene or a device that runs, a room whose light is on. */
     On,
 
-    /** A step above a passive tile: the switch of a device that is off. */
+    /**
+     * A control's disc where it lies ([io.github.hazymorning.zuhause.design.theme.Zuhause.controlFace]), its symbol
+     * receding: the switch of a device that is off, a lock.
+     */
     Off,
 
-    /** A step above an active surface: a thermostat's minus and plus, a speaker to add to a group. */
-    Raised,
-
-    /** The quiet fill, on the canvas, a card or a sheet alike: search, settings, back, close. */
+    /**
+     * A control's disc where it lies, its symbol in the primary ink: an action ready to run, such as play, search or
+     * back, or a thermostat's minus and plus while it is off.
+     */
     Quiet,
 
-    /** The soft accent: a secondary state that is on, such as a pinned favourite. */
-    Soft,
+    /**
+     * A control's disc on a face that is on, its symbol in the primary ink: a thermostat's minus and plus, a stepper.
+     */
+    Raised,
 
-    /** Amber: an unlocked lock, an open door. */
-    Warning,
-
-    /** Dark glass on a room picture. */
+    /** White, faint, on a room card's picture, over the darkening at its foot, its symbol white. */
     Photo,
 
-    /** White on a room picture: the light switch of a room whose lights are on. */
-    PhotoOn,
+    /** A dark disc at the top of a room's picture, where the picture shows bright, its symbol white. */
+    PhotoDark,
 
-    /** Ink on the canvas: the one button that ends a mode, such as closing search. */
+    /** The primary ink on the page: the one button that ends a mode, such as closing search. */
     Inverted,
 
-    /** No disc: a second transport button beside play. */
+    /** No disc, the symbol in the primary ink: a second transport button beside play. */
     Clear,
 
-    /** No disc, receding: what dismisses something quietly, such as hiding the player. */
+    /** No disc, the symbol in the third ink: a second transport button while nothing plays. */
     Faint,
 }

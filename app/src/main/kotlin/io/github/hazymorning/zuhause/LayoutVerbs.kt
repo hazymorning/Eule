@@ -64,7 +64,7 @@ val AppState.accent: Accent
                 .filterIsInstance<LayoutChange.SetAccent>()
                 .lastOrNull()
                 ?.accent
-        return Accent.entries.find { it.name == chosen } ?: Accent.NordicMoss
+        return Accent.entries.find { it.name == chosen } ?: Accent.Default
     }
 
 internal fun App.change(change: LayoutChange) {

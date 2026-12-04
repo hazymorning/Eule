@@ -21,14 +21,14 @@ import io.github.hazymorning.zuhause.design.theme.tappable
 
 /** A short action as a rounded label, such as "Check" for updates; made taller, its label stays in its middle. */
 @Composable
-public fun Chip(text: String, onTap: () -> Unit, modifier: Modifier = Modifier, tone: ChipTone = ChipTone.Soft) {
+public fun Chip(text: String, onTap: () -> Unit, modifier: Modifier = Modifier, tone: ChipTone = ChipTone.Quiet) {
     val colours = Zuhause.colours
     val shape = RoundedCornerShape(concentric(Radii.key))
     val (background, content) =
         when (tone) {
-            ChipTone.Soft -> colours.accentSoft to colours.accent
+            ChipTone.Quiet -> Zuhause.controlFace to colours.textPrimary
             ChipTone.Solid -> colours.accent to colours.onAccent
-            ChipTone.Quiet -> colours.fill to colours.ink
+            ChipTone.Inverted -> colours.textPrimary to colours.bg
         }
     Text(
         text = text,
@@ -45,9 +45,9 @@ public fun Chip(text: String, onTap: () -> Unit, modifier: Modifier = Modifier, 
 }
 
 /**
- * A text action beside a title: accent when it acts on devices ("All off"), secondary when it only changes the view
- * ("All"). Its words sit flush with the line they end on; its touch area reaches past them on both sides and fills
- * the height of a section's title row.
+ * A text action beside a title: in the primary ink when it acts on devices ("All off"), the secondary when it only
+ * changes the view ("All"); a text is never in the accent. Its words sit flush with the line they end on; its touch
+ * area reaches past them on both sides and fills the height of a section's title row.
  */
 @Composable
 public fun TextLink(text: String, onTap: () -> Unit, modifier: Modifier = Modifier, isMuted: Boolean = false) {
@@ -55,7 +55,7 @@ public fun TextLink(text: String, onTap: () -> Unit, modifier: Modifier = Modifi
     Text(
         text = text,
         style = Zuhause.type.label,
-        colour = if (isMuted) colours.inkSecondary else colours.accent,
+        colour = if (isMuted) colours.textSecondary else colours.textPrimary,
         maxLines = 1,
         modifier =
         modifier
@@ -77,7 +77,7 @@ public fun FoldLink(text: String, onTap: () -> Unit, modifier: Modifier = Modifi
         Text(
             text = text,
             style = Zuhause.type.label,
-            colour = Zuhause.colours.inkSecondary,
+            colour = Zuhause.colours.textSecondary,
             maxLines = 1,
             modifier =
             Modifier

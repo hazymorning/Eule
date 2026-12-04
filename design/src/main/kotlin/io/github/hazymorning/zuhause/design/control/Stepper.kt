@@ -63,13 +63,19 @@ public fun Stepper(
             modifier = Modifier.weight(1f).semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Text(text = label, style = type.label, colour = colours.inkTertiary, align = TextAlign.Center)
-            Text(text = value, style = type.display, colour = colours.ink, align = TextAlign.Center, maxLines = 1)
+            Text(text = label, style = type.label, colour = colours.textTertiary, align = TextAlign.Center)
+            Text(
+                text = value,
+                style = type.display,
+                colour = colours.textPrimary,
+                align = TextAlign.Center,
+                maxLines = 1,
+            )
             if (caption != null) {
                 Text(
                     text = caption,
                     style = type.label,
-                    colour = colours.inkSecondary,
+                    colour = colours.textSecondary,
                     align = TextAlign.Center,
                 )
             }

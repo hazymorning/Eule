@@ -37,7 +37,8 @@ import io.github.hazymorning.zuhause.design.theme.raised
 public fun SwitchBar(label: String, isOn: Boolean, onToggle: (Boolean) -> Unit, modifier: Modifier = Modifier) {
     val colours = Zuhause.colours
     val haptics = rememberHaptics()
-    val fill by animateColorAsState(if (isOn) colours.accent else colours.controlRaised, Motion.state(), label = "fill")
+    val off = colours.controlOnSurface
+    val fill by animateColorAsState(if (isOn) colours.accent else off, Motion.state(), label = "fill")
     Row(
         modifier =
         modifier
@@ -51,7 +52,7 @@ public fun SwitchBar(label: String, isOn: Boolean, onToggle: (Boolean) -> Unit, 
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Spacing.m),
     ) {
-        Text(text = label, style = Zuhause.type.body, colour = colours.ink, modifier = Modifier.weight(1f))
+        Text(text = label, style = Zuhause.type.body, colour = colours.textPrimary, modifier = Modifier.weight(1f))
         Box(modifier = Modifier.size(Sizes.action).background(fill, CircleShape), contentAlignment = Alignment.Center) {
             Crossfade(targetState = isOn, animationSpec = Motion.fade(), label = "mark") { shown ->
                 if (shown) GlyphIcon(glyph = Glyph.Check, tint = colours.onAccent, size = Sizes.iconSmall)

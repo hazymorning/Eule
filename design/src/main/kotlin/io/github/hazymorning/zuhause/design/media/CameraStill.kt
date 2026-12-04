@@ -32,7 +32,8 @@ import io.github.hazymorning.zuhause.design.theme.endingOnWords
 /**
  * A camera's [still] across the sheet with [caption] under it, such as the time it was taken; a new
  * still fades in over the last. Until one has come, a muted block with the camera glyph stands in, its
- * ring turning while [isLoading]. The caption, the sheet's last line, ends on its baseline.
+ * ring turning while [isLoading]. Where the camera gives no picture ([isMissing]), the caption that says so is in the
+ * warning red. The caption, the sheet's last line, ends on its baseline.
  */
 @Composable
 public fun CameraStill(
@@ -41,6 +42,7 @@ public fun CameraStill(
     modifier: Modifier = Modifier,
     caption: String? = null,
     isLoading: Boolean = false,
+    isMissing: Boolean = false,
 ) {
     val colours = Zuhause.colours
     val shape = RoundedCornerShape(concentric(Radii.card))
@@ -51,7 +53,7 @@ public fun CameraStill(
                 .fillMaxWidth()
                 .aspectRatio(Sizes.STILL_ASPECT)
                 .clip(shape)
-                .background(colours.surfacePassive),
+                .background(colours.surfaceOff),
             contentAlignment = Alignment.Center,
         ) {
             Crossfade(targetState = still, animationSpec = Motion.fade(), label = "still") { shown ->
@@ -59,9 +61,9 @@ public fun CameraStill(
                     if (shown == null) {
                         GlyphIcon(
                             glyph = Glyph.Camera,
-                            tint = colours.inkSecondary,
+                            tint = colours.textSecondary,
                             size = Sizes.stateIcon,
-                            modifier = Modifier.pendingRing(isPending = isLoading, colour = colours.accent),
+                            modifier = Modifier.pendingRing(isPending = isLoading, colour = colours.textSecondary),
                         )
                     } else {
                         Image(
@@ -74,6 +76,9 @@ public fun CameraStill(
                 }
             }
         }
-        if (caption != null) Text(text = caption, style = Zuhause.type.label, colour = colours.inkSecondary)
+        if (caption != null) {
+            val colour = if (isMissing) colours.warning else colours.textSecondary
+            Text(text = caption, style = Zuhause.type.label, colour = colour)
+        }
     }
 }

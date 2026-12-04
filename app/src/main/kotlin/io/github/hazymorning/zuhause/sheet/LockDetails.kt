@@ -16,7 +16,7 @@ import io.github.hazymorning.zuhause.haclient.LockPhase
 
 /**
  * A lock's sheet: the code field when the lock asks for one, then the button that locks or unlocks after a hold of
- * about a second, terracotta while the lock stands open. The code lives in memory only, never in the saved state.
+ * about a second. The code lives in memory only, never in the saved state.
  */
 @Composable
 internal fun LockDetails(state: DetailsSheetUiState, send: (Command, Boolean) -> Unit) {
@@ -38,6 +38,5 @@ internal fun LockDetails(state: DetailsSheetUiState, send: (Command, Boolean) ->
             val entered = code.text.toString().ifEmpty { null }
             send(if (isLocked) Command.Unlock(card.controls, entered) else Command.Lock(card.controls, entered), true)
         },
-        isWarning = !isLocked,
     )
 }

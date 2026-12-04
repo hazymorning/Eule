@@ -31,6 +31,7 @@ import io.github.hazymorning.zuhause.design.settings.SettingsGroup
 import io.github.hazymorning.zuhause.design.state.MessageState
 import io.github.hazymorning.zuhause.design.theme.Enclosed
 import io.github.hazymorning.zuhause.design.theme.Motion
+import io.github.hazymorning.zuhause.design.theme.OnSurface
 import io.github.hazymorning.zuhause.design.theme.Radii
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.raisedBy
@@ -129,7 +130,7 @@ private fun Playing(state: MusicUiState, onSend: SendCommand, contentPadding: Pa
 }
 
 // A piece of music on a card of its own, as a player card looks: raised while it plays, flat and grey while it is
-// paused, amber while its speaker fails. Over what plays it names the speaker it plays on, the main one of a group.
+// paused or while its speaker fails, which its state line says in red. Over what plays it names the speaker it plays on, the main one of a group.
 // Its foot says where it plays and, with a link, opens the speakers to group where there is any choice or more than
 // one volume; a speaker that plays it alone and could not group says only where it is, and nothing where that is its
 // name again. A player with sources says which one plays, and opens them.
@@ -155,16 +156,24 @@ private fun Stream(
                 .padding(Spacing.inset),
             verticalArrangement = Arrangement.spacedBy(Spacing.xl),
         ) {
-            Playback(
-                player = leader,
-                onSend = onSend,
-                volume = volume,
-                name = leader.name,
-                isGroupVolume = group.isGroup,
-                face = face.colour,
-            )
-            if (showsPlace || leader.hasSources) {
-                Foot(leader = leader, places = places, hasChoice = hasChoice, showsPlace = showsPlace, onOpen = onOpen)
+            OnSurface(isOn = leader.isPlaying && leader.error == null) {
+                Playback(
+                    player = leader,
+                    onSend = onSend,
+                    volume = volume,
+                    name = leader.name,
+                    isGroupVolume = group.isGroup,
+                    face = face.colour,
+                )
+                if (showsPlace || leader.hasSources) {
+                    Foot(
+                        leader = leader,
+                        places = places,
+                        hasChoice = hasChoice,
+                        showsPlace = showsPlace,
+                        onOpen = onOpen,
+                    )
+                }
             }
         }
     }

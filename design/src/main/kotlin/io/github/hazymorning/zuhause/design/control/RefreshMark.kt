@@ -17,13 +17,13 @@ import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Zuhause
 
 /**
- * The mark a pull to refresh shows above a page: a thin arc in the accent that fades in and grows as the page is
+ * The mark a pull to refresh shows above a page: a thin arc in the secondary ink that fades in and grows as the page is
  * pulled ([progress], from 0 to 1 where a release refreshes), and that turns on its own while the page loads
  * ([isTurning]).
  */
 @Composable
 public fun RefreshMark(progress: () -> Float, isTurning: Boolean, modifier: Modifier = Modifier) {
-    val colour = Zuhause.colours.accent
+    val colour = Zuhause.colours.textSecondary
     val turning = rememberInfiniteTransition(label = "refresh")
     val angle =
         turning.animateFloat(

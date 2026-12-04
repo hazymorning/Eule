@@ -20,11 +20,11 @@ import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 
 /**
- * An active surface: [Colours.surfaceActive], and in the light theme the faint two-layer shadow that lifts it off the
- * canvas. The dark theme lifts it by its tone alone.
+ * A face that is on: [Colours.surfaceOn], and in the light theme the faint two-layer shadow that lifts it off the
+ * page. The dark theme lifts it by its tone alone.
  */
 @Composable
-public fun Modifier.raised(shape: Shape, face: Color = Zuhause.colours.surfaceActive): Modifier =
+public fun Modifier.raised(shape: Shape, face: Color = Zuhause.colours.surfaceOn): Modifier =
     raisedBy(raise = 1f, face = face, shape = shape)
 
 /**
@@ -83,7 +83,8 @@ private val near = DpOffset(x = 0.dp, y = 4.dp)
 
 /**
  * A tap target that dims a little while pressed and brightens again when let go. The dimming is the only indication:
- * there is no ripple and no zoom in this kit.
+ * there is no ripple and no zoom in this kit. A control in the accent does not dim ([isDimmed]): it takes the accent's
+ * pressed shade instead, by the presses of [interactions].
  */
 @Composable
 public fun Modifier.tappable(
@@ -91,16 +92,19 @@ public fun Modifier.tappable(
     role: Role = Role.Button,
     label: String? = null,
     isEnabled: Boolean = true,
+    interactions: MutableInteractionSource? = null,
+    isDimmed: Boolean = true,
 ): Modifier {
-    val interactions = remember { MutableInteractionSource() }
-    val isPressed by interactions.collectIsPressedAsState()
+    val own = remember { MutableInteractionSource() }
+    val source = interactions ?: own
+    val isPressed by source.collectIsPressedAsState()
     val shown by animateFloatAsState(
-        targetValue = if (isPressed) Motion.pressDim else 1f,
+        targetValue = if (isPressed && isDimmed) Motion.pressDim else 1f,
         animationSpec = Motion.dim(),
         label = "press",
     )
     return graphicsLayer { alpha = shown }.clickable(
-        interactionSource = interactions,
+        interactionSource = source,
         indication = null,
         enabled = isEnabled,
         onClickLabel = label,

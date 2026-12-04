@@ -6,8 +6,10 @@ import androidx.compose.foundation.text.selection.TextSelectionColors
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -49,9 +51,28 @@ public object Zuhause {
         @Composable @ReadOnlyComposable
         get() = LocalColours.current
 
+    /**
+     * The disc or face of a control where it lies: [Colours.control] on the page and on a tile that is off, and
+     * [Colours.controlOnSurface] on a face that is on or floats over the content ([OnSurface]), such as a sheet.
+     */
+    public val controlFace: Color
+        @Composable @ReadOnlyComposable
+        get() = if (LocalIsOnSurface.current) colours.controlOnSurface else colours.control
+
     public val type: TextStyles = TextStyles
 }
 
-private val LocalColours = staticCompositionLocalOf { Colours.forTheme(isDark = false, accent = Accent.NordicMoss) }
+/**
+ * Lays [content] on a face that is on or floats over the content, such as a sheet, the docked player or a tile that is
+ * on, while [isOn]; its controls take [Colours.controlOnSurface] there ([Zuhause.controlFace]).
+ */
+@Composable
+public fun OnSurface(isOn: Boolean = true, content: @Composable () -> Unit) {
+    CompositionLocalProvider(LocalIsOnSurface provides isOn, content = content)
+}
 
-private val LocalAccent = staticCompositionLocalOf { Accent.NordicMoss }
+private val LocalColours = staticCompositionLocalOf { Colours.forTheme(isDark = false, accent = Accent.Default) }
+
+private val LocalAccent = staticCompositionLocalOf { Accent.Default }
+
+private val LocalIsOnSurface = compositionLocalOf { false }

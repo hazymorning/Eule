@@ -64,14 +64,14 @@ public fun SheetFrame(
                 Text(
                     text = title,
                     style = type.title,
-                    colour = colours.ink,
+                    colour = colours.textPrimary,
                     modifier = Modifier.semantics { heading() },
                 )
                 if (subtitle != null) {
                     Text(
                         text = subtitle,
                         style = type.body,
-                        colour = colours.inkSecondary,
+                        colour = colours.textSecondary,
                         modifier = Modifier.padding(top = Spacing.xxs),
                     )
                 }

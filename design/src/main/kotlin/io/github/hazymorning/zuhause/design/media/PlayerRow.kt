@@ -19,7 +19,7 @@ import io.github.hazymorning.zuhause.design.theme.tappable
 /**
  * A speaker that plays nothing, as one quiet row of a `SettingsGroup`: its [name] over where it is and what it does
  * ([detail]: "Kitchen · Nothing playing"), and at its end play ([onPlay]) where it can start or go on. A tap elsewhere
- * on the row opens it ([onTap]). An [error] takes the detail's place, in amber; while [isPending] a ring turns around
+ * on the row opens it ([onTap]). An [error] takes the detail's place, in red; while [isPending] a ring turns around
  * play until the home confirms.
  */
 @Composable
@@ -46,13 +46,13 @@ public fun PlayerRow(
         horizontalArrangement = Arrangement.spacedBy(Spacing.grid),
     ) {
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.xxs)) {
-            Text(text = name, style = type.heading, colour = colours.ink, maxLines = 2)
+            Text(text = name, style = type.heading, colour = colours.textPrimary, maxLines = 2)
             val line = error ?: detail
             if (line != null) {
                 Text(
                     text = line,
                     style = type.label,
-                    colour = if (error != null) colours.warning else colours.inkSecondary,
+                    colour = if (error != null) colours.warning else colours.textSecondary,
                     maxLines = 2,
                 )
             }

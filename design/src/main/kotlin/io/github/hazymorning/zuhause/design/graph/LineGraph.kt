@@ -37,7 +37,7 @@ import io.github.hazymorning.zuhause.design.theme.raised
 
 /**
  * A value over the hours from [start] to [end], in epoch milliseconds, in the muted 16:9 block of a camera's still: a
- * line in the accent, straight from one of the [points] to the next, held from the last before a gap and from the last
+ * line in the primary ink, straight from one of the [points] to the next, held from the last before a gap and from the last
  * until [end], and broken where a point has no value. Hairlines mark the highest and the lowest value, each labelled
  * at its end by [valueText], and the time of day ([timeText]) stands at the foot under every sixth hour. While
  * [points] is null the block holds its place with the hours alone, and the line fades in; [empty] says why there is
@@ -55,7 +55,7 @@ public fun LineGraph(
     empty: String? = null,
 ) {
     val colours = Zuhause.colours
-    val style = Zuhause.type.small.merge(color = colours.inkSecondary)
+    val style = Zuhause.type.small.merge(color = colours.textSecondary)
     val measurer = rememberTextMeasurer()
     val presence by animateFloatAsState(if (points == null) 0f else 1f, Motion.fade(), label = "line")
     val values = points.orEmpty().mapNotNull { it.value }
@@ -144,13 +144,13 @@ private fun DrawScope.drawLevels(frame: Frame, labels: List<TextLayoutResult>, c
     }
 }
 
-// The line, segment by segment, in the accent as wide as a pending ring.
+// The line, segment by segment, in the primary ink as wide as a pending ring.
 private fun DrawScope.drawReadings(segments: List<List<Offset>>, colours: Colours, presence: Float) {
     val stroke = Stroke(width = Sizes.pendingRing.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
     for (segment in segments) {
         val line = Path()
         line.moveTo(x = segment.first().x, y = segment.first().y)
         for (point in segment.drop(1)) line.lineTo(x = point.x, y = point.y)
-        drawPath(line, color = colours.accent.copy(alpha = presence), style = stroke)
+        drawPath(line, color = colours.textPrimary.copy(alpha = presence), style = stroke)
     }
 }

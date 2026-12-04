@@ -64,7 +64,7 @@ fun HeaderList(
     content: LazyListScope.() -> Unit,
 ) {
     val pull = rememberPagePull(onRefresh)
-    Box(modifier = modifier.fillMaxSize().background(Zuhause.colours.canvas).nestedScroll(pull)) {
+    Box(modifier = modifier.fillMaxSize().background(Zuhause.colours.bg).nestedScroll(pull)) {
         Page(
             header = header,
             contentPadding = contentPadding,
@@ -116,7 +116,7 @@ private fun Page(
                 StatusBarGround(edge = { gone() / fade })
             }
         },
-        modifier = modifier.fillMaxSize().background(Zuhause.colours.canvas),
+        modifier = modifier.fillMaxSize().background(Zuhause.colours.bg),
     ) { padding ->
         val head = padding.calculateTopPadding()
         val statusBar = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
@@ -159,7 +159,7 @@ private fun Modifier.goneUp(gone: () -> Float): Modifier =
 // on its way, as strong as [edge] says: none while the header lies in its place.
 @Composable
 private fun StatusBarGround(edge: () -> Float) {
-    val canvas = Zuhause.colours.canvas
+    val canvas = Zuhause.colours.bg
     Column(Modifier.fillMaxWidth()) {
         Spacer(Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars).background(canvas))
         Spacer(

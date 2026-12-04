@@ -38,8 +38,8 @@ public fun TabRow(glyph: Glyph, name: String, modifier: Modifier = Modifier) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Spacing.l),
     ) {
-        GlyphIcon(glyph = glyph, tint = colours.ink, size = Sizes.iconNavigation)
-        Text(text = name, style = Zuhause.type.heading, colour = colours.ink, modifier = Modifier.weight(1f))
+        GlyphIcon(glyph = glyph, tint = colours.textPrimary, size = Sizes.iconNavigation)
+        Text(text = name, style = Zuhause.type.heading, colour = colours.textPrimary, modifier = Modifier.weight(1f))
         EditGrip(size = Sizes.button)
     }
 }

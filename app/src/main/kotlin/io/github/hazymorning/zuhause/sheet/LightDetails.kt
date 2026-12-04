@@ -85,7 +85,7 @@ internal fun LightDetails(state: DetailsSheetUiState, send: (Command, Boolean) -
                     valueText = Formats.percentage(percentOf(brightness.value), locale),
                     onValueChangeFinished = brightness::finish,
                     proportions = SliderSize.Sheet,
-                    face = Zuhause.colours.surfaceElevated,
+                    face = Zuhause.colours.nav,
                     isEnabled = !state.isDisabled,
                     isActive = isOn,
                 )

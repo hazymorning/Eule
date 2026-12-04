@@ -41,7 +41,7 @@ internal fun ConnectionMessage(message: String) {
     Text(
         text = message,
         style = Zuhause.type.body,
-        colour = Zuhause.colours.inkSecondary,
+        colour = Zuhause.colours.textSecondary,
         modifier = Modifier.endingOnWords(),
     )
 }

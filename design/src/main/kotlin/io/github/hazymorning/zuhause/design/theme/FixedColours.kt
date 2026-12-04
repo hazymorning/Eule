@@ -10,8 +10,17 @@ public object FixedColours {
     /** The darkening on a room picture: under its text, and under the status bar at the top of a room. */
     public val photoScrim: Color = Color(0xFF0F1011)
 
-    /** Round buttons that sit on a room picture: a solid dark disc, without blur, the picture faint through it. */
-    public val photoControl: Color = Palette.photoControl.copy(alpha = 0.9f)
+    /**
+     * A round button on a room card's picture, over the darkening at its foot: white, faint, the picture through it,
+     * its symbol white.
+     */
+    public val photoControl: Color = onPhoto.copy(alpha = 0.2f)
+
+    /**
+     * A round button where a picture shows bright behind it, at the top of a room's picture, and a grip on a picture: a
+     * solid dark disc of the grey scale, the picture faint through it, its symbol white.
+     */
+    public val photoControlDark: Color = Palette.surfaceOffDark.copy(alpha = 0.9f)
 
     /** The colour-temperature track, warm to daylight, and the stop between them. */
     public val kelvinWarm: Color = Color(0xFFDC9E5E)

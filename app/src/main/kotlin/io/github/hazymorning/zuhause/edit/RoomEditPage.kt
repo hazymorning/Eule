@@ -149,7 +149,7 @@ private fun Picture(app: App, shown: RoomEditUiState, onPick: () -> Unit) {
         }
     SettingsGroup(rows = rows)
     reachNote(reach, hasOwn)?.let { note ->
-        Text(text = note, style = Zuhause.type.label, colour = Zuhause.colours.inkSecondary)
+        Text(text = note, style = Zuhause.type.label, colour = Zuhause.colours.textSecondary)
     }
 }
 

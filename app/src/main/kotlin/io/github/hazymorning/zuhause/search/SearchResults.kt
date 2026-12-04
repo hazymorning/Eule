@@ -61,7 +61,7 @@ private fun LazyListScope.results(state: SearchUiState, onOpenRoom: (RoomId) -> 
             Text(
                 text = pluralStringResource(id = R.plurals.search_more, count = state.more, state.more),
                 style = Zuhause.type.label,
-                colour = Zuhause.colours.inkSecondary,
+                colour = Zuhause.colours.textSecondary,
                 modifier = Modifier.padding(horizontal = Spacing.page),
             )
         }
@@ -76,7 +76,6 @@ private fun Rooms(rooms: List<RoomSummary>, onOpenRoom: (RoomId) -> Unit) {
         RoomTile(
             name = roomName(room),
             summary = roomLine(room, withHumidity = false),
-            tone = room.tone,
             onTap = { onOpenRoom(room.id) },
             modifier = modifier.testTag(TestTags.room(room.id.value)),
             picture = rememberRoomPicture(room),

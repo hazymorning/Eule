@@ -70,7 +70,7 @@ public fun WeatherCard(
     onTap: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val tint by animateColorAsState(Zuhause.colours.tone(tone), Motion.state(), label = "weather")
+    val tint by animateColorAsState(Zuhause.colours.weather(tone), Motion.weather(), label = "weather")
     Column(
         modifier =
         modifier
@@ -93,17 +93,19 @@ private fun Now(now: WeatherNow) {
     val colours = Zuhause.colours
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.m)) {
-            GlyphIcon(glyph = now.glyph, tint = colours.ink, size = Sizes.nowGlyph)
+            GlyphIcon(glyph = now.glyph, tint = colours.textPrimary, size = Sizes.nowGlyph)
             Text(
                 text = now.temperature,
                 style = Zuhause.type.display,
-                colour = colours.ink,
+                colour = colours.textPrimary,
                 maxLines = 1,
                 modifier = Modifier.weight(1f),
             )
-            GlyphIcon(glyph = Glyph.ChevronRight, tint = colours.inkSecondary, size = Sizes.iconSmall)
+            GlyphIcon(glyph = Glyph.ChevronRight, tint = colours.textSecondary, size = Sizes.iconSmall)
         }
-        if (now.summary.isNotEmpty()) Text(text = now.summary, style = Zuhause.type.body, colour = colours.inkSecondary)
+        if (now.summary.isNotEmpty()) {
+            Text(text = now.summary, style = Zuhause.type.body, colour = colours.textSecondary)
+        }
     }
 }
 
@@ -139,13 +141,13 @@ private fun Day(day: ForecastDay, hasRain: Boolean) {
     val colours = Zuhause.colours
     val type = Zuhause.type
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(text = day.day, style = type.label, colour = colours.inkSecondary, maxLines = 1)
+        Text(text = day.day, style = type.label, colour = colours.textSecondary, maxLines = 1)
         Spacer(Modifier.height(Spacing.s))
-        GlyphIcon(glyph = day.glyph, tint = colours.ink, size = Sizes.forecastGlyph)
-        if (hasRain) Text(text = day.rain.orEmpty(), style = type.label, colour = colours.inkSecondary, maxLines = 1)
+        GlyphIcon(glyph = day.glyph, tint = colours.textPrimary, size = Sizes.forecastGlyph)
+        if (hasRain) Text(text = day.rain.orEmpty(), style = type.label, colour = colours.textSecondary, maxLines = 1)
         Spacer(Modifier.height(if (hasRain) Spacing.xs else Spacing.s))
-        Text(text = day.high, style = type.heading, colour = colours.ink, maxLines = 1)
-        Text(text = day.low, style = type.label, colour = colours.inkSecondary, maxLines = 1)
+        Text(text = day.high, style = type.heading, colour = colours.textPrimary, maxLines = 1)
+        Text(text = day.low, style = type.label, colour = colours.textSecondary, maxLines = 1)
     }
 }
 

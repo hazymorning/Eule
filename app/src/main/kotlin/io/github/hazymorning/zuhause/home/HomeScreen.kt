@@ -80,16 +80,16 @@ import java.time.ZoneId
 
 /**
  * Home, the owner's calm head of the house, a tab like the others: the home's name in bold with Search and Settings,
- * and under it one line that tells how the house is, its temperature and its lights, and a line in amber while a door
- * or window stands open. A tap on these lines shows the house's status, with the weather outside. Then the rooms as a
- * carousel (or, after "All", as a grid), four favourites two to a row, whose "Show all" opens all of them
- * ([onOpenFavourites]), and the days ahead on the weather card, a tap on which opens the weather ([onOpenWeather]).
- * The head goes up with them as they scroll, as the top of the page does, and stays in its place only while search or
- * edit mode is open, whose controls it holds. A pull down past the top moves the whole page and loads the home afresh
- * ([onRefresh]). Search opens in the head itself: its field takes the place of the line
- * and the results that of the rest. In edit mode ([edit]), which Settings opens for the whole app, the head says what
- * the screen is now with Undo and Done and what to do, the tiles and the rooms move, a tap opens the sheet of any of
- * them, and what is hidden shows last under Hidden.
+ * and under it one line that tells how the house is, its temperature and its lights, and a line with a sign while a
+ * door or window stands open. A tap on these lines shows the house's status, with the weather outside. Then the rooms
+ * as a carousel (or, after "All", as a grid), four favourites two to a row, whose "Show all" opens all of them
+ * ([onOpenFavourites]), and the days ahead on the weather card, a tap on which opens the weather ([onOpenWeather]). The
+ * head goes up with them as they scroll, as the top of the page does, and stays in its place only while search or edit
+ * mode is open, whose controls it holds. A pull down past the top moves the whole page and loads the home afresh
+ * ([onRefresh]). Search opens in the head itself: its field takes the place of the line and the results that of the
+ * rest. In edit mode ([edit]), which Settings opens for the whole app, the head says what the screen is now with Undo
+ * and Done and what to do, the tiles and the rooms move, a tap opens the sheet of any of them, and what is hidden shows
+ * last under Hidden.
  */
 @Composable
 fun HomeScreen(
@@ -259,7 +259,7 @@ private fun Head(
         modifier =
         Modifier
             .fillMaxWidth()
-            .background(colours.canvas)
+            .background(colours.bg)
             .windowInsetsPadding(WindowInsets.statusBars)
             .padding(start = Spacing.page, end = Spacing.page, top = Spacing.m, bottom = Spacing.l),
     ) {
@@ -268,7 +268,7 @@ private fun Head(
                 Text(
                     text = if (isEditing) stringResource(R.string.edit_heading) else state.name,
                     style = Zuhause.type.display,
-                    colour = colours.ink,
+                    colour = colours.textPrimary,
                     maxLines = 2,
                     modifier = Modifier.weight(1f).padding(top = titleInset()).semantics { heading() },
                 )
@@ -310,7 +310,7 @@ private fun Head(
                     Text(
                         text = stringResource(R.string.edit_hint),
                         style = Zuhause.type.body,
-                        colour = colours.inkSecondary,
+                        colour = colours.textSecondary,
                         modifier = Modifier.padding(top = Spacing.xs),
                     )
             }
@@ -351,8 +351,9 @@ private fun SearchButton(search: HomeSearch?) {
     )
 }
 
-// How the house is, under its name, as a room's card tells how the room is: "20.6° · 4 lights on", and in amber under
-// it what stands open while something does. A tap on the lines shows the house's status.
+// How the house is, under its name, as a room's card tells how the room is: "20.6° · 4 lights on", and under it, in the
+// primary ink with a sign, what stands open while something does: a state, not a problem, so not in red. A tap on the
+// lines shows the house's status.
 @Composable
 private fun Status(state: HomeUiState, actions: HomeActions) {
     val summary = summary(state)
@@ -363,7 +364,7 @@ private fun Status(state: HomeUiState, actions: HomeActions) {
         verticalArrangement = Arrangement.spacedBy(Spacing.xs),
     ) {
         if (summary != null) {
-            Text(text = summary, style = Zuhause.type.body, colour = Zuhause.colours.inkSecondary, maxLines = 2)
+            Text(text = summary, style = Zuhause.type.body, colour = Zuhause.colours.textSecondary, maxLines = 2)
         }
         if (open != null) OpenLine(open)
     }
@@ -384,13 +385,13 @@ private fun summary(state: HomeUiState): String? {
     return parts.takeIf { it.isNotEmpty() }?.joinToString(Formats.SEPARATOR)
 }
 
-// "Patio door is open", in amber with its sign.
+// "Patio door is open", with its sign.
 @Composable
 private fun OpenLine(text: String) {
     val colours = Zuhause.colours
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
-        GlyphIcon(glyph = Glyph.Warning, tint = colours.warning, size = Sizes.iconSmall)
-        Text(text = text, style = Zuhause.type.body, colour = colours.warning, maxLines = 2)
+        GlyphIcon(glyph = Glyph.Warning, tint = colours.textPrimary, size = Sizes.iconSmall)
+        Text(text = text, style = Zuhause.type.body, colour = colours.textPrimary, maxLines = 2)
     }
 }
 
@@ -453,7 +454,6 @@ private fun Carousel(rooms: List<RoomSummary>, onOpenRoom: (RoomId) -> Unit, onS
             RoomCard(
                 name = roomName(room),
                 summary = roomLine(room, withHumidity = false),
-                tone = room.tone,
                 onTap = { onOpenRoom(room.id) },
                 modifier = Modifier.size(Sizes.roomCardWidth, Sizes.roomCardHeight).testTag(TestTags.room(room.id.value)),
                 picture = rememberRoomPicture(room),

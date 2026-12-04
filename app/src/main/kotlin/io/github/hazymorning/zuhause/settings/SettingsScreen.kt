@@ -123,7 +123,7 @@ fun SettingsScreen(
                 Text(
                     text = stringResource(R.string.sign_out_body),
                     style = Zuhause.type.body,
-                    colour = Zuhause.colours.inkSecondary,
+                    colour = Zuhause.colours.textSecondary,
                 )
                 WarningButton(text = stringResource(R.string.sign_out), onTap = onSignOut)
             }
@@ -199,7 +199,7 @@ private fun Note(text: String) {
     Text(
         text = text,
         style = Zuhause.type.label,
-        colour = Zuhause.colours.inkSecondary,
+        colour = Zuhause.colours.textSecondary,
         modifier = Modifier.padding(top = Spacing.xs + Spacing.xxs),
     )
 }

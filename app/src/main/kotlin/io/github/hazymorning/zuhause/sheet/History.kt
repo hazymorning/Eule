@@ -55,7 +55,7 @@ internal fun History(control: ControlId, label: String, valueText: (Double) -> S
     val values = readings.orEmpty().mapNotNull { it.value }
     val empty = stringResource(if (isMissing) R.string.sheet_history_unavailable else R.string.sheet_history_none)
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
-        Text(text = label, style = Zuhause.type.label, colour = Zuhause.colours.inkSecondary)
+        Text(text = label, style = Zuhause.type.label, colour = Zuhause.colours.textSecondary)
         LineGraph(
             points = readings?.map { GraphPoint(time = it.time, value = it.value) },
             start = since.toEpochMilli(),

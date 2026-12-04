@@ -64,7 +64,12 @@ internal fun CameraCard(card: CardUiState, modifier: Modifier, isEditing: Boolea
                 glyph = cardGlyph(card),
                 name = card.name,
                 status = note ?: if (isMissing) stringResource(R.string.card_camera_none) else status(card),
-                look = if (isOffline) CardLook.Offline else CardLook.Inactive,
+                look =
+                when {
+                    isOffline -> CardLook.Offline
+                    isMissing -> CardLook.Warning
+                    else -> CardLook.Inactive
+                },
                 action = CardAction.Details,
                 onTap = open,
                 isEditing = isEditing,

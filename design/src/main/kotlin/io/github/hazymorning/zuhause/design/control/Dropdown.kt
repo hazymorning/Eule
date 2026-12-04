@@ -73,7 +73,7 @@ public fun Dropdown(
                 .heightIn(min = Sizes.key)
                 .onSizeChanged { width(it.width) }
                 .clip(shape)
-                .background(colours.fill)
+                .background(Zuhause.controlFace)
                 .choice(label = label, chosen = selected?.let(options::getOrNull), onOpen = open)
                 .padding(start = Spacing.l, end = Spacing.m, top = Spacing.s, bottom = Spacing.s),
             verticalAlignment = Alignment.CenterVertically,
@@ -83,11 +83,11 @@ public fun Dropdown(
             Text(
                 text = chosen ?: placeholder,
                 style = Zuhause.type.body,
-                colour = if (chosen != null) colours.ink else colours.inkSecondary,
+                colour = if (chosen != null) colours.textPrimary else colours.textSecondary,
                 maxLines = 1,
                 modifier = Modifier.weight(1f),
             )
-            GlyphIcon(glyph = Glyph.ChevronDown, tint = colours.inkSecondary, size = Sizes.iconSmall)
+            GlyphIcon(glyph = Glyph.ChevronDown, tint = colours.textSecondary, size = Sizes.iconSmall)
         }
     }
 }
@@ -119,14 +119,19 @@ public fun DropdownRow(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Spacing.m),
         ) {
-            Text(text = label, style = Zuhause.type.body, colour = colours.inkSecondary, modifier = Modifier.weight(1f))
+            Text(
+                text = label,
+                style = Zuhause.type.body,
+                colour = colours.textSecondary,
+                modifier = Modifier.weight(1f),
+            )
             val chosen = selected?.let(options::getOrNull)
             Text(
                 text = chosen ?: placeholder,
                 style = Zuhause.type.body,
-                colour = if (chosen != null) colours.ink else colours.inkSecondary,
+                colour = if (chosen != null) colours.textPrimary else colours.textSecondary,
             )
-            GlyphIcon(glyph = Glyph.ChevronDown, tint = colours.inkSecondary, size = Sizes.iconSmall)
+            GlyphIcon(glyph = Glyph.ChevronDown, tint = colours.textSecondary, size = Sizes.iconSmall)
         }
     }
 }
@@ -184,7 +189,7 @@ private fun Menu(options: List<String>, selected: Int?, width: Dp, onSelect: (In
         Modifier
             .width(width)
             .heightIn(max = Sizes.key * MOST_SHOWN)
-            .floating(shape = shape, face = colours.surfaceElevated)
+            .floating(shape = shape, face = colours.nav)
             .clip(shape)
             .verticalScroll(rememberScrollState())
             .selectableGroup()
@@ -206,7 +211,7 @@ private fun Menu(options: List<String>, selected: Int?, width: Dp, onSelect: (In
                 Text(
                     text = option,
                     style = if (isChosen) Zuhause.type.heading else Zuhause.type.body,
-                    colour = colours.ink,
+                    colour = colours.textPrimary,
                     modifier = Modifier.weight(1f),
                 )
                 if (isChosen) GlyphIcon(glyph = Glyph.Check, tint = colours.accent, size = Sizes.iconSmall)

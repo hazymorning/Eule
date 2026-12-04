@@ -35,7 +35,7 @@ public fun SectionHeader(
         Text(
             text = title,
             style = Zuhause.type.heading,
-            colour = Zuhause.colours.ink,
+            colour = Zuhause.colours.textPrimary,
             modifier = Modifier.weight(1f).semantics { heading() },
         )
         if (action != null) TextLink(text = action, onTap = onAction, isMuted = isActionMuted)

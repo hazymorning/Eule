@@ -14,13 +14,16 @@ import io.github.hazymorning.zuhause.design.theme.concentric
 import io.github.hazymorning.zuhause.design.theme.raised
 import io.github.hazymorning.zuhause.design.theme.tappable
 
-/** A full-width card that does something hard to undo, its [text] in terracotta: Sign out. */
+/**
+ * A full-width card that does something hard to undo, such as Sign out: its [text] in the primary ink, as the red marks
+ * real problems only.
+ */
 @Composable
 public fun WarningButton(text: String, onTap: () -> Unit, modifier: Modifier = Modifier) {
     Text(
         text = text,
         style = Zuhause.type.body,
-        colour = Zuhause.colours.warning,
+        colour = Zuhause.colours.textPrimary,
         align = TextAlign.Center,
         modifier =
         modifier

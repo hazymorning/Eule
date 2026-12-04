@@ -3,21 +3,19 @@ package io.github.hazymorning.zuhause.design.theme
 import androidx.compose.ui.graphics.Color
 
 /**
- * The face of the weather card by the weather outside, [light] in the light theme and [dark] in the dark one: a grey
- * with a faint tint, warm in the sun, blue in rain and snow, violet in a thunderstorm and at night, rose in severe
- * weather and all but grey under clouds and fog; [Plain], the passive face, where the weather is not known.
+ * The face of the weather card by the weather outside, [light] in the light theme and [dark] in the dark one, whatever
+ * the accent: the one face with a colour of its own, a sky colour of one lightness in every weather. Only a clear sky
+ * has a face of its own at night; every other weather keeps its face, and its glyph tells the night. [Plain], a tile's
+ * face when off, stands where the weather is not known.
  */
 public enum class WeatherTone(internal val light: Color, internal val dark: Color) {
-    Sun(Palette.sun, Palette.sunDark),
-    Night(Palette.night, Palette.nightDark),
-    Clouds(Palette.clouds, Palette.cloudsDark),
-    Overcast(Palette.overcast, Palette.overcastDark),
+    ClearDay(Palette.clearDay, Palette.clearDayDark),
+    ClearNight(Palette.clearNight, Palette.clearNightDark),
+    PartlyCloudy(Palette.partlyCloudy, Palette.partlyCloudyDark),
+    Cloudy(Palette.cloudy, Palette.cloudyDark),
     Fog(Palette.fog, Palette.fogDark),
     Rain(Palette.rain, Palette.rainDark),
-    Downpour(Palette.downpour, Palette.downpourDark),
+    Thunderstorm(Palette.thunderstorm, Palette.thunderstormDark),
     Snow(Palette.snow, Palette.snowDark),
-    Storm(Palette.storm, Palette.stormDark),
-    Wind(Palette.wind, Palette.windDark),
-    Severe(Palette.severe, Palette.severeDark),
-    Plain(Palette.passiveLight, Palette.passiveDark),
+    Plain(Palette.surfaceOffLight, Palette.surfaceOffDark),
 }

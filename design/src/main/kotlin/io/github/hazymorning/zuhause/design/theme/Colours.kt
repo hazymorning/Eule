@@ -4,124 +4,100 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
 
 /**
- * Every colour of one theme with one accent, by role. Depth comes from tonal steps, not from lines: the [canvas],
- * a [surfacePassive] for what is off or quiet, a [surfaceActive] for what is on or holds controls, and a
- * [surfaceElevated] for what floats over the screen (sheets, the docked player). In the light theme an active surface
- * also casts a faint [shadow]; in the dark theme, where no shadow shows, the step alone lifts it. No face has an
- * outline, in either theme. A quiet control's face is the [fill], which shows on any of these steps; what is chosen
- * in it is [sunk], a step darker.
+ * Every colour of one theme with one accent, by role, named as the owner's colour concept names its tokens. One neutral
+ * grey scale serves every face: the page's [bg]; a tile that is off, [surfaceOff], set into the page in the light
+ * theme; a tile that is on, [surfaceOn], white in light and lit up in dark, where it may be lighter than the [nav]; a
+ * room without a picture, [surfaceCard]; and what lies over the content, [nav]: the navigation, and with it the docked
+ * player, sheets and menus, lighter than the page in either theme. In the light theme a face that is on also casts a
+ * faint [shadow]; no face has an outline. A round control's disc is [control] on the page and on a tile that is off,
+ * and [controlOnSurface] on a face that is on or floats; a slider's rail is the [track]. The inks are [textPrimary],
+ * [textSecondary] and [textTertiary], never pure white in the dark theme. The [accent] marks a control that is active,
+ * on, chosen or running, and nothing else, [accentPressed] while it is pressed, with [onAccent] for the symbol on it;
+ * [warning] marks a real problem only, such as a device that cannot be reached. Only the weather card's face has a
+ * colour of its own ([weather]).
  */
 @Immutable
 public data class Colours(
     public val isDark: Boolean,
-    public val canvas: Color,
-    public val surfacePassive: Color,
-    public val surfaceActive: Color,
-    public val surfaceElevated: Color,
-    /** A round control's disc on a passive surface, such as the switch of a light that is off. */
+    public val bg: Color,
+    public val surfaceOff: Color,
+    public val surfaceOn: Color,
+    public val surfaceCard: Color,
+    public val nav: Color,
     public val control: Color,
-    /** A round control's disc on an active or elevated surface, such as a thermostat's minus and plus. */
-    public val controlRaised: Color,
-    public val ink: Color,
-    public val inkSecondary: Color,
-    public val inkTertiary: Color,
-    public val hairline: Color,
-    /** A slider's rail. */
+    public val controlOnSurface: Color,
     public val track: Color,
-    /**
-     * The face of a quiet control, such as a key, a round button beside a title or a mood tile: ink, faint enough to
-     * lie under ink, so that it shows on the canvas, a card and a sheet alike, darker than each in the light theme and
-     * lighter in the dark one.
-     */
-    public val fill: Color,
-    /** The chosen part of a [fill], such as the chosen tab: a step darker in either theme, as a key that stays down. */
-    public val sunk: Color,
-    /** The chosen part of a [fill], such as the chosen tab: raised off it, white in light and lighter in dark. */
-    public val chosen: Color,
-    /** The bottom navigation's face. */
-    public val navigation: Color,
-    /** The stand-in cover of media without artwork: a soft warm grey, on which the third ink draws its note. */
-    public val artwork: Color,
-    public val shadow: Color,
-    /**
-     * Behind an open sheet: it dims the screen below the sheet's step. In the dark theme the screen's steps lie close
-     * to the sheet's, so it dims them further, to near black.
-     */
-    public val scrim: Color,
+    public val textPrimary: Color,
+    public val textSecondary: Color,
+    public val textTertiary: Color,
     public val accent: Color,
-    public val accentSoft: Color,
+    public val accentPressed: Color,
     public val onAccent: Color,
     public val warning: Color,
-    public val warningSurface: Color,
-    public val onWarning: Color,
+    /** A line between the rows of a list or the lines of a graph: the primary ink, faint. */
+    public val hairline: Color,
+    /** What a face that is on casts in the light theme. */
+    public val shadow: Color,
+    /**
+     * Behind an open sheet: it dims the screen below the sheet. In the dark theme the screen's faces lie close to the
+     * sheet's, so it dims them further, to near black.
+     */
+    public val scrim: Color,
 ) {
-    public fun tone(tone: RoomTone): Color = if (isDark) tone.dark else tone.light
-
-    public fun tone(tone: WeatherTone): Color = if (isDark) tone.dark else tone.light
+    /** The weather card's face in [tone]. */
+    public fun weather(tone: WeatherTone): Color = if (isDark) tone.dark else tone.light
 
     public companion object {
         public fun forTheme(isDark: Boolean, accent: Accent): Colours = if (isDark) dark(accent) else light(accent)
 
-        private fun light(accent: Accent): Colours {
-            val ink = Palette.inkLight
-            return Colours(
+        private fun light(accent: Accent): Colours =
+            Colours(
                 isDark = false,
-                canvas = Palette.canvasLight,
-                surfacePassive = Palette.passiveLight,
-                surfaceActive = Palette.activeLight,
-                surfaceElevated = Palette.elevatedLight,
+                bg = Palette.bgLight,
+                surfaceOff = Palette.surfaceOffLight,
+                surfaceOn = Palette.surfaceOnLight,
+                surfaceCard = Palette.surfaceCardLight,
+                nav = Palette.navLight,
                 control = Palette.controlLight,
-                controlRaised = Palette.controlRaisedLight,
-                ink = ink,
-                inkSecondary = Palette.inkSecondaryLight,
-                inkTertiary = Palette.inkTertiaryLight,
-                hairline = ink.copy(alpha = 0.08f),
-                track = ink.copy(alpha = 0.1f),
-                fill = ink.copy(alpha = 0.06f),
-                sunk = ink.copy(alpha = 0.07f),
-                chosen = Palette.activeLight,
-                navigation = Palette.activeLight,
-                artwork = Palette.artworkLight,
-                shadow = ink,
-                scrim = Palette.canvasDark.copy(alpha = 0.42f),
+                controlOnSurface = Palette.controlOnSurfaceLight,
+                track = Palette.trackLight,
+                textPrimary = Palette.textPrimaryLight,
+                textSecondary = Palette.textSecondaryLight,
+                textTertiary = Palette.textTertiaryLight,
                 accent = accent.light,
-                accentSoft = accent.light.copy(alpha = 0.11f),
-                onAccent = Palette.white,
+                accentPressed = accent.lightPressed,
+                onAccent = Palette.onAccentLight,
                 warning = Palette.warningLight,
-                warningSurface = Palette.warningSurfaceLight,
-                onWarning = Palette.white,
+                hairline = Palette.textPrimaryLight.copy(alpha = HAIRLINE),
+                shadow = Palette.textPrimaryLight,
+                scrim = Palette.bgDark.copy(alpha = SCRIM_LIGHT),
             )
-        }
 
-        private fun dark(accent: Accent): Colours {
-            val ink = Palette.inkDark
-            return Colours(
+        private fun dark(accent: Accent): Colours =
+            Colours(
                 isDark = true,
-                canvas = Palette.canvasDark,
-                surfacePassive = Palette.passiveDark,
-                surfaceActive = Palette.activeDark,
-                surfaceElevated = Palette.elevatedDark,
+                bg = Palette.bgDark,
+                surfaceOff = Palette.surfaceOffDark,
+                surfaceOn = Palette.surfaceOnDark,
+                surfaceCard = Palette.surfaceCardDark,
+                nav = Palette.navDark,
                 control = Palette.controlDark,
-                controlRaised = Palette.controlRaisedDark,
-                ink = ink,
-                inkSecondary = Palette.inkSecondaryDark,
-                inkTertiary = Palette.inkTertiaryDark,
-                hairline = ink.copy(alpha = 0.08f),
-                track = ink.copy(alpha = 0.14f),
-                fill = ink.copy(alpha = 0.08f),
-                sunk = Color.Black.copy(alpha = 0.3f),
-                chosen = ink.copy(alpha = 0.12f),
-                navigation = Palette.elevatedDark,
-                artwork = Palette.artworkDark,
-                shadow = Color.Black,
-                scrim = Color.Black.copy(alpha = 0.64f),
+                controlOnSurface = Palette.controlOnSurfaceDark,
+                track = Palette.trackDark,
+                textPrimary = Palette.textPrimaryDark,
+                textSecondary = Palette.textSecondaryDark,
+                textTertiary = Palette.textTertiaryDark,
                 accent = accent.dark,
-                accentSoft = accent.dark.copy(alpha = 0.16f),
-                onAccent = accent.onDark,
+                accentPressed = accent.darkPressed,
+                onAccent = Palette.onAccentDark,
                 warning = Palette.warningDark,
-                warningSurface = Palette.warningSurfaceDark,
-                onWarning = Palette.canvasDark,
+                hairline = Palette.textPrimaryDark.copy(alpha = HAIRLINE),
+                shadow = Color.Black,
+                scrim = Color.Black.copy(alpha = SCRIM_DARK),
             )
-        }
+
+        private const val HAIRLINE = 0.08f
+        private const val SCRIM_LIGHT = 0.42f
+        private const val SCRIM_DARK = 0.64f
     }
 }

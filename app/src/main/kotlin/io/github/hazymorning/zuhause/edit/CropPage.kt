@@ -90,7 +90,7 @@ private fun Crop(picked: Picked, aspect: Float, position: Offset, onPositionChan
                 Modifier
                     .fillMaxWidth()
                     .aspectRatio(aspect)
-                    .background(Zuhause.colours.fill, RoundedCornerShape(concentric(Radii.card))),
+                    .background(Zuhause.controlFace, RoundedCornerShape(concentric(Radii.card))),
             )
         }
 
@@ -108,7 +108,7 @@ private fun Crop(picked: Picked, aspect: Float, position: Offset, onPositionChan
             Text(
                 text = stringResource(R.string.edit_crop_hint),
                 style = Zuhause.type.label,
-                colour = Zuhause.colours.inkSecondary,
+                colour = Zuhause.colours.textSecondary,
             )
         }
     }

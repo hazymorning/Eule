@@ -52,7 +52,7 @@ public fun ScreenHeader(
         modifier =
         modifier
             .fillMaxWidth()
-            .background(colours.canvas)
+            .background(colours.bg)
             .windowInsetsPadding(WindowInsets.statusBars)
             .padding(start = Spacing.l, end = Spacing.page, top = Spacing.m, bottom = Spacing.l),
         verticalAlignment = Alignment.Top,
@@ -71,12 +71,12 @@ public fun ScreenHeader(
             Text(
                 text = title,
                 style = Zuhause.type.display,
-                colour = colours.ink,
+                colour = colours.textPrimary,
                 maxLines = 2,
                 modifier = Modifier.semantics { heading() },
             )
             if (subtitle != null) {
-                Text(text = subtitle, style = Zuhause.type.body, colour = colours.inkSecondary, maxLines = 2)
+                Text(text = subtitle, style = Zuhause.type.body, colour = colours.textSecondary, maxLines = 2)
             }
         }
         if (content != null) {
@@ -102,7 +102,7 @@ public fun TabHeader(
         modifier =
         modifier
             .fillMaxWidth()
-            .background(colours.canvas)
+            .background(colours.bg)
             .windowInsetsPadding(WindowInsets.statusBars)
             .padding(start = Spacing.page, end = Spacing.page, top = Spacing.m, bottom = Spacing.l),
         verticalAlignment = Alignment.Top,
@@ -112,7 +112,7 @@ public fun TabHeader(
             Text(
                 text = title,
                 style = Zuhause.type.display,
-                colour = colours.ink,
+                colour = colours.textPrimary,
                 maxLines = 1,
                 modifier = Modifier.semantics { heading() },
             )
@@ -120,7 +120,7 @@ public fun TabHeader(
                 Text(
                     text = subtitle,
                     style = Zuhause.type.body,
-                    colour = colours.inkSecondary,
+                    colour = colours.textSecondary,
                     maxLines = 2,
                     modifier = Modifier.padding(top = Spacing.xs),
                 )
@@ -153,7 +153,7 @@ public fun RoomBar(
             Modifier
                 .matchParentSize()
                 .graphicsLayer { alpha = reveal }
-                .background(colours.canvas),
+                .background(colours.bg),
         )
         Row(
             modifier =
@@ -169,13 +169,13 @@ public fun RoomBar(
                 glyph = Glyph.ChevronLeft,
                 description = stringResource(R.string.control_back),
                 onTap = onBack,
-                tone = if (isOnPicture && !isRevealed) RoundTone.Photo else RoundTone.Quiet,
+                tone = if (isOnPicture && !isRevealed) RoundTone.PhotoDark else RoundTone.Quiet,
                 size = Sizes.headerButton,
             )
             Text(
                 text = name,
                 style = Zuhause.type.heading,
-                colour = colours.ink,
+                colour = colours.textPrimary,
                 maxLines = 1,
                 modifier = Modifier.weight(1f).graphicsLayer { alpha = reveal },
             )
@@ -187,7 +187,7 @@ public fun RoomBar(
                     tone =
                     when {
                         power.isActive -> RoundTone.On
-                        isOnPicture && !isRevealed -> RoundTone.Photo
+                        isOnPicture && !isRevealed -> RoundTone.PhotoDark
                         else -> RoundTone.Off
                     },
                     size = Sizes.headerButton,

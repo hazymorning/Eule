@@ -44,7 +44,7 @@ public fun ListRow(
     val turning =
         Modifier
             .size(Sizes.iconSmall)
-            .pendingRing(isPending = mark == RowMark.Pending, colour = colours.accent)
+            .pendingRing(isPending = mark == RowMark.Pending, colour = colours.textSecondary)
     val target =
         if (onTap != null) {
             Modifier.tappable(onTap = onTap, role = role)
@@ -63,14 +63,14 @@ public fun ListRow(
         horizontalArrangement = Arrangement.spacedBy(Spacing.grid),
     ) {
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.xxs)) {
-            Text(text = title, style = if (mark == RowMark.Unselected) type.body else type.heading, colour = colours.ink)
-            if (detail != null) Text(text = detail, style = type.label, colour = colours.inkSecondary)
+            Text(text = title, style = if (mark == RowMark.Unselected) type.body else type.heading, colour = colours.textPrimary)
+            if (detail != null) Text(text = detail, style = type.label, colour = colours.textSecondary)
         }
         action?.invoke()
         when (mark) {
-            RowMark.Next -> GlyphIcon(glyph = Glyph.ChevronRight, tint = colours.inkSecondary, size = Sizes.iconSmall)
+            RowMark.Next -> GlyphIcon(glyph = Glyph.ChevronRight, tint = colours.textSecondary, size = Sizes.iconSmall)
             RowMark.Selected -> GlyphIcon(glyph = Glyph.Check, tint = colours.accent)
-            RowMark.Done -> GlyphIcon(glyph = Glyph.Check, tint = colours.inkSecondary)
+            RowMark.Done -> GlyphIcon(glyph = Glyph.Check, tint = colours.textSecondary)
             RowMark.Pending -> Box(turning)
             RowMark.Unselected, RowMark.None -> Unit
         }

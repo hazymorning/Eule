@@ -22,9 +22,9 @@ import io.github.hazymorning.zuhause.design.theme.concentric
 import io.github.hazymorning.zuhause.design.theme.tappable
 
 /**
- * The one main action of a screen across its width, filled with the accent; [isQuiet] makes it the
- * muted way past it, such as "Skip". While [isPending] a ring turns beside its text and further taps
- * do nothing.
+ * The one main action of a screen across its width, filled with the primary ink, as the accent marks only a control
+ * that is on or chosen; [isQuiet] makes it the muted way past it, such as "Skip", on a control's face. While
+ * [isPending] a ring turns beside its text and further taps do nothing.
  */
 @Composable
 public fun WideButton(
@@ -35,8 +35,8 @@ public fun WideButton(
     isQuiet: Boolean = false,
 ) {
     val colours = Zuhause.colours
-    val fill = if (isQuiet) colours.fill else colours.accent
-    val ink = if (isQuiet) colours.ink else colours.onAccent
+    val fill = if (isQuiet) Zuhause.controlFace else colours.textPrimary
+    val ink = if (isQuiet) colours.textPrimary else colours.bg
     Row(
         modifier =
         modifier

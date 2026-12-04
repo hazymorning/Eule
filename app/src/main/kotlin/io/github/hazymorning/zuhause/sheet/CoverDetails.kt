@@ -53,7 +53,6 @@ internal fun CoverDetails(state: DetailsSheetUiState, send: (Command, Boolean) -
             label = stringResource(if (isClosed) R.string.sheet_hold_open else R.string.sheet_hold_close),
             glyph = Glyph.Garage,
             onHeld = { send(if (isClosed) Command.Open(card.controls) else Command.Close(card.controls), true) },
-            isWarning = !isClosed,
         )
     } else {
         CoverKeys(onSend = { command -> send(command(card.controls), true) }, isEnabled = !state.isDisabled)

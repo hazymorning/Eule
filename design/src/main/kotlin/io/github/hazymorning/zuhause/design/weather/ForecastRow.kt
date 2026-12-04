@@ -45,7 +45,7 @@ public fun ForecastRow(
         Text(
             text = day,
             style = if (isToday) type.heading else type.body,
-            colour = if (isToday) colours.ink else colours.inkSecondary,
+            colour = if (isToday) colours.textPrimary else colours.textSecondary,
             modifier = Modifier.weight(1f),
         )
         LowHigh(low = low, high = high)
@@ -63,12 +63,12 @@ public fun LowHigh(low: String, high: String, modifier: Modifier = Modifier) {
         horizontalArrangement = Arrangement.spacedBy(Spacing.m),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            GlyphIcon(glyph = Glyph.ArrowDown, tint = colours.inkSecondary, size = Sizes.iconMark)
-            Text(text = low, style = type.label, colour = colours.inkSecondary)
+            GlyphIcon(glyph = Glyph.ArrowDown, tint = colours.textSecondary, size = Sizes.iconMark)
+            Text(text = low, style = type.label, colour = colours.textSecondary)
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
-            GlyphIcon(glyph = Glyph.ArrowUp, tint = colours.ink, size = Sizes.iconMark)
-            Text(text = high, style = type.label, colour = colours.ink)
+            GlyphIcon(glyph = Glyph.ArrowUp, tint = colours.textPrimary, size = Sizes.iconMark)
+            Text(text = high, style = type.label, colour = colours.textPrimary)
         }
     }
 }

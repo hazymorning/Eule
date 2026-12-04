@@ -211,9 +211,9 @@ private fun look(card: CardUiState): CardLook =
         is ControlState.Light -> onLook(state.isOn)
         is ControlState.Switch -> onLook(state.isOn)
         is ControlState.Climate -> onLook(state.isOn)
-        is ControlState.Cover -> coverLook(card.kind, state.phase)
+        is ControlState.Cover -> coverLook(state.phase)
         is ControlState.Media -> onLook(state.phase == MediaPhase.Playing)
-        is ControlState.Lock -> if (state.phase == LockPhase.Locked) CardLook.Inactive else CardLook.Warning
+        is ControlState.Lock -> CardLook.Inactive
         is ControlState.Detector -> detectorLook(card.kind, state.isDetected)
         is ControlState.Vacuum -> vacuumLook(state.phase)
         ControlState.Unknown, is ControlState.Calendar, is ControlState.Value -> CardLook.Inactive
@@ -221,22 +221,21 @@ private fun look(card: CardUiState): CardLook =
 
 private fun onLook(isOn: Boolean): CardLook = if (isOn) CardLook.Active else CardLook.Inactive
 
-// An open blind is a calm state; an open garage door wants attention.
-private fun coverLook(kind: ControlKind?, phase: CoverPhase): CardLook =
-    when {
-        phase == CoverPhase.Closed -> CardLook.Inactive
-        kind == ControlKind.GarageDoor -> CardLook.Warning
-        else -> CardLook.Active
-    }
+// An open blind or garage door is a state, not a problem: red marks real problems only.
+private fun coverLook(phase: CoverPhase): CardLook =
+    if (phase == CoverPhase.Closed) CardLook.Inactive else CardLook.Active
 
+// What a detector finds is a problem where it is a hazard, such as smoke or water; someone there or a door that is open
+// is a state.
 private fun detectorLook(kind: ControlKind?, isDetected: Boolean): CardLook =
     when {
         !isDetected -> CardLook.Inactive
-        kind in presenceKinds -> CardLook.Active
-        else -> CardLook.Warning
+        kind in hazardKinds -> CardLook.Warning
+        else -> CardLook.Active
     }
 
-private val presenceKinds = setOf(ControlKind.Motion, ControlKind.Occupancy, ControlKind.Presence)
+private val hazardKinds =
+    setOf(ControlKind.Moisture, ControlKind.Smoke, ControlKind.Gas, ControlKind.CarbonMonoxide, ControlKind.Safety)
 
 // A robot vacuum out on the floor is active; one that is stuck wants attention.
 private fun vacuumLook(phase: VacuumPhase): CardLook =
@@ -261,6 +260,7 @@ private fun action(card: CardUiState, onSend: (Command, Boolean) -> Unit, onHold
             CardAction.Tap(
                 glyph = Glyph.Power,
                 description = stringResource(if (isOn) R.string.card_turn_off else R.string.card_turn_on, card.name),
+                isSwitch = true,
             ) {
                 haptics.toggle(!isOn)
                 onSend(if (isOn) Command.TurnOff(card.controls) else Command.TurnOn(card.controls), true)

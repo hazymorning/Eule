@@ -71,7 +71,7 @@ fun ConnectScreen(
     modifier: Modifier = Modifier,
 ) {
     val request = state.request
-    val canvas = modifier.fillMaxSize().background(Zuhause.colours.canvas)
+    val canvas = modifier.fillMaxSize().background(Zuhause.colours.bg)
     if (state.step == ConnectStep.SignIn && request != null) {
         SignInStep(state = state, request = request, onSignIn = onSignIn, onLeave = onLeave, modifier = canvas)
         return
@@ -119,13 +119,13 @@ private fun Blocks(state: ConnectUiState, modifier: Modifier, content: @Composab
                 Text(
                     text = state.title ?: stringResource(R.string.app_name),
                     style = Zuhause.type.display,
-                    colour = colours.ink,
+                    colour = colours.textPrimary,
                     modifier = Modifier.semantics { heading() },
                 )
                 Text(
                     text = stringResource(R.string.connect_tagline),
                     style = Zuhause.type.body,
-                    colour = colours.inkSecondary,
+                    colour = colours.textSecondary,
                 )
             }
             Column(
@@ -185,8 +185,8 @@ private fun DiscoveryBlock(
 @Composable
 private fun Said(title: String, body: String?) {
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
-        Text(text = title, style = Zuhause.type.title, colour = Zuhause.colours.ink)
-        if (body != null) Text(text = body, style = Zuhause.type.body, colour = Zuhause.colours.inkSecondary)
+        Text(text = title, style = Zuhause.type.title, colour = Zuhause.colours.textPrimary)
+        if (body != null) Text(text = body, style = Zuhause.type.body, colour = Zuhause.colours.textSecondary)
     }
 }
 
@@ -215,7 +215,7 @@ private fun Found(state: ConnectUiState, onChoose: (Server) -> Unit) {
         Text(
             text = stringResource(R.string.connect_sign_in_again),
             style = Zuhause.type.body,
-            colour = Zuhause.colours.ink,
+            colour = Zuhause.colours.textPrimary,
         )
     }
     state.error?.let { Text(text = stringResource(it), style = Zuhause.type.label, colour = Zuhause.colours.warning) }
@@ -256,7 +256,7 @@ private fun AddressBlock(state: ConnectUiState, onShow: (ConnectStep) -> Unit, o
         Text(
             text = stringResource(R.string.connect_local_network_reason),
             style = Zuhause.type.label,
-            colour = Zuhause.colours.inkSecondary,
+            colour = Zuhause.colours.textSecondary,
         )
     }
     WideButton(
@@ -314,13 +314,13 @@ private fun SignInStep(
                 Text(
                     text = stringResource(R.string.connect_sign_in_heading, state.signInName),
                     style = Zuhause.type.title,
-                    colour = colours.ink,
+                    colour = colours.textPrimary,
                 )
                 if (!request.origin.isHttps) {
                     Text(
                         text = stringResource(R.string.connect_cleartext),
                         style = Zuhause.type.label,
-                        colour = colours.inkSecondary,
+                        colour = colours.textSecondary,
                     )
                 }
             }

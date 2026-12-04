@@ -120,7 +120,7 @@ private fun Remote(state: AppState, index: Int) {
 private fun Cards(players: List<PlayerUiState>) {
     ZuhauseTheme {
         Column(
-            modifier = Modifier.fillMaxWidth().background(Zuhause.colours.canvas).padding(Spacing.page),
+            modifier = Modifier.fillMaxWidth().background(Zuhause.colours.bg).padding(Spacing.page),
             verticalArrangement = Arrangement.spacedBy(Spacing.grid),
         ) {
             players.forEach { PlayerCard(player = it, onSend = { _, _, _ -> }, onOpen = {}) }

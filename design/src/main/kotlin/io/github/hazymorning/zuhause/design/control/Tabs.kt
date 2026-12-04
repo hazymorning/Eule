@@ -38,11 +38,11 @@ import io.github.hazymorning.zuhause.design.theme.concentric
 import io.github.hazymorning.zuhause.design.theme.tappable
 
 /**
- * One of a few [options] as tabs: one quiet box split into equal parts, at most [columns] to a row, and the [selected]
- * part a step darker, as a key that stays down. A screen's raised white blocks hold what it shows; the chosen option is
- * their opposite, so it never reads as one more block, and the box holds the options together, so they read as tabs.
- * Tapped, the chosen part darkens as the one before lightens, and it ticks. When a word of an option would not fit its
- * part, as at a large font scale, the options stand one under the other in the box.
+ * One of a few [options] as tabs: one quiet box, a control's face, split into equal parts, at most [columns] to a row,
+ * and the [selected] part in the accent, its words in the ink on it; the others' words recede. The box holds the
+ * options together, so they read as tabs. Tapped, the accent moves to the chosen part as it leaves the one before, and
+ * it ticks. When a word of an option would not fit its part, as at a large font scale, the options stand one under the
+ * other in the box.
  */
 @Composable
 public fun Tabs(
@@ -62,7 +62,7 @@ public fun Tabs(
         modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(radius))
-            .background(Zuhause.colours.fill)
+            .background(Zuhause.controlFace)
             .selectableGroup(),
     ) {
         val share = maxWidth / perRow - Spacing.m * 2
@@ -97,7 +97,11 @@ public fun Tabs(
 private fun Tab(option: String, isSelected: Boolean, modifier: Modifier, onTap: () -> Unit) {
     val colours = Zuhause.colours
     val press by animateFloatAsState(if (isSelected) 1f else 0f, Motion.state(), label = "press")
-    val ink by animateColorAsState(if (isSelected) colours.ink else colours.inkSecondary, Motion.state(), label = "ink")
+    val ink by animateColorAsState(
+        if (isSelected) colours.onAccent else colours.textSecondary,
+        Motion.state(),
+        label = "ink",
+    )
     val shape = RoundedCornerShape(concentric(Radii.key))
     Box(
         modifier =
@@ -105,7 +109,7 @@ private fun Tab(option: String, isSelected: Boolean, modifier: Modifier, onTap: 
             .heightIn(min = Sizes.key)
             .semantics { this.selected = isSelected }
             .tappable(onTap = onTap, role = Role.Tab)
-            .background(colours.sunk.copy(alpha = colours.sunk.alpha * press), shape)
+            .background(colours.accent.copy(alpha = press), shape)
             .padding(horizontal = Spacing.m, vertical = Spacing.s),
         contentAlignment = Alignment.Center,
     ) {
