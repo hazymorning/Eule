@@ -18,12 +18,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.dp
 import io.github.hazymorning.zuhause.design.card.CardLevel
 import io.github.hazymorning.zuhause.design.control.SliderRow
 import io.github.hazymorning.zuhause.design.control.pendingRing
 import io.github.hazymorning.zuhause.design.control.rememberHaptics
 import io.github.hazymorning.zuhause.design.icon.Glyph
 import io.github.hazymorning.zuhause.design.icon.GlyphIcon
+import io.github.hazymorning.zuhause.design.settings.LocalIsLastRow
 import io.github.hazymorning.zuhause.design.theme.Motion
 import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
@@ -36,7 +38,8 @@ import io.github.hazymorning.zuhause.design.theme.Zuhause
  * whether it plays the music too (the accent with a check) or could (a quiet plus). The whole row adds it or takes
  * it out ([onToggle]) at once; the speaker whose music it is has no mark and stays. While it plays along with others,
  * its own protected [volume] lies under it. [isPending] turns a ring around the mark until the home confirms; an
- * [error] says under the name why the last change did not take. Rows go in a `SettingsGroup`.
+ * [error] says under the name why the last change did not take. Rows go in a `SettingsGroup`; the last of a group
+ * right on a sheet ends on its words, or its volume, with no room of its own under them.
  */
 @Composable
 public fun SpeakerRow(
@@ -58,9 +61,17 @@ public fun SpeakerRow(
                 tap()
             }
         }
+    val isLast = LocalIsLastRow.current
+    val hasVolume = isGrouped && volume != null
+    val isFoot = isLast && !hasVolume
     Column(modifier = modifier.fillMaxWidth()) {
         Row(
-            modifier = Modifier.fillMaxWidth().heightIn(min = Sizes.touch).then(toggle ?: Modifier).padding(vertical = Spacing.m),
+            modifier =
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = if (isFoot) 0.dp else Sizes.touch)
+                .then(toggle ?: Modifier)
+                .padding(top = Spacing.m, bottom = if (isFoot) 0.dp else Spacing.m),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Spacing.grid),
         ) {
@@ -83,12 +94,12 @@ public fun SpeakerRow(
             }
             if (onToggle != null) Mark(isGrouped = isGrouped, isPending = isPending)
         }
-        if (isGrouped && volume != null) {
+        if (hasVolume && volume != null) {
             SliderRow(
                 level = volume,
                 description = name,
                 leadingGlyph = Glyph.Volume,
-                modifier = Modifier.padding(bottom = Spacing.l),
+                modifier = Modifier.padding(bottom = if (isLast) 0.dp else Spacing.l),
             )
         }
     }

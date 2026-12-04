@@ -29,9 +29,10 @@ import io.github.hazymorning.zuhause.design.theme.concentric
 import io.github.hazymorning.zuhause.design.theme.raised
 
 /**
- * A setting that is on or off as a row on an active card: its [label], and at the end a round mark, which holds a check
- * on the accent while the setting is on and lies empty while it is off. No word stands beside it that could be read as
- * what a tap would do rather than what is. The whole row toggles it.
+ * A setting that is on or off as a row: on the page a card of its own, on a sheet ([Zuhause.isOnSurface]) right on it,
+ * as a sheet's rows are; its [label], and at the end a round mark, which holds a check on the accent while the setting
+ * is on and lies empty while it is off. No word stands beside it that could be read as what a tap would do rather than
+ * what is. The whole row toggles it.
  */
 @Composable
 public fun SwitchBar(label: String, isOn: Boolean, onToggle: (Boolean) -> Unit, modifier: Modifier = Modifier) {
@@ -47,8 +48,14 @@ public fun SwitchBar(label: String, isOn: Boolean, onToggle: (Boolean) -> Unit, 
                 haptics.toggle(on)
                 onToggle(on)
             }
-            .raised(RoundedCornerShape(concentric(Radii.card)))
-            .padding(horizontal = Spacing.inset, vertical = Spacing.m),
+            .then(
+                if (Zuhause.isOnSurface) {
+                    Modifier
+                } else {
+                    Modifier.raised(RoundedCornerShape(concentric(Radii.card))).padding(horizontal = Spacing.inset)
+                },
+            )
+            .padding(vertical = Spacing.m),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Spacing.m),
     ) {

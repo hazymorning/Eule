@@ -48,6 +48,18 @@ public fun Modifier.raisedBy(raise: Float, face: Color, shape: Shape): Modifier 
 }
 
 /**
+ * The face of a block that holds content, such as the weather's figures: raised ([raised]) on the page, and flat on a
+ * face that floats or is on ([OnSurface]), such as a sheet, where a shadow would lift it off what is already lifted.
+ * There a shade off that face sets it apart: the page's tone in the light theme, a face that is on in the dark one.
+ */
+@Composable
+public fun Modifier.block(shape: Shape): Modifier {
+    if (!Zuhause.isOnSurface) return raised(shape)
+    val colours = Zuhause.colours
+    return face(if (colours.isDark) colours.surfaceOn else colours.bg, shape)
+}
+
+/**
  * Animates the size of what it holds as that changes, as `animateContentSize` does, without cutting off the shadows of
  * the raised faces in it: such an animation clips what it holds to its bounds, so it gets the room a shadow takes
  * around them, which the element lies over, as the shadows do, without taking it up in the layout.

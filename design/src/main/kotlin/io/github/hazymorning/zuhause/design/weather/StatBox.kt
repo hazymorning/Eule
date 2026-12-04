@@ -10,8 +10,8 @@ import io.github.hazymorning.zuhause.design.theme.Radii
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
+import io.github.hazymorning.zuhause.design.theme.block
 import io.github.hazymorning.zuhause.design.theme.concentric
-import io.github.hazymorning.zuhause.design.theme.raised
 
 /** A small measured value under its label, three to a row: Feels like, Wind, Humidity. */
 @Composable
@@ -22,7 +22,7 @@ public fun StatBox(label: String, value: String, modifier: Modifier = Modifier) 
         modifier =
         modifier
             .semantics(mergeDescendants = true) {}
-            .raised(shape)
+            .block(shape)
             .padding(Spacing.s),
     ) {
         Text(text = label, style = Zuhause.type.small, colour = colours.textSecondary, maxLines = 2)

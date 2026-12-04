@@ -55,6 +55,7 @@ import io.github.hazymorning.zuhause.design.theme.Motion
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.ZuhauseTheme
 import io.github.hazymorning.zuhause.design.theme.backdropSource
+import io.github.hazymorning.zuhause.design.theme.behindSheets
 import io.github.hazymorning.zuhause.design.theme.rememberBackdrop
 import io.github.hazymorning.zuhause.edit.BottomBarEntry
 import io.github.hazymorning.zuhause.edit.BundleEntry
@@ -165,8 +166,11 @@ private fun Screens(app: App) {
             // The emulator scenarios find controls by their test tags (TestTags).
             Box(Modifier.fillMaxSize().semantics { testTagsAsResourceId = true }) {
                 BarOverlay(
-                    // While a sheet is open it is the only thing TalkBack reaches.
-                    modifier = if (sheets.shown != null) Modifier.clearAndSetSemantics {} else Modifier,
+                    // Behind an open sheet the screens and their bars blur, and only the sheet is reached by TalkBack.
+                    modifier =
+                    Modifier
+                        .behindSheets(backdrop)
+                        .then(if (sheets.shown != null) Modifier.clearAndSetSemantics {} else Modifier),
                     bar = {
                         val select = { tab: ShownTab ->
                             val shown = backStack.lastOrNull().shownTab

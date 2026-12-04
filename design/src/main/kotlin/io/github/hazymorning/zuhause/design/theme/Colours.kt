@@ -41,8 +41,8 @@ public data class Colours(
     /** What a face that is on casts in the light theme. */
     public val shadow: Color,
     /**
-     * Behind an open sheet: it dims the screen below the sheet. In the dark theme the screen's faces lie close to the
-     * sheet's, so it dims them further, to near black.
+     * Behind an open sheet: it dims the screens below the sheet, which blur behind it as well, so a light veil is
+     * enough. In the dark theme the screens' faces lie close to the sheet's, so it dims them further, near to black.
      */
     public val scrim: Color,
 ) {
@@ -105,7 +105,7 @@ public data class Colours(
         }
 
         private const val HAIRLINE = 0.08f
-        private const val SCRIM_LIGHT = 0.42f
-        private const val SCRIM_DARK = 0.64f
+        private const val SCRIM_LIGHT = 0.32f
+        private const val SCRIM_DARK = 0.56f
     }
 }

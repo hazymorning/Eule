@@ -38,7 +38,7 @@ import io.github.hazymorning.zuhause.design.theme.raised
  * it. The accent caret shows where typing goes; there is no rim. [isSecret] hides what is typed (a lock's code);
  * [isFocusedFirst] takes the focus when it appears; [inputTransformation] keeps what is typed to what the field takes.
  * A [isQuiet] field lies flat in a control's face instead, as a box of tabs does, for a card, where a raised block of
- * the card's own face would not stand out.
+ * the card's own face would not stand out; so does every field on a face that floats or is on, such as a sheet.
  */
 @Composable
 public fun TextField(
@@ -58,6 +58,7 @@ public fun TextField(
     val focus = remember { FocusRequester() }
     if (isFocusedFirst) LaunchedEffect(focus) { focus.requestFocus() }
     val shape = RoundedCornerShape(concentric(Radii.key))
+    val isFlat = isQuiet || Zuhause.isOnSurface
     val decorator =
         TextFieldDecorator { inner ->
             Box(
@@ -65,7 +66,7 @@ public fun TextField(
                 Modifier
                     .fillMaxWidth()
                     .heightIn(min = Sizes.touch)
-                    .then(if (isQuiet) Modifier.clip(shape).background(Zuhause.controlFace) else Modifier.raised(shape))
+                    .then(if (isFlat) Modifier.clip(shape).background(Zuhause.controlFace) else Modifier.raised(shape))
                     .padding(horizontal = Spacing.inset, vertical = Spacing.m),
                 contentAlignment = Alignment.CenterStart,
             ) {

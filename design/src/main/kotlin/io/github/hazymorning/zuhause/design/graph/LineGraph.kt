@@ -6,12 +6,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Path
@@ -28,20 +25,18 @@ import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import io.github.hazymorning.zuhause.design.theme.Colours
 import io.github.hazymorning.zuhause.design.theme.Motion
-import io.github.hazymorning.zuhause.design.theme.Radii
 import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Zuhause
-import io.github.hazymorning.zuhause.design.theme.concentric
-import io.github.hazymorning.zuhause.design.theme.raised
 
 /**
- * A value over the hours from [start] to [end], in epoch milliseconds, in the muted 16:9 block of a camera's still: a
- * line in the primary ink, straight from one of the [points] to the next, held from the last before a gap and from the last
- * until [end], and broken where a point has no value. Hairlines mark the highest and the lowest value, each labelled
- * at its end by [valueText], and the time of day ([timeText]) stands at the foot under every sixth hour. While
- * [points] is null the block holds its place with the hours alone, and the line fades in; [empty] says why there is
- * no line when no point has a value. [description] is what TalkBack says.
+ * A value over the hours from [start] to [end], in epoch milliseconds, right on the sheet, as wide as its content and
+ * half as high: a line in the primary ink, straight from one of the [points] to the next, held from the last before a
+ * gap and from the last until [end], and broken where a point has no value. Hairlines mark the highest and the lowest
+ * value, each labelled at its end by [valueText], and the time of day ([timeText]) stands at the foot under every
+ * sixth hour, the graph ending on its baseline as words at a sheet's end do. While [points] is null a hairline at the
+ * foot holds the place with the hours, and the line fades in; [empty] says why there is no line when no point has a
+ * value. [description] is what TalkBack says.
  */
 @Composable
 public fun LineGraph(
@@ -62,27 +57,27 @@ public fun LineGraph(
     val range = values.minOrNull()?.let { low -> low..values.max() }
     val labels = range?.let { listOf(valueText(it.endInclusive), valueText(it.start)).distinct() }.orEmpty()
     val hours = hoursBetween(start, end).map { it to timeText(it) }
-    val shape = RoundedCornerShape(concentric(Radii.card))
     Box(
         modifier =
         modifier
             .fillMaxWidth()
-            .aspectRatio(Sizes.STILL_ASPECT)
-            .raised(shape)
-            .clip(shape)
+            .aspectRatio(ASPECT)
             .semantics { contentDescription = description },
     ) {
-        Canvas(modifier = Modifier.fillMaxSize().padding(Spacing.inset)) {
+        Canvas(modifier = Modifier.fillMaxSize()) {
             val measured = labels.map { measurer.measure(it, style) }
             val hourText = measurer.measure(hours.firstOrNull()?.second.orEmpty(), style)
             val lineHeight = hourText.size.height.toFloat()
             val gutter = (measured.maxOfOrNull { it.size.width } ?: 0) + Spacing.s.toPx()
+            // The hours stand on the graph's foot by their baseline, so the room under them is measured from their
+            // letters; the plot keeps a line and a step clear above them for the lowest value's label.
+            val hoursTop = size.height - hourText.firstBaseline
             val plot =
                 Rect(
                     left = 0f,
                     top = lineHeight / 2,
                     right = size.width - gutter,
-                    bottom = size.height - lineHeight * 2 - Spacing.s.toPx(),
+                    bottom = hoursTop - lineHeight - Spacing.s.toPx(),
                 )
             val frame = Frame(plot = plot, start = start, end = end, range = range)
             drawHours(frame = frame, hours = hours, measurer = measurer, style = style)
@@ -112,18 +107,18 @@ private fun DrawScope.drawHours(
         val room = (frame.plot.right - width).coerceAtLeast(minimumValue = 0f)
         val left = (frame.across(time) - width / 2).coerceIn(minimumValue = 0f, maximumValue = room)
         if (left >= free) {
-            drawText(label, topLeft = Offset(x = left, y = size.height - label.size.height))
+            drawText(label, topLeft = Offset(x = left, y = size.height - label.firstBaseline))
             free = left + width + Spacing.s.toPx()
         }
     }
 }
 
 // The hairlines of the highest and the lowest value, each labelled at its end; one in the middle when they are one,
-// and none without a value.
+// and one at the foot without a value, which the hours stand under.
 private fun DrawScope.drawLevels(frame: Frame, labels: List<TextLayoutResult>, colours: Colours, presence: Float) {
     val levels =
         when (labels.size) {
-            0 -> emptyList()
+            0 -> listOf(frame.plot.bottom)
             1 -> listOf(frame.plot.center.y)
             else -> listOf(frame.plot.top, frame.plot.bottom)
         }
@@ -154,3 +149,6 @@ private fun DrawScope.drawReadings(segments: List<List<Offset>>, colours: Colour
         drawPath(line, color = colours.textPrimary.copy(alpha = presence), style = stroke)
     }
 }
+
+// Twice as wide as high: on a sheet, with no block around it, the line keeps its rises and falls readable.
+private const val ASPECT = 2f

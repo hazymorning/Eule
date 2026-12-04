@@ -21,6 +21,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
@@ -45,6 +46,33 @@ public class Backdrop internal constructor(internal val layer: GraphicsLayer) {
 
     // How high the face that shows the screens through itself stands as it shows, in pixels: none while none does.
     internal var seeThrough: Int by mutableIntStateOf(0)
+
+    // How far the sheet open over the screens sets them back, from 0 to 1, read where they draw, so that they follow
+    // it frame by frame without composing anew: as far as the sheet is there, less as it is pulled away.
+    internal var sheetDepth: () -> Float by mutableStateOf(NoSheet)
+}
+
+private val NoSheet: () -> Float = { 0f }
+
+/**
+ * Sets what it holds, the screens with their bars, back behind a sheet open over them ([LocalBackdrop]): blurred as
+ * far as the sheet is there, so that the sheet stands alone in sharp focus, and sharp again as it is pulled away or
+ * closes. From Android 12 on; elsewhere the sheet's scrim alone sets them back.
+ */
+public fun Modifier.behindSheets(backdrop: Backdrop): Modifier =
+    graphicsLayer {
+        val radius = backdrop.sheetDepth() * SHEET_BLUR.toPx()
+        renderEffect = if (radius < MIN_BLUR) null else BlurEffect(radius, radius, TileMode.Clamp)
+    }
+
+/** The sheet whose [depth] the screens under it follow ([behindSheets]) while it is composed, none after it. */
+@Composable
+internal fun SheetDepth(depth: () -> Float) {
+    val backdrop = LocalBackdrop.current ?: return
+    DisposableEffect(backdrop, depth) {
+        backdrop.sheetDepth = depth
+        onDispose { if (backdrop.sheetDepth === depth) backdrop.sheetDepth = NoSheet }
+    }
 }
 
 /** A [Backdrop] for the screens under the bars, kept while the composition lasts. */
@@ -110,3 +138,9 @@ public fun seeThroughHeight(): Dp {
 
 // How far what lies under a translucent face blurs.
 private val BLUR = 24.dp
+
+// How far the screens blur behind a sheet that is all there: their shapes and colours stay, their words do not.
+private val SHEET_BLUR = 18.dp
+
+// Under this radius in pixels a blur would only soften the screens, so they stay as they are.
+private const val MIN_BLUR = 0.5f

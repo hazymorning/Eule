@@ -11,6 +11,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.dp
 import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Text
@@ -19,7 +20,8 @@ import io.github.hazymorning.zuhause.design.theme.Zuhause
 /**
  * A row of a settings group: the muted [label], with [detail] under it, and its [value] at the right in ink, or
  * [content] at the right, such as a "Check" link. When the two do not fit side by side on one line, as at a large font
- * scale, the value or content stands under the label.
+ * scale, the value or content stands under the label. The last row of a group right on a sheet ends on its words
+ * ([LocalIsLastRow]).
  */
 @Composable
 public fun SettingsRow(
@@ -35,13 +37,14 @@ public fun SettingsRow(
         if (value != null) Text(text = value, style = type.body, colour = colours.textPrimary)
         content?.invoke()
     }
+    val isLast = LocalIsLastRow.current
     SideOrStacked(
         modifier =
         modifier
             .fillMaxWidth()
-            .heightIn(min = Sizes.touch)
+            .heightIn(min = if (isLast) 0.dp else Sizes.touch)
             .semantics(mergeDescendants = true) {}
-            .padding(vertical = Spacing.m),
+            .padding(top = Spacing.m, bottom = if (isLast) 0.dp else Spacing.m),
         start = {
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.xxs)) {
                 Text(text = label, style = type.body, colour = colours.textSecondary)

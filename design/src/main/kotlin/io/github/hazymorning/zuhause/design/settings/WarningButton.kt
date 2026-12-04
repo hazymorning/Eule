@@ -10,8 +10,8 @@ import io.github.hazymorning.zuhause.design.theme.Radii
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
+import io.github.hazymorning.zuhause.design.theme.block
 import io.github.hazymorning.zuhause.design.theme.concentric
-import io.github.hazymorning.zuhause.design.theme.raised
 import io.github.hazymorning.zuhause.design.theme.tappable
 
 /**
@@ -29,7 +29,7 @@ public fun WarningButton(text: String, onTap: () -> Unit, modifier: Modifier = M
         modifier
             .fillMaxWidth()
             .tappable(onTap = onTap)
-            .raised(RoundedCornerShape(concentric(Radii.card)))
+            .block(RoundedCornerShape(concentric(Radii.card)))
             .padding(Spacing.inset),
     )
 }

@@ -27,8 +27,6 @@
     <string name="control_volume">Volume</string>
     <string name="control_hold_value">Hold briefly · %1$s</string>
     <string name="control_hold_volume">Hold briefly to adjust</string>
-    <string name="control_kelvin_warm">Warm</string>
-    <string name="control_kelvin_daylight">Daylight</string>
     <string name="control_decrease">Lower</string>
     <string name="control_increase">Higher</string>
     <string name="control_details">Open details</string>

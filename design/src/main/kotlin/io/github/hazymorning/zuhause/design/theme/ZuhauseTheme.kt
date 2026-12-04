@@ -59,6 +59,22 @@ public object Zuhause {
         @Composable @ReadOnlyComposable
         get() = if (LocalIsOnSurface.current) colours.controlOnSurface else colours.control
 
+    /**
+     * Whether what is drawn lies on a face that is on or floats over the content ([OnSurface]), such as a sheet, where
+     * nothing is lifted further: a block there lies flat ([block]).
+     */
+    public val isOnSurface: Boolean
+        @Composable @ReadOnlyComposable
+        get() = LocalIsOnSurface.current
+
+    /**
+     * The face of a tile or card that is on where it lies: [Colours.surfaceOn], raised off the page; on a sheet
+     * ([OnSurface]), where it lies flat, the page's tone in the light theme, as the sheet itself is that white.
+     */
+    public val onFace: Color
+        @Composable @ReadOnlyComposable
+        get() = if (LocalIsOnSurface.current && !colours.isDark) colours.bg else colours.surfaceOn
+
     public val type: TextStyles = TextStyles
 }
 

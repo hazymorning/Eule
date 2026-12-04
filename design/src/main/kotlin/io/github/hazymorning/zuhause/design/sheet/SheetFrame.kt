@@ -15,7 +15,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import io.github.hazymorning.zuhause.design.R
@@ -33,7 +35,8 @@ import io.github.hazymorning.zuhause.design.theme.fadingEdges
 
 /**
  * The one frame of every sheet: its head, with [title] and [subtitle] and the close button, nothing else, as favourites
- * are chosen in edit mode and not in a sheet; under it [content] in a column, its blocks 20 dp apart. One margin,
+ * are chosen in edit mode and not in a sheet; the subtitle may say a state that changes, such as a lock's, which
+ * TalkBack then reads out. Under it [content] in a column, its blocks 20 dp apart. One margin,
  * [SheetMargin], runs around all of it, the same on all four sides, so that no sheet stands taller at its foot than at
  * its sides. Content taller than the sheet may grow scrolls under the head, which stays where it is, and fades
  * out where it meets the head or the sheet's foot.
@@ -72,7 +75,10 @@ public fun SheetFrame(
                         text = subtitle,
                         style = type.body,
                         colour = colours.textSecondary,
-                        modifier = Modifier.padding(top = Spacing.xxs),
+                        modifier =
+                        Modifier
+                            .padding(top = Spacing.xxs)
+                            .semantics { liveRegion = LiveRegionMode.Polite },
                     )
                 }
             }

@@ -149,6 +149,9 @@ public object Sizes {
     /** How fast a sheet is flung down, per second, to close it whatever the distance. */
     public val sheetFlingToClose: Dp = 1000.dp
 
+    /** How fast, per second, a sheet let go to close flies on down at least as it fades, however slow the finger was. */
+    public val sheetThrow: Dp = 720.dp
+
     /** The bottom navigation's tab. */
     public val navigationTab: Dp = 48.dp
 

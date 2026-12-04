@@ -24,6 +24,7 @@ import io.github.hazymorning.zuhause.design.theme.LocalBackdrop
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.ZuhauseTheme
 import io.github.hazymorning.zuhause.design.theme.backdropSource
+import io.github.hazymorning.zuhause.design.theme.behindSheets
 import io.github.hazymorning.zuhause.design.theme.rememberBackdrop
 import io.github.hazymorning.zuhause.generatedAtStart
 import io.github.hazymorning.zuhause.haclient.CardType
@@ -60,7 +61,8 @@ import java.time.Instant
 // at the bottom in the app. "offline" shows the note as after a lost connection, "update" a ready update, "grid" the
 // rooms as tiles, "favourites" more favourites than show, and all of them on their page, "kinds" a favourite of each
 // kind of tile on that page, its title gone up under the bar in "kindsScrolled", to its end in "kindsEnd", "weather"
-// Home's end with the weather card; a room is the first one in the carousel, or the one with the most cards;
+// Home's end with the weather card, "sheet" the vacuum's sheet open over Home; a room is the first one in the carousel,
+// or the one with the most cards;
 // "longNames" shows Lights with the lights named as long as homes name them.
 val screenSpecimens: List<Specimen> =
     listOf(
@@ -81,6 +83,10 @@ val screenSpecimens: List<Specimen> =
                 "kindsScrolled" to { home: Home? -> Favourites(appState(checkNotNull(home)).everyKind()) },
                 "kindsEnd" to { home: Home? -> Favourites(appState(checkNotNull(home)).everyKind()) },
                 "weather" to { home: Home? -> Home(appState(checkNotNull(home))) },
+                "sheet" to { home: Home? ->
+                    val state = appState(checkNotNull(home))
+                    Home(state, overlay = { SheetOverScreen(state) })
+                },
             ),
             scrolls =
             mapOf(
@@ -111,8 +117,13 @@ val screenSpecimens: List<Specimen> =
     )
 
 @Composable
-private fun Home(state: AppState, updateVersion: String? = null, onRefresh: (suspend () -> Unit)? = null) {
-    Shell(state, Tab.Home) { padding ->
+private fun Home(
+    state: AppState,
+    updateVersion: String? = null,
+    onRefresh: (suspend () -> Unit)? = null,
+    overlay: @Composable () -> Unit = {},
+) {
+    Shell(state, Tab.Home, overlay) { padding ->
         HomeScreen(
             state = homeUiState(state),
             onOpenRoom = {},
@@ -213,7 +224,12 @@ private fun Lights(state: AppState) {
 
 // The screen under what floats at the bottom in the app: the connection note, the player, and the navigation on a tab.
 @Composable
-internal fun Shell(state: AppState, tab: Tab?, screen: @Composable (PaddingValues) -> Unit) {
+internal fun Shell(
+    state: AppState,
+    tab: Tab?,
+    overlay: @Composable () -> Unit = {},
+    screen: @Composable (PaddingValues) -> Unit,
+) {
     val players = players(state)
     val backdrop = rememberBackdrop()
     ZuhauseTheme {
@@ -222,29 +238,33 @@ internal fun Shell(state: AppState, tab: Tab?, screen: @Composable (PaddingValue
             LocalPlayerOpener provides PlayerOpener(players = { players }, toMusic = {}, toSheet = {}),
             LocalBackdrop provides backdrop,
         ) {
-            BarOverlay(
-                bar = {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        state.connectionNotice()?.let { ConnectionNote(it, Modifier.padding(bottom = Spacing.s)) }
-                        Dock {
-                            // The docked player where the app docks it: on Lights and the remote, and in a room.
-                            if (tab != Tab.Home && tab != Tab.Music) {
-                                PlayerBar(
-                                    players = players,
-                                    startOrder = startOrder(previous = emptyList(), players = players),
-                                    onSend = { _, _, _ -> },
-                                    onOpen = {},
-                                )
+            Box(Modifier.fillMaxSize()) {
+                BarOverlay(
+                    bar = {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            state.connectionNotice()?.let { ConnectionNote(it, Modifier.padding(bottom = Spacing.s)) }
+                            Dock {
+                                // The docked player where the app docks it: on Lights and the remote, and in a room.
+                                if (tab != Tab.Home && tab != Tab.Music) {
+                                    PlayerBar(
+                                        players = players,
+                                        startOrder = startOrder(previous = emptyList(), players = players),
+                                        onSend = { _, _, _ -> },
+                                        onOpen = {},
+                                    )
+                                }
+                                if (tab != null) BottomNavigation(tabs = defaultTabs, selected = tab.name, onSelect = {})
                             }
-                            if (tab != null) BottomNavigation(tabs = defaultTabs, selected = tab.name, onSelect = {})
                         }
-                    }
-                },
-                modifier = Modifier.fillMaxSize(),
-                isTop = false,
-            ) { padding ->
-                // The screen is kept as it draws, for the docked player to show it blurred, as in the app.
-                Box(Modifier.backdropSource(backdrop)) { screen(padding) }
+                    },
+                    modifier = Modifier.fillMaxSize().behindSheets(backdrop),
+                    isTop = false,
+                ) { padding ->
+                    // The screen is kept as it draws, for the docked player to show it blurred, as in the app.
+                    Box(Modifier.backdropSource(backdrop)) { screen(padding) }
+                }
+                // A sheet open over the screen, as the app opens it last over its shell.
+                overlay()
             }
         }
     }

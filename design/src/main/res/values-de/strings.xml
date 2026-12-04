@@ -27,8 +27,6 @@
     <string name="control_volume">Lautstärke</string>
     <string name="control_hold_value">Gedrückt halten · %1$s</string>
     <string name="control_hold_volume">Zum Verstellen kurz gedrückt halten</string>
-    <string name="control_kelvin_warm">Warm</string>
-    <string name="control_kelvin_daylight">Tageslicht</string>
     <string name="control_decrease">Kälter</string>
     <string name="control_increase">Wärmer</string>
     <string name="control_details">Details öffnen</string>

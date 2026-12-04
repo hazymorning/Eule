@@ -70,8 +70,9 @@ import kotlin.math.roundToInt
  * their gap to the top line, and the name takes two lines where it needs them and they fit, else one that ends in an
  * ellipsis. The status line gives way to a name of two lines where it only says what the slider under it shows, a
  * light's brightness or a blind's position. A tap anywhere else opens the device's sheet. The tile lies on the face
- * that is off while the device is off and on the lifted face that is on while it is on; only the action carries the
- * accent, and the device's icon stays neutral. The screen flips [look] at once on a tap; [isPending] turns a ring
+ * that is off while the device is off and on the lifted face that is on while it is on, which lies flat on a sheet in
+ * the tone of a face that is on there ([Zuhause.onFace]); only the action carries the accent, and the device's icon
+ * stays neutral. The screen flips [look] at once on a tap; [isPending] turns a ring
  * around the action until the home confirms, and an [error] takes the status line, in the warning red, when it did not.
  * A touch too short to move a protected slider, a speaker's volume, says in the status line for a moment that it moves
  * after a brief hold. TalkBack offers its round button, its details and a light's brightness as actions of the tile. A
@@ -102,13 +103,15 @@ public fun DeviceCard(
     ErrorHaptic(error)
     val isOn = look == CardLook.Active
     // The device's icon is neutral, as what it shows is what the device is: the primary ink while on, else the second.
-    val face by animateColorAsState(if (isOn) colours.surfaceOn else colours.surfaceOff, Motion.state(), label = "face")
+    val face by animateColorAsState(if (isOn) Zuhause.onFace else colours.surfaceOff, Motion.state(), label = "face")
     val icon by animateColorAsState(
         if (isOn) colours.textPrimary else colours.textSecondary,
         Motion.state(),
         label = "icon",
     )
-    val raise by animateFloatAsState(if (isOn) 1f else 0f, Motion.state(), label = "raise")
+    // On a sheet, already lifted itself, a tile that is on stays flat.
+    val lifts = isOn && !Zuhause.isOnSurface
+    val raise by animateFloatAsState(if (lifts) 1f else 0f, Motion.state(), label = "raise")
     val isOffline = look == CardLook.Offline
     val actions =
         cardActions(

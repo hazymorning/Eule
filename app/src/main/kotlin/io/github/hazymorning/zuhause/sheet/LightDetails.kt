@@ -180,8 +180,6 @@ private fun ColourTemperature(state: DetailsSheetUiState, send: (Command, Boolea
         onValueChangeFinished = chosen::finish,
         track = SliderTrack.Kelvin,
         isEnabled = !state.isDisabled,
-        startLabel = stringResource(R.string.sheet_kelvin_candle, stringResource(R.string.sheet_kelvin, min)),
-        endLabel = stringResource(R.string.sheet_kelvin_north, stringResource(R.string.sheet_kelvin, max)),
     )
 }
 

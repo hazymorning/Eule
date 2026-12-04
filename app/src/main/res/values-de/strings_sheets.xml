@@ -26,7 +26,7 @@
     <string name="sheet_vacuum_dock">Zur Station</string>
     <string name="sheet_vacuum_locate">Orten</string>
     <string name="sheet_vacuum_spot">Stelle reinigen</string>
-    <string name="sheet_battery">Akku %1$s</string>
+    <string name="sheet_battery">Akku</string>
     <string name="sheet_suction">Saugkraft</string>
     <string name="sheet_mode">Modus</string>
     <string name="sheet_suction_quiet">Leise</string>
@@ -71,6 +71,4 @@
     <string name="sheet_kelvin_warm">Warmweiß</string>
     <string name="sheet_kelvin_neutral">Neutralweiß</string>
     <string name="sheet_kelvin_cool">Tageslicht</string>
-    <string name="sheet_kelvin_candle">%1$s · Kerzenlicht</string>
-    <string name="sheet_kelvin_north">%1$s · Kaltweiß</string>
 </resources>

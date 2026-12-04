@@ -2,84 +2,91 @@ package io.github.hazymorning.zuhause.sheet
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.semantics
 import io.github.hazymorning.zuhause.R
 import io.github.hazymorning.zuhause.card.controlStatus
-import io.github.hazymorning.zuhause.card.status
 import io.github.hazymorning.zuhause.card.suctionFallback
 import io.github.hazymorning.zuhause.card.suctionKey
 import io.github.hazymorning.zuhause.card.vacuumGlyph
 import io.github.hazymorning.zuhause.card.vacuumKeys
 import io.github.hazymorning.zuhause.card.vacuumMain
+import io.github.hazymorning.zuhause.design.TestTags
 import io.github.hazymorning.zuhause.design.control.ActionKeys
-import io.github.hazymorning.zuhause.design.control.KeyAction
 import io.github.hazymorning.zuhause.design.control.DropdownRow
+import io.github.hazymorning.zuhause.design.control.KeyAction
 import io.github.hazymorning.zuhause.design.control.WideButton
 import io.github.hazymorning.zuhause.design.control.rememberHaptics
+import io.github.hazymorning.zuhause.design.settings.SettingsGroup
+import io.github.hazymorning.zuhause.design.settings.SettingsRow
 import io.github.hazymorning.zuhause.design.theme.Spacing
-import io.github.hazymorning.zuhause.design.theme.Text
-import io.github.hazymorning.zuhause.design.theme.Zuhause
 import io.github.hazymorning.zuhause.haclient.Command
 import io.github.hazymorning.zuhause.haclient.ControlState
 import io.github.hazymorning.zuhause.haclient.VacuumAction
 import io.github.hazymorning.zuhause.haclient.VacuumPhase
 
 /**
- * A robot vacuum's sheet, its controls first: what it does now in large type with its battery under it; its main
- * action across the width, which starts, resumes or pauses a run; the keys it has besides that make sense now, such as
- * home while it is out; the suction it cleans with, in a menu. Its device's readings follow, but for its battery, which stands at
- * the top, and its diagnostics, which tell its upkeep rather than its state.
+ * A robot vacuum's sheet, its controls first: its main action across the width, which starts, resumes or pauses a run,
+ * and the keys it has besides that make sense now, such as home while it is out. Under them its rows: the suction it
+ * cleans with, whose levels unfold under it, how full its battery is, and its device's other readings, but for its
+ * diagnostics, which tell its upkeep rather than its state. What it does now stands under its name, as a lock's state
+ * does ([subtitle]), so that no second heading competes with the sheet's.
  */
 @Composable
 internal fun VacuumDetails(state: DetailsSheetUiState, send: (Command, Boolean) -> Unit) {
-    val card = state.card
-    val vacuum = card.state as? ControlState.Vacuum
-    VacuumState(state)
+    val vacuum = state.card.state as? ControlState.Vacuum
     if (vacuum != null) VacuumActions(state, vacuum.phase, send)
-    val speeds = card.capabilities.fanSpeeds
-    if (speeds.isNotEmpty()) {
-        DropdownRow(
-            label = stringResource(R.string.sheet_suction),
-            options = speeds.map { suctionText(it) },
-            selected = speeds.indexOf(vacuum?.fanSpeed).takeIf { it >= 0 },
-            onSelect = { send(Command.SetFanSpeed(card.controls, speeds[it]), true) },
-        )
-    }
-    ReadingRows(
-        state.deviceControls.filter {
-            it.id !in card.controls && !it.control.isBattery && !it.control.isAuxiliary
-        },
-    )
+    VacuumRows(state, vacuum, send)
 }
 
-// What the vacuum does now, and under it how full its battery is, where its device tells.
+// The suction in a row that unfolds its levels, then the battery and the device's other readings.
 @Composable
-private fun VacuumState(state: DetailsSheetUiState) {
-    val colours = Zuhause.colours
+private fun VacuumRows(state: DetailsSheetUiState, vacuum: ControlState.Vacuum?, send: (Command, Boolean) -> Unit) {
+    val card = state.card
+    val speeds = card.capabilities.fanSpeeds
+    val names = speeds.map { suctionText(it) }
     val battery =
         state.deviceControls.firstOrNull {
             it.control.isBattery && (it.state as? ControlState.Value)?.number != null
         }
-    Column(
-        modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
-    ) {
-        Text(text = status(state.card), style = Zuhause.type.display, colour = colours.textPrimary, maxLines = 2)
-        if (battery != null) {
-            val charge = controlStatus(battery.state, battery.control.kind, battery.control.unit)
-            Text(
-                text = stringResource(R.string.sheet_battery, charge),
-                style = Zuhause.type.label,
-                colour = colours.textSecondary,
-            )
+    val readings =
+        state.deviceControls.filter {
+            it.id !in card.controls && !it.control.isBattery && !it.control.isAuxiliary
         }
-    }
+    val rows =
+        buildList<@Composable () -> Unit> {
+            if (speeds.isNotEmpty()) {
+                add {
+                    DropdownRow(
+                        label = stringResource(R.string.sheet_suction),
+                        options = names,
+                        selected = speeds.indexOf(vacuum?.fanSpeed).takeIf { it >= 0 },
+                        onSelect = { send(Command.SetFanSpeed(card.controls, speeds[it]), true) },
+                        modifier = Modifier.testTag(TestTags.SUCTION),
+                    )
+                }
+            }
+            if (battery != null) {
+                add {
+                    SettingsRow(
+                        label = stringResource(R.string.sheet_battery),
+                        value = controlStatus(battery.state, battery.control.kind, battery.control.unit),
+                    )
+                }
+            }
+            readings.forEach { listed ->
+                add {
+                    SettingsRow(
+                        label = listed.name,
+                        value = controlStatus(listed.state, listed.control.kind, listed.control.unit),
+                    )
+                }
+            }
+        }
+    if (rows.isNotEmpty()) SettingsGroup(rows = rows)
 }
 
 // The main action across the width over the keys the vacuum has besides, a group of their own.

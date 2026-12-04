@@ -6,6 +6,7 @@ import androidx.compose.ui.layout.HorizontalAlignmentLine
 import androidx.compose.ui.layout.LastBaseline
 import androidx.compose.ui.layout.layout
 import kotlin.math.max
+import kotlin.math.min
 
 /**
  * Where words end: the foot of a text, under the air its last line keeps below its letters. A layout has it where the
@@ -38,13 +39,14 @@ private fun Modifier.endingLine(line: HorizontalAlignmentLine): Modifier =
  * that marks its end ([ControlEnd]), such as a slider beside its value, keeps its whole height where it reaches lower.
  * An element that ends in anything else, a block's fill or a button, ends where it would. For the end of a sheet's
  * content where nothing but words and such controls can stand beside its last line: a button centred beside a taller
- * line, such as a switch beside a large value, would reach below it.
+ * line, such as a switch beside a large value, would reach below it. Words that unfold under it, still clipped, keep
+ * it no taller than it is.
  */
 public fun Modifier.endingOnWords(): Modifier =
     layout { measurable, constraints ->
         val placeable = measurable.measure(constraints)
         val baseline = placeable[LastBaseline]
         val isWords = placeable[WordsEnd] >= placeable.height && baseline != AlignmentLine.Unspecified
-        val height = if (isWords) max(baseline, placeable[ControlEnd]) else placeable.height
+        val height = if (isWords) min(max(baseline, placeable[ControlEnd]), placeable.height) else placeable.height
         layout(placeable.width, height) { placeable.place(0, 0) }
     }

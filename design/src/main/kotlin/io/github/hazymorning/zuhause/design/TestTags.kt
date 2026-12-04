@@ -25,6 +25,9 @@ public object TestTags {
     public const val TAB_FAVOURITES: String = "tab_favourites"
     public const val TAB_ROOM: String = "tab_room"
 
+    /** A robot vacuum's suction choice in its sheet. */
+    public const val SUCTION: String = "suction"
+
     /** Home's card of the room with the id [room]. */
     public fun room(room: String): String = "room_$room"
 

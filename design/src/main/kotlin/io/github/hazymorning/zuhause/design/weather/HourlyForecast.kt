@@ -17,8 +17,8 @@ import io.github.hazymorning.zuhause.design.theme.Radii
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
+import io.github.hazymorning.zuhause.design.theme.block
 import io.github.hazymorning.zuhause.design.theme.concentric
-import io.github.hazymorning.zuhause.design.theme.raised
 
 /**
  * The hours ahead side by side on a muted block that scrolls sideways, drawn as the stat boxes above it are, its rows
@@ -32,7 +32,7 @@ public fun HourlyForecast(hours: List<ForecastHour>, modifier: Modifier = Modifi
         modifier =
         modifier
             .fillMaxWidth()
-            .raised(shape)
+            .block(shape)
             .clip(shape),
         contentPadding = PaddingValues(all = Spacing.s),
         horizontalArrangement = Arrangement.spacedBy(Spacing.grid),

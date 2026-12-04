@@ -109,14 +109,19 @@ fun DetailsSheet(
     }
 }
 
-/** The sheet's line under the name: the room, and a lock's state, which its hold button does not say. */
+/**
+ * The sheet's line under the name: the room, and the state of a lock or a robot vacuum, which their sheets show no
+ * value of their own for: a lock's hold button and a vacuum's keys say what they do, not what is.
+ */
 @Composable
 internal fun subtitle(state: DetailsSheetUiState): String? {
     val card = state.card
-    return listOfNotNull(card.roomName, status(card).takeIf { card.type == CardType.Lock })
+    return listOfNotNull(card.roomName, status(card).takeIf { card.type in statedUnderName })
         .joinToString(Formats.SEPARATOR)
         .ifEmpty { null }
 }
+
+private val statedUnderName = setOf(CardType.Lock, CardType.Vacuum)
 
 // The device's controls as rows, its main one first unless the sheet shows that above.
 @Composable

@@ -134,18 +134,17 @@ public fun MediaCard(
 public data class PlayerFace(public val colour: Color, public val raise: Float)
 
 /**
- * The face of a player's card, which changes softly: the face that is on, raised, while it plays ([isPlaying]); the
- * face that is off, flat, while it is idle, off or fails ([isFailing]), which its state line says in the warning red.
+ * The face of a player's card, which changes softly: the face that is on, raised, while it plays ([isPlaying]), flat
+ * on a sheet ([Zuhause.onFace]); the face that is off, flat, while it is idle, off or fails ([isFailing]), which its
+ * state line says in the warning red.
  */
 @Composable
 public fun playerFace(isPlaying: Boolean, isFailing: Boolean): PlayerFace {
     val colours = Zuhause.colours
-    val colour by animateColorAsState(
-        if (isPlaying && !isFailing) colours.surfaceOn else colours.surfaceOff,
-        Motion.state(),
-        label = "face",
-    )
-    val raise by animateFloatAsState(if (isPlaying && !isFailing) 1f else 0f, Motion.state(), label = "raise")
+    val isOn = isPlaying && !isFailing
+    val colour by animateColorAsState(if (isOn) Zuhause.onFace else colours.surfaceOff, Motion.state(), label = "face")
+    val lifts = isOn && !Zuhause.isOnSurface
+    val raise by animateFloatAsState(if (lifts) 1f else 0f, Motion.state(), label = "raise")
     return PlayerFace(colour = colour, raise = raise)
 }
 

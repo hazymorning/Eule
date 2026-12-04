@@ -1,6 +1,8 @@
 package io.github.hazymorning.zuhause.design.sheet
 
+import androidx.compose.animation.core.FloatExponentialDecaySpec
 import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.animateDecay
 import androidx.compose.foundation.gestures.DraggableState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
@@ -20,35 +22,42 @@ import io.github.hazymorning.zuhause.design.theme.Sizes
 /**
  * A sheet pulled down by the finger, by its head or by what its content does not scroll downwards: the pull moves it
  * [offset] down, an upward drag first lifts it back, and on letting go it closes ([onClose]) when pulled far or flung
- * fast enough, or glides back into place.
+ * fast enough, or glides back into place. A sheet let go to close does not stop where the finger left it: it flies on
+ * down at the finger's speed, at least at [throwSpeed], slowing as it fades, and takes no further pull.
  */
 @Stable
 internal class SheetPull(
     private val closeDistance: Float,
     private val closeSpeed: Float,
+    private val throwSpeed: Float,
     private val onClose: () -> Unit,
 ) {
     // Written by the drag and the connection below; a private setter would cost a synthetic accessor.
     var offset: Float by mutableFloatStateOf(0f)
+
+    // Let go to close: the sheet flies on by itself.
+    private var isThrown = false
 
     /** How far towards closing the sheet is pulled, from 0 to 1. */
     val share: Float
         get() = (offset / closeDistance).coerceIn(minimumValue = 0f, maximumValue = 1f)
 
     /** A drag on the sheet's head, which has nothing to scroll. */
-    val drag: DraggableState = DraggableState { delta -> offset = maxOf(a = 0f, b = offset + delta) }
+    val drag: DraggableState = DraggableState { delta -> if (!isThrown) offset = maxOf(a = 0f, b = offset + delta) }
 
     val connection: NestedScrollConnection =
         object : NestedScrollConnection {
             override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
-                if (source != NestedScrollSource.UserInput || available.y >= 0f || offset <= 0f) return Offset.Zero
+                if (isThrown || source != NestedScrollSource.UserInput || available.y >= 0f || offset <= 0f) {
+                    return Offset.Zero
+                }
                 val lifted = maxOf(a = available.y, b = -offset)
                 offset += lifted
                 return Offset(x = 0f, y = lifted)
             }
 
             override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
-                if (source != NestedScrollSource.UserInput || available.y <= 0f) return Offset.Zero
+                if (isThrown || source != NestedScrollSource.UserInput || available.y <= 0f) return Offset.Zero
                 offset += available.y
                 return Offset(x = 0f, y = available.y)
             }
@@ -62,8 +71,15 @@ internal class SheetPull(
 
     /** The finger let go at [velocity], downwards when positive. */
     suspend fun release(velocity: Float) {
+        if (isThrown) return
         if (offset > closeDistance || velocity > closeSpeed) {
+            isThrown = true
             onClose()
+            animateDecay(
+                initialValue = offset,
+                initialVelocity = maxOf(a = velocity, b = throwSpeed),
+                animationSpec = FloatExponentialDecaySpec(),
+            ) { value, _ -> offset = value }
         } else {
             animate(initialValue = offset, targetValue = 0f, animationSpec = Motion.arrive()) { value, _ ->
                 offset = value
@@ -81,6 +97,7 @@ internal fun rememberSheetPull(onClose: () -> Unit): SheetPull {
             SheetPull(
                 closeDistance = Sizes.sheetPullToClose.toPx(),
                 closeSpeed = Sizes.sheetFlingToClose.toPx(),
+                throwSpeed = Sizes.sheetThrow.toPx(),
                 onClose = { close() },
             )
         }

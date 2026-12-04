@@ -26,7 +26,7 @@
     <string name="sheet_vacuum_dock">Return to dock</string>
     <string name="sheet_vacuum_locate">Locate</string>
     <string name="sheet_vacuum_spot">Spot clean</string>
-    <string name="sheet_battery">Battery %1$s</string>
+    <string name="sheet_battery">Battery</string>
     <string name="sheet_suction">Suction</string>
     <string name="sheet_mode">Mode</string>
     <string name="sheet_suction_quiet">Quiet</string>
@@ -71,6 +71,4 @@
     <string name="sheet_kelvin_warm">Warm tone</string>
     <string name="sheet_kelvin_neutral">Neutral</string>
     <string name="sheet_kelvin_cool">Daylight</string>
-    <string name="sheet_kelvin_candle">%1$s · candle</string>
-    <string name="sheet_kelvin_north">%1$s · north light</string>
 </resources>

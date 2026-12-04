@@ -7,20 +7,24 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import io.github.hazymorning.zuhause.AppState
 import io.github.hazymorning.zuhause.ConnectionNotice
 import io.github.hazymorning.zuhause.R
+import io.github.hazymorning.zuhause.design.TestTags
 import io.github.hazymorning.zuhause.design.navigation.Tab
 import io.github.hazymorning.zuhause.design.navigation.defaultTabs
 import io.github.hazymorning.zuhause.design.navigation.glyphsFor
 import io.github.hazymorning.zuhause.design.navigation.tabName
 import io.github.hazymorning.zuhause.design.settings.GlyphChoice
+import io.github.hazymorning.zuhause.design.sheet.Sheet
 import io.github.hazymorning.zuhause.design.sheet.SheetFrame
 import io.github.hazymorning.zuhause.design.sheet.SheetShape
 import io.github.hazymorning.zuhause.design.sheet.sheetSide
+import io.github.hazymorning.zuhause.design.theme.OnSurface
 import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Zuhause
@@ -29,23 +33,31 @@ import io.github.hazymorning.zuhause.edit.Field
 import io.github.hazymorning.zuhause.haclient.CardType
 import io.github.hazymorning.zuhause.haclient.ControlState
 import io.github.hazymorning.zuhause.haclient.Home
+import io.github.hazymorning.zuhause.haclient.Reading
 import io.github.hazymorning.zuhause.haclient.VacuumAction
 import io.github.hazymorning.zuhause.haclient.VacuumPhase
 import io.github.hazymorning.zuhause.sheet.ConnectionMessage
 import io.github.hazymorning.zuhause.sheet.DetailsSheet
 import io.github.hazymorning.zuhause.sheet.DetailsSheetUiState
+import io.github.hazymorning.zuhause.sheet.LocalHistory
 import io.github.hazymorning.zuhause.sheet.StatusContent
 import io.github.hazymorning.zuhause.sheet.WeatherContent
 import io.github.hazymorning.zuhause.sheet.connectionTexts
 import io.github.hazymorning.zuhause.sheet.detailsSheetUiState
 import io.github.hazymorning.zuhause.sheet.statusSheetUiState
 import io.github.hazymorning.zuhause.sheet.subtitle
+import java.time.Duration
+import java.time.Instant
 import java.time.LocalTime
+import java.time.ZoneId
+import kotlin.math.PI
+import kotlin.math.sin
 
 // The sheets on the live home, each whole in its frame on the dimmed canvas, however tall: in the app a taller one
 // scrolls under its head. A device sheet is the first of its type, the light the one that takes the most and
-// "lightOff" one that is off; with nothing unavailable, "offline" shows the first device as if it were; "glyphs" is
-// the sheet of Music's tab in edit mode.
+// "lightOff" one that is off, "vacuumSuction" the vacuum's with its suction unfolded; with nothing unavailable,
+// "offline" shows the first device as if it were; "glyphs" is the sheet of Music's tab in edit mode. What a device
+// measured over the day is a calm day's curve, as the home has no history to give a render.
 val sheetSpecimens: List<Specimen> =
     listOf(
         Specimen(
@@ -68,6 +80,9 @@ val sheetSpecimens: List<Specimen> =
                 "vacuumPaused" to { home: Home? ->
                     Device(appState(checkNotNull(home))) { it.vacuumOut(VacuumPhase.Paused) }
                 },
+                "vacuumSuction" to { home: Home? ->
+                    Device(appState(checkNotNull(home))) { it.firstOf(CardType.Vacuum) }
+                },
                 "offline" to { home: Home? ->
                     Device(appState(checkNotNull(home))) { sheets ->
                         sheets.firstOrNull { it.card.state == ControlState.Unavailable }
@@ -81,7 +96,8 @@ val sheetSpecimens: List<Specimen> =
             ),
             tall = true,
             sheets = setOf("light", "lightOff", "switch", "climate", "cover", "lock", "camera", "sensor", "generic",
-                "vacuum", "vacuumOut", "offline", "status", "weather", "connection", "glyphs"),
+                "vacuum", "vacuumOut", "vacuumSuction", "offline", "status", "weather", "connection", "glyphs"),
+            taps = mapOf("vacuumSuction" to TestTags.SUCTION),
         ),
     )
 
@@ -109,7 +125,17 @@ internal fun SheetOnCanvas(content: @Composable () -> Unit) {
                 .widthIn(max = Sizes.sheetWidth)
                 .fillMaxWidth()
                 .background(colours.nav, SheetShape)
-        Column(face) { content() }
+        Column(face) { OnSurface { content() } }
+    }
+}
+
+// The vacuum's sheet as the app opens it over a screen, which it sets back, dimmed and blurred.
+@Composable
+internal fun SheetOverScreen(state: AppState) {
+    val sheets = checkNotNull(state.layout).statusCards.mapNotNull { detailsSheetUiState(state, it.key) }
+    val sheet = sheets.firstOf(CardType.Vacuum) ?: sheets.first()
+    Sheet(title = sheet.card.name, subtitle = subtitle(sheet), onDismiss = {}) {
+        DetailsSheet(state = sheet, send = { _, _ -> }, still = { null })
     }
 }
 
@@ -149,14 +175,37 @@ private const val LIT = 10
 private fun Device(state: AppState, pick: (List<DetailsSheetUiState>) -> DetailsSheetUiState?) {
     val sheets = checkNotNull(state.layout).statusCards.mapNotNull { detailsSheetUiState(state, it.key) }
     val sheet = checkNotNull(pick(sheets)) { "No card of this kind in this home" }
-    Frame {
-        SheetFrame(
-            title = sheet.card.name,
-            subtitle = subtitle(sheet),
-            onClose = {},
-        ) { DetailsSheet(state = sheet, send = { _, _ -> }, still = { null }) }
+    CompositionLocalProvider(LocalHistory provides { _, since -> aDay(since) }) {
+        Frame {
+            SheetFrame(
+                title = sheet.card.name,
+                subtitle = subtitle(sheet),
+                onClose = {},
+            ) { DetailsSheet(state = sheet, send = { _, _ -> }, still = { null }) }
+        }
     }
 }
+
+// A room's temperature over a day from [since], every quarter of an hour: coolest before dawn, warmest in the
+// afternoon, with a little unrest.
+private fun aDay(since: Instant): List<Reading> =
+    (0..DAY_QUARTERS).map { quarter ->
+        val time = since.plus(Duration.ofMinutes(quarter * MINUTES_A_QUARTER))
+        val clock = time.atZone(ZoneId.systemDefault())
+        val hourOfDay = clock.hour + clock.minute / MINUTES_AN_HOUR
+        val warmth = sin((hourOfDay - WARMEST + HOURS_A_DAY / 4) / HOURS_A_DAY * 2 * PI)
+        Reading(time = time.toEpochMilli(), value = MEAN + SWING * warmth + UNREST * sin(quarter * WOBBLE))
+    }
+
+private const val DAY_QUARTERS = 96
+private const val MINUTES_A_QUARTER = 15L
+private const val MINUTES_AN_HOUR = 60.0
+private const val HOURS_A_DAY = 24.0
+private const val WARMEST = 15.0
+private const val MEAN = 20.4
+private const val SWING = 1.3
+private const val UNREST = 0.12
+private const val WOBBLE = 0.7
 
 @Composable
 private fun Status(state: AppState) {
