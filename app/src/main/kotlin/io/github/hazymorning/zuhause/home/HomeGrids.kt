@@ -1,6 +1,5 @@
 package io.github.hazymorning.zuhause.home
 
-import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
@@ -20,6 +19,7 @@ import io.github.hazymorning.zuhause.design.room.RoomTile
 import io.github.hazymorning.zuhause.design.theme.Motion
 import io.github.hazymorning.zuhause.design.theme.Radii
 import io.github.hazymorning.zuhause.design.theme.Spacing
+import io.github.hazymorning.zuhause.design.theme.animateSizeWithShadows
 import io.github.hazymorning.zuhause.edit.DragScroll
 import io.github.hazymorning.zuhause.edit.GridEdit
 import io.github.hazymorning.zuhause.edit.HiddenGrid
@@ -50,7 +50,8 @@ internal fun HomeFavourites(
 ) {
     val isEditing = edit.bar.isEditing
     Column(
-        modifier = Modifier.padding(horizontal = Spacing.page).animateContentSize(Motion.fold),
+        // Its tiles' shadows stay whole under the last row as it grows and shrinks.
+        modifier = Modifier.padding(horizontal = Spacing.page).animateSizeWithShadows(Motion.fold),
         verticalArrangement = Arrangement.spacedBy(Spacing.sectionTitle),
     ) {
         SectionHeader(

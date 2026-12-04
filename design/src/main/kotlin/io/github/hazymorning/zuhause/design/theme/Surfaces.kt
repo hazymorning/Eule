@@ -1,10 +1,13 @@
 package io.github.hazymorning.zuhause.design.theme
 
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -15,9 +18,13 @@ import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.shadow.Shadow
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.offset
 
 /**
  * A face that is on: [Colours.surfaceOn], and in the light theme the faint two-layer shadow that lifts it off the
@@ -39,6 +46,28 @@ public fun Modifier.raisedBy(raise: Float, face: Color, shape: Shape): Modifier 
         .dropShadow(shape, Shadow(radius = 2.dp, color = colours.shadow.copy(alpha = 0.04f * raise), offset = close))
         .background(face, shape)
 }
+
+/**
+ * Animates the size of what it holds as that changes, as `animateContentSize` does, without cutting off the shadows of
+ * the raised faces in it: such an animation clips what it holds to its bounds, so it gets the room a shadow takes
+ * around them, which the element lies over, as the shadows do, without taking it up in the layout.
+ */
+public fun Modifier.animateSizeWithShadows(spec: FiniteAnimationSpec<IntSize>): Modifier =
+    overhang(SHADOW_ROOM).animateContentSize(spec).padding(SHADOW_ROOM)
+
+// Lies [room] over its bounds on every side: what it holds is measured and drawn that much larger, yet takes up only
+// its own size, so the layout around it stays as it was.
+private fun Modifier.overhang(room: Dp): Modifier =
+    layout { measurable, constraints ->
+        val px = room.roundToPx()
+        val placeable = measurable.measure(constraints.offset(horizontal = 2 * px, vertical = 2 * px))
+        val width = (placeable.width - 2 * px).coerceAtLeast(minimumValue = 0)
+        val height = (placeable.height - 2 * px).coerceAtLeast(minimumValue = 0)
+        layout(width, height) { placeable.place(x = -px, y = -px) }
+    }
+
+// How far the shadow of a raised face reaches past it: its wide shadow's blur and its fall.
+private val SHADOW_ROOM = 16.dp
 
 /**
  * A flat face of [face] in [shape]. Its tone alone sets it off what lies under it: no face in this kit has an outline,
