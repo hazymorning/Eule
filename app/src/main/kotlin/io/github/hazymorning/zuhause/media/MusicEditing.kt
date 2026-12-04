@@ -26,7 +26,7 @@ import io.github.hazymorning.zuhause.edit.rememberDragScroll
 
 /**
  * Music in edit mode: every speaker it lists, each as a card of its own in Music's order, to move; a tap opens its
- * sheet, which can also hide it in Music. Then those hidden there, faint; a tap opens one's sheet to show it again.
+ * sheet, which can also hide it in Music. Bundle, beside the speakers' title, opens the bundles page. Then those hidden there, faint; a tap opens one's sheet to show it again.
  */
 @Composable
 internal fun MusicInEditMode(
@@ -47,7 +47,11 @@ internal fun MusicInEditMode(
     ) {
         item(key = SPEAKERS) {
             Section(modifier = page) {
-                SectionHeader(title = stringResource(R.string.edit_music_speakers))
+                SectionHeader(
+                    title = stringResource(R.string.edit_music_speakers),
+                    action = stringResource(R.string.bundles_bundle),
+                    onAction = edit.onBundles,
+                )
                 ReorderGrid(
                     items = state.speakers.map { it.id },
                     isWide = { true },

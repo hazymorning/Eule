@@ -1,5 +1,6 @@
 package io.github.hazymorning.zuhause.render
 
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import io.github.hazymorning.zuhause.App
@@ -7,6 +8,10 @@ import io.github.hazymorning.zuhause.AppState
 import io.github.hazymorning.zuhause.design.navigation.Tab
 import io.github.hazymorning.zuhause.design.sheet.SheetFrame
 import io.github.hazymorning.zuhause.design.theme.ZuhauseTheme
+import io.github.hazymorning.zuhause.edit.BundleScreen
+import io.github.hazymorning.zuhause.edit.BundlesScreen
+import io.github.hazymorning.zuhause.edit.bundleEditUiState
+import io.github.hazymorning.zuhause.edit.bundlesUiState
 import io.github.hazymorning.zuhause.edit.cardEditPage
 import io.github.hazymorning.zuhause.haclient.CardType
 import io.github.hazymorning.zuhause.haclient.Control
@@ -26,7 +31,7 @@ import io.github.hazymorning.zuhause.sheet.EditPlace
 import io.github.hazymorning.zuhause.sheet.SheetKey
 
 // The live home's TV with the speaker in its room, apart as the server shows them and bundled into one: the TV's room,
-// the remote on it and Music each way, and the TV's card in edit mode with the bundle.
+// the remote on it and Music each way, the TV's card in edit mode with the bundle, and the bundles pages.
 val bundleSpecimens: List<Specimen> =
     listOf(
         Specimen(
@@ -50,6 +55,16 @@ val bundleSpecimens: List<Specimen> =
             ),
             tall = true,
             sheets = setOf("apart", "bundled"),
+        ),
+        Specimen(
+            name = "bundles",
+            states =
+            mapOf(
+                "list" to { home: Home? -> BundlesList(appState(checkNotNull(home))) },
+                "listBundled" to { home: Home? -> BundlesList(bundled(checkNotNull(home))) },
+                "page" to { home: Home? -> BundlePage(bundled(checkNotNull(home))) },
+            ),
+            tall = true,
         ),
     )
 
@@ -115,10 +130,40 @@ private fun BundleEdit(state: AppState) {
     val cards = checkNotNull(state.layout).rooms.flatMap { room -> room.groups.flatMap { it.cards } }
     val card = cards.first { it.mainControl == tv }
     val app = remember(state) { App().apply { reduce { state } } }
-    val shown = checkNotNull(cardEditPage(app, SheetKey.EditCard(card.key, EditPlace.Room), onDone = {}))
+    val key = SheetKey.EditCard(card.key, EditPlace.Room)
+    val shown = checkNotNull(cardEditPage(app, key, onDone = {}, onOpenBundle = {}))
     ZuhauseTheme {
         SheetOnCanvas {
             SheetFrame(title = shown.title, subtitle = shown.subtitle, onClose = {}) { shown.content(this) }
         }
+    }
+}
+
+@Composable
+private fun BundlesList(state: AppState) {
+    ZuhauseTheme {
+        BundlesScreen(
+            state = bundlesUiState(state),
+            onBack = {},
+            onBundle = {},
+            onBundleAll = {},
+            onOpen = {},
+            contentPadding = PaddingValues(),
+        )
+    }
+}
+
+@Composable
+private fun BundlePage(state: AppState) {
+    val tv = checkNotNull(state.home).pair().first.id
+    ZuhauseTheme {
+        BundleScreen(
+            state = checkNotNull(bundleEditUiState(state, tv)),
+            onBack = {},
+            onToggle = {},
+            onRole = { _, _ -> },
+            onDissolve = {},
+            contentPadding = PaddingValues(),
+        )
     }
 }

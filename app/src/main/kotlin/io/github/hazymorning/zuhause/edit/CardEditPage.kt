@@ -12,6 +12,7 @@ import io.github.hazymorning.zuhause.design.control.SwitchBar
 import io.github.hazymorning.zuhause.design.control.Tabs
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.haclient.CardType
+import io.github.hazymorning.zuhause.haclient.ControlId
 import io.github.hazymorning.zuhause.layout.CardLayout
 import io.github.hazymorning.zuhause.layout.CardSize
 import io.github.hazymorning.zuhause.layout.LayoutKey
@@ -24,19 +25,31 @@ import io.github.hazymorning.zuhause.sheet.SheetKey
  * Each change applies at once; hiding or showing it ends with [onDone]. Null once the card is gone.
  */
 @Composable
-internal fun cardEditPage(app: App, key: SheetKey.EditCard, onDone: () -> Unit): EditPage? {
+internal fun cardEditPage(
+    app: App,
+    key: SheetKey.EditCard,
+    onDone: () -> Unit,
+    onOpenBundle: (ControlId) -> Unit,
+): EditPage? {
     val state by app.state.collectUiState { cardEditUiState(it, key.card, key.place) }
     val shown = state ?: return null
     val more = stringResource(R.string.room_more_name)
     val room = shown.rooms.find { it.id == shown.card.room }
     return EditPage(title = shown.name, subtitle = room?.let { it.name ?: more }) {
-        CardEdit(app = app, shown = shown, place = key.place, more = more, onDone = onDone)
+        CardEdit(app = app, shown = shown, place = key.place, more = more, onDone = onDone, onOpenBundle = onOpenBundle)
     }
 }
 
 // Among the favourites a card has neither a size nor the favourite switch: its last button takes it out of them.
 @Composable
-private fun CardEdit(app: App, shown: CardEditUiState, place: EditPlace, more: String, onDone: () -> Unit) {
+private fun CardEdit(
+    app: App,
+    shown: CardEditUiState,
+    place: EditPlace,
+    more: String,
+    onDone: () -> Unit,
+    onOpenBundle: (ControlId) -> Unit,
+) {
     val card = shown.card
     val isFavourites = place == EditPlace.Favourites
     val isPlayer = place == EditPlace.Music || place == EditPlace.Remote
@@ -55,7 +68,7 @@ private fun CardEdit(app: App, shown: CardEditUiState, place: EditPlace, more: S
                 onToggle = { app.setFavourite(card.key, it) },
             )
         }
-        if (card.cardType == CardType.Media) BundleField(app = app, main = card.mainControl)
+        if (card.cardType == CardType.Media) BundleLink(app = app, main = card.mainControl, onOpen = onOpenBundle)
         ShownButton(
             place = place,
             isShown = shown.isShownHere,

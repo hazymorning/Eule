@@ -52,6 +52,8 @@ import io.github.hazymorning.zuhause.design.navigation.Tab
 import io.github.hazymorning.zuhause.design.theme.Motion
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.ZuhauseTheme
+import io.github.hazymorning.zuhause.edit.BundleEntry
+import io.github.hazymorning.zuhause.edit.BundlesEntry
 import io.github.hazymorning.zuhause.edit.LocalEditMode
 import io.github.hazymorning.zuhause.edit.rememberEditMode
 import io.github.hazymorning.zuhause.edit.rememberHomeEdit
@@ -105,6 +107,8 @@ private val navKeyConfiguration =
                     subclass(RoomProposalKey::class, RoomProposalKey.serializer())
                     subclass(RoomKey::class, RoomKey.serializer())
                     subclass(ConnectKey::class, ConnectKey.serializer())
+                    subclass(BundlesKey::class, BundlesKey.serializer())
+                    subclass(BundleKey::class, BundleKey.serializer())
                 }
             }
     }
@@ -196,10 +200,19 @@ private fun Screens(app: App) {
                         ),
                     )
                 }
-                SheetHost(app, sheets, players) { room ->
-                    backStack += RoomKey(room)
-                    app.countUse(room)
-                }
+                SheetHost(
+                    app = app,
+                    sheets = sheets,
+                    players = players,
+                    onOpenRoom = { room ->
+                        backStack += RoomKey(room)
+                        app.countUse(room)
+                    },
+                    onOpenBundle = { main ->
+                        sheets.close()
+                        backStack += BundleKey(main)
+                    },
+                )
             }
         }
     }
@@ -218,8 +231,15 @@ private fun entries(
     return entryProvider {
         entry<HomeKey> { tabs.Content(Tab.Home) { HomeEntry(app, backStack, padding.value) } }
         entry<MusicKey> {
+            val add = rememberAdd(backStack)
             tabs.Content(Tab.Music) {
-                MusicEntry(app = app, players = players.value, chosen = chosen.value, contentPadding = padding.value)
+                MusicEntry(
+                    app = app,
+                    players = players.value,
+                    chosen = chosen.value,
+                    contentPadding = padding.value,
+                    onOpenBundles = { add(BundlesKey) },
+                )
             }
         }
         entry<RemoteKey> {
@@ -249,6 +269,8 @@ private fun entries(
                 contentPadding = WindowInsets.navigationBars.asPaddingValues(),
             )
         }
+        entry<BundlesKey>(metadata = push) { BundlesEntry(app, backStack) }
+        entry<BundleKey>(metadata = push) { key -> BundleEntry(app, backStack, key) }
         entry<ConnectKey> { key -> ConnectEntry(app, key.server) }
         entry<RoomProposalKey> { RoomProposalEntry(app, onDone = { backStack.setAll(HomeKey) }) }
     }

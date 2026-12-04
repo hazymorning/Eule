@@ -71,9 +71,28 @@
     <string name="card_play">%1$s abspielen</string>
     <string name="card_pause">%1$s pausieren</string>
     <string name="card_next">Nächster Titel auf %1$s</string>
-    <string name="edit_bundle">Zusammenfassen mit</string>
-    <string name="edit_bundle_caption">Ausgewählte Geräte werden mit diesem zu einem Gerät zusammengefasst, etwa ein Fernseher und sein Verstärker.</string>
+    <string name="edit_bundle">Zusammen mit</string>
+    <string name="edit_bundle_caption">Ausgewählte Player werden mit diesem zu einem, etwa ein Fernseher und sein Verstärker.</string>
     <string name="edit_bundle_volume">Lautstärke über</string>
     <string name="edit_bundle_power">Ein- und Ausschalten über</string>
     <string name="edit_bundle_sources">Quellen über</string>
+    <string name="edit_bundle_title">Bündel</string>
+    <string name="edit_bundle_open">Mit anderen Playern bündeln</string>
+    <plurals name="edit_bundle_with">
+        <item quantity="one">Mit %1$d Player gebündelt</item>
+        <item quantity="other">Mit %1$d Playern gebündelt</item>
+    </plurals>
+    <string name="edit_bundle_dissolve">Bündel auflösen</string>
+    <string name="bundles_heading">Lautsprecher bündeln</string>
+    <string name="bundles_subtitle">Ein Player für jeden Lautsprecher und Fernseher</string>
+    <string name="bundles_suggested">Vorschläge</string>
+    <string name="bundles_bundle_all">Alle bündeln</string>
+    <string name="bundles_bundle">Bündeln</string>
+    <string name="bundles_yours">Deine Bündel</string>
+    <string name="bundles_single">Einzelne Player</string>
+    <plurals name="bundles_players">
+        <item quantity="one">%1$d Player</item>
+        <item quantity="other">%1$d Player</item>
+    </plurals>
+    <string name="bundles_bundle_named">%1$s bündeln</string>
 </resources>

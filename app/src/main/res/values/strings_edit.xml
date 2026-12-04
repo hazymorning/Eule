@@ -71,9 +71,28 @@
     <string name="card_play">Play %1$s</string>
     <string name="card_pause">Pause %1$s</string>
     <string name="card_next">Next track on %1$s</string>
-    <string name="edit_bundle">Combine with</string>
+    <string name="edit_bundle">Together with</string>
     <string name="edit_bundle_caption">Chosen players join this one as a single player, such as a TV and its amplifier.</string>
     <string name="edit_bundle_volume">Volume from</string>
     <string name="edit_bundle_power">On and off from</string>
     <string name="edit_bundle_sources">Sources from</string>
+    <string name="edit_bundle_title">Bundle</string>
+    <string name="edit_bundle_open">Bundle with other players</string>
+    <plurals name="edit_bundle_with">
+        <item quantity="one">Bundled with %1$d player</item>
+        <item quantity="other">Bundled with %1$d players</item>
+    </plurals>
+    <string name="edit_bundle_dissolve">Dissolve bundle</string>
+    <string name="bundles_heading">Bundle speakers</string>
+    <string name="bundles_subtitle">One player for each speaker and TV</string>
+    <string name="bundles_suggested">Suggestions</string>
+    <string name="bundles_bundle_all">Bundle all</string>
+    <string name="bundles_bundle">Bundle</string>
+    <string name="bundles_yours">Your bundles</string>
+    <string name="bundles_single">Single players</string>
+    <plurals name="bundles_players">
+        <item quantity="one">%1$d player</item>
+        <item quantity="other">%1$d players</item>
+    </plurals>
+    <string name="bundles_bundle_named">Bundle %1$s</string>
 </resources>

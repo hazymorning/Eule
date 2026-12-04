@@ -7,6 +7,7 @@ import androidx.compose.runtime.getValue
 import io.github.hazymorning.zuhause.App
 import io.github.hazymorning.zuhause.collectUiState
 import io.github.hazymorning.zuhause.design.theme.Spacing
+import io.github.hazymorning.zuhause.haclient.ControlId
 import io.github.hazymorning.zuhause.layout.Container
 import io.github.hazymorning.zuhause.layout.LayoutKey
 import io.github.hazymorning.zuhause.media.players
@@ -19,7 +20,12 @@ import io.github.hazymorning.zuhause.sheet.SheetKey
  * it is gone.
  */
 @Composable
-internal fun playerEditPage(app: App, key: SheetKey.EditPlayer, onDone: () -> Unit): EditPage? {
+internal fun playerEditPage(
+    app: App,
+    key: SheetKey.EditPlayer,
+    onDone: () -> Unit,
+    onOpenBundle: (ControlId) -> Unit,
+): EditPage? {
     val subject = LayoutKey.Player(key.control)
     val view = if (key.place == EditPlace.Remote) Container.Remote else Container.Music
     val player by app.state.collectUiState { state -> players(state).find { it.id == key.control } }
@@ -29,7 +35,7 @@ internal fun playerEditPage(app: App, key: SheetKey.EditPlayer, onDone: () -> Un
     val shown = player ?: return null
     return EditPage(title = shown.name, subtitle = shown.room) {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.xl)) {
-            BundleField(app = app, main = shown.id)
+            BundleLink(app = app, main = shown.id, onOpen = onOpenBundle)
             ShownButton(
                 place = key.place,
                 isShown = isShown,

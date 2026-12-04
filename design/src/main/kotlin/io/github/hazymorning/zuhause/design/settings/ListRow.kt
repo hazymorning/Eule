@@ -25,8 +25,8 @@ import io.github.hazymorning.zuhause.design.theme.tappable
 
 /**
  * A row of a settings group with [title] over [detail] and a [mark] at its end: a server to choose, a proposed room, a
- * step of the first load. Of a choice, the chosen title is bolder than the others. [onTap] makes the whole row the
- * target.
+ * step of the first load, a page to open. Of a choice, the chosen title is bolder than the others. [onTap] makes the
+ * whole row the target; [action], such as a text link, stands at its end instead of a mark.
  */
 @Composable
 public fun ListRow(
@@ -35,6 +35,7 @@ public fun ListRow(
     detail: String? = null,
     mark: RowMark = RowMark.None,
     onTap: (() -> Unit)? = null,
+    action: (@Composable () -> Unit)? = null,
 ) {
     val colours = Zuhause.colours
     val type = Zuhause.type
@@ -44,7 +45,7 @@ public fun ListRow(
         Modifier
             .size(Sizes.iconSmall)
             .pendingRing(isPending = mark == RowMark.Pending, colour = colours.accent)
-    val action =
+    val target =
         if (onTap != null) {
             Modifier.tappable(onTap = onTap, role = role)
         } else {
@@ -55,7 +56,7 @@ public fun ListRow(
         modifier
             .fillMaxWidth()
             .heightIn(min = Sizes.touch)
-            .then(action)
+            .then(target)
             .semantics { if (isChoice) selected = mark == RowMark.Selected }
             .padding(vertical = Spacing.m),
         verticalAlignment = Alignment.CenterVertically,
@@ -65,7 +66,9 @@ public fun ListRow(
             Text(text = title, style = if (mark == RowMark.Unselected) type.body else type.heading, colour = colours.ink)
             if (detail != null) Text(text = detail, style = type.label, colour = colours.inkSecondary)
         }
+        action?.invoke()
         when (mark) {
+            RowMark.Next -> GlyphIcon(glyph = Glyph.ChevronRight, tint = colours.inkSecondary, size = Sizes.iconSmall)
             RowMark.Selected -> GlyphIcon(glyph = Glyph.Check, tint = colours.accent)
             RowMark.Done -> GlyphIcon(glyph = Glyph.Check, tint = colours.inkSecondary)
             RowMark.Pending -> Box(turning)
@@ -89,4 +92,7 @@ public enum class RowMark {
 
     /** A step under way: a turning ring. */
     Pending,
+
+    /** A page the row opens: a muted chevron. */
+    Next,
 }

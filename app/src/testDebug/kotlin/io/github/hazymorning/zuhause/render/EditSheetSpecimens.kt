@@ -42,14 +42,16 @@ val editSheetSpecimens: List<Specimen> =
 @Composable
 private fun FavouritePage(state: AppState) {
     val card = checkNotNull(state.layout).favourites.first().key
-    Page(state) { app -> cardEditPage(app, SheetKey.EditCard(card, EditPlace.Favourites), onDone = {}) }
+    Page(state) { app ->
+        cardEditPage(app, SheetKey.EditCard(card, EditPlace.Favourites), onDone = {}, onOpenBundle = {})
+    }
 }
 
 @Composable
 private fun CardPage(state: AppState) {
     val room = checkNotNull(state.layout).shownRooms().maxBy { it.shownCards().size }
     val card = room.shownCards().first().key
-    Page(state) { app -> cardEditPage(app, SheetKey.EditCard(card, EditPlace.Room), onDone = {}) }
+    Page(state) { app -> cardEditPage(app, SheetKey.EditCard(card, EditPlace.Room), onDone = {}, onOpenBundle = {}) }
 }
 
 @Composable
@@ -57,13 +59,15 @@ private fun HiddenLightPage(live: AppState) {
     val light =
         checkNotNull(live.layout).shownRooms().flatMap { it.shownCards() }.first { it.cardType == CardType.Light }.key
     val state = live.edited { listOf(LayoutChange.HideIn(LayoutKey.Card(light), Container.Lights)) }
-    Page(state) { app -> cardEditPage(app, SheetKey.EditCard(light, EditPlace.Lights), onDone = {}) }
+    Page(state) { app -> cardEditPage(app, SheetKey.EditCard(light, EditPlace.Lights), onDone = {}, onOpenBundle = {}) }
 }
 
 @Composable
 private fun SpeakerPage(state: AppState) {
     val speaker = players(state).last { !it.isTv }.id
-    Page(state) { app -> playerEditPage(app, SheetKey.EditPlayer(speaker, EditPlace.Music), onDone = {}) }
+    Page(state) { app ->
+        playerEditPage(app, SheetKey.EditPlayer(speaker, EditPlace.Music), onDone = {}, onOpenBundle = {})
+    }
 }
 
 @Composable

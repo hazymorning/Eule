@@ -34,15 +34,24 @@ fun rememberStartOrder(players: List<PlayerUiState>): List<ControlId> {
 @Composable
 fun rememberChosenSpeaker(): MutableState<ControlId?> = rememberSaveable(stateSaver = idSaver) { mutableStateOf(null) }
 
-/** Music with the music of [chosen] on top, else in its own order; its keys and rows open their sheets. */
+/**
+ * Music with the music of [chosen] on top, else in its own order; its keys and rows open their sheets. In edit mode it
+ * opens the bundles page ([onOpenBundles]).
+ */
 @Composable
-fun MusicEntry(app: App, players: List<PlayerUiState>, chosen: ControlId?, contentPadding: PaddingValues) {
+fun MusicEntry(
+    app: App,
+    players: List<PlayerUiState>,
+    chosen: ControlId?,
+    contentPadding: PaddingValues,
+    onOpenBundles: () -> Unit,
+) {
     val view by app.state.collectUiState { it.layout?.music ?: ViewLayout() }
     MusicScreen(
         state = musicUiState(players, view, chosen),
         onSend = app::send,
         contentPadding = contentPadding,
-        edit = rememberMusicEdit(app, LocalSheets.current),
+        edit = rememberMusicEdit(app, LocalSheets.current, onOpenBundles),
     )
 }
 

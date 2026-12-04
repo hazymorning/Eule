@@ -14,6 +14,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import io.github.hazymorning.zuhause.App
 import io.github.hazymorning.zuhause.design.sheet.Sheet
 import io.github.hazymorning.zuhause.design.theme.Motion
+import io.github.hazymorning.zuhause.haclient.ControlId
 import io.github.hazymorning.zuhause.haclient.RoomId
 import io.github.hazymorning.zuhause.sheet.SheetKey
 import io.github.hazymorning.zuhause.sheet.Sheets
@@ -21,21 +22,28 @@ import io.github.hazymorning.zuhause.sheet.Sheets
 /**
  * The sheet of edit mode for [key]: a card's page, a player's, a source's, a tab's, a room's, the crop of a room
  * picture, Add card, New room or Reset. Going from one page to the next, the sheet stays and the new page fades in;
- * after a page's last step, the sheet leaves as it does on its close button. A card or room that is gone closes it.
+ * after a page's last step, the sheet leaves as it does on its close button. A card or room that is gone closes it. A
+ * player's bundle opens on a page of its own ([onOpenBundle]).
  */
 @Composable
-fun EditSheet(app: App, sheets: Sheets, key: SheetKey.Edit, onOpenRoom: (RoomId) -> Unit) {
+fun EditSheet(
+    app: App,
+    sheets: Sheets,
+    key: SheetKey.Edit,
+    onOpenRoom: (RoomId) -> Unit,
+    onOpenBundle: (ControlId) -> Unit,
+) {
     var isOpen by remember { mutableStateOf(true) }
     val close = { isOpen = false }
     val first = remember { key }
     val page =
         when (key) {
             is SheetKey.EditCard -> {
-                cardEditPage(app = app, key = key, onDone = close)
+                cardEditPage(app = app, key = key, onDone = close, onOpenBundle = onOpenBundle)
             }
 
             is SheetKey.EditPlayer -> {
-                playerEditPage(app = app, key = key, onDone = close)
+                playerEditPage(app = app, key = key, onDone = close, onOpenBundle = onOpenBundle)
             }
 
             is SheetKey.EditSource -> {
