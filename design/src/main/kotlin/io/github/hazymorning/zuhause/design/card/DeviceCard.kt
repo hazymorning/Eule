@@ -19,7 +19,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -29,20 +28,13 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.layout.IntrinsicMeasurable
-import androidx.compose.ui.layout.IntrinsicMeasureScope
 import androidx.compose.ui.layout.Layout
-import androidx.compose.ui.layout.Measurable
-import androidx.compose.ui.layout.MeasureResult
-import androidx.compose.ui.layout.MeasureScope
-import androidx.compose.ui.layout.MultiContentMeasurePolicy
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Constraints
-import androidx.compose.ui.unit.TextUnit
 import io.github.hazymorning.zuhause.design.R
 import io.github.hazymorning.zuhause.design.control.RoundButton
 import io.github.hazymorning.zuhause.design.control.RoundTone
@@ -71,24 +63,23 @@ import io.github.hazymorning.zuhause.design.theme.tappable
 import kotlin.math.roundToInt
 
 /**
- * A device's tile, exactly as tall as every other tile at the phone's font scale ([tileHeight]), whatever it shows,
- * so the tiles of a grid share their lines: the [glyph] (or a [cover]) and the round [action] on one centre line at the
- * top, the [name] and [status] at the foot, where every tile has them, and right over them its [control]: a light's
- * brightness folds out while the light is on, a blind shows its position. A thermostat's minus and plus, and the Open
- * and Close of a blind without a position, stand where another tile has its round action, the state saying the
- * target or the way the blind goes. The words fit the tile, never the tile the words ([TileParts]): they keep their gap
- * to the top line, and the name takes two lines where they fit, else one that ends in an ellipsis. Under a name of two
- * lines, the status line gives way where it only says what the slider over it shows, a light's brightness or a
- * blind's position, and comes back as the slider folds away. A tap anywhere else opens the device's sheet. The tile is
- * passive while the device is off and an active, lifted surface while it is on; only the action carries the accent. The
- * screen flips [look] at once on a tap; [isPending] turns a ring around the action until the home confirms, and an
- * [error] takes the status line and tints the tile amber when it did not. A touch too short to move a protected slider,
- * a speaker's volume, says in the status line for a moment that it moves after a brief hold. TalkBack offers its round
- * button, its details and a light's brightness as actions of the tile. A tile that [leadsWithStatus], a speaker's while
- * it plays, shows the status in bold, what plays, and the name thin under it; its [next] button, where given, stands
- * after its action, quiet and without a disc. A tile whose tap does what its round button does, such as a scene's that
- * runs it, names that ([tapLabel]) instead of the details. In edit mode ([isEditing]) the grip stands where the actions
- * were, and a slider rests grey, as edit mode does not move it.
+ * A device's tile, exactly as tall as every other tile at the phone's font scale ([tileHeight]), whatever it shows: the
+ * [glyph] (or a [cover]) and the round [action] on one centre line at the top; at the foot the [name] and [status],
+ * left-aligned, and under them its [control], where it has one: a light's brightness folds out while the light is on, a
+ * blind shows its position. A thermostat's minus and plus, and the Open and Close of a blind without a position, stand
+ * where another tile has its round action. The words fit the tile, never the tile the words ([TileWords]): they keep
+ * their gap to the top line, and the name takes two lines where it needs them and they fit, else one that ends in an
+ * ellipsis. The status line gives way to a name of two lines where it only says what the slider under it shows, a
+ * light's brightness or a blind's position. A tap anywhere else opens the device's sheet. The tile is passive while the
+ * device is off and an active, lifted surface while it is on; only the action carries the accent. The screen flips
+ * [look] at once on a tap; [isPending] turns a ring around the action until the home confirms, and an [error] takes the
+ * status line and tints the tile amber when it did not. A touch too short to move a protected slider, a speaker's
+ * volume, says in the status line for a moment that it moves after a brief hold. TalkBack offers its round button, its
+ * details and a light's brightness as actions of the tile. A tile that [leadsWithStatus], a speaker's while it plays,
+ * shows the status in bold, what plays, and the name thin under it; its [next] button, where given, stands after its
+ * action, quiet and without a disc. A tile whose tap does what its round button does, such as a scene's that runs it,
+ * names that ([tapLabel]) instead of the details. In edit mode ([isEditing]) the grip stands where the actions were,
+ * and a slider rests grey, as edit mode does not move it.
  */
 @Composable
 public fun DeviceCard(
@@ -135,15 +126,13 @@ public fun DeviceCard(
     val leads = leadsWithStatus && error == null && hint == null
     val statusColour = if (error == null && hint != null) colours.accent else statusTint(look, error, control, colours)
     val showHint = { isHintShown = true }
-    // The status line may give way to the name only where it says what the slider over it shows, and it gives way and
-    // comes back as the slider folds out and in.
+    // The status line may give way to a name of two lines only where it says what the slider under it shows.
     val slider = control?.shownLevel
-    val isRepeated = !leads && slider != null && shownStatus == slider.valueText
-    val presence by animateFloatAsState(if (isRepeated) 0f else 1f, Motion.state(), label = "presence")
+    val mayYield = !leads && slider != null && shownStatus == slider.valueText
     val radius = concentric(Radii.card)
     Enclosed(radius = radius, inset = Spacing.inset) {
-        TileParts(
-            presence = { presence },
+        // The tile's anatomy: the top line, the words at the foot of the room between, and the control under them.
+        Column(
             modifier =
             modifier
                 .fillMaxWidth()
@@ -152,37 +141,43 @@ public fun DeviceCard(
                 .semantics { customActions = actions }
                 .raisedBy(raise = raise, face = face, shape = RoundedCornerShape(radius))
                 .padding(Spacing.inset),
-            head = {
-                TileHead(
-                    glyph = glyph,
-                    cover = cover,
-                    tint = icon,
-                    look = look,
-                    action = action,
-                    isPending = isPending,
-                    next = next,
-                    isEditing = isEditing,
-                    buttons = control?.takeIf { it.isButtons },
-                )
-            },
-            primary = { Primary(name = name, status = shownStatus, look = look, leads = leads) },
-            secondary = {
-                Secondary(name = name, status = shownStatus, statusColour = statusColour, look = look, leads = leads)
-            },
-            control =
-            control?.takeIf { !it.isButtons }?.let { shown ->
-                {
-                    CardFeature(
-                        control = shown,
+        ) {
+            TileHead(
+                glyph = glyph,
+                cover = cover,
+                tint = icon,
+                look = look,
+                action = action,
+                isPending = isPending,
+                next = next,
+                isEditing = isEditing,
+                buttons = control?.takeIf { it.isButtons },
+            )
+            TileWords(
+                mayYield = mayYield,
+                modifier = Modifier.weight(1f).padding(top = Spacing.m),
+                primary = { Primary(name = name, status = shownStatus, look = look, leads = leads) },
+                secondary = {
+                    Secondary(
                         name = name,
-                        isEnabled = !isOffline,
-                        face = face,
-                        isActive = look == CardLook.Active && !isEditing,
-                        onShortTouch = showHint,
+                        status = shownStatus,
+                        statusColour = statusColour,
+                        look = look,
+                        leads = leads,
                     )
-                }
-            },
-        )
+                },
+            )
+            control?.takeIf { !it.isButtons }?.let { shown ->
+                CardFeature(
+                    control = shown,
+                    name = name,
+                    isEnabled = !isOffline,
+                    face = face,
+                    isActive = look == CardLook.Active && !isEditing,
+                    onShortTouch = showHint,
+                )
+            }
+        }
     }
 }
 
@@ -234,81 +229,32 @@ private fun TileHead(
 }
 
 /**
- * The parts of a tile in its fixed height: the [head] at the top, the words at the foot and the [control], such as a
- * slider, right over them. Every tile thus holds its words on the same line at its foot, whatever it shows over them,
- * and they stay put as a slider folds out and in. The [primary] line, a name or what plays, takes the room the others
- * leave, two lines at most and at least one, which ends in an ellipsis where the text runs on; the [secondary] line
- * under it takes one. Where the primary needs two lines and the tile holds them in the secondary's room, that room goes
- * to it as [presence] goes from 1 to 0, and the secondary fades with it. Where even that room would not hold them, as
- * with large text, the primary ends in an ellipsis on one line and the secondary keeps its own.
+ * The words of a tile, at the foot of the room it is given: the [primary] line, a name or what plays, in two lines
+ * where it needs them and they fit, else in one that ends in an ellipsis, and the [secondary] line under it. Where the
+ * secondary only repeats what the slider under them shows ([mayYield]), it gives way to a primary that needs two lines,
+ * as long as they then fit; else it stays, and the primary ends in an ellipsis on one line.
  */
 @Composable
-private fun TileParts(
-    presence: () -> Float,
+private fun TileWords(
+    mayYield: Boolean,
     modifier: Modifier,
-    head: @Composable () -> Unit,
     primary: @Composable () -> Unit,
     secondary: @Composable () -> Unit,
-    control: (@Composable () -> Unit)?,
 ) {
-    val line = Zuhause.type.heading.lineHeight
-    val policy = remember(presence, line) { TilePartsPolicy(presence, line) }
-    Layout(contents = listOf(head, primary, secondary, control ?: {}), modifier = modifier, measurePolicy = policy)
-}
-
-private class TilePartsPolicy(
-    private val presence: () -> Float,
-    private val line: TextUnit,
-) : MultiContentMeasurePolicy {
-    override fun MeasureScope.measure(measurables: List<List<Measurable>>, constraints: Constraints): MeasureResult {
-        val (heads, primaries, secondaries, controls) = measurables
+    Layout(contents = listOf(primary, secondary), modifier = modifier) { (primaries, secondaries), constraints ->
         val width = constraints.maxWidth
         val height = constraints.maxHeight
-        val loose = Constraints(maxWidth = width, maxHeight = height)
-        val head = heads.firstOrNull()?.measure(loose)
-        val control = controls.firstOrNull()?.measure(loose)
-        val secondary = secondaries.first().measure(loose)
-        val primary = primaries.first()
-        val oneLine = line.roundToPx()
-        val top = (head?.height ?: 0) + Spacing.m.roundToPx()
-        val own = control?.height ?: 0
-        // A primary of two lines takes the secondary's room as it gives it up, where both its lines then fit.
-        val wanted = primary.minIntrinsicHeight(width)
-        val isTwoLines = wanted > oneLine * 3 / 2 && height - top - own >= wanted
-        val share = if (isTwoLines) presence() else 1f
-        val gap = Spacing.xs.roundToPx()
-        val words = ((gap + secondary.height) * share).roundToInt()
-        val room = (height - top - own - words).coerceAtLeast(oneLine)
-        val shown = primary.measure(Constraints(maxWidth = width, maxHeight = room))
-        return layout(width, height) {
-            head?.place(0, 0)
-            val y = height - words - shown.height
-            shown.place(0, y)
-            secondary.placeWithLayer(0, y + shown.height + (gap * share).roundToInt()) { alpha = share }
-            // The control over a name of one line and its state, higher only where a name of two lines needs it.
-            control?.place(0, minOf(y, height - oneLine - gap - secondary.height) - own)
+        val first = primaries.first()
+        // The secondary gives way where it may, the primary needs two lines, and its two lines fit the room.
+        val yields = mayYield && first.maxIntrinsicWidth(height) > width && first.minIntrinsicHeight(width) <= height
+        val second = if (yields) null else secondaries.first().measure(Constraints(maxWidth = width))
+        val below = if (second == null) 0 else Spacing.xs.roundToPx() + second.height
+        val shown = first.measure(Constraints(maxWidth = width, maxHeight = (height - below).coerceAtLeast(0)))
+        layout(width, height) {
+            shown.place(0, height - below - shown.height)
+            second?.place(0, height - second.height)
         }
     }
-
-    override fun IntrinsicMeasureScope.minIntrinsicWidth(
-        measurables: List<List<IntrinsicMeasurable>>,
-        height: Int,
-    ): Int = measurables.flatten().maxOfOrNull { it.minIntrinsicWidth(height) } ?: 0
-
-    override fun IntrinsicMeasureScope.maxIntrinsicWidth(
-        measurables: List<List<IntrinsicMeasurable>>,
-        height: Int,
-    ): Int = measurables.flatten().maxOfOrNull { it.maxIntrinsicWidth(height) } ?: 0
-
-    override fun IntrinsicMeasureScope.minIntrinsicHeight(
-        measurables: List<List<IntrinsicMeasurable>>,
-        width: Int,
-    ): Int = measurables.flatten().sumOf { it.minIntrinsicHeight(width) }
-
-    override fun IntrinsicMeasureScope.maxIntrinsicHeight(
-        measurables: List<List<IntrinsicMeasurable>>,
-        width: Int,
-    ): Int = measurables.flatten().sumOf { it.maxIntrinsicHeight(width) }
 }
 
 /**

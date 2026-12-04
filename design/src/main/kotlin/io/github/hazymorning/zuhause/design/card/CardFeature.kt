@@ -24,9 +24,9 @@ import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Zuhause
 
 /**
- * A tile's slider over its words, a gap ([Spacing.m]) above them; a device that cannot be reached shows it, but it
+ * A tile's slider under its words, a gap ([Spacing.m]) below them; a device that cannot be reached shows it, but it
  * takes no touch. A light's brightness and a speaker's volume fold out, gap and all, while it is on and fold back in
- * when it goes off, and the words stay where they are. [name] names a slider for TalkBack; [face] is the tile's
+ * when it goes off, and the words rise and settle with it. [name] names a slider for TalkBack; [face] is the tile's
  * colour, which rings the slider's thumb. A slider is grey while the device is off or idle (not [isActive]), such as a
  * closed blind's. A protected level's slider calls [onShortTouch] after a touch too short to move it.
  */
@@ -39,9 +39,9 @@ internal fun CardFeature(
     isActive: Boolean = true,
     onShortTouch: () -> Unit = {},
 ) {
-    val above = Modifier.padding(bottom = Spacing.m)
+    val below = Modifier.padding(top = Spacing.m)
     val slider = @Composable { level: CardLevel ->
-        LevelSlider(level, name, isEnabled, isActive, face, onShortTouch, above)
+        LevelSlider(level, name, isEnabled, isActive, face, onShortTouch, below)
     }
     when (control) {
         is CardControl.Brightness -> {
