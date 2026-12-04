@@ -21,7 +21,6 @@
     <string name="glyph_bulb">Bulb</string>
     <string name="glyph_floor_lamp">Floor lamp</string>
     <string name="glyph_sun">Sun</string>
-    <string name="control_back">Back</string>
     <string name="control_close">Close</string>
     <string name="control_undo">Undo</string>
     <string name="control_done">Done</string>

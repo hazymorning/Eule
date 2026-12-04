@@ -45,7 +45,6 @@ fun BundlesEntry(app: App, backStack: NavBackStack<NavKey>) {
     val add = rememberAdd(backStack)
     BundlesScreen(
         state = state,
-        onBack = { backStack.remove(BundlesKey) },
         onBundle = { app.bundleAll(listOf(it.bundle)) },
         onBundleAll = { app.bundleAll(state.suggested.map { it.bundle }) },
         onOpen = { add(BundleKey(it)) },
@@ -65,7 +64,6 @@ fun BundleEntry(app: App, backStack: NavBackStack<NavKey>, key: BundleKey) {
     }
     BundleScreen(
         state = shown,
-        onBack = { back() },
         onToggle = { app.toggleBundled(shown, it) },
         onRole = { role, member -> app.setRole(shown, role, member) },
         onDissolve = { app.dissolve(shown.main) },
@@ -81,7 +79,6 @@ fun BundleEntry(app: App, backStack: NavBackStack<NavKey>, key: BundleKey) {
 @Composable
 internal fun BundlesScreen(
     state: BundlesUiState,
-    onBack: () -> Unit,
     onBundle: (BundleSummary) -> Unit,
     onBundleAll: () -> Unit,
     onOpen: (ControlId) -> Unit,
@@ -91,7 +88,6 @@ internal fun BundlesScreen(
     StepList(
         title = stringResource(R.string.bundles_heading),
         subtitle = stringResource(R.string.bundles_subtitle),
-        onBack = onBack,
         contentPadding = contentPadding,
     ) {
         if (state.suggested.isNotEmpty()) {
@@ -178,7 +174,6 @@ internal fun BundlesScreen(
 @Composable
 internal fun BundleScreen(
     state: BundleEditUiState,
-    onBack: () -> Unit,
     onToggle: (ControlId) -> Unit,
     onRole: (BundleRole, ControlId) -> Unit,
     onDissolve: () -> Unit,
@@ -188,7 +183,6 @@ internal fun BundleScreen(
     StepList(
         title = state.player.name,
         subtitle = detail(state.player),
-        onBack = onBack,
         contentPadding = contentPadding,
     ) {
         item(key = MEMBERS) {

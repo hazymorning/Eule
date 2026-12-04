@@ -17,6 +17,7 @@ import io.github.hazymorning.zuhause.design.icon.Glyph
 import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.weather.ForecastHour
+import io.github.hazymorning.zuhause.design.settings.SettingsGroup
 import io.github.hazymorning.zuhause.design.weather.ForecastRow
 import io.github.hazymorning.zuhause.design.weather.HourlyForecast
 import io.github.hazymorning.zuhause.design.weather.StatBox
@@ -33,8 +34,8 @@ import kotlin.math.roundToInt
 
 /**
  * The [weather] outside: now, with today's low and high, how it feels, the wind and the humidity, the hours ahead, then
- * the days ahead from today on, by their dates, as Home's card shows them, so that a forecast made yesterday does not
- * call yesterday today; while its control cannot be reached ([isUnavailable]) it says so in the place of the condition.
+ * the days ahead from today on as the rows of a group, by their dates, as Home shows them, so that a forecast made
+ * yesterday does not call yesterday today; while its control cannot be reached ([isUnavailable]) it says so in the place of the condition.
  */
 @Composable
 fun WeatherContent(weather: Weather, isUnavailable: Boolean) {
@@ -65,18 +66,22 @@ fun WeatherContent(weather: Weather, isUnavailable: Boolean) {
         }
         val hours = hours(weather)
         if (hours.isNotEmpty()) HourlyForecast(hours = hours)
-        Column {
-            val todayName = stringResource(R.string.weather_today)
-            days.forEachIndexed { index, day ->
-                val isToday = day.date == today
-                ForecastRow(
-                    day = if (isToday) todayName else Formats.weekday(day.date.dayOfWeek, locale),
-                    low = degrees(day.forecast.lowTemperature),
-                    high = degrees(day.forecast.temperature),
-                    isToday = isToday,
-                    isLast = index == days.lastIndex,
-                )
-            }
+        val todayName = stringResource(R.string.weather_today)
+        if (days.isNotEmpty()) {
+            SettingsGroup(
+                rows =
+                days.map { day ->
+                    @Composable {
+                        val isToday = day.date == today
+                        ForecastRow(
+                            day = if (isToday) todayName else Formats.weekday(day.date.dayOfWeek, locale),
+                            low = degrees(day.forecast.lowTemperature),
+                            high = degrees(day.forecast.temperature),
+                            isToday = isToday,
+                        )
+                    }
+                },
+            )
         }
     }
 }

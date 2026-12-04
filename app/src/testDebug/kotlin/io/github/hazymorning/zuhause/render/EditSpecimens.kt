@@ -91,7 +91,6 @@ private fun EditRoom(live: AppState) {
     Shell(state, tab = null) { padding ->
         RoomScreen(
             state = checkNotNull(roomUiState(state, room.id)),
-            onBack = {},
             onSend = { _, _, _ -> },
             contentPadding = padding,
             edit = RoomEdit(bar = editing, cards = moving()),

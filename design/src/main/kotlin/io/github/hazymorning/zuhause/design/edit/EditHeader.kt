@@ -30,8 +30,8 @@ import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
 
 /**
- * The opaque header of edit mode over a screen, as a sub view's header: back when [onBack] is given, the [title],
- * then Undo and Done.
+ * The opaque header of edit mode over a screen, as a sub view's header: the [title], then Undo and Done, which is the
+ * way out.
  */
 @Composable
 public fun EditHeader(
@@ -40,7 +40,6 @@ public fun EditHeader(
     onUndo: () -> Unit,
     onDone: () -> Unit,
     modifier: Modifier = Modifier,
-    onBack: (() -> Unit)? = null,
 ) {
     val colours = Zuhause.colours
     Row(
@@ -53,15 +52,6 @@ public fun EditHeader(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Spacing.m),
     ) {
-        if (onBack != null) {
-            RoundButton(
-                glyph = Glyph.ChevronLeft,
-                description = stringResource(R.string.control_back),
-                onTap = onBack,
-                tone = RoundTone.Quiet,
-                size = Sizes.headerButton,
-            )
-        }
         Text(
             text = title,
             style = Zuhause.type.title,

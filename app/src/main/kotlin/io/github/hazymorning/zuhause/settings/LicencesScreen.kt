@@ -24,14 +24,12 @@ import kotlinx.coroutines.withContext
 /** The open-source works the app ships with, each under its licence; a tap shows the licence's text ([onOpen]). */
 @Composable
 fun LicencesScreen(
-    onBack: () -> Unit,
     onOpen: (Notice) -> Unit,
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
 ) {
     StepList(
         title = stringResource(R.string.settings_licences),
-        onBack = onBack,
         contentPadding = contentPadding,
         modifier = modifier,
     ) {
@@ -52,7 +50,7 @@ fun LicencesScreen(
 /** The text of [notice]'s licence under the work's name, read from the app's assets. */
 @Composable
 @Suppress("InjectDispatcher") // The assets are files, read where files are read.
-fun LicenceScreen(notice: Notice, onBack: () -> Unit, contentPadding: PaddingValues, modifier: Modifier = Modifier) {
+fun LicenceScreen(notice: Notice, contentPadding: PaddingValues, modifier: Modifier = Modifier) {
     val assets = LocalContext.current.assets
     val paragraphs by produceState(initialValue = emptyList<String>(), notice) {
         value =
@@ -64,7 +62,6 @@ fun LicenceScreen(notice: Notice, onBack: () -> Unit, contentPadding: PaddingVal
     StepList(
         title = notice.title,
         subtitle = notice.licence,
-        onBack = onBack,
         contentPadding = contentPadding,
         modifier = modifier,
     ) {

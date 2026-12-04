@@ -9,15 +9,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import io.github.hazymorning.zuhause.design.icon.Glyph
-import io.github.hazymorning.zuhause.design.icon.GlyphIcon
 import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
 
 /**
- * The weather now, open on the page as Home's band has it: the [temperature] large, the [condition] under it, and the
- * condition's [glyph] with the day's [low] and [high] at the end. No box of its own colour.
+ * The weather now, at the top of the weather's sheet: the [temperature] large, the [condition] under it, and the
+ * condition's [glyph], alive, with the day's [low] and [high] at the end. No box of its own colour.
  */
 @Composable
 public fun WeatherNow(
@@ -41,7 +40,7 @@ public fun WeatherNow(
             )
         }
         Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
-            GlyphIcon(glyph = glyph, tint = colours.textPrimary, size = Sizes.stateIcon)
+            WeatherIcon(glyph = glyph, tint = colours.textPrimary, size = Sizes.stateIcon)
             LowHigh(low = low, high = high)
         }
     }

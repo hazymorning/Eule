@@ -59,7 +59,6 @@ fun BottomBarEntry(app: App, backStack: NavBackStack<NavKey>) {
     BottomBarScreen(
         tabs = tabs,
         places = placesToAdd(tabs, rooms),
-        onBack = { backStack.remove(BottomBarKey) },
         onTap = { sheets.open(SheetKey.EditTab(it)) },
         onMove = { key, before, after -> app.setTabs(tabs.moved(key, before, after)) },
         onAdd = { app.setTabs(tabs.added(it)) },
@@ -79,7 +78,6 @@ internal fun placesToAdd(tabs: List<ShownTab>, rooms: List<Pair<String, String>>
 internal fun BottomBarScreen(
     tabs: List<ShownTab>,
     places: List<ShownTab>,
-    onBack: () -> Unit,
     onTap: (String) -> Unit,
     onMove: (String, String?, String?) -> Unit,
     onAdd: (ShownTab) -> Unit,
@@ -92,7 +90,6 @@ internal fun BottomBarScreen(
     StepList(
         title = stringResource(R.string.edit_tabs),
         subtitle = stringResource(R.string.edit_tabs_subtitle, MOST_TABS),
-        onBack = onBack,
         contentPadding = contentPadding,
         scroll = scroll,
     ) {

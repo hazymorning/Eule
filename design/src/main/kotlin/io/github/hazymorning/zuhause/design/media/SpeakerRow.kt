@@ -18,14 +18,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.unit.dp
 import io.github.hazymorning.zuhause.design.card.CardLevel
 import io.github.hazymorning.zuhause.design.control.SliderRow
 import io.github.hazymorning.zuhause.design.control.pendingRing
 import io.github.hazymorning.zuhause.design.control.rememberHaptics
 import io.github.hazymorning.zuhause.design.icon.Glyph
 import io.github.hazymorning.zuhause.design.icon.GlyphIcon
-import io.github.hazymorning.zuhause.design.settings.LocalIsLastRow
 import io.github.hazymorning.zuhause.design.theme.Motion
 import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
@@ -61,17 +59,15 @@ public fun SpeakerRow(
                 tap()
             }
         }
-    val isLast = LocalIsLastRow.current
     val hasVolume = isGrouped && volume != null
-    val isFoot = isLast && !hasVolume
     Column(modifier = modifier.fillMaxWidth()) {
         Row(
             modifier =
             Modifier
                 .fillMaxWidth()
-                .heightIn(min = if (isFoot) 0.dp else Sizes.touch)
+                .heightIn(min = Sizes.touch)
                 .then(toggle ?: Modifier)
-                .padding(top = Spacing.m, bottom = if (isFoot) 0.dp else Spacing.m),
+                .padding(vertical = Spacing.m),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Spacing.grid),
         ) {
@@ -99,7 +95,7 @@ public fun SpeakerRow(
                 level = volume,
                 description = name,
                 leadingGlyph = Glyph.Volume,
-                modifier = Modifier.padding(bottom = if (isLast) 0.dp else Spacing.l),
+                modifier = Modifier.padding(bottom = Spacing.l),
             )
         }
     }

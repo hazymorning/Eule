@@ -70,9 +70,9 @@ import io.github.hazymorning.zuhause.media.LocalPlayerOpener
 /**
  * A room: its head (its picture fading into the page, or its name alone), then its media and its cards in sections; the
  * heading of its media opens its first speaker in Music, and the heading of its lights switches them all off, or all
- * on, as Lights does for each room. One back button stays at the top left all the while, so a tap on it always leads
- * back, and while anything in the room is on, a power button at the top right turns it all off, which its note can
- * undo; once the head has scrolled away, an opaque bar comes in behind them with the room's name. While the picture
+ * on, as Lights does for each room. The room has no back button, as Back is the phone's own: at its top stands only,
+ * while anything in the room is on, a power button at the end, which turns it all off and whose note can undo that;
+ * once the head has scrolled away, an opaque bar comes in behind it with the room's name at its start. While the picture
  * lies under the status bar, the clock and icons turn white. [contentPadding] keeps the last cards clear of what is
  * docked at the bottom; [swipe] is what a sideways swipe on the head does, such as moving to the next room. In edit
  * mode ([edit]), opened on Home and from there into the room by its sheet, the bar holds Undo and Done, under the head
@@ -83,7 +83,6 @@ import io.github.hazymorning.zuhause.media.LocalPlayerOpener
 @Composable
 fun RoomScreen(
     state: RoomUiState,
-    onBack: () -> Unit,
     onSend: SendCommand,
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
@@ -197,12 +196,10 @@ fun RoomScreen(
                     onUndo = edit.bar.onUndo,
                     onDone = edit.bar.onDone,
                     modifier = Modifier.onSizeChanged { bar.intValue = it.height },
-                    onBack = onBack,
                 )
             } else {
                 RoomBar(
                     name = name,
-                    onBack = onBack,
                     isRevealed = isRevealed,
                     isOnPicture = picture != null,
                     power =

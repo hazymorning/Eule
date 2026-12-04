@@ -35,10 +35,8 @@ import androidx.compose.ui.semantics.expand
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.unit.dp
 import io.github.hazymorning.zuhause.design.icon.Glyph
 import io.github.hazymorning.zuhause.design.icon.GlyphIcon
-import io.github.hazymorning.zuhause.design.settings.LocalIsLastRow
 import io.github.hazymorning.zuhause.design.theme.Motion
 import io.github.hazymorning.zuhause.design.theme.Radii
 import io.github.hazymorning.zuhause.design.theme.Sizes
@@ -111,8 +109,6 @@ public fun DropdownRow(
 ) {
     val colours = Zuhause.colours
     val chosen = selected?.let(options::getOrNull)
-    // The last row of a group right on a sheet ends on its words, and its options under them.
-    val isLast = LocalIsLastRow.current
     val shape = RoundedCornerShape(concentric(Radii.key))
     Unfolding(options = options, selected = selected, onSelect = onSelect) { isOpen, toggle, unfolded ->
         Column(modifier = modifier.fillMaxWidth()) {
@@ -120,9 +116,9 @@ public fun DropdownRow(
                 modifier =
                 Modifier
                     .fillMaxWidth()
-                    .heightIn(min = if (isLast) 0.dp else Sizes.touch)
+                    .heightIn(min = Sizes.touch)
                     .choice(label = label, chosen = chosen, isOpen = isOpen, onToggle = toggle)
-                    .padding(top = Spacing.m, bottom = if (isLast) 0.dp else Spacing.m),
+                    .padding(vertical = Spacing.m),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(Spacing.m),
             ) {
@@ -141,7 +137,7 @@ public fun DropdownRow(
             }
             unfolded(
                 Modifier
-                    .padding(top = if (isLast) Spacing.m else 0.dp, bottom = if (isLast) 0.dp else Spacing.m)
+                    .padding(bottom = Spacing.m)
                     .clip(shape)
                     .background(Zuhause.controlFace)
                     .padding(vertical = Spacing.xs),

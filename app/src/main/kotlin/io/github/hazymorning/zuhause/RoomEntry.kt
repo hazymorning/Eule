@@ -88,7 +88,6 @@ fun RoomEntry(app: App, backStack: NavBackStack<NavKey>, key: RoomKey, padding: 
         } else {
             RoomScreen(
                 state = shownRoom,
-                onBack = { backStack.remove(key) },
                 onSend = app::send,
                 contentPadding = padding,
                 swipe =

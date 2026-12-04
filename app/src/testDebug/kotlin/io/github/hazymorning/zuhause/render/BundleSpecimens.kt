@@ -96,7 +96,6 @@ private fun BundleRoom(state: AppState) {
     Shell(state, tab = null) { padding ->
         RoomScreen(
             state = checkNotNull(roomUiState(state, room.id)),
-            onBack = {},
             onSend = { _, _, _ -> },
             contentPadding = padding,
         )
@@ -143,7 +142,6 @@ private fun BundlesList(state: AppState) {
     ZuhauseTheme {
         BundlesScreen(
             state = bundlesUiState(state),
-            onBack = {},
             onBundle = {},
             onBundleAll = {},
             onOpen = {},
@@ -158,7 +156,6 @@ private fun BundlePage(state: AppState) {
     ZuhauseTheme {
         BundleScreen(
             state = checkNotNull(bundleEditUiState(state, tv)),
-            onBack = {},
             onToggle = {},
             onRole = { _, _ -> },
             onDissolve = {},

@@ -36,9 +36,9 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import io.github.hazymorning.zuhause.design.control.RefreshMark
-import io.github.hazymorning.zuhause.design.navigation.BackBar
 import io.github.hazymorning.zuhause.design.navigation.BarOverlay
 import io.github.hazymorning.zuhause.design.navigation.LargeTitle
+import io.github.hazymorning.zuhause.design.navigation.TitleBar
 import io.github.hazymorning.zuhause.design.theme.Motion
 import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
@@ -168,14 +168,13 @@ private fun Page(
 }
 
 /**
- * A page one step down from a tab, such as Settings or all favourites, as a [HeaderList]: its [BackBar] stays at the
- * top, and its large [title] over its [subtitle] leads the sections and goes up with them under the bar, which then
- * shows the title small in its middle.
+ * A page one step down from a tab, such as the licences or all favourites, as a [HeaderList]: its large [title] over
+ * its [subtitle] leads the sections, where a tab's title stands, and goes up with them under its [TitleBar], which
+ * then comes in with the title small at its start. Back is the phone's own; the page has no button for it.
  */
 @Composable
 fun StepList(
     title: String,
-    onBack: () -> Unit,
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
     subtitle: String? = null,
@@ -187,7 +186,7 @@ fun StepList(
     var reach by remember { mutableIntStateOf(Int.MAX_VALUE) }
     val isTitleUnder by remember(list) { derivedStateOf { list.headerScrolled() >= reach } }
     HeaderList(
-        header = { BackBar(title = title, isTitleShown = isTitleUnder, onBack = onBack) },
+        header = { TitleBar(title = title, isTitleShown = isTitleUnder) },
         contentPadding = contentPadding,
         modifier = modifier,
         scroll = scroll,
@@ -199,8 +198,7 @@ fun StepList(
                 modifier =
                 Modifier
                     .padding(bottom = Spacing.l)
-                    .onSizeChanged { reach = it.height }
-                    .padding(top = Spacing.s),
+                    .onSizeChanged { reach = it.height },
             )
         },
         content = content,

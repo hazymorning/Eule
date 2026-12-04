@@ -156,7 +156,7 @@ private fun Favourites(state: AppState) {
             state = homeUiState(state),
             onSend = { _, _, _ -> },
             contentPadding = padding,
-            onBack = {},
+            isTab = false,
         )
     }
 }
@@ -220,7 +220,6 @@ private fun Room(state: AppState, isLargest: Boolean) {
     Shell(state, tab = null) { padding ->
         RoomScreen(
             state = checkNotNull(roomUiState(state, room.id)),
-            onBack = {},
             onSend = { _, _, _ -> },
             contentPadding = padding,
         )

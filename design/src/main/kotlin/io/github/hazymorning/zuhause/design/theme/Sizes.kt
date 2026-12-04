@@ -52,8 +52,8 @@ public object Sizes {
     public val button: Dp = 36.dp
 
     /**
-     * The round buttons in the head of a screen, such as Home's Search and Settings, back, Undo and a tab's action:
-     * 15 % over [button], as they stand alone at the top of the screen, where a sheet's or a card's sit among others.
+     * The round buttons in the head of a screen, such as a room's power, Undo and a tab's action: 15 % over [button],
+     * as they stand alone at the top of the screen, where a sheet's or a card's sit among others.
      */
     public val headerButton: Dp = 42.dp
 
@@ -82,10 +82,13 @@ public object Sizes {
     public val roomCardWidth: Dp = 222.dp
     public val roomCardHeight: Dp = 214.dp
 
-    /** The picture at the top of a room, below the status bar. */
-    public val roomHero: Dp = 244.dp
+    /** The picture at the top of a room, below the status bar: low enough to leave the room's first cards in sight. */
+    public val roomHero: Dp = 208.dp
 
-    /** The bar at the top of a room, below the status bar: its back button and, once the picture is gone, its name. */
+    /**
+     * The bar at the top of a room and of a page one step down, below the status bar: a room's power button and, once
+     * the head has gone up, the name.
+     */
     public val roomBar: Dp = 56.dp
 
     /** How far a room's picture fades into the canvas, and how far below the status bar its darkening fades out. */

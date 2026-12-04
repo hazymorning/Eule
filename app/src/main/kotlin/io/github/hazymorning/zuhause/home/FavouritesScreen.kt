@@ -26,7 +26,8 @@ import io.github.hazymorning.zuhause.edit.rememberDragScroll
 
 /**
  * The favourites, all of them, as Home shows its first four: tiles of the one size, two to a row. Opened from Home's
- * "Show all", it has a back button ([onBack]); as a tab of the bottom navigation, none. In edit mode ([edit]) the head
+ * "Show all", it is a page one step down, whose title goes up under its bar; as a tab of the bottom navigation
+ * ([isTab]), it has a tab's head. In edit mode ([edit]) the head
  * holds Undo and Done, a card moves by its grip or a long press, a tap opens its sheet and Add card adds one.
  */
 @Composable
@@ -34,7 +35,7 @@ fun FavouritesScreen(
     state: HomeUiState,
     onSend: SendCommand,
     contentPadding: PaddingValues,
-    onBack: (() -> Unit)?,
+    isTab: Boolean,
     edit: HomeEdit = HomeEdit(),
 ) {
     val scroll = rememberDragScroll(rememberLazyListState())
@@ -76,11 +77,10 @@ fun FavouritesScreen(
             }
         }
     }
-    if (onBack != null && !bar.isEditing) {
+    if (!isTab && !bar.isEditing) {
         StepList(
             title = title,
             subtitle = subtitle,
-            onBack = onBack,
             contentPadding = contentPadding,
             scroll = scroll,
             content = sections,

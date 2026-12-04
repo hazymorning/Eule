@@ -63,7 +63,6 @@ private fun BottomBar(state: AppState) {
         BottomBarScreen(
             tabs = state.tabs,
             places = placesToAdd(state.tabs, rooms),
-            onBack = {},
             onTap = {},
             onMove = { _, _, _ -> },
             onAdd = {},

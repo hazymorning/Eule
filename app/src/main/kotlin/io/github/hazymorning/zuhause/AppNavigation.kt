@@ -271,7 +271,6 @@ private fun entries(
         entry<LicencesKey>(metadata = push) {
             val add = rememberAdd(backStack)
             LicencesScreen(
-                onBack = { backStack.remove(LicencesKey) },
                 onOpen = { notice -> add(LicenceKey(notice)) },
                 contentPadding = WindowInsets.navigationBars.asPaddingValues(),
             )
@@ -279,7 +278,6 @@ private fun entries(
         entry<LicenceKey>(metadata = push) { key ->
             LicenceScreen(
                 notice = key.notice,
-                onBack = { backStack.remove(key) },
                 contentPadding = WindowInsets.navigationBars.asPaddingValues(),
             )
         }
@@ -320,17 +318,16 @@ private fun HomeEntry(app: App, backStack: NavBackStack<NavKey>, padding: Paddin
     )
 }
 
-// All favourites: a tab of their own where the bottom navigation has one, else a page over Home with a back button.
+// All favourites: a tab of their own where the bottom navigation has one, else a page over Home.
 @Composable
 private fun FavouritesEntry(app: App, backStack: NavBackStack<NavKey>, padding: PaddingValues) {
     val state by app.state.collectUiState(::homeUiState)
     val isTab by app.state.collectUiState { shown -> shown.tabs.any { it.tab == Tab.Favourites } }
-    val back: () -> Unit = { backStack.remove(FavouritesKey) }
     FavouritesScreen(
         state = state,
         onSend = app::send,
         contentPadding = padding,
-        onBack = back.takeIf { !isTab },
+        isTab = isTab,
         edit = rememberHomeEdit(app, LocalSheets.current),
     )
 }

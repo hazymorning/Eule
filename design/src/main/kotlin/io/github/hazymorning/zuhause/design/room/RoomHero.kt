@@ -14,25 +14,29 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import io.github.hazymorning.zuhause.design.theme.Alphas
+import io.github.hazymorning.zuhause.design.navigation.titleInset
 import io.github.hazymorning.zuhause.design.theme.FixedColours
+import io.github.hazymorning.zuhause.design.theme.PictureLook
 import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
+import io.github.hazymorning.zuhause.design.theme.calmPicture
 
 /**
- * The head of a room. With a [picture], the picture spans the screen under the status bar, darkened quietly behind
- * the status bar alone so the clock and icons read white, and fades into the canvas at its foot, where the room's
- * [name] and [line] stand in ink: the picture becomes the page instead of ending at an edge; the room's bar keeps its
- * back button above it. Without a picture the head is one line with the bar, as a sub view's head is: the name large
- * between the bar's back button and, where [hasPower], its power button, the line under the name. While a taller bar
- * covers the top ([isUnderBar]), as edit mode's does, the name and line stand under it instead.
+ * The head of a room. With a [picture], the picture, calmed as a room card's ([calmPicture]), spans the screen under
+ * the status bar, darkened quietly behind the status bar alone so the clock and icons read white, and fades into the
+ * canvas at its foot, where the room's [name] and [line] stand in ink: the picture becomes the page instead of ending
+ * at an edge. Without a picture the head is one line with the bar, as a tab's head is: the name large from the page's
+ * margin to, where [hasPower], the bar's power button, the line under the name. While a taller bar covers the top
+ * ([isUnderBar]), as edit mode's does, the name and line stand under it instead.
  */
 @Composable
 public fun RoomHero(
@@ -45,9 +49,7 @@ public fun RoomHero(
 ) {
     val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     if (picture == null) {
-        // Beside the bar the name starts where a sub view's title does, after the back button, and its first line
-        // stands level with the bar's buttons.
-        val beside = Spacing.l + Sizes.headerButton + Spacing.m
+        // The name's first line stands level with the bar's button.
         Title(
             name = name,
             line = line,
@@ -56,21 +58,27 @@ public fun RoomHero(
                 modifier.padding(start = Spacing.page, end = Spacing.page, top = top + Sizes.roomBar)
             } else {
                 modifier.padding(
-                    start = beside,
+                    start = Spacing.page,
                     end = if (hasPower) Spacing.page + Sizes.headerButton + Spacing.m else Spacing.page,
-                    top = top + Spacing.m,
+                    top = top + (Sizes.roomBar - Sizes.headerButton) / 2 + titleInset(),
                 )
             },
         )
         return
     }
-    val canvas = Zuhause.colours.bg
+    val colours = Zuhause.colours
+    val canvas = colours.bg
+    val veil = if (colours.isDark) PictureLook.VEIL_DARK else 0f
     Box(modifier = modifier.fillMaxWidth().height(top + Sizes.roomHero)) {
         Image(
             bitmap = picture,
             contentDescription = null,
             contentScale = ContentScale.Crop,
-            modifier = Modifier.matchParentSize(),
+            colorFilter = calmPicture(),
+            modifier = Modifier.matchParentSize().drawWithContent {
+                drawContent()
+                drawRect(FixedColours.photoScrim, alpha = veil)
+            },
         )
         val scrim = top + Sizes.heroScrim
         Spacer(
