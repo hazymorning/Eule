@@ -12,14 +12,18 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import io.github.hazymorning.zuhause.HeaderList
 import io.github.hazymorning.zuhause.R
+import io.github.hazymorning.zuhause.design.Formats
 import io.github.hazymorning.zuhause.design.TestTags
-import io.github.hazymorning.zuhause.design.control.Tabs
-import io.github.hazymorning.zuhause.design.control.TextLink
+import io.github.hazymorning.zuhause.design.control.DropdownRow
 import io.github.hazymorning.zuhause.design.navigation.ScreenHeader
 import io.github.hazymorning.zuhause.design.navigation.SectionHeader
+import io.github.hazymorning.zuhause.design.navigation.ShownTab
+import io.github.hazymorning.zuhause.design.navigation.defaultTabs
+import io.github.hazymorning.zuhause.design.navigation.tabName
 import io.github.hazymorning.zuhause.design.settings.AccentChoice
 import io.github.hazymorning.zuhause.design.settings.ListRow
 import io.github.hazymorning.zuhause.design.settings.RowMark
@@ -35,9 +39,25 @@ import io.github.hazymorning.zuhause.design.theme.Zuhause
 import io.github.hazymorning.zuhause.update.UpdateState
 
 /**
- * Settings (light-phone6), full screen under its header: the home, its connection and server; the appearance and the
- * accent, which apply at once; the language; about the app: its version, the update and the open-source licences
- * ([onLicences]); sign-out behind a confirmation. Arranging the pages is no setting: it is Home's edit mode.
+ * The edit part of Settings, on its top: edit mode for the whole app ([onEdit]), the bottom navigation's page with its
+ * [tabs] ([onBottomBar]) and the bundles page ([onBundles]) with how many bundles are [suggested] and made ([bundles]).
+ */
+data class SettingsEdit(
+    val tabs: List<ShownTab> = defaultTabs,
+    val suggested: Int = 0,
+    val bundles: Int = 0,
+    val onEdit: () -> Unit = {},
+    val onBottomBar: () -> Unit = {},
+    val onBundles: () -> Unit = {},
+)
+
+/**
+ * Settings (light-phone6), full screen under its header, in four calm groups. Edit first: edit mode, the bottom menu
+ * and the bundles of speakers, each a row with what it holds now and a chevron. Then the home in one row, its name over
+ * its connection and address, with a note while the connection is unencrypted. Then how the app looks: the theme and
+ * the language, each a row that opens its choices, and the accent with its swatches, all of which apply at once. Then
+ * about the app: its version, the update and the open-source licences ([onLicences]); last, apart, sign-out behind a
+ * confirmation.
  */
 @Composable
 fun SettingsScreen(
@@ -54,6 +74,7 @@ fun SettingsScreen(
     actions: UpdateActions,
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
+    edit: SettingsEdit = SettingsEdit(),
 ) {
     var isSigningOut by rememberSaveable { mutableStateOf(false) }
     HeaderList(
@@ -61,24 +82,26 @@ fun SettingsScreen(
         contentPadding = contentPadding,
         modifier = modifier.testTag(TestTags.SETTINGS),
     ) {
+        item { Group(title = stringResource(R.string.settings_edit), rows = editRows(edit)) }
         item {
             Group(
-                title = stringResource(R.string.settings_connection),
-                rows = connectionRows(state),
+                title = stringResource(R.string.settings_home),
+                rows = listOf { HomeRow(state) },
                 note = stringResource(R.string.connect_cleartext).takeIf { state.isCleartext },
             )
         }
         item {
             val rows =
-                appearanceRows(
+                lookRows(
                     appearance = appearance,
+                    language = language,
                     accent = state.accent,
                     onAppearance = onAppearance,
+                    onLanguage = onLanguage,
                     onAccent = onAccent,
                 )
             Group(title = stringResource(R.string.settings_appearance), rows = rows)
         }
-        item { Group(title = stringResource(R.string.settings_language), rows = languageRows(language, onLanguage)) }
         item {
             val title = stringResource(R.string.settings_about, stringResource(R.string.app_name))
             Group(title = title, rows = aboutRows(update = update, actions = actions, onLicences = onLicences))
@@ -87,7 +110,7 @@ fun SettingsScreen(
             WarningButton(
                 text = stringResource(R.string.sign_out),
                 onTap = { isSigningOut = true },
-                modifier = Modifier.padding(horizontal = Spacing.page),
+                modifier = Modifier.padding(horizontal = Spacing.page).padding(top = Spacing.xl),
             )
         }
     }
@@ -106,6 +129,55 @@ fun SettingsScreen(
             }
         }
     }
+}
+
+// Edit mode, the bottom menu with its tabs by name, and the bundles with how many are suggested, else made.
+@Composable
+private fun editRows(edit: SettingsEdit): List<@Composable () -> Unit> {
+    val tabs = edit.tabs.map { tabName(it) }.joinToString(", ")
+    val bundles =
+        when {
+            edit.suggested > 0 -> pluralStringResource(R.plurals.settings_bundles_suggested, edit.suggested, edit.suggested)
+            edit.bundles > 0 -> pluralStringResource(R.plurals.settings_bundles_count, edit.bundles, edit.bundles)
+            else -> null
+        }
+    return listOf(
+        {
+            ListRow(
+                title = stringResource(R.string.settings_edit_start),
+                detail = stringResource(R.string.settings_edit_start_detail),
+                mark = RowMark.Next,
+                onTap = edit.onEdit,
+                modifier = Modifier.testTag(TestTags.SETTINGS_EDIT),
+            )
+        },
+        {
+            ListRow(
+                title = stringResource(R.string.edit_tabs),
+                detail = tabs,
+                mark = RowMark.Next,
+                onTap = edit.onBottomBar,
+            )
+        },
+        {
+            ListRow(
+                title = stringResource(R.string.bundles_heading),
+                detail = bundles,
+                mark = RowMark.Next,
+                onTap = edit.onBundles,
+            )
+        },
+    )
+}
+
+// The home in one row: its name over how it is connected and where its server is.
+@Composable
+private fun HomeRow(state: SettingsUiState) {
+    val connection = stringResource(connectionText(state.connection, state.isAtHome))
+    ListRow(
+        title = state.homeName,
+        detail = listOfNotNull(connection, state.address).joinToString(Formats.SEPARATOR),
+    )
 }
 
 // A section of rows under its header, and a [note] under the rows.
@@ -132,31 +204,6 @@ private fun Note(text: String) {
     )
 }
 
-@Composable
-private fun connectionRows(state: SettingsUiState): List<@Composable () -> Unit> {
-    val connection = stringResource(connectionText(state.connection, state.isAtHome))
-    return listOfNotNull(
-        { SettingsRow(label = stringResource(R.string.settings_home), value = state.homeName) },
-        { SettingsRow(label = stringResource(R.string.settings_connection), value = connection) },
-        state.address?.let { address ->
-            { SettingsRow(label = stringResource(R.string.settings_server), value = address) }
-        },
-    )
-}
-
-// The phone's language, then English and German, each named in its own language as Android's lists name them.
-@Composable
-private fun languageRows(selected: Language, onSelect: (Language) -> Unit): List<@Composable () -> Unit> =
-    Language.entries.map { language ->
-        {
-            ListRow(
-                title = stringResource(language.title),
-                mark = if (language == selected) RowMark.Selected else RowMark.Unselected,
-                onTap = { onSelect(language) },
-            )
-        }
-    }
-
 @get:StringRes
 private val Language.title: Int
     get() =
@@ -166,26 +213,41 @@ private val Language.title: Int
             Language.German -> R.string.settings_language_german
         }
 
-// The look as the phone has it, always light or always dark, as three tabs; the accent under them in the same row,
-// without a line between: both are how the app looks.
+// The theme and the language, each a row that opens its choices, the language each named in its own language as
+// Android's lists name them; then the accent, its name over its swatches in the same row, without a line between.
 @Composable
-private fun appearanceRows(
+private fun lookRows(
     appearance: Appearance,
+    language: Language,
     accent: Accent,
     onAppearance: (Appearance) -> Unit,
+    onLanguage: (Language) -> Unit,
     onAccent: (Accent) -> Unit,
 ): List<@Composable () -> Unit> {
-    val options = Appearance.entries.map { stringResource(it.title) }
-    return listOf {
-        Tabs(
-            options = options,
-            selected = appearance.ordinal,
-            onSelect = { onAppearance(Appearance.entries[it]) },
-            modifier = Modifier.padding(top = Spacing.l, bottom = Spacing.xs),
-        )
-        SettingsRow(label = stringResource(R.string.settings_accent), value = accentName(accent))
-        AccentChoice(selected = accent, onSelect = onAccent)
-    }
+    val themes = Appearance.entries.map { stringResource(it.title) }
+    val languages = Language.entries.map { stringResource(it.title) }
+    return listOf(
+        {
+            DropdownRow(
+                label = stringResource(R.string.settings_theme),
+                options = themes,
+                selected = appearance.ordinal,
+                onSelect = { onAppearance(Appearance.entries[it]) },
+            )
+        },
+        {
+            DropdownRow(
+                label = stringResource(R.string.settings_language),
+                options = languages,
+                selected = language.ordinal,
+                onSelect = { onLanguage(Language.entries[it]) },
+            )
+        },
+        {
+            SettingsRow(label = stringResource(R.string.settings_accent), value = accentName(accent))
+            AccentChoice(selected = accent, onSelect = onAccent)
+        },
+    )
 }
 
 @get:StringRes
@@ -209,9 +271,11 @@ private fun aboutRows(
         { SettingsRow(label = stringResource(R.string.settings_version), value = version) },
         { UpdateRow(update.phase, actions) },
         {
-            SettingsRow(label = stringResource(R.string.settings_licences)) {
-                TextLink(text = stringResource(R.string.settings_licences_show), onTap = onLicences)
-            }
+            ListRow(
+                title = stringResource(R.string.settings_licences),
+                mark = RowMark.Next,
+                onTap = onLicences,
+            )
         },
     )
 }

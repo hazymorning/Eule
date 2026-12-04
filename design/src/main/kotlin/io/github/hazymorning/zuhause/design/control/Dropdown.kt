@@ -62,36 +62,77 @@ public fun Dropdown(
     modifier: Modifier = Modifier,
 ) {
     val colours = Zuhause.colours
+    val shape = RoundedCornerShape(concentric(Radii.key))
+    Opener(options = options, selected = selected, onSelect = onSelect) { width, open ->
+        Row(
+            modifier =
+            modifier
+                .fillMaxWidth()
+                .heightIn(min = Sizes.key)
+                .onSizeChanged { width(it.width) }
+                .clip(shape)
+                .background(colours.fill)
+                .choice(label = label, chosen = selected?.let(options::getOrNull), onOpen = open)
+                .padding(start = Spacing.l, end = Spacing.m, top = Spacing.s, bottom = Spacing.s),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Spacing.m),
+        ) {
+            Text(
+                text = selected?.let(options::getOrNull).orEmpty(),
+                style = Zuhause.type.body,
+                colour = colours.ink,
+                maxLines = 1,
+                modifier = Modifier.weight(1f),
+            )
+            GlyphIcon(glyph = Glyph.ChevronDown, tint = colours.inkSecondary, size = Sizes.iconSmall)
+        }
+    }
+}
+
+/**
+ * A settings row that chooses one of several [options]: the muted [label] at the start, the [selected] option in ink
+ * and a chevron at the end. A tap opens the options in a menu under the row, as Dropdown's.
+ */
+@Composable
+public fun DropdownRow(
+    label: String,
+    options: List<String>,
+    selected: Int?,
+    onSelect: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colours = Zuhause.colours
+    Opener(options = options, selected = selected, onSelect = onSelect) { width, open ->
+        Row(
+            modifier =
+            modifier
+                .fillMaxWidth()
+                .heightIn(min = Sizes.touch)
+                .onSizeChanged { width(it.width) }
+                .choice(label = label, chosen = selected?.let(options::getOrNull), onOpen = open)
+                .padding(vertical = Spacing.m),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Spacing.m),
+        ) {
+            Text(text = label, style = Zuhause.type.body, colour = colours.inkSecondary, modifier = Modifier.weight(1f))
+            Text(text = selected?.let(options::getOrNull).orEmpty(), style = Zuhause.type.body, colour = colours.ink)
+            GlyphIcon(glyph = Glyph.ChevronDown, tint = colours.inkSecondary, size = Sizes.iconSmall)
+        }
+    }
+}
+
+// What opens the menu, given how wide it is and a way to open it, and the menu while it is open.
+@Composable
+private fun Opener(
+    options: List<String>,
+    selected: Int?,
+    onSelect: (Int) -> Unit,
+    content: @Composable (width: (Int) -> Unit, open: () -> Unit) -> Unit,
+) {
     val haptics = rememberHaptics()
     var isOpen by remember { mutableStateOf(false) }
     var width by remember { mutableIntStateOf(0) }
-    val shape = RoundedCornerShape(concentric(Radii.key))
-    val chosen = selected?.let(options::getOrNull)
-    Row(
-        modifier =
-        modifier
-            .fillMaxWidth()
-            .heightIn(min = Sizes.key)
-            .onSizeChanged { width = it.width }
-            .clip(shape)
-            .background(colours.fill)
-            .semantics(mergeDescendants = true) {
-                contentDescription = label
-                if (chosen != null) stateDescription = chosen
-            }.tappable(onTap = { isOpen = true }, role = Role.DropdownList)
-            .padding(start = Spacing.l, end = Spacing.m, top = Spacing.s, bottom = Spacing.s),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Spacing.m),
-    ) {
-        Text(
-            text = chosen.orEmpty(),
-            style = Zuhause.type.body,
-            colour = colours.ink,
-            maxLines = 1,
-            modifier = Modifier.weight(1f),
-        )
-        GlyphIcon(glyph = Glyph.ChevronDown, tint = colours.inkSecondary, size = Sizes.iconSmall)
-    }
+    content({ width = it }, { isOpen = true })
     if (isOpen) {
         val gap = with(LocalDensity.current) { Spacing.xs.roundToPx() }
         Popup(
@@ -114,6 +155,14 @@ public fun Dropdown(
         }
     }
 }
+
+// The whole of an opener as one target, which TalkBack reads as its label and the option chosen.
+@Composable
+private fun Modifier.choice(label: String, chosen: String?, onOpen: () -> Unit): Modifier =
+    semantics(mergeDescendants = true) {
+        contentDescription = label
+        if (chosen != null) stateDescription = chosen
+    }.tappable(onTap = onOpen, role = Role.DropdownList)
 
 @Composable
 private fun Menu(options: List<String>, selected: Int?, width: Dp, onSelect: (Int) -> Unit) {

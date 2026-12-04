@@ -5,15 +5,21 @@ import androidx.compose.runtime.Composable
 import io.github.hazymorning.zuhause.AppState
 import io.github.hazymorning.zuhause.design.theme.Accent
 import io.github.hazymorning.zuhause.design.theme.ZuhauseTheme
+import io.github.hazymorning.zuhause.edit.BottomBarScreen
+import io.github.hazymorning.zuhause.edit.bundlesUiState
+import io.github.hazymorning.zuhause.edit.placesToAdd
 import io.github.hazymorning.zuhause.haclient.ActiveAddress
 import io.github.hazymorning.zuhause.haclient.Address
 import io.github.hazymorning.zuhause.haclient.Home
 import io.github.hazymorning.zuhause.haclient.ParsedAddress
+import io.github.hazymorning.zuhause.home.shownRooms
 import io.github.hazymorning.zuhause.settings.Appearance
 import io.github.hazymorning.zuhause.settings.Language
+import io.github.hazymorning.zuhause.settings.SettingsEdit
 import io.github.hazymorning.zuhause.settings.SettingsScreen
 import io.github.hazymorning.zuhause.settings.UpdateActions
 import io.github.hazymorning.zuhause.settings.settingsUiState
+import io.github.hazymorning.zuhause.tabs
 import io.github.hazymorning.zuhause.update.InstallPath
 import io.github.hazymorning.zuhause.update.UpdateError
 import io.github.hazymorning.zuhause.update.UpdatePhase
@@ -40,13 +46,35 @@ val settingsSpecimens: List<Specimen> =
                 { home: Home? -> Settings(appState(checkNotNull(home)).atHome(), phase, accent) }
             },
         ),
+        Specimen(
+            name = "bottomBar",
+            states = mapOf("default" to { home: Home? -> BottomBar(appState(checkNotNull(home))) }),
+        ),
     )
+
+// The bottom menu's page with the tabs a home starts with and every place it could add.
+@Composable
+private fun BottomBar(state: AppState) {
+    val rooms = checkNotNull(state.layout).shownRooms().mapNotNull { room -> room.name?.let { room.id.value to it } }
+    ZuhauseTheme {
+        BottomBarScreen(
+            tabs = state.tabs,
+            places = placesToAdd(state.tabs, rooms),
+            onBack = {},
+            onTap = {},
+            onMove = { _, _, _ -> },
+            onAdd = {},
+            contentPadding = PaddingValues(),
+        )
+    }
+}
 
 @Composable
 private fun Settings(state: AppState, phase: UpdatePhase, accent: Accent) {
     ZuhauseTheme(accent = accent) {
         SettingsScreen(
             state = settingsUiState(state).copy(accent = accent),
+            edit = SettingsEdit(tabs = state.tabs, suggested = bundlesUiState(state).suggested.size),
             update = UpdateState(CURRENT, phase),
             language = Language.System,
             appearance = Appearance.System,

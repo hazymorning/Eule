@@ -31,7 +31,7 @@ fun LeaveEffect(isSafe: Boolean, onLeave: () -> Unit) {
 }
 
 /**
- * A leave may install from the tabs, a room, Settings, its licences and the bundle pages; Connect and the proposal
+ * A leave may install from the tabs, a room, Settings, its licences and its edit pages; Connect and the proposal
  * never do.
  */
 fun NavKey?.isLeaveSafe(): Boolean =
@@ -39,6 +39,7 @@ fun NavKey?.isLeaveSafe(): Boolean =
         this is RoomKey ||
         this is SettingsKey ||
         this is BundlesKey ||
+        this is BottomBarKey ||
         this is BundleKey ||
         this is LicencesKey ||
         this is LicenceKey

@@ -17,12 +17,16 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
+import io.github.hazymorning.zuhause.edit.LocalEditMode
+import io.github.hazymorning.zuhause.edit.bundlesUiState
+import io.github.hazymorning.zuhause.settings.SettingsEdit
 import io.github.hazymorning.zuhause.settings.SettingsScreen
 import io.github.hazymorning.zuhause.settings.UpdateActions
 import io.github.hazymorning.zuhause.settings.settingsUiState
 
 /**
- * Settings on its key. Opening it acknowledges a due update notice (update decision S7). Allow opens Android's
+ * Settings on its key. Opening it acknowledges a due update notice (update decision S7). Edit mode, started on its top,
+ * turns on for the whole app and leaves Settings for Home. Allow opens Android's
  * "Install unknown apps" page for this app, marked as no user action so that it is not read as a leave (S6). A language
  * or an appearance shows as chosen at once, and the activity follows as soon as its configuration does.
  */
@@ -34,6 +38,11 @@ fun SettingsEntry(app: App, backStack: NavBackStack<NavKey>) {
     val activity = checkNotNull(LocalActivity.current)
     val choices = remember(activity) { Choices(activity) }
     val add = rememberAdd(backStack)
+    val editMode = LocalEditMode.current
+    val tabs by app.state.collectUiState { it.tabs }
+    val bundles by app.state.collectUiState { state ->
+        bundlesUiState(state).let { it.suggested.size to it.bundles.size }
+    }
     var language by remember(choices) { mutableStateOf(choices.language) }
     var appearance by remember(choices) { mutableStateOf(choices.appearance) }
     LaunchedEffect(Unit) { app.update.acknowledge() }
@@ -58,6 +67,18 @@ fun SettingsEntry(app: App, backStack: NavBackStack<NavKey>) {
         onAccent = app::setAccent,
         onLicences = { add(LicencesKey) },
         onSignOut = app::signOut,
+        edit =
+        SettingsEdit(
+            tabs = tabs,
+            suggested = bundles.first,
+            bundles = bundles.second,
+            onEdit = {
+                editMode.enter()
+                backStack.remove(SettingsKey)
+            },
+            onBottomBar = { add(BottomBarKey) },
+            onBundles = { add(BundlesKey) },
+        ),
         contentPadding = WindowInsets.navigationBars.asPaddingValues(),
         actions =
         UpdateActions(

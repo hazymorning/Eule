@@ -64,7 +64,6 @@ val bundleSpecimens: List<Specimen> =
                 "listBundled" to { home: Home? -> BundlesList(bundled(checkNotNull(home))) },
                 "page" to { home: Home? -> BundlePage(bundled(checkNotNull(home))) },
             ),
-            tall = true,
         ),
     )
 
