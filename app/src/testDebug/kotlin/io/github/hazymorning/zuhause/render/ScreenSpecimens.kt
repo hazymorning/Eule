@@ -32,6 +32,8 @@ import io.github.hazymorning.zuhause.home.HomeSearch
 import io.github.hazymorning.zuhause.home.homeUiState
 import io.github.hazymorning.zuhause.home.shownCards
 import io.github.hazymorning.zuhause.home.shownRooms
+import io.github.hazymorning.zuhause.layout.LayoutChange
+import io.github.hazymorning.zuhause.layout.LayoutKey
 import io.github.hazymorning.zuhause.layout.with
 import io.github.hazymorning.zuhause.media.LocalPlayerOpener
 import io.github.hazymorning.zuhause.media.PlayerOpener
@@ -50,8 +52,9 @@ import java.time.Instant
 
 // Home, a room and Lights on the live home, through the same derivations the app runs, under what floats
 // at the bottom in the app. "offline" shows the note as after a lost connection, "update" a ready update, "grid" the
-// rooms as tiles, "favourites" more favourites than show, and unfolded; a room is the first one in the carousel, or
-// the one with the most cards.
+// rooms as tiles, "favourites" more favourites than show, and unfolded, "kinds" a favourite of each kind of tile, to
+// its end in "kindsEnd"; a room is the first one in the carousel, or the one with the most cards; "longNames" shows
+// Lights with the lights named as long as homes name them.
 val screenSpecimens: List<Specimen> =
     listOf(
         Specimen(
@@ -66,9 +69,23 @@ val screenSpecimens: List<Specimen> =
                 "scrolledFar" to { home: Home? -> Home(appState(checkNotNull(home))) },
                 "favourites" to { home: Home? -> Home(appState(checkNotNull(home)).moreFavourites()) },
                 "favouritesUnfolded" to { home: Home? -> Home(appState(checkNotNull(home)).moreFavourites()) },
+                "kinds" to { home: Home? -> Home(appState(checkNotNull(home)).everyKind()) },
+                "kindsEnd" to { home: Home? -> Home(appState(checkNotNull(home)).everyKind()) },
             ),
-            scrolls = mapOf("scrolled" to SOME_WAY, "scrolledFar" to FAR, "favouritesUnfolded" to FAR),
-            taps = mapOf("favouritesUnfolded" to TestTags.HOME_MORE_FAVOURITES),
+            scrolls =
+            mapOf(
+                "scrolled" to SOME_WAY,
+                "scrolledFar" to FAR,
+                "favouritesUnfolded" to FAR,
+                "kinds" to FAR,
+                "kindsEnd" to END,
+            ),
+            taps =
+            mapOf(
+                "favouritesUnfolded" to TestTags.HOME_MORE_FAVOURITES,
+                "kinds" to TestTags.HOME_MORE_FAVOURITES,
+                "kindsEnd" to TestTags.HOME_MORE_FAVOURITES,
+            ),
         ),
         Specimen(
             name = "room",
@@ -80,7 +97,11 @@ val screenSpecimens: List<Specimen> =
         ),
         Specimen(
             name = "lights",
-            states = mapOf(CONNECTED to { home: Home? -> Lights(appState(checkNotNull(home))) }),
+            states =
+            mapOf(
+                CONNECTED to { home: Home? -> Lights(appState(checkNotNull(home))) },
+                "longNames" to { home: Home? -> Lights(appState(checkNotNull(home)).longNames()) },
+            ),
         ),
     )
 
@@ -117,6 +138,26 @@ private fun AppState.moreFavourites(): AppState {
     val more = layout.statusCards.filter { it !in layout.favourites && it.cardType != CardType.Camera }.take(MORE)
     return copy(layout = layout.copy(favourites = layout.favourites + more))
 }
+
+// The first lights renamed as long as homes name them: a compound wider than a tile, names that differ only at their
+// end, a bulb's product name and a short one, as Rename changes, the way a user names them.
+private fun AppState.longNames(): AppState {
+    val lights = checkNotNull(layout).statusCards.filter { it.cardType == CardType.Light }
+    val renames = lights.zip(LONG_NAMES) { card, name -> LayoutChange.Rename(LayoutKey.Card(card.key), name) }
+    return copy(layout = checkNotNull(generated).with(changes.changes + renames))
+}
+
+// The favourites as a tile of each kind whose words and control differ, a light's, a thermostat's, a speaker's, a
+// camera's, a lock's and a scene's, and every blind and gate, unfolded: each tile Home shows, as tall as the others.
+private fun AppState.everyKind(): AppState {
+    val layout = checkNotNull(layout)
+    val cards = layout.statusCards.filter { !it.isHidden }
+    val kinds = cards.filter { it.cardType in TILE_KINDS }.distinctBy { it.cardType }
+    return copy(layout = layout.copy(favourites = kinds + cards.filter { it.cardType == CardType.Cover }))
+}
+
+private val TILE_KINDS =
+    setOf(CardType.Light, CardType.Climate, CardType.Media, CardType.Camera, CardType.Lock, CardType.Scene)
 
 // The rooms as tiles, as after "Overview".
 private fun AppState.roomGrid(): AppState = copy(changes = changes.copy(isRoomGrid = true))
@@ -201,5 +242,18 @@ private const val UPDATE = "0.2.0"
 // How far the scrolled states scroll Home, in dp: its head halfway out of sight, and well past it.
 private const val SOME_WAY = 64f
 private const val FAR = 420f
+private const val END = 4000f
 private const val CONNECTED = "connected"
 private const val MORE = 3
+
+private val LONG_NAMES =
+    listOf(
+        "Wohnzimmerdeckenleuchte",
+        "Deckenlampe rechts",
+        "Deckenlampe Esstisch links",
+        "Deckenlampe Esstisch rechts",
+        "TRADFRI bulb E27 WS opal 980lm",
+        "Nachttischlampe links",
+        "Spiegelschrankbeleuchtung",
+        "Stehlampe",
+    )

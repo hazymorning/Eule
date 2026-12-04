@@ -45,7 +45,10 @@ public object Sizes {
     /** A speaker's mark in a group list: in the group or not. */
     public val groupMark: Dp = 24.dp
 
-    /** Every tile of a grid, so the tiles of a row are as tall as each other and share their lines. */
+    /**
+     * Every tile of a grid at font scale 1, so the tiles of a grid are exactly as tall as each other and share their
+     * lines; at a larger font scale every tile grows alike, by what its words need.
+     */
     public val tile: Dp = 144.dp
 
     /** A scene's tile: one tap, no state. */
