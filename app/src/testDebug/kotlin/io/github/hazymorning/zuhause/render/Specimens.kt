@@ -7,4 +7,5 @@ val specimens: List<Specimen> =
         settingsSpecimens +
         sheetSpecimens +
         mediaSpecimens +
+        bundleSpecimens +
         connectSpecimens

@@ -33,6 +33,7 @@ import io.github.hazymorning.zuhause.home.homeUiState
 import io.github.hazymorning.zuhause.home.shownCards
 import io.github.hazymorning.zuhause.home.shownRooms
 import io.github.hazymorning.zuhause.layout.LayoutChange
+import io.github.hazymorning.zuhause.layout.LayoutChangeRecord
 import io.github.hazymorning.zuhause.layout.LayoutKey
 import io.github.hazymorning.zuhause.layout.with
 import io.github.hazymorning.zuhause.media.LocalPlayerOpener
@@ -230,12 +231,12 @@ internal fun Shell(state: AppState, tab: Tab?, screen: @Composable (PaddingValue
 }
 
 @Composable
-internal fun appState(home: Home): AppState {
+internal fun appState(home: Home, changes: LayoutChangeRecord? = null): AppState {
     val context = LocalContext.current
-    return remember(home) {
+    return remember(home, changes) {
         val restored =
             AppState(isRestored = true, connection = Connection.Connected)
-                .restored(home = home, isSignedIn = true, changes = null, use = null, lastKnownAt = null)
+                .restored(home = home, isSignedIn = true, changes = changes, use = null, lastKnownAt = null)
         val ready =
             restored
                 .withSetupInput(old = AppState(), words = context.setupWords())
