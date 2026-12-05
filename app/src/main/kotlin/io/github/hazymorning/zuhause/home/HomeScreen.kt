@@ -257,7 +257,8 @@ private fun Head(state: HomeUiState, bar: EditBar, actions: HomeActions) {
     }
 }
 
-// The time and the day under the home's name, as the phone tells them: "18:32 · Saturday, 5 December".
+// The time and the day under the home's name, as the phone tells them, the month in short so that the line stays
+// short beside the weather: "18:32 · Saturday, 5 Dec".
 @Composable
 private fun Today() {
     val locale = LocalConfiguration.current.locales[0]
@@ -336,5 +337,5 @@ private const val RESET = "reset"
 private const val UPDATE = "update"
 private const val WEATHER = "weather"
 
-// The day as the phone's language writes it out: its weekday, its day of the month and its month.
-private const val DAY = "EEEEdMMMM"
+// The day as the phone's language writes it: its weekday in full, its day of the month and its month in short.
+private const val DAY = "EEEEdMMM"

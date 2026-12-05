@@ -32,6 +32,13 @@ public object Spacing {
     /** Above a section's title row; with the row's own air, 28 dp above the words. */
     public val section: Dp = xxl
 
-    /** Between a section's title row and what it heads; with the row's own air, 12 dp below the words. */
-    public val sectionTitle: Dp = s
+    /** Between a section's title row and what it heads; with the row's own air, 16 dp below the words. */
+    public val sectionTitle: Dp = m
+
+    /**
+     * Under the last thing of a page that scrolls, above what floats at the screen's foot: a tile's height and a
+     * little, far more than between two sections, so that the page does not end at the dock and its last cards come
+     * up to where they are easy to reach.
+     */
+    public val pageEnd: Dp = 160.dp
 }

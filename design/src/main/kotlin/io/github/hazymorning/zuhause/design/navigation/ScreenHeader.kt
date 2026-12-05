@@ -40,10 +40,9 @@ import io.github.hazymorning.zuhause.design.theme.Zuhause
 /**
  * The bar of a page one step down, such as the licences or all favourites. It has no button: Back is the phone's own.
  * At rest it is only the room above the page's large title ([LargeTitle]), which starts where a tab's title does; once
- * that title has gone up ([isTitleShown]), the bar comes in over what scrolls, [Sizes.roomBar] high under the status
- * bar, on the page's own ground, with the page's [title] at its start, a step under the large one, on the page's
- * margin, and a soft edge under it where what scrolls goes under. It takes up only its room at rest, whatever it
- * draws.
+ * that title has gone up ([isTitleShown]), the bar comes in over what scrolls, under the status bar and on the page's
+ * own ground, with the page's [title] at its start ([BarWords]), room under it before what scrolls ([Spacing.m]), and
+ * a soft edge where that goes under. It takes up only its room at rest, whatever it draws.
  */
 @Composable
 public fun TitleBar(title: String, isTitleShown: Boolean, modifier: Modifier = Modifier) {
@@ -67,18 +66,11 @@ public fun TitleBar(title: String, isTitleShown: Boolean, modifier: Modifier = M
                 .fillMaxWidth()
                 .background(colours.bg)
                 .windowInsetsPadding(WindowInsets.statusBars)
-                .height(Sizes.roomBar)
-                .padding(horizontal = Spacing.page),
+                .padding(start = Spacing.page, end = Spacing.page, bottom = Spacing.m)
+                .heightIn(min = Sizes.roomBar),
             contentAlignment = Alignment.CenterStart,
         ) {
-            // The large title is the page's heading; this one only repeats it where it has gone.
-            Text(
-                text = title,
-                style = Zuhause.type.headline,
-                colour = colours.textPrimary,
-                maxLines = 1,
-                modifier = Modifier.clearAndSetSemantics {},
-            )
+            BarWords(title = title)
         }
         Spacer(
             Modifier
@@ -167,13 +159,15 @@ public fun TabHeader(
  * picture, while that lies under it: [isOnPicture] and not [isRevealed]) while the room is at rest; a tap turns off
  * all that is on, and while all is off it takes none. Once the head has scrolled away ([isRevealed]) an opaque bar
  * fades in behind it with the room's [name] at its start, on the page's margin, as a [TitleBar] shows its page's
- * title.
+ * title, and under the name one short [line], such as what the room measures: the two weigh against the button on
+ * its centre line. Under them the bar keeps room before what scrolls ([Spacing.m]).
  */
 @Composable
 public fun RoomBar(
     name: String,
     isRevealed: Boolean,
     modifier: Modifier = Modifier,
+    line: String? = null,
     isOnPicture: Boolean = false,
     power: RoomPower? = null,
 ) {
@@ -191,19 +185,12 @@ public fun RoomBar(
             Modifier
                 .fillMaxWidth()
                 .windowInsetsPadding(WindowInsets.statusBars)
-                .height(Sizes.roomBar)
-                .padding(horizontal = Spacing.page),
+                .padding(start = Spacing.page, end = Spacing.page, bottom = Spacing.m)
+                .heightIn(min = Sizes.roomBar),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Spacing.m),
         ) {
-            // The head's name is the room's heading; this one only repeats it where it has gone.
-            Text(
-                text = name,
-                style = Zuhause.type.headline,
-                colour = colours.textPrimary,
-                maxLines = 1,
-                modifier = Modifier.weight(1f).graphicsLayer { alpha = reveal }.clearAndSetSemantics {},
-            )
+            BarWords(title = name, line = line, modifier = Modifier.weight(1f).graphicsLayer { alpha = reveal })
             if (power != null) {
                 RoundButton(
                     glyph = Glyph.Power,
@@ -220,6 +207,26 @@ public fun RoomBar(
                     state = power.state,
                 )
             }
+        }
+    }
+}
+
+// What a bar says at its start once the page's head has gone up under it: [title], a step under the large one, and
+// under it one quiet [line] where it has one. The large title is the page's heading; these words only repeat it where
+// it has gone, so TalkBack leaves them out.
+@Composable
+private fun BarWords(title: String, modifier: Modifier = Modifier, line: String? = null) {
+    val colours = Zuhause.colours
+    Column(modifier = modifier.clearAndSetSemantics {}) {
+        Text(text = title, style = Zuhause.type.headline, colour = colours.textPrimary, maxLines = 1)
+        if (line != null) {
+            Text(
+                text = line,
+                style = Zuhause.type.label,
+                colour = colours.textSecondary,
+                maxLines = 1,
+                modifier = Modifier.padding(top = Spacing.xxs),
+            )
         }
     }
 }

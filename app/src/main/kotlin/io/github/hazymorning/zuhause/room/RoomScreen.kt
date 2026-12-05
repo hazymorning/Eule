@@ -64,11 +64,11 @@ import io.github.hazymorning.zuhause.edit.HiddenPart
 import io.github.hazymorning.zuhause.edit.HiddenSection
 import io.github.hazymorning.zuhause.edit.RoomEdit
 import io.github.hazymorning.zuhause.edit.SectionCards
-import io.github.hazymorning.zuhause.edit.formChoice
 import io.github.hazymorning.zuhause.edit.dragScrollArea
+import io.github.hazymorning.zuhause.edit.formChoice
 import io.github.hazymorning.zuhause.edit.rememberDragScroll
-import io.github.hazymorning.zuhause.layout.CardKey
 import io.github.hazymorning.zuhause.haclient.RoomId
+import io.github.hazymorning.zuhause.layout.CardKey
 import io.github.hazymorning.zuhause.layout.CardSize
 import io.github.hazymorning.zuhause.layout.SectionForm
 import io.github.hazymorning.zuhause.media.LocalPlayerOpener
@@ -110,7 +110,7 @@ fun RoomScreen(
     StatusBarOnPicture(isOnPicture = picture != null && !isRevealed && !edit.bar.isEditing)
     val isEditing = edit.bar.isEditing
     val allOff = rememberAllOff()
-    val padding = PaddingValues(bottom = contentPadding.calculateBottomPadding() + Spacing.section)
+    val padding = PaddingValues(bottom = contentPadding.calculateBottomPadding() + Spacing.pageEnd)
     val sections = state.sections.filter { section -> section.cards.any { !it.isHidden } }
     val media = sections.find { it.kind == SectionKind.Media }
     val byKey = state.sections.flatMap { it.cards }.associateBy { it.key }
@@ -146,7 +146,7 @@ fun RoomScreen(
             modifier =
             Modifier
                 .fillMaxSize()
-                .dragScrollArea(scroll, padding) { bar.intValue }
+                .dragScrollArea(scroll, contentPadding) { bar.intValue }
                 .fadingEdges(
                     top = with(density) { bar.intValue.toDp() },
                     bottom = (contentPadding.calculateBottomPadding() - seeThroughHeight()).coerceAtLeast(0.dp),
@@ -212,6 +212,7 @@ fun RoomScreen(
                 RoomBar(
                     name = name,
                     isRevealed = isRevealed,
+                    line = roomMeasures(room),
                     isOnPicture = picture != null,
                     power =
                     RoomPower(

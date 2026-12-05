@@ -142,7 +142,7 @@ private fun Title(name: String, line: String?, modifier: Modifier) {
 // How much of the darkening holds to the status bar's foot, before it fades out below it.
 private const val SCRIM_HELD = 0.9f
 
-// The fade's stops: the owner's design eases the picture into the canvas over its lower 160 dp.
+// The fade's stops: the owner's design eases the picture into the canvas over the lower three quarters of its height.
 private const val FADE_LOW = 0.38f
 private const val FADE_LOW_ALPHA = 0.35f
 private const val FADE_HIGH = 0.74f

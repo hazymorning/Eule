@@ -151,7 +151,7 @@ private fun Page(
                 .fillMaxSize()
                 .then(area)
                 .fadingEdges(top = head, bottom = faded, topShown = { fixed }),
-            contentPadding = PaddingValues(bottom = bottom + Spacing.section),
+            contentPadding = PaddingValues(bottom = bottom + Spacing.pageEnd),
             verticalArrangement = Arrangement.spacedBy(Spacing.section),
         ) {
             // The header's room at the head of the sections, and what leads them: they start under it and take it up

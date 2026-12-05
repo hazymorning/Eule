@@ -16,12 +16,28 @@ fun roomName(room: RoomSummary): String = room.name ?: stringResource(R.string.r
 /** "21,2° · 48 % · 2 lights on": what is known of the room, [withHumidity] in its hero. */
 @Composable
 fun roomLine(room: RoomSummary, withHumidity: Boolean): String {
+    val lights = if (room.hasLights) lightsLine(room) else null
+    return (readings(room, withHumidity) + listOfNotNull(lights)).joinToString(Formats.SEPARATOR)
+}
+
+/** "21,2° · 48 %": what the room measures, short, as the line under its name in its bar; else how its lights are. */
+@Composable
+fun roomMeasures(room: RoomSummary): String? {
+    val measured = readings(room, withHumidity = true)
+    return when {
+        measured.isNotEmpty() -> measured.joinToString(Formats.SEPARATOR)
+        room.hasLights -> lightsLine(room)
+        else -> null
+    }
+}
+
+@Composable
+private fun readings(room: RoomSummary, withHumidity: Boolean): List<String> {
     val locale = LocalConfiguration.current.locales[0]
     return listOfNotNull(
         room.temperature?.let { Formats.measuredTemperature(it, locale) },
         room.humidity?.takeIf { withHumidity }?.let { Formats.percentage(it, locale) },
-        if (room.hasLights) lightsLine(room) else null,
-    ).joinToString(Formats.SEPARATOR)
+    )
 }
 
 @Composable

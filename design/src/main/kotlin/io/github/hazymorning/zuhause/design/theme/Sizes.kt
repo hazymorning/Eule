@@ -100,16 +100,16 @@ public object Sizes {
     public val statColumn: Dp = 80.dp
 
     /** The picture at the top of a room, below the status bar: low enough to leave the room's first cards in sight. */
-    public val roomHero: Dp = 208.dp
+    public val roomHero: Dp = 188.dp
 
     /**
-     * The bar at the top of a room and of a page one step down, below the status bar: a room's power button and, once
-     * the head has gone up, the name.
+     * The line of the bar at the top of a room and of a page one step down, below the status bar, at the least: a
+     * room's power button and, once the head has gone up, the name with what stands under it.
      */
     public val roomBar: Dp = 56.dp
 
     /** How far a room's picture fades into the canvas, and how far below the status bar its darkening fades out. */
-    public val heroFade: Dp = 160.dp
+    public val heroFade: Dp = 144.dp
     public val heroScrim: Dp = 40.dp
 
     /**
