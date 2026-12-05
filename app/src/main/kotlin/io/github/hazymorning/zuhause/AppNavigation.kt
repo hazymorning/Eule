@@ -145,8 +145,8 @@ fun <S, T> StateFlow<S>.collectUiState(derive: (S) -> T): State<T> =
 /**
  * The screens on one back stack, composed once the stored files are read: Connect without a sign-in, else the room
  * proposal while it is due, else Home with the last known state. The other tabs, Settings last among them, lie on Home
- * one at a time; a room grows over Home from its card, Music comes over whatever shows when a speaker opens it, and a
- * page a step down, such as the licences, slides in over its tab.
+ * one at a time; a room comes over Home, Music over whatever shows when a speaker opens it, each fading through what
+ * was there ([Motion.fadeThrough]), and a page a step down, such as the licences, slides in over its tab.
  */
 @Composable
 fun AppNavigation(app: App) {
@@ -239,9 +239,9 @@ private fun Screens(app: App) {
                         modifier = Modifier.backdropSource(backdrop),
                         backStack = backStack,
                         onBack = { backStack.removeLastOrNull() },
-                        transitionSpec = { Motion.crossfade },
-                        popTransitionSpec = { Motion.crossfade },
-                        predictivePopTransitionSpec = { Motion.crossfade },
+                        transitionSpec = { Motion.fadeThrough },
+                        popTransitionSpec = { Motion.fadeThrough },
+                        predictivePopTransitionSpec = { Motion.fadeAway },
                         entryProvider =
                         entries(
                             app = app,
@@ -300,7 +300,7 @@ private fun entries(
         entry<LightsKey> {
             tabs.Content(Tab.Lights) { LightsEntry(app = app, contentPadding = padding.value) }
         }
-        entry<RoomKey>(metadata = fade) { key ->
+        entry<RoomKey> { key ->
             RoomEntry(app = app, backStack = backStack, key = key, padding = padding.value)
         }
         entry<SettingsKey> {
@@ -478,15 +478,6 @@ private fun NavKey?.addPlace(): AddPlace? =
         RemoteKey -> AddPlace.Remote
         else -> null
     }
-
-// A room fades in over Home, which stays still beneath it, and fades away again, also under the finger of the back
-// gesture. KeepUntilTransitionsFinished is the transition scope's extension; the companion's member of that name is
-// internal.
-@Suppress("MemberExtensionConflict")
-private val fade: Map<String, Any> =
-    NavDisplay.transitionSpec { Motion.fadeOver togetherWith ExitTransition.KeepUntilTransitionsFinished } +
-        NavDisplay.popTransitionSpec { Motion.fadeAway } +
-        NavDisplay.predictivePopTransitionSpec { Motion.fadeAway }
 
 // A page a step down, such as the licences or a bundle's page, slides in from the end edge over its tab and back out.
 @Suppress("MemberExtensionConflict")

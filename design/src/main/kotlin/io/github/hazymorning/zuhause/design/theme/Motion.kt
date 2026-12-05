@@ -7,7 +7,6 @@ import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.FastOutLinearInEasing
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.FiniteAnimationSpec
-import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -23,8 +22,8 @@ import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * The app's motion: short and plain. Things slide or fade, nothing zooms or bounces. A pushed screen or a sheet
- * arrives on a decelerating curve and leaves a little faster on an accelerating one; a room fades in over the screen
- * beneath; a state change crossfades in 200 ms, the face of the weather in 300.
+ * arrives on a decelerating curve and leaves a little faster on an accelerating one; tabs and rooms fade through one
+ * another; a state change crossfades in 200 ms, the face of the weather in 300.
  */
 public object Motion {
     private const val DIM = 90
@@ -32,10 +31,10 @@ public object Motion {
     private const val WEATHER = 300
     private const val ARRIVE = 300
     private const val LEAVE = 230
-    private const val CROSSFADE_IN = 160
-    private const val CROSSFADE_OUT = 110
-    private const val FADE_OVER = 150
-    private const val FADE_AWAY = 100
+    private const val FADE_OUT = 90
+    private const val FADE_IN = 210
+    private const val FADE_IN_DELAY = 50
+    private const val FADE_AWAY = 200
 
     // Material's emphasized curves. Declared before the transitions, which read them as the object is set up.
     private val Decelerate = CubicBezierEasing(a = 0.05f, b = 0.7f, c = 0.1f, d = 1f)
@@ -66,20 +65,20 @@ public object Motion {
     public val placeholderBreath: Int = 1100
     public val placeholderRest: Float = 0.55f
 
-    /** A room coming in over the screen beneath: a fade, very quick, that eases into place. */
-    public val fadeOver: EnterTransition = fadeIn(tween(durationMillis = FADE_OVER, easing = LinearOutSlowInEasing))
-
     /** A screen pushed in from the end edge, such as Settings. */
     public val pushIn: EnterTransition = slideInHorizontally(arrive<IntOffset>()) { it }
 
     /** A pushed screen leaving towards the end edge. */
     public val pushOut: ExitTransition = slideOutHorizontally(leave<IntOffset>()) { it }
 
-    /** Back from a room: it fades away above the screen beneath, which stays as it is. */
+    /**
+     * Back by the back gesture, from a room or a tab: it fades away above the screen beneath, which stays as it is,
+     * as far as the finger has gone, and once the finger lets go the rest of the way in 200 ms.
+     */
     public val fadeAway: ContentTransform =
         ContentTransform(
             targetContentEnter = EnterTransition.None,
-            initialContentExit = fadeOut(tween(durationMillis = FADE_AWAY, easing = FastOutLinearInEasing)),
+            initialContentExit = fadeOut(tween(durationMillis = FADE_AWAY, easing = FastOutSlowInEasing)),
             targetContentZIndex = -1f,
             sizeTransform = null,
         )
@@ -93,9 +92,15 @@ public object Motion {
             sizeTransform = null,
         )
 
-    /** Between tabs and the screens before Home: a quick crossfade. */
-    public val crossfade: ContentTransform =
-        fadeIn(tween(durationMillis = CROSSFADE_IN)) togetherWith fadeOut(tween(durationMillis = CROSSFADE_OUT))
+    /**
+     * Between tabs, the screens before Home, and a room coming in over Home or going back: a fade through. The screen
+     * that leaves fades out first, in 90 ms; the one that comes fades in as it goes, from 50 ms on, at once almost
+     * whole and then settling softly over 210 ms. The two never show through one another for more than a moment, so
+     * the change reads at once and yet calmly.
+     */
+    public val fadeThrough: ContentTransform =
+        fadeIn(tween(durationMillis = FADE_IN, delayMillis = FADE_IN_DELAY, easing = Decelerate)) togetherWith
+            fadeOut(tween(durationMillis = FADE_OUT, easing = FastOutLinearInEasing))
 
     /** A press and its release: quick, with a trace of bounce. */
     public fun <T> press(): FiniteAnimationSpec<T> = spring(dampingRatio = 0.6f, stiffness = Spring.StiffnessMedium)
