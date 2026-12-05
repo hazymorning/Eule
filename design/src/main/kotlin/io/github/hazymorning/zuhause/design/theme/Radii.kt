@@ -18,7 +18,7 @@ public object Radii {
      */
     public val card: Dp = 28.dp
 
-    /** Keys, sources and the search field: controls as wide as a column; and a day's narrow tile of the forecast. */
+    /** Keys, sources and the search field: controls as wide as a column. */
     public val key: Dp = 14.dp
 
     /** Device chips and the music card's cover. */

@@ -103,10 +103,11 @@ private fun cloudTone(coverage: Double): WeatherTone =
 
 /**
  * The weather on Home, under the favourites: where another section has its title, the weather now, its temperature and
- * its weather in words, and under it the [days] from today on, each on a tile of its own, half a column of [columns]
- * wide, in a row that runs to the screen's edges and scrolls sideways through all the forecast holds; a tap on a day
- * opens the weather ([onOpen]). A day tells its rain where it is likely enough to matter ([LEAST_RAIN]). A screen
- * reader reads the title, then each day whole: its name, its weather, its high, its low and its rain.
+ * its weather in words, and under it the [days] from today on, side by side on the page and joined by the line of
+ * their highs, five in sight between the margins of [columns] in a row that scrolls sideways through all the forecast
+ * holds; a tap on a day opens the weather ([onOpen]). A day tells its rain where it is likely enough to matter
+ * ([LEAST_RAIN]). A screen reader reads the title, then each day whole: its name, its weather, its high, its low and
+ * its rain.
  */
 @Composable
 internal fun HomeWeather(
@@ -151,6 +152,7 @@ internal fun HomeWeather(
                 description =
                 listOfNotNull(stringResource(R.string.weather_card_day, name, weatherWords, high, low), spokenRain)
                     .joinToString(separator = ", "),
+                warmth = forecast.temperature,
                 rain = rain,
             )
         }

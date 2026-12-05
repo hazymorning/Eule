@@ -9,7 +9,7 @@ public object Counts {
     /** From this many visible cards a room shows one group per topic. */
     public val groupingMinCards: Int = 7
 
-    /** Most forecast days in the weather block. */
+    /** The days of the forecast in sight at once on Home, and the most the weather's sheet lists. */
     public val forecastDays: Int = 5
 
     /** The hours the weather sheet's hourly forecast shows from the hour now: the day ahead. */

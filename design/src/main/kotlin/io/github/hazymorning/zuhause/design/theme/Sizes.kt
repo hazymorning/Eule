@@ -30,8 +30,15 @@ public object Sizes {
     /** A tab's icon in the bottom navigation, which stands alone: the glyphs' own 24 grid, a step above a tile's icon. */
     public val iconNavigation: Dp = 24.dp
 
-    /** A day's weather on its tile of the forecast: the glyphs' own 24 grid, as a tab's, a step above a tile's icon. */
+    /** A day's weather in the forecast: the glyphs' own 24 grid, as a tab's, a step above a tile's icon. */
     public val forecastGlyph: Dp = 24.dp
+
+    /**
+     * The line that joins the days of the forecast by their highs: how far it rises from the coldest day to the
+     * warmest, and the point a day is on it.
+     */
+    public val forecastRise: Dp = 32.dp
+    public val forecastPoint: Dp = 6.dp
 
     /** An hour of the forecast in its row, at the text's own size: as wide as its hour reads. */
     public val forecastHour: Dp = 40.dp
@@ -79,7 +86,7 @@ public object Sizes {
     /**
      * Every tile of a grid at font scale 1, so the tiles of a grid are exactly as tall as each other and share their
      * lines; at a larger font scale every tile grows alike, by what its words need. A tile's width to this height is
-     * the one shape of Home's rows: a room's card takes it a tile and a half wide, a day of the forecast on its side.
+     * the one shape of Home's cards: a room's card takes it a tile and a half wide.
      */
     public val tile: Dp = 152.dp
 

@@ -13,7 +13,7 @@ import io.github.hazymorning.zuhause.design.theme.Spacing
  * The widths a page's rows are built from, so that what lies under one another shares its lines: the [column] of a
  * tile, [perRow] of them side by side in the [width] between the page's margins; a [half] column, two of which with
  * the gap between them make a column; and the [wide] step of three halves, a tile and a half. A row that scrolls
- * sideways sets its items by them, so a room's card, a tile and a day of the forecast are one shape in three sizes.
+ * sideways sets its items by them, so a room's card and a tile are one shape in two sizes.
  */
 @Immutable
 public data class Columns(val width: Dp, val perRow: Int) {

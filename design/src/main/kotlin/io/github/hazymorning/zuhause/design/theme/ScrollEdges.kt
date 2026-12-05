@@ -2,6 +2,8 @@ package io.github.hazymorning.zuhause.design.theme
 
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -45,3 +47,24 @@ public fun Modifier.fadingEdges(
                 )
             drawRect(brush = mask, blendMode = BlendMode.DstIn)
         }
+
+/**
+ * What runs sideways to the screen's edges with no face under it, such as the days of the forecast and the line that
+ * joins them, fades out over [margin] at either side instead of being cut off at the screen's edge: whole on the
+ * page's line, gone at the edge. It fades into [ground], the page it lies on, which is drawn over it there.
+ */
+public fun Modifier.fadingSides(ground: Color, margin: Dp = Spacing.page): Modifier =
+    drawWithContent {
+        drawContent()
+        val fade = margin.toPx().coerceAtMost(size.width / 2)
+        val clear = ground.copy(alpha = 0f)
+        drawRect(
+            brush = Brush.horizontalGradient(listOf(ground, clear), startX = 0f, endX = fade),
+            size = Size(width = fade, height = size.height),
+        )
+        drawRect(
+            brush = Brush.horizontalGradient(listOf(clear, ground), startX = size.width - fade, endX = size.width),
+            topLeft = Offset(x = size.width - fade, y = 0f),
+            size = Size(width = fade, height = size.height),
+        )
+    }

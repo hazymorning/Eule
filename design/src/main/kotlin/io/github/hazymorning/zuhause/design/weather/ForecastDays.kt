@@ -1,37 +1,50 @@
 package io.github.hazymorning.zuhause.design.weather
 
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import io.github.hazymorning.zuhause.design.Counts
 import io.github.hazymorning.zuhause.design.R
 import io.github.hazymorning.zuhause.design.card.Carousel
 import io.github.hazymorning.zuhause.design.card.Columns
-import io.github.hazymorning.zuhause.design.card.tileAspect
 import io.github.hazymorning.zuhause.design.icon.Glyph
-import io.github.hazymorning.zuhause.design.theme.Radii
+import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
-import io.github.hazymorning.zuhause.design.theme.face
+import io.github.hazymorning.zuhause.design.theme.fadingSides
 import io.github.hazymorning.zuhause.design.theme.tappable
+import kotlin.math.abs
+import kotlin.math.min
+import kotlin.math.sign
 
 /**
- * A day of the forecast on its tile: its [day], "Today" or its weekday, the [glyph] of its weather, its [high] and
- * [low] as they read, its [rain], such as its chance of rain, where it is worth telling, and the day as a screen reader
- * says it whole ([description]).
+ * A day of the forecast: its [day], "Today" or its weekday, the [glyph] of its weather, its [high] and [low] as they
+ * read, its high as a number ([warmth]), by which the day stands on the line of the days' highs, its [rain], such as
+ * its chance of rain, where it is worth telling, and the day as a screen reader says it whole ([description]).
  */
 @Immutable
 public data class ForecastDay(
@@ -40,75 +53,223 @@ public data class ForecastDay(
     val high: String,
     val low: String,
     val description: String,
+    val warmth: Double? = null,
     val rain: String? = null,
 )
 
 /**
- * The [days] of the forecast side by side, each on a tile of its own, on the face of a tile that is off, its corners
- * a small block's, as a card's radius would round so narrow a tile into a pill: no card holds them, so the row runs to
- * the screen's edges and scrolls sideways through as many days as the forecast has ([Carousel]). A day's tile is half
- * a [columns]' column wide, four to the page, and a tile's shape turned on its side, taller only where its lines need
- * it: its day, the glyph of its weather, alive, with its rain under it where any day tells rain, and its high beside
- * its low, or over it where a tile is too narrow for the two at the phone's font scale; each part on one line across
- * the days. A tap on a day opens the weather ([onTap]).
+ * The [days] of the forecast side by side on the page itself, with no tile under them: as many in sight between the
+ * page's margins ([columns]) as [Counts.forecastDays] says, the rest a swipe away ([Carousel]). A day is its name,
+ * today's in ink, over the glyph of its weather, alive, and its rain where any day tells rain. Under them one line
+ * joins the days by their highs, rising and falling with them: each day a point on it, its high over the point. At the
+ * foot stand the lows, in one row. Every part keeps one line across the days; only the line of the highs moves. The
+ * row fades out towards the screen's edges ([fadingSides]), where the line runs on to the days out of sight. A tap on
+ * a day opens the weather ([onTap]).
  */
 @Composable
 public fun ForecastDays(days: List<ForecastDay>, columns: Columns, onTap: () -> Unit, modifier: Modifier = Modifier) {
+    val colours = Zuhause.colours
     val type = Zuhause.type
-    val measurer = rememberTextMeasurer()
-    val room = with(LocalDensity.current) { (columns.half - Spacing.s * 2 - Spacing.s).roundToPx() }
-    val isBeside =
-        days.all { day ->
-            val high = measurer.measure(day.high, type.heading).size.width
-            high + measurer.measure(day.low, type.label).size.width <= room
+    val width = columns.width / Counts.forecastDays
+    val hasRain = days.any { it.rain != null }
+    val levels = levels(days.map { it.warmth })
+    // The room of the line: a high's words over its point, the line's rise, and the lows under it.
+    val graph =
+        with(LocalDensity.current) {
+            Graph(high = type.heading.lineHeight.toDp(), low = type.label.lineHeight.toDp())
         }
-    val lines = DayLines(hasRain = days.any { it.rain != null }, isBeside = isBeside)
-    val size = Modifier.width(columns.half).heightIn(min = columns.half * tileAspect(columns))
-    Carousel(itemWidth = columns.half, modifier = modifier) {
-        days.forEach { day -> Day(day = day, lines = lines, onTap = onTap, modifier = size) }
+    Carousel(itemWidth = width, modifier = modifier.fadingSides(ground = colours.bg), spacing = 0.dp) {
+        Box {
+            Canvas(modifier = Modifier.matchParentSize()) {
+                drawHighs(
+                    levels = levels,
+                    day = width.toPx(),
+                    graph = graph,
+                    line = colours.textTertiary,
+                    point = colours.textPrimary,
+                    page = colours.bg,
+                )
+            }
+            Row {
+                days.forEachIndexed { index, day ->
+                    Day(
+                        day = day,
+                        isToday = index == 0,
+                        level = levels[index],
+                        hasRain = hasRain,
+                        graph = graph,
+                        onTap = onTap,
+                        modifier = Modifier.width(width),
+                    )
+                }
+            }
+        }
     }
 }
 
-// What every day of a row shows alike, so that their parts share their lines: whether a line is kept for the rain, and
-// whether the high and the low stand beside each other.
-private class DayLines(val hasRain: Boolean, val isBeside: Boolean)
+// The line's room under a day's sky, from its top: the highest high's words, a step, the line's rise, a step, the
+// lows.
+private class Graph(val high: Dp, val low: Dp) {
+    val rise: Dp get() = Sizes.forecastRise
+    val height: Dp get() = high + Spacing.s + rise + Spacing.m + low
 
-// A day's tile: its day at the top, its high and its low at the foot, and between them its glyph over its rain, or over
-// the line kept for it.
+    // How far under the room's top a high of [level] has its words, and its point.
+    fun words(level: Float): Dp = rise * (1f - level)
+
+    fun point(level: Float): Dp = high + Spacing.s + words(level)
+}
+
+// A day: its name over its weather and its rain, or the line kept for it, and in the line's room its high, as high as
+// the line stands there, and its low at the foot.
 @Composable
-private fun Day(day: ForecastDay, lines: DayLines, onTap: () -> Unit, modifier: Modifier) {
+private fun Day(
+    day: ForecastDay,
+    isToday: Boolean,
+    level: Float?,
+    hasRain: Boolean,
+    graph: Graph,
+    onTap: () -> Unit,
+    modifier: Modifier,
+) {
     val colours = Zuhause.colours
     val type = Zuhause.type
     Column(
         modifier =
         modifier
             .tappable(onTap = onTap, label = stringResource(R.string.control_details))
-            .clearAndSetSemantics { contentDescription = day.description }
-            .face(colours.surfaceOff, RoundedCornerShape(Radii.key))
-            .padding(horizontal = Spacing.s, vertical = Spacing.m),
+            .clearAndSetSemantics { contentDescription = day.description },
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.SpaceBetween,
     ) {
-        Text(text = day.day, style = type.label, colour = colours.textSecondary, maxLines = 1)
-        Column(
-            modifier = Modifier.padding(vertical = Spacing.s),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(Spacing.xs),
-        ) {
-            WeatherIcon(glyph = day.glyph, tint = colours.textPrimary)
-            if (lines.hasRain) {
-                Text(text = day.rain.orEmpty(), style = type.label, colour = colours.textSecondary, maxLines = 1)
-            }
+        Text(
+            text = day.day,
+            style = type.label,
+            colour = if (isToday) colours.textPrimary else colours.textSecondary,
+            maxLines = 1,
+        )
+        WeatherIcon(glyph = day.glyph, tint = colours.textPrimary, modifier = Modifier.padding(top = Spacing.s))
+        if (hasRain) {
+            Text(
+                text = day.rain.orEmpty(),
+                style = type.label,
+                colour = colours.textSecondary,
+                maxLines = 1,
+                modifier = Modifier.padding(top = Spacing.xs),
+            )
         }
-        if (lines.isBeside) {
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
-                val line = Modifier.alignByBaseline()
-                Text(text = day.high, style = type.heading, colour = colours.textPrimary, maxLines = 1, modifier = line)
-                Text(text = day.low, style = type.label, colour = colours.textSecondary, maxLines = 1, modifier = line)
-            }
-        } else {
-            Text(text = day.high, style = type.heading, colour = colours.textPrimary, maxLines = 1)
-            Text(text = day.low, style = type.label, colour = colours.textSecondary, maxLines = 1)
+        Box(modifier = Modifier.padding(top = Spacing.m).fillMaxWidth().height(graph.height)) {
+            Text(
+                text = day.high,
+                style = type.heading,
+                colour = colours.textPrimary,
+                maxLines = 1,
+                modifier = Modifier.align(Alignment.TopCenter).offset(y = graph.words(level ?: MIDDLE)),
+            )
+            Text(
+                text = day.low,
+                style = type.label,
+                colour = colours.textSecondary,
+                maxLines = 1,
+                modifier = Modifier.align(Alignment.BottomCenter),
+            )
         }
     }
 }
+
+// How high each day stands on the line, from 0, the coldest, to 1, the warmest; null where a day tells no high. Days
+// that differ by little stay near the middle: the line's rise stands for [LEAST_SPAN] degrees at the least, so that a
+// degree between two days does not read as the weather turning.
+private fun levels(highs: List<Double?>): List<Float?> {
+    val known = highs.filterNotNull()
+    if (known.isEmpty()) return highs.map { null }
+    val span = (known.max() - known.min()).coerceAtLeast(LEAST_SPAN)
+    val middle = (known.max() + known.min()) / 2
+    return highs.map { high -> high?.let { (MIDDLE + (it - middle) / span).toFloat() } }
+}
+
+// The line through the days' points, each day [day] pixels wide, smooth and never past a point it joins, broken where
+// a day tells no high; then the points, each set off the line by a ring of the page's colour, as a thumb is off its
+// rail.
+@Suppress("LongParameterList") // What is drawn and its three colours, one parameter each.
+private fun DrawScope.drawHighs(
+    levels: List<Float?>,
+    day: Float,
+    graph: Graph,
+    line: Color,
+    point: Color,
+    page: Color,
+) {
+    val top = size.height - graph.height.toPx()
+    val points =
+        levels.mapIndexed { index, level ->
+            level?.let {
+                val across = (index + MIDDLE) * day
+                val x = if (layoutDirection == LayoutDirection.Rtl) size.width - across else across
+                Offset(x = x, y = top + graph.point(it).toPx())
+            }
+        }
+    val stroke = Stroke(width = Sizes.pendingRing.toPx(), cap = StrokeCap.Round)
+    for (run in runs(points)) drawPath(smooth(run), color = line, style = stroke)
+    val radius = Sizes.forecastPoint.toPx() / 2
+    for (at in points.filterNotNull()) {
+        drawCircle(color = page, radius = radius + Sizes.thumbCollar.toPx(), center = at)
+        drawCircle(color = point, radius = radius, center = at)
+    }
+}
+
+// The points in runs of neighbours that all tell a high.
+private fun runs(points: List<Offset?>): List<List<Offset>> {
+    val runs = mutableListOf<MutableList<Offset>>()
+    var open: MutableList<Offset>? = null
+    for (point in points) {
+        if (point == null) {
+            open = null
+        } else {
+            val run = open ?: mutableListOf<Offset>().also { runs += it }
+            run += point
+            open = run
+        }
+    }
+    return runs.filter { it.size > 1 }
+}
+
+// A curve through [points], which lie evenly across: level through each point that is a peak or a dip, and nowhere
+// higher or lower than the two points it runs between (a monotone cubic).
+private fun smooth(points: List<Offset>): Path {
+    val slopes = points.zipWithNext { from, to -> (to.y - from.y) / (to.x - from.x) }
+    val tangents =
+        points.indices.map { index ->
+            val before = slopes.getOrNull(index - 1)
+            val after = slopes.getOrNull(index)
+            when {
+                before == null -> after ?: 0f
+                after == null -> before
+                before * after <= 0f -> 0f
+                else -> sign(before) * min((abs(before) + abs(after)) / 2, STEEPEST * min(abs(before), abs(after)))
+            }
+        }
+    return Path().apply {
+        moveTo(points.first().x, points.first().y)
+        for (index in 1 until points.size) {
+            val from = points[index - 1]
+            val to = points[index]
+            val third = (to.x - from.x) / 3
+            cubicTo(
+                from.x + third,
+                from.y + tangents[index - 1] * third,
+                to.x - third,
+                to.y - tangents[index] * third,
+                to.x,
+                to.y,
+            )
+        }
+    }
+}
+
+// The middle of the line's rise, and of a day's width.
+private const val MIDDLE = 0.5f
+
+// The degrees the line's rise stands for at the least.
+private const val LEAST_SPAN = 8.0
+
+// How much steeper than the flatter of its two sides the curve may run through a point and still not pass it.
+private const val STEEPEST = 3f

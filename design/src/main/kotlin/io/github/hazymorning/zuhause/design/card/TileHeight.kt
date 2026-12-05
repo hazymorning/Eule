@@ -34,10 +34,7 @@ internal fun tileHeight(): Dp {
     }
 }
 
-/**
- * A tile's width to its height in [columns]: the proportions a room's card takes from it, a tile and a half wide, and,
- * turned on its side, a day of the forecast, half a tile wide.
- */
+/** A tile's width to its height in [columns]: the proportions a room's card takes from it, a tile and a half wide. */
 @Composable
 public fun tileAspect(columns: Columns): Float = columns.column / tileHeight()
 
