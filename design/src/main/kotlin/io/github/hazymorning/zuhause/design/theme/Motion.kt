@@ -4,17 +4,17 @@ import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.FastOutLinearInEasing
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.FiniteAnimationSpec
+import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
@@ -22,9 +22,9 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
 /**
- * The app's motion: short and plain. Things slide or fade, nothing zooms or bounces. A screen or sheet arrives on a
- * decelerating curve and leaves a little faster on an accelerating one; a state change crossfades in 200 ms, the
- * face of the weather in 300.
+ * The app's motion: short and plain. Things slide or fade, nothing zooms or bounces. A pushed screen or a sheet
+ * arrives on a decelerating curve and leaves a little faster on an accelerating one; a room fades in over the screen
+ * beneath; a state change crossfades in 200 ms, the face of the weather in 300.
  */
 public object Motion {
     private const val DIM = 90
@@ -34,6 +34,8 @@ public object Motion {
     private const val LEAVE = 230
     private const val CROSSFADE_IN = 160
     private const val CROSSFADE_OUT = 110
+    private const val FADE_OVER = 150
+    private const val FADE_AWAY = 100
 
     // Material's emphasized curves. Declared before the transitions, which read them as the object is set up.
     private val Decelerate = CubicBezierEasing(a = 0.05f, b = 0.7f, c = 0.1f, d = 1f)
@@ -64,11 +66,8 @@ public object Motion {
     public val placeholderBreath: Int = 1100
     public val placeholderRest: Float = 0.55f
 
-    /** A room rising from the bottom edge. */
-    public val riseIn: EnterTransition = slideInVertically(arrive<IntOffset>()) { it }
-
-    /** A room sinking back down. */
-    public val sinkOut: ExitTransition = slideOutVertically(leave<IntOffset>()) { it }
+    /** A room coming in over the screen beneath: a fade, very quick, that eases into place. */
+    public val fadeOver: EnterTransition = fadeIn(tween(durationMillis = FADE_OVER, easing = LinearOutSlowInEasing))
 
     /** A screen pushed in from the end edge, such as Settings. */
     public val pushIn: EnterTransition = slideInHorizontally(arrive<IntOffset>()) { it }
@@ -76,11 +75,11 @@ public object Motion {
     /** A pushed screen leaving towards the end edge. */
     public val pushOut: ExitTransition = slideOutHorizontally(leave<IntOffset>()) { it }
 
-    /** Back from a room: it sinks away above the screen beneath, which stays as it is. */
-    public val sinkAway: ContentTransform =
+    /** Back from a room: it fades away above the screen beneath, which stays as it is. */
+    public val fadeAway: ContentTransform =
         ContentTransform(
             targetContentEnter = EnterTransition.None,
-            initialContentExit = sinkOut,
+            initialContentExit = fadeOut(tween(durationMillis = FADE_AWAY, easing = FastOutLinearInEasing)),
             targetContentZIndex = -1f,
             sizeTransform = null,
         )

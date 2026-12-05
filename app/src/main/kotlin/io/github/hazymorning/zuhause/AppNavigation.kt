@@ -268,7 +268,7 @@ private fun entries(
         entry<LightsKey> {
             tabs.Content(Tab.Lights) { LightsEntry(app = app, contentPadding = padding.value) }
         }
-        entry<RoomKey>(metadata = rise) { key ->
+        entry<RoomKey>(metadata = fade) { key ->
             RoomEntry(app = app, backStack = backStack, key = key, padding = padding.value)
         }
         entry<SettingsKey> { tabs.Content(Tab.Settings) { SettingsEntry(app, backStack, padding.value) } }
@@ -417,14 +417,14 @@ private fun Bottom(
     }
 }
 
-// A room rises from the bottom edge over Home, which stays still beneath it, and sinks back down, also under the
-// finger of the back gesture. KeepUntilTransitionsFinished is the transition scope's extension; the companion's member
-// of that name is internal.
+// A room fades in over Home, which stays still beneath it, and fades away again, also under the finger of the back
+// gesture. KeepUntilTransitionsFinished is the transition scope's extension; the companion's member of that name is
+// internal.
 @Suppress("MemberExtensionConflict")
-private val rise: Map<String, Any> =
-    NavDisplay.transitionSpec { Motion.riseIn togetherWith ExitTransition.KeepUntilTransitionsFinished } +
-        NavDisplay.popTransitionSpec { Motion.sinkAway } +
-        NavDisplay.predictivePopTransitionSpec { Motion.sinkAway }
+private val fade: Map<String, Any> =
+    NavDisplay.transitionSpec { Motion.fadeOver togetherWith ExitTransition.KeepUntilTransitionsFinished } +
+        NavDisplay.popTransitionSpec { Motion.fadeAway } +
+        NavDisplay.predictivePopTransitionSpec { Motion.fadeAway }
 
 // A page a step down, such as the licences or a bundle's page, slides in from the end edge over its tab and back out.
 @Suppress("MemberExtensionConflict")
