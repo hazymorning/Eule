@@ -1,5 +1,7 @@
 package io.github.hazymorning.zuhause.design.remote
 
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -11,7 +13,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -36,8 +37,6 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import io.github.hazymorning.zuhause.design.Timing
-import io.github.hazymorning.zuhause.design.control.RoundButton
-import io.github.hazymorning.zuhause.design.control.RoundTone
 import io.github.hazymorning.zuhause.design.control.heldTouch
 import io.github.hazymorning.zuhause.design.icon.Glyph
 import io.github.hazymorning.zuhause.design.icon.GlyphIcon
@@ -48,12 +47,14 @@ import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
 import io.github.hazymorning.zuhause.design.theme.concentric
+import io.github.hazymorning.zuhause.design.theme.raisedBy
+import io.github.hazymorning.zuhause.design.theme.tappable
 
 /**
- * A rocker as a remote has one for the volume or the channel, on the quiet face of the remote's keys: its upper half
- * goes up and its lower half down, and between them stand its [label] ("VOL") and [value] ("18 %"), which a screen
- * reader says as [name] ("Volume") and the value. Each half is a key as wide as the rocker; a finger that holds it
- * repeats it, as [onUp] and [onDown] are told.
+ * A rocker as a remote has one for the volume or the channel, on the quiet face of the remote's keys and with their
+ * corners, two keys tall on the remote's grid: its upper half goes up and its lower half down, and between them stand
+ * its [label] ("VOL") and [value] ("18 %"), which a screen reader says as [name] ("Volume") and the value. Each half is
+ * a key as wide as the rocker; a finger that holds it repeats it, as [onUp] and [onDown] are told.
  */
 @Composable
 public fun Rocker(
@@ -73,7 +74,7 @@ public fun Rocker(
         modifier =
         modifier
             .heightIn(min = Sizes.rocker)
-            .background(Zuhause.controlFace, RoundedCornerShape(concentric(Radii.card))),
+            .background(Zuhause.controlFace, RoundedCornerShape(concentric(Radii.key))),
     ) {
         Column(modifier = Modifier.matchParentSize()) {
             RockerKey(upGlyph, upDescription, onUp, Alignment.TopCenter, Modifier.weight(1f))
@@ -195,9 +196,9 @@ private class End(val lift: PointerInputChange?)
 private val SIGN_ROOM = Spacing.xs + Sizes.button
 
 /**
- * A round key of the remote, such as mute or play between its rockers or Back and Home at the D-pad's ring: 48 dp,
- * quiet while it rests and in the accent while what it stands for is on ([isOn]), such as mute while the sound is off
- * or pause while the TV plays.
+ * A key of the remote on its grid, such as mute and play, Back and Home between its rockers: the quiet face of the
+ * remote's keys, as large as its cell, with its [glyph] in the middle. While what it stands for is on ([isOn]), such
+ * as mute while the sound is off or pause while the TV plays, it is raised as a tile that is on.
  */
 @Composable
 public fun RemoteKeyButton(
@@ -207,16 +208,29 @@ public fun RemoteKeyButton(
     modifier: Modifier = Modifier,
     isOn: Boolean = false,
 ) {
+    val colours = Zuhause.colours
     val haptics = LocalHapticFeedback.current
-    RoundButton(
-        glyph = glyph,
-        description = description,
-        onTap = {
-            haptics.performHapticFeedback(HapticFeedbackType.VirtualKey)
-            onPress()
-        },
-        tone = if (isOn) RoundTone.On else RoundTone.Quiet,
-        size = Sizes.stepper,
-        modifier = modifier.size(Sizes.stepper),
+    val raise by animateFloatAsState(if (isOn) 1f else 0f, Motion.state(), label = "raise")
+    val face by animateColorAsState(
+        if (isOn) colours.surfaceOn else Zuhause.controlFace,
+        Motion.state(),
+        label = "face",
     )
+    Box(
+        modifier =
+        modifier
+            .tappable(
+                onTap = {
+                    haptics.performHapticFeedback(HapticFeedbackType.VirtualKey)
+                    onPress()
+                },
+            )
+            .semantics { contentDescription = description }
+            .raisedBy(raise = raise, face = face, shape = RoundedCornerShape(concentric(Radii.key))),
+        contentAlignment = Alignment.Center,
+    ) {
+        Crossfade(targetState = glyph, animationSpec = Motion.fade(), label = "glyph") { shown ->
+            GlyphIcon(glyph = shown, tint = colours.textPrimary)
+        }
+    }
 }

@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
@@ -34,19 +33,15 @@ import io.github.hazymorning.zuhause.design.icon.Glyph
 import io.github.hazymorning.zuhause.design.icon.GlyphIcon
 import io.github.hazymorning.zuhause.design.theme.Motion
 import io.github.hazymorning.zuhause.design.theme.Sizes
-import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
 import io.github.hazymorning.zuhause.design.theme.floating
-import kotlin.math.sqrt
 
 /**
- * The remote's D-pad, as hardware has it: a flat ring, each quarter of it an arrow, and a raised OK disc in its middle;
- * Back stands at the far left and Home at the far right, level with the ring's top, as round keys like mute and play,
- * the ring a gap clear of them. The
- * ring grows with the width it is given. A finger that holds an arrow repeats it, and the ring's whole area is a
- * touchpad too, where a swipe sends an arrow ([touchpad]); a tap beside the ring sends nothing, and a touch on Back or
- * Home is theirs alone. [onKey] is told whether a key repeats one the same touch sent already.
+ * The remote's D-pad, as hardware has it: a flat ring in the middle of the width it is given, each quarter of it an
+ * arrow, and a raised OK disc in its middle. The ring grows with that width. A finger that holds an arrow repeats it,
+ * and the ring's whole row is a touchpad too, where a swipe sends an arrow ([touchpad]); a tap beside the ring sends
+ * nothing. [onKey] is told whether a key repeats one the same touch sent already.
  */
 @Composable
 public fun DpadCard(onKey: (key: DpadKey, isRepeat: Boolean) -> Unit, modifier: Modifier = Modifier) {
@@ -60,16 +55,9 @@ public fun DpadCard(onKey: (key: DpadKey, isRepeat: Boolean) -> Unit, modifier: 
     BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
         val ring = (maxWidth * Sizes.DPAD_SHARE).coerceIn(Sizes.dpadRing, Sizes.dpadRingMost)
         val disc = ring * Sizes.DPAD_OK_SHARE
-        // Back and Home stand in the upper corners; the ring sits as far down as it takes to keep a gap from them.
-        val button = Sizes.stepper
-        val across = maxWidth / 2 - button / 2
-        val clear = ring / 2 + Spacing.m + button / 2
-        val down = if (clear > across) sqrt(clear.value * clear.value - across.value * across.value).dp else 0.dp
-        val above = (down + button / 2 - ring / 2).coerceAtLeast(0.dp)
         Box(
             modifier =
             Modifier
-                .padding(top = above)
                 .fillMaxWidth()
                 .height(ring)
                 .touchpad(ring = ring, disc = disc, onKey = onKey, onPressed = { pressed = it }),
@@ -83,15 +71,6 @@ public fun DpadCard(onKey: (key: DpadKey, isRepeat: Boolean) -> Unit, modifier: 
                 }
                 Disc(size = disc, isPressed = pressed == DpadKey.Ok, press = press)
             }
-        }
-        // Over the pad rather than in it, so that the pad never takes a touch on them for a swipe.
-        for ((shoulder, glyph, corner) in shoulders) {
-            RemoteKeyButton(
-                glyph = glyph,
-                description = stringResource(shoulder.label),
-                onPress = { onKey(shoulder, false) },
-                modifier = Modifier.align(corner),
-            )
         }
     }
 }
@@ -153,10 +132,6 @@ private fun BoxScope.Disc(size: Dp, isPressed: Boolean, press: (DpadKey) -> Unit
         Text(text = stringResource(DpadKey.Ok.label), style = Zuhause.type.heading, colour = colours.textPrimary)
     }
 }
-
-// Back at the far left and Home at the far right, at the top.
-private val shoulders =
-    listOf(Triple(DpadKey.Back, Glyph.Back, Alignment.TopStart), Triple(DpadKey.Home, Glyph.Home, Alignment.TopEnd))
 
 private val arrows =
     listOf(

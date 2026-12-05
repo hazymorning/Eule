@@ -3,6 +3,7 @@ package io.github.hazymorning.zuhause.design.card
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -15,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import io.github.hazymorning.zuhause.design.icon.Glyph
 import io.github.hazymorning.zuhause.design.icon.GlyphIcon
 import io.github.hazymorning.zuhause.design.theme.Motion
@@ -65,5 +67,37 @@ public fun SourceCard(name: String, isSelected: Boolean, onTap: () -> Unit, modi
             modifier = Modifier.weight(1f),
         )
         if (isSelected) GlyphIcon(glyph = Glyph.Check, tint = colours.accent, size = Sizes.iconSmall)
+    }
+}
+
+/**
+ * An input or an app of a TV on a tile of the remote's grid, in the row of them that scrolls sideways: its [name] in
+ * the middle, on two lines at most; flat and grey while it is not chosen, raised and in ink while it is, as everything
+ * that is on.
+ */
+@Composable
+public fun SourceTile(name: String, isSelected: Boolean, onTap: () -> Unit, modifier: Modifier = Modifier) {
+    val colours = Zuhause.colours
+    val raise by animateFloatAsState(if (isSelected) 1f else 0f, Motion.state(), label = "raise")
+    val face by animateColorAsState(
+        if (isSelected) colours.surfaceOn else Zuhause.controlFace,
+        Motion.state(),
+        label = "face",
+    )
+    val ink by animateColorAsState(
+        if (isSelected) colours.textPrimary else colours.textSecondary,
+        Motion.state(),
+        label = "ink",
+    )
+    Box(
+        modifier =
+        modifier
+            .semantics { selected = isSelected }
+            .tappable(onTap = onTap, role = Role.RadioButton)
+            .raisedBy(raise = raise, face = face, shape = RoundedCornerShape(concentric(Radii.key)))
+            .padding(horizontal = Spacing.s, vertical = Spacing.xs),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(text = name, style = Zuhause.type.label, colour = ink, maxLines = 2, align = TextAlign.Center)
     }
 }

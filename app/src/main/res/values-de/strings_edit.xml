@@ -21,7 +21,6 @@
     <string name="edit_reset_room">Raum zurücksetzen</string>
     <string name="edit_music_speakers">Lautsprecher</string>
     <string name="edit_remote_tvs">Fernseher</string>
-    <string name="edit_remote_sources">Quellen</string>
     <string name="edit_change_action">Ändern</string>
     <string name="edit_move_earlier_action">Nach vorne verschieben</string>
     <string name="edit_move_later_action">Nach hinten verschieben</string>

@@ -38,6 +38,7 @@
     <string name="player_source">Quelle</string>
     <string name="player_source_none">Keine ausgewählt</string>
     <string name="remote_tv">Fernseher</string>
+    <string name="remote_sources">Quellen</string>
     <string name="remote_standby">Standby</string>
     <string name="remote_channel">Kanal</string>
     <string name="remote_volume_short">VOL</string>

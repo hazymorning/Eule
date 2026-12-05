@@ -93,7 +93,7 @@ internal fun RemoteInEditMode(state: RemoteUiState, contentPadding: PaddingValue
                             if (isNamed) {
                                 stringResource(R.string.edit_remote_sources_of, tv.name)
                             } else {
-                                stringResource(R.string.edit_remote_sources)
+                                stringResource(R.string.remote_sources)
                             },
                         )
                         ReorderGrid(
