@@ -41,8 +41,9 @@ import io.github.hazymorning.zuhause.design.theme.Zuhause
  * The bar of a page one step down, such as the licences or all favourites. It has no button: Back is the phone's own.
  * At rest it is only the room above the page's large title ([LargeTitle]), which starts where a tab's title does; once
  * that title has gone up ([isTitleShown]), the bar comes in over what scrolls, [Sizes.roomBar] high under the status
- * bar, on the page's own ground, with the page's [title] small at its start, on the page's margin, and a soft edge
- * under it where what scrolls goes under. It takes up only its room at rest, whatever it draws.
+ * bar, on the page's own ground, with the page's [title] at its start, a step under the large one, on the page's
+ * margin, and a soft edge under it where what scrolls goes under. It takes up only its room at rest, whatever it
+ * draws.
  */
 @Composable
 public fun TitleBar(title: String, isTitleShown: Boolean, modifier: Modifier = Modifier) {
@@ -73,7 +74,7 @@ public fun TitleBar(title: String, isTitleShown: Boolean, modifier: Modifier = M
             // The large title is the page's heading; this one only repeats it where it has gone.
             Text(
                 text = title,
-                style = Zuhause.type.heading,
+                style = Zuhause.type.headline,
                 colour = colours.textPrimary,
                 maxLines = 1,
                 modifier = Modifier.clearAndSetSemantics {},
@@ -198,7 +199,7 @@ public fun RoomBar(
             // The head's name is the room's heading; this one only repeats it where it has gone.
             Text(
                 text = name,
-                style = Zuhause.type.heading,
+                style = Zuhause.type.headline,
                 colour = colours.textPrimary,
                 maxLines = 1,
                 modifier = Modifier.weight(1f).graphicsLayer { alpha = reveal }.clearAndSetSemantics {},

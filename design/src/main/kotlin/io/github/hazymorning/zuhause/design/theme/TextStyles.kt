@@ -34,7 +34,8 @@ public object TextStyles {
 
     /**
      * A sheet's title, the largest on it: a step under a screen's, as a sheet is a part of the screen, and a step over
-     * a section's. Also the one value a sheet's control is set to, between its minus and its plus.
+     * a section's. Also a page's title or a room's name in the bar it has gone up under, and the one value a sheet's
+     * control is set to, between its minus and its plus.
      */
     public val headline: TextStyle = style(size = 24f, weight = STRONG, tracking = TITLE_TRACKING, height = 1.15f)
 

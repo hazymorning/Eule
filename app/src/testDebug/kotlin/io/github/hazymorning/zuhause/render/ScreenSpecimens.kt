@@ -73,9 +73,9 @@ import java.time.Instant
 // than show, and all of them on their page, "kinds" a favourite of each kind of tile on that page, its title gone up
 // under the bar in "kindsScrolled", to its end in "kindsEnd", "weather" Home's end with the days of the forecast,
 // "sheet" the vacuum's sheet open over Home; a room is the first one in the
-// row, or the one with the most cards, or the first with its devices set wide or with its sections in rows ("forms");
-// "longNames" shows Lights with the lights named as long as homes name them; search shows its tab before anything is
-// typed and with what the home holds of a word.
+// row, or the one with the most cards, or the first with its devices set wide, with its sections in rows ("forms") or
+// gone up until its name stands in the bar ("scrolled"); "longNames" shows Lights with the lights named as long as
+// homes name them; search shows its tab before anything is typed and with what the home holds of a word.
 val screenSpecimens: List<Specimen> =
     listOf(
         Specimen(
@@ -121,7 +121,9 @@ val screenSpecimens: List<Specimen> =
                 "largest" to { home: Home? -> Room(appState(checkNotNull(home)), isLargest = true) },
                 "wide" to { home: Home? -> Room(appState(checkNotNull(home)).wideCards(), isLargest = false) },
                 "forms" to { home: Home? -> Room(appState(checkNotNull(home)).otherForms(), isLargest = false) },
+                "scrolled" to { home: Home? -> Room(appState(checkNotNull(home)), isLargest = false) },
             ),
+            scrolls = mapOf("scrolled" to FAR),
         ),
         Specimen(
             name = "lights",
