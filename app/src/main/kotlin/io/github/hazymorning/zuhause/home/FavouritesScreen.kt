@@ -20,7 +20,6 @@ import io.github.hazymorning.zuhause.design.navigation.TabHeader
 import io.github.hazymorning.zuhause.design.state.MessageState
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.edit.HomeEdit
-import io.github.hazymorning.zuhause.edit.MovingPart
 import io.github.hazymorning.zuhause.edit.rememberDragScroll
 import io.github.hazymorning.zuhause.layout.SectionForm
 
@@ -56,17 +55,15 @@ fun FavouritesScreen(
             }
         } else {
             item(key = GRID) {
-                MovingPart {
-                    FavouriteCards(
-                        cards = state.favourites,
-                        byKey = byKey,
-                        form = SectionForm.Grid,
-                        columns = columns,
-                        onSend = onSend,
-                        edit = edit,
-                        scroll = scroll,
-                    )
-                }
+                FavouriteCards(
+                    cards = state.favourites,
+                    byKey = byKey,
+                    form = SectionForm.Grid,
+                    columns = columns,
+                    onSend = onSend,
+                    edit = edit,
+                    scroll = scroll,
+                )
             }
         }
     }

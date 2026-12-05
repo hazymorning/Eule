@@ -52,7 +52,6 @@ import io.github.hazymorning.zuhause.design.theme.fadingEdges
 import io.github.hazymorning.zuhause.design.theme.seeThroughHeight
 import io.github.hazymorning.zuhause.edit.DragScroll
 import io.github.hazymorning.zuhause.edit.GridEdit
-import io.github.hazymorning.zuhause.edit.MovingPart
 import io.github.hazymorning.zuhause.edit.RoomEdit
 import io.github.hazymorning.zuhause.edit.SectionCards
 import io.github.hazymorning.zuhause.edit.dragScrollArea
@@ -264,7 +263,7 @@ private fun LazyListScope.section(
             end = sectionPencil(isEditing = isEditing) { edit.onSection(section.kind.sectionOf(room.id)) },
         )
     }
-    item(key = "${section.kind.name}/cards") { MovingPart { Cards(section = section, room = room) } }
+    item(key = "${section.kind.name}/cards") { Cards(section = section, room = room) }
 }
 
 // What a room's sections are drawn from: the room, every card of it by its key, so that one on its way out still

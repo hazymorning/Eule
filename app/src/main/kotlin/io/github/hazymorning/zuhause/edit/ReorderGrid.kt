@@ -28,17 +28,20 @@ import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import io.github.hazymorning.zuhause.design.Timing
 import io.github.hazymorning.zuhause.design.card.Carousel
 import io.github.hazymorning.zuhause.design.card.columnsIn
 import io.github.hazymorning.zuhause.design.edit.LocalRemoveTarget
+import io.github.hazymorning.zuhause.design.edit.heldApart
 import io.github.hazymorning.zuhause.design.edit.lifted
 import io.github.hazymorning.zuhause.design.theme.Motion
 import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.nanoseconds
 import kotlin.time.DurationUnit
 
@@ -46,10 +49,10 @@ import kotlin.time.DurationUnit
  * Cards two to a row, a wide one ([isWide]) across the row, each row as tall as its tallest card, as the card grid has
  * them; one to a row when two would be too narrow at the phone's font scale. In edit mode a long press picks a card up,
  * a touch on its grip at once, and a tap does what [edit] says, such as opening its sheet; outside edit mode every
- * touch is the cards' own. The card follows the finger, the others make room, and the list scrolls near its edges;
- * set down on the edit bar, the card is taken off the page, where [edit] can do that. [shape] is the cards' outline.
- * Items that [holdsCards], as a room on Lights holds its lights, move by their grip alone and leave every other touch
- * on them to the cards they hold.
+ * touch is the cards' own. The card follows the finger over all else on the screen ([heldApart]), the others make
+ * room, and the list scrolls under a card that rests near its edges; set down on the edit bar, the card is taken off
+ * the page, where [edit] can do that. [shape] is the cards' outline. Items that [holdsCards], as a room on Lights
+ * holds its lights, move by their grip alone and leave every other touch on them to the cards they hold.
  */
 @Composable
 fun <K : Any> ReorderGrid(
@@ -75,8 +78,7 @@ fun <K : Any> ReorderGrid(
 /**
  * The cards of a section whose form is a row: side by side in the one row that scrolls sideways ([Carousel]), each
  * [itemWidth] wide and none across it. They move, settle and open their sheets as in the grid, and the row scrolls
- * under a card held near either end of it. While a card is moved, the row lets it be drawn as far past its top and
- * bottom as the screen is tall, so that the card can be carried out of the row to the edit bar.
+ * under a card held near either end of it.
  */
 @Composable
 fun <K : Any> ReorderRow(
@@ -89,14 +91,10 @@ fun <K : Any> ReorderRow(
 ) {
     val row = remember { GridRow() }
     row.itemWidth = itemWidth
-    val scope = rememberCoroutineScope()
-    val state = remember { ReorderState<K>(scope) }
-    val screen = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() }
     Carousel(
         itemWidth = itemWidth,
         modifier = modifier.onGloballyPositioned { row.bounds = it.boundsInWindow() },
         state = row.scroll,
-        reach = if (state.lifted != null) screen else 0.dp,
     ) {
         Grid(
             items = items,
@@ -106,7 +104,6 @@ fun <K : Any> ReorderRow(
             modifier = Modifier,
             kind = GridKind.Cards,
             row = row,
-            state = state,
             item = item,
         )
     }
@@ -133,19 +130,16 @@ private fun <K : Any> Grid(
     modifier: Modifier,
     kind: GridKind,
     row: GridRow? = null,
-    state: ReorderState<K> = rememberReorderState(),
     item: @Composable (K) -> Unit,
 ) {
+    val scope = rememberCoroutineScope()
+    val state = remember { ReorderState<K>(scope) }
     val wide by rememberUpdatedState(isWide)
     val shown = state.shownFor(items)
-    val part = LocalMovingPart.current
     val target = LocalRemoveTarget.current
-    // The part of the page the grid lies in is drawn over the others until the moved card has settled.
-    val isLifted = state.lifted != null
     SideEffect {
         state.holds(items)
         state.shown = shown
-        part?.value = isLifted
     }
     if (state.dragged != null) {
         edit.scroll?.let { page ->
@@ -186,15 +180,9 @@ private fun <K : Any> Grid(
     )
 }
 
-@Composable
-private fun <K : Any> rememberReorderState(): ReorderState<K> {
-    val scope = rememberCoroutineScope()
-    return remember { ReorderState(scope) }
-}
-
-// A card of the grid: it fades in when it comes after the first layout, and carries the shadow of a lifted card. In
-// edit mode it takes no touch itself, so that nothing on it acts; TalkBack offers its tap, its moves and taking it off
-// instead. One set down on the edit bar shows no more.
+// A card of the grid: it fades in when it comes after the first layout, and carries the shadow of a lifted card,
+// which is drawn over the screen until it has settled. In edit mode it takes no touch itself, so that nothing on it
+// acts; TalkBack offers its tap, its moves and taking it off instead. One set down on the edit bar fades away there.
 @Composable
 private fun <K : Any> GridItem(
     key: K,
@@ -216,7 +204,8 @@ private fun <K : Any> GridItem(
         modifier =
         Modifier
             .layoutId(key)
-            .graphicsLayer { alpha = if (key == state.taken) 0f else appear.value }
+            .heldApart(isHeld = key == state.lifted)
+            .graphicsLayer { alpha = appear.value * state.shownOf(key) }
             .lifted(isLifted = key == state.dragged, shape = shape)
             .then(semantics),
     ) {
@@ -225,8 +214,10 @@ private fun <K : Any> GridItem(
     }
 }
 
-// What [scroll] is scrolls ([scrollBy]) while the card being moved is held near one of its edges, as fast as [speed]
-// says for an edge that deep and a speed that high at most, and the card stays under the finger.
+// What [scroll] is scrolls ([scrollBy]) while the card being moved rests near one of its edges, as fast as [speed]
+// says for an edge that deep and a speed that high at most, and the card stays under the finger. It scrolls once the
+// finger has come to rest there for a moment, and then takes up its speed gently: a card on its way past an edge, as
+// to the edit bar, leaves it still, however slowly it goes.
 @Composable
 private fun <K : Any> AutoScroll(
     state: ReorderState<K>,
@@ -235,16 +226,30 @@ private fun <K : Any> AutoScroll(
     scrollBy: suspend (Float) -> Float,
 ) {
     val density = LocalDensity.current
+    val slop = LocalViewConfiguration.current.touchSlop
     val speedNow by rememberUpdatedState(speed)
     LaunchedEffect(state, scroll) {
         val edge = with(density) { Sizes.scrollEdge.toPx() }
         val fastest = with(density) { Sizes.scrollSpeed.toPx() }
         var last = withFrameNanos { it }
+        var rested = Duration.ZERO
+        var restedAt = state.pointerInWindow
         while (true) {
             val now = withFrameNanos { it }
-            val seconds = (now - last).nanoseconds.toDouble(DurationUnit.SECONDS).toFloat()
+            val frame = (now - last).nanoseconds
             last = now
-            val step = speedNow(edge, fastest) * seconds
+            val speed = speedNow(edge, fastest)
+            val at = state.pointerInWindow
+            // Until the list scrolls, a finger that moves on has not come to rest.
+            val movesOn = rested < Timing.scrollDwell && (at - restedAt).getDistance() > slop
+            if (speed == 0f || movesOn) {
+                rested = Duration.ZERO
+                restedAt = at
+            } else {
+                rested += frame
+            }
+            val share = ((rested - Timing.scrollDwell) / Timing.scrollRamp).toFloat().coerceIn(0f, 1f)
+            val step = speed * share * frame.toDouble(DurationUnit.SECONDS).toFloat()
             if (step != 0f && scrollBy(step) != 0f) state.follow()
         }
     }

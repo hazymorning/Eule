@@ -40,7 +40,7 @@ import io.github.hazymorning.zuhause.design.theme.translucentFace
  * The bar of edit mode, docked where the player is otherwise: what adds to the page ([onAdd], none on a page that
  * takes nothing), Undo, which rests while there is nothing to undo, and Done, the way out. While something is held
  * that can be taken off its page ([target]), the whole bar is the place to set it down, and says so; it takes the
- * primary ink once the finger is over it. Its face is the docked player's.
+ * primary ink once what is held is over it. Its face is the docked player's.
  */
 @Composable
 public fun EditBar(
@@ -112,8 +112,8 @@ private fun Actions(canUndo: Boolean, onUndo: () -> Unit, onDone: () -> Unit, on
     }
 }
 
-// What the bar says while it is the place to set something down: in the page's ink once the finger is over it, as the
-// bar then is the primary ink.
+// What the bar says while it is the place to set something down: in the page's ink once what is held is over it, as
+// the bar then is the primary ink.
 @Composable
 private fun SetDownHere(isOver: Boolean) {
     val colours = Zuhause.colours

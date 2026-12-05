@@ -93,8 +93,7 @@ private suspend fun <K : Any> AwaitPointerEventScope.touch(
             isSetDown = target.end()
         }
         if (isSetDown && onRemove != null) {
-            state.take()
-            onRemove(key)
+            state.take { onRemove(key) }
         } else {
             state.drop()?.let { (before, after) -> onMove?.invoke(key, before, after) }
         }
@@ -121,7 +120,7 @@ private suspend fun AwaitPointerEventScope.awaitGrip(down: PointerInputChange): 
     } ?: Press.Long
 
 // Moves the picked up card with the finger until it lifts, taking every change on the way and telling the edit bar
-// where the finger is. A touch that breaks off puts the card back.
+// where the finger and the card are. A touch that breaks off puts the card back.
 private suspend fun <K : Any> AwaitPointerEventScope.drag(gesture: Gesture<K>, state: ReorderState<K>) {
     val down = gesture.down
     state.pickUp(key = gesture.key, at = down.position, isFree = gesture.edit.actions.onRemove != null)
@@ -135,7 +134,8 @@ private suspend fun <K : Any> AwaitPointerEventScope.drag(gesture: Gesture<K>, s
                 isHeld = false
             } else {
                 state.dragTo(change.position)
-                gesture.target.moveTo(state.pointerInWindow)
+                gesture.target.moveTo(finger = state.pointerInWindow, middle = state.middleInWindow)
+                state.leave(isOver = gesture.target.isOver)
             }
         }
     } finally {

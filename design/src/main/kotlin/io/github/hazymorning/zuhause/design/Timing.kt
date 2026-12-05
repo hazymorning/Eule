@@ -40,6 +40,13 @@ public object Timing {
     public val noteDwell: Duration = 3.seconds
 
     /**
+     * How long a card being moved rests near a list's edge before the list scrolls under it, and how long the list
+     * then takes to come up to its speed.
+     */
+    public val scrollDwell: Duration = 300.milliseconds
+    public val scrollRamp: Duration = 300.milliseconds
+
+    /**
      * How long a finger holds a key of the remote, such as an arrow or the volume, or rests on its touchpad after a
      * swipe, before the key repeats.
      */

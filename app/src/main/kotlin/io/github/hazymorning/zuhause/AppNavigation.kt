@@ -43,8 +43,11 @@ import androidx.navigation3.ui.NavDisplay
 import androidx.savedstate.serialization.SavedStateConfiguration
 import io.github.hazymorning.zuhause.design.TestTags
 import io.github.hazymorning.zuhause.design.edit.EditBar
+import io.github.hazymorning.zuhause.design.edit.HeldOverlay
+import io.github.hazymorning.zuhause.design.edit.LocalHeld
 import io.github.hazymorning.zuhause.design.edit.LocalRemoveTarget
 import io.github.hazymorning.zuhause.design.edit.RemoveTarget
+import io.github.hazymorning.zuhause.design.edit.rememberHeld
 import io.github.hazymorning.zuhause.design.navigation.BarOverlay
 import io.github.hazymorning.zuhause.design.navigation.BottomNavigation
 import io.github.hazymorning.zuhause.design.navigation.Dock
@@ -160,6 +163,7 @@ private fun Screens(app: App) {
     val accent by app.state.collectUiState { it.accent }
     val editMode = rememberEditMode()
     val removeTarget = remember { RemoveTarget() }
+    val held = rememberHeld()
     val tabs = rememberTabStates()
     val chosen = rememberChosenSpeaker()
     val opener = rememberPlayerOpener(backStack, sheets, tabs, chosen, rememberUpdatedState(players))
@@ -196,6 +200,7 @@ private fun Screens(app: App) {
             LocalPictures provides app.picture,
             LocalEditMode provides editMode,
             LocalRemoveTarget provides removeTarget,
+            LocalHeld provides held,
             LocalPlayerOpener provides opener,
             LocalBackdrop provides backdrop,
         ) {
@@ -253,6 +258,8 @@ private fun Screens(app: App) {
                     val isOnTab = backStack.lastOrNull()?.tab != null
                     BackHandler(enabled = editMode.isOn && isOnTab, onBack = editMode::leave)
                 }
+                // What edit mode holds is drawn over the screens and the dock, on its way to the edit bar.
+                HeldOverlay(held)
                 SheetHost(
                     app = app,
                     sheets = sheets,

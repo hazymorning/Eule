@@ -14,6 +14,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.round
 import androidx.compose.ui.unit.toOffset
 import androidx.compose.ui.unit.toRect
+import io.github.hazymorning.zuhause.design.theme.Alphas
 import io.github.hazymorning.zuhause.design.theme.Motion
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -46,10 +47,17 @@ internal class ReorderState<K : Any>(private val scope: CoroutineScope) {
     var pointerInWindow: Offset = Offset.Zero
         private set
 
-    /** The card set down on the edit bar, which shows no more until it is gone from the grid. */
+    /** The middle of the card being moved, in the window: where the card is, as on the edit bar. */
+    var middleInWindow: Offset = Offset.Zero
+        private set
+
+    /** The card set down on the edit bar, which fades away there and shows no more until it is gone from the grid. */
     var taken: K? by mutableStateOf(null)
         private set
 
+    // How much of the lifted card shows: less over the edit bar, and none once it has faded away there.
+    private val fade = Animatable(1f)
+    private var isLeaving = false
     private var order: List<K> by mutableStateOf(emptyList())
     private var draggedAt: Offset by mutableStateOf(Offset.Zero)
     private var dropped: List<K>? by mutableStateOf(null)
@@ -91,9 +99,18 @@ internal class ReorderState<K : Any>(private val scope: CoroutineScope) {
         return slot != null && position.x >= slot.right - zone && position.y <= slot.top + height
     }
 
-    /** Where [key] is drawn: under the finger while it moves, else on its way to [target], its place. */
+    /**
+     * How much of [key] shows, from 0 to 1: all of it, but for the card held over the edit bar, which the bar shows
+     * through, and the one that fades away there.
+     */
+    fun shownOf(key: K): Float = if (key == lifted || key == taken) fade.value else 1f
+
+    /**
+     * Where [key] is drawn: under the finger while it moves, and where it was let go on the edit bar, else on its way
+     * to [target], its place.
+     */
     fun placeOf(key: K, target: IntOffset): IntOffset {
-        if (key == dragged) return draggedAt.round()
+        if (key == dragged || key == taken) return draggedAt.round()
         val position = positions.getOrPut(key) { Animatable(target, IntOffset.VectorConverter) }
         if (targets[key] != target) {
             targets[key] = target
@@ -123,6 +140,9 @@ internal class ReorderState<K : Any>(private val scope: CoroutineScope) {
         grab = at - slot.topLeft.toOffset()
         draggedAt = slot.topLeft.toOffset()
         pointerInWindow = coordinates?.localToWindow(at) ?: at
+        middleInWindow = slot.center.toOffset().let { coordinates?.localToWindow(it) ?: it }
+        isLeaving = false
+        scope.launch(start = CoroutineStart.UNDISPATCHED) { fade.snapTo(1f) }
         dragged = key
         lifted = key
     }
@@ -145,7 +165,15 @@ internal class ReorderState<K : Any>(private val scope: CoroutineScope) {
                 y = (at.y - grab.y).let { if (isFree) it else it.coerceIn(minimumValue = 0f, maximumValue = bottom) },
             )
         val centre = draggedAt + (slot.center - slot.topLeft).toOffset()
+        middleInWindow = coordinates?.localToWindow(centre) ?: centre
         order = landing(order = order, key = key, centre = centre, layout = layout)
+    }
+
+    /** The card being moved is over the edit bar, or no more: while it is, it shows as what letting go takes off. */
+    fun leave(isOver: Boolean) {
+        if (isOver == isLeaving) return
+        isLeaving = isOver
+        scope.launch { fade.animateTo(if (isOver) Alphas.leaving else 1f, Motion.state()) }
     }
 
     /** The list scrolled under a still finger: the card stays under it. */
@@ -156,6 +184,7 @@ internal class ReorderState<K : Any>(private val scope: CoroutineScope) {
     /** Sets the card down where it is: the cards it now lies between, before and after, or null if it stayed. */
     fun drop(): Pair<K?, K?>? {
         val key = dragged ?: return null
+        leave(isOver = false)
         settle(key)
         dropped = order
         dragged = null
@@ -169,18 +198,29 @@ internal class ReorderState<K : Any>(private val scope: CoroutineScope) {
         if (taken !in items) taken = null
     }
 
-    /** The card was set down on the edit bar: it shows no more, and the others stay as they were before the move. */
-    fun take() {
+    /**
+     * The card was set down on the edit bar: it fades away where it was let go, the others staying where they made
+     * room for it, and once it has, it is gone ([onGone]).
+     */
+    fun take(onGone: () -> Unit) {
         val key = dragged ?: return
-        order = origin
         taken = key
-        lifted = null
+        dropped = order
         dragged = null
+        scope.launch {
+            try {
+                fade.animateTo(0f, Motion.fade())
+            } finally {
+                if (lifted == key) lifted = null
+                onGone()
+            }
+        }
     }
 
     /** The move broke off: the card goes back to where it was. */
     fun cancel() {
         val key = dragged ?: return
+        leave(isOver = false)
         settle(key)
         order = origin
         dragged = null

@@ -14,7 +14,6 @@ import io.github.hazymorning.zuhause.design.navigation.TabHeader
 import io.github.hazymorning.zuhause.design.theme.Radii
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.edit.GridEdit
-import io.github.hazymorning.zuhause.edit.MovingPart
 import io.github.hazymorning.zuhause.edit.MusicEdit
 import io.github.hazymorning.zuhause.edit.ReorderGrid
 import io.github.hazymorning.zuhause.edit.rememberDragScroll
@@ -43,20 +42,19 @@ internal fun MusicInEditMode(
         scroll = scroll,
     ) {
         item(key = SPEAKERS) {
-            MovingPart(modifier = Modifier.padding(horizontal = Spacing.page)) {
-                ReorderGrid(
-                    items = state.speakers.map { it.id },
-                    isWide = { true },
-                    edit =
-                    GridEdit(
-                        isEditing = true,
-                        actions = edit.speakers,
-                        label = { byId[it]?.name.orEmpty() },
-                        scroll = scroll,
-                    ),
-                    shape = RoundedCornerShape(Radii.card),
-                ) { id -> byId[id]?.let { Speaker(player = it, onSend = onSend) } }
-            }
+            ReorderGrid(
+                items = state.speakers.map { it.id },
+                isWide = { true },
+                edit =
+                GridEdit(
+                    isEditing = true,
+                    actions = edit.speakers,
+                    label = { byId[it]?.name.orEmpty() },
+                    scroll = scroll,
+                ),
+                shape = RoundedCornerShape(Radii.card),
+                modifier = Modifier.padding(horizontal = Spacing.page),
+            ) { id -> byId[id]?.let { Speaker(player = it, onSend = onSend) } }
         }
     }
 }

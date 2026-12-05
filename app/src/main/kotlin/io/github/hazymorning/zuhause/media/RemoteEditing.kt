@@ -19,7 +19,6 @@ import io.github.hazymorning.zuhause.design.state.MessageState
 import io.github.hazymorning.zuhause.design.theme.Radii
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.edit.GridEdit
-import io.github.hazymorning.zuhause.edit.MovingPart
 import io.github.hazymorning.zuhause.edit.RemoteEdit
 import io.github.hazymorning.zuhause.edit.ReorderGrid
 import io.github.hazymorning.zuhause.edit.rememberDragScroll
@@ -103,11 +102,9 @@ private fun <K : Any> Tiles(
     shape: Shape,
     item: @Composable (K) -> Unit,
 ) {
-    MovingPart(modifier = Modifier.padding(horizontal = Spacing.page)) {
-        Section {
-            SectionHeader(title = title)
-            ReorderGrid(items = items, isWide = { false }, edit = edit, shape = shape, item = item)
-        }
+    Section(modifier = Modifier.padding(horizontal = Spacing.page)) {
+        SectionHeader(title = title)
+        ReorderGrid(items = items, isWide = { false }, edit = edit, shape = shape, item = item)
     }
 }
 

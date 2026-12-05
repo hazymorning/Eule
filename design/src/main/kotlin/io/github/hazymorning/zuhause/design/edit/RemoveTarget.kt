@@ -11,9 +11,9 @@ import androidx.compose.ui.geometry.Rect
 
 /**
  * Where something held in edit mode is set down to take it off its page: the [EditBar], while a move of something that
- * can be taken off is under way ([isOffered]). The move tells where its finger is in the window ([moveTo]), and the
- * bar stands out while that is over it ([isOver]); when the finger lets go ([end]), the move learns whether it was set
- * down there.
+ * can be taken off is under way ([isOffered]). The move tells where it is in the window ([moveTo]), and the bar stands
+ * out while that is over it ([isOver]); when the finger lets go ([end]), the move learns whether it was set down
+ * there.
  */
 @Stable
 public class RemoveTarget {
@@ -32,9 +32,12 @@ public class RemoveTarget {
         isOver = false
     }
 
-    /** The finger of the move is at [inWindow]. */
-    public fun moveTo(inWindow: Offset) {
-        if (isOffered) isOver = bounds.contains(inWindow)
+    /**
+     * The finger of the move is at [finger] in the window, and the middle of what it holds at [middle]. Either on the
+     * target counts: what hangs under a finger, as a card held by its grip, is on the target before the finger is.
+     */
+    public fun moveTo(finger: Offset, middle: Offset = finger) {
+        if (isOffered) isOver = bounds.contains(finger) || bounds.contains(middle)
     }
 
     /** The move ended; whether what it held was set down on the target. */

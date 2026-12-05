@@ -46,7 +46,6 @@ import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
 import io.github.hazymorning.zuhause.edit.DragScroll
 import io.github.hazymorning.zuhause.edit.HomeEdit
-import io.github.hazymorning.zuhause.edit.MovingPart
 import io.github.hazymorning.zuhause.edit.rememberDragScroll
 import io.github.hazymorning.zuhause.edit.sectionPencil
 import io.github.hazymorning.zuhause.haclient.RoomId
@@ -156,22 +155,20 @@ private fun LazyListScope.homeContent(parts: HomeParts, updateVersion: String?) 
     }
     // A section that holds nothing shows in edit mode alone, where it can be filled.
     if (state.rooms.isNotEmpty() || isEditing) {
-        item(key = ROOMS) { MovingPart { Rooms(byId = rooms, parts = parts) } }
+        item(key = ROOMS) { Rooms(byId = rooms, parts = parts) }
     }
     if (state.favourites.isNotEmpty() || isEditing) {
         item(key = FAVOURITES) {
-            MovingPart {
-                HomeFavourites(
-                    cards = state.favourites,
-                    byKey = cards,
-                    form = state.favouritesForm,
-                    columns = parts.columns,
-                    onSend = actions.onSend,
-                    onOpenAll = actions.onOpenFavourites,
-                    edit = edit,
-                    scroll = parts.scroll,
-                )
-            }
+            HomeFavourites(
+                cards = state.favourites,
+                byKey = cards,
+                form = state.favouritesForm,
+                columns = parts.columns,
+                onSend = actions.onSend,
+                onOpenAll = actions.onOpenFavourites,
+                edit = edit,
+                scroll = parts.scroll,
+            )
         }
     }
     val weather = state.weather

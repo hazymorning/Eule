@@ -18,8 +18,11 @@ import io.github.hazymorning.zuhause.ConnectionNote
 import io.github.hazymorning.zuhause.R
 import io.github.hazymorning.zuhause.connectionNotice
 import io.github.hazymorning.zuhause.design.edit.EditBar
+import io.github.hazymorning.zuhause.design.edit.HeldOverlay
+import io.github.hazymorning.zuhause.design.edit.LocalHeld
 import io.github.hazymorning.zuhause.design.edit.LocalRemoveTarget
 import io.github.hazymorning.zuhause.design.edit.RemoveTarget
+import io.github.hazymorning.zuhause.design.edit.rememberHeld
 import io.github.hazymorning.zuhause.design.navigation.BarOverlay
 import io.github.hazymorning.zuhause.design.navigation.BottomNavigation
 import io.github.hazymorning.zuhause.design.navigation.Dock
@@ -287,12 +290,14 @@ internal fun Shell(
     val players = players(state)
     val backdrop = rememberBackdrop()
     val target = remember(editing) { RemoveTarget().apply { if (editing == Editing.Held) offer() } }
+    val held = rememberHeld()
     ZuhauseTheme(accent = accent) {
         CompositionLocalProvider(
             LocalRoomPictures provides renderRoomPictures(state),
             LocalPlayerOpener provides PlayerOpener(players = { players }, toMusic = {}, toSheet = {}),
             LocalBackdrop provides backdrop,
             LocalRemoveTarget provides target,
+            LocalHeld provides held,
         ) {
             Box(Modifier.fillMaxSize()) {
                 BarOverlay(
@@ -333,6 +338,7 @@ internal fun Shell(
                     // The screen is kept as it draws, for the docked player to show it blurred, as in the app.
                     Box(Modifier.backdropSource(backdrop)) { screen(padding) }
                 }
+                HeldOverlay(held)
                 // A sheet open over the screen, as the app opens it last over its shell.
                 overlay()
             }

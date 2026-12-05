@@ -17,6 +17,9 @@ public object Alphas {
     /** A control that does nothing right now. */
     public val disabled: Float = 0.38f
 
+    /** What a finger holds over the edit bar, where letting go takes it off its page: the bar shows through it. */
+    public val leaving: Float = 0.55f
+
     /** The text under a room's name on a picture: as far back from the name as the second ink is from the first. */
     public val onPhotoSecondary: Float = 0.68f
 
