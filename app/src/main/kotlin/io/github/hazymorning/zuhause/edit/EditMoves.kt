@@ -63,16 +63,25 @@ fun App.moveToRoom(card: CardKey, room: RoomId) {
     }
 }
 
-/** Add card: [control] at the end of [room], or among the favourites when [room] is null. */
+/**
+ * Adds [control] as a card at the end of [room], on whose page it then shows, also where its card was taken off that
+ * page before; or among the favourites when [room] is null.
+ */
 fun App.addCard(control: ControlId, room: RoomId?) {
     edit { generated, state ->
         val changes = state.changes.changes
         val type = state.home?.run { controls[control]?.cardType }
         val place = if (room == null || type == null) null else state.placeFor(room, type)
+        val existing = state.layout?.run { statusCards.find { it.mainControl == control }?.key }
+        val card = existing ?: CardKey.OfControl(control)
         when {
             room == null -> generated.addCard(changes, control, Container.Favourites)
             place == null -> emptyList()
-            else -> place.made + generated.addCard(changes + place.made, control, Container.InGroup(place.group))
+            else -> {
+                place.made +
+                    generated.addCard(changes + place.made, control, Container.InGroup(place.group)) +
+                    LayoutChange.ShowIn(LayoutKey.Card(card), Container.InRoom(room))
+            }
         }
     }
 }

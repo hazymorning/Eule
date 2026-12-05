@@ -15,8 +15,8 @@ import io.github.hazymorning.zuhause.layout.LayoutKey
 /**
  * One card as Home, a room, Lights and Favourites show it: the state of its main control, or the expectation of a
  * command under way, and whether a command on it is pending or why it failed. [subjects] are what a command from it
- * counts as a use of: the card and its room. [size] and [isHidden] are as the layout has them; edit mode shows a hidden
- * card faintly.
+ * counts as a use of: the card and its room. [size] is as the layout has it, and so is [icon], the name of the glyph
+ * the user chose for it in place of its own; null without one.
  */
 data class CardUiState(
     val key: CardKey,
@@ -33,7 +33,7 @@ data class CardUiState(
     val roomName: String?,
     val subjects: List<LayoutKey>,
     val size: CardSize = CardSize.Small,
-    val isHidden: Boolean = false,
+    val icon: String? = null,
 ) {
     val isError: Boolean get() = error != null
 }
@@ -56,6 +56,6 @@ fun cardUiState(card: CardLayout, home: Home, roomName: String?): CardUiState {
         roomName = roomName,
         subjects = listOfNotNull(LayoutKey.Card(card.key), card.room?.let(LayoutKey::Room)),
         size = card.size,
-        isHidden = card.isHidden,
+        icon = card.icon,
     )
 }

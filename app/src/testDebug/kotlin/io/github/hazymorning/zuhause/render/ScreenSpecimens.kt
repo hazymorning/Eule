@@ -17,9 +17,13 @@ import io.github.hazymorning.zuhause.AppState
 import io.github.hazymorning.zuhause.ConnectionNote
 import io.github.hazymorning.zuhause.R
 import io.github.hazymorning.zuhause.connectionNotice
+import io.github.hazymorning.zuhause.design.edit.EditBar
+import io.github.hazymorning.zuhause.design.edit.LocalRemoveTarget
+import io.github.hazymorning.zuhause.design.edit.RemoveTarget
 import io.github.hazymorning.zuhause.design.navigation.BarOverlay
 import io.github.hazymorning.zuhause.design.navigation.BottomNavigation
 import io.github.hazymorning.zuhause.design.navigation.Dock
+import io.github.hazymorning.zuhause.design.navigation.NavigationEdit
 import io.github.hazymorning.zuhause.design.navigation.Tab
 import io.github.hazymorning.zuhause.design.navigation.defaultTabs
 import io.github.hazymorning.zuhause.design.theme.Accent
@@ -64,8 +68,8 @@ import io.github.hazymorning.zuhause.search.searchUiState
 import io.github.hazymorning.zuhause.setupWords
 import io.github.hazymorning.zuhause.tabBadges
 import io.github.hazymorning.zuhause.withSetupInput
-import kotlinx.coroutines.awaitCancellation
 import java.time.Instant
+import kotlinx.coroutines.awaitCancellation
 
 // Home, a room and Lights on the live home, through the same derivations the app runs, under what floats
 // at the bottom in the app. "offline" shows the note as after a lost connection, "loading" Home before its layout is
@@ -269,22 +273,26 @@ private fun Lights(state: AppState) {
 
 
 // The screen under what floats at the bottom in the app: the connection note, the player, and the navigation on a tab,
-// with its badges.
+// with its badges. In edit mode ([editing]) its bar stands where the player is docked and the navigation is arranged
+// in place; with something held, the bar is the place to set it down.
 @Composable
 internal fun Shell(
     state: AppState,
     tab: Tab?,
     overlay: @Composable () -> Unit = {},
     accent: Accent = Accent.Default,
+    editing: Editing? = null,
     screen: @Composable (PaddingValues) -> Unit,
 ) {
     val players = players(state)
     val backdrop = rememberBackdrop()
+    val target = remember(editing) { RemoveTarget().apply { if (editing == Editing.Held) offer() } }
     ZuhauseTheme(accent = accent) {
         CompositionLocalProvider(
             LocalRoomPictures provides renderRoomPictures(state),
             LocalPlayerOpener provides PlayerOpener(players = { players }, toMusic = {}, toSheet = {}),
             LocalBackdrop provides backdrop,
+            LocalRemoveTarget provides target,
         ) {
             Box(Modifier.fillMaxSize()) {
                 BarOverlay(
@@ -294,9 +302,10 @@ internal fun Shell(
                                 ConnectionNote(it, Modifier.padding(bottom = Spacing.s))
                             }
                             Dock {
+                                if (editing != null) EditBar(canUndo = true, onUndo = {}, onDone = {}, onAdd = {})
                                 // The docked player where the app docks it: on Lights, the remote and Settings, and in
                                 // a room.
-                                if (tab != Tab.Home && tab != Tab.Music) {
+                                if (editing == null && tab != Tab.Home && tab != Tab.Music) {
                                     PlayerBar(
                                         players = players,
                                         startOrder = startOrder(previous = emptyList(), players = players),
@@ -310,6 +319,9 @@ internal fun Shell(
                                         selected = tab.name,
                                         onSelect = {},
                                         badges = state.tabBadges(),
+                                        edit =
+                                        NavigationEdit(onMove = { _, _, _ -> }, onRemove = {}, onAdd = {})
+                                            .takeIf { editing != null },
                                     )
                                 }
                             }
@@ -327,6 +339,9 @@ internal fun Shell(
         }
     }
 }
+
+/** How a screen shows in edit mode: at rest, or with something held, which the edit bar offers to take. */
+internal enum class Editing { AtRest, Held }
 
 @Composable
 internal fun appState(home: Home, changes: LayoutChangeRecord? = null): AppState {

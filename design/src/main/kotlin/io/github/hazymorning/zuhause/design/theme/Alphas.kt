@@ -17,9 +17,6 @@ public object Alphas {
     /** A control that does nothing right now. */
     public val disabled: Float = 0.38f
 
-    /** A tile or room that is hidden, as edit mode shows it so that it can be shown again. */
-    public val hidden: Float = 0.45f
-
     /** The text under a room's name on a picture: as far back from the name as the second ink is from the first. */
     public val onPhotoSecondary: Float = 0.68f
 

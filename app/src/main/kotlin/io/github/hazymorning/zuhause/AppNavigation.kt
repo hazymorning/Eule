@@ -1,5 +1,6 @@
 package io.github.hazymorning.zuhause
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
@@ -20,6 +21,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
@@ -40,15 +42,18 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.ui.NavDisplay
 import androidx.savedstate.serialization.SavedStateConfiguration
 import io.github.hazymorning.zuhause.design.TestTags
+import io.github.hazymorning.zuhause.design.edit.EditBar
+import io.github.hazymorning.zuhause.design.edit.LocalRemoveTarget
+import io.github.hazymorning.zuhause.design.edit.RemoveTarget
 import io.github.hazymorning.zuhause.design.navigation.BarOverlay
 import io.github.hazymorning.zuhause.design.navigation.BottomNavigation
 import io.github.hazymorning.zuhause.design.navigation.Dock
 import io.github.hazymorning.zuhause.design.navigation.DockPart
-import io.github.hazymorning.zuhause.design.navigation.MOST_TABS
 import io.github.hazymorning.zuhause.design.navigation.NavigationEdit
 import io.github.hazymorning.zuhause.design.navigation.ShownTab
 import io.github.hazymorning.zuhause.design.navigation.Tab
 import io.github.hazymorning.zuhause.design.navigation.moved
+import io.github.hazymorning.zuhause.design.navigation.removed
 import io.github.hazymorning.zuhause.design.navigation.settingsTab
 import io.github.hazymorning.zuhause.design.theme.LocalBackdrop
 import io.github.hazymorning.zuhause.design.theme.Motion
@@ -60,15 +65,20 @@ import io.github.hazymorning.zuhause.design.theme.rememberBackdrop
 import io.github.hazymorning.zuhause.edit.BundleEntry
 import io.github.hazymorning.zuhause.edit.BundlesEntry
 import io.github.hazymorning.zuhause.edit.LocalEditMode
+import io.github.hazymorning.zuhause.edit.Undone
+import io.github.hazymorning.zuhause.edit.UndoneNote
 import io.github.hazymorning.zuhause.edit.rememberEditMode
 import io.github.hazymorning.zuhause.edit.rememberHomeEdit
+import io.github.hazymorning.zuhause.edit.undo
 import io.github.hazymorning.zuhause.haclient.Connection
 import io.github.hazymorning.zuhause.haclient.ControlId
+import io.github.hazymorning.zuhause.haclient.RoomId
 import io.github.hazymorning.zuhause.home.FavouritesScreen
 import io.github.hazymorning.zuhause.home.HomeScreen
 import io.github.hazymorning.zuhause.home.homeUiState
-import io.github.hazymorning.zuhause.home.shownCards
+import io.github.hazymorning.zuhause.home.pageCards
 import io.github.hazymorning.zuhause.home.updateNotice
+import io.github.hazymorning.zuhause.layout.canUndo
 import io.github.hazymorning.zuhause.lights.LightsEntry
 import io.github.hazymorning.zuhause.media.LocalPictures
 import io.github.hazymorning.zuhause.media.LocalPlayerOpener
@@ -86,6 +96,7 @@ import io.github.hazymorning.zuhause.search.SearchScreen
 import io.github.hazymorning.zuhause.search.searchUiState
 import io.github.hazymorning.zuhause.settings.LicenceScreen
 import io.github.hazymorning.zuhause.settings.LicencesScreen
+import io.github.hazymorning.zuhause.sheet.AddPlace
 import io.github.hazymorning.zuhause.sheet.LocalSheets
 import io.github.hazymorning.zuhause.sheet.SheetHost
 import io.github.hazymorning.zuhause.sheet.SheetKey
@@ -148,16 +159,32 @@ private fun Screens(app: App) {
     val startOrder = rememberStartOrder(players)
     val accent by app.state.collectUiState { it.accent }
     val editMode = rememberEditMode()
+    val removeTarget = remember { RemoveTarget() }
     val tabs = rememberTabStates()
     val chosen = rememberChosenSpeaker()
     val opener = rememberPlayerOpener(backStack, sheets, tabs, chosen, rememberUpdatedState(players))
     val backdrop = rememberBackdrop()
+    // What lay on Home when Settings was chosen, which edit mode, started there, comes back to.
+    val beforeSettings = remember { mutableStateOf<NavKey?>(null) }
     val select = { tab: ShownTab ->
-        val shown = backStack.lastOrNull().shownTab
+        val top = backStack.lastOrNull()
+        val shown = top.shownTab
         if (tab.tab == shown && tab.tab != Tab.Room) tabs.toTop(tab.tab)
         // Music chosen here shows what plays, not the speaker it was last opened on.
         if (tab.tab == Tab.Music && shown != Tab.Music) chosen.value = null
+        if (tab.tab == Tab.Settings && top != SettingsKey) {
+            beforeSettings.value = top.takeIf { it != HomeKey && it.shownTab != null }
+        }
         backStack.select(tab)
+    }
+    // Settings and search arrange nothing: once either shows, however it was reached, edit mode is over.
+    val arrangesNothing = backStack.lastOrNull().let { it == SettingsKey || it == SearchKey }
+    LaunchedEffect(arrangesNothing) { if (arrangesNothing) editMode.leave() }
+    val startEdit = {
+        editMode.enter()
+        backStack.remove(SettingsKey)
+        val before = beforeSettings.value
+        if (before != null) backStack += before
     }
     FollowSignIn(app, backStack)
     LeaveEffect(isSafe = backStack.lastOrNull().isLeaveSafe(), onLeave = app.update::leave)
@@ -168,6 +195,7 @@ private fun Screens(app: App) {
             LocalSheets provides sheets,
             LocalPictures provides app.picture,
             LocalEditMode provides editMode,
+            LocalRemoveTarget provides removeTarget,
             LocalPlayerOpener provides opener,
             LocalBackdrop provides backdrop,
         ) {
@@ -182,12 +210,15 @@ private fun Screens(app: App) {
                     bar = {
                         val top = backStack.lastOrNull()
                         Bottom(app = app, top = top, onSelect = select) {
+                            // Edit mode's bar stands where the player is docked, so the player rests meanwhile.
                             PlayerBar(
                                 players = players,
                                 startOrder = startOrder,
                                 onSend = app::send,
                                 onOpen = opener::open,
-                                isShown = { playing -> app.state.value.showsDockedPlayer(top, playing) },
+                                isShown = { playing ->
+                                    !editMode.isOn && app.state.value.showsDockedPlayer(top, playing)
+                                },
                             )
                         }
                     },
@@ -214,22 +245,22 @@ private fun Screens(app: App) {
                             padding = shownPadding,
                             players = shownPlayers,
                             chosen = chosen,
+                            onEdit = startEdit,
                         ),
                     )
+                    // Back leads back a page as always; on a tab, where it would leave for Home or the app, it ends
+                    // edit mode first.
+                    val isOnTab = backStack.lastOrNull()?.tab != null
+                    BackHandler(enabled = editMode.isOn && isOnTab, onBack = editMode::leave)
                 }
                 SheetHost(
                     app = app,
                     sheets = sheets,
                     players = players,
-                    onOpenRoom = { room ->
-                        backStack += RoomKey(room)
-                        app.countUse(room)
-                    },
                     onOpenBundle = { main ->
                         sheets.close()
                         backStack += BundleKey(main)
                     },
-                    onOpenTab = select,
                 )
             }
         }
@@ -244,20 +275,14 @@ private fun entries(
     padding: State<PaddingValues>,
     players: State<List<PlayerUiState>>,
     chosen: State<ControlId?>,
+    onEdit: () -> Unit,
 ): (NavKey) -> NavEntry<NavKey> {
     val back: () -> Unit = { backStack.removeLastOrNull() }
     return entryProvider {
         entry<HomeKey> { tabs.Content(Tab.Home) { HomeEntry(app, backStack, padding.value) } }
         entry<MusicKey> {
-            val add = rememberAdd(backStack)
             tabs.Content(Tab.Music) {
-                MusicEntry(
-                    app = app,
-                    players = players.value,
-                    chosen = chosen.value,
-                    contentPadding = padding.value,
-                    onOpenBundles = { add(BundlesKey) },
-                )
+                MusicEntry(app = app, players = players.value, chosen = chosen.value, contentPadding = padding.value)
             }
         }
         entry<RemoteKey> {
@@ -271,7 +296,9 @@ private fun entries(
         entry<RoomKey>(metadata = fade) { key ->
             RoomEntry(app = app, backStack = backStack, key = key, padding = padding.value)
         }
-        entry<SettingsKey> { tabs.Content(Tab.Settings) { SettingsEntry(app, backStack, padding.value) } }
+        entry<SettingsKey> {
+            tabs.Content(Tab.Settings) { SettingsEntry(app, backStack, padding.value, onEdit = onEdit) }
+        }
         entry<AppearanceKey>(metadata = push) {
             AppearanceEntry(app, WindowInsets.navigationBars.asPaddingValues())
         }
@@ -306,12 +333,13 @@ private fun HomeEntry(app: App, backStack: NavBackStack<NavKey>, padding: Paddin
     val updateVersion by app.update.state.collectUiState(::updateNotice)
     val add = rememberAdd(backStack)
     val sheets = LocalSheets.current
+    val openRoom = { room: RoomId ->
+        add(RoomKey(room))
+        app.countUse(room)
+    }
     HomeScreen(
         state = state,
-        onOpenRoom = { room ->
-            add(RoomKey(room))
-            app.countUse(room)
-        },
+        onOpenRoom = openRoom,
         onOpenStatus = { sheets.open(SheetKey.Status) },
         onSend = app::send,
         contentPadding = padding,
@@ -320,7 +348,7 @@ private fun HomeEntry(app: App, backStack: NavBackStack<NavKey>, padding: Paddin
         onOpenUpdate = { backStack.select(settingsTab) },
         onOpenFavourites = { add(FavouritesKey) },
         onRefresh = app::refresh,
-        edit = rememberHomeEdit(app, sheets),
+        edit = rememberHomeEdit(app, sheets, onOpenRoom = openRoom),
     )
 }
 
@@ -334,7 +362,8 @@ private fun FavouritesEntry(app: App, backStack: NavBackStack<NavKey>, padding: 
         onSend = app::send,
         contentPadding = padding,
         isTab = isTab,
-        edit = rememberHomeEdit(app, LocalSheets.current),
+        // The favourites hold no room to open.
+        edit = rememberHomeEdit(app, LocalSheets.current, onOpenRoom = {}),
     )
 }
 
@@ -362,14 +391,14 @@ private fun SearchEntry(app: App, backStack: NavBackStack<NavKey>, padding: Padd
 
 /**
  * Whether the docked player shows over [top] while [playing] plays: on Lights, the remote, search and Settings, and on
- * Home and in a room while the screen does not show that player itself, as a favourite or among the room's media; never on
- * Music, which is all players, nor where the navigation is gone.
+ * Home and in a room while the screen does not show that player itself, as a favourite or among the cards on the
+ * room's page; never on Music, which is all players, nor where the navigation is gone.
  */
 private fun AppState.showsDockedPlayer(top: NavKey?, playing: ControlId): Boolean {
     val shown = layout
     return when (top) {
         HomeKey, FavouritesKey -> shown?.favourites?.none { playing in it.controls } ?: true
-        is RoomKey -> shown?.rooms?.find { it.id == top.roomId }?.shownCards()?.none { playing in it.controls } ?: true
+        is RoomKey -> shown?.rooms?.find { it.id == top.roomId }?.pageCards()?.none { playing in it.controls } ?: true
         LightsKey, RemoteKey, SearchKey, SettingsKey -> true
         else -> false
     }
@@ -377,8 +406,10 @@ private fun AppState.showsDockedPlayer(top: NavKey?, playing: ControlId): Boolea
 
 // What stays at the bottom: the connection note over the screens that show the home, and the dock: the docked player
 // ([content]) over the bottom navigation with its tabs' badges, on the tabs and in rooms, which open from Home. Both
-// sink away while a page a step down covers its tab. In edit mode the navigation is arranged where it lies: a tab
-// dragged along it is moved, a tap on one opens its sheet, and its plus opens the places to add.
+// sink away while a page a step down covers its tab. In edit mode its bar stands where the player is docked: what adds
+// to the page on top, Undo, which a note over the dock answers with what it took back, and Done; and the navigation is
+// arranged where it lies: a tab dragged along it is moved, one set down on the bar is taken out, a tap leads to a
+// tab's place as always, and its plus opens the places to choose from.
 @Composable
 private fun Bottom(
     app: App,
@@ -390,15 +421,18 @@ private fun Bottom(
     val notice by app.state.collectUiState { it.connectionNotice() }
     val tabs by app.state.collectUiState { it.tabs }
     val badges by app.state.collectUiState { it.tabBadges() }
+    val canUndo by app.state.collectUiState { it.changes.canUndo }
     val sheets = LocalSheets.current
+    val editMode = LocalEditMode.current
     val selected = top.shownTabKey(tabs)
     val showsHome = selected != null
+    val undone = remember { mutableStateOf<Undone?>(null) }
     val edit =
         NavigationEdit(
-            onOpen = { sheets.open(SheetKey.EditTab(it.key)) },
             onMove = { key, before, after -> app.setTabs(tabs.moved(key, before, after)) },
-            onAdd = { sheets.open(SheetKey.AddTab) }.takeIf { tabs.size < MOST_TABS },
-        ).takeIf { LocalEditMode.current.isOn }
+            onRemove = { key -> app.setTabs(tabs.removed(key)) },
+            onAdd = { sheets.open(SheetKey.Add(AddPlace.Menu)) },
+        ).takeIf { editMode.isOn }
     Column(modifier.fillMaxWidth().testTag(TestTags.BARS), horizontalAlignment = Alignment.CenterHorizontally) {
         notice?.takeIf { showsHome && top != SettingsKey }?.let { shown ->
             ConnectionNote(
@@ -407,7 +441,16 @@ private fun Bottom(
                 onTap = { sheets.open(SheetKey.Connection) },
             )
         }
+        UndoneNote(undone = undone.value.takeIf { editMode.isOn }, onGone = { undone.value = null })
         Dock {
+            DockPart(isShown = editMode.isOn && showsHome) {
+                EditBar(
+                    canUndo = canUndo,
+                    onUndo = { undone.value = app.undo()?.let { Undone(it, turn = (undone.value?.turn ?: 0) + 1) } },
+                    onDone = editMode::leave,
+                    onAdd = top.addPlace()?.let { place -> { sheets.open(SheetKey.Add(place)) } },
+                )
+            }
             content()
             DockPart(isShown = showsHome) {
                 BottomNavigation(tabs = tabs, selected = selected, onSelect = onSelect, badges = badges, edit = edit)
@@ -416,6 +459,18 @@ private fun Bottom(
         if (!showsHome) Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
     }
 }
+
+// The page that the list behind edit mode's Add fills while [this] is on top; null where nothing is to add.
+private fun NavKey?.addPlace(): AddPlace? =
+    when (this) {
+        HomeKey -> AddPlace.Home
+        FavouritesKey -> AddPlace.Favourites
+        is RoomKey -> AddPlace.Room(roomId)
+        LightsKey -> AddPlace.Lights
+        MusicKey -> AddPlace.Music
+        RemoteKey -> AddPlace.Remote
+        else -> null
+    }
 
 // A room fades in over Home, which stays still beneath it, and fades away again, also under the finger of the back
 // gesture. KeepUntilTransitionsFinished is the transition scope's extension; the companion's member of that name is

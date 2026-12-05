@@ -35,8 +35,7 @@ import io.github.hazymorning.zuhause.design.theme.calmPicture
  * the status bar, darkened quietly behind the status bar alone so the clock and icons read white, and fades into the
  * canvas at its foot, where the room's [name] and [line] stand in ink: the picture becomes the page instead of ending
  * at an edge. Without a picture the head is one line with the bar, as a tab's head is: the name large from the page's
- * margin to, where [hasPower], the bar's power button, the line under the name. While a taller bar covers the top
- * ([isUnderBar]), as edit mode's does, the name and line stand under it instead.
+ * margin to, where the bar [hasButton], its power button or edit mode's pencil, the line under the name.
  */
 @Composable
 public fun RoomHero(
@@ -44,8 +43,7 @@ public fun RoomHero(
     modifier: Modifier = Modifier,
     picture: ImageBitmap? = null,
     line: String? = null,
-    hasPower: Boolean = false,
-    isUnderBar: Boolean = false,
+    hasButton: Boolean = false,
 ) {
     val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     if (picture == null) {
@@ -54,15 +52,11 @@ public fun RoomHero(
             name = name,
             line = line,
             modifier =
-            if (isUnderBar) {
-                modifier.padding(start = Spacing.page, end = Spacing.page, top = top + Sizes.roomBar)
-            } else {
-                modifier.padding(
-                    start = Spacing.page,
-                    end = if (hasPower) Spacing.page + Sizes.headerButton + Spacing.m else Spacing.page,
-                    top = top + (Sizes.roomBar - Sizes.headerButton) / 2 + titleInset(),
-                )
-            },
+            modifier.padding(
+                start = Spacing.page,
+                end = if (hasButton) Spacing.page + Sizes.headerButton + Spacing.m else Spacing.page,
+                top = top + (Sizes.roomBar - Sizes.headerButton) / 2 + titleInset(),
+            ),
         )
         return
     }

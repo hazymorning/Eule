@@ -46,12 +46,17 @@ internal class ReorderState<K : Any>(private val scope: CoroutineScope) {
     var pointerInWindow: Offset = Offset.Zero
         private set
 
+    /** The card set down on the edit bar, which shows no more until it is gone from the grid. */
+    var taken: K? by mutableStateOf(null)
+        private set
+
     private var order: List<K> by mutableStateOf(emptyList())
     private var draggedAt: Offset by mutableStateOf(Offset.Zero)
     private var dropped: List<K>? by mutableStateOf(null)
     private var droppedFrom: List<K> = emptyList()
     private var origin: List<K> = emptyList()
     private var grab = Offset.Zero
+    private var isFree = false
     private var layout: GridLayout<K>? = null
     private val positions = mutableMapOf<K, Animatable<IntOffset, AnimationVector2D>>()
     private val targets = mutableMapOf<K, IntOffset>()
@@ -103,8 +108,14 @@ internal class ReorderState<K : Any>(private val scope: CoroutineScope) {
         return position.value
     }
 
-    fun pickUp(key: K, at: Offset) {
+    /**
+     * Picks [key] up under a finger [at] a place in the grid. A card that [isFree] may leave the grid upwards and
+     * downwards, as one does on its way to the edit bar; any other stays within it.
+     */
+    fun pickUp(key: K, at: Offset, isFree: Boolean) {
         val slot = layout?.run { slots[key] } ?: return
+        this.isFree = isFree
+        taken = null
         origin = shown
         order = shown
         droppedFrom = items
@@ -116,7 +127,10 @@ internal class ReorderState<K : Any>(private val scope: CoroutineScope) {
         lifted = key
     }
 
-    /** The finger is at [at] in the grid: the card follows within the grid, and the others make room where it lands. */
+    /**
+     * The finger is at [at] in the grid: the card follows, within the grid's sides and, unless it is free, within its
+     * top and bottom, and the others make room where it lands.
+     */
     fun dragTo(at: Offset) {
         val key = dragged
         val layout = layout
@@ -128,7 +142,7 @@ internal class ReorderState<K : Any>(private val scope: CoroutineScope) {
         draggedAt =
             Offset(
                 x = (at.x - grab.x).coerceIn(minimumValue = 0f, maximumValue = right),
-                y = (at.y - grab.y).coerceIn(minimumValue = 0f, maximumValue = bottom),
+                y = (at.y - grab.y).let { if (isFree) it else it.coerceIn(minimumValue = 0f, maximumValue = bottom) },
             )
         val centre = draggedAt + (slot.center - slot.topLeft).toOffset()
         order = landing(order = order, key = key, centre = centre, layout = layout)
@@ -147,6 +161,21 @@ internal class ReorderState<K : Any>(private val scope: CoroutineScope) {
         dragged = null
         val index = order.indexOf(key)
         return if (order == origin) null else order.getOrNull(index + 1) to order.getOrNull(index - 1)
+    }
+
+    /** The grid now holds [items]: a card taken off that has gone from them may show again when it comes back. */
+    fun holds(items: List<K>) {
+        this.items = items
+        if (taken !in items) taken = null
+    }
+
+    /** The card was set down on the edit bar: it shows no more, and the others stay as they were before the move. */
+    fun take() {
+        val key = dragged ?: return
+        order = origin
+        taken = key
+        lifted = null
+        dragged = null
     }
 
     /** The move broke off: the card goes back to where it was. */

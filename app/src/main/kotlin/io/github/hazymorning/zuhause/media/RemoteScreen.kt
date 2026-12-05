@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
@@ -46,7 +45,6 @@ import io.github.hazymorning.zuhause.design.state.MessageState
 import io.github.hazymorning.zuhause.design.theme.Motion
 import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
-import io.github.hazymorning.zuhause.edit.EditBar
 import io.github.hazymorning.zuhause.edit.RemoteEdit
 import io.github.hazymorning.zuhause.haclient.Command
 import io.github.hazymorning.zuhause.haclient.ControlId
@@ -57,8 +55,8 @@ import io.github.hazymorning.zuhause.haclient.RemoteKey
  * with its room and input and, at the title's height, its power; the TVs to choose from when there are several; then
  * its keys, the volume's rocker at the start and the channel's at the end with mute, play, Back and Home between them,
  * two to a row; under them the D-pad in the middle; then the TV's inputs and apps, each on a tile, in a row that
- * scrolls sideways. A finger that holds an arrow, the volume or the channel repeats it. In edit mode ([edit]), opened
- * on Home, a tap on a TV or a source opens its sheet, which can hide it on the remote.
+ * scrolls sideways. A finger that holds an arrow, the volume or the channel repeats it. In edit mode ([edit]) the TVs
+ * and their sources are listed, to take them off the remote.
  */
 @Composable
 fun RemoteScreen(
@@ -68,11 +66,11 @@ fun RemoteScreen(
     contentPadding: PaddingValues,
     edit: RemoteEdit = RemoteEdit(),
 ) {
-    Crossfade(targetState = edit.bar.isEditing, animationSpec = Motion.fade(), label = "remote") { isEditing ->
+    Crossfade(targetState = edit.isEditing, animationSpec = Motion.fade(), label = "remote") { isEditing ->
         if (isEditing) {
             RemoteInEditMode(state = state, contentPadding = contentPadding, edit = edit)
         } else {
-            Driving(state = state, onPick = onPick, onSend = onSend, contentPadding = contentPadding, bar = edit.bar)
+            Driving(state = state, onPick = onPick, onSend = onSend, contentPadding = contentPadding)
         }
     }
 }
@@ -83,7 +81,6 @@ private fun Driving(
     onPick: (ControlId) -> Unit,
     onSend: SendCommand,
     contentPadding: PaddingValues,
-    bar: EditBar,
 ) {
     val tv = state.tv
     val switchable = tv?.takeIf { it.capabilities.canSwitch && it.media != null }

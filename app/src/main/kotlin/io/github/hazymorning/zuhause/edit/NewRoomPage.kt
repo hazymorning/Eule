@@ -15,12 +15,13 @@ import io.github.hazymorning.zuhause.collectUiState
 import io.github.hazymorning.zuhause.design.control.TextField
 import io.github.hazymorning.zuhause.design.control.WideButton
 import io.github.hazymorning.zuhause.design.theme.Spacing
+import io.github.hazymorning.zuhause.sheet.AddPlace
 import io.github.hazymorning.zuhause.sheet.SheetKey
 import io.github.hazymorning.zuhause.sheet.Sheets
 
 /**
- * A room of the user's own: a name no other room has, then Create, which adds it after the rooms and turns the page to
- * Add card for it, so that it fills at once.
+ * A room of the user's own, from the list behind Add on Home: a name no other room has, then Create, which adds it
+ * after the rooms and turns the page to the list of what the new room's page can hold, so that it fills at once.
  */
 @Composable
 internal fun newRoomPage(app: App, sheets: Sheets): EditPage {
@@ -29,7 +30,7 @@ internal fun newRoomPage(app: App, sheets: Sheets): EditPage {
     val name = field.text.toString().trim()
     val isTaken = names.any { it.equals(name, ignoreCase = true) }
     val create = {
-        if (name.isNotEmpty() && !isTaken) sheets.open(SheetKey.AddCard(app.createRoom(name)))
+        if (name.isNotEmpty() && !isTaken) sheets.open(SheetKey.Add(AddPlace.Room(app.createRoom(name))))
     }
     return EditPage(title = stringResource(R.string.edit_new_room), subtitle = null) {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.xl)) {

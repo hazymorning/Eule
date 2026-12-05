@@ -1,59 +1,49 @@
 package io.github.hazymorning.zuhause.media
 
-import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.res.stringResource
 import io.github.hazymorning.zuhause.HeaderList
 import io.github.hazymorning.zuhause.R
 import io.github.hazymorning.zuhause.design.card.SourceCard
-import io.github.hazymorning.zuhause.design.edit.EditHint
 import io.github.hazymorning.zuhause.design.icon.Glyph
 import io.github.hazymorning.zuhause.design.navigation.SectionHeader
+import io.github.hazymorning.zuhause.design.navigation.TabHeader
 import io.github.hazymorning.zuhause.design.state.MessageState
-import io.github.hazymorning.zuhause.design.theme.Motion
 import io.github.hazymorning.zuhause.design.theme.Radii
 import io.github.hazymorning.zuhause.design.theme.Spacing
-import io.github.hazymorning.zuhause.edit.GridActions
 import io.github.hazymorning.zuhause.edit.GridEdit
-import io.github.hazymorning.zuhause.edit.HiddenGrid
-import io.github.hazymorning.zuhause.edit.HiddenPart
-import io.github.hazymorning.zuhause.edit.HiddenSection
+import io.github.hazymorning.zuhause.edit.MovingPart
 import io.github.hazymorning.zuhause.edit.RemoteEdit
 import io.github.hazymorning.zuhause.edit.ReorderGrid
-import io.github.hazymorning.zuhause.edit.TabEditHeader
+import io.github.hazymorning.zuhause.edit.rememberDragScroll
 import io.github.hazymorning.zuhause.layout.LayoutKey
 
 /**
- * The remote in edit mode: the TVs the remote offers, as tiles two to a row; then each TV's sources, under the TV's
- * name once more than one TV has any; then what is hidden on the remote, faint. The TV the remote drives and each
- * TV's input stand chosen as outside edit mode, but a tap on a tile opens its sheet, which hides it on the remote or
- * shows it again, rather than choosing it.
+ * The remote in edit mode, under the remote's own head: the TVs it offers, as tiles two to a row; then each TV's
+ * sources, under the TV's name once more than one TV has any. The TV the remote drives and each TV's input stand
+ * chosen as outside edit mode, but a tap on a tile opens its sheet rather than choosing it, and a tile set down on
+ * the edit bar leaves the remote.
  */
 @Composable
 internal fun RemoteInEditMode(state: RemoteUiState, contentPadding: PaddingValues, edit: RemoteEdit) {
-    val bar = edit.bar
-    val byId = state.allTvs.associateBy { it.id }
-    val offered = state.tvs.map { it.id }.toSet()
-    val hiddenTvs = state.allTvs.map { it.id }.filter { it !in offered }
-    val withSources = state.tvs.filter { it.capabilities.canSelectSource && it.media?.sources.orEmpty().isNotEmpty() }
+    val byId = state.tvs.associateBy { it.id }
+    val withSources = state.tvs.filter { it.capabilities.canSelectSource && it.shownSources(state).isNotEmpty() }
     val isNamed = withSources.size > 1
-    val sources = withSources.associate { tv -> tv.id to tv.media?.sources.orEmpty().partition { tv.shows(it, state) } }
-    val anyHidden = hiddenTvs.isNotEmpty() || sources.values.any { (_, hidden) -> hidden.isNotEmpty() }
-    val page = Modifier.padding(horizontal = Spacing.page)
     val shape = RoundedCornerShape(Radii.key)
-    BackHandler(enabled = bar.isEditing, onBack = bar.onDone)
+    val scroll = rememberDragScroll(rememberLazyListState())
     HeaderList(
-        header = { TabEditHeader(bar = bar, hint = stringResource(R.string.edit_hint_tap)) },
+        header = { TabHeader(title = stringResource(R.string.remote_title)) },
         contentPadding = contentPadding,
+        scroll = scroll,
     ) {
-        if (state.allTvs.isEmpty()) {
+        if (state.tvs.isEmpty()) {
             item(key = EMPTY) {
                 MessageState(
                     glyph = Glyph.Tv,
@@ -62,113 +52,69 @@ internal fun RemoteInEditMode(state: RemoteUiState, contentPadding: PaddingValue
                     modifier = Modifier.padding(vertical = Spacing.xxxl),
                 )
             }
-        }
-        if (state.tvs.isNotEmpty()) {
+        } else {
             item(key = TVS) {
-                Section(modifier = page) {
-                    SectionHeader(title = stringResource(R.string.edit_remote_tvs))
-                    ReorderGrid(
-                        items = state.tvs.map { it.id },
-                        isWide = { false },
-                        edit =
-                        GridEdit(
-                            bar = bar,
-                            actions = GridActions(onTap = edit.onTv),
-                            label = { byId[it]?.name.orEmpty() },
-                        ),
-                        shape = shape,
-                    ) { id ->
-                        byId[id]?.let { SourceCard(name = it.name, isSelected = id == state.tv?.id, onTap = {}) }
-                    }
-                }
+                Tiles(
+                    title = stringResource(R.string.edit_remote_tvs),
+                    items = state.tvs.map { it.id },
+                    edit =
+                    GridEdit(
+                        isEditing = true,
+                        actions = edit.tvs,
+                        label = { byId[it]?.name.orEmpty() },
+                        scroll = scroll,
+                        hasGrips = false,
+                    ),
+                    shape = shape,
+                ) { id -> byId[id]?.let { SourceCard(name = it.name, isSelected = id == state.tv?.id, onTap = {}) } }
             }
         }
         withSources.forEach { tv ->
-            val shown = sources[tv.id]?.first.orEmpty()
-            if (shown.isNotEmpty()) {
-                item(key = SOURCES + tv.id.value) {
-                    Section(modifier = page) {
-                        SectionHeader(
-                            title =
-                            if (isNamed) {
-                                stringResource(R.string.edit_remote_sources_of, tv.name)
-                            } else {
-                                stringResource(R.string.remote_sources)
-                            },
-                        )
-                        ReorderGrid(
-                            items = shown,
-                            isWide = { false },
-                            edit =
-                            GridEdit(
-                                bar = bar,
-                                actions = GridActions(onTap = { edit.onSource(tv.id, it) }),
-                                label = { it },
-                            ),
-                            shape = shape,
-                        ) { source -> SourceCard(name = source, isSelected = source == tv.media?.source, onTap = {}) }
-                    }
-                }
-            }
-        }
-        if (anyHidden) {
-            item(key = HIDDEN) {
-                HiddenSection(
-                    modifier = Modifier.animateItem(fadeInSpec = Motion.fade(), fadeOutSpec = Motion.fade()).then(page),
-                ) {
-                    HiddenPart(isShown = hiddenTvs.isNotEmpty()) {
-                        HiddenGrid(
-                            items = hiddenTvs,
-                            isWide = { false },
-                            label = { byId[it]?.name.orEmpty() },
-                            onTap = edit.onTv,
-                            shape = shape,
-                        ) { id -> byId[id]?.let { SourceCard(name = it.name, isSelected = false, onTap = {}) } }
-                    }
-                    withSources.forEach { tv ->
-                        val hidden = sources[tv.id]?.second.orEmpty()
-                        key(tv.id) {
-                            HiddenPart(isShown = hidden.isNotEmpty()) {
-                                HiddenSources(
-                                    tv = tv,
-                                    sources = hidden,
-                                    isNamed = isNamed,
-                                    onTap = { edit.onSource(tv.id, it) },
-                                )
-                            }
-                        }
-                    }
-                }
+            item(key = SOURCES + tv.id.value) {
+                Tiles(
+                    title =
+                    if (isNamed) {
+                        stringResource(R.string.edit_remote_sources_of, tv.name)
+                    } else {
+                        stringResource(R.string.remote_sources)
+                    },
+                    items = tv.shownSources(state),
+                    edit =
+                    GridEdit(
+                        isEditing = true,
+                        actions = edit.sources(tv.id),
+                        label = { it },
+                        scroll = scroll,
+                        hasGrips = false,
+                    ),
+                    shape = shape,
+                ) { source -> SourceCard(name = source, isSelected = source == tv.media?.source, onTap = {}) }
             }
         }
     }
 }
 
-// A TV's sources hidden on the remote, under the TV's name once more than one TV has any, which stands a little
-// apart from what is above it.
+// A section of the remote in edit mode: its [title] over its tiles, two to a row.
 @Composable
-private fun HiddenSources(tv: PlayerUiState, sources: List<String>, isNamed: Boolean, onTap: (String) -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(Spacing.sectionTitle)) {
-        if (isNamed) {
-            EditHint(
-                text = stringResource(R.string.edit_remote_sources_of, tv.name),
-                modifier = Modifier.padding(top = Spacing.s),
-            )
+private fun <K : Any> Tiles(
+    title: String,
+    items: List<K>,
+    edit: GridEdit<K>,
+    shape: Shape,
+    item: @Composable (K) -> Unit,
+) {
+    MovingPart(modifier = Modifier.padding(horizontal = Spacing.page)) {
+        Section {
+            SectionHeader(title = title)
+            ReorderGrid(items = items, isWide = { false }, edit = edit, shape = shape, item = item)
         }
-        HiddenGrid(
-            items = sources,
-            isWide = { false },
-            label = { it },
-            onTap = onTap,
-            shape = RoundedCornerShape(Radii.key),
-        ) { source -> SourceCard(name = source, isSelected = false, onTap = {}) }
     }
 }
 
-// Whether the remote shows this TV's [source], as edit mode lists it.
-private fun PlayerUiState.shows(source: String, state: RemoteUiState) = LayoutKey.Source(id, source) !in state.hidden
+// The sources of this TV that the remote shows.
+private fun PlayerUiState.shownSources(state: RemoteUiState): List<String> =
+    media?.sources.orEmpty().filter { LayoutKey.Source(id, it) !in state.hidden }
 
 private const val EMPTY = "empty"
 private const val TVS = "tvs"
 private const val SOURCES = "sources:"
-private const val HIDDEN = "hidden"

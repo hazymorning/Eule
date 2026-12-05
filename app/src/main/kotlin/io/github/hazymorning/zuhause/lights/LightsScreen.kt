@@ -1,6 +1,5 @@
 package io.github.hazymorning.zuhause.lights
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -24,37 +23,31 @@ import io.github.hazymorning.zuhause.card.AllOffNote
 import io.github.hazymorning.zuhause.card.Card
 import io.github.hazymorning.zuhause.card.CardUiState
 import io.github.hazymorning.zuhause.card.litLights
-import io.github.hazymorning.zuhause.card.switchAll
 import io.github.hazymorning.zuhause.card.rememberAllOff
+import io.github.hazymorning.zuhause.card.switchAll
 import io.github.hazymorning.zuhause.design.control.TextLink
 import io.github.hazymorning.zuhause.design.edit.EditGrip
 import io.github.hazymorning.zuhause.design.icon.Glyph
-import io.github.hazymorning.zuhause.design.navigation.TabHeader
 import io.github.hazymorning.zuhause.design.navigation.SectionHeader
+import io.github.hazymorning.zuhause.design.navigation.TabHeader
 import io.github.hazymorning.zuhause.design.state.MessageState
-import io.github.hazymorning.zuhause.design.theme.Motion
 import io.github.hazymorning.zuhause.design.theme.Radii
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.edit.DragScroll
-import io.github.hazymorning.zuhause.edit.GridActions
 import io.github.hazymorning.zuhause.edit.GridEdit
-import io.github.hazymorning.zuhause.edit.HiddenGrid
-import io.github.hazymorning.zuhause.edit.HiddenPart
-import io.github.hazymorning.zuhause.edit.HiddenSection
 import io.github.hazymorning.zuhause.edit.LightsEdit
+import io.github.hazymorning.zuhause.edit.MovingPart
 import io.github.hazymorning.zuhause.edit.ReorderGrid
-import io.github.hazymorning.zuhause.edit.EditableTabHeader
 import io.github.hazymorning.zuhause.edit.rememberDragScroll
-import io.github.hazymorning.zuhause.haclient.RoomId
 import io.github.hazymorning.zuhause.layout.CardKey
 import io.github.hazymorning.zuhause.room.roomName
 
 /**
  * Lights: every light by room, each room with its switch, and "All off" in the header while any light is on; a note at
- * the foot offers to undo "All off" for a moment. In edit mode ([edit]), opened on Home, the header holds Undo, Done
- * and what to do, the rooms move by their grips into an order of Lights' own and the lights within their room; a
- * tap on a room's heading opens the room's sheet, a tap on a light the light's, which can hide it in Lights alone, and
- * the view ends with the lights hidden there.
+ * the foot offers to undo "All off" for a moment. In edit mode ([edit]) it stays as it is: the rooms wear a grip for
+ * their switch and move by it into an order of Lights' own, the lights wear theirs and move within their room; a tap
+ * on a room's heading opens what changes the room there, a tap on a light the light's sheet, and a light set down on
+ * the edit bar leaves Lights alone.
  */
 @Composable
 fun LightsScreen(
@@ -65,7 +58,6 @@ fun LightsScreen(
     edit: LightsEdit = LightsEdit(),
 ) {
     val allOff = rememberAllOff()
-    BackHandler(enabled = edit.bar.isEditing, onBack = edit.bar.onDone)
     Box(modifier.fillMaxSize()) {
         Lights(
             state = state,
@@ -85,7 +77,7 @@ fun LightsScreen(
     }
 }
 
-// The list under its header: the rooms, and in edit mode the lights hidden in Lights.
+// The list under its header: the rooms.
 @Composable
 private fun Lights(
     state: LightsUiState,
@@ -94,15 +86,11 @@ private fun Lights(
     edit: LightsEdit,
     allOff: AllOff,
 ) {
-    val bar = edit.bar
     val scroll = rememberDragScroll(rememberLazyListState())
-    // In edit mode a room stays while its lights leave, so that its last one fades out.
-    val rooms = if (bar.isEditing) state.rooms else state.shownRooms
-    val cards = state.rooms.flatMap { it.cards + it.removed }.associateBy { it.key }
+    val rooms = state.rooms
+    val cards = state.lights.associateBy { it.key }
     HeaderList(
-        header = {
-            EditableTabHeader(bar = bar) { Header(state = state, onSend = onSend, allOff = allOff) }
-        },
+        header = { Header(state = state, onSend = onSend, allOff = allOff, isEditing = edit.isEditing) },
         contentPadding = contentPadding,
         scroll = scroll,
     ) {
@@ -115,35 +103,25 @@ private fun Lights(
                     modifier = Modifier.padding(vertical = Spacing.xxxl),
                 )
             }
-        }
-        if (rooms.isNotEmpty()) {
+        } else {
             item(key = ROOMS) {
-                Rooms(rooms = rooms, cards = cards, onSend = onSend, edit = edit, scroll = scroll, allOff = allOff)
-            }
-        }
-        val hidden = state.removed
-        if (bar.isEditing && hidden.isNotEmpty()) {
-            item(key = HIDDEN) {
-                Hidden(
-                    hidden = hidden,
-                    cards = cards,
-                    onSend = onSend,
-                    onTap = edit.lights.onTap,
-                    modifier = Modifier.animateItem(fadeInSpec = Motion.fade(), fadeOutSpec = Motion.fade()),
-                )
+                MovingPart {
+                    Rooms(rooms = rooms, cards = cards, onSend = onSend, edit = edit, scroll = scroll, allOff = allOff)
+                }
             }
         }
     }
 }
 
 @Composable
-private fun Header(state: LightsUiState, onSend: SendCommand, allOff: AllOff) {
+private fun Header(state: LightsUiState, onSend: SendCommand, allOff: AllOff, isEditing: Boolean) {
     val on = state.lightsOn
     TabHeader(
         title = stringResource(R.string.lights_title),
         subtitle = pluralStringResource(id = R.plurals.lights_count, count = state.lights.size, on.size, state.lights.size),
+        // In edit mode nothing switches, so the header keeps its switch to itself.
         action =
-        if (on.isEmpty()) {
+        if (on.isEmpty() || isEditing) {
             null
         } else {
             {
@@ -173,8 +151,8 @@ private fun Rooms(
         isWide = { true },
         edit =
         GridEdit(
-            bar = edit.bar,
-            actions = if (edit.bar.isEditing) edit.rooms else GridActions<RoomId>(),
+            isEditing = edit.isEditing,
+            actions = edit.rooms,
             label = { byId[it]?.run { summary.name } ?: more },
             scroll = scroll,
         ),
@@ -187,8 +165,8 @@ private fun Rooms(
 }
 
 // A room with the switch of all its lights, then its lights. In edit mode the grip that moves the room stands at the
-// end of its heading, a tap on the heading opens the room's sheet, and each light wears its own grip and moves within
-// the room. The rooms lie a section apart.
+// end of its heading for the switch, a tap on the heading opens what changes the room on Lights, and each light wears
+// its own grip and moves within the room. The rooms lie a section apart.
 @Composable
 private fun Room(
     room: LightsRoom,
@@ -198,7 +176,7 @@ private fun Room(
     scroll: DragScroll,
     allOff: AllOff,
 ) {
-    val isEditing = edit.bar.isEditing
+    val isEditing = edit.isEditing
     val id = room.summary.id
     val change = stringResource(R.string.edit_change_action)
     Column(
@@ -232,45 +210,22 @@ private fun Room(
         ReorderGrid(
             items = room.cards.map { it.key },
             isWide = { false },
-            edit = GridEdit(bar = edit.bar, actions = lights, label = { cards[it]?.name.orEmpty() }, scroll = scroll),
+            edit =
+            GridEdit(
+                isEditing = isEditing,
+                actions = lights,
+                label = { cards[it]?.name.orEmpty() },
+                scroll = scroll,
+            ),
             shape = RoundedCornerShape(Radii.card),
         ) { key -> cards[key]?.let { Light(card = it, onSend = onSend, isEditing = isEditing) } }
     }
 }
 
-// The lights hidden in Lights, faint, each naming its room; a tap opens one's sheet, which shows it again.
 @Composable
-private fun Hidden(
-    hidden: List<CardUiState>,
-    cards: Map<CardKey, CardUiState>,
-    onSend: SendCommand,
-    onTap: (CardKey) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val more = stringResource(R.string.room_more_name)
-    HiddenSection(modifier = modifier.padding(horizontal = Spacing.page)) {
-        HiddenPart(isShown = true) {
-            HiddenGrid(
-                items = hidden.map { it.key },
-                isWide = { false },
-                label = { cards[it]?.name.orEmpty() },
-                onTap = onTap,
-                shape = RoundedCornerShape(Radii.card),
-            ) { key -> cards[key]?.let { Light(card = it, onSend = onSend, note = it.roomName ?: more) } }
-        }
-    }
-}
-
-@Composable
-private fun Light(card: CardUiState, onSend: SendCommand, note: String? = null, isEditing: Boolean = false) {
-    Card(
-        card = card,
-        onSend = { command, isUse -> onSend(command, card.subjects, isUse) },
-        isEditing = isEditing,
-        note = note,
-    )
+private fun Light(card: CardUiState, onSend: SendCommand, isEditing: Boolean) {
+    Card(card = card, onSend = { command, isUse -> onSend(command, card.subjects, isUse) }, isEditing = isEditing)
 }
 
 private const val EMPTY = "empty"
 private const val ROOMS = "rooms"
-private const val HIDDEN = "hidden"

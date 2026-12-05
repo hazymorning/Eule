@@ -34,9 +34,9 @@ import io.github.hazymorning.zuhause.design.theme.raisedBy
 import io.github.hazymorning.zuhause.design.theme.tappable
 
 /**
- * The [glyphs] to choose one from, four to a row, as for a tab of the bottom navigation. Each lies flat on the quiet
- * fill in the second ink; the [selected] one stands raised, its glyph in the accent, as everything that is on. TalkBack
- * reads each by its name and whether it is chosen.
+ * The [glyphs] to choose one from, four to a row, as for a tab of the bottom navigation or for a card. Each lies flat
+ * on the quiet fill in the second ink; the [selected] one stands raised, its glyph in the accent, as everything that
+ * is on. TalkBack reads each by its name and whether it is chosen.
  */
 @Composable
 public fun GlyphChoice(
@@ -95,7 +95,7 @@ private fun Choice(glyph: Glyph, isSelected: Boolean, modifier: Modifier, onTap:
     }
 }
 
-/** The name TalkBack reads for a glyph a tab can wear: what it shows, not what it stands for. */
+/** The name TalkBack reads for a glyph a tab or a card can wear: what it shows, not what it stands for. */
 @Composable
 public fun glyphName(glyph: Glyph): String =
     stringResource(
@@ -111,6 +111,25 @@ public fun glyphName(glyph: Glyph): String =
             Glyph.Lights -> R.string.glyph_bulb
             Glyph.LightFloor -> R.string.glyph_floor_lamp
             Glyph.Illuminance -> R.string.glyph_sun
+            Glyph.Outlet -> R.string.glyph_plug
+            Glyph.Heating -> R.string.glyph_flame
+            Glyph.Thermostat -> R.string.glyph_thermometer
+            Glyph.Blind -> R.string.glyph_blinds
+            Glyph.Garage -> R.string.glyph_garage
+            Glyph.Scene -> R.string.glyph_horizon
+            Glyph.Sensor -> R.string.glyph_gauge
+            Glyph.Humidity -> R.string.glyph_drop
+            Glyph.Air -> R.string.glyph_wind
+            Glyph.Energy -> R.string.glyph_bolt
+            Glyph.DoorClosed, Glyph.DoorOpen -> R.string.glyph_door
+            Glyph.Window -> R.string.glyph_window
+            Glyph.Motion -> R.string.glyph_footprints
+            Glyph.LockClosed, Glyph.LockOpen -> R.string.glyph_lock
+            Glyph.Camera -> R.string.glyph_camera
+            Glyph.Vacuum -> R.string.glyph_vacuum
+            Glyph.Leak -> R.string.glyph_drop
+            Glyph.Smoke -> R.string.glyph_smoke
+            Glyph.Generic -> R.string.glyph_dot
             // No other glyph is offered; one would be read as what the tabs' glyphs fall back to.
             else -> R.string.glyph_house
         },

@@ -29,7 +29,6 @@ import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Zuhause
 import io.github.hazymorning.zuhause.design.theme.ZuhauseTheme
-import io.github.hazymorning.zuhause.edit.Field
 import io.github.hazymorning.zuhause.haclient.CardType
 import io.github.hazymorning.zuhause.haclient.ControlState
 import io.github.hazymorning.zuhause.haclient.Home
@@ -245,11 +244,9 @@ private fun Connection() {
 @Composable
 private fun Glyphs() {
     Frame {
-        SheetFrame(title = tabName(Tab.Music), subtitle = stringResource(R.string.edit_tabs), onClose = {}) {
-            Field(stringResource(R.string.edit_tab_glyph)) {
-                val music = defaultTabs.first { it.tab == Tab.Music }
-                GlyphChoice(glyphs = defaultTabs.glyphsFor(Tab.Music.name), selected = music.glyph, onSelect = {})
-            }
+        SheetFrame(title = tabName(Tab.Music), subtitle = stringResource(R.string.edit_glyph), onClose = {}) {
+            val music = defaultTabs.first { it.tab == Tab.Music }
+            GlyphChoice(glyphs = defaultTabs.glyphsFor(Tab.Music.name), selected = music.glyph, onSelect = {})
         }
     }
 }

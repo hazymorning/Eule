@@ -1,15 +1,33 @@
 package io.github.hazymorning.zuhause.edit
 
+import androidx.annotation.StringRes
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import io.github.hazymorning.zuhause.App
 import io.github.hazymorning.zuhause.R
+import io.github.hazymorning.zuhause.card.cardGlyphChoices
 import io.github.hazymorning.zuhause.collectUiState
 import io.github.hazymorning.zuhause.design.control.SwitchBar
 import io.github.hazymorning.zuhause.design.control.Tabs
+import io.github.hazymorning.zuhause.design.settings.GlyphChoice
+import io.github.hazymorning.zuhause.design.settings.ListRow
+import io.github.hazymorning.zuhause.design.settings.RowMark
+import io.github.hazymorning.zuhause.design.settings.SettingsGroup
+import io.github.hazymorning.zuhause.design.theme.Motion
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.haclient.CardType
 import io.github.hazymorning.zuhause.haclient.ControlId
@@ -20,9 +38,11 @@ import io.github.hazymorning.zuhause.sheet.EditPlace
 import io.github.hazymorning.zuhause.sheet.SheetKey
 
 /**
- * A card in edit mode: its name, its size in a room (small, or across the row), the room it is in, whether it is
- * among the favourites, for a player the players it shows as one with, and last whether it shows where it was tapped.
- * Each change applies at once; hiding or showing it ends with [onDone]. Null once the card is gone.
+ * A card in edit mode, in two parts. First what holds on the page it was tapped on alone: its size in a room (small,
+ * or across the row), the keys that move it a place among its neighbours, and taking it off that page. Then what
+ * holds everywhere, as the rows of one block: its name, its symbol and its room, each unfolding under its row,
+ * whether it is among the favourites, and hiding it everywhere; for a player, last, the players it shows as one with.
+ * Each change applies at once; taking the card off or hiding it ends with [onDone]. Null once the card is gone.
  */
 @Composable
 internal fun cardEditPage(
@@ -36,55 +56,118 @@ internal fun cardEditPage(
     val more = stringResource(R.string.room_more_name)
     val room = shown.rooms.find { it.id == shown.card.room }
     return EditPage(title = shown.name, subtitle = room?.let { it.name ?: more }) {
-        CardEdit(app = app, shown = shown, place = key.place, more = more, onDone = onDone, onOpenBundle = onOpenBundle)
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.xl)) {
+            OnPage(app = app, shown = shown, place = key.place, onDone = onDone)
+            Everywhere(app = app, shown = shown, place = key.place, more = more, onDone = onDone)
+            if (shown.card.cardType == CardType.Media) {
+                BundleLink(app = app, main = shown.card.mainControl, onOpen = onOpenBundle)
+            }
+        }
     }
 }
 
-// Among the favourites a card has neither a size nor the favourite switch: its last button takes it out of them.
+// What holds on the page the card was tapped on: a size has a look in a room alone, and a place only where the page
+// orders its cards. Music lists a card's player rather than the card.
 @Composable
-private fun CardEdit(
-    app: App,
-    shown: CardEditUiState,
-    place: EditPlace,
-    more: String,
-    onDone: () -> Unit,
-    onOpenBundle: (ControlId) -> Unit,
-) {
+private fun OnPage(app: App, shown: CardEditUiState, place: EditPlace, onDone: () -> Unit) {
     val card = shown.card
-    val isFavourites = place == EditPlace.Favourites
-    val isPlayer = place == EditPlace.Music || place == EditPlace.Remote
-    Column(verticalArrangement = Arrangement.spacedBy(Spacing.xl)) {
-        Field(stringResource(R.string.edit_name)) {
-            NameField(name = shown.name, automatic = shown.automaticName) { app.rename(LayoutKey.Card(card.key), it) }
+    val subject = if (place == EditPlace.Music) LayoutKey.Player(card.mainControl) else LayoutKey.Card(card.key)
+    OnThisPage {
+        if (place == EditPlace.Room) SizeTabs(card) { app.resize(card.key, it) }
+        shown.place?.let { at ->
+            PlaceKeys(place = at, towards = Towards.Sides) { by -> app.moveAt(place, subject, by) }
         }
-        if (!isFavourites) SizeField(card) { app.resize(card.key, it) }
-        Field(stringResource(R.string.edit_room)) {
-            RoomChoices(rooms = shown.rooms, selected = card.room, more = more) { app.moveToRoom(card.key, it) }
+        RemoveKey(onRemove = { app.takeOff(place, subject) }, onDone = onDone)
+    }
+}
+
+// What holds everywhere, as rows of one block: the name, the symbol and the room each unfold what changes them under
+// their row, one at a time; among the favourites the card is one already, and taking it off that page ends that. The
+// last row hides the card everywhere, which ends with [onDone].
+@Composable
+private fun Everywhere(app: App, shown: CardEditUiState, place: EditPlace, more: String, onDone: () -> Unit) {
+    val card = shown.card
+    var open by rememberSaveable { mutableStateOf<Part?>(null) }
+    val toggle = { part: Part -> open = part.takeIf { it != open } }
+    val rows =
+        buildList<@Composable () -> Unit> {
+            add {
+                Unfolding(R.string.edit_name, isOpen = open == Part.Name, onToggle = { toggle(Part.Name) }) {
+                    NameField(name = shown.name, automatic = shown.automaticName) {
+                        app.rename(LayoutKey.Card(card.key), it)
+                    }
+                }
+            }
+            add {
+                Unfolding(R.string.edit_glyph, isOpen = open == Part.Glyph, onToggle = { toggle(Part.Glyph) }) {
+                    // The card's own glyph leads the choice, and choosing it brings it back.
+                    GlyphChoice(
+                        glyphs = (listOf(shown.ownGlyph) + cardGlyphChoices).distinct(),
+                        selected = shown.glyph,
+                        onSelect = { glyph -> app.setGlyph(card.key, glyph.takeIf { it != shown.ownGlyph }) },
+                    )
+                }
+            }
+            add {
+                Unfolding(R.string.edit_room, isOpen = open == Part.Room, onToggle = { toggle(Part.Room) }) {
+                    RoomChoices(rooms = shown.rooms, selected = card.room, more = more) { app.moveToRoom(card.key, it) }
+                }
+            }
+            if (place != EditPlace.Favourites) {
+                add {
+                    SwitchBar(
+                        label = stringResource(R.string.edit_favourite),
+                        isOn = shown.isFavourite,
+                        onToggle = { app.setFavourite(card.key, it) },
+                    )
+                }
+            }
+            add {
+                ListRow(
+                    title = stringResource(R.string.edit_hide_everywhere),
+                    isPlain = true,
+                    onTap = {
+                        app.setShown(LayoutKey.Card(card.key), isShown = false)
+                        onDone()
+                    },
+                )
+            }
         }
-        if (!isFavourites) {
-            SwitchBar(
-                label = stringResource(R.string.edit_favourite),
-                isOn = shown.isFavourite,
-                onToggle = { app.setFavourite(card.key, it) },
-            )
-        }
-        if (card.cardType == CardType.Media) BundleLink(app = app, main = card.mainControl, onOpen = onOpenBundle)
-        ShownButton(
-            place = place,
-            isShown = shown.isShownHere,
-            onChange = { isShown ->
-                val subject = if (isPlayer) LayoutKey.Player(card.mainControl) else LayoutKey.Card(card.key)
-                app.setShownAt(place, subject, isShown)
-            },
-            onDone = onDone,
+    Field(stringResource(R.string.edit_everywhere)) { SettingsGroup(rows = rows) }
+}
+
+// The parts of what holds everywhere that unfold under their rows.
+private enum class Part { Name, Glyph, Room }
+
+// A row, named by [title], that unfolds [content] under itself, and folds it away again: its chevron says which.
+@Composable
+private fun Unfolding(
+    @StringRes title: Int,
+    isOpen: Boolean,
+    onToggle: () -> Unit,
+    content: @Composable () -> Unit,
+) {
+    Column {
+        ListRow(
+            title = stringResource(title),
+            mark = if (isOpen) RowMark.Folds else RowMark.Unfolds,
+            onTap = onToggle,
+            isPlain = true,
         )
+        AnimatedVisibility(
+            visible = isOpen,
+            enter = expandVertically(Motion.fold) + fadeIn(Motion.fade()),
+            exit = shrinkVertically(Motion.fold) + fadeOut(Motion.fade()),
+        ) {
+            Box(Modifier.padding(bottom = Spacing.m)) { content() }
+        }
     }
 }
 
 // The sizes with a look of their own for the card's type: small, two to a row, or wide, across it; a speaker's or
 // TV's player card also large, with its volume. A size without a look of its own shows as wide.
 @Composable
-private fun SizeField(card: CardLayout, onResize: (CardSize) -> Unit) {
+private fun SizeTabs(card: CardLayout, onResize: (CardSize) -> Unit) {
     val looks = if (card.cardType == CardType.Media) CardSize.entries else listOf(CardSize.Small, CardSize.Wide)
     val sizes = looks.filter { it in card.allowedSizes }
     val names =
@@ -94,11 +177,9 @@ private fun SizeField(card: CardLayout, onResize: (CardSize) -> Unit) {
             CardSize.Large to stringResource(R.string.edit_size_large),
         )
     if (sizes.size < looks.size) return
-    Field(stringResource(R.string.edit_size)) {
-        Tabs(
-            options = sizes.map(names::getValue),
-            selected = sizes.indexOf(card.size).takeIf { it >= 0 } ?: sizes.indexOf(CardSize.Wide),
-            onSelect = { onResize(sizes[it]) },
-        )
-    }
+    Tabs(
+        options = sizes.map(names::getValue),
+        selected = sizes.indexOf(card.size).takeIf { it >= 0 } ?: sizes.indexOf(CardSize.Wide),
+        onSelect = { onResize(sizes[it]) },
+    )
 }

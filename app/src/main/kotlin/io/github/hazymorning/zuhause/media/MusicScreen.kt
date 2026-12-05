@@ -74,8 +74,8 @@ import kotlinx.coroutines.delay
  * too. The page is tinted softly by the colour the cover is about, and its accent, as of play, is that colour's.
  * Everything else is one key away, in one sheet: the speakers that play the music and those that could, its source,
  * the other music in the house and the speakers that are silent. While nothing plays, Music lists its speakers, each a
- * quiet row with play where it can start; a tap opens its sheet. In edit mode ([edit]), opened on Home, the speakers
- * are listed one by one to move and to take out of Music.
+ * quiet row with play where it can start; a tap opens its sheet. In edit mode ([edit]) the speakers are listed one by
+ * one, to move and to take out of Music.
  */
 @Composable
 fun MusicScreen(
@@ -84,7 +84,7 @@ fun MusicScreen(
     contentPadding: PaddingValues,
     edit: MusicEdit = MusicEdit(),
 ) {
-    Crossfade(targetState = edit.bar.isEditing, animationSpec = Motion.fade(), label = "music") { isEditing ->
+    Crossfade(targetState = edit.isEditing, animationSpec = Motion.fade(), label = "music") { isEditing ->
         if (isEditing) {
             MusicInEditMode(
                 state = state,

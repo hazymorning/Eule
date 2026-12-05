@@ -36,6 +36,9 @@ public object Timing {
     /** How long the note after "All off" offers to undo it. */
     public val undoDwell: Duration = 6.seconds
 
+    /** How long a note that only says what happened stays, such as what Undo took back in edit mode. */
+    public val noteDwell: Duration = 3.seconds
+
     /**
      * How long a finger holds a key of the remote, such as an arrow or the volume, or rests on its touchpad after a
      * swipe, before the key repeats.

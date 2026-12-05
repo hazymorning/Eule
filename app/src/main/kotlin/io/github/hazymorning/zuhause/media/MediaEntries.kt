@@ -44,14 +44,13 @@ fun MusicEntry(
     players: List<PlayerUiState>,
     chosen: ControlId?,
     contentPadding: PaddingValues,
-    onOpenBundles: () -> Unit,
 ) {
     val view by app.state.collectUiState { it.layout?.music ?: ViewLayout() }
     MusicScreen(
         state = musicUiState(players, view, chosen),
         onSend = app::send,
         contentPadding = contentPadding,
-        edit = rememberMusicEdit(app, LocalSheets.current, onOpenBundles),
+        edit = rememberMusicEdit(app, LocalSheets.current),
     )
 }
 

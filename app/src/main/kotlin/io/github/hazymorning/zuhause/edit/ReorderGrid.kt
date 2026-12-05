@@ -17,7 +17,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
@@ -29,13 +28,14 @@ import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.hazymorning.zuhause.design.card.Carousel
 import io.github.hazymorning.zuhause.design.card.columnsIn
+import io.github.hazymorning.zuhause.design.edit.LocalRemoveTarget
 import io.github.hazymorning.zuhause.design.edit.lifted
-import io.github.hazymorning.zuhause.design.theme.Alphas
 import io.github.hazymorning.zuhause.design.theme.Motion
 import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
@@ -45,10 +45,11 @@ import kotlin.time.DurationUnit
 /**
  * Cards two to a row, a wide one ([isWide]) across the row, each row as tall as its tallest card, as the card grid has
  * them; one to a row when two would be too narrow at the phone's font scale. In edit mode a long press picks a card up,
- * a touch on its grip at once, and a tap opens its sheet, where it can also be hidden; outside edit mode every touch is
- * the cards' own. The card follows the finger, the others make room, and the list scrolls near its edges. [shape] is
- * the cards' outline. Items that [holdsCards], as a room on Lights holds its lights, move by their grip alone and leave
- * every other touch on them to the cards they hold.
+ * a touch on its grip at once, and a tap does what [edit] says, such as opening its sheet; outside edit mode every
+ * touch is the cards' own. The card follows the finger, the others make room, and the list scrolls near its edges;
+ * set down on the edit bar, the card is taken off the page, where [edit] can do that. [shape] is the cards' outline.
+ * Items that [holdsCards], as a room on Lights holds its lights, move by their grip alone and leave every other touch
+ * on them to the cards they hold.
  */
 @Composable
 fun <K : Any> ReorderGrid(
@@ -74,7 +75,8 @@ fun <K : Any> ReorderGrid(
 /**
  * The cards of a section whose form is a row: side by side in the one row that scrolls sideways ([Carousel]), each
  * [itemWidth] wide and none across it. They move, settle and open their sheets as in the grid, and the row scrolls
- * under a card held near either end of it.
+ * under a card held near either end of it. While a card is moved, the row lets it be drawn as far past its top and
+ * bottom as the screen is tall, so that the card can be carried out of the row to the edit bar.
  */
 @Composable
 fun <K : Any> ReorderRow(
@@ -87,10 +89,14 @@ fun <K : Any> ReorderRow(
 ) {
     val row = remember { GridRow() }
     row.itemWidth = itemWidth
+    val scope = rememberCoroutineScope()
+    val state = remember { ReorderState<K>(scope) }
+    val screen = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() }
     Carousel(
         itemWidth = itemWidth,
         modifier = modifier.onGloballyPositioned { row.bounds = it.boundsInWindow() },
         state = row.scroll,
+        reach = if (state.lifted != null) screen else 0.dp,
     ) {
         Grid(
             items = items,
@@ -100,38 +106,14 @@ fun <K : Any> ReorderRow(
             modifier = Modifier,
             kind = GridKind.Cards,
             row = row,
+            state = state,
             item = item,
         )
     }
 }
 
-/**
- * What a view's edit mode lists last, the items hidden there, laid out as [ReorderGrid] lays out cards but faint and
- * in their own order; a tap opens an item's sheet ([onTap]), which shows it again.
- */
-@Composable
-fun <K : Any> HiddenGrid(
-    items: List<K>,
-    isWide: (K) -> Boolean,
-    label: (K) -> String,
-    onTap: (K) -> Unit,
-    shape: Shape,
-    modifier: Modifier = Modifier,
-    item: @Composable (K) -> Unit,
-) {
-    Grid(
-        items = items,
-        isWide = isWide,
-        edit = GridEdit(bar = EditBar(isEditing = true), actions = GridActions(onTap = onTap), label = label),
-        shape = shape,
-        modifier = modifier,
-        kind = GridKind.Hidden,
-        item = item,
-    )
-}
-
-// What a grid holds: cards, items that hold cards of their own, or the items hidden in a view.
-private enum class GridKind { Cards, Holders, Hidden }
+// What a grid holds: cards, or items that hold cards of their own.
+private enum class GridKind { Cards, Holders }
 
 // A grid laid out as one row: how wide each of its cards is, the row's own scroll and where the row shows in the
 // window, as of its last layout.
@@ -151,22 +133,29 @@ private fun <K : Any> Grid(
     modifier: Modifier,
     kind: GridKind,
     row: GridRow? = null,
+    state: ReorderState<K> = rememberReorderState(),
     item: @Composable (K) -> Unit,
 ) {
-    val scope = rememberCoroutineScope()
-    val state = remember { ReorderState<K>(scope) }
     val wide by rememberUpdatedState(isWide)
     val shown = state.shownFor(items)
+    val part = LocalMovingPart.current
+    val target = LocalRemoveTarget.current
+    // The part of the page the grid lies in is drawn over the others until the moved card has settled.
+    val isLifted = state.lifted != null
     SideEffect {
-        state.items = items
+        state.holds(items)
         state.shown = shown
+        part?.value = isLifted
     }
     if (state.dragged != null) {
         edit.scroll?.let { page ->
             AutoScroll(
                 state = state,
                 scroll = page,
-                speed = { edge, fastest -> page.speedAt(y = state.pointerInWindow.y, edge = edge, fastest = fastest) },
+                // The list rests under a finger over the edit bar, which lies past the list's foot.
+                speed = { edge, fastest ->
+                    if (target.isOver) 0f else page.speedAt(y = state.pointerInWindow.y, edge = edge, fastest = fastest)
+                },
                 scrollBy = { page.list.scrollBy(it) },
             )
         }
@@ -197,9 +186,15 @@ private fun <K : Any> Grid(
     )
 }
 
+@Composable
+private fun <K : Any> rememberReorderState(): ReorderState<K> {
+    val scope = rememberCoroutineScope()
+    return remember { ReorderState(scope) }
+}
+
 // A card of the grid: it fades in when it comes after the first layout, and carries the shadow of a lifted card. In
-// edit mode it takes no touch itself, so that nothing on it acts; TalkBack offers its sheet and the moves instead. A
-// hidden one shows faintly.
+// edit mode it takes no touch itself, so that nothing on it acts; TalkBack offers its tap, its moves and taking it off
+// instead. One set down on the edit bar shows no more.
 @Composable
 private fun <K : Any> GridItem(
     key: K,
@@ -215,17 +210,17 @@ private fun <K : Any> GridItem(
         when {
             !edit.isEditing -> Modifier
             kind == GridKind.Holders -> Modifier.holderSemantics(key, state, edit)
-            else -> Modifier.editSemantics(key = key, state = state, edit = edit, isHidden = kind == GridKind.Hidden)
+            else -> Modifier.editSemantics(key = key, state = state, edit = edit)
         }
     Box(
         modifier =
         Modifier
             .layoutId(key)
-            .graphicsLayer { alpha = appear.value }
+            .graphicsLayer { alpha = if (key == state.taken) 0f else appear.value }
             .lifted(isLifted = key == state.dragged, shape = shape)
             .then(semantics),
     ) {
-        Box(if (kind == GridKind.Hidden) Modifier.alpha(Alphas.hidden) else Modifier) { content() }
+        content()
         if (edit.isEditing && kind != GridKind.Holders) Box(Modifier.matchParentSize().then(blockTouches))
     }
 }

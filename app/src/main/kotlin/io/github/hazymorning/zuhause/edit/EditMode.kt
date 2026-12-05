@@ -9,8 +9,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 
 /**
- * Edit mode, one for the whole app: Home's Edit button turns it on, Done turns it off. Every edit applies at once;
- * nothing waits for Done.
+ * Edit mode, one for the whole app: Settings turns it on, and Done on its bar, Back on a tab or a tap on Settings
+ * turns it off. While it is on, every page stays the page it is, but nothing on it switches: what it shows is moved,
+ * changed, added and taken off instead. Every edit applies at once; nothing waits for Done.
  */
 class EditMode(isOn: Boolean = false) {
     var isOn: Boolean by mutableStateOf(isOn)

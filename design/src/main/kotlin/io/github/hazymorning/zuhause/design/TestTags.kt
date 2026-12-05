@@ -16,6 +16,7 @@ public object TestTags {
     public const val SHEET: String = "sheet"
     public const val SHEET_CLOSE: String = "sheet_close"
     public const val EDIT_DONE: String = "edit_done"
+    public const val EDIT_ADD: String = "edit_add"
     public const val BARS: String = "bars"
     public const val TAB_HOME: String = "tab_home"
     public const val TAB_MUSIC: String = "tab_music"

@@ -16,14 +16,12 @@ import androidx.compose.ui.res.stringResource
 import io.github.hazymorning.zuhause.App
 import io.github.hazymorning.zuhause.R
 import io.github.hazymorning.zuhause.collectUiState
-import io.github.hazymorning.zuhause.design.control.WideButton
 import io.github.hazymorning.zuhause.design.settings.ListRow
 import io.github.hazymorning.zuhause.design.settings.RowMark
 import io.github.hazymorning.zuhause.design.settings.SettingsGroup
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
-import io.github.hazymorning.zuhause.haclient.RoomId
 import io.github.hazymorning.zuhause.layout.LayoutKey
 import io.github.hazymorning.zuhause.room.LocalOwnPictures
 import io.github.hazymorning.zuhause.room.roomName
@@ -32,19 +30,12 @@ import io.github.hazymorning.zuhause.sheet.Sheets
 import kotlinx.coroutines.launch
 
 /**
- * A room in edit mode: its name, its picture, opening it (from Home and Lights), and last whether it shows. A picture
- * is chosen with the system's photo picker, which needs no permission, and goes to everyone in the home through Home
- * Assistant where that can be, else stays on this phone, which the page says. Hiding or showing the room ends with
- * [onDone]; null once the room is gone.
+ * A room itself in edit mode, from the pencil at its top: its name and its picture. A picture is chosen with the
+ * system's photo picker, which needs no permission, and goes to everyone in the home through Home Assistant where that
+ * can be, else stays on this phone, which the page says. Null once the room is gone.
  */
 @Composable
-internal fun roomEditPage(
-    app: App,
-    sheets: Sheets,
-    key: SheetKey.EditRoom,
-    onOpenRoom: (RoomId) -> Unit,
-    onDone: () -> Unit,
-): EditPage? {
+internal fun roomEditPage(app: App, sheets: Sheets, key: SheetKey.EditRoom): EditPage? {
     val state by app.state.collectUiState { roomEditUiState(it, key.room) }
     val pick =
         rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { picked ->
@@ -52,51 +43,18 @@ internal fun roomEditPage(
         }
     val shown = state ?: return null
     val request = PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-    val open = {
-        onDone()
-        onOpenRoom(key.room)
-    }
-    return EditPage(title = roomName(shown.summary), subtitle = shown.summary.floor) {
-        RoomEdit(
-            app = app,
-            shown = shown,
-            onOpen = open.takeIf { key.canOpen },
-            onPick = { pick.launch(request) },
-            onDone = onDone,
-        )
-    }
-}
-
-@Composable
-private fun RoomEdit(
-    app: App,
-    shown: RoomEditUiState,
-    onOpen: (() -> Unit)?,
-    onPick: () -> Unit,
-    onDone: () -> Unit,
-) {
     val room = shown.room
-    val subject = LayoutKey.Room(room.id)
-    Column(verticalArrangement = Arrangement.spacedBy(Spacing.xl)) {
-        Field(stringResource(R.string.edit_name)) {
-            NameField(
-                name = roomName(shown.summary),
-                automatic = room.generatedName ?: stringResource(R.string.room_more_name),
-            ) { app.rename(subject, it) }
-        }
-        Field(stringResource(R.string.edit_picture)) { Picture(app = app, shown = shown, onPick = onPick) }
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.grid)) {
-            if (onOpen != null) {
-                WideButton(text = stringResource(R.string.edit_open_room), onTap = onOpen, isQuiet = true)
+    return EditPage(title = roomName(shown.summary), subtitle = shown.summary.floor) {
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.xl)) {
+            Field(stringResource(R.string.edit_name)) {
+                NameField(
+                    name = roomName(shown.summary),
+                    automatic = room.generatedName ?: stringResource(R.string.room_more_name),
+                ) { app.rename(LayoutKey.Room(room.id), it) }
             }
-            WideButton(
-                text = stringResource(if (room.isHidden) R.string.edit_show_room else R.string.edit_hide_room),
-                onTap = {
-                    app.setShown(subject, isShown = room.isHidden)
-                    onDone()
-                },
-                isQuiet = true,
-            )
+            Field(stringResource(R.string.edit_picture)) {
+                Picture(app = app, shown = shown, onPick = { pick.launch(request) })
+            }
         }
     }
 }

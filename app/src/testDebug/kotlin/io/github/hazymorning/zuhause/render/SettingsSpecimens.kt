@@ -9,7 +9,6 @@ import androidx.compose.ui.Modifier
 import io.github.hazymorning.zuhause.AppState
 import io.github.hazymorning.zuhause.design.navigation.BottomNavigation
 import io.github.hazymorning.zuhause.design.navigation.Dock
-import io.github.hazymorning.zuhause.design.navigation.MOST_TABS
 import io.github.hazymorning.zuhause.design.navigation.NavigationEdit
 import io.github.hazymorning.zuhause.design.navigation.ShownTab
 import io.github.hazymorning.zuhause.design.navigation.Tab
@@ -80,7 +79,7 @@ val settingsSpecimens: List<Specimen> =
     )
 
 // The bottom navigation as edit mode arranges it, at the foot of the page: [tabs] on their tiles, and the plus after
-// them while they leave room.
+// them.
 @Composable
 private fun ArrangedBar(tabs: List<ShownTab>) {
     ZuhauseTheme {
@@ -90,8 +89,7 @@ private fun ArrangedBar(tabs: List<ShownTab>) {
                     tabs = tabs,
                     selected = Tab.Home.name,
                     onSelect = {},
-                    edit =
-                    NavigationEdit(onOpen = {}, onMove = { _, _, _ -> }, onAdd = {}.takeIf { tabs.size < MOST_TABS }),
+                    edit = NavigationEdit(onMove = { _, _, _ -> }, onRemove = {}, onAdd = {}),
                 )
             }
         }

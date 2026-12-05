@@ -6,8 +6,25 @@ import io.github.hazymorning.zuhause.haclient.ControlKind
 import io.github.hazymorning.zuhause.haclient.ControlState
 import io.github.hazymorning.zuhause.haclient.LockPhase
 
-/** The outline glyph of a card, by its type and kind. */
-fun cardGlyph(card: CardUiState): Glyph =
+/** The outline glyph of a card: the one the user chose for it, else its own. */
+fun cardGlyph(card: CardUiState): Glyph = cardGlyphChoices.find { it.name == card.icon } ?: ownGlyph(card)
+
+/**
+ * The glyphs a card can wear in place of its own, as its edit sheet offers them: one for each kind of thing a home
+ * holds.
+ */
+val cardGlyphChoices: List<Glyph> =
+    listOf(
+        Glyph.Lights, Glyph.LightFloor, Glyph.Outlet, Glyph.Energy,
+        Glyph.Heating, Glyph.Thermostat, Glyph.Humidity, Glyph.Air,
+        Glyph.Blind, Glyph.Garage, Glyph.DoorClosed, Glyph.Window,
+        Glyph.Speaker, Glyph.Tv, Glyph.Receiver, Glyph.Music,
+        Glyph.Scene, Glyph.Illuminance, Glyph.Sensor, Glyph.Motion,
+        Glyph.Presence, Glyph.LockClosed, Glyph.Camera, Glyph.Vacuum,
+    )
+
+/** A card's own outline glyph, by its type and kind. */
+fun ownGlyph(card: CardUiState): Glyph =
     when (card.type) {
         CardType.Light -> Glyph.Lights
         CardType.Switch -> Glyph.Outlet

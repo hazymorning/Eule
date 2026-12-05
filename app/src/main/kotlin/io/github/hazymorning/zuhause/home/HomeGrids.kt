@@ -4,8 +4,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -22,17 +20,13 @@ import io.github.hazymorning.zuhause.design.navigation.SectionHeader
 import io.github.hazymorning.zuhause.design.room.RoomCard
 import io.github.hazymorning.zuhause.design.room.RoomTile
 import io.github.hazymorning.zuhause.design.theme.Motion
-import io.github.hazymorning.zuhause.design.theme.Radii
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.animateSizeWithShadows
 import io.github.hazymorning.zuhause.edit.DragScroll
 import io.github.hazymorning.zuhause.edit.GridEdit
-import io.github.hazymorning.zuhause.edit.HiddenGrid
-import io.github.hazymorning.zuhause.edit.HiddenPart
-import io.github.hazymorning.zuhause.edit.HiddenSection
 import io.github.hazymorning.zuhause.edit.HomeEdit
 import io.github.hazymorning.zuhause.edit.SectionCards
-import io.github.hazymorning.zuhause.edit.formChoice
+import io.github.hazymorning.zuhause.edit.sectionPencil
 import io.github.hazymorning.zuhause.haclient.RoomId
 import io.github.hazymorning.zuhause.layout.CardKey
 import io.github.hazymorning.zuhause.layout.Section
@@ -46,8 +40,8 @@ import io.github.hazymorning.zuhause.room.roomName
 /**
  * Home's favourites, every one a tile of the one size, a scene too, in the [form] edit mode gave them: a grid of two
  * to a row, four of them, or a row that scrolls sideways through eight; "Show all" in the heading opens all of them on
- * a page of their own ([onOpenAll]). In edit mode all of them show, and the heading holds what adds a card and the
- * choice of the form; a long press or a grip moves a card, a tap opens its sheet.
+ * a page of their own ([onOpenAll]). In edit mode all of them show, and the pencil stands in the heading instead,
+ * which opens what changes the section; a long press or a grip moves a card, a tap opens its sheet.
  */
 @Composable
 internal fun HomeFavourites(
@@ -60,7 +54,7 @@ internal fun HomeFavourites(
     edit: HomeEdit,
     scroll: DragScroll,
 ) {
-    val isEditing = edit.bar.isEditing
+    val isEditing = edit.isEditing
     val most = if (form == SectionForm.Row) Counts.favouriteRowSlots else Counts.favouriteSlots
     Column(
         // Its tiles' shadows stay whole under the last row as it grows and shrinks.
@@ -69,11 +63,11 @@ internal fun HomeFavourites(
     ) {
         SectionHeader(
             title = stringResource(R.string.home_favourites),
-            action = stringResource(if (isEditing) R.string.edit_add_card else R.string.home_all),
-            onAction = if (isEditing) edit.onAddCard else onOpenAll,
-            isActionMuted = !isEditing,
+            action = stringResource(R.string.home_all).takeIf { !isEditing },
+            onAction = onOpenAll,
+            isActionMuted = true,
             modifier = Modifier.padding(horizontal = Spacing.page).testTag(TestTags.HOME_ALL_FAVOURITES),
-            end = formChoice(isEditing = isEditing, form = form) { edit.onForm(Section.Favourites, it) },
+            end = sectionPencil(isEditing = isEditing) { edit.onSection(Section.Favourites) },
         )
         FavouriteCards(
             cards = if (isEditing) cards else cards.take(most),
@@ -101,18 +95,24 @@ internal fun FavouriteCards(
     edit: HomeEdit,
     scroll: DragScroll,
 ) {
-    val isEditing = edit.bar.isEditing
+    val isEditing = edit.isEditing
     SectionCards(
         form = form,
         items = cards.map { it.key },
         rowWidth = columns.column,
-        edit = GridEdit(bar = edit.bar, actions = edit.favourites, label = { byKey[it]?.name.orEmpty() }, scroll = scroll),
+        edit =
+        GridEdit(
+            isEditing = isEditing,
+            actions = edit.favourites,
+            label = { byKey[it]?.name.orEmpty() },
+            scroll = scroll,
+        ),
     ) { key, _ -> byKey[key]?.let { FavouriteCard(card = it, onSend = onSend, isEditing = isEditing) } }
 }
 
 /**
  * The rooms in the [form] edit mode gave them: a row of cards a tile and a half wide, a tile's shape, which scrolls
- * sideways, or tiles two to a row. [byId] holds the hidden rooms too.
+ * sideways, or tiles two to a row. [byId] finds each.
  */
 @Composable
 internal fun RoomCards(
@@ -127,12 +127,13 @@ internal fun RoomCards(
 ) {
     val more = stringResource(R.string.room_more_name)
     val aspect = tileAspect(columns)
-    val isEditing = edit.bar.isEditing
+    val isEditing = edit.isEditing
     SectionCards(
         form = form,
         items = rooms.map { it.id },
         rowWidth = columns.wide,
-        edit = GridEdit(bar = edit.bar, actions = edit.rooms, label = { byId[it]?.name ?: more }, scroll = scroll),
+        edit =
+        GridEdit(isEditing = isEditing, actions = edit.rooms, label = { byId[it]?.name ?: more }, scroll = scroll),
     ) { id, shown ->
         val room = byId[id] ?: return@SectionCards
         when (shown) {
@@ -155,78 +156,14 @@ internal fun RoomCards(
     }
 }
 
-/** What is hidden on Home, last in edit mode while there is any: the cards taken out of the favourites and the rooms. */
-internal fun LazyListScope.homeHidden(
-    state: HomeUiState,
-    byKey: Map<CardKey, CardUiState>,
-    byId: Map<RoomId, RoomSummary>,
-    onSend: SendCommand,
-    edit: HomeEdit,
-) {
-    val cards = state.removedFavourites.map { it.key }
-    val rooms = state.rooms.filter { it.isHidden }.map { it.id }
-    if (cards.isEmpty() && rooms.isEmpty()) return
-    item(key = HIDDEN) {
-        HomeHidden(
-            cards = cards,
-            rooms = rooms,
-            byKey = byKey,
-            byId = byId,
-            onSend = onSend,
-            edit = edit,
-            modifier = Modifier.animateItem(fadeInSpec = Motion.fade(), fadeOutSpec = Motion.fade()),
-        )
-    }
-}
-
-// The cards taken out of the favourites, each with its room, then the hidden rooms, faint; a tap opens one's sheet,
-// which shows it again.
-@Composable
-private fun HomeHidden(
-    cards: List<CardKey>,
-    rooms: List<RoomId>,
-    byKey: Map<CardKey, CardUiState>,
-    byId: Map<RoomId, RoomSummary>,
-    onSend: SendCommand,
-    edit: HomeEdit,
-    modifier: Modifier = Modifier,
-) {
-    val more = stringResource(R.string.room_more_name)
-    HiddenSection(modifier = modifier.padding(horizontal = Spacing.page)) {
-        HiddenPart(isShown = cards.isNotEmpty()) {
-            HiddenGrid(
-                items = cards,
-                isWide = { false },
-                label = { byKey[it]?.name.orEmpty() },
-                onTap = edit.favourites.onTap,
-                shape = RoundedCornerShape(Radii.card),
-            ) { key ->
-                byKey[key]?.let { FavouriteCard(card = it, onSend = onSend, isEditing = false, note = it.roomName) }
-            }
-        }
-        HiddenPart(isShown = rooms.isNotEmpty()) {
-            HiddenGrid(
-                items = rooms,
-                isWide = { false },
-                label = { byId[it]?.name ?: more },
-                onTap = edit.rooms.onTap,
-                shape = RoundedCornerShape(Radii.card),
-            ) { id ->
-                byId[id]?.let { room -> HomeTile(room = room, onOpenRoom = {}, isEditing = false) }
-            }
-        }
-    }
-}
-
 // A favourite's tile, a scene's as whole as a device's.
 @Composable
-private fun FavouriteCard(card: CardUiState, onSend: SendCommand, isEditing: Boolean, note: String? = null) {
+private fun FavouriteCard(card: CardUiState, onSend: SendCommand, isEditing: Boolean) {
     Card(
         card = card,
         onSend = { command, isUse -> onSend(command, card.subjects, isUse) },
         isWide = false,
         isEditing = isEditing,
-        note = note,
         isWholeTile = true,
     )
 }
@@ -242,4 +179,3 @@ private fun HomeTile(room: RoomSummary, onOpenRoom: (RoomId) -> Unit, isEditing:
     )
 }
 
-private const val HIDDEN = "hidden"

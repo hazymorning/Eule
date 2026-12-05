@@ -2,19 +2,29 @@ package io.github.hazymorning.zuhause.edit
 
 import io.github.hazymorning.zuhause.App
 import io.github.hazymorning.zuhause.change
+import io.github.hazymorning.zuhause.design.icon.Glyph
+import io.github.hazymorning.zuhause.haclient.CardType
 import io.github.hazymorning.zuhause.haclient.RoomId
+import io.github.hazymorning.zuhause.home.shownCards
 import io.github.hazymorning.zuhause.layout.CardKey
 import io.github.hazymorning.zuhause.layout.CardSize
 import io.github.hazymorning.zuhause.layout.Container
 import io.github.hazymorning.zuhause.layout.LayoutChange
 import io.github.hazymorning.zuhause.layout.LayoutKey
+import io.github.hazymorning.zuhause.layout.canUndo
 import io.github.hazymorning.zuhause.layout.setFavourite
 import io.github.hazymorning.zuhause.layout.undone
 import java.util.UUID
 
-/** Undoes the latest edit step: the changes as they were before it. There is no redo. */
-fun App.undo() {
+/**
+ * Undoes the latest edit step: the changes as they were before it. There is no redo. What the step had done, for the
+ * note that says so; null where there was none to undo.
+ */
+fun App.undo(): EditStep? {
+    val undone = state.value.changes
+    if (!undone.canUndo) return null
     reduce { it.copy(changes = it.changes.undone()) }
+    return editStep(before = state.value.changes, after = undone)
 }
 
 /** A name of the user's own for a card or a room; an empty one, or the automatic one, brings the automatic one back. */
@@ -26,6 +36,11 @@ fun App.resize(card: CardKey, size: CardSize) {
     change(LayoutChange.Resize(card, size))
 }
 
+/** The glyph [card] wears in place of its own; null brings its own back. */
+fun App.setGlyph(card: CardKey, glyph: Glyph?) {
+    change(LayoutChange.SetIcon(card, glyph?.name.orEmpty()))
+}
+
 /** Shows or hides a card or a room. */
 fun App.setShown(subject: LayoutKey, isShown: Boolean) {
     change(if (isShown) LayoutChange.Show(subject) else LayoutChange.Hide(subject))
@@ -34,6 +49,48 @@ fun App.setShown(subject: LayoutKey, isShown: Boolean) {
 /** Brings [subject] back into [view], a tab's own list, or takes it out of there alone. */
 fun App.setShownIn(view: Container, subject: LayoutKey, isShown: Boolean) {
     change(if (isShown) LayoutChange.ShowIn(subject, view) else LayoutChange.HideIn(subject, view))
+}
+
+/**
+ * Takes [card] off the page of its room alone, where it stays the room's, or brings it back there, also where it was
+ * hidden everywhere.
+ */
+fun App.setOnRoomPage(card: CardKey, isShown: Boolean) {
+    edit { _, state ->
+        val shown = state.layout?.run { statusCards.find { it.key == card } }
+        val view = shown?.room?.let(Container::InRoom)
+        val subject = LayoutKey.Card(card)
+        when {
+            view == null -> emptyList()
+            !isShown -> listOf(LayoutChange.HideIn(subject, view))
+            else -> {
+                listOfNotNull(LayoutChange.Show(subject).takeIf { shown.isHidden }, LayoutChange.ShowIn(subject, view))
+            }
+        }
+    }
+}
+
+/** Takes [room] off Home alone, or brings it back there, also where it was hidden everywhere. */
+fun App.setOnHome(room: RoomId, isShown: Boolean) {
+    edit { _, state ->
+        val subject = LayoutKey.Room(room)
+        val isHidden = state.layout?.run { rooms.find { it.id == room }?.isHidden } == true
+        if (isShown) {
+            listOfNotNull(LayoutChange.Show(subject).takeIf { isHidden }, LayoutChange.ShowIn(subject, Container.Home))
+        } else {
+            listOf(LayoutChange.HideIn(subject, Container.Home))
+        }
+    }
+}
+
+/** Takes every light of [room] out of Lights alone, as one edit step. */
+fun App.removeFromLights(room: RoomId) {
+    edit { _, state ->
+        val lights = state.layout?.run { rooms.find { it.id == room }?.shownCards() }.orEmpty()
+        lights
+            .filter { it.cardType == CardType.Light }
+            .map { LayoutChange.HideIn(LayoutKey.Card(it.key), Container.Lights) }
+    }
 }
 
 /**

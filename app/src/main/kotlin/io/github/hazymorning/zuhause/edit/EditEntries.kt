@@ -3,84 +3,67 @@ package io.github.hazymorning.zuhause.edit
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import io.github.hazymorning.zuhause.App
-import io.github.hazymorning.zuhause.collectUiState
 import io.github.hazymorning.zuhause.haclient.RoomId
 import io.github.hazymorning.zuhause.layout.Container
 import io.github.hazymorning.zuhause.layout.LayoutKey
-import io.github.hazymorning.zuhause.layout.canUndo
-import io.github.hazymorning.zuhause.setForm
 import io.github.hazymorning.zuhause.sheet.EditPlace
 import io.github.hazymorning.zuhause.sheet.SheetKey
 import io.github.hazymorning.zuhause.sheet.Sheets
 
 /**
- * Home's edit mode on the app: moves change the layout at once, taps and the headings' actions open the sheets. A
- * favourite's sheet takes it out of the favourites alone, a room's hides the room; each comes back from its sheet under
- * Hidden.
+ * Home's edit mode on the app: moves change the layout at once; a favourite set down on the edit bar leaves the
+ * favourites, a room Home, each alone, and comes back by the list behind Add. A tap on a favourite opens its sheet, a
+ * tap on a room the room ([onOpenRoom]).
  */
 @Composable
-fun rememberHomeEdit(app: App, sheets: Sheets): HomeEdit {
-    val bar = rememberEditBar(app)
-    return remember(app, sheets, bar) {
+fun rememberHomeEdit(app: App, sheets: Sheets, onOpenRoom: (RoomId) -> Unit): HomeEdit {
+    val isEditing = LocalEditMode.current.isOn
+    val open by rememberUpdatedState(onOpenRoom)
+    return remember(app, sheets, isEditing) {
         HomeEdit(
-            bar = bar,
+            isEditing = isEditing,
             favourites =
             GridActions(
                 onTap = { sheets.open(SheetKey.EditCard(it, EditPlace.Favourites)) },
                 onMove = { card, before, _ ->
                     app.move(LayoutKey.Card(card), Container.Favourites, before?.let(LayoutKey::Card))
                 },
+                onRemove = { app.takeOff(EditPlace.Favourites, LayoutKey.Card(it)) },
             ),
             rooms =
             GridActions(
-                onTap = { sheets.open(SheetKey.EditRoom(it, canOpen = true)) },
+                onTap = { open(it) },
                 onMove = { room, before, _ ->
                     app.move(LayoutKey.Room(room), Container.Home, before?.let(LayoutKey::Room))
                 },
+                onRemove = { app.setOnHome(it, isShown = false) },
             ),
-            onForm = app::setForm,
-            onAddCard = { sheets.open(SheetKey.AddCard(room = null)) },
-            onNewRoom = { sheets.open(SheetKey.NewRoom) },
+            onSection = { sheets.open(SheetKey.EditSection(it)) },
             onReset = { sheets.open(SheetKey.Reset(room = null)) },
         )
     }
 }
 
-/** A room's edit mode on the app, as Home's; a card's sheet hides the card in the room. */
+/** A room's edit mode on the app, as Home's; a card set down on the edit bar leaves the room's page alone. */
 @Composable
 fun rememberRoomEdit(app: App, sheets: Sheets, room: RoomId): RoomEdit {
-    val bar = rememberEditBar(app)
-    return remember(app, sheets, room, bar) {
+    val isEditing = LocalEditMode.current.isOn
+    return remember(app, sheets, room, isEditing) {
         RoomEdit(
-            bar = bar,
+            isEditing = isEditing,
             cards =
             GridActions(
                 onTap = { sheets.open(SheetKey.EditCard(it, EditPlace.Room)) },
                 onMove = { card, before, after ->
                     app.moveInRoom(room = room, card = card, before = before, after = after)
                 },
+                onRemove = { app.takeOff(EditPlace.Room, LayoutKey.Card(it)) },
             ),
-            onForm = app::setForm,
-            onRoom = { sheets.open(SheetKey.EditRoom(room, canOpen = false)) },
-            onAddCard = { sheets.open(SheetKey.AddCard(room)) },
+            onSection = { sheets.open(SheetKey.EditSection(it)) },
+            onRoom = { sheets.open(SheetKey.EditRoom(room)) },
             onReset = { sheets.open(SheetKey.Reset(room)) },
-        )
-    }
-}
-
-@Composable
-internal fun rememberEditBar(app: App): EditBar {
-    val mode = LocalEditMode.current
-    val canUndo by app.state.collectUiState { it.changes.canUndo }
-    val isEditing = mode.isOn
-    return remember(app, mode, isEditing, canUndo) {
-        EditBar(
-            isEditing = isEditing,
-            canUndo = canUndo,
-            onEdit = mode::enter,
-            onDone = mode::leave,
-            onUndo = app::undo,
         )
     }
 }

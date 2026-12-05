@@ -25,7 +25,7 @@ import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
 import io.github.hazymorning.zuhause.edit.LocalEditMode
 import io.github.hazymorning.zuhause.edit.rememberRoomEdit
-import io.github.hazymorning.zuhause.home.shownRooms
+import io.github.hazymorning.zuhause.home.homeRooms
 import io.github.hazymorning.zuhause.room.RoomScreen
 import io.github.hazymorning.zuhause.room.roomUiState
 import io.github.hazymorning.zuhause.sheet.LocalSheets
@@ -37,12 +37,12 @@ import kotlinx.coroutines.launch
  * The rooms in Home's order side by side, the one [key] opened in front: a sideways swipe on a room's hero moves to the
  * next or the previous room, and each room's header follows with it. The key stays the room that was opened, and Back
  * from any of them leads to where it was opened. Settling on another room is a use of it; in edit mode the room stays.
- * A room opened that Home does not show, such as a hidden one, stands alone. A room that is gone closes its key.
+ * A room opened that Home does not show, such as one taken off it, stands alone. A room that is gone closes its key.
  */
 @Composable
 fun RoomEntry(app: App, backStack: NavBackStack<NavKey>, key: RoomKey, padding: PaddingValues) {
     val order by app.state.collectUiState { state ->
-        state.layout?.run { shownRooms().map { it.id to it.name } }.orEmpty()
+        state.layout?.run { homeRooms().map { it.id to it.name } }.orEmpty()
     }
     val rooms = order.takeIf { rooms -> rooms.any { it.first == key.roomId } } ?: listOf(key.roomId to null)
     val pager = rememberPagerState(initialPage = rooms.indexOfFirst { it.first == key.roomId }) { rooms.size }

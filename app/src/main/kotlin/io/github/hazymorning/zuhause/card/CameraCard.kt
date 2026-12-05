@@ -26,11 +26,10 @@ import java.time.ZoneId
 /**
  * A camera's card: the device card until a still has come, then the still, fetched at once and again whenever it is
  * `Timing.stillRefresh` old while the card is on screen, with the time it was taken; a tap opens the camera's sheet
- * with a larger one. While the camera cannot be reached it is the device card again. [isEditing] and [note] are as on
- * any card.
+ * with a larger one. While the camera cannot be reached it is the device card again. [isEditing] is as on any card.
  */
 @Composable
-internal fun CameraCard(card: CardUiState, modifier: Modifier, isEditing: Boolean, note: String?) {
+internal fun CameraCard(card: CardUiState, modifier: Modifier, isEditing: Boolean) {
     val sheets = LocalSheets.current
     val open = { sheets.open(SheetKey.Details(card.key)) }
     val isOffline = card.state == ControlState.Unavailable
@@ -52,7 +51,7 @@ internal fun CameraCard(card: CardUiState, modifier: Modifier, isEditing: Boolea
             val taken = stillTime(still)
             CameraCard(
                 name = card.name,
-                caption = note ?: taken,
+                caption = taken,
                 still = still.image,
                 onTap = open,
                 description = stringResource(R.string.card_camera_still, card.name, taken),
@@ -63,7 +62,7 @@ internal fun CameraCard(card: CardUiState, modifier: Modifier, isEditing: Boolea
             DeviceCard(
                 glyph = cardGlyph(card),
                 name = card.name,
-                status = note ?: if (isMissing) stringResource(R.string.card_camera_none) else status(card),
+                status = if (isMissing) stringResource(R.string.card_camera_none) else status(card),
                 look =
                 when {
                     isOffline -> CardLook.Offline

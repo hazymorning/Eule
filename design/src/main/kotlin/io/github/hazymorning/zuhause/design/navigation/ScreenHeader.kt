@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.Dp
 import io.github.hazymorning.zuhause.design.control.RoundButton
 import io.github.hazymorning.zuhause.design.control.RoundTone
 import io.github.hazymorning.zuhause.design.icon.Glyph
+import io.github.hazymorning.zuhause.design.room.RoomChange
 import io.github.hazymorning.zuhause.design.room.RoomPower
 import io.github.hazymorning.zuhause.design.theme.Motion
 import io.github.hazymorning.zuhause.design.theme.Sizes
@@ -160,7 +161,8 @@ public fun TabHeader(
  * all that is on, and while all is off it takes none. Once the head has scrolled away ([isRevealed]) an opaque bar
  * fades in behind it with the room's [name] at its start, on the page's margin, as a [TitleBar] shows its page's
  * title, and under the name one short [line], such as what the room measures: the two weigh against the button on
- * its centre line. Under them the bar keeps room before what scrolls ([Spacing.m]).
+ * its centre line. Under them the bar keeps room before what scrolls ([Spacing.m]). In edit mode a pencil stands in
+ * the button's place ([change]), which opens what changes the room itself.
  */
 @Composable
 public fun RoomBar(
@@ -170,6 +172,7 @@ public fun RoomBar(
     line: String? = null,
     isOnPicture: Boolean = false,
     power: RoomPower? = null,
+    change: RoomChange? = null,
 ) {
     val colours = Zuhause.colours
     val reveal by animateFloatAsState(if (isRevealed) 1f else 0f, Motion.state(), label = "reveal")
@@ -191,7 +194,16 @@ public fun RoomBar(
             horizontalArrangement = Arrangement.spacedBy(Spacing.m),
         ) {
             BarWords(title = name, line = line, modifier = Modifier.weight(1f).graphicsLayer { alpha = reveal })
-            if (power != null) {
+            val onPicture = isOnPicture && !isRevealed
+            if (change != null) {
+                RoundButton(
+                    glyph = Glyph.Edit,
+                    description = change.description,
+                    onTap = change.onChange,
+                    tone = if (onPicture) RoundTone.PhotoDark else RoundTone.Quiet,
+                    size = Sizes.headerButton,
+                )
+            } else if (power != null) {
                 RoundButton(
                     glyph = Glyph.Power,
                     description = power.description,
@@ -199,7 +211,7 @@ public fun RoomBar(
                     tone =
                     when {
                         power.isActive -> RoundTone.On
-                        isOnPicture && !isRevealed -> RoundTone.PhotoDark
+                        onPicture -> RoundTone.PhotoDark
                         else -> RoundTone.Off
                     },
                     size = Sizes.headerButton,

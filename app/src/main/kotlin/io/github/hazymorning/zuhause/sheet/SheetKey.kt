@@ -3,6 +3,7 @@ package io.github.hazymorning.zuhause.sheet
 import io.github.hazymorning.zuhause.haclient.ControlId
 import io.github.hazymorning.zuhause.haclient.RoomId
 import io.github.hazymorning.zuhause.layout.CardKey
+import io.github.hazymorning.zuhause.layout.Section
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -50,47 +51,52 @@ sealed interface SheetKey {
     sealed interface Edit : SheetKey
 
     /**
-     * A card in edit mode: its name, size, room and place among the favourites, and whether it shows where it was
-     * tapped ([place]).
+     * A card in edit mode, tapped on the page [place]: what holds on that page, its size, its place and taking it off,
+     * and what holds everywhere, its name, its room and whether it is a favourite or hidden.
      */
     @Serializable
     @SerialName("edit_card")
     data class EditCard(val card: CardKey, val place: EditPlace) : Edit
 
-    /** A speaker without a card of its own on Music, or a TV on the remote ([place]): whether it shows there. */
+    /** A speaker without a card of its own on Music, or a TV on the remote ([place]): its place and taking it off. */
     @Serializable
     @SerialName("edit_player")
     data class EditPlayer(val control: ControlId, val place: EditPlace) : Edit
 
-    /** A source of [tv] on the remote: whether it shows there. */
+    /** A source of [tv] on the remote: taking it off there. */
     @Serializable
     @SerialName("edit_source")
     data class EditSource(val tv: ControlId, val source: String) : Edit
 
-    /** A tab of the bottom navigation, by its key: the way to its place, the glyph it wears and taking it out. */
+    /** A section of a page, from its heading: the form it shows what it holds in. */
     @Serializable
-    @SerialName("edit_tab")
-    data class EditTab(val tab: String) : Edit
+    @SerialName("edit_section")
+    data class EditSection(val section: Section) : Edit
 
-    /** The places the bottom navigation can lead to besides, to add one as a tab. */
+    /** A room on Lights, from its heading there: its place among the rooms. */
     @Serializable
-    @SerialName("add_tab")
-    data object AddTab : Edit
+    @SerialName("edit_lights_room")
+    data class EditLightsRoom(val room: RoomId) : Edit
 
-    /** A room in edit mode: its name, picture and whether it shows; from Home and Lights it also opens the room. */
+    /** A room itself, from the pencil at its top: its name and its picture. */
     @Serializable
     @SerialName("edit_room")
-    data class EditRoom(val room: RoomId, val canOpen: Boolean) : Edit
+    data class EditRoom(val room: RoomId) : Edit
 
     /** The part of a picked picture a room shows: [picture] is its address on the phone. */
     @Serializable
     @SerialName("crop")
     data class Crop(val room: RoomId, val picture: String) : Edit
 
-    /** Every control of the home to search and add as a card to [room], or to the favourites when it is null. */
+    /** All that can stand on a page ([place]), each ticked while it does, to add and to take off. */
     @Serializable
-    @SerialName("add_card")
-    data class AddCard(val room: RoomId?) : Edit
+    @SerialName("add")
+    data class Add(val place: AddPlace) : Edit
+
+    /** The glyphs a tab of the bottom navigation can wear, by the tab's key. */
+    @Serializable
+    @SerialName("tab_glyph")
+    data class TabGlyph(val tab: String) : Edit
 
     /** A room of the user's own, named here. */
     @Serializable
@@ -103,6 +109,38 @@ sealed interface SheetKey {
     data class Reset(val room: RoomId?) : Edit
 }
 
-/** Where something was tapped in edit mode: the place its sheet shows or hides it in. */
+/** Where something was tapped in edit mode: the page its sheet moves it on or takes it off. */
 @Serializable
 enum class EditPlace { Favourites, Room, Lights, Music, Remote }
+
+/** A page that the list behind edit mode's Add fills: Home, all favourites, a room, a tab, or the bottom menu. */
+@Serializable
+sealed interface AddPlace {
+    @Serializable
+    @SerialName("home")
+    data object Home : AddPlace
+
+    @Serializable
+    @SerialName("favourites")
+    data object Favourites : AddPlace
+
+    @Serializable
+    @SerialName("room")
+    data class Room(val room: RoomId) : AddPlace
+
+    @Serializable
+    @SerialName("lights")
+    data object Lights : AddPlace
+
+    @Serializable
+    @SerialName("music")
+    data object Music : AddPlace
+
+    @Serializable
+    @SerialName("remote")
+    data object Remote : AddPlace
+
+    @Serializable
+    @SerialName("menu")
+    data object Menu : AddPlace
+}

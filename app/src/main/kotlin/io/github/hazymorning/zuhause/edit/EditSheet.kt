@@ -1,5 +1,6 @@
 package io.github.hazymorning.zuhause.edit
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
@@ -12,73 +13,39 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import io.github.hazymorning.zuhause.App
-import io.github.hazymorning.zuhause.design.navigation.ShownTab
 import io.github.hazymorning.zuhause.design.sheet.Sheet
 import io.github.hazymorning.zuhause.design.theme.Motion
 import io.github.hazymorning.zuhause.haclient.ControlId
-import io.github.hazymorning.zuhause.haclient.RoomId
+import io.github.hazymorning.zuhause.sheet.AddPlace
 import io.github.hazymorning.zuhause.sheet.SheetKey
 import io.github.hazymorning.zuhause.sheet.Sheets
 
 /**
- * The sheet of edit mode for [key]: a card's page, a player's, a source's, a tab's, the places to add as a tab, a
- * room's, the crop of a room picture, Add card, New room or Reset. Going from one page to the next, the sheet stays and the new page fades in;
- * after a page's last step, the sheet leaves as it does on its close button. A card or room that is gone closes it. A
- * player's bundle opens on a page of its own ([onOpenBundle]), and a tab's page leads to its place ([onOpenTab]).
+ * The sheet of edit mode for [key]: a card's page, a player's, a source's, a section's, a room's on Lights, a room's
+ * own, the crop of a room picture, the list behind Add, a tab's glyphs, New room or Reset. Going from one page to the
+ * next, the sheet stays and the new page fades in; after a page's last step, the sheet leaves as it does on its close
+ * button. A card or room that is gone closes it. A player's bundle opens on a page of its own ([onOpenBundle]). A page
+ * opened from a list leads back to that list, by its last step and by Back.
  */
 @Composable
-fun EditSheet(
-    app: App,
-    sheets: Sheets,
-    key: SheetKey.Edit,
-    onOpenRoom: (RoomId) -> Unit,
-    onOpenBundle: (ControlId) -> Unit,
-    onOpenTab: (ShownTab) -> Unit,
-) {
+fun EditSheet(app: App, sheets: Sheets, key: SheetKey.Edit, onOpenBundle: (ControlId) -> Unit) {
     var isOpen by remember { mutableStateOf(true) }
     val close = { isOpen = false }
     val first = remember { key }
+    val list = key.list
     val page =
         when (key) {
-            is SheetKey.EditCard -> {
-                cardEditPage(app = app, key = key, onDone = close, onOpenBundle = onOpenBundle)
-            }
-
-            is SheetKey.EditPlayer -> {
-                playerEditPage(app = app, key = key, onDone = close, onOpenBundle = onOpenBundle)
-            }
-
-            is SheetKey.EditSource -> {
-                sourceEditPage(app = app, key = key, onDone = close)
-            }
-
-            is SheetKey.EditTab -> {
-                tabEditPage(app = app, key = key, onOpen = onOpenTab, onDone = close)
-            }
-
-            SheetKey.AddTab -> {
-                addTabPage(app = app, onDone = close)
-            }
-
-            is SheetKey.EditRoom -> {
-                roomEditPage(app = app, sheets = sheets, key = key, onOpenRoom = onOpenRoom, onDone = close)
-            }
-
-            is SheetKey.Crop -> {
-                cropPage(app = app, key = key, onDone = close)
-            }
-
-            is SheetKey.AddCard -> {
-                addCardPage(app, key.room)
-            }
-
-            SheetKey.NewRoom -> {
-                newRoomPage(app, sheets)
-            }
-
-            is SheetKey.Reset -> {
-                resetPage(app = app, room = key.room, onDone = close)
-            }
+            is SheetKey.EditCard -> cardEditPage(app = app, key = key, onDone = close, onOpenBundle = onOpenBundle)
+            is SheetKey.EditPlayer -> playerEditPage(app = app, key = key, onDone = close, onOpenBundle = onOpenBundle)
+            is SheetKey.EditSource -> sourceEditPage(app = app, key = key, onDone = close)
+            is SheetKey.EditSection -> sectionEditPage(app = app, key = key)
+            is SheetKey.EditLightsRoom -> lightsRoomEditPage(app = app, key = key, onDone = close)
+            is SheetKey.EditRoom -> roomEditPage(app = app, sheets = sheets, key = key)
+            is SheetKey.Crop -> cropPage(app = app, key = key, onDone = close)
+            is SheetKey.Add -> addPage(app = app, sheets = sheets, key = key)
+            is SheetKey.TabGlyph -> tabGlyphPage(app = app, key = key, onDone = { list?.let(sheets::open) })
+            SheetKey.NewRoom -> newRoomPage(app, sheets)
+            is SheetKey.Reset -> resetPage(app = app, room = key.room, onDone = close)
         }
     if (page == null) {
         LaunchedEffect(key) { sheets.close() }
@@ -86,9 +53,19 @@ fun EditSheet(
     }
     Sheet(title = page.title, subtitle = page.subtitle, onDismiss = sheets::close, isOpen = isOpen) {
         key(key) {
+            if (list != null) BackHandler { sheets.open(list) }
             val appear = remember { Animatable(if (key == first) 1f else 0f) }
             LaunchedEffect(appear) { appear.animateTo(1f, Motion.fade()) }
             Column(Modifier.graphicsLayer { alpha = appear.value }) { page.content(this) }
         }
     }
 }
+
+// The list a page was opened from, which its last step and Back lead to again; null for a page opened from a screen.
+private val SheetKey.Edit.list: SheetKey.Edit?
+    get() =
+        when (this) {
+            is SheetKey.TabGlyph -> SheetKey.Add(AddPlace.Menu)
+            SheetKey.NewRoom -> SheetKey.Add(AddPlace.Home)
+            else -> null
+        }

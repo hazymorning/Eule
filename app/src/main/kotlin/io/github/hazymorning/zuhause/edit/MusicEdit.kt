@@ -11,26 +11,21 @@ import io.github.hazymorning.zuhause.sheet.SheetKey
 import io.github.hazymorning.zuhause.sheet.Sheets
 
 /**
- * Music in edit mode: its speakers move, a tap opens a speaker's sheet, a hidden one's too, and Bundle opens the
- * bundles page.
+ * Music in edit mode ([isEditing]): its speakers move, a tap opens a speaker's sheet, and a speaker set down on the
+ * edit bar leaves Music alone.
  */
-data class MusicEdit(
-    val bar: EditBar = EditBar(),
-    val speakers: GridActions<ControlId> = GridActions(),
-    val onBundles: () -> Unit = {},
-)
+data class MusicEdit(val isEditing: Boolean = false, val speakers: GridActions<ControlId> = GridActions())
 
 /**
  * Music's edit mode on the app: the speakers take an order of Music's own; a tap opens the sheet of a speaker's card,
- * or, for a speaker without one, the speaker's, each able to hide it in Music alone.
+ * or, for a speaker without one, the speaker's.
  */
 @Composable
-fun rememberMusicEdit(app: App, sheets: Sheets, onBundles: () -> Unit): MusicEdit {
-    val bar = rememberEditBar(app)
-    return remember(app, sheets, bar, onBundles) {
+fun rememberMusicEdit(app: App, sheets: Sheets): MusicEdit {
+    val isEditing = LocalEditMode.current.isOn
+    return remember(app, sheets, isEditing) {
         MusicEdit(
-            bar = bar,
-            onBundles = onBundles,
+            isEditing = isEditing,
             speakers =
             GridActions(
                 onTap = { control ->
@@ -46,6 +41,7 @@ fun rememberMusicEdit(app: App, sheets: Sheets, onBundles: () -> Unit): MusicEdi
                 onMove = { speaker, before, _ ->
                     app.move(LayoutKey.Player(speaker), Container.Music, before?.let(LayoutKey::Player))
                 },
+                onRemove = { app.takeOff(EditPlace.Music, LayoutKey.Player(it)) },
             ),
         )
     }

@@ -1,13 +1,6 @@
 package io.github.hazymorning.zuhause.home
 
 import android.text.format.DateFormat
-import androidx.activity.compose.BackHandler
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.Crossfade
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -46,24 +39,19 @@ import io.github.hazymorning.zuhause.design.card.Columns
 import io.github.hazymorning.zuhause.design.card.pageColumns
 import io.github.hazymorning.zuhause.design.control.Chip
 import io.github.hazymorning.zuhause.design.control.WideButton
-import io.github.hazymorning.zuhause.design.edit.EditActions
-import io.github.hazymorning.zuhause.design.edit.EditHint
-import io.github.hazymorning.zuhause.design.navigation.OnTitleLine
 import io.github.hazymorning.zuhause.design.navigation.SectionHeader
 import io.github.hazymorning.zuhause.design.navigation.titleInset
-import io.github.hazymorning.zuhause.design.theme.Motion
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
 import io.github.hazymorning.zuhause.edit.DragScroll
-import io.github.hazymorning.zuhause.edit.EditBar
 import io.github.hazymorning.zuhause.edit.HomeEdit
-import io.github.hazymorning.zuhause.edit.formChoice
+import io.github.hazymorning.zuhause.edit.MovingPart
 import io.github.hazymorning.zuhause.edit.rememberDragScroll
+import io.github.hazymorning.zuhause.edit.sectionPencil
 import io.github.hazymorning.zuhause.haclient.RoomId
 import io.github.hazymorning.zuhause.layout.Section
 import io.github.hazymorning.zuhause.room.RoomSummary
-import kotlinx.coroutines.delay
 import java.time.Duration
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -71,6 +59,7 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
 import kotlin.math.roundToInt
+import kotlinx.coroutines.delay
 
 /**
  * Home, the owner's calm head of the house, a tab like the others: the home's name in bold, under it the time and the
@@ -79,11 +68,10 @@ import kotlin.math.roundToInt
  * favourites on their tiles, whose "Show all" opens all of them ([onOpenFavourites]), and the days ahead, each on a
  * tile half as wide, turned on its side. The rooms' heading tells what they measure, as one reading for the home, and
  * a tap on it shows the house's status ([onOpenStatus]). The head goes up with them as they scroll, as the top of the
- * page does, and stays in its place only while edit mode is open, whose controls it holds. A pull down past the top
- * moves the whole page and loads the home afresh ([onRefresh]). In edit mode ([edit]), which Settings opens for the
- * whole app, the head says what the screen is now with Undo and Done and what to do, the tiles and the rooms move, a
- * tap opens the sheet of any of them, the rooms and the favourites each take the form chosen in their heading, a grid
- * or a row that scrolls sideways, and what is hidden shows last under Hidden.
+ * page does. A pull down past the top moves the whole page and loads the home afresh ([onRefresh]). In edit mode
+ * ([edit]), which Settings opens for the whole app, Home stays as it is: the tiles and the rooms wear grips and move,
+ * a tap on a tile opens its sheet where it would act and a tap on a room the room as always, a pencil stands in each
+ * heading for its action and opens what changes the section, all favourites show, and Reset stands last.
  */
 @Composable
 fun HomeScreen(
@@ -102,8 +90,6 @@ fun HomeScreen(
 ) {
     val list = rememberLazyListState()
     val scroll = rememberDragScroll(list)
-    val bar = edit.bar
-    BackHandler(enabled = bar.isEditing, onBack = bar.onDone)
     val actions =
         HomeActions(
             onOpenRoom = onOpenRoom,
@@ -116,11 +102,12 @@ fun HomeScreen(
     BoxWithConstraints(modifier.fillMaxSize()) {
         val columns = pageColumns(maxWidth)
         HeaderList(
-            header = { Head(state = state, bar = bar, actions = actions) },
+            header = { Head(state = state, actions = actions) },
             contentPadding = contentPadding,
             scroll = scroll,
-            isHeaderFixed = bar.isEditing,
-            onRefresh = onRefresh.takeIf { !bar.isEditing },
+            isHeaderFixed = false,
+            // A pull would take a card being moved along with the page.
+            onRefresh = onRefresh.takeIf { !edit.isEditing },
         ) {
             val parts = HomeParts(state = state, columns = columns, actions = actions, edit = edit, scroll = scroll)
             homeContent(parts = parts, updateVersion = updateVersion)
@@ -155,10 +142,10 @@ private fun LazyListScope.homeContent(parts: HomeParts, updateVersion: String?) 
         homeSkeleton(parts.columns)
         return
     }
-    val isEditing = edit.bar.isEditing
-    val cards = (state.favourites + state.removedFavourites).associateBy { it.key }
+    val isEditing = edit.isEditing
+    val cards = state.favourites.associateBy { it.key }
     val rooms = state.rooms.associateBy { it.id }
-    if (updateVersion != null && !isEditing) {
+    if (updateVersion != null) {
         item(key = UPDATE) {
             Chip(
                 text = stringResource(R.string.home_update, updateVersion),
@@ -167,32 +154,34 @@ private fun LazyListScope.homeContent(parts: HomeParts, updateVersion: String?) 
             )
         }
     }
-    if (state.rooms.any { !it.isHidden } || isEditing) {
-        item(key = ROOMS) { Rooms(byId = rooms, parts = parts) }
+    // A section that holds nothing shows in edit mode alone, where it can be filled.
+    if (state.rooms.isNotEmpty() || isEditing) {
+        item(key = ROOMS) { MovingPart { Rooms(byId = rooms, parts = parts) } }
     }
     if (state.favourites.isNotEmpty() || isEditing) {
         item(key = FAVOURITES) {
-            HomeFavourites(
-                cards = state.favourites,
-                byKey = cards,
-                form = state.favouritesForm,
-                columns = parts.columns,
-                onSend = actions.onSend,
-                onOpenAll = actions.onOpenFavourites,
-                edit = edit,
-                scroll = parts.scroll,
-            )
+            MovingPart {
+                HomeFavourites(
+                    cards = state.favourites,
+                    byKey = cards,
+                    form = state.favouritesForm,
+                    columns = parts.columns,
+                    onSend = actions.onSend,
+                    onOpenAll = actions.onOpenFavourites,
+                    edit = edit,
+                    scroll = parts.scroll,
+                )
+            }
         }
     }
     val weather = state.weather
     val days = weather?.let { weatherDays(it, today = LocalDate.now(), zone = ZoneId.systemDefault()) }.orEmpty()
-    if (weather != null && isForecast(days) && !isEditing) {
+    if (weather != null && isForecast(days)) {
         item(key = WEATHER) {
             HomeWeather(weather = weather, days = days, columns = parts.columns, onOpen = actions.onOpenWeather)
         }
     }
     if (isEditing) {
-        homeHidden(state = state, byKey = cards, byId = rooms, onSend = actions.onSend, edit = edit)
         item(key = RESET) {
             WideButton(
                 text = stringResource(R.string.edit_reset_everything),
@@ -204,55 +193,38 @@ private fun LazyListScope.homeContent(parts: HomeParts, updateVersion: String?) 
     }
 }
 
-// The head, laid out as every tab's: the home's name over the time and the day, and at their end the weather now; in
-// edit mode what the screen is now with Undo and Done, and under them what to do. A name too long for its line takes a
-// second one.
+// The head, laid out as every tab's: the home's name over the time and the day, and at their end the weather now. A
+// name too long for its line takes a second one.
 @Composable
-private fun Head(state: HomeUiState, bar: EditBar, actions: HomeActions) {
+private fun Head(state: HomeUiState, actions: HomeActions) {
     val colours = Zuhause.colours
-    Column(
+    Row(
         modifier =
         Modifier
             .fillMaxWidth()
             .background(colours.bg)
             .windowInsetsPadding(WindowInsets.statusBars)
             .padding(start = Spacing.page, end = Spacing.page, top = Spacing.m, bottom = Spacing.l),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Spacing.m),
     ) {
-        Crossfade(targetState = bar.isEditing, animationSpec = Motion.fade(), label = "head") { isEditing ->
-            Row(
-                verticalAlignment = if (isEditing) Alignment.Top else Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(Spacing.m),
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = if (isEditing) stringResource(R.string.edit_heading) else state.name,
-                        style = Zuhause.type.display,
-                        colour = colours.textPrimary,
-                        maxLines = 2,
-                        modifier = Modifier.padding(top = titleInset()).semantics { heading() },
-                    )
-                    if (!isEditing) Today()
-                }
-                if (isEditing) {
-                    OnTitleLine { EditActions(canUndo = bar.canUndo, onUndo = bar.onUndo, onDone = bar.onDone) }
-                } else {
-                    state.weather?.let { weather ->
-                        HomeWeatherChip(
-                            weather = weather,
-                            isUnavailable = state.isWeatherUnavailable,
-                            onOpen = actions.onOpenWeather,
-                            modifier = Modifier.testTag(TestTags.HOME_WEATHER),
-                        )
-                    }
-                }
-            }
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = state.name,
+                style = Zuhause.type.display,
+                colour = colours.textPrimary,
+                maxLines = 2,
+                modifier = Modifier.padding(top = titleInset()).semantics { heading() },
+            )
+            Today()
         }
-        AnimatedVisibility(
-            visible = bar.isEditing,
-            enter = expandVertically(Motion.fold) + fadeIn(Motion.fade()),
-            exit = shrinkVertically(Motion.fold) + fadeOut(Motion.fade()),
-        ) {
-            EditHint(text = stringResource(R.string.edit_hint), modifier = Modifier.padding(top = Spacing.xs))
+        state.weather?.let { weather ->
+            HomeWeatherChip(
+                weather = weather,
+                isUnavailable = state.isWeatherUnavailable,
+                onOpen = actions.onOpenWeather,
+                modifier = Modifier.testTag(TestTags.HOME_WEATHER),
+            )
         }
     }
 }
@@ -291,25 +263,25 @@ private fun rememberMinute(): LocalDateTime {
     return minute
 }
 
-// The rooms that are not hidden, in the form edit mode gave them: a row of cards, or tiles two to a row. Their heading
-// tells what they measure as one reading for the home, a tap on which shows the house's status; in edit mode it holds
-// "New room" and the choice of the form.
+// The rooms Home shows, in the form edit mode gave them: a row of cards, or tiles two to a row. Their heading tells
+// what they measure as one reading for the home, a tap on which shows the house's status; in edit mode the pencil
+// stands there instead, which opens what changes the section.
 @Composable
 private fun Rooms(byId: Map<RoomId, RoomSummary>, parts: HomeParts) {
     val edit = parts.edit
-    val isEditing = edit.bar.isEditing
+    val isEditing = edit.isEditing
     val form = parts.state.roomsForm
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.sectionTitle)) {
         SectionHeader(
             title = stringResource(R.string.home_rooms),
-            action = if (isEditing) stringResource(R.string.edit_new_room) else measured(parts.state.rooms),
-            onAction = if (isEditing) edit.onNewRoom else parts.actions.onOpenStatus,
-            isActionMuted = !isEditing,
+            action = measured(parts.state.rooms).takeIf { !isEditing },
+            onAction = parts.actions.onOpenStatus,
+            isActionMuted = true,
             modifier = Modifier.padding(horizontal = Spacing.page),
-            end = formChoice(isEditing = isEditing, form = form) { edit.onForm(Section.Rooms, it) },
+            end = sectionPencil(isEditing = isEditing) { edit.onSection(Section.Rooms) },
         )
         RoomCards(
-            rooms = byId.values.filter { !it.isHidden },
+            rooms = parts.state.rooms,
             byId = byId,
             form = form,
             columns = parts.columns,

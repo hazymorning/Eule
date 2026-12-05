@@ -30,7 +30,6 @@ data class RoomSummary(
     /** The key of its stored picture; null without one. */
     val picture: String?,
     val ownPicture: String? = null,
-    val isHidden: Boolean = false,
 ) {
     val hasLights: Boolean get() = lights.isNotEmpty()
     val isLightOn: Boolean get() = lightsOn > 0
@@ -64,7 +63,6 @@ fun roomSummary(room: RoomLayout, home: Home, ownPicture: String? = null): RoomS
         humidity = room.humiditySources.firstNotNullOfOrNull { home.number(it) }?.toInt(),
         picture = home.rooms.find { it.id == room.id }?.let(::pictureKey),
         ownPicture = ownPicture,
-        isHidden = room.isHidden,
     )
 }
 

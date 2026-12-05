@@ -1,21 +1,16 @@
 package io.github.hazymorning.zuhause.room
 
-import androidx.annotation.StringRes
-import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -43,30 +38,26 @@ import io.github.hazymorning.zuhause.card.switchAll
 import io.github.hazymorning.zuhause.design.card.Columns
 import io.github.hazymorning.zuhause.design.card.pageColumns
 import io.github.hazymorning.zuhause.design.control.WideButton
-import io.github.hazymorning.zuhause.design.edit.EditHeader
-import io.github.hazymorning.zuhause.design.edit.EditHint
 import io.github.hazymorning.zuhause.design.icon.Glyph
 import io.github.hazymorning.zuhause.design.navigation.RoomBar
 import io.github.hazymorning.zuhause.design.navigation.SectionHeader
+import io.github.hazymorning.zuhause.design.room.RoomChange
 import io.github.hazymorning.zuhause.design.room.RoomHero
 import io.github.hazymorning.zuhause.design.room.RoomPower
 import io.github.hazymorning.zuhause.design.state.MessageState
 import io.github.hazymorning.zuhause.design.theme.Motion
-import io.github.hazymorning.zuhause.design.theme.Radii
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Zuhause
 import io.github.hazymorning.zuhause.design.theme.fadingEdges
 import io.github.hazymorning.zuhause.design.theme.seeThroughHeight
 import io.github.hazymorning.zuhause.edit.DragScroll
 import io.github.hazymorning.zuhause.edit.GridEdit
-import io.github.hazymorning.zuhause.edit.HiddenGrid
-import io.github.hazymorning.zuhause.edit.HiddenPart
-import io.github.hazymorning.zuhause.edit.HiddenSection
+import io.github.hazymorning.zuhause.edit.MovingPart
 import io.github.hazymorning.zuhause.edit.RoomEdit
 import io.github.hazymorning.zuhause.edit.SectionCards
 import io.github.hazymorning.zuhause.edit.dragScrollArea
-import io.github.hazymorning.zuhause.edit.formChoice
 import io.github.hazymorning.zuhause.edit.rememberDragScroll
+import io.github.hazymorning.zuhause.edit.sectionPencil
 import io.github.hazymorning.zuhause.haclient.RoomId
 import io.github.hazymorning.zuhause.layout.CardKey
 import io.github.hazymorning.zuhause.layout.CardSize
@@ -81,10 +72,10 @@ import io.github.hazymorning.zuhause.media.LocalPlayerOpener
  * once the head has scrolled away, an opaque bar comes in behind it with the room's name at its start. While the picture
  * lies under the status bar, the clock and icons turn white. [contentPadding] keeps the last cards clear of what is
  * docked at the bottom; [swipe] is what a sideways swipe on the head does, such as moving to the next room. In edit
- * mode ([edit]), opened on Home and from there into the room by its sheet, the bar holds Undo and Done, under the head
- * stand what to do and the way to the room's name and picture, the cards move within their sections, a tap opens a
- * card's sheet, which can hide it, and the hidden cards show faintly under Hidden at the end, each opening its sheet as
- * well.
+ * mode ([edit]) the room stays as it is: a pencil stands for the power button and opens what changes the room itself,
+ * its name and picture, as a tap on the head does; a pencil stands in each heading for its action and opens what
+ * changes the section; the cards wear grips and move within their sections, a tap opens a card's sheet, and Reset
+ * stands last.
  */
 @Composable
 fun RoomScreen(
@@ -107,17 +98,17 @@ fun RoomScreen(
             head == null || head.key != HERO || head.offset + head.size <= bar.intValue
         }
     }
-    StatusBarOnPicture(isOnPicture = picture != null && !isRevealed && !edit.bar.isEditing)
-    val isEditing = edit.bar.isEditing
+    StatusBarOnPicture(isOnPicture = picture != null && !isRevealed)
+    val isEditing = edit.isEditing
     val allOff = rememberAllOff()
     val padding = PaddingValues(bottom = contentPadding.calculateBottomPadding() + Spacing.pageEnd)
-    val sections = state.sections.filter { section -> section.cards.any { !it.isHidden } }
+    val sections = state.sections
     val media = sections.find { it.kind == SectionKind.Media }
-    val byKey = state.sections.flatMap { it.cards }.associateBy { it.key }
+    val byKey = sections.flatMap { it.cards }.associateBy { it.key }
     val opener = LocalPlayerOpener.current
     val openMusic = stringResource(R.string.room_open_music)
-    val lights = sections.find { it.kind == SectionKind.Lighting }?.cards?.filter { !it.isHidden }.orEmpty()
-    val shownCards = state.sections.flatMap { it.cards }.filter { !it.isHidden }
+    val lights = sections.find { it.kind == SectionKind.Lighting }?.cards.orEmpty()
+    val shownCards = state.cards
     val off = roomOff(shownCards)
     val turnOff = stringResource(R.string.room_turn_off, name)
     val allLights = stringResource(if (litLights(lights).isEmpty()) R.string.lights_all_on else R.string.lights_all_off)
@@ -160,14 +151,13 @@ fun RoomScreen(
                     name = name,
                     picture = picture,
                     edit = edit,
-                    hasPower = canTurnOff(shownCards),
+                    hasButton = isEditing || canTurnOff(shownCards),
                     modifier = swipe,
                 )
             }
-            if (isEditing) item(key = EDIT_HINT) { EditHead(edit) }
             if (media != null) {
                 // The room's first speaker; a room with TVs alone has nothing to open in Music.
-                val speaker = media.cards.firstOrNull { !it.isHidden && opener.opensMusic(it.main) }
+                val speaker = media.cards.firstOrNull { opener.opensMusic(it.main) }
                 section(
                     section = media,
                     room = parts,
@@ -186,10 +176,7 @@ fun RoomScreen(
                     onAction = { allOff.switchAll(lights, room.subjects, onSend) },
                 )
             }
-            if (isEditing) {
-                hidden(byKey = byKey, onSend = onSend, onTap = edit.cards.onTap)
-                item(key = EDIT) { EditActions(edit) }
-            }
+            if (isEditing) item(key = RESET) { Reset(edit) }
         }
         AllOffNote(
             allOff = allOff,
@@ -199,45 +186,36 @@ fun RoomScreen(
                 .align(Alignment.BottomCenter)
                 .padding(bottom = contentPadding.calculateBottomPadding() + Spacing.s),
         )
-        Crossfade(targetState = isEditing, animationSpec = Motion.fade(), label = "bar") { isEditBar ->
-            if (isEditBar) {
-                EditHeader(
-                    title = stringResource(R.string.edit_heading),
-                    canUndo = edit.bar.canUndo,
-                    onUndo = edit.bar.onUndo,
-                    onDone = edit.bar.onDone,
-                    modifier = Modifier.onSizeChanged { bar.intValue = it.height },
-                )
-            } else {
-                RoomBar(
-                    name = name,
-                    isRevealed = isRevealed,
-                    line = roomMeasures(room),
-                    isOnPicture = picture != null,
-                    power =
-                    RoomPower(
-                        description = turnOff,
-                        state = stringResource(if (off?.isActive == true) R.string.card_on else R.string.card_off),
-                        onTurnOff = off?.let { shown -> { allOff.turnOffRoom(name, shown, room.subjects, onSend) } },
-                        isActive = off?.isActive == true,
-                        isPending = off?.isPending == true,
-                    ).takeIf { canTurnOff(shownCards) },
-                    modifier = Modifier.onSizeChanged { bar.intValue = it.height },
-                )
-            }
-        }
+        RoomBar(
+            name = name,
+            isRevealed = isRevealed,
+            line = roomMeasures(room),
+            isOnPicture = picture != null,
+            power =
+            RoomPower(
+                description = turnOff,
+                state = stringResource(if (off?.isActive == true) R.string.card_on else R.string.card_off),
+                onTurnOff = off?.let { shown -> { allOff.turnOffRoom(name, shown, room.subjects, onSend) } },
+                isActive = off?.isActive == true,
+                isPending = off?.isPending == true,
+            ).takeIf { canTurnOff(shownCards) },
+            change =
+            RoomChange(description = stringResource(R.string.edit_change_action), onChange = edit.onRoom)
+                .takeIf { isEditing },
+            modifier = Modifier.onSizeChanged { bar.intValue = it.height },
+        )
     }
 }
 
-// The room's head, beside its power button where it [hasPower]; in edit mode a tap on it opens the room's sheet: its
-// name, picture and more.
+// The room's head, beside the bar's button where it [hasButton]; in edit mode a tap on it opens the room's sheet, its
+// name and picture, as the bar's pencil does.
 @Composable
 private fun Hero(
     room: RoomSummary,
     name: String,
     picture: ImageBitmap?,
     edit: RoomEdit,
-    hasPower: Boolean,
+    hasButton: Boolean,
     modifier: Modifier,
 ) {
     Box(modifier) {
@@ -245,10 +223,9 @@ private fun Hero(
             name = name,
             picture = picture,
             line = roomLine(room, withHumidity = true).ifEmpty { null },
-            hasPower = hasPower,
-            isUnderBar = edit.bar.isEditing,
+            hasButton = hasButton,
         )
-        if (edit.bar.isEditing) {
+        if (edit.isEditing) {
             Box(
                 Modifier.matchParentSize().clickable(
                     interactionSource = null,
@@ -269,11 +246,12 @@ private fun LazyListScope.section(
     isActionMuted: Boolean = false,
 ) {
     val edit = room.edit
-    val isEditing = edit.bar.isEditing
+    val isEditing = edit.isEditing
     item(key = section.kind.name) {
         SectionHeader(
             title = stringResource(section.kind.title),
-            action = action,
+            // In edit mode the pencil stands for the heading's action.
+            action = action.takeIf { !isEditing },
             onAction = onAction,
             isActionMuted = isActionMuted,
             modifier =
@@ -283,13 +261,10 @@ private fun LazyListScope.section(
                 top = Spacing.section,
                 bottom = Spacing.sectionTitle,
             ),
-            end =
-            formChoice(isEditing = isEditing, form = section.form) { form ->
-                edit.onForm(section.kind.sectionOf(room.id), form)
-            },
+            end = sectionPencil(isEditing = isEditing) { edit.onSection(section.kind.sectionOf(room.id)) },
         )
     }
-    item(key = "${section.kind.name}/cards") { Cards(section = section, room = room) }
+    item(key = "${section.kind.name}/cards") { MovingPart { Cards(section = section, room = room) } }
 }
 
 // What a room's sections are drawn from: the room, every card of it by its key, so that one on its way out still
@@ -303,75 +278,28 @@ private class RoomParts(
     val scroll: DragScroll,
 )
 
-// A section's cards that are not hidden, in its form: as a grid small ones two to a row and wide ones across it, as a
-// row every one a tile.
+// A section's cards in its form: as a grid small ones two to a row and wide ones across it, as a row every one a
+// tile.
 @Composable
 private fun Cards(section: RoomSection, room: RoomParts) {
     val byKey = room.byKey
     val edit = room.edit
     SectionCards(
         form = section.form,
-        items = section.cards.filter { !it.isHidden }.map { it.key },
+        items = section.cards.map { it.key },
         rowWidth = room.columns.column,
-        edit = GridEdit(bar = edit.bar, actions = edit.cards, label = { byKey[it]?.name.orEmpty() }, scroll = room.scroll),
+        edit =
+        GridEdit(
+            isEditing = edit.isEditing,
+            actions = edit.cards,
+            label = { byKey[it]?.name.orEmpty() },
+            scroll = room.scroll,
+        ),
         isWide = { byKey[it]?.isWide == true },
     ) { key, form ->
         byKey[key]?.let { card ->
-            RoomCard(card = card, onSend = room.onSend, isEditing = edit.bar.isEditing, isTile = form == SectionForm.Row)
+            RoomCard(card = card, onSend = room.onSend, isEditing = edit.isEditing, isTile = form == SectionForm.Row)
         }
-    }
-}
-
-// The hidden cards, last in edit mode while there is any: faint, each opening its sheet ([onTap]), which shows it
-// again. [byKey] holds every card of the room.
-private fun LazyListScope.hidden(
-    byKey: Map<CardKey, CardUiState>,
-    onSend: SendCommand,
-    onTap: (CardKey) -> Unit,
-) {
-    val cards = byKey.values.filter { it.isHidden }.map { it.key }
-    if (cards.isEmpty()) return
-    item(key = HIDDEN) {
-        RoomHidden(
-            cards = cards,
-            byKey = byKey,
-            onSend = onSend,
-            onTap = onTap,
-            modifier = Modifier.animateItem(fadeInSpec = Motion.fade(), fadeOutSpec = Motion.fade()),
-        )
-    }
-}
-
-@Composable
-private fun RoomHidden(
-    cards: List<CardKey>,
-    byKey: Map<CardKey, CardUiState>,
-    onSend: SendCommand,
-    onTap: (CardKey) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    HiddenSection(modifier = modifier.padding(start = Spacing.page, end = Spacing.page, top = Spacing.section)) {
-        HiddenPart(isShown = cards.isNotEmpty()) {
-            HiddenGrid(
-                items = cards,
-                isWide = { byKey[it]?.isWide == true },
-                label = { byKey[it]?.name.orEmpty() },
-                onTap = onTap,
-                shape = RoundedCornerShape(Radii.card),
-            ) { key -> byKey[key]?.let { RoomCard(card = it, onSend = onSend, isEditing = false) } }
-        }
-    }
-}
-
-// Under the head in edit mode: what to do, and the way to the room's own name and picture.
-@Composable
-private fun EditHead(edit: RoomEdit) {
-    Column(
-        modifier = Modifier.padding(start = Spacing.page, end = Spacing.page, top = Spacing.l),
-        verticalArrangement = Arrangement.spacedBy(Spacing.l),
-    ) {
-        EditHint(text = stringResource(R.string.edit_hint))
-        WideButton(text = stringResource(R.string.edit_room_change), onTap = edit.onRoom, isQuiet = true)
     }
 }
 
@@ -389,15 +317,15 @@ private fun RoomCard(card: CardUiState, onSend: SendCommand, isEditing: Boolean,
 
 private val CardUiState.isWide: Boolean get() = size != CardSize.Small
 
+// Last in edit mode: back to what the room shows by itself.
 @Composable
-private fun EditActions(edit: RoomEdit) {
-    Column(
+private fun Reset(edit: RoomEdit) {
+    WideButton(
+        text = stringResource(R.string.edit_reset_room),
+        onTap = edit.onReset,
+        isQuiet = true,
         modifier = Modifier.padding(start = Spacing.page, end = Spacing.page, top = Spacing.section),
-        verticalArrangement = Arrangement.spacedBy(Spacing.grid),
-    ) {
-        WideButton(text = stringResource(R.string.edit_add_card), onTap = edit.onAddCard)
-        WideButton(text = stringResource(R.string.edit_reset_room), onTap = edit.onReset, isQuiet = true)
-    }
+    )
 }
 
 @Composable
@@ -410,20 +338,6 @@ private fun Empty() {
     )
 }
 
-@get:StringRes
-private val SectionKind.title: Int
-    get() =
-        when (this) {
-            SectionKind.Lighting -> R.string.room_section_lighting
-            SectionKind.Media -> R.string.room_section_media
-            SectionKind.ClimateAndShading -> R.string.room_section_climate
-            SectionKind.Scenes -> R.string.room_section_scenes
-            SectionKind.SecurityAndSensors -> R.string.room_section_security
-            SectionKind.Other -> R.string.room_section_other
-        }
-
 private const val HERO = "hero"
 private const val EMPTY = "empty"
-private const val HIDDEN = "hidden"
-private const val EDIT = "edit"
-private const val EDIT_HINT = "edit_hint"
+private const val RESET = "reset"

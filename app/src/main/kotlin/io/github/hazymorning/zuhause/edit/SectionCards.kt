@@ -8,9 +8,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import io.github.hazymorning.zuhause.R
-import io.github.hazymorning.zuhause.design.control.GlyphTab
-import io.github.hazymorning.zuhause.design.control.GlyphTabs
-import io.github.hazymorning.zuhause.design.icon.Glyph
+import io.github.hazymorning.zuhause.design.edit.EditPencil
 import io.github.hazymorning.zuhause.design.theme.Motion
 import io.github.hazymorning.zuhause.design.theme.Radii
 import io.github.hazymorning.zuhause.design.theme.Spacing
@@ -53,19 +51,12 @@ fun <K : Any> SectionCards(
 }
 
 /**
- * What a section's heading holds last: in edit mode ([isEditing]) the choice of its [form], a grid or a row, each by
- * its glyph and the one the section has in the accent; nothing outside it.
+ * What a section's heading holds last in edit mode ([isEditing]): the pencil that opens what changes the section
+ * ([onChange]), such as its form; nothing outside it.
  */
 @Composable
-fun formChoice(isEditing: Boolean, form: SectionForm, onForm: (SectionForm) -> Unit): (@Composable () -> Unit)? {
+fun sectionPencil(isEditing: Boolean, onChange: () -> Unit): (@Composable () -> Unit)? {
     if (!isEditing) return null
-    val forms = SectionForm.entries
-    val options =
-        forms.map { choice ->
-            when (choice) {
-                SectionForm.Grid -> GlyphTab(Glyph.Grid, stringResource(R.string.edit_form_grid))
-                SectionForm.Row -> GlyphTab(Glyph.Row, stringResource(R.string.edit_form_row))
-            }
-        }
-    return { GlyphTabs(options = options, selected = forms.indexOf(form), onSelect = { onForm(forms[it]) }) }
+    val description = stringResource(R.string.edit_change_action)
+    return { EditPencil(description = description, onTap = onChange) }
 }

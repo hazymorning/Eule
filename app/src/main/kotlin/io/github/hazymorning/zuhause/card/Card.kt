@@ -43,8 +43,7 @@ import io.github.hazymorning.zuhause.sheet.SheetKey
  * player card, with its volume unless not [hasVolume]; in a grid it is a tile with its cover, play and pause and, while
  * it plays, its volume. Any other device across the row is its tile on one line. A tap on either opens a speaker in
  * Music, with its group in front, and a TV in its sheet. In edit mode ([isEditing]) the grip stands for the card's
- * action. A [note], such as the room of a card that is hidden, takes the line at the tile's foot in place of its
- * state, and the tile shows no control then.
+ * action.
  */
 @Composable
 fun Card(
@@ -54,7 +53,6 @@ fun Card(
     isWide: Boolean = card.type == CardType.Media,
     hasVolume: Boolean = true,
     isEditing: Boolean = false,
-    note: String? = null,
     isWholeTile: Boolean = false,
 ) {
     val opener = LocalPlayerOpener.current
@@ -71,30 +69,23 @@ fun Card(
         }
 
         card.type == CardType.Camera -> {
-            CameraCard(card = card, modifier = modifier, isEditing = isEditing, note = note)
+            CameraCard(card = card, modifier = modifier, isEditing = isEditing)
         }
 
         card.type == CardType.Scene && isWholeTile -> {
-            WholeScene(card = card, onSend = onSend, modifier = modifier, isEditing = isEditing, note = note)
+            WholeScene(card = card, onSend = onSend, modifier = modifier, isEditing = isEditing)
         }
 
         card.type == CardType.Scene -> {
-            Scene(card = card, onSend = onSend, modifier = modifier, isEditing = isEditing, note = note)
+            Scene(card = card, onSend = onSend, modifier = modifier, isEditing = isEditing)
         }
 
         card.type == CardType.Media -> {
-            MediaTile(card = card, onSend = onSend, modifier = modifier, isEditing = isEditing, note = note)
+            MediaTile(card = card, onSend = onSend, modifier = modifier, isEditing = isEditing)
         }
 
         else -> {
-            Device(
-                card = card,
-                onSend = onSend,
-                modifier = modifier,
-                isEditing = isEditing,
-                note = note,
-                isWide = isWide,
-            )
+            Device(card = card, onSend = onSend, modifier = modifier, isEditing = isEditing, isWide = isWide)
         }
     }
 }
@@ -105,7 +96,6 @@ private fun Device(
     onSend: (Command, Boolean) -> Unit,
     modifier: Modifier,
     isEditing: Boolean,
-    note: String?,
     isWide: Boolean,
 ) {
     val sheets = LocalSheets.current
@@ -114,14 +104,14 @@ private fun Device(
     DeviceCard(
         glyph = cardGlyph(card),
         name = card.name,
-        status = note ?: controlled.status ?: status(controlled.shown),
+        status = controlled.status ?: status(controlled.shown),
         look = look(card),
         action = action(card, onSend, onHold = open),
         onTap = open,
         modifier = modifier.testTag(TestTags.card(card.main.value)),
         isPending = card.isPending,
         error = card.error?.let { errorText(it) },
-        control = controlled.control.takeIf { note == null },
+        control = controlled.control,
         isEditing = isEditing,
         isWide = isWide,
     )
@@ -129,17 +119,11 @@ private fun Device(
 
 // A scene or script runs from a tap anywhere on its tile, with a confirming tick.
 @Composable
-private fun Scene(
-    card: CardUiState,
-    onSend: (Command, Boolean) -> Unit,
-    modifier: Modifier,
-    isEditing: Boolean,
-    note: String?,
-) {
+private fun Scene(card: CardUiState, onSend: (Command, Boolean) -> Unit, modifier: Modifier, isEditing: Boolean) {
     val haptics = rememberHaptics()
     SceneTile(
         glyph = cardGlyph(card),
-        name = note ?: card.name,
+        name = card.name,
         onRun = {
             haptics.confirm()
             onSend(Command.Run(card.controls), true)
@@ -156,13 +140,7 @@ private fun Scene(
 // anywhere on the tile presses too, with a confirming tick; the ring of a start the home has not confirmed yet turns
 // around the button.
 @Composable
-private fun WholeScene(
-    card: CardUiState,
-    onSend: (Command, Boolean) -> Unit,
-    modifier: Modifier,
-    isEditing: Boolean,
-    note: String?,
-) {
+private fun WholeScene(card: CardUiState, onSend: (Command, Boolean) -> Unit, modifier: Modifier, isEditing: Boolean) {
     val haptics = rememberHaptics()
     val run = {
         haptics.confirm()
@@ -171,7 +149,7 @@ private fun WholeScene(
     DeviceCard(
         glyph = cardGlyph(card),
         name = card.name,
-        status = note ?: status(card),
+        status = status(card),
         look = look(card),
         action =
         CardAction.Tap(glyph = Glyph.Play, description = stringResource(R.string.card_start, card.name), onTap = run),
@@ -185,25 +163,18 @@ private fun WholeScene(
 }
 
 // A speaker or TV in a grid: its cover, play and pause, what it plays, and its volume while it plays. While it plays,
-// what plays leads in bold, its name thin under it; while it is idle, or says a note in place of its state, its name
-// leads and the state or the note follows thin.
+// what plays leads in bold, its name thin under it; while it is idle, its name leads and its state follows thin.
 @Composable
-private fun MediaTile(
-    card: CardUiState,
-    onSend: (Command, Boolean) -> Unit,
-    modifier: Modifier,
-    isEditing: Boolean,
-    note: String?,
-) {
+private fun MediaTile(card: CardUiState, onSend: (Command, Boolean) -> Unit, modifier: Modifier, isEditing: Boolean) {
     val opener = LocalPlayerOpener.current
     val player = card.player()
     val canSetVolume = player.capabilities.canSetVolume && player.media?.volume != null
     val volume = rememberVolume(player) { command, _, isUse -> onSend(command, isUse) }
-    val leads = player.isPlaying && note == null
+    val leads = player.isPlaying
     DeviceCard(
         glyph = cardGlyph(card),
         name = card.name,
-        status = note ?: titleOf(player),
+        status = titleOf(player),
         look = look(card),
         action = mediaAction(card, onSend),
         onTap = { opener.open(card.main) },

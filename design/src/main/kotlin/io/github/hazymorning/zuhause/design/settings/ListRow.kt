@@ -26,7 +26,8 @@ import io.github.hazymorning.zuhause.design.theme.tappable
 /**
  * A row of a settings group with [title] over [detail] and a [mark] at its end: a server to choose, a proposed room, a
  * step of the first load, a page to open. Of a choice, the chosen title is bolder than the others. [onTap] makes the
- * whole row the target; [action], such as a text link, stands at its end instead of a mark.
+ * whole row the target; [action], such as a text link, stands at its end instead of a mark. A row that [isPlain] has
+ * its title in the weight of a setting's label, as the rows of a setting beside it have theirs, such as a switch.
  */
 @Composable
 public fun ListRow(
@@ -35,6 +36,7 @@ public fun ListRow(
     detail: String? = null,
     mark: RowMark = RowMark.None,
     onTap: (() -> Unit)? = null,
+    isPlain: Boolean = false,
     action: (@Composable () -> Unit)? = null,
 ) {
     val colours = Zuhause.colours
@@ -63,12 +65,17 @@ public fun ListRow(
         horizontalArrangement = Arrangement.spacedBy(Spacing.grid),
     ) {
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.xxs)) {
-            Text(text = title, style = if (mark == RowMark.Unselected) type.body else type.heading, colour = colours.textPrimary)
+            val isLight = isPlain || mark == RowMark.Unselected
+            Text(text = title, style = if (isLight) type.body else type.heading, colour = colours.textPrimary)
             if (detail != null) Text(text = detail, style = type.label, colour = colours.textSecondary)
         }
         action?.invoke()
         when (mark) {
             RowMark.Next -> GlyphIcon(glyph = Glyph.ChevronRight, tint = colours.textSecondary, size = Sizes.iconSmall)
+            RowMark.Unfolds ->
+                GlyphIcon(glyph = Glyph.ChevronDown, tint = colours.textSecondary, size = Sizes.iconSmall)
+
+            RowMark.Folds -> GlyphIcon(glyph = Glyph.ChevronUp, tint = colours.textSecondary, size = Sizes.iconSmall)
             RowMark.Selected -> GlyphIcon(glyph = Glyph.Check, tint = colours.accent, size = Sizes.iconSmall)
             RowMark.Done -> GlyphIcon(glyph = Glyph.Check, tint = colours.textSecondary, size = Sizes.iconSmall)
             RowMark.Pending -> Box(turning)
@@ -95,4 +102,10 @@ public enum class RowMark {
 
     /** A page the row opens: a muted chevron. */
     Next,
+
+    /** What the row unfolds under itself, such as the field for a name: a muted chevron down. */
+    Unfolds,
+
+    /** What the row has unfolded and folds away again: a muted chevron up. */
+    Folds,
 }

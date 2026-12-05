@@ -15,24 +15,19 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import io.github.hazymorning.zuhause.design.icon.Glyph
-import io.github.hazymorning.zuhause.design.icon.GlyphIcon
 import io.github.hazymorning.zuhause.design.theme.Enclosed
 import io.github.hazymorning.zuhause.design.theme.Motion
 import io.github.hazymorning.zuhause.design.theme.Radii
@@ -94,54 +89,6 @@ public fun Tabs(
                         }
                     }
                 }
-            }
-        }
-    }
-}
-
-/** One way to choose among a few by its [glyph] alone ([GlyphTabs]); [description] names it for TalkBack. */
-@Immutable
-public class GlyphTab(public val glyph: Glyph, public val description: String)
-
-/**
- * One of a few [options] as glyphs side by side on one small capsule, a control's face, as tall as a section's title
- * row, the [selected] one in the accent as a tab's words are: [Tabs] where words would take a row of their own, such as
- * the form of a section in its title's row. Tapped, the accent moves to the chosen glyph, and it ticks.
- */
-@Composable
-public fun GlyphTabs(options: List<GlyphTab>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
-    val colours = Zuhause.colours
-    val haptics = rememberHaptics()
-    Row(modifier = modifier.background(Zuhause.controlFace, CircleShape).selectableGroup()) {
-        options.forEachIndexed { index, option ->
-            val isSelected = index == selected
-            val press by animateFloatAsState(if (isSelected) 1f else 0f, Motion.state(), label = "press")
-            val ink by animateColorAsState(
-                if (isSelected) colours.onAccent else colours.textSecondary,
-                Motion.state(),
-                label = "ink",
-            )
-            Box(
-                modifier =
-                Modifier
-                    .size(width = Sizes.titleRow + Sizes.pairRoom, height = Sizes.titleRow)
-                    .semantics {
-                        this.selected = isSelected
-                        contentDescription = option.description
-                    }
-                    .tappable(
-                        onTap = {
-                            if (!isSelected) {
-                                haptics.tick()
-                                onSelect(index)
-                            }
-                        },
-                        role = Role.Tab,
-                    )
-                    .background(colours.accent.copy(alpha = press), CircleShape),
-                contentAlignment = Alignment.Center,
-            ) {
-                GlyphIcon(glyph = option.glyph, tint = ink, size = Sizes.iconSmall)
             }
         }
     }

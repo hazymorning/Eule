@@ -15,7 +15,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
-import io.github.hazymorning.zuhause.edit.LocalEditMode
 import io.github.hazymorning.zuhause.edit.bundlesUiState
 import io.github.hazymorning.zuhause.settings.AppearanceScreen
 import io.github.hazymorning.zuhause.settings.ServerScreen
@@ -27,19 +26,19 @@ import io.github.hazymorning.zuhause.settings.settingsUiState
 
 /**
  * Settings, the last tab, its content clear of the dock by [padding]. Opening it acknowledges a due update notice
- * (update decision S7). Edit mode, started on its top, turns on for the whole app and leaves Settings for Home. Allow
- * opens Android's "Install unknown apps" page for this app, marked as no user action so that it is not read as a leave
- * (S6). How the app looks, the home's server and the licences open on pages of their own.
+ * (update decision S7). Edit mode, started on its top ([onEdit]), turns on for the whole app and leaves Settings for
+ * the page it was opened from. Allow opens Android's "Install unknown apps" page for this app, marked as no user
+ * action so that it is not read as a leave (S6). How the app looks, the home's server and the licences open on pages
+ * of their own.
  */
 @Composable
-fun SettingsEntry(app: App, backStack: NavBackStack<NavKey>, padding: PaddingValues) {
+fun SettingsEntry(app: App, backStack: NavBackStack<NavKey>, padding: PaddingValues, onEdit: () -> Unit) {
     val state by app.state.collectUiState(::settingsUiState)
     val update by app.update.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val activity = checkNotNull(LocalActivity.current)
     val choices = remember(activity) { Choices(activity) }
     val add = rememberAdd(backStack)
-    val editMode = LocalEditMode.current
     val bundles by app.state.collectUiState { state ->
         bundlesUiState(state).let { it.suggested.size to it.bundles.size }
     }
@@ -52,10 +51,7 @@ fun SettingsEntry(app: App, backStack: NavBackStack<NavKey>, padding: PaddingVal
         SettingsEdit(
             suggested = bundles.first,
             bundles = bundles.second,
-            onEdit = {
-                editMode.enter()
-                backStack.remove(SettingsKey)
-            },
+            onEdit = onEdit,
             onBundles = { add(BundlesKey) },
         ),
         pages =

@@ -1,65 +1,162 @@
 package io.github.hazymorning.zuhause.edit
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import io.github.hazymorning.zuhause.App
+import io.github.hazymorning.zuhause.AppState
 import io.github.hazymorning.zuhause.R
+import io.github.hazymorning.zuhause.design.control.ActionKey
 import io.github.hazymorning.zuhause.design.control.WideButton
-import io.github.hazymorning.zuhause.design.navigation.Tab
-import io.github.hazymorning.zuhause.design.navigation.tabName
+import io.github.hazymorning.zuhause.design.icon.Glyph
+import io.github.hazymorning.zuhause.design.theme.Spacing
+import io.github.hazymorning.zuhause.haclient.CardType
+import io.github.hazymorning.zuhause.home.pageCards
+import io.github.hazymorning.zuhause.home.shownCards
+import io.github.hazymorning.zuhause.layout.CardLayout
 import io.github.hazymorning.zuhause.layout.Container
 import io.github.hazymorning.zuhause.layout.LayoutKey
+import io.github.hazymorning.zuhause.media.musicUiState
+import io.github.hazymorning.zuhause.media.players
+import io.github.hazymorning.zuhause.room.section
 import io.github.hazymorning.zuhause.sheet.EditPlace
 
 /**
- * The last button of an edit sheet: it hides its subject where it was tapped ([place]), or, while it [isShown] not,
- * shows it there again, in words that say where: out of the favourites, in the room, or in Lights, Music or the remote
- * alone. A tap ends with [onDone], so that the sheet leaves and what changed shows.
+ * The first part of an edit sheet: what holds on the page the sheet was opened from alone, under words that say so,
+ * such as a card's size there, its place and taking it off. What holds everywhere stands apart under it.
  */
 @Composable
-internal fun ShownButton(place: EditPlace, isShown: Boolean, onChange: (isShown: Boolean) -> Unit, onDone: () -> Unit) {
-    val tab = place.tab
-    val text =
-        when {
-            place == EditPlace.Favourites -> {
-                stringResource(if (isShown) R.string.edit_favourite_remove else R.string.edit_favourite_add)
-            }
+internal fun OnThisPage(content: @Composable ColumnScope.() -> Unit) {
+    Field(stringResource(R.string.edit_on_this_page)) {
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.grid), content = content)
+    }
+}
 
-            tab != null -> {
-                stringResource(if (isShown) R.string.edit_hide_in else R.string.edit_show_in, tabName(tab))
-            }
-
-            else -> {
-                stringResource(if (isShown) R.string.edit_hide else R.string.edit_show)
-            }
+/**
+ * The two keys that move a sheet's subject one place among its neighbours, as a drag would: earlier and later
+ * ([towards], the way the neighbours run on the page), each resting where there is no further place ([place], its
+ * place among how many).
+ */
+@Composable
+internal fun PlaceKeys(place: PagePlace, towards: Towards, onMove: (by: Int) -> Unit) {
+    val (earlier, later) =
+        when (towards) {
+            Towards.Sides -> R.string.edit_move_earlier to R.string.edit_move_later
+            Towards.Ends -> R.string.edit_move_up to R.string.edit_move_down
         }
+    val isDown = towards == Towards.Ends
+    Row(modifier = Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(Spacing.grid)) {
+        ActionKey(
+            glyph = if (isDown) Glyph.ArrowUp else Glyph.ChevronLeft,
+            label = stringResource(earlier),
+            onTap = { onMove(-1) },
+            modifier = Modifier.weight(1f).fillMaxHeight(),
+            isEnabled = place.at > 0,
+        )
+        ActionKey(
+            glyph = if (isDown) Glyph.ArrowDown else Glyph.ChevronRight,
+            label = stringResource(later),
+            onTap = { onMove(1) },
+            modifier = Modifier.weight(1f).fillMaxHeight(),
+            isEnabled = place.at < place.of - 1,
+        )
+    }
+}
+
+/** Where something stands among its neighbours on a page: the [at]th of [of], counted from 0. */
+internal data class PagePlace(val at: Int, val of: Int)
+
+/** The way neighbours run on a page: side by side, as tiles in their rows, or one under the other, as sections. */
+internal enum class Towards { Sides, Ends }
+
+/**
+ * The key that takes a sheet's subject off the page the sheet was opened from, and only off that page; the sheet then
+ * leaves ([onDone]), so that what changed shows. The list behind Add brings the subject back.
+ */
+@Composable
+internal fun RemoveKey(onRemove: () -> Unit, onDone: () -> Unit) {
     WideButton(
-        text = text,
+        text = stringResource(R.string.edit_remove_from_page),
         onTap = {
-            onChange(!isShown)
+            onRemove()
             onDone()
         },
         isQuiet = true,
     )
 }
 
-/** Shows or hides [subject] at [place]: a card among the favourites or in its room, anything in a tab's own list. */
-internal fun App.setShownAt(place: EditPlace, subject: LayoutKey, isShown: Boolean) {
+/**
+ * Takes [subject] off the page it was tapped on ([place]) alone: a card out of the favourites or off the page of its
+ * room, anything out of a tab's own list.
+ */
+internal fun App.takeOff(place: EditPlace, subject: LayoutKey) {
     when (place) {
-        EditPlace.Favourites -> (subject as? LayoutKey.Card)?.let { setFavourite(it.card, isShown) }
-        EditPlace.Room -> setShown(subject, isShown)
-        EditPlace.Lights -> setShownIn(Container.Lights, subject, isShown)
-        EditPlace.Music -> setShownIn(Container.Music, subject, isShown)
-        EditPlace.Remote -> setShownIn(Container.Remote, subject, isShown)
+        EditPlace.Favourites -> (subject as? LayoutKey.Card)?.let { setFavourite(it.card, isFavourite = false) }
+        EditPlace.Room -> (subject as? LayoutKey.Card)?.let { setOnRoomPage(it.card, isShown = false) }
+        EditPlace.Lights -> setShownIn(Container.Lights, subject, isShown = false)
+        EditPlace.Music -> setShownIn(Container.Music, subject, isShown = false)
+        EditPlace.Remote -> setShownIn(Container.Remote, subject, isShown = false)
     }
 }
 
-// The tab whose own list [this] is, if it is one.
-private val EditPlace.tab: Tab?
-    get() =
-        when (this) {
-            EditPlace.Lights -> Tab.Lights
-            EditPlace.Music -> Tab.Music
-            EditPlace.Remote -> Tab.Remote
-            EditPlace.Favourites, EditPlace.Room -> null
+/**
+ * What [subject] is ordered among on the page [place], in the order shown there: the favourites, the cards of its
+ * section of its room, the lights of its room on Lights, or Music's speakers. Empty where the page orders nothing, as
+ * the remote, or does not show the subject.
+ */
+internal fun AppState.orderAt(place: EditPlace, subject: LayoutKey): List<LayoutKey> {
+    val layout = layout ?: return emptyList()
+    val card = (subject as? LayoutKey.Card)?.let { key -> layout.statusCards.find { it.key == key.card } }
+    val room = layout.rooms.find { it.id == card?.room }
+    val section = card?.cardType?.section
+    val order =
+        when (place) {
+            EditPlace.Favourites -> layout.favourites.map(::keyOf)
+            EditPlace.Room -> room?.pageCards().orEmpty().filter { it.cardType.section == section }.map(::keyOf)
+            EditPlace.Lights -> {
+                val lights = room?.shownCards().orEmpty().filter { it.cardType == CardType.Light }
+                lights.map(::keyOf).filter { it !in layout.lights.hidden }
+            }
+
+            EditPlace.Music -> musicUiState(players(this), layout.music).speakers.map { LayoutKey.Player(it.id) }
+            EditPlace.Remote -> emptyList()
         }
+    return order.takeIf { subject in it }.orEmpty()
+}
+
+/** Moves [subject] one place [by] among its neighbours on the page [place], as a drop there would. */
+internal fun App.moveAt(place: EditPlace, subject: LayoutKey, by: Int) {
+    val order = state.value.orderAt(place, subject)
+    val to = order.indexOf(subject) + by
+    if (subject !in order || to !in order.indices) return
+    val moved = (order - subject).toMutableList().apply { add(to, subject) }
+    val before = moved.getOrNull(to + 1)
+    val after = moved.getOrNull(to - 1)
+    when (place) {
+        EditPlace.Favourites -> move(subject, Container.Favourites, before)
+        EditPlace.Music -> move(subject, Container.Music, before)
+        EditPlace.Room, EditPlace.Lights -> {
+            val card = (subject as? LayoutKey.Card)?.card
+            val room = state.value.layout?.run { statusCards.find { it.key == card }?.room }
+            if (card != null && room != null) {
+                moveInRoom(
+                    room = room,
+                    card = card,
+                    before = (before as? LayoutKey.Card)?.card,
+                    after = (after as? LayoutKey.Card)?.card,
+                )
+            }
+        }
+
+        EditPlace.Remote -> Unit
+    }
+}
+
+private fun keyOf(card: CardLayout): LayoutKey = LayoutKey.Card(card.key)

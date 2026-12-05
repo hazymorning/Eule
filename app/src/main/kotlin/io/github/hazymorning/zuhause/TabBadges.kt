@@ -34,7 +34,5 @@ fun AppState.tabBadges(): Map<String, TabBadge> {
 }
 
 // Whether a light is on in [room] or its music plays, among the cards it shows.
-private fun AppState.isInUse(room: RoomId): Boolean {
-    val cards = roomUiState(this, room)?.sections.orEmpty().flatMap { it.cards }.filter { !it.isHidden }
-    return roomOff(cards)?.isActive == true
-}
+private fun AppState.isInUse(room: RoomId): Boolean =
+    roomOff(roomUiState(this, room)?.cards.orEmpty())?.isActive == true

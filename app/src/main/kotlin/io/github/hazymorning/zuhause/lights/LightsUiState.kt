@@ -11,16 +11,11 @@ import io.github.hazymorning.zuhause.home.shownRooms
 import io.github.hazymorning.zuhause.layout.LayoutKey
 
 /**
- * Lights: every light card by room, each naming its room, the rooms in Lights' own order. A room whose lights were all
- * taken out of Lights stays among the [rooms] for edit mode; [shownRooms] are those with a light to show.
+ * Lights: every light card it shows by room, each naming its room, the rooms that have one in Lights' own order.
  */
 data class LightsUiState(val rooms: List<LightsRoom>) {
-    val shownRooms: List<LightsRoom> get() = rooms.filter { it.cards.isNotEmpty() }
     val lights: List<CardUiState> get() = rooms.flatMap { it.cards }
     val lightsOn: List<CardUiState> get() = lights.filter { it.isOn }
-
-    /** The lights taken out of Lights, by room. */
-    val removed: List<CardUiState> get() = rooms.flatMap { it.removed }
 }
 
 fun lightsUiState(state: AppState): LightsUiState {
@@ -35,13 +30,12 @@ fun lightsUiState(state: AppState): LightsUiState {
     val summaries = state.roomSummaries(rooms, home)
     return LightsUiState(
         rooms.zip(summaries).mapNotNull { (room, summary) ->
-            val lights = room.shownCards().filter { it.cardType == CardType.Light }
-            val (removed, cards) = lights.partition { LayoutKey.Card(it.key) in layout.lights.hidden }
-            LightsRoom(
-                summary = summary,
-                cards = cards.map { cardUiState(it, home, roomName = room.name) },
-                removed = removed.map { cardUiState(it, home, roomName = room.name) },
-            ).takeIf { lights.isNotEmpty() }
+            val lights =
+                room.shownCards().filter { card ->
+                    card.cardType == CardType.Light && LayoutKey.Card(card.key) !in layout.lights.hidden
+                }
+            LightsRoom(summary = summary, cards = lights.map { cardUiState(it, home, roomName = room.name) })
+                .takeIf { lights.isNotEmpty() }
         },
     )
 }

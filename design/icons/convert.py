@@ -37,8 +37,6 @@ GLYPHS = {
     "warning": "triangle-alert",
     "offline": "wifi-off",
     "retry": "rotate-cw",
-    "grid": "layout-grid",
-    "row": "gallery-horizontal",
     "home": "house",
     "music": "music",
     "lights": "lightbulb",
