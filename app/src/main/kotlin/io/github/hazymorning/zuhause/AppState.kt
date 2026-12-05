@@ -14,6 +14,7 @@ import io.github.hazymorning.zuhause.layout.GeneratedLayout
 import io.github.hazymorning.zuhause.layout.HomeLayout
 import io.github.hazymorning.zuhause.layout.LayoutChange
 import io.github.hazymorning.zuhause.layout.LayoutChangeRecord
+import io.github.hazymorning.zuhause.layout.SectionForm
 import io.github.hazymorning.zuhause.layout.SelfSetup
 import io.github.hazymorning.zuhause.layout.SetupInput
 import io.github.hazymorning.zuhause.layout.UseRecord
@@ -152,7 +153,8 @@ private fun AppState.setupInputFor(language: String, words: SetupWords): SetupIn
             leftOutWords = words.leftOutWords,
             sizeRules = sizeRules,
             groupingMinCards = Counts.groupingMinCards,
-            favouriteSlots = Counts.favouriteSlots,
+            favouriteSlots =
+            mapOf(SectionForm.Grid to Counts.favouriteSlots, SectionForm.Row to Counts.favouriteRowSlots),
         )
     return setupInput?.takeIf { it == input } ?: input
 }

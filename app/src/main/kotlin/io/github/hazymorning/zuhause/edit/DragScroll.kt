@@ -27,15 +27,20 @@ class DragScroll internal constructor(internal val list: LazyListState) {
      * How fast the list scrolls under a finger at [y] in the window, in pixels a second up to [fastest]: back near the
      * top, on near the bottom, faster the deeper into the [edge] it is.
      */
-    internal fun speedAt(y: Float, edge: Float, fastest: Float): Float {
-        val start = top + header()
-        return when {
-            y < start + edge -> -fastest * ((start + edge - y) / edge).coerceAtMost(1f)
-            y > bottom - edge -> fastest * ((y - bottom + edge) / edge).coerceAtMost(1f)
-            else -> 0f
-        }
-    }
+    internal fun speedAt(y: Float, edge: Float, fastest: Float): Float =
+        edgeSpeed(at = y, start = top + header(), end = bottom, edge = edge, fastest = fastest)
 }
+
+/**
+ * How fast what shows from [start] to [end] scrolls under a finger [at] a place between them, in pixels a second up to
+ * [fastest]: back near the start, on near the end, faster the deeper into the [edge] the finger is.
+ */
+internal fun edgeSpeed(at: Float, start: Float, end: Float, edge: Float, fastest: Float): Float =
+    when {
+        at < start + edge -> -fastest * ((start + edge - at) / edge).coerceAtMost(1f)
+        at > end - edge -> fastest * ((at - end + edge) / edge).coerceAtMost(1f)
+        else -> 0f
+    }
 
 @Composable
 fun rememberDragScroll(list: LazyListState): DragScroll = remember(list) { DragScroll(list) }

@@ -9,6 +9,7 @@ import io.github.hazymorning.zuhause.haclient.RoomId
 import io.github.hazymorning.zuhause.layout.Container
 import io.github.hazymorning.zuhause.layout.LayoutKey
 import io.github.hazymorning.zuhause.layout.canUndo
+import io.github.hazymorning.zuhause.setForm
 import io.github.hazymorning.zuhause.sheet.EditPlace
 import io.github.hazymorning.zuhause.sheet.SheetKey
 import io.github.hazymorning.zuhause.sheet.Sheets
@@ -38,6 +39,7 @@ fun rememberHomeEdit(app: App, sheets: Sheets): HomeEdit {
                     app.move(LayoutKey.Room(room), Container.Home, before?.let(LayoutKey::Room))
                 },
             ),
+            onForm = app::setForm,
             onAddCard = { sheets.open(SheetKey.AddCard(room = null)) },
             onNewRoom = { sheets.open(SheetKey.NewRoom) },
             onReset = { sheets.open(SheetKey.Reset(room = null)) },
@@ -59,6 +61,7 @@ fun rememberRoomEdit(app: App, sheets: Sheets, room: RoomId): RoomEdit {
                     app.moveInRoom(room = room, card = card, before = before, after = after)
                 },
             ),
+            onForm = app::setForm,
             onRoom = { sheets.open(SheetKey.EditRoom(room, canOpen = false)) },
             onAddCard = { sheets.open(SheetKey.AddCard(room)) },
             onReset = { sheets.open(SheetKey.Reset(room)) },

@@ -6,6 +6,8 @@ import io.github.hazymorning.zuhause.haclient.CardType
 import io.github.hazymorning.zuhause.haclient.RoomId
 import io.github.hazymorning.zuhause.home.editableCards
 import io.github.hazymorning.zuhause.home.roomSummaries
+import io.github.hazymorning.zuhause.layout.Section
+import io.github.hazymorning.zuhause.layout.formOf
 
 /** A room: its hero, then its cards in sections, with the hidden ones that edit mode shows faintly. */
 data class RoomUiState(val summary: RoomSummary, val sections: List<RoomSection>)
@@ -21,10 +23,13 @@ fun roomUiState(state: AppState, room: RoomId): RoomUiState? {
         sections =
         cards
             .groupBy { it.type.section }
-            .map { (kind, sectionCards) -> RoomSection(kind, sectionCards) }
+            .map { (kind, sectionCards) -> RoomSection(kind, sectionCards, state.layout.formOf(kind.sectionOf(room))) }
             .sortedBy { it.kind },
     )
 }
+
+/** The section of this kind in [room], as the layout knows it: by the kind's name. */
+fun SectionKind.sectionOf(room: RoomId): Section = Section.InRoom(room = room, kind = name)
 
 private val CardType.section: SectionKind
     get() =

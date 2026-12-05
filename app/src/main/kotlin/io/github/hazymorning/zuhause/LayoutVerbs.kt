@@ -9,6 +9,8 @@ import io.github.hazymorning.zuhause.layout.LayoutChange
 import io.github.hazymorning.zuhause.layout.LayoutKey
 import io.github.hazymorning.zuhause.layout.ProposalAnswer
 import io.github.hazymorning.zuhause.layout.ProposalRoom
+import io.github.hazymorning.zuhause.layout.Section
+import io.github.hazymorning.zuhause.layout.SectionForm
 import io.github.hazymorning.zuhause.layout.TabChoice
 import io.github.hazymorning.zuhause.layout.counted
 import io.github.hazymorning.zuhause.layout.with
@@ -30,9 +32,9 @@ fun App.skipProposal() {
     reduce { it.copy(changes = it.changes.copy(proposalAnswer = ProposalAnswer.Skipped)) }
 }
 
-/** Home's rooms as a grid, or the carousel again: a choice kept beside the changes, out of reach of reset and undo. */
-fun App.setRoomGrid(isGrid: Boolean) {
-    reduce { it.copy(changes = it.changes.copy(isRoomGrid = isGrid)) }
+/** [section] as a grid, or as a row that scrolls sideways: an edit step, which Undo takes back and a reset drops. */
+fun App.setForm(section: Section, form: SectionForm) {
+    change(LayoutChange.SetForm(section, form))
 }
 
 /**

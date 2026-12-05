@@ -74,7 +74,9 @@ internal class ChangedLayout(val generated: GeneratedLayout, changes: List<Layou
             cardLayouts.values
                 .filter { card -> card.isPinned && isPresent(card.key) && isEligible(card) }
                 .sortedBy { index.pins.indexOf(it.key) }
-        // The user's own favourites are the pinned cards alone; the app's are filled by use and plausibility.
+        // The user's own favourites are the pinned cards alone; the app's are filled by use and plausibility, as many
+        // as their form shows.
+        val form = index.forms[Section.Favourites] ?: Section.Favourites.generatedForm
         val chosen =
             if (index.keepsFavourites) {
                 pinned
@@ -84,6 +86,7 @@ internal class ChangedLayout(val generated: GeneratedLayout, changes: List<Layou
                     cards = eligibleCards,
                     pinned = pinned,
                     input = generated.input,
+                    slots = generated.input.favouriteSlots.getValue(form),
                     controlsOf = ::controlsOf,
                 )
             }
@@ -155,6 +158,7 @@ internal class ChangedLayout(val generated: GeneratedLayout, changes: List<Layou
             lights = viewLayout(Container.Lights),
             music = viewLayout(Container.Music),
             remote = viewLayout(Container.Remote),
+            forms = index.forms,
         )
 
     // The cards taken out of the favourites that could be brought back: present, and neither hidden nor left out.

@@ -29,9 +29,7 @@ public fun CardGrid(
     item: @Composable (index: Int, modifier: Modifier) -> Unit,
 ) {
     BoxWithConstraints(modifier = modifier) {
-        val fontScale = LocalDensity.current.fontScale
-        val fitting =
-            (columns downTo 1).first { n -> n == 1 || (maxWidth - Spacing.grid * (n - 1)) / n / fontScale >= minColumn }
+        val fitting = columnsIn(maxWidth, LocalDensity.current.fontScale, most = columns, least = minColumn).perRow
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.grid)) {
             for (row in (0 until count).chunked(fitting)) {
                 Row(

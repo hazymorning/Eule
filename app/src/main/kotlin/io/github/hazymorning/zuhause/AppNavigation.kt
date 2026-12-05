@@ -318,7 +318,6 @@ private fun HomeEntry(app: App, backStack: NavBackStack<NavKey>, padding: Paddin
         onOpenWeather = { sheets.open(SheetKey.Weather) },
         updateVersion = updateVersion,
         onOpenUpdate = { backStack.select(settingsTab) },
-        onRoomGrid = app::setRoomGrid,
         onOpenFavourites = { add(FavouritesKey) },
         onRefresh = app::refresh,
         edit = rememberHomeEdit(app, sheets),

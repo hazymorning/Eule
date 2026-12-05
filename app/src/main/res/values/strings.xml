@@ -50,15 +50,9 @@
     </plurals>
     <string name="home_favourites">Favourites</string>
     <string name="home_rooms">Rooms</string>
-    <string name="home_overview">Overview</string>
     <string name="card_target">Target %1$s</string>
     <string name="room_open_music">Open in Music</string>
-    <plurals name="home_lights_on">
-        <item quantity="one">%d light on</item>
-        <item quantity="other">%d lights on</item>
-    </plurals>
     <string name="home_loading">Loading your home</string>
-    <string name="home_lights_off">All lights off</string>
     <string name="weather_clear_night">Clear</string>
     <string name="weather_cloudy">Cloudy</string>
     <string name="weather_exceptional">Severe weather</string>
@@ -95,7 +89,6 @@
     <string name="update_error_foreign">Not installed: this update is from an unknown source</string>
     <string name="update_error_install_failed">The update could not be installed</string>
     <string name="update_error_blocked">Android blocked this update</string>
-    <string name="home_fewer_rooms">Fewer</string>
     <string name="home_update">Update %1$s is ready</string>
     <string name="weather_title">Weather</string>
     <string name="weather_today">Today</string>

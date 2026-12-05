@@ -1,30 +1,39 @@
 package io.github.hazymorning.zuhause.edit
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.MeasurePolicy
 import androidx.compose.ui.layout.Placeable
+import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Constraints
-import io.github.hazymorning.zuhause.design.Counts
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import io.github.hazymorning.zuhause.design.card.Carousel
+import io.github.hazymorning.zuhause.design.card.columnsIn
 import io.github.hazymorning.zuhause.design.edit.lifted
 import io.github.hazymorning.zuhause.design.theme.Alphas
 import io.github.hazymorning.zuhause.design.theme.Motion
@@ -63,6 +72,40 @@ fun <K : Any> ReorderGrid(
 }
 
 /**
+ * The cards of a section whose form is a row: side by side in the one row that scrolls sideways ([Carousel]), each
+ * [itemWidth] wide and none across it. They move, settle and open their sheets as in the grid, and the row scrolls
+ * under a card held near either end of it.
+ */
+@Composable
+fun <K : Any> ReorderRow(
+    items: List<K>,
+    itemWidth: Dp,
+    edit: GridEdit<K>,
+    shape: Shape,
+    modifier: Modifier = Modifier,
+    item: @Composable (K) -> Unit,
+) {
+    val row = remember { GridRow() }
+    row.itemWidth = itemWidth
+    Carousel(
+        itemWidth = itemWidth,
+        modifier = modifier.onGloballyPositioned { row.bounds = it.boundsInWindow() },
+        state = row.scroll,
+    ) {
+        Grid(
+            items = items,
+            isWide = { false },
+            edit = edit,
+            shape = shape,
+            modifier = Modifier,
+            kind = GridKind.Cards,
+            row = row,
+            item = item,
+        )
+    }
+}
+
+/**
  * What a view's edit mode lists last, the items hidden there, laid out as [ReorderGrid] lays out cards but faint and
  * in their own order; a tap opens an item's sheet ([onTap]), which shows it again.
  */
@@ -90,6 +133,15 @@ fun <K : Any> HiddenGrid(
 // What a grid holds: cards, items that hold cards of their own, or the items hidden in a view.
 private enum class GridKind { Cards, Holders, Hidden }
 
+// A grid laid out as one row: how wide each of its cards is, the row's own scroll and where the row shows in the
+// window, as of its last layout.
+@Stable
+private class GridRow {
+    var itemWidth: Dp by mutableStateOf(0.dp)
+    val scroll = ScrollState(initial = 0)
+    var bounds: Rect = Rect.Zero
+}
+
 @Composable
 private fun <K : Any> Grid(
     items: List<K>,
@@ -98,6 +150,7 @@ private fun <K : Any> Grid(
     shape: Shape,
     modifier: Modifier,
     kind: GridKind,
+    row: GridRow? = null,
     item: @Composable (K) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
@@ -108,7 +161,28 @@ private fun <K : Any> Grid(
         state.items = items
         state.shown = shown
     }
-    if (state.dragged != null) edit.scroll?.let { AutoScroll(state, it) }
+    if (state.dragged != null) {
+        edit.scroll?.let { page ->
+            AutoScroll(
+                state = state,
+                scroll = page,
+                speed = { edge, fastest -> page.speedAt(y = state.pointerInWindow.y, edge = edge, fastest = fastest) },
+                scrollBy = { page.list.scrollBy(it) },
+            )
+        }
+        row?.let { own ->
+            AutoScroll(
+                state = state,
+                scroll = own,
+                speed = { edge, fastest ->
+                    val shown = own.bounds
+                    val at = state.pointerInWindow.x
+                    edgeSpeed(at = at, start = shown.left, end = shown.right, edge = edge, fastest = fastest)
+                },
+                scrollBy = { own.scroll.scrollBy(it) },
+            )
+        }
+    }
     Layout(
         content = {
             shown.forEach { key ->
@@ -119,7 +193,7 @@ private fun <K : Any> Grid(
         modifier
             .onGloballyPositioned { state.coordinates = it }
             .reorderGestures(state = state, edit = edit, isGripOnly = kind == GridKind.Holders),
-        measurePolicy = remember(state) { gridPolicy(state) { wide(it) } },
+        measurePolicy = remember(state, row) { gridPolicy(state = state, row = row) { wide(it) } },
     )
 }
 
@@ -156,10 +230,17 @@ private fun <K : Any> GridItem(
     }
 }
 
-// The list scrolls while the card being moved is held near its top or bottom, and the card stays under the finger.
+// What [scroll] is scrolls ([scrollBy]) while the card being moved is held near one of its edges, as fast as [speed]
+// says for an edge that deep and a speed that high at most, and the card stays under the finger.
 @Composable
-private fun <K : Any> AutoScroll(state: ReorderState<K>, scroll: DragScroll) {
+private fun <K : Any> AutoScroll(
+    state: ReorderState<K>,
+    scroll: Any,
+    speed: (edge: Float, fastest: Float) -> Float,
+    scrollBy: suspend (Float) -> Float,
+) {
     val density = LocalDensity.current
+    val speedNow by rememberUpdatedState(speed)
     LaunchedEffect(state, scroll) {
         val edge = with(density) { Sizes.scrollEdge.toPx() }
         val fastest = with(density) { Sizes.scrollSpeed.toPx() }
@@ -168,23 +249,31 @@ private fun <K : Any> AutoScroll(state: ReorderState<K>, scroll: DragScroll) {
             val now = withFrameNanos { it }
             val seconds = (now - last).nanoseconds.toDouble(DurationUnit.SECONDS).toFloat()
             last = now
-            val step = scroll.speedAt(y = state.pointerInWindow.y, edge = edge, fastest = fastest) * seconds
-            if (step != 0f && scroll.list.scrollBy(step) != 0f) state.follow()
+            val step = speedNow(edge, fastest) * seconds
+            if (step != 0f && scrollBy(step) != 0f) state.follow()
         }
     }
 }
 
-// Rows of cards as [ReorderGrid] lays them out; each card is drawn where the state says, on its way to its place.
-private fun <K : Any> gridPolicy(state: ReorderState<K>, isWide: (K) -> Boolean): MeasurePolicy =
+// Rows of cards as [ReorderGrid] lays them out, or the one row of [ReorderRow]; each card is drawn where the state
+// says, on its way to its place.
+private fun <K : Any> gridPolicy(state: ReorderState<K>, row: GridRow?, isWide: (K) -> Boolean): MeasurePolicy =
     MeasurePolicy { measurables, constraints ->
-        val width = constraints.maxWidth
         val gap = Spacing.grid.roundToPx()
-        val most = Counts.gridColumns
-        val columns = if ((width - gap * (most - 1)) / most / fontScale >= Sizes.tileColumn.toPx()) most else 1
-        val metrics = GridLayout.Metrics(width = width, gap = gap, columns = columns)
         val byKey = measurables.associateBy { it.layoutId }
         val order = state.shown.filter { it in byKey }
-        val wide = order.associateWith { columns == 1 || isWide(it) }
+        val metrics =
+            if (row == null) {
+                val columns = columnsIn(width = constraints.maxWidth.toDp(), fontScale = fontScale).perRow
+                GridLayout.Metrics(width = constraints.maxWidth, gap = gap, columns = columns)
+            } else {
+                // A row is a grid with a column for each card, as wide as they come to side by side.
+                val columns = order.size.coerceAtLeast(1)
+                val across = row.itemWidth.roundToPx() * columns + gap * (columns - 1)
+                GridLayout.Metrics(width = across, gap = gap, columns = columns)
+            }
+        val width = metrics.width
+        val wide = order.associateWith { row == null && (metrics.columns == 1 || isWide(it)) }
         val placeables = HashMap<K, Placeable>()
         order.filter(wide::getValue).forEach { key ->
             placeables[key] = byKey.getValue(key).measure(Constraints(minWidth = width, maxWidth = width))

@@ -53,6 +53,8 @@ public enum class Glyph(@param:DrawableRes internal val drawable: Int) {
     Grip(R.drawable.glyph_grip),
     Image(R.drawable.glyph_image),
     Search(R.drawable.glyph_search),
+    Grid(R.drawable.glyph_grid),
+    Row(R.drawable.glyph_row),
     LightFloor(R.drawable.glyph_light_floor),
     Outlet(R.drawable.glyph_outlet),
     Heating(R.drawable.glyph_heating),

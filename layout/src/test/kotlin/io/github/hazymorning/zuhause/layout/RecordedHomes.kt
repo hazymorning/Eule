@@ -38,7 +38,7 @@ internal fun inputFor(home: Home, use: UseRecord = UseRecord()): SetupInput {
         leftOutWords = LeftOutWords(words = both("card_left_out_words"), phrases = both("card_left_out_phrases")),
         sizeRules = sizes,
         groupingMinCards = 7,
-        favouriteSlots = 4,
+        favouriteSlots = mapOf(SectionForm.Grid to 4, SectionForm.Row to 8),
     )
 }
 

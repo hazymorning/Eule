@@ -17,9 +17,9 @@ import io.github.hazymorning.zuhause.design.theme.Zuhause
 
 /**
  * A section's title, flush with the page's line and a step larger than the names of what it heads, with an optional
- * text [action] at the end: "Overview", "All off". On a sheet, whose own title is that large, it is a step smaller, as
- * a part of the sheet. The row is as tall as the action's touch area, so the title and the action share one centre
- * line.
+ * text [action] at the end: "All", "All off". On a sheet, whose own title is larger still, it is a step smaller, as a
+ * part of the sheet. The row is as tall as the action's touch area, so the title and the action share one centre
+ * line. [end] is what stands last in the row, after the action, such as the choice of the section's form in edit mode.
  */
 @Composable
 public fun SectionHeader(
@@ -28,6 +28,7 @@ public fun SectionHeader(
     action: String? = null,
     onAction: () -> Unit = {},
     isActionMuted: Boolean = false,
+    end: (@Composable () -> Unit)? = null,
 ) {
     Row(
         modifier = modifier.fillMaxWidth().heightIn(min = Sizes.titleRow),
@@ -41,5 +42,6 @@ public fun SectionHeader(
             modifier = Modifier.weight(1f).semantics { heading() },
         )
         if (action != null) TextLink(text = action, onTap = onAction, isMuted = isActionMuted)
+        end?.invoke()
     }
 }

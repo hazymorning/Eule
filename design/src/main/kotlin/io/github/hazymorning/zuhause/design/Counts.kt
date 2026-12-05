@@ -2,8 +2,9 @@ package io.github.hazymorning.zuhause.design
 
 /** Counts the layout and the screens use (foundations 11.4). */
 public object Counts {
-    /** Favourites on Home; more show only when more cards are pinned. */
+    /** Favourites on Home as a grid, and as a row; more show only on the page of all of them. */
     public val favouriteSlots: Int = 4
+    public val favouriteRowSlots: Int = 8
 
     /** From this many visible cards a room shows one group per topic. */
     public val groupingMinCards: Int = 7

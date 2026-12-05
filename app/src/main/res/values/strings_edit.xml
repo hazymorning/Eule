@@ -15,6 +15,8 @@
     <string name="edit_room_change">Change name and picture</string>
     <string name="edit_add_card">Add card</string>
     <string name="edit_new_room">New room</string>
+    <string name="edit_form_grid">Grid</string>
+    <string name="edit_form_row">Row</string>
     <string name="edit_reset_everything">Reset everything</string>
     <string name="edit_reset_room">Reset room</string>
     <string name="edit_music_speakers">Speakers</string>

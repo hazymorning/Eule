@@ -33,8 +33,8 @@ public object Sizes {
     /** A day's weather on its tile of the forecast: the glyphs' own 24 grid, as a tab's, a step above a tile's icon. */
     public val forecastGlyph: Dp = 24.dp
 
-    /** A day's tile of the forecast, at the least: wide enough for its rain, narrow enough for four and a half a row. */
-    public val forecastDay: Dp = 68.dp
+    /** An hour of the forecast in its row, at the text's own size: as wide as its hour reads. */
+    public val forecastHour: Dp = 40.dp
 
     /** The weather now in Home's head, beside its temperature: large, as it stands for the sky outside. */
     public val nowGlyph: Dp = 32.dp
@@ -65,9 +65,10 @@ public object Sizes {
 
     /**
      * Every tile of a grid at font scale 1, so the tiles of a grid are exactly as tall as each other and share their
-     * lines; at a larger font scale every tile grows alike, by what its words need.
+     * lines; at a larger font scale every tile grows alike, by what its words need. A tile's width to this height is
+     * the one shape of Home's rows: a room's card takes it a tile and a half wide, a day of the forecast on its side.
      */
-    public val tile: Dp = 144.dp
+    public val tile: Dp = 152.dp
 
     /** A scene's tile: one tap, no state. */
     public val tileScene: Dp = 84.dp
@@ -77,10 +78,6 @@ public object Sizes {
 
     /** The narrowest column, at font scale 1, that keeps three stat boxes to a row. */
     public val statColumn: Dp = 80.dp
-
-    /** A room's card in the carousel, a little taller than wide; the next one peeks in at the screen's edge. */
-    public val roomCardWidth: Dp = 222.dp
-    public val roomCardHeight: Dp = 214.dp
 
     /** The picture at the top of a room, below the status bar: low enough to leave the room's first cards in sight. */
     public val roomHero: Dp = 208.dp

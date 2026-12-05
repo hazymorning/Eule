@@ -54,6 +54,7 @@ private val LayoutChange.isHomeWide: Boolean
             is LayoutChange.HideIn, is LayoutChange.ShowIn -> false
             is LayoutChange.AddCard -> into == Container.Favourites
             is LayoutChange.SetBackdrop -> room == null
+            is LayoutChange.SetForm -> section !is Section.InRoom
             is LayoutChange.Pin, is LayoutChange.Unpin, is LayoutChange.SetAccent, LayoutChange.KeepFavourites -> true
             is LayoutChange.Resize, is LayoutChange.Rename, is LayoutChange.SetIcon, is LayoutChange.SetImage -> false
             is LayoutChange.CreateRoom, is LayoutChange.CreateGroup -> false
@@ -91,7 +92,7 @@ private fun LayoutChange.isIn(inRoom: Set<LayoutKey>): Boolean {
         is LayoutChange.Pin, is LayoutChange.Unpin, is LayoutChange.HideIn, is LayoutChange.ShowIn -> false
         is LayoutChange.Resize, is LayoutChange.Rename, is LayoutChange.SetIcon, is LayoutChange.SetImage -> isAbout
         is LayoutChange.AddCard, is LayoutChange.CreateRoom, is LayoutChange.CreateGroup -> isAbout
-        is LayoutChange.SetBackdrop, is LayoutChange.SetAccent -> isAbout
+        is LayoutChange.SetBackdrop, is LayoutChange.SetAccent, is LayoutChange.SetForm -> isAbout
         is LayoutChange.Bundle, is LayoutChange.Unbundle -> false
         LayoutChange.KeepFavourites -> false
     }

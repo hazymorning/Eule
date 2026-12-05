@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -27,11 +26,11 @@ import io.github.hazymorning.zuhause.design.theme.concentric
 import io.github.hazymorning.zuhause.design.theme.tappable
 
 /**
- * A room's card in Home's carousel: its picture, calmed and darkened towards its foot, or the face of a room without
- * one; its [name] and [summary] at the foot, the summary in a second ink as a tile's state is, and the [light] switch
- * at its top end, where a tile has its round action, in the
- * accent while the room's lights are on. A tap opens the room. In edit mode ([isEditing]) the grip stands where the
- * switch is.
+ * A room's card in Home's row of rooms, a tile's shape a tile and a half wide, as large as its [modifier] makes it: its
+ * picture, calmed and darkened towards its foot, or the face of a room without one; its [name] and [summary] at the
+ * foot, the summary in a second ink as a tile's state is, and the [light] switch at its top end, where a tile has its
+ * round action, in the accent while the room's lights are on. A tap opens the room. In edit mode ([isEditing]) the grip
+ * stands where the switch is.
  */
 @Composable
 public fun RoomCard(
@@ -46,7 +45,6 @@ public fun RoomCard(
     Box(
         modifier =
         modifier
-            .heightIn(min = Sizes.roomCardHeight)
             .tappable(onTap = onTap)
             .clip(RoundedCornerShape(concentric(Radii.card))),
     ) {

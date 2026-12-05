@@ -42,6 +42,9 @@ import io.github.hazymorning.zuhause.layout.CardSize
 import io.github.hazymorning.zuhause.layout.LayoutChange
 import io.github.hazymorning.zuhause.layout.LayoutChangeRecord
 import io.github.hazymorning.zuhause.layout.LayoutKey
+import io.github.hazymorning.zuhause.layout.Section
+import io.github.hazymorning.zuhause.layout.SectionForm
+import io.github.hazymorning.zuhause.layout.generatedForm
 import io.github.hazymorning.zuhause.layout.with
 import io.github.hazymorning.zuhause.lights.LightsScreen
 import io.github.hazymorning.zuhause.lights.lightsUiState
@@ -53,7 +56,9 @@ import io.github.hazymorning.zuhause.media.startOrder
 import io.github.hazymorning.zuhause.restored
 import io.github.hazymorning.zuhause.room.LocalRoomPictures
 import io.github.hazymorning.zuhause.room.RoomScreen
+import io.github.hazymorning.zuhause.room.SectionKind
 import io.github.hazymorning.zuhause.room.roomUiState
+import io.github.hazymorning.zuhause.room.sectionOf
 import io.github.hazymorning.zuhause.search.SearchScreen
 import io.github.hazymorning.zuhause.search.searchUiState
 import io.github.hazymorning.zuhause.setupWords
@@ -64,13 +69,13 @@ import java.time.Instant
 
 // Home, a room and Lights on the live home, through the same derivations the app runs, under what floats
 // at the bottom in the app. "offline" shows the note as after a lost connection, "loading" Home before its layout is
-// there, "update" a ready update, "grid" the rooms as tiles, "favourites" more favourites than show, and all of them on
-// their page, "kinds" a favourite of each kind of tile on that page, its title gone up under the bar in
-// "kindsScrolled", to its end in "kindsEnd", "weather"
-// Home's end with the days of the forecast, "sheet" the vacuum's sheet open over Home; a room is the first one in the
-// carousel, or the one with the most cards, or the first with its devices set wide; "longNames" shows Lights with the
-// lights named as long as homes name them; search shows its tab before anything is typed and with what the home holds
-// of a word.
+// there, "update" a ready update, "forms" the rooms as tiles and, at its end, the favourites in a row, "favourites" more favourites
+// than show, and all of them on their page, "kinds" a favourite of each kind of tile on that page, its title gone up
+// under the bar in "kindsScrolled", to its end in "kindsEnd", "weather" Home's end with the days of the forecast,
+// "sheet" the vacuum's sheet open over Home; a room is the first one in the
+// row, or the one with the most cards, or the first with its devices set wide or with its sections in rows ("forms");
+// "longNames" shows Lights with the lights named as long as homes name them; search shows its tab before anything is
+// typed and with what the home holds of a word.
 val screenSpecimens: List<Specimen> =
     listOf(
         Specimen(
@@ -82,7 +87,8 @@ val screenSpecimens: List<Specimen> =
                 "offline" to { home: Home? -> Home(appState(checkNotNull(home)).offline()) },
                 "loading" to { home: Home? -> Home(appState(checkNotNull(home)).copy(layout = null)) },
                 "update" to { home: Home? -> Home(appState(checkNotNull(home)), updateVersion = UPDATE) },
-                "grid" to { home: Home? -> Home(appState(checkNotNull(home)).roomGrid()) },
+                "forms" to { home: Home? -> Home(appState(checkNotNull(home)).otherForms()) },
+                "formsEnd" to { home: Home? -> Home(appState(checkNotNull(home)).otherForms()) },
                 "scrolled" to { home: Home? -> Home(appState(checkNotNull(home))) },
                 "scrolledFar" to { home: Home? -> Home(appState(checkNotNull(home))) },
                 "favourites" to { home: Home? -> Home(appState(checkNotNull(home)).moreFavourites()) },
@@ -102,6 +108,7 @@ val screenSpecimens: List<Specimen> =
                 "scrolledFar" to FAR,
                 "kindsScrolled" to PAST_TITLE,
                 "kindsEnd" to END,
+                "formsEnd" to END,
                 "weather" to END,
             ),
             pulls = mapOf("pulled" to PULL),
@@ -113,6 +120,7 @@ val screenSpecimens: List<Specimen> =
                 "first" to { home: Home? -> Room(appState(checkNotNull(home)), isLargest = false) },
                 "largest" to { home: Home? -> Room(appState(checkNotNull(home)), isLargest = true) },
                 "wide" to { home: Home? -> Room(appState(checkNotNull(home)).wideCards(), isLargest = false) },
+                "forms" to { home: Home? -> Room(appState(checkNotNull(home)).otherForms(), isLargest = false) },
             ),
         ),
         Specimen(
@@ -223,8 +231,19 @@ private fun AppState.wideCards(): AppState {
     return copy(layout = checkNotNull(generated).with(changes.changes + resized))
 }
 
-// The rooms as tiles, as after "Overview".
-private fun AppState.roomGrid(): AppState = copy(changes = changes.copy(isRoomGrid = true))
+// The sections whose forms edit mode changed, each in its other form: Home's rooms as tiles and its favourites, eight
+// of them, in a row, and the sections of the first room in rows.
+private fun AppState.otherForms(): AppState {
+    val layout = checkNotNull(layout)
+    val room = layout.shownRooms().first().id
+    val sections = listOf(Section.Rooms, Section.Favourites) + SectionKind.entries.map { it.sectionOf(room) }
+    val forms =
+        sections.map { section ->
+            val other = SectionForm.entries.first { it != section.generatedForm }
+            LayoutChange.SetForm(section, other)
+        }
+    return copy(layout = checkNotNull(generated).with(changes.changes + forms))
+}
 
 @Composable
 private fun Room(state: AppState, isLargest: Boolean) {

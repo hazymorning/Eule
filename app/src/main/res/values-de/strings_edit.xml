@@ -15,6 +15,8 @@
     <string name="edit_room_change">Name und Bild ändern</string>
     <string name="edit_add_card">Kachel hinzufügen</string>
     <string name="edit_new_room">Neuer Raum</string>
+    <string name="edit_form_grid">Raster</string>
+    <string name="edit_form_row">Reihe</string>
     <string name="edit_reset_everything">Alles zurücksetzen</string>
     <string name="edit_reset_room">Raum zurücksetzen</string>
     <string name="edit_music_speakers">Lautsprecher</string>

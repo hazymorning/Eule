@@ -4,11 +4,11 @@ import kotlinx.serialization.Serializable
 
 /**
  * What `layout_changes.json` holds: the compacted changes, the undo steps (each the changes as they were before one
- * edit step, newest last), the proposal answer, whether Home shows all its rooms as a grid ([isRoomGrid]) and the
- * bottom navigation's tabs as edit mode arranged them ([tabs], in their order; empty as they come); no reset touches
- * the last three, and no undo the first two of them. [undoTabs] holds the tabs as they were before each of the newest
- * steps, newest last; a step from before the tabs were kept with it has none and leaves them as they are. A move's
- * placements are a map with structured keys, so the record is written by a Json that allows them.
+ * edit step, newest last), the proposal answer and the bottom navigation's tabs as edit mode arranged them ([tabs], in
+ * their order; empty as they come); no reset touches the last two, and no undo the first of them. [undoTabs] holds the
+ * tabs as they were before each of the newest steps, newest last; a step from before the tabs were kept with it has
+ * none and leaves them as they are. A move's placements are a map with structured keys, so the record is written by a
+ * Json that allows them.
  */
 @Serializable
 public data class LayoutChangeRecord(
@@ -21,7 +21,6 @@ public data class LayoutChangeRecord(
         List<LayoutChange>,
         > = emptyList(),
     public val proposalAnswer: ProposalAnswer? = null,
-    public val isRoomGrid: Boolean = false,
     public val tabs: List<TabChoice> = emptyList(),
     public val undoTabs: List<List<TabChoice>> = emptyList(),
 )

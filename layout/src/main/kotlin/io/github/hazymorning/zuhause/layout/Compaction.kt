@@ -34,6 +34,7 @@ private fun ChangedLayout.isGenerated(change: LayoutChange, current: ChangedLayo
         is LayoutChange.HideIn -> false
         is LayoutChange.AddCard, is LayoutChange.CreateRoom, is LayoutChange.CreateGroup, is LayoutChange.Pin -> false
         is LayoutChange.SetBackdrop, is LayoutChange.SetAccent, LayoutChange.KeepFavourites -> false
+        is LayoutChange.SetForm -> change.form == change.section.generatedForm
         is LayoutChange.Bundle -> false
         is LayoutChange.Unbundle -> true
     }
@@ -76,7 +77,7 @@ private fun ChangedLayout.isDormant(change: LayoutChange): Boolean {
         is LayoutChange.HideIn, is LayoutChange.ShowIn -> isMissing
         is LayoutChange.SetImage, is LayoutChange.AddCard, is LayoutChange.CreateRoom -> isMissing
         is LayoutChange.CreateGroup, is LayoutChange.Pin, is LayoutChange.Unpin -> isMissing
-        is LayoutChange.SetBackdrop, is LayoutChange.SetAccent -> isMissing
+        is LayoutChange.SetBackdrop, is LayoutChange.SetAccent, is LayoutChange.SetForm -> isMissing
         is LayoutChange.Bundle, is LayoutChange.Unbundle -> isMissing
         LayoutChange.KeepFavourites -> false
     }

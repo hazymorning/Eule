@@ -11,22 +11,27 @@ import io.github.hazymorning.zuhause.layout.CardLayout
 import io.github.hazymorning.zuhause.layout.HomeLayout
 import io.github.hazymorning.zuhause.layout.LayoutChange
 import io.github.hazymorning.zuhause.layout.RoomLayout
+import io.github.hazymorning.zuhause.layout.Section
+import io.github.hazymorning.zuhause.layout.SectionForm
+import io.github.hazymorning.zuhause.layout.formOf
+import io.github.hazymorning.zuhause.layout.generatedForm
 import io.github.hazymorning.zuhause.room.RoomSummary
 import io.github.hazymorning.zuhause.room.roomSummary
 
 /**
- * Home: the briefing, the favourites and the rooms, the hidden ones among them; edit mode lists those and the
- * [removedFavourites], each with the room it is in, last. [isRoomGrid] shows all rooms as a grid. The [weather]
- * outside, where the home has one, [isWeatherUnavailable] while its control is out of reach. While the home or its
- * layout is not there yet ([isLoading]), Home keeps their places.
+ * Home: the favourites and the rooms, the hidden ones among them; edit mode lists those and the [removedFavourites],
+ * each with the room it is in, last. The rooms and the favourites each lie in the form edit mode gave them
+ * ([roomsForm], [favouritesForm]): a grid, or a row that scrolls sideways. The [weather] outside, where the home has
+ * one, [isWeatherUnavailable] while its control is out of reach. While the home or its layout is not there yet
+ * ([isLoading]), Home keeps their places.
  */
 data class HomeUiState(
     val name: String,
-    val briefing: Briefing,
     val favourites: List<CardUiState>,
     val rooms: List<RoomSummary>,
     val removedFavourites: List<CardUiState> = emptyList(),
-    val isRoomGrid: Boolean = false,
+    val roomsForm: SectionForm = Section.Rooms.generatedForm,
+    val favouritesForm: SectionForm = Section.Favourites.generatedForm,
     val weather: Weather? = null,
     val isWeatherUnavailable: Boolean = false,
     val isLoading: Boolean = false,
@@ -38,10 +43,8 @@ fun homeUiState(state: AppState): HomeUiState {
     if (home == null || layout == null) {
         return HomeUiState(
             name = home?.name.orEmpty(),
-            briefing = Briefing(),
             favourites = emptyList(),
             rooms = emptyList(),
-            isRoomGrid = state.changes.isRoomGrid,
             isLoading = true,
         )
     }
@@ -49,23 +52,24 @@ fun homeUiState(state: AppState): HomeUiState {
     val allNames = layout.rooms.associate { it.id to it.name }
     return HomeUiState(
         name = home.name,
-        briefing = briefing(layout, home),
         favourites = layout.favourites.map { cardUiState(it, home, roomName = it.room?.let(roomNames::get)) },
         rooms = state.roomSummaries(layout.editableRooms(), home),
         removedFavourites =
         layout.removedFavourites.map { cardUiState(it, home, roomName = it.room?.let(allNames::get)) },
-        isRoomGrid = state.changes.isRoomGrid,
+        roomsForm = layout.formOf(Section.Rooms),
+        favouritesForm = layout.formOf(Section.Favourites),
         weather = home.weather,
         isWeatherUnavailable = home.weather?.let { home.states[it.control] == ControlState.Unavailable } == true,
     )
 }
 
 /**
- * The home's temperature: the median of the shown rooms' temperatures, the warmth of the typical room, which a garden
- * or a balcony among the rooms does not pull down as it would a mean; null when no room measures one.
+ * What the shown rooms measure as one [reading] for the home, such as its temperature: their median, the reading of
+ * the typical room, which a garden or a balcony among the rooms does not pull away as it would a mean; null when no
+ * room measures any.
  */
-fun insideTemperature(rooms: List<RoomSummary>): Double? {
-    val sorted = rooms.filter { !it.isHidden }.mapNotNull { it.temperature }.sorted()
+fun inside(rooms: List<RoomSummary>, reading: (RoomSummary) -> Double?): Double? {
+    val sorted = rooms.filter { !it.isHidden }.mapNotNull(reading).sorted()
     if (sorted.isEmpty()) return null
     val middle = sorted.size / 2
     return if (sorted.size % 2 == 1) sorted[middle] else (sorted[middle - 1] + sorted[middle]) / 2
@@ -100,5 +104,3 @@ fun AppState.ownPictures(): Map<RoomId, String> =
         .mapNotNull { change -> change.room?.let { it to change.image } }
         .toMap()
         .filterValues { it.isNotEmpty() }
-
-private fun briefing(layout: HomeLayout, home: Home): Briefing = briefingParts(layout.statusCards, home)

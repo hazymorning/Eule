@@ -3,16 +3,16 @@ package io.github.hazymorning.zuhause.design.weather
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import io.github.hazymorning.zuhause.design.card.Carousel
 import io.github.hazymorning.zuhause.design.theme.Radii
 import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
@@ -22,31 +22,28 @@ import io.github.hazymorning.zuhause.design.theme.block
 import io.github.hazymorning.zuhause.design.theme.concentric
 
 /**
- * The hours ahead side by side on a muted block that scrolls sideways, drawn as the stat boxes above it are: each hour
- * over its condition, alive, and its temperature, the first, the hour now, in ink.
+ * The hours ahead side by side on a muted block that scrolls sideways as every row does ([Carousel]), drawn as the
+ * stat boxes above it are: each hour over its condition, alive, and its temperature, the first, the hour now, in ink.
+ * An hour is as wide as its hour reads, at the phone's font scale.
  */
 @Composable
 public fun HourlyForecast(hours: List<ForecastHour>, modifier: Modifier = Modifier) {
-    val colours = Zuhause.colours
     val shape = RoundedCornerShape(concentric(Radii.key))
-    LazyRow(
-        modifier =
-        modifier
-            .fillMaxWidth()
-            .block(shape)
-            .clip(shape),
+    val width = Sizes.forecastHour * LocalDensity.current.fontScale
+    Carousel(
+        itemWidth = width,
+        modifier = modifier.block(shape).clip(shape),
         contentPadding = PaddingValues(all = Spacing.s),
-        horizontalArrangement = Arrangement.spacedBy(Spacing.grid),
     ) {
-        itemsIndexed(hours) { index, hour -> Hour(hour = hour, isNow = index == 0) }
+        hours.forEachIndexed { index, hour -> Hour(hour = hour, isNow = index == 0, modifier = Modifier.width(width)) }
     }
 }
 
 @Composable
-private fun Hour(hour: ForecastHour, isNow: Boolean) {
+private fun Hour(hour: ForecastHour, isNow: Boolean, modifier: Modifier) {
     val colours = Zuhause.colours
     Column(
-        modifier = Modifier.semantics(mergeDescendants = true) {},
+        modifier = modifier.semantics(mergeDescendants = true) {},
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(Spacing.s),
     ) {

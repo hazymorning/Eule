@@ -2,7 +2,6 @@ package io.github.hazymorning.zuhause.home
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -13,6 +12,7 @@ import io.github.hazymorning.zuhause.design.Formats
 import io.github.hazymorning.zuhause.design.navigation.SectionHeader
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.WeatherTone
+import io.github.hazymorning.zuhause.design.card.Columns
 import io.github.hazymorning.zuhause.design.weather.ForecastDay
 import io.github.hazymorning.zuhause.design.weather.ForecastDays
 import io.github.hazymorning.zuhause.design.weather.WeatherChip
@@ -103,13 +103,19 @@ private fun cloudTone(coverage: Double): WeatherTone =
 
 /**
  * The weather on Home, under the favourites: where another section has its title, the weather now, its temperature and
- * its weather in words, and under it the [days] from today on, each on a tile of its own, in a row that runs to the
- * screen's edges and scrolls sideways through all the forecast holds; a tap on a day opens the weather ([onOpen]). A
- * day tells its rain where it is likely enough to matter ([LEAST_RAIN]). A screen reader reads the title, then each day
- * whole: its name, its weather, its high, its low and its rain.
+ * its weather in words, and under it the [days] from today on, each on a tile of its own, half a column of [columns]
+ * wide, in a row that runs to the screen's edges and scrolls sideways through all the forecast holds; a tap on a day
+ * opens the weather ([onOpen]). A day tells its rain where it is likely enough to matter ([LEAST_RAIN]). A screen
+ * reader reads the title, then each day whole: its name, its weather, its high, its low and its rain.
  */
 @Composable
-internal fun HomeWeather(weather: Weather, days: List<WeatherDay>, onOpen: () -> Unit, modifier: Modifier = Modifier) {
+internal fun HomeWeather(
+    weather: Weather,
+    days: List<WeatherDay>,
+    columns: Columns,
+    onOpen: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val locale = LocalConfiguration.current.locales[0]
     val today = stringResource(R.string.weather_today)
     val unknown = Formats.UNKNOWN_NUMBER
@@ -153,7 +159,7 @@ internal fun HomeWeather(weather: Weather, days: List<WeatherDay>, onOpen: () ->
             title = weatherNow(weather, days).joinToString(Formats.SEPARATOR),
             modifier = Modifier.padding(horizontal = Spacing.page),
         )
-        ForecastDays(days = tiles, onTap = onOpen, contentPadding = PaddingValues(horizontal = Spacing.page))
+        ForecastDays(days = tiles, columns = columns, onTap = onOpen)
     }
 }
 

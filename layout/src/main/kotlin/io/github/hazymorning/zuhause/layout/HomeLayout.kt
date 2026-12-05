@@ -5,7 +5,7 @@ import io.github.hazymorning.zuhause.haclient.ControlId
 /**
  * The layout shown: the generated layout plus the user's changes. [statusCards] holds every card, hidden or not;
  * [removedFavourites] the cards taken out of the favourites, in the order they were taken out. [lights], [music] and
- * [remote] are how those tabs arrange their own lists.
+ * [remote] are how those tabs arrange their own lists, and [forms] the form of each section the user gave one.
  */
 public data class HomeLayout(
     public val rooms: List<RoomLayout>,
@@ -16,7 +16,11 @@ public data class HomeLayout(
     public val lights: ViewLayout = ViewLayout(),
     public val music: ViewLayout = ViewLayout(),
     public val remote: ViewLayout = ViewLayout(),
+    public val forms: Map<Section, SectionForm> = emptyMap(),
 )
+
+/** The form [section] shows in: the user's, or the one it has by itself. */
+public fun HomeLayout.formOf(section: Section): SectionForm = forms[section] ?: section.generatedForm
 
 /** The generated layout with [changes] applied: placements, visibility, order, names, then favourites. */
 public fun GeneratedLayout.with(changes: List<LayoutChange>): HomeLayout = ChangedLayout(this, changes).layout()

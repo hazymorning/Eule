@@ -8,13 +8,15 @@ import io.github.hazymorning.zuhause.haclient.RoomId
  * The favourites before the user's order applies (§8.6): [pinned] cards, then cards ranked by use and the prior, then
  * the most plausible cards in the slots left, spread over rooms and types where the cards allow. [rooms] are the shown
  * rooms in order, [cards] the shown cards in room and card order; those unavailable at the last re-rank are left out.
- * [controlsOf] gives every control a card stands for, a group's members included. Every card takes one slot.
+ * [controlsOf] gives every control a card stands for, a group's members included. Every card takes one of the
+ * [slots], as many as the favourites show in their form.
  */
 internal fun favourites(
     rooms: List<RoomId>,
     cards: List<CardLayout>,
     pinned: List<CardLayout>,
     input: SetupInput,
+    slots: Int,
     controlsOf: (CardLayout) -> Collection<ControlId>,
 ): List<CardLayout> {
     val scores = input.use.scores()
@@ -26,7 +28,7 @@ internal fun favourites(
             val priorWeight = controls.maxOfOrNull { prior[it] ?: 0.0 } ?: 0.0
             (scores[LayoutKey.Card(card.key)] ?: 0.0) + priorWeight
         }
-    val count = input.favouriteSlots.coerceAtLeast(pinned.size)
+    val count = slots.coerceAtLeast(pinned.size)
     val ranked = eligible.filter { ranks.getValue(it) > 0 }.sortedByDescending(ranks::getValue)
     val plausible =
         eligible.sortedByDescending { card ->

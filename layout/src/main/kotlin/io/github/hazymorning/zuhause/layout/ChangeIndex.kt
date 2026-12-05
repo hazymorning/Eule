@@ -33,6 +33,10 @@ internal class ChangeIndex(changes: List<LayoutChange>, private val linkedKeys: 
     val sizes: Map<CardKey, CardSize> = latest.filterIsInstance<LayoutChange.Resize>().associate { it.card to it.size }
     val pins: List<CardKey> = latest.filterIsInstance<LayoutChange.Pin>().map { it.card }
 
+    /** The form of each section the user gave one. */
+    val forms: Map<Section, SectionForm> =
+        latest.filterIsInstance<LayoutChange.SetForm>().associate { it.section to it.form }
+
     /** Whether the favourites are the user's own: the pinned cards and no others ([LayoutChange.KeepFavourites]). */
     val keepsFavourites: Boolean = LayoutChange.KeepFavourites in latest
     val added: List<LayoutChange.AddCard> = latest.filterIsInstance<LayoutChange.AddCard>()
@@ -76,6 +80,7 @@ private val LayoutChange.slot: Pair<String, Any?>
             is LayoutChange.Unpin -> "pin" to LayoutKey.Card(card)
             is LayoutChange.SetBackdrop -> "backdrop" to room
             is LayoutChange.SetAccent -> "accent" to null
+            is LayoutChange.SetForm -> "form" to section
             LayoutChange.KeepFavourites -> "favourites" to null
             is LayoutChange.Bundle -> "bundle" to bundle.main
             is LayoutChange.Unbundle -> "bundle" to main
@@ -137,6 +142,10 @@ private fun LayoutChange.merged(linkedKeys: Map<CardKey, CardKey>): LayoutChange
         }
 
         is LayoutChange.SetBackdrop, is LayoutChange.SetAccent, LayoutChange.KeepFavourites -> {
+            this
+        }
+
+        is LayoutChange.SetForm -> {
             this
         }
 

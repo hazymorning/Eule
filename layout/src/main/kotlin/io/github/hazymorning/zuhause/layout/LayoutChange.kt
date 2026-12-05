@@ -100,6 +100,11 @@ public sealed interface LayoutChange {
     @SerialName("keep_favourites")
     public data object KeepFavourites : LayoutChange
 
+    /** [section] in [form]: a grid, or a row that scrolls sideways. */
+    @Serializable
+    @SerialName("set_form")
+    public data class SetForm(public val section: Section, public val form: SectionForm) : LayoutChange
+
     /** [bundle]'s players as one, in place of the bundle its main player was in before, if any. */
     @Serializable
     @SerialName("bundle")
@@ -156,6 +161,7 @@ internal val LayoutChange.subjects: Set<LayoutKey>
             is LayoutChange.CreateRoom -> setOf(LayoutKey.Room(room))
             is LayoutChange.CreateGroup -> setOf(LayoutKey.Group(group), LayoutKey.Room(room))
             is LayoutChange.SetBackdrop -> setOfNotNull(room?.let(LayoutKey::Room))
+            is LayoutChange.SetForm -> setOfNotNull((section as? Section.InRoom)?.let { LayoutKey.Room(it.room) })
             is LayoutChange.Bundle -> setOf(LayoutKey.Player(bundle.main))
             is LayoutChange.Unbundle -> setOf(LayoutKey.Player(main))
             is LayoutChange.Move, is LayoutChange.SetAccent, LayoutChange.KeepFavourites -> emptySet()
