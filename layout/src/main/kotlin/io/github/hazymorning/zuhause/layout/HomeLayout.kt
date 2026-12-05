@@ -1,11 +1,13 @@
 package io.github.hazymorning.zuhause.layout
 
 import io.github.hazymorning.zuhause.haclient.ControlId
+import io.github.hazymorning.zuhause.haclient.RoomId
 
 /**
  * The layout shown: the generated layout plus the user's changes. [statusCards] holds every card, hidden or not;
- * [removedFavourites] the cards taken out of the favourites, in the order they were taken out. [lights], [music] and
- * [remote] are how those tabs arrange their own lists, and [forms] the form of each section the user gave one.
+ * [removedFavourites] the cards taken out of the favourites, in the order they were taken out, and [removedRooms] the
+ * rooms taken off Home alone, which show everywhere else. [lights], [music] and [remote] are how those tabs arrange
+ * their own lists, and [forms] the form of each section the user gave one.
  */
 public data class HomeLayout(
     public val rooms: List<RoomLayout>,
@@ -13,6 +15,7 @@ public data class HomeLayout(
     public val weather: ControlId?,
     public val statusCards: List<CardLayout>,
     public val removedFavourites: List<CardLayout> = emptyList(),
+    public val removedRooms: List<RoomId> = emptyList(),
     public val lights: ViewLayout = ViewLayout(),
     public val music: ViewLayout = ViewLayout(),
     public val remote: ViewLayout = ViewLayout(),

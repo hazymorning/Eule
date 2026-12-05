@@ -34,7 +34,10 @@ public sealed interface LayoutChange {
     @SerialName("show")
     public data class Show(public val subject: LayoutKey) : LayoutChange
 
-    /** [subject] left out of [view], a tab's own list, while it shows everywhere else as before. */
+    /**
+     * [subject] left out of [view] alone, while it shows everywhere else as before: out of a tab's own list, a card
+     * off the page of its room, or a room off Home.
+     */
     @Serializable
     @SerialName("hide_in")
     public data class HideIn(public val subject: LayoutKey, public val view: Container) : LayoutChange
@@ -48,7 +51,7 @@ public sealed interface LayoutChange {
     @SerialName("rename")
     public data class Rename(public val subject: LayoutKey, public val name: String) : LayoutChange
 
-    /** [icon] names an `icon_<name>` drawable. */
+    /** [icon] names the glyph the card wears in place of its own; blank brings its own back. */
     @Serializable
     @SerialName("set_icon")
     public data class SetIcon(public val card: CardKey, public val icon: String) : LayoutChange

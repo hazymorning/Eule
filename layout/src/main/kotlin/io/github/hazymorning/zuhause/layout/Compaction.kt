@@ -30,7 +30,8 @@ private fun ChangedLayout.isGenerated(change: LayoutChange, current: ChangedLayo
         is LayoutChange.Rename -> change.name.isBlank() || change.name == current.generatedName(change.subject)
         is LayoutChange.Show -> isGeneratedShown(change.subject)
         is LayoutChange.Unpin, is LayoutChange.ShowIn -> true
-        is LayoutChange.Move, is LayoutChange.Hide, is LayoutChange.SetIcon, is LayoutChange.SetImage -> false
+        is LayoutChange.SetIcon -> change.icon.isBlank()
+        is LayoutChange.Move, is LayoutChange.Hide, is LayoutChange.SetImage -> false
         is LayoutChange.HideIn -> false
         is LayoutChange.AddCard, is LayoutChange.CreateRoom, is LayoutChange.CreateGroup, is LayoutChange.Pin -> false
         is LayoutChange.SetBackdrop, is LayoutChange.SetAccent, LayoutChange.KeepFavourites -> false
@@ -74,7 +75,8 @@ private fun ChangedLayout.isDormant(change: LayoutChange): Boolean {
         is LayoutChange.Move -> !exists(change.into)
         is LayoutChange.Resize -> isMissing || change.size !in cardLayouts.getValue(change.card).allowedSizes
         is LayoutChange.Hide, is LayoutChange.Show, is LayoutChange.Rename, is LayoutChange.SetIcon -> isMissing
-        is LayoutChange.HideIn, is LayoutChange.ShowIn -> isMissing
+        is LayoutChange.HideIn -> isMissing || !exists(change.view)
+        is LayoutChange.ShowIn -> isMissing || !exists(change.view)
         is LayoutChange.SetImage, is LayoutChange.AddCard, is LayoutChange.CreateRoom -> isMissing
         is LayoutChange.CreateGroup, is LayoutChange.Pin, is LayoutChange.Unpin -> isMissing
         is LayoutChange.SetBackdrop, is LayoutChange.SetAccent, is LayoutChange.SetForm -> isMissing

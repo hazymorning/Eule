@@ -155,6 +155,7 @@ internal class ChangedLayout(val generated: GeneratedLayout, changes: List<Layou
             weather = generated.home.weatherControls.firstOrNull(),
             statusCards = cardLayouts.values.toList(),
             removedFavourites = removedFavourites(),
+            removedRooms = leftOutOf(Container.Home).mapNotNull { key -> (key as? LayoutKey.Room)?.room },
             lights = viewLayout(Container.Lights),
             music = viewLayout(Container.Music),
             remote = viewLayout(Container.Remote),
@@ -169,6 +170,12 @@ internal class ChangedLayout(val generated: GeneratedLayout, changes: List<Layou
 
     private fun viewLayout(view: Container): ViewLayout =
         ViewLayout(order = order(view), hidden = index.hiddenIn[view].orEmpty())
+
+    /** What the user left out of [view] alone, in the order it was left out, of what is still there. */
+    fun leftOutOf(view: Container): List<LayoutKey> {
+        val there = order(view).toSet()
+        return index.hiddenIn[view].orEmpty().filter { it in there }
+    }
 
     private fun GeneratedGroup.presentCards(): List<LayoutKey> = cards.filter(::isPresent).map { LayoutKey.Card(it) }
 }
@@ -206,8 +213,18 @@ private fun ChangedLayout.roomLayout(room: GeneratedRoom): RoomLayout? {
             roomLight = if (isMore) emptyList() else lights,
             temperatureSources = room.temperatureSources,
             humiditySources = room.humiditySources,
+            removed = removedIn(room.id, groupLayouts),
         )
     return layout.takeIf { !isMore || shown.isNotEmpty() }
+}
+
+// The cards of [groups], the room's, that were taken off the room's page alone, in the order they were taken off.
+private fun ChangedLayout.removedIn(room: RoomId, groups: List<GroupLayout>): List<CardKey> {
+    val inRoom = groups.flatMap { group -> group.cards.map { it.key } }.toSet()
+    return index.hiddenIn[Container.InRoom(room)]
+        .orEmpty()
+        .mapNotNull { key -> (key as? LayoutKey.Card)?.card }
+        .filter { it in inRoom }
 }
 
 private fun ChangedLayout.groupLayout(id: GroupId): GroupLayout {
@@ -242,7 +259,7 @@ private fun ChangedLayout.cardLayout(key: CardKey): CardLayout {
         generatedRoom = if (key in added) room else card.room,
         name = index.names[subject] ?: generatedName,
         generatedName = generatedName,
-        icon = index.icons[key],
+        icon = index.icons[key]?.takeIf { it.isNotBlank() },
         image = index.images[key],
         size = index.sizes[key]?.takeIf { it in allowed } ?: generatedSize,
         generatedSize = generatedSize,
