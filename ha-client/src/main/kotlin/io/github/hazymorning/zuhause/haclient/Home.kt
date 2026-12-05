@@ -102,3 +102,13 @@ public fun Home.nextEvent(now: Instant, zone: ZoneId): CalendarEvent? {
 }
 
 private fun CalendarEvent.startDay(zone: ZoneId): LocalDate = Instant.ofEpochMilli(start).atZone(zone).toLocalDate()
+
+/**
+ * When the state [control] reports last changed, as Home Assistant tells it, such as when a light went on: not when
+ * only what it reports with the state changed, such as its brightness. Null where the server has not told it, as
+ * before the first connection.
+ */
+public fun Home.changedAt(control: ControlId): Instant? =
+    source.states[control.value]?.changedAt?.let { Instant.ofEpochMilli((it * MILLIS_PER_SECOND).toLong()) }
+
+private const val MILLIS_PER_SECOND = 1000

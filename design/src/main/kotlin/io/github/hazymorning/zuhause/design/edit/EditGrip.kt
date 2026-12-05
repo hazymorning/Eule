@@ -11,6 +11,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import io.github.hazymorning.zuhause.design.icon.Glyph
 import io.github.hazymorning.zuhause.design.icon.GlyphIcon
 import io.github.hazymorning.zuhause.design.theme.FixedColours
@@ -20,13 +21,13 @@ import io.github.hazymorning.zuhause.design.theme.Zuhause
 import io.github.hazymorning.zuhause.design.theme.tappable
 
 /**
- * The grip a card or room shows in edit mode where its action stands otherwise, as large as it and tone in tone: it
- * says the card can be moved, and a touch on it picks the card up at once. [isOnPicture] puts it on dark glass, as on
- * a room picture.
+ * The grip a card or room shows in edit mode where its action stands otherwise, as large as it ([size]: a tile's
+ * smaller action, or a card's across the row) and tone in tone: it says the card can be moved, and a touch on it picks
+ * the card up at once. [isOnPicture] puts it on dark glass, as on a room picture.
  */
 @Composable
-public fun EditGrip(modifier: Modifier = Modifier, isOnPicture: Boolean = false) {
-    EditDisc(glyph = Glyph.Grip, modifier = modifier, isOnPicture = isOnPicture)
+public fun EditGrip(modifier: Modifier = Modifier, isOnPicture: Boolean = false, size: Dp = Sizes.action) {
+    EditDisc(glyph = Glyph.Grip, modifier = modifier, isOnPicture = isOnPicture, size = size)
 }
 
 /**
@@ -44,18 +45,24 @@ public fun EditPencil(description: String, onTap: () -> Unit, modifier: Modifier
             .semantics { contentDescription = description },
         contentAlignment = Alignment.Center,
     ) {
-        EditDisc(glyph = Glyph.Edit, modifier = Modifier.wrapContentSize(unbounded = true), isOnPicture = false)
+        EditDisc(
+            glyph = Glyph.Edit,
+            modifier = Modifier.wrapContentSize(unbounded = true),
+            isOnPicture = false,
+            size = Sizes.action,
+        )
     }
 }
 
-// The disc of edit mode's signs, as large as a card's action and in a control's tone, its glyph receding.
+// The disc of edit mode's signs, as large as the action it stands for ([size]) and in a control's tone, its glyph
+// receding.
 @Composable
-private fun EditDisc(glyph: Glyph, modifier: Modifier, isOnPicture: Boolean) {
+private fun EditDisc(glyph: Glyph, modifier: Modifier, isOnPicture: Boolean, size: Dp) {
     val colours = Zuhause.colours
     Box(
         modifier =
         modifier
-            .size(Sizes.action)
+            .size(size)
             .background(if (isOnPicture) FixedColours.photoControlDark else Zuhause.controlFace, CircleShape),
         contentAlignment = Alignment.Center,
     ) {

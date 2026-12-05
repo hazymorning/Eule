@@ -18,6 +18,7 @@ import io.github.hazymorning.zuhause.design.edit.EditGrip
 import io.github.hazymorning.zuhause.design.edit.GripOr
 import io.github.hazymorning.zuhause.design.icon.Glyph
 import io.github.hazymorning.zuhause.design.theme.Radii
+import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
@@ -49,7 +50,7 @@ public fun RoomCard(
     ) {
         RoomBackdrop(picture = picture, scrimFrom = CARD_SCRIM)
         Box(modifier = Modifier.align(Alignment.TopEnd).padding(Spacing.inset)) {
-            GripOr(isEditing = isEditing, grip = { EditGrip(isOnPicture = picture != null) }) {
+            GripOr(isEditing = isEditing, grip = { EditGrip(isOnPicture = picture != null, size = Sizes.tileAction) }) {
                 if (light != null) LightSwitch(light = light, onPicture = picture != null)
             }
         }
@@ -88,7 +89,7 @@ public fun RoomTile(
         RoomBackdrop(picture = picture, scrimFrom = TILE_SCRIM)
         if (isEditing) {
             Box(Modifier.align(Alignment.TopEnd).padding(Spacing.inset)) {
-                EditGrip(isOnPicture = picture != null)
+                EditGrip(isOnPicture = picture != null, size = Sizes.tileAction)
             }
         }
         RoomName(
@@ -133,6 +134,7 @@ private fun LightSwitch(light: RoomLight, onPicture: Boolean) {
             onPicture -> RoundTone.PhotoDark
             else -> RoundTone.Quiet
         },
+        size = Sizes.tileAction,
         isPending = light.isPending,
     )
 }

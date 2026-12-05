@@ -1,8 +1,15 @@
 package io.github.hazymorning.zuhause.card
 
+import android.text.format.DateFormat
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import io.github.hazymorning.zuhause.R
 import io.github.hazymorning.zuhause.design.Formats
 import io.github.hazymorning.zuhause.design.card.percentOf
@@ -14,7 +21,15 @@ import io.github.hazymorning.zuhause.haclient.CoverPhase
 import io.github.hazymorning.zuhause.haclient.LockPhase
 import io.github.hazymorning.zuhause.haclient.MediaPhase
 import io.github.hazymorning.zuhause.haclient.VacuumPhase
+import java.time.Duration
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.ZonedDateTime
+import java.time.format.DateTimeFormatter
+import java.time.format.TextStyle
 import java.util.Locale
+import kotlinx.coroutines.delay
 
 /** The status line of a card: its state in a few words. */
 @Composable
@@ -25,6 +40,90 @@ fun status(card: CardUiState): String =
         card.type == CardType.Camera -> stringResource(R.string.card_camera)
         else -> controlStatus(card.state, card.kind, card.unit)
     }
+
+/**
+ * The second line of a card across the row, which it always has, so that its two lines weigh against the larger action
+ * beside them: the state in words, without the brightness or the position a slider under them shows; and for a state
+ * that lasts, such as a light that is on or a door that is closed, since when it is so ("On since 18:20"). A reading,
+ * such as a temperature, is its value alone, as it changes all the time.
+ */
+@Composable
+fun wideStatus(card: CardUiState): String {
+    val words =
+        when (val state = card.state) {
+            is ControlState.Light -> onOff(state.isOn)
+            is ControlState.Cover -> coverWords(state.phase)
+            else -> status(card)
+        }
+    val since = card.changedAt?.takeIf { card.type in lasting && !card.isPending }?.let { since(it) }
+    return if (since == null) words else stringResource(R.string.card_since, words, since)
+}
+
+// The types whose state lasts until something changes it, so that since when it is so tells something.
+private val lasting =
+    setOf(CardType.Light, CardType.Switch, CardType.Cover, CardType.Lock, CardType.Detector, CardType.Vacuum)
+
+// When a state began, as short as it reads: the time today, "yesterday", the weekday within the week, else the date.
+@Composable
+private fun since(at: Instant): String {
+    val locale = LocalConfiguration.current.locales[0]
+    val zone = ZoneId.systemDefault()
+    val today = rememberToday(zone)
+    val then = at.atZone(zone)
+    val day = then.toLocalDate()
+    return when {
+        !day.isBefore(today) -> {
+            Formats.timeOfDay(then.toLocalTime(), locale, DateFormat.is24HourFormat(LocalContext.current))
+        }
+
+        day == today.minusDays(1) -> {
+            stringResource(R.string.card_yesterday)
+        }
+
+        day.isAfter(today.minusDays(WEEK)) -> {
+            day.dayOfWeek.getDisplayName(TextStyle.FULL_STANDALONE, locale)
+        }
+
+        else -> {
+            DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, DAY_AND_MONTH), locale).format(day)
+        }
+    }
+}
+
+// The day today, which turns at midnight, and at once when the screen is back in front, as a phone that slept counts
+// no time on.
+@Composable
+private fun rememberToday(zone: ZoneId): LocalDate {
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val today by produceState(initialValue = LocalDate.now(zone), lifecycle, zone) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            while (true) {
+                val now = ZonedDateTime.now(zone)
+                value = now.toLocalDate()
+                val midnight = now.toLocalDate().plusDays(1).atStartOfDay(zone)
+                delay(Duration.between(now, midnight).toMillis().coerceAtLeast(1))
+            }
+        }
+    }
+    return today
+}
+
+// A blind's or a door's state in words, without its position.
+@Composable
+private fun coverWords(phase: CoverPhase): String =
+    stringResource(
+        when (phase) {
+            CoverPhase.Opening -> R.string.card_opening
+            CoverPhase.Closing -> R.string.card_closing
+            CoverPhase.Closed -> R.string.card_closed
+            CoverPhase.Open -> R.string.card_open
+        },
+    )
+
+private const val WEEK = 7L
+
+// A date as short as the phone's language writes its day and month: "3 Dec", "3. Dez.".
+private const val DAY_AND_MONTH = "dMMM"
 
 /** A control's [state] in a few words: a card's status, a row of a sheet. */
 @Composable

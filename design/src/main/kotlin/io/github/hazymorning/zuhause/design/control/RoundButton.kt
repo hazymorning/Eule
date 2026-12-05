@@ -194,8 +194,8 @@ public class PairedButton(
 
 /**
  * Two buttons that do the same kind of thing on one face, such as a thermostat's minus and plus or a blind's Open and
- * Close, where another card has its round action: a capsule as tall as that action in [tone], each half a button of
- * its own, as wide as tall. One face for the two reads calmer than two discs side by side.
+ * Close, where another card has its round action: a capsule as tall as that action ([size]) in [tone], each half a
+ * button of its own, as wide as tall. One face for the two reads calmer than two discs side by side.
  */
 @Composable
 public fun ButtonPair(
@@ -203,23 +203,24 @@ public fun ButtonPair(
     end: PairedButton,
     modifier: Modifier = Modifier,
     tone: RoundTone = RoundTone.Quiet,
+    size: Dp = Sizes.action,
 ) {
     val colours = Zuhause.colours
     val face by animateColorAsState(disc(tone, colours, Zuhause.controlFace), Motion.state(), label = "face")
     val content by animateColorAsState(content(tone, colours), Motion.state(), label = "content")
-    Row(modifier = modifier.height(Sizes.action).background(color = face, shape = CircleShape)) {
+    Row(modifier = modifier.height(size).background(color = face, shape = CircleShape)) {
         listOf(start, end).forEach { button ->
             Box(
                 modifier =
                 Modifier
-                    .size(Sizes.action)
+                    .size(size)
                     .tappable(onTap = button.onTap, isEnabled = button.isEnabled)
                     .alpha(if (button.isEnabled) 1f else Alphas.disabled)
                     .semantics { contentDescription = button.description },
                 contentAlignment = Alignment.Center,
             ) {
                 Crossfade(targetState = button.glyph, animationSpec = Motion.fade(), label = "glyph") { shown ->
-                    GlyphIcon(glyph = shown, tint = content, size = glyphSize(Sizes.action))
+                    GlyphIcon(glyph = shown, tint = content, size = glyphSize(size))
                 }
             }
         }

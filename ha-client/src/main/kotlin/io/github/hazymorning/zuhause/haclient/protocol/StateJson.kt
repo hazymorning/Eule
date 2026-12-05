@@ -2,6 +2,7 @@ package io.github.hazymorning.zuhause.haclient.protocol
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
@@ -9,17 +10,27 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 
-/** An entity's state in the full form of `get_states`, which the compressed forms are expanded to. */
+/**
+ * An entity's state in the full form of `get_states`, which the compressed forms are expanded to. [changedAt] is when
+ * the state last changed, in epoch seconds, as the compressed forms tell it; null where none did.
+ */
 @Serializable
 internal data class StateJson(
     @SerialName("entity_id") val entityId: String,
     val state: String,
     val attributes: JsonObject = JsonObject(emptyMap()),
     val context: ContextJson = ContextJson(""),
+    @Transient val changedAt: Double? = null,
 )
 
 internal fun CompressedStateJson.expand(entityId: String): StateJson =
-    StateJson(entityId = entityId, state = s, attributes = a, context = ContextJson("").changedBy(c))
+    StateJson(
+        entityId = entityId,
+        state = s,
+        attributes = a,
+        context = ContextJson("").changedBy(c),
+        changedAt = lc,
+    )
 
 internal fun StateJson.changedBy(diff: StateDiffJson): StateJson {
     val attributes =
@@ -33,6 +44,7 @@ internal fun StateJson.changedBy(diff: StateDiffJson): StateJson {
         state = diff.added?.s ?: state,
         attributes = JsonObject(attributes),
         context = diff.added?.c?.let(context::changedBy) ?: context,
+        changedAt = diff.added?.lc ?: changedAt,
     )
 }
 

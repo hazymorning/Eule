@@ -39,6 +39,7 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import io.github.hazymorning.zuhause.design.R
 import io.github.hazymorning.zuhause.design.control.RoundButton
 import io.github.hazymorning.zuhause.design.control.RoundTone
@@ -74,9 +75,10 @@ import io.github.hazymorning.zuhause.design.theme.tappable
  * cent, or, where the tile shows no slider, its [status] in words. So a light that is off and one that is on beside it
  * have their names on one line. A thermostat's minus and plus, and the Open and Close of a blind without a position,
  * stand where another tile has its round action, the two on one capsule. The name fits the tile, never the tile the
- * name ([TileWords]): it takes two lines where it needs them and they fit, else one that ends in an ellipsis. A tile
- * across the row ([isWide]) has the room to set its top on one line, and is only as tall as it needs: the glyph, beside
- * it the name, over the status where no slider shows, and the action at the end, the slider with its value under
+ * name ([TileWords]): it takes two lines where it needs them and they fit, else one that ends in an ellipsis. A tile's
+ * round action is the smaller one ([Sizes.tileAction]). A tile across the row ([isWide]) has the room to set its top
+ * on one line, and is only as tall as it needs: the glyph, beside it the name over the [status], always both, and the
+ * larger action ([Sizes.action]) at the end, which the two lines weigh against; the slider with its value lies under
  * them. A tap anywhere else opens the device's sheet. The tile lies on the face that is off while the device is off
  * and on the lifted face that is on while it is on, which lies flat on a sheet in the tone of a face that is on there
  * ([Zuhause.onFace]); only the action carries the accent, and the device's icon stays neutral. The screen flips [look]
@@ -163,6 +165,7 @@ public fun DeviceCard(
             next = next,
             isEditing = isEditing,
             buttons = control?.takeIf { it.isButtons },
+            size = if (isWide) Sizes.action else Sizes.tileAction,
         )
     }
     val primary = @Composable { lines: Int ->
@@ -198,10 +201,12 @@ public fun DeviceCard(
                 if (isWide) {
                     WideLine(leading = leading, trailing = trailing) {
                         primary(1)
-                        // A tile that shows no slider has its state under the name, as no foot shows it.
-                        when {
-                            detail != null -> Detail(text = detail, colour = detailColour)
-                            footSlider == null -> Detail(text = foot, colour = footColour)
+                        // Across the row the second line is always there, also over a slider, so that the two lines
+                        // weigh against the action beside them: a player's name, or the state in words.
+                        if (detail != null) {
+                            Detail(text = detail, colour = detailColour)
+                        } else {
+                            Detail(text = foot, colour = footColour)
                         }
                     }
                     AnimatedVisibility(
@@ -229,7 +234,7 @@ public fun DeviceCard(
 @Composable
 private fun TileHead(leading: @Composable () -> Unit, trailing: @Composable () -> Unit) {
     Row(
-        modifier = Modifier.fillMaxWidth().height(Sizes.action),
+        modifier = Modifier.fillMaxWidth().height(Sizes.tileAction),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
@@ -269,8 +274,9 @@ private fun Leading(glyph: Glyph, cover: ImageBitmap?, tint: Color) {
     }
 }
 
-// What a tile ends with: its round action, and after it the next button where given, without a disc; a thermostat's
-// minus and plus or a blind's Open and Close ([buttons]) in the action's place; or, in edit mode, the grip.
+// What a tile ends with: its round action, [size] across, and after it the next button where given, without a disc;
+// a thermostat's minus and plus or a blind's Open and Close ([buttons]) in the action's place; or, in edit mode, the
+// grip.
 @Composable
 private fun Trailing(
     action: CardAction,
@@ -279,18 +285,19 @@ private fun Trailing(
     next: CardAction.Tap?,
     isEditing: Boolean,
     buttons: CardControl?,
+    size: Dp,
 ) {
-    GripOr(isEditing = isEditing, grip = { EditGrip() }) {
+    GripOr(isEditing = isEditing, grip = { EditGrip(size = size) }) {
         when {
-            look == CardLook.Offline -> Action(action = action, look = look, isPending = isPending)
-            buttons != null -> HeadButtons(control = buttons, isRaised = look == CardLook.Active)
+            look == CardLook.Offline -> Action(action = action, look = look, isPending = isPending, size = size)
+            buttons != null -> HeadButtons(control = buttons, isRaised = look == CardLook.Active, size = size)
             next != null && action is CardAction.Tap -> {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Action(action = action, look = look, isPending = isPending)
-                    TrailingButton(glyph = next.glyph, description = next.description, onTap = next.onTap)
+                    Action(action = action, look = look, isPending = isPending, size = size)
+                    TrailingButton(glyph = next.glyph, description = next.description, onTap = next.onTap, size = size)
                 }
             }
-            else -> Action(action = action, look = look, isPending = isPending)
+            else -> Action(action = action, look = look, isPending = isPending, size = size)
         }
     }
 }
@@ -350,7 +357,7 @@ public fun SceneTile(
             Box(Modifier.pendingRing(isPending = isPending, colour = colours.textSecondary)) {
                 GlyphIcon(glyph = glyph, tint = colours.textSecondary)
             }
-            if (isEditing) EditGrip()
+            if (isEditing) EditGrip(size = Sizes.tileAction)
         }
         Text(
             text = error ?: name,
@@ -409,15 +416,15 @@ private fun Cover(cover: ImageBitmap) {
     )
 }
 
-// The round action, in the accent while the device is on or runs; while it is off, a switch's symbol recedes and what
-// starts something, such as play, keeps the primary ink. A change to the chevron crossfades.
+// The round action, [size] across, in the accent while the device is on or runs; while it is off, a switch's symbol
+// recedes and what starts something, such as play, keeps the primary ink. A change to the chevron crossfades.
 @Composable
-private fun Action(action: CardAction, look: CardLook, isPending: Boolean) {
+private fun Action(action: CardAction, look: CardLook, isPending: Boolean, size: Dp) {
     val isChevron = look == CardLook.Offline || action is CardAction.Details
     Crossfade(targetState = isChevron, animationSpec = Motion.fade(), label = "action") { chevron ->
         when {
             chevron || action is CardAction.Details -> {
-                Chevron()
+                Chevron(size)
             }
 
             action is CardAction.Tap -> {
@@ -426,12 +433,13 @@ private fun Action(action: CardAction, look: CardLook, isPending: Boolean) {
                     description = action.description,
                     onTap = action.onTap,
                     tone = actionTone(action, look),
+                    size = size,
                     isPending = isPending,
                 )
             }
 
             action is CardAction.Hold -> {
-                HoldAction(action = action, isPending = isPending)
+                HoldAction(action = action, isPending = isPending, size = size)
             }
         }
     }
@@ -444,10 +452,10 @@ private fun actionTone(action: CardAction.Tap, look: CardLook): RoundTone =
         else -> RoundTone.Quiet
     }
 
-// A lock's or a garage door's round button, a control's disc with its symbol receding, locked or not: the accent
-// fills it from its centre while it is held.
+// A lock's or a garage door's round button, [size] across, a control's disc with its symbol receding, locked or not:
+// the accent fills it from its centre while it is held.
 @Composable
-private fun HoldAction(action: CardAction.Hold, isPending: Boolean) {
+private fun HoldAction(action: CardAction.Hold, isPending: Boolean, size: Dp) {
     val colours = Zuhause.colours
     val progress = rememberHoldProgress()
     val disc = Zuhause.controlFace
@@ -456,11 +464,11 @@ private fun HoldAction(action: CardAction.Hold, isPending: Boolean) {
     Box(
         modifier =
         Modifier
-            .size(Sizes.action)
+            .size(size)
             .pendingRing(isPending = isPending, colour = colours.textSecondary)
             .holdToRun(progress = progress, description = action.description, onHeld = action.onHeld)
             .background(disc, CircleShape)
-            .drawBehind { drawCircle(color = fill, radius = size.minDimension / 2 * progress.value) },
+            .drawBehind { drawCircle(color = fill, radius = this.size.minDimension / 2 * progress.value) },
         contentAlignment = Alignment.Center,
     ) {
         val tint = if (progress.value > HOLD_SWAP) colours.onAccent else ink
@@ -470,9 +478,10 @@ private fun HoldAction(action: CardAction.Hold, isPending: Boolean) {
     }
 }
 
+// The chevron of a card whose tap opens its sheet, ending where an action [size] across would.
 @Composable
-private fun Chevron() {
-    Box(modifier = Modifier.size(Sizes.action), contentAlignment = Alignment.CenterEnd) {
+private fun Chevron(size: Dp) {
+    Box(modifier = Modifier.size(size), contentAlignment = Alignment.CenterEnd) {
         GlyphIcon(glyph = Glyph.ChevronRight, tint = Zuhause.colours.textSecondary, size = Sizes.iconSmall)
     }
 }

@@ -104,7 +104,7 @@ private fun Device(
     DeviceCard(
         glyph = cardGlyph(card),
         name = card.name,
-        status = controlled.status ?: status(controlled.shown),
+        status = controlled.status ?: if (isWide) wideStatus(controlled.shown) else status(controlled.shown),
         look = look(card),
         action = action(card, onSend, onHold = open),
         onTap = open,

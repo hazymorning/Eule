@@ -69,10 +69,10 @@ public fun CameraCard(
     ) {
         Still(still)
         Box(
-            modifier = Modifier.fillMaxWidth().padding(padding).height(Sizes.action),
+            modifier = Modifier.fillMaxWidth().padding(padding).height(Sizes.tileAction),
             contentAlignment = Alignment.CenterEnd,
         ) {
-            GripOr(isEditing = isEditing, grip = { EditGrip(isOnPicture = true) }) {}
+            GripOr(isEditing = isEditing, grip = { EditGrip(isOnPicture = true, size = Sizes.tileAction) }) {}
         }
         Words(name = name, caption = caption, padding = padding)
     }
@@ -106,7 +106,7 @@ private fun BoxScope.Words(name: String, caption: String, padding: Dp) {
         Modifier
             .align(Alignment.BottomStart)
             .padding(horizontal = padding)
-            .padding(top = padding + Sizes.action + Spacing.m, bottom = padding),
+            .padding(top = padding + Sizes.tileAction + Spacing.m, bottom = padding),
         verticalArrangement = Arrangement.Bottom,
     ) {
         // The caption first: the name takes the room it leaves.

@@ -19,6 +19,7 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import io.github.hazymorning.zuhause.design.R
 import io.github.hazymorning.zuhause.design.control.ButtonPair
 import io.github.hazymorning.zuhause.design.control.PairedButton
@@ -149,12 +150,13 @@ private fun LevelSlider(
 }
 
 /**
- * A tile's two buttons where another tile has its round action, on the one capsule they share, each tap ticking: a
- * thermostat's minus and plus, whose target the tile's state line says, or a blind's Open and Close, the one of the way
- * it moves turned into Stop while it moves. [isRaised] lifts the capsule off an active tile's face.
+ * A tile's two buttons where another tile has its round action, on the one capsule they share, as tall as that action
+ * ([size]), each tap ticking: a thermostat's minus and plus, whose target the tile's state line says, or a blind's Open
+ * and Close, the one of the way it moves turned into Stop while it moves. [isRaised] lifts the capsule off an active
+ * tile's face.
  */
 @Composable
-internal fun HeadButtons(control: CardControl, isRaised: Boolean) {
+internal fun HeadButtons(control: CardControl, isRaised: Boolean, size: Dp) {
     val haptics = rememberHaptics()
     val tone = if (isRaised) RoundTone.Raised else RoundTone.Quiet
     val tap = { onTap: () -> Unit ->
@@ -182,6 +184,7 @@ internal fun HeadButtons(control: CardControl, isRaised: Boolean) {
                     onTap = tap(control.onRaise),
                 ),
                 tone = tone,
+                size = size,
             )
         }
 
@@ -200,6 +203,7 @@ internal fun HeadButtons(control: CardControl, isRaised: Boolean) {
                     onTap = tap(if (control.isClosing) control.onStop else control.onClose),
                 ),
                 tone = tone,
+                size = size,
             )
         }
 

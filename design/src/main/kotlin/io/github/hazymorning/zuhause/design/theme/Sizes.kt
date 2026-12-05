@@ -47,11 +47,18 @@ public object Sizes {
     public val nowGlyph: Dp = 32.dp
 
     /**
-     * The round action at the end of a card's top line, the same on every card: a tile's switch, a player's play, the
-     * minus and plus on a tile, a room card's light. It is as tall as the cover beside a player's two lines
-     * ([coverLines]), so a player's card weighs the same at both ends.
+     * The round action at the end of a card across the row and of the docked player: a device's switch, a player's
+     * play, the minus and plus. It is as tall as the two lines of words beside it, a name over a state, and as the
+     * cover beside a player's two lines ([coverLines]), so that such a card weighs the same at both ends.
      */
     public val action: Dp = 40.dp
+
+    /**
+     * The round action at the end of a tile's top line, a step smaller than a card's across the row ([action]), as it
+     * stands over the tile's words rather than beside them: a tile's switch or play, the minus and plus on a tile, a
+     * room card's light.
+     */
+    public val tileAction: Dp = 32.dp
 
     /** The line at a tile's foot, the same on every tile: its slider with what it shows, or its state in words. */
     public val tileFoot: Dp = 20.dp
