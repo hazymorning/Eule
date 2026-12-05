@@ -91,10 +91,16 @@ fun RoomScreen(
     val scroll = rememberDragScroll(list)
     val bar = remember { mutableIntStateOf(0) }
     val picture = rememberRoomPicture(room, isLarge = true)
+    // Before the list's first layout its head is where the list stands: at its top for a room just opened, so that the
+    // bar does not show for a moment and fade away.
     val isRevealed by remember {
         derivedStateOf {
             val head = list.layoutInfo.visibleItemsInfo.firstOrNull()
-            head == null || head.key != HERO || head.offset + head.size <= bar.intValue
+            if (head == null) {
+                list.firstVisibleItemIndex > 0
+            } else {
+                head.key != HERO || head.offset + head.size <= bar.intValue
+            }
         }
     }
     StatusBarOnPicture(isOnPicture = picture != null && !isRevealed)
