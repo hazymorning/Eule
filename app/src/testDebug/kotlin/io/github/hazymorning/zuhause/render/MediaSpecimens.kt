@@ -17,6 +17,7 @@ import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Zuhause
 import io.github.hazymorning.zuhause.design.theme.ZuhauseTheme
 import io.github.hazymorning.zuhause.haclient.Home
+import io.github.hazymorning.zuhause.haclient.MediaPhase
 import io.github.hazymorning.zuhause.media.LocalPictures
 import io.github.hazymorning.zuhause.media.MusicScreen
 import io.github.hazymorning.zuhause.media.PlayerBar
@@ -33,9 +34,9 @@ import io.github.hazymorning.zuhause.media.remoteUiState
 import io.github.hazymorning.zuhause.media.startOrder
 import io.github.hazymorning.zuhause.media.whatPlays
 
-// Music, the speakers of its first music, the remote for each TV, and the player's bar, cards, a TV's sheet and the
+// Music, the sheet of its first music, the remote for each TV, and the player's bar, cards, a TV's sheet and the
 // sheet of a speaker that plays nothing on the live home. Music shows its music in its own order, or with the music of
-// the speaker it was opened on on top: the last one that plays some.
+// the speaker it was opened on on top: the last one that plays some; "silent" shows it while nothing plays anywhere.
 val mediaSpecimens: List<Specimen> =
     listOf(
         Specimen(
@@ -44,6 +45,7 @@ val mediaSpecimens: List<Specimen> =
             mapOf(
                 "connected" to { home: Home? -> Music(appState(checkNotNull(home)), isOpened = false) },
                 "opened" to { home: Home? -> Music(appState(checkNotNull(home)), isOpened = true) },
+                "silent" to { home: Home? -> Music(appState(checkNotNull(home)), isOpened = false, isSilent = true) },
             ),
         ),
         Specimen(
@@ -79,8 +81,8 @@ private fun players(home: Home): List<PlayerUiState> = players(appState(home))
 private fun List<PlayerUiState>.order() = startOrder(previous = emptyList(), players = this)
 
 @Composable
-private fun Music(state: AppState, isOpened: Boolean) {
-    val players = players(state)
+private fun Music(state: AppState, isOpened: Boolean, isSilent: Boolean = false) {
+    val players = players(state).map { if (isSilent) it.silent() else it }
     val opened = players.lastOrNull { !it.isTv && it.isActive }?.id?.takeIf { isOpened }
     Shell(state, Tab.Music) { padding ->
         CompositionLocalProvider(LocalPictures provides renderCovers()) {
@@ -173,3 +175,7 @@ private fun Sheet(players: List<PlayerUiState>) {
         }
     }
 }
+
+// The player as it is once what it played has ended: idle, with nothing loaded and playing with no one.
+private fun PlayerUiState.silent(): PlayerUiState =
+    copy(media = media?.copy(phase = MediaPhase.Idle, title = null, artist = null, picture = null, group = emptyList()))
