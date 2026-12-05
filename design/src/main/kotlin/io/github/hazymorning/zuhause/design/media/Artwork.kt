@@ -20,10 +20,17 @@ import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Zuhause
 
 /**
- * A cover; without [cover], a quiet face with a note in the third ink, as large as [glyph]. A new cover fades in.
+ * A cover; without [cover], a quiet face with [glyph] in the third ink, a note or a TV, as large as [glyphSize]. A new
+ * cover fades in.
  */
 @Composable
-public fun Artwork(cover: ImageBitmap?, size: Dp, radius: Dp, glyph: Dp = Sizes.icon) {
+public fun Artwork(
+    cover: ImageBitmap?,
+    size: Dp,
+    radius: Dp,
+    glyph: Glyph = Glyph.Music,
+    glyphSize: Dp = Sizes.icon,
+) {
     val shape = RoundedCornerShape(radius)
     Box(
         modifier =
@@ -43,7 +50,7 @@ public fun Artwork(cover: ImageBitmap?, size: Dp, radius: Dp, glyph: Dp = Sizes.
                         modifier = Modifier.size(size),
                     )
                 } else {
-                    GlyphIcon(glyph = Glyph.Music, tint = Zuhause.colours.textTertiary, size = glyph)
+                    GlyphIcon(glyph = glyph, tint = Zuhause.colours.textTertiary, size = glyphSize)
                 }
             }
         }

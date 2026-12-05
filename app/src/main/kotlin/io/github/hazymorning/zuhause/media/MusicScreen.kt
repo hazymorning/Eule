@@ -3,18 +3,16 @@ package io.github.hazymorning.zuhause.media
 import android.icu.text.ListFormatter
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -22,14 +20,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.produceState
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.min
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
@@ -65,6 +64,7 @@ import io.github.hazymorning.zuhause.haclient.ControlState
 import io.github.hazymorning.zuhause.haclient.elapsedAt
 import io.github.hazymorning.zuhause.sheet.LocalSheets
 import io.github.hazymorning.zuhause.sheet.SheetKey
+import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 
 /**
@@ -112,11 +112,9 @@ private fun Playing(state: MusicUiState, onSend: SendCommand, contentPadding: Pa
     }
 }
 
-// The music of [group] as a player that fills the screen, in the accent of its cover on a page tinted by it. The cover
-// is as wide as the page, or as much of the screen's height as leaves the rest in sight. Under it stand what plays with
-// how far it has come, the transport, and the volume over the key to everything else; the room the screen has left
-// lies between these four in equal parts, and half a part above the cover, so that the page hangs from its head
-// without crowding it. The page scrolls where a small screen or large words leave no room.
+// The music of [group] as a player that fills the screen, in the accent of its cover on a page tinted by it: one
+// column ([PlayerColumn]) of its cover, what plays with how far it has come, the transport, and the volume over the key
+// to everything else, every part on the column's two edges and at fixed distances, whatever of them a player has.
 @Composable
 private fun Player(
     group: SpeakerGroupUiState,
@@ -135,35 +133,59 @@ private fun Player(
             val above = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + Spacing.m
             val below = contentPadding.calculateBottomPadding() + Spacing.l
             val room = maxHeight - above - below
-            val side = min(maxWidth - Spacing.page * 2, room * COVER_SHARE)
-            Column(
-                modifier =
+            Box(
                 Modifier
                     .fillMaxSize()
                     .verticalScroll(rememberScrollState())
-                    .padding(start = Spacing.page, end = Spacing.page, top = above, bottom = below)
-                    .heightIn(min = room),
-                horizontalAlignment = Alignment.CenterHorizontally,
+                    .padding(top = above, bottom = below),
             ) {
-                val between = Modifier.weight(1f).heightIn(min = Spacing.xl)
-                Spacer(Modifier.weight(ABOVE_SHARE))
-                PlayerCover(cover = cover, isPlaying = leader.isPlaying, modifier = Modifier.size(side))
-                Spacer(between)
-                NowPlaying(leader)
-                Spacer(between)
-                Keys(leader = leader, onSend = onSend)
-                Spacer(between)
-                Sound(group = group, volume = volume, onOpen = onOpen)
+                val place = placeOf(group)
+                PlayerColumn(room = room) {
+                    PlayerCover(cover = cover, glyph = if (leader.isTv) Glyph.Tv else Glyph.Music)
+                    NowPlaying(leader = leader, place = place)
+                    Keys(leader = leader, onSend = onSend)
+                    Sound(group = group, volume = volume, place = place, onOpen = onOpen)
+                }
             }
         }
     }
 }
 
-// What plays, and under it how far it has come.
+// The player's column in [room], the height between the status bar and the dock: its four parts, the cover first,
+// then what plays, the transport and the sound, at fixed distances, so that a player without a time or a volume, as a
+// TV's app, leaves no hole where they would be. The cover is square and takes the height the other parts leave, as wide
+// as the page between its margins at most; where it is narrower, the whole column narrows with it, so that every part
+// keeps the cover's two edges. What room is left over lies evenly above and below the column; where even a cover of
+// [LEAST_COVER] of the page leaves too little, the column runs on and the page scrolls.
 @Composable
-private fun NowPlaying(leader: PlayerUiState) {
+private fun PlayerColumn(room: Dp, content: @Composable () -> Unit) {
+    Layout(content = content, modifier = Modifier.fillMaxWidth()) { measurables, constraints ->
+        val (cover, words, keys, sound) = measurables
+        val page = constraints.maxWidth - Spacing.page.roundToPx() * 2
+        val gaps = listOf(Spacing.xxl, Spacing.xxxl, Spacing.xxxl).map { it.roundToPx() }
+        val parts = listOf(words, keys, sound)
+        val stack = parts.sumOf { it.minIntrinsicHeight(page) } + gaps.sum()
+        val side = (room.roundToPx() - stack).coerceIn((page * LEAST_COVER).roundToInt(), page)
+        val placed = listOf(cover.measure(Constraints.fixed(side, side))) +
+            parts.map { it.measure(Constraints.fixedWidth(side)) }
+        val total = placed.sumOf { it.height } + gaps.sum()
+        val height = maxOf(total, room.roundToPx())
+        layout(constraints.maxWidth, height) {
+            val x = (constraints.maxWidth - side) / 2
+            var y = (height - total) / 2
+            placed.forEachIndexed { index, part ->
+                part.place(x, y)
+                y += part.height + gaps.getOrElse(index) { 0 }
+            }
+        }
+    }
+}
+
+// What plays, and under it how far it has come; [place] is where it plays, which the key under the player names.
+@Composable
+private fun NowPlaying(leader: PlayerUiState, place: String) {
     Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.xl)) {
-        Titles(leader)
+        Titles(leader = leader, place = place)
         leader.media?.let { Progress(media = it, isPlaying = leader.isPlaying) }
     }
 }
@@ -183,11 +205,11 @@ private fun Keys(leader: PlayerUiState, onSend: SendCommand) {
     )
 }
 
-// The volume of all the music's speakers, and under it the key to everything else, which says where the music plays.
+// The volume of all the music's speakers, and under it the key to everything else, which says where the music plays
+// ([place]), marked as a group, a TV or a speaker.
 @Composable
-private fun Sound(group: SpeakerGroupUiState, volume: CardLevel?, onOpen: (SheetKey) -> Unit) {
+private fun Sound(group: SpeakerGroupUiState, volume: CardLevel?, place: String, onOpen: (SheetKey) -> Unit) {
     val leader = group.leader
-    val places = placeOf(group)
     Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.xl)) {
         if (volume != null) {
             SliderRow(
@@ -201,22 +223,32 @@ private fun Sound(group: SpeakerGroupUiState, volume: CardLevel?, onOpen: (Sheet
             )
         }
         MediaKey(
-            glyph = if (group.isGroup) Glyph.Link else Glyph.Speaker,
-            text = places,
+            glyph =
+            when {
+                group.isGroup -> Glyph.Link
+                leader.isTv -> Glyph.Tv
+                else -> Glyph.Speaker
+            },
+            text = place,
             onTap = { onOpen(SheetKey.Speakers(leader.id)) },
-            description = stringResource(R.string.music_more_key, places),
+            description = stringResource(R.string.music_more_key, place),
         )
     }
 }
 
-// What plays, as large as a sheet's title, over who it is by, or in that line why the player fails.
+// What plays, as large as a sheet's title, over who it is by, or in that line why the player fails; where what plays
+// names no one, as a TV's app, the line names the player, unless the key under the player already does ([place]).
 @Composable
-private fun Titles(leader: PlayerUiState) {
+private fun Titles(leader: PlayerUiState, place: String) {
     val colours = Zuhause.colours
-    val detail = leader.error?.let { errorText(it) } ?: leader.media?.artist?.takeIf { leader.isActive }
+    val title = titleOf(leader)
+    val detail =
+        leader.error?.let { errorText(it) }
+            ?: leader.media?.artist?.takeIf { leader.isActive && it.isNotBlank() }
+            ?: leader.name.takeIf { it != title && it != place }
     Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
         Text(
-            text = titleOf(leader),
+            text = title,
             style = Zuhause.type.headline,
             colour = colours.textPrimary,
             maxLines = Counts.nameLines,
@@ -356,12 +388,8 @@ internal fun placeOf(group: SpeakerGroupUiState): String {
 // The places named one by one; past them, two and a count.
 private const val MOST_PLACES = 3
 
-// How much of the room between the status bar and the dock the cover takes at most, so that what plays, its transport
-// and its volume stay in sight under it.
-private const val COVER_SHARE = 0.46f
-
-// How much of the room between two parts of the player lies above its cover.
-private const val ABOVE_SHARE = 0.5f
+// How narrow the cover grows at the least, as a share of the page between its margins, before the page scrolls.
+private const val LEAST_COVER = 0.6f
 
 private const val SECOND = 1000L
 

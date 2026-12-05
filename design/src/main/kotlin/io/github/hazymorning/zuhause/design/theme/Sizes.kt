@@ -227,6 +227,9 @@ public object Sizes {
     /** The icon of an empty or failed screen. */
     public val stateIcon: Dp = 28.dp
 
+    /** The note or TV on the quiet face of a player that fills the screen and has no cover: a mark of the face's size. */
+    public val coverGlyph: Dp = 56.dp
+
     /** The window of a blind's sheet and the gap between its slats. */
     public val coverOpening: Dp = 132.dp
     public val coverSlat: Dp = 10.dp

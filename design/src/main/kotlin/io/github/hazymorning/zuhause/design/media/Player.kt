@@ -1,7 +1,6 @@
 package io.github.hazymorning.zuhause.design.media
 
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -21,7 +20,6 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -57,23 +55,20 @@ public fun Modifier.playerWash(seed: Color?): Modifier {
 }
 
 /**
- * The cover of what plays, at the head of its player: square, as large as the room it is given, its corners a card's.
- * It rests a little smaller while the music is paused ([isPlaying]) and comes forward as it plays; a new cover fades
- * in. Without one, a quiet face with a note.
+ * The cover of what plays, at the head of its player: square, as large as the room it is given, its corners a card's,
+ * its edges the player's, playing or paused. A new cover fades in. Without one, a quiet face with [glyph], a note or a
+ * TV, large enough to read as the face's own.
  */
 @Composable
-public fun PlayerCover(cover: ImageBitmap?, isPlaying: Boolean, modifier: Modifier = Modifier) {
-    val scale by animateFloatAsState(if (isPlaying) 1f else PAUSED_SCALE, Motion.state(), label = "cover")
+public fun PlayerCover(cover: ImageBitmap?, modifier: Modifier = Modifier, glyph: Glyph = Glyph.Music) {
     BoxWithConstraints(modifier = modifier, contentAlignment = Alignment.Center) {
-        val side = min(maxWidth, maxHeight)
-        Box(
-            Modifier.graphicsLayer {
-                scaleX = scale
-                scaleY = scale
-            },
-        ) {
-            Artwork(cover = cover, size = side, radius = Radii.card, glyph = Sizes.stateIcon)
-        }
+        Artwork(
+            cover = cover,
+            size = min(maxWidth, maxHeight),
+            radius = Radii.card,
+            glyph = glyph,
+            glyphSize = Sizes.coverGlyph,
+        )
     }
 }
 
@@ -165,6 +160,3 @@ public fun PlayerTransport(
 
 // How far down the page the tint of its head reaches before it has faded into the canvas.
 private const val WASH_REACH = 0.7f
-
-// How much smaller a cover rests while its music is paused.
-private const val PAUSED_SCALE = 0.9f

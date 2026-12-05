@@ -16,6 +16,7 @@ import io.github.hazymorning.zuhause.design.sheet.SheetFrame
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Zuhause
 import io.github.hazymorning.zuhause.design.theme.ZuhauseTheme
+import io.github.hazymorning.zuhause.haclient.ControlId
 import io.github.hazymorning.zuhause.haclient.Home
 import io.github.hazymorning.zuhause.haclient.MediaPhase
 import io.github.hazymorning.zuhause.media.LocalPictures
@@ -36,7 +37,9 @@ import io.github.hazymorning.zuhause.media.whatPlays
 
 // Music, the sheet of its first music, the remote for each TV, and the player's bar, cards, a TV's sheet and the
 // sheet of a speaker that plays nothing on the live home. Music shows its music in its own order, or with the music of
-// the speaker it was opened on on top: the last one that plays some; "silent" shows it while nothing plays anywhere.
+// the speaker it was opened on on top: the last one that plays some; "silent" shows it while nothing plays anywhere,
+// "paused" its first music paused, and "tv" a TV that plays an app and tells no more of it: no cover, no one it is
+// by, no time and no volume.
 val mediaSpecimens: List<Specimen> =
     listOf(
         Specimen(
@@ -46,6 +49,8 @@ val mediaSpecimens: List<Specimen> =
                 "connected" to { home: Home? -> Music(appState(checkNotNull(home)), isOpened = false) },
                 "opened" to { home: Home? -> Music(appState(checkNotNull(home)), isOpened = true) },
                 "silent" to { home: Home? -> Music(appState(checkNotNull(home)), isOpened = false, isSilent = true) },
+                "paused" to { home: Home? -> Music(appState(checkNotNull(home)), isOpened = false, isPaused = true) },
+                "tv" to { home: Home? -> TvApp(appState(checkNotNull(home))) },
             ),
         ),
         Specimen(
@@ -81,19 +86,58 @@ private fun players(home: Home): List<PlayerUiState> = players(appState(home))
 private fun List<PlayerUiState>.order() = startOrder(previous = emptyList(), players = this)
 
 @Composable
-private fun Music(state: AppState, isOpened: Boolean, isSilent: Boolean = false) {
-    val players = players(state).map { if (isSilent) it.silent() else it }
+private fun Music(state: AppState, isOpened: Boolean, isSilent: Boolean = false, isPaused: Boolean = false) {
+    val players =
+        players(state).map {
+            when {
+                isSilent -> it.silent()
+                isPaused && it.isPlaying -> it.copy(media = it.media?.copy(phase = MediaPhase.Paused))
+                else -> it
+            }
+        }
     val opened = players.lastOrNull { !it.isTv && it.isActive }?.id?.takeIf { isOpened }
+    MusicOf(state = state, players = players, chosen = opened)
+}
+
+// A TV with a speaker in its bundle that plays an app, Music's only music: the app's name, and nothing more.
+@Composable
+private fun TvApp(state: AppState) {
+    val players = players(state)
+    val tv = players.first { it.isTv && it.media != null }
+    val app =
+        tv.copy(
+            hasSpeaker = true,
+            media =
+            tv.media?.copy(
+                phase = MediaPhase.Playing,
+                title = null,
+                artist = null,
+                picture = null,
+                source = APP,
+                volume = null,
+                duration = null,
+                position = null,
+                group = emptyList(),
+            ),
+        )
+    MusicOf(state = state, players = players.map { if (it.id == tv.id) app else it.silent() }, chosen = tv.id)
+}
+
+@Composable
+private fun MusicOf(state: AppState, players: List<PlayerUiState>, chosen: ControlId?) {
     Shell(state, Tab.Music) { padding ->
         CompositionLocalProvider(LocalPictures provides renderCovers()) {
             MusicScreen(
-                state = musicUiState(players, chosen = opened),
+                state = musicUiState(players, chosen = chosen),
                 onSend = { _, _, _ -> },
                 contentPadding = padding,
             )
         }
     }
 }
+
+// What the TV plays in "tv": an app that tells nothing but its name.
+private const val APP = "Prime Video"
 
 // The sheet of the first music Music shows: its speakers, then the other music and the speakers that play nothing.
 @Composable

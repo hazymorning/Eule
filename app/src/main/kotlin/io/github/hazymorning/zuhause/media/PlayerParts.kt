@@ -126,18 +126,24 @@ private fun <T> scaled(volumes: Map<T, Double>, level: Double): Map<T, Double> {
 
 /**
  * The cover at [path], fetched and decoded off the main thread once and then kept for a while, so it shows at once
- * wherever it appears again; the last one stays until the next has arrived.
+ * wherever it appears again; the last one stays until the next has arrived. A picture that is black all over, as a
+ * TV's picture of its screen while an app keeps what it shows from being pictured, is no cover: the player shows its
+ * quiet face instead.
  */
 @Composable
 internal fun rememberCover(path: String?): ImageBitmap? {
     val pictures = LocalPictures.current
     var cover by remember { mutableStateOf(path?.let(covers::get)) }
-    LaunchedEffect(path) { cover = path?.let { covers.get(it) ?: fetched(it, pictures) } }
+    LaunchedEffect(path) {
+        cover = path?.let { covers.get(it) ?: it.takeIf { blanks.get(it) == null }?.let { fetched(it, pictures) } }
+    }
     return cover
 }
 
-// Decoded covers by path, shared by the player bar, the cards and Music.
+// Decoded covers by path, shared by the player bar, the cards and Music, and the paths of the pictures that are black
+// all over, so that they are not fetched again.
 private val covers = LruCache<String, ImageBitmap>(Pictures.coversKept)
+private val blanks = LruCache<String, Boolean>(Pictures.coversKept)
 
 /**
  * The colour [cover] is about, which its player takes for its accent and tints its page by ([coverColour]): found off
@@ -170,8 +176,31 @@ private suspend fun seedOf(cover: ImageBitmap, dispatcher: CoroutineDispatcher =
         coverColour(pixels) ?: Color.Unspecified
     }
 
-private suspend fun fetched(path: String, pictures: suspend (String) -> ByteArray?): ImageBitmap? =
-    pictures(path)?.let { decoded(it) }?.also { covers.put(path, it) }
+private suspend fun fetched(path: String, pictures: suspend (String) -> ByteArray?): ImageBitmap? {
+    val cover = pictures(path)?.let { decoded(it) } ?: return null
+    return if (isBlank(cover)) {
+        blanks.put(path, true)
+        null
+    } else {
+        cover.also { covers.put(path, it) }
+    }
+}
+
+// Whether [cover] is black all over: no sample of it brighter than [BLANK] in any channel.
+private suspend fun isBlank(cover: ImageBitmap, dispatcher: CoroutineDispatcher = Dispatchers.Default): Boolean =
+    withContext(dispatcher) {
+        val small = Bitmap.createScaledBitmap(cover.asAndroidBitmap(), BLANK_SAMPLE, BLANK_SAMPLE, true)
+        val pixels = IntArray(BLANK_SAMPLE * BLANK_SAMPLE)
+        small.getPixels(pixels, 0, BLANK_SAMPLE, 0, 0, BLANK_SAMPLE, BLANK_SAMPLE)
+        pixels.all { maxOf(it shr RED and CHANNEL, it shr GREEN and CHANNEL, it and CHANNEL) <= BLANK }
+    }
+
+// A cover is weighed for blackness on this many samples a side; a channel at most this bright is black.
+private const val BLANK_SAMPLE = 16
+private const val BLANK = 16
+private const val CHANNEL = 0xFF
+private const val RED = 16
+private const val GREEN = 8
 
 private suspend fun decoded(bytes: ByteArray, dispatcher: CoroutineDispatcher = Dispatchers.Default): ImageBitmap? =
     withContext(dispatcher) { BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap() }
