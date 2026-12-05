@@ -3,6 +3,7 @@ package io.github.hazymorning.zuhause.design.weather
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -62,15 +63,18 @@ public data class ForecastDay(
  * page's margins ([columns]) as [Counts.forecastDays] says, the rest a swipe away ([Carousel]). A day is its name,
  * today's in ink, over the glyph of its weather, alive, and its rain where any day tells rain. Under them one line
  * joins the days by their highs, rising and falling with them: each day a point on it, its high over the point. At the
- * foot stand the lows, in one row. Every part keeps one line across the days; only the line of the highs moves. The
- * row fades out towards the screen's edges ([fadingSides]), where the line runs on to the days out of sight. A tap on
- * a day opens the weather ([onTap]).
+ * foot stand the lows, in one row. Every part keeps one line across the days; only the line of the highs moves. Past
+ * the first day and the last the line runs on level to the screen's edges, so that it crosses the whole page. The row
+ * fades out towards the screen's edges ([fadingSides]), where the line runs on to the days out of sight. A tap on a day
+ * opens the weather ([onTap]).
  */
 @Composable
 public fun ForecastDays(days: List<ForecastDay>, columns: Columns, onTap: () -> Unit, modifier: Modifier = Modifier) {
     val colours = Zuhause.colours
     val type = Zuhause.type
     val width = columns.width / Counts.forecastDays
+    // The room between the days and the screen's edges, the page's margin, where the line runs on.
+    val margin = Spacing.page
     val hasRain = days.any { it.rain != null }
     val levels = levels(days.map { it.warmth })
     // The room of the line: a high's words over its point, the line's rise, and the lows under it.
@@ -78,12 +82,18 @@ public fun ForecastDays(days: List<ForecastDay>, columns: Columns, onTap: () -> 
         with(LocalDensity.current) {
             Graph(high = type.heading.lineHeight.toDp(), low = type.label.lineHeight.toDp())
         }
-    Carousel(itemWidth = width, modifier = modifier.fadingSides(ground = colours.bg), spacing = 0.dp) {
+    Carousel(
+        itemWidth = width,
+        modifier = modifier.fadingSides(ground = colours.bg),
+        contentPadding = PaddingValues(horizontal = margin),
+        spacing = 0.dp,
+    ) {
         Box {
             Canvas(modifier = Modifier.matchParentSize()) {
                 drawHighs(
                     levels = levels,
                     day = width.toPx(),
+                    margin = margin.toPx(),
                     graph = graph,
                     line = colours.textTertiary,
                     point = colours.textPrimary,
@@ -187,28 +197,30 @@ private fun levels(highs: List<Double?>): List<Float?> {
 }
 
 // The line through the days' points, each day [day] pixels wide, smooth and never past a point it joins, broken where
-// a day tells no high; then the points, each set off the line by a ring of the page's colour, as a thumb is off its
-// rail.
+// a day tells no high, and from the first day and the last on level across the [margin] to the screen's edges; then
+// the points, each set off the line by a ring of the page's colour, as a thumb is off its rail.
 @Suppress("LongParameterList") // What is drawn and its three colours, one parameter each.
 private fun DrawScope.drawHighs(
     levels: List<Float?>,
     day: Float,
+    margin: Float,
     graph: Graph,
     line: Color,
     point: Color,
     page: Color,
 ) {
     val top = size.height - graph.height.toPx()
+    val isRtl = layoutDirection == LayoutDirection.Rtl
+    val across = { at: Float -> if (isRtl) size.width - at else at }
     val points =
         levels.mapIndexed { index, level ->
-            level?.let {
-                val across = (index + MIDDLE) * day
-                val x = if (layoutDirection == LayoutDirection.Rtl) size.width - across else across
-                Offset(x = x, y = top + graph.point(it).toPx())
-            }
+            level?.let { Offset(x = across((index + MIDDLE) * day), y = top + graph.point(it).toPx()) }
         }
+    // Where the line leaves the page at either edge: level with the day nearest to it.
+    val start = points.firstOrNull()?.let { Offset(x = across(-margin), y = it.y) }
+    val end = points.lastOrNull()?.let { Offset(x = across(size.width + margin), y = it.y) }
     val stroke = Stroke(width = Sizes.pendingRing.toPx(), cap = StrokeCap.Round)
-    for (run in runs(points)) drawPath(smooth(run), color = line, style = stroke)
+    for (run in runs(listOf(start) + points + end)) drawPath(smooth(run), color = line, style = stroke)
     val radius = Sizes.forecastPoint.toPx() / 2
     for (at in points.filterNotNull()) {
         drawCircle(color = page, radius = radius + Sizes.thumbCollar.toPx(), center = at)
