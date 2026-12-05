@@ -37,12 +37,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.graphics.vector.VectorGroup
-import androidx.compose.ui.graphics.vector.VectorPath
-import androidx.compose.ui.graphics.vector.toPath
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
@@ -64,7 +59,6 @@ import io.github.hazymorning.zuhause.design.control.rememberHaptics
 import io.github.hazymorning.zuhause.design.edit.lifted
 import io.github.hazymorning.zuhause.design.icon.Glyph
 import io.github.hazymorning.zuhause.design.icon.GlyphIcon
-import io.github.hazymorning.zuhause.design.icon.glyphVector
 import io.github.hazymorning.zuhause.design.theme.Motion
 import io.github.hazymorning.zuhause.design.theme.Radii
 import io.github.hazymorning.zuhause.design.theme.Sizes
@@ -73,10 +67,8 @@ import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
 import io.github.hazymorning.zuhause.design.theme.tappable
 import kotlinx.coroutines.launch
-import kotlin.math.roundToInt
-import kotlin.math.sqrt
 
-/** What a tab of the bottom navigation shows at its icon's top end while something in its place is on. */
+/** What a tab of the bottom navigation shows in its icon's top end corner while something in its place is on. */
 public sealed interface TabBadge {
     /** Something is on there, such as music that plays: a small dot. */
     public data object Dot : TabBadge
@@ -102,9 +94,10 @@ public class NavigationEdit(
  * last ([settingsTab]). Each is its icon alone, which TalkBack reads by the tab's name, on a face of its own that stands
  * off the page by its tone ([io.github.hazymorning.zuhause.design.theme.Colours.nav]), with no line along its top. The
  * [selected] tab's icon is drawn in the primary ink, the others in the third: the open tab is only the stronger one,
- * with no shape behind it. While something is on in a tab's place, its badge ([badges], by the tab's key) sits at the
- * top end of its icon, with a gap of the bar's tone around it where it meets the icon: a dot of the accent, or how many
- * in a disc a little larger. It lies at the foot of the [Dock], which lifts it off what scrolls under it.
+ * with no shape behind it. While something is on in a tab's place, its badge ([badges], by the tab's key) sits in the
+ * top end corner of its icon's box, at one place on every tab whatever its glyph draws, with a gap of the bar's tone
+ * around it where it meets the icon: a dot of the accent, or how many in a disc a little larger, on the dot's line.
+ * It lies at the foot of the [Dock], which lifts it off what scrolls under it.
  *
  * In edit mode ([edit]) the bar is arranged where it lies: each tab stands on a tile, as something to take hold of,
  * and follows a finger that drags it sideways, the others making room; a tap opens its sheet; and a plus on a tile of
@@ -155,7 +148,7 @@ public fun BottomNavigation(
     }
 }
 
-// One tab: its icon, in the primary ink while selected, and its badge at the icon's top end while it has one.
+// One tab: its icon, in the primary ink while selected, and its badge in the icon's top end corner while it has one.
 @Composable
 private fun NavigationTab(
     tab: ShownTab,
@@ -189,7 +182,6 @@ private fun NavigationTab(
         contentAlignment = Alignment.Center,
     ) {
         Badged(
-            corner = inkCorner(tab.glyph),
             icon = { TabIcon(tab = tab, isSelected = isSelected, description = description) },
             badge = {
                 AnimatedVisibility(visible = badge != null, enter = fadeIn(Motion.fade()), exit = fadeOut(Motion.fade())) {
@@ -365,58 +357,25 @@ private fun TabTile(isLifted: Boolean, content: @Composable () -> Unit) {
     ) { content() }
 }
 
-// The icon, and its badge on [corner], the top end corner of the icon's drawing as a share of its size: a dot has its
-// middle there, wherever in its grid the glyph draws; a count reaches as far into the glyph as the dot does, and grows
-// away from it, up and to the end.
+// The icon, and its badge in the top end corner of the icon's box, at one place on every tab whatever its glyph
+// draws: a dot lies in the corner, touching the box's top and its end. A count has its middle on the dot's line and
+// begins where the dot begins, so the badges of a bar stand on one line and a count grows towards the end, a longer
+// one further. A badge takes no room: an icon stands where it does without one.
 @Composable
-private fun Badged(corner: Offset, icon: @Composable () -> Unit, badge: @Composable () -> Unit) {
+private fun Badged(icon: @Composable () -> Unit, badge: @Composable () -> Unit) {
     Layout(contents = listOf(icon, badge)) { (icons, badges), constraints ->
         val glyph = icons.map { it.measure(constraints) }
         val marks = badges.map { it.measure(Constraints()) }
         val width = glyph.maxOfOrNull { it.width } ?: 0
         val height = glyph.maxOfOrNull { it.height } ?: 0
-        val dot = (Sizes.badgeDot / 2 + Sizes.badgeGap).toPx()
+        val dot = Sizes.badgeDot.roundToPx()
+        val gap = Sizes.badgeGap.roundToPx()
         layout(width, height) {
-            glyph.forEach { it.place(x = 0, y = 0) }
-            marks.forEach { mark ->
-                // The middle of the badge's round end towards the glyph, as far along the diagonal as it is larger.
-                val round = mark.height / 2f
-                val away = (round - dot).coerceAtLeast(0f) / SQRT_2
-                val x = corner.x * width + away - round
-                val y = corner.y * height - away - round
-                mark.place(x = x.roundToInt(), y = y.roundToInt())
-            }
+            glyph.forEach { it.placeRelative(x = 0, y = 0) }
+            // A badge is measured with the gap around it.
+            marks.forEach { mark -> mark.placeRelative(x = width - dot - gap, y = (dot - mark.height) / 2) }
         }
     }
-}
-
-// The top end corner of [glyph]'s drawing, as a share of its size from its top start: how far its strokes reach to the
-// end and how high, as its vector draws them, whatever room its grid leaves around them.
-@Composable
-private fun inkCorner(glyph: Glyph): Offset {
-    val vector = glyphVector(glyph, Sizes.iconNavigation)
-    return remember(vector) { vector.inkCorner() }
-}
-
-// The vector's paths' reach, each widened by half its stroke; the glyphs draw without groups that move their paths.
-private fun ImageVector.inkCorner(): Offset {
-    var end = 0f
-    var top = viewportHeight
-    fun reach(group: VectorGroup) {
-        group.forEach { node ->
-            when (node) {
-                is VectorGroup -> reach(node)
-                is VectorPath -> {
-                    val half = if (node.stroke != null) node.strokeLineWidth / 2 else 0f
-                    val bounds = node.pathData.toPath().getBounds()
-                    end = maxOf(end, bounds.right + half)
-                    top = minOf(top, bounds.top - half)
-                }
-            }
-        }
-    }
-    reach(root)
-    return if (end > top) Offset(end / viewportWidth, top / viewportHeight) else Offset(1f, 0f)
 }
 
 // A badge on the bar's tone, which keeps a gap of it around the badge where it meets the icon. A count's figures grow
@@ -449,8 +408,6 @@ private fun Badge(badge: TabBadge) {
 
 // The room beside a count's figures, where two of them make the disc a capsule.
 private val COUNT_SIDE = 4.dp
-
-private val SQRT_2 = sqrt(2f)
 
 // How far a count's figures grow with the phone's font scale.
 private const val MOST_FONT_SCALE = 1.3f

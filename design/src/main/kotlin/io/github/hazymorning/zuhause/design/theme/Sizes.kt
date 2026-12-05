@@ -182,8 +182,8 @@ public object Sizes {
     public val navigationInset: Dp = 18.dp
 
     /**
-     * A tab's badge at its icon's top end: a dot while something is on there, a disc a little larger with how many,
-     * and the gap of the bar's tone around either where it meets the icon.
+     * A tab's badge in the top end corner of its icon's box: a dot while something is on there, a disc a little larger
+     * with how many, and the gap of the bar's tone around either where it meets the icon.
      */
     public val badgeDot: Dp = 6.dp
     public val badgeCount: Dp = 16.dp

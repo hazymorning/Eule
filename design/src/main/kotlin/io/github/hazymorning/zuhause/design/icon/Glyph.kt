@@ -121,9 +121,9 @@ public fun GlyphIcon(
     )
 }
 
-/** [glyph]'s drawing as it is drawn at [size]: on its own grid, its strokes as wide there as [Sizes.glyphStroke]. */
+// [glyph]'s drawing as it is drawn at [size]: on its own grid, its strokes as wide there as [Sizes.glyphStroke].
 @Composable
-internal fun glyphVector(glyph: Glyph, size: Dp): ImageVector {
+private fun glyphVector(glyph: Glyph, size: Dp): ImageVector {
     val drawn = ImageVector.vectorResource(glyph.drawable)
     return remember(drawn, size) { drawn.stroked(width = Sizes.glyphStroke.value * drawn.viewportWidth / size.value) }
 }
