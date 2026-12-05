@@ -61,15 +61,17 @@ private fun DeviceSheet(app: App, sheets: Sheets, key: SheetKey.Details) {
         return
     }
     val card = shown.card
-    Sheet(
-        title = card.name,
-        subtitle = subtitle(shown),
-        onDismiss = sheets::close,
-    ) {
-        DetailsSheet(
+    val page =
+        devicePage(
             state = shown,
             send = { command, isUse -> app.send(command, card.subjects, isUse) },
             still = app.still,
         )
-    }
+    Sheet(
+        title = page.title,
+        subtitle = page.subtitle,
+        action = page.action,
+        onDismiss = sheets::close,
+        content = page.content,
+    )
 }

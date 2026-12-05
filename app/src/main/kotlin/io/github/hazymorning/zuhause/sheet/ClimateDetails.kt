@@ -17,8 +17,8 @@ import io.github.hazymorning.zuhause.haclient.Command
 import io.github.hazymorning.zuhause.haclient.ControlState
 
 /**
- * A thermostat's sheet (light-sheet3): the target between minus and plus with the room's temperature under it, then
- * the modes the thermostat reports, Off last.
+ * A thermostat's controls under its sheet's head, which tells what its room measures: the target between minus and
+ * plus, named as what is set, then the modes the thermostat reports, Off last.
  */
 @Composable
 internal fun ClimateDetails(state: DetailsSheetUiState, send: (Command, Boolean) -> Unit) {
@@ -31,10 +31,6 @@ internal fun ClimateDetails(state: DetailsSheetUiState, send: (Command, Boolean)
         Stepper(
             label = stringResource(R.string.sheet_target),
             value = target?.let { Formats.setTemperature(it, locale) } ?: Formats.UNKNOWN_NUMBER,
-            caption =
-            climate?.temperature?.let {
-                stringResource(R.string.sheet_current, Formats.measuredTemperature(it, locale))
-            },
             onDecrease = steps.onCooler,
             onIncrease = steps.onWarmer,
             canDecrease = steps.canCool && !state.isDisabled,

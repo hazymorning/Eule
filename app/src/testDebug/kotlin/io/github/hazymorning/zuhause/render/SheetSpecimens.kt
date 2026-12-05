@@ -37,15 +37,15 @@ import io.github.hazymorning.zuhause.haclient.Reading
 import io.github.hazymorning.zuhause.haclient.VacuumAction
 import io.github.hazymorning.zuhause.haclient.VacuumPhase
 import io.github.hazymorning.zuhause.sheet.ConnectionMessage
-import io.github.hazymorning.zuhause.sheet.DetailsSheet
 import io.github.hazymorning.zuhause.sheet.DetailsSheetUiState
 import io.github.hazymorning.zuhause.sheet.LocalHistory
 import io.github.hazymorning.zuhause.sheet.StatusContent
 import io.github.hazymorning.zuhause.sheet.WeatherContent
 import io.github.hazymorning.zuhause.sheet.connectionTexts
 import io.github.hazymorning.zuhause.sheet.detailsSheetUiState
+import io.github.hazymorning.zuhause.sheet.devicePage
 import io.github.hazymorning.zuhause.sheet.statusSheetUiState
-import io.github.hazymorning.zuhause.sheet.subtitle
+import io.github.hazymorning.zuhause.sheet.weatherSubtitle
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalTime
@@ -134,9 +134,8 @@ internal fun SheetOnCanvas(content: @Composable () -> Unit) {
 internal fun SheetOverScreen(state: AppState) {
     val sheets = checkNotNull(state.layout).statusCards.mapNotNull { detailsSheetUiState(state, it.key) }
     val sheet = sheets.firstOf(CardType.Vacuum) ?: sheets.first()
-    Sheet(title = sheet.card.name, subtitle = subtitle(sheet), onDismiss = {}) {
-        DetailsSheet(state = sheet, send = { _, _ -> }, still = { null })
-    }
+    val page = devicePage(state = sheet, send = { _, _ -> }, still = { null })
+    Sheet(title = page.title, subtitle = page.subtitle, action = page.action, onDismiss = {}, content = page.content)
 }
 
 private fun List<DetailsSheetUiState>.firstOf(type: CardType): DetailsSheetUiState? =
@@ -177,11 +176,14 @@ private fun Device(state: AppState, pick: (List<DetailsSheetUiState>) -> Details
     val sheet = checkNotNull(pick(sheets)) { "No card of this kind in this home" }
     CompositionLocalProvider(LocalHistory provides { _, since -> aDay(since) }) {
         Frame {
+            val page = devicePage(state = sheet, send = { _, _ -> }, still = { null })
             SheetFrame(
-                title = sheet.card.name,
-                subtitle = subtitle(sheet),
+                title = page.title,
+                subtitle = page.subtitle,
+                action = page.action,
                 onClose = {},
-            ) { DetailsSheet(state = sheet, send = { _, _ -> }, still = { null }) }
+                content = page.content,
+            )
         }
     }
 }
@@ -221,8 +223,13 @@ private fun Status(state: AppState) {
 private fun Weather(state: AppState) {
     val status = checkNotNull(statusSheetUiState(state))
     Frame {
-        SheetFrame(title = stringResource(R.string.weather_title), subtitle = status.homeName, onClose = {}) {
-            WeatherContent(weather = checkNotNull(status.weather), isUnavailable = status.isWeatherUnavailable)
+        val weather = checkNotNull(status.weather)
+        SheetFrame(
+            title = stringResource(R.string.weather_title),
+            subtitle = weatherSubtitle(status.homeName, weather, status.isWeatherUnavailable),
+            onClose = {},
+        ) {
+            WeatherContent(weather = weather)
         }
     }
 }

@@ -23,12 +23,13 @@ import io.github.hazymorning.zuhause.haclient.ControlState
 import io.github.hazymorning.zuhause.haclient.CoverPhase
 
 /**
- * A blind's or a garage door's sheet: the window shows how far it is open and, where the cover takes a position, a
- * drag across it sets one, sent once when the finger lifts. A blind has Open, Stop and Close; a garage door moves only
+ * A blind's or a garage door's controls under its sheet's head, which tells how far it is open: the window shows it
+ * and, where the cover takes a position, a drag across it sets one, which the head tells while the finger moves
+ * ([held]) and which is sent once when the finger lifts. A blind has Open, Stop and Close; a garage door moves only
  * after a hold.
  */
 @Composable
-internal fun CoverDetails(state: DetailsSheetUiState, send: (Command, Boolean) -> Unit) {
+internal fun CoverDetails(state: DetailsSheetUiState, send: (Command, Boolean) -> Unit, held: HeldStatus) {
     val card = state.card
     val cover = card.state as? ControlState.Cover
     val isClosed = cover?.phase == CoverPhase.Closed
@@ -41,9 +42,9 @@ internal fun CoverDetails(state: DetailsSheetUiState, send: (Command, Boolean) -
             )
         }
     val canSet = card.capabilities.canSetPosition && !state.isDisabled
+    held.Tell(if (opening.isHeld) status(card.copy(state = coverAt(percentOf(opening.value)))) else null)
     CoverOpening(
         label = stringResource(R.string.sheet_opening),
-        valueText = status(if (opening.isHeld) card.copy(state = coverAt(percentOf(opening.value))) else card),
         fraction = opening.value,
         onChange = { fraction: Float -> opening.change(fraction) }.takeIf { canSet },
         onChangeFinished = opening::finish,

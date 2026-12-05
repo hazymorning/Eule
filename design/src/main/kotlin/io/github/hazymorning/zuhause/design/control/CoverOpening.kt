@@ -4,10 +4,8 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -33,29 +31,24 @@ import io.github.hazymorning.zuhause.design.theme.Colours
 import io.github.hazymorning.zuhause.design.theme.Motion
 import io.github.hazymorning.zuhause.design.theme.Radii
 import io.github.hazymorning.zuhause.design.theme.Sizes
-import io.github.hazymorning.zuhause.design.theme.Spacing
-import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
 import io.github.hazymorning.zuhause.design.theme.concentric
 
 /**
- * A cover's block, built as the light's, right on the sheet: how far it is open ([valueText], "Open", "40 %") in large
- * type, and under it a window and its blind: the glass shows through the open [fraction] (0 closed, 1 open), the slats
- * above it. [label] ("Opening") names the window for TalkBack. With [onChange] a drag up or down on the window moves
- * the blind, ticking at either end, and [onChangeFinished] follows when the finger lifts; without it the window only
- * shows.
+ * A cover's window and its blind, right on the sheet: the glass shows through the open [fraction] (0 closed, 1 open),
+ * the slats above it. How far it is open the sheet's head tells, so the window carries no words; [label] ("Opening")
+ * names it for TalkBack. With [onChange] a drag up or down on the window moves the blind, ticking at either end, and
+ * [onChangeFinished] follows when the finger lifts; without it the window only shows.
  */
 @Composable
 public fun CoverOpening(
     label: String,
-    valueText: String,
     fraction: Float,
     modifier: Modifier = Modifier,
     onChange: ((Float) -> Unit)? = null,
     onChangeFinished: () -> Unit = {},
 ) {
     val colours = Zuhause.colours
-    val type = Zuhause.type
     var isDragging by remember { mutableStateOf(false) }
     val animated = remember { Animatable(fraction) }
     // The blind follows the finger at once and moves to any other value.
@@ -85,21 +78,17 @@ public fun CoverOpening(
                 }
             }
         }
-    Column(modifier = modifier.fillMaxWidth()) {
-        Text(text = valueText, style = type.display, colour = colours.textPrimary, maxLines = 1)
-        Box(
-            modifier =
-            Modifier
-                .padding(top = Spacing.l)
-                .fillMaxWidth()
-                .height(Sizes.coverOpening)
-                .then(meaning)
-                .then(drag)
-                .clip(RoundedCornerShape(concentric(Radii.segment)))
-                .background(colours.surfaceOff)
-                .drawBehind { drawBlind(colours, open = if (isDragging) fraction else animated.value) },
-        )
-    }
+    Box(
+        modifier =
+        modifier
+            .fillMaxWidth()
+            .height(Sizes.coverOpening)
+            .then(meaning)
+            .then(drag)
+            .clip(RoundedCornerShape(concentric(Radii.segment)))
+            .background(colours.surfaceOff)
+            .drawBehind { drawBlind(colours, open = if (isDragging) fraction else animated.value) },
+    )
 }
 
 // A drag up or down sets the opening under the finger, ticking at either end; the finger lifting finishes it.

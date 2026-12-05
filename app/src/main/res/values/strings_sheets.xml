@@ -5,7 +5,6 @@
     <string name="sheet_kelvin">%1$d\u00A0K</string>
     <string name="sheet_included">In this group</string>
     <string name="sheet_target">Target temperature</string>
-    <string name="sheet_current">Currently %1$s</string>
     <string name="sheet_mode_heat">Heat</string>
     <string name="sheet_mode_cool">Cool</string>
     <string name="sheet_mode_heat_cool">Heat &amp; cool</string>

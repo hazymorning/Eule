@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -22,9 +21,9 @@ import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
 
 /**
- * A large [value] between round minus and plus buttons, right on the sheet, with [caption] under it, such as a
- * thermostat's target over what the room measures ("Now 20.6°"): the buttons around it say that it is what is set, so
- * [label] ("Target") is for TalkBack, which reads it before the value. Each step ticks.
+ * What a sheet's control is set to, between round minus and plus buttons, right on the sheet: the [value], as large as
+ * the sheet's title, over the word for what it is ([label], "Target"), so that it does not read as the state the
+ * sheet's head tells, such as a thermostat's target under the temperature its room has. Each step ticks.
  */
 @Composable
 public fun Stepper(
@@ -33,7 +32,6 @@ public fun Stepper(
     onDecrease: () -> Unit,
     onIncrease: () -> Unit,
     modifier: Modifier = Modifier,
-    caption: String? = null,
     canDecrease: Boolean = true,
     canIncrease: Boolean = true,
 ) {
@@ -57,26 +55,18 @@ public fun Stepper(
             modifier =
             Modifier.weight(1f).semantics(mergeDescendants = true) {
                 liveRegion = LiveRegionMode.Polite
-                contentDescription = listOfNotNull(label, value, caption).joinToString(separator = ", ")
+                contentDescription = listOf(label, value).joinToString(separator = ", ")
             },
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(
                 text = value,
-                style = type.display,
+                style = type.headline,
                 colour = colours.textPrimary,
                 align = TextAlign.Center,
                 maxLines = 1,
             )
-            if (caption != null) {
-                Text(
-                    text = caption,
-                    style = type.body,
-                    colour = colours.textSecondary,
-                    align = TextAlign.Center,
-                    modifier = Modifier.padding(top = Spacing.xxs),
-                )
-            }
+            Text(text = label, style = type.label, colour = colours.textSecondary, align = TextAlign.Center)
         }
         StepButton(
             glyph = Glyph.Plus,

@@ -15,9 +15,10 @@ import androidx.compose.ui.unit.sp
 import io.github.hazymorning.zuhause.design.R
 
 /**
- * The type scale, all in Geologica, upright and with its soft ends (no sharpness): four sizes for what is read, and
- * one more for the figures of a badge, in two weights of its variable weight. What heads something is set at [STRONG], a little short of bold, everything else at [REGULAR], a
- * little over regular; size sets a text's level and colour what is secondary in it, so no third weight is needed. The
+ * The type scale, all in Geologica, upright and with its soft ends (no sharpness): five sizes for what is read, and
+ * one more for the figures of a badge, in two weights of its variable weight. What heads something is set at [STRONG],
+ * a little short of bold, everything else at [REGULAR], a little over regular; size sets a text's level and colour what
+ * is secondary in it, so no third weight is needed. The
  * large titles run a little tighter, their words a little further apart (see [wordSpacing]). Figures are tabular
  * throughout, so a value that moves under a finger, a temperature, a percentage, a slider's value, does not shift its
  * neighbours. Sizes are sp, so the phone's font scale applies.
@@ -28,10 +29,16 @@ import io.github.hazymorning.zuhause.design.R
  * hyphenated, where [Text] lays it out ("Wohnzimmer- / deckenleuchte"), rather than cut at any letter.
  */
 public object TextStyles {
-    /** A screen's title, a room's name on its picture, and the large value of a sheet or of the weather. */
+    /** A screen's title and a room's name on its picture. */
     public val display: TextStyle = style(size = 30f, weight = STRONG, tracking = TITLE_TRACKING, height = 1.1f)
 
-    /** A section's title, a sheet's title and a room's name on its card. */
+    /**
+     * A sheet's title, the largest on it: a step under a screen's, as a sheet is a part of the screen, and a step over
+     * a section's. Also the one value a sheet's control is set to, between its minus and its plus.
+     */
+    public val headline: TextStyle = style(size = 24f, weight = STRONG, tracking = TITLE_TRACKING, height = 1.15f)
+
+    /** A section's title and a room's name on its card. */
     public val title: TextStyle = style(size = 18f, weight = STRONG, tracking = TITLE_TRACKING, height = 1.2f)
 
     /** A name that heads its tile, card or row: a device, a room, what is playing. */

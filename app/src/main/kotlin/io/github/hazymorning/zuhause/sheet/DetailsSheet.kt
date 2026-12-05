@@ -10,9 +10,7 @@ import io.github.hazymorning.zuhause.R
 import io.github.hazymorning.zuhause.card.CardUiState
 import io.github.hazymorning.zuhause.card.controlStatus
 import io.github.hazymorning.zuhause.card.errorText
-import io.github.hazymorning.zuhause.card.status
 import io.github.hazymorning.zuhause.design.Formats
-import io.github.hazymorning.zuhause.design.control.PowerBlock
 import io.github.hazymorning.zuhause.design.control.WideButton
 import io.github.hazymorning.zuhause.design.control.rememberHaptics
 import io.github.hazymorning.zuhause.design.icon.Glyph
@@ -28,14 +26,17 @@ import io.github.hazymorning.zuhause.haclient.ControlId
 import io.github.hazymorning.zuhause.haclient.ControlState
 
 /**
- * A device's sheet by its type, or why it cannot be reached. Every control sends through [send] with whether the
- * command is a use of its own; [still] fetches a camera's still. A command that failed says why at the top.
+ * A device's controls on its sheet, by its type, or why it cannot be reached. Its state stands in the sheet's head,
+ * not here; a control that a finger holds tells the head its value through [held]. Every control sends through [send]
+ * with whether the command is a use of its own; [still] fetches a camera's still. A command that failed says why at the
+ * top.
  */
 @Composable
-fun DetailsSheet(
+internal fun DetailsSheet(
     state: DetailsSheetUiState,
     send: (Command, Boolean) -> Unit,
     still: suspend (ControlId) -> ByteArray?,
+    held: HeldStatus,
 ) {
     val card = state.card
     val haptics = rememberHaptics()
@@ -45,14 +46,14 @@ fun DetailsSheet(
             card.state == ControlState.Unavailable -> {
                 MessageState(
                     glyph = Glyph.Offline,
-                    title = stringResource(R.string.connection_unreachable),
+                    title = null,
                     message = stringResource(R.string.sheet_offline_message, card.name),
                     modifier = Modifier.endingOnWords(),
                 )
             }
 
             card.type == CardType.Light -> {
-                LightDetails(state, send)
+                LightDetails(state, send, held)
             }
 
             card.type == CardType.Climate -> {
@@ -61,7 +62,7 @@ fun DetailsSheet(
             }
 
             card.type == CardType.Cover -> {
-                CoverDetails(state, send)
+                CoverDetails(state, send, held)
             }
 
             card.type == CardType.Lock -> {
@@ -77,16 +78,6 @@ fun DetailsSheet(
             }
 
             card.type == CardType.Switch -> {
-                val isOn = (card.state as? ControlState.Switch)?.isOn == true
-                PowerBlock(
-                    value = status(card),
-                    isOn = isOn,
-                    description = card.name,
-                    onToggle = { on ->
-                        send(if (on) Command.TurnOn(card.controls) else Command.TurnOff(card.controls), true)
-                    },
-                    isEnabled = !state.isDisabled,
-                )
                 Readings(state, isMainShown = false)
             }
 
@@ -103,25 +94,12 @@ fun DetailsSheet(
 
             else -> {
                 SensorHistory(card)
-                Readings(state, isMainShown = true)
+                // What only switches has its switch and its state in the head; a reading is named by its row.
+                Readings(state, isMainShown = card.state !is ControlState.Switch)
             }
         }
     }
 }
-
-/**
- * The sheet's line under the name: the room, and the state of a lock or a robot vacuum, which their sheets show no
- * value of their own for: a lock's hold button and a vacuum's keys say what they do, not what is.
- */
-@Composable
-internal fun subtitle(state: DetailsSheetUiState): String? {
-    val card = state.card
-    return listOfNotNull(card.roomName, status(card).takeIf { card.type in statedUnderName })
-        .joinToString(Formats.SEPARATOR)
-        .ifEmpty { null }
-}
-
-private val statedUnderName = setOf(CardType.Lock, CardType.Vacuum)
 
 // The device's controls as rows, its main one first unless the sheet shows that above.
 @Composable

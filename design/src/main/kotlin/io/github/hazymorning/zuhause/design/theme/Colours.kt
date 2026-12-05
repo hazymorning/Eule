@@ -105,7 +105,7 @@ public data class Colours(
         }
 
         private const val HAIRLINE = 0.08f
-        private const val SCRIM_LIGHT = 0.32f
-        private const val SCRIM_DARK = 0.56f
+        private const val SCRIM_LIGHT = 0.48f
+        private const val SCRIM_DARK = 0.74f
     }
 }

@@ -54,7 +54,8 @@ import kotlinx.coroutines.launch
 
 /**
  * A sheet: the dialog in the middle of the screen in which a device, a player, the weather, the house's status or a
- * step of edit mode opens, drawn in the app's own window. Every sheet has the one frame of [SheetFrame], as wide as the
+ * step of edit mode opens, drawn in the app's own window. Every sheet has the one frame of [SheetFrame], with its
+ * [title], its [subtitle] and the [action] of what it is about in its head, as wide as the
  * screen allows inside its margins up to `Sizes.sheetWidth`, and as tall as what it shows up to the screen's height,
  * beyond which its content scrolls under its head. It fades in over a dimming scrim as it grows and rises a little
  * into place, and the screens behind it blur as far as it is there (behindSheets); in the light theme a soft shadow
@@ -71,6 +72,7 @@ public fun Sheet(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
     subtitle: String? = null,
+    action: (@Composable () -> Unit)? = null,
     isOpen: Boolean = true,
     content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -146,7 +148,9 @@ public fun Sheet(
                         onDragStopped = { velocity -> pull.release(velocity) },
                     ),
             ) {
-                OnSurface { SheetFrame(title = title, subtitle = subtitle, onClose = leave, content = content) }
+                OnSurface {
+                    SheetFrame(title = title, subtitle = subtitle, action = action, onClose = leave, content = content)
+                }
             }
         }
     }

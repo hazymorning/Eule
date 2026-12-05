@@ -181,14 +181,22 @@ internal fun HomeWeatherChip(weather: Weather, isUnavailable: Boolean, onOpen: (
     )
 }
 
-// The weather now as it reads: its temperature, then its weather in words where that is known; where the weather
-// reports neither, today's of the forecast [days] stand in.
+/**
+ * The weather now as it reads, wherever it heads something: its temperature, then its weather in words where that is
+ * known, or that it is out of reach ([isUnavailable]); where the weather reports neither, today's of the forecast
+ * [days] stand in.
+ */
 @Composable
-private fun weatherNow(weather: Weather, days: List<WeatherDay>): List<String> {
+internal fun weatherNow(weather: Weather, days: List<WeatherDay>, isUnavailable: Boolean = false): List<String> {
     val locale = LocalConfiguration.current.locales[0]
     val today = days.firstOrNull()?.forecast
     val temperature = (weather.temperature ?: today?.temperature)?.let { Formats.weatherTemperature(it, locale) }
-    val condition = weatherText(weather.condition ?: today?.condition)?.let { stringResource(it) }
+    val condition =
+        if (isUnavailable) {
+            stringResource(R.string.connection_unreachable)
+        } else {
+            weatherText(weather.condition ?: today?.condition)?.let { stringResource(it) }
+        }
     return listOfNotNull(temperature ?: Formats.UNKNOWN_NUMBER, condition)
 }
 

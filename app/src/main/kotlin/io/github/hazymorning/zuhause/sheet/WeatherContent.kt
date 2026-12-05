@@ -21,10 +21,10 @@ import io.github.hazymorning.zuhause.design.settings.SettingsGroup
 import io.github.hazymorning.zuhause.design.weather.ForecastRow
 import io.github.hazymorning.zuhause.design.weather.HourlyForecast
 import io.github.hazymorning.zuhause.design.weather.StatBox
-import io.github.hazymorning.zuhause.design.weather.WeatherNow
 import io.github.hazymorning.zuhause.haclient.Weather
 import io.github.hazymorning.zuhause.haclient.WeatherCondition
 import io.github.hazymorning.zuhause.home.weatherDays
+import io.github.hazymorning.zuhause.home.weatherNow
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -33,33 +33,17 @@ import java.time.temporal.ChronoUnit
 import kotlin.math.roundToInt
 
 /**
- * The [weather] outside: now, with today's low and high, how it feels, the wind and the humidity, the hours ahead, then
- * the days ahead from today on as the rows of a group, by their dates, as Home shows them, so that a forecast made
- * yesterday does not call yesterday today; while its control cannot be reached ([isUnavailable]) it says so in the place of the condition.
+ * The [weather] outside, under a head that tells it now ([weatherLine]): how it feels, the wind and the humidity, the
+ * hours ahead, then the days ahead from today on as the rows of a group, by their dates, as Home shows them, so that a
+ * forecast made yesterday does not call yesterday today.
  */
 @Composable
-fun WeatherContent(weather: Weather, isUnavailable: Boolean) {
+fun WeatherContent(weather: Weather) {
     val locale = LocalConfiguration.current.locales[0]
     val degrees = { value: Double? -> value?.let { Formats.weatherTemperature(it, locale) } ?: Formats.UNKNOWN_NUMBER }
-    val degreesMeasured = { value: Double? ->
-        value?.let { Formats.measuredTemperature(it, locale) } ?: Formats.UNKNOWN_NUMBER
-    }
     val today = LocalDate.now()
     val days = weatherDays(weather, today, ZoneId.systemDefault()).take(Counts.forecastDays)
-    val todays = days.firstOrNull()?.takeIf { it.date == today }?.forecast
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.grid)) {
-        WeatherNow(
-            temperature = degreesMeasured(weather.temperature),
-            glyph = weatherGlyph(weather.condition),
-            condition =
-            if (isUnavailable) {
-                stringResource(R.string.connection_unreachable)
-            } else {
-                weatherText(weather.condition)?.let { stringResource(it) } ?: Formats.UNKNOWN_NUMBER
-            },
-            low = degrees(todays?.lowTemperature),
-            high = degrees(todays?.temperature),
-        )
         val stats = stats(weather)
         CardGrid(count = stats.size, columns = stats.size, minColumn = Sizes.statColumn) { index, modifier ->
             StatBox(label = stats[index].first, value = stats[index].second, modifier = modifier)
@@ -168,3 +152,13 @@ internal fun weatherText(condition: WeatherCondition?): Int? =
         WeatherCondition.WindyVariant -> R.string.weather_windy_variant
         null -> null
     }
+
+/**
+ * The weather now in one line, as a sheet's head or a section's title tells it: "5° · Cloudy", or that it is out of
+ * reach ([isUnavailable]).
+ */
+@Composable
+fun weatherLine(weather: Weather, isUnavailable: Boolean): String {
+    val days = weatherDays(weather, LocalDate.now(), ZoneId.systemDefault())
+    return weatherNow(weather = weather, days = days, isUnavailable = isUnavailable).joinToString(Formats.SEPARATOR)
+}

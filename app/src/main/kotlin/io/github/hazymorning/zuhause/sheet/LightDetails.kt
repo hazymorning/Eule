@@ -22,7 +22,6 @@ import io.github.hazymorning.zuhause.design.card.fractionOf
 import io.github.hazymorning.zuhause.design.card.percentOf
 import io.github.hazymorning.zuhause.design.control.ColourSwatches
 import io.github.hazymorning.zuhause.design.control.LabelledSlider
-import io.github.hazymorning.zuhause.design.control.PowerBlock
 import io.github.hazymorning.zuhause.design.control.RoundButton
 import io.github.hazymorning.zuhause.design.control.RoundTone
 import io.github.hazymorning.zuhause.design.control.Slider
@@ -48,52 +47,34 @@ import io.github.hazymorning.zuhause.haclient.ControlState
 import kotlin.math.roundToInt
 
 /**
- * A light's sheet: its state and brightness right on the sheet with its switch, then, while it is on, its
- * colour temperature over the lamp's own range and its light moods, as two tabs where the lamp takes both; then the
- * lights of a group. The light follows the brightness while the finger moves; the value where it lifts is sent once,
- * as are the others.
+ * A light's controls under its sheet's head, which tells its state and holds its switch: its brightness, then, while
+ * it is on, its colour temperature over the lamp's own range and its light moods, as two tabs where the lamp takes
+ * both; then the lights of a group. The light follows the brightness while the finger moves, and the head tells it
+ * ([held]); the value where the finger lifts is sent once, as are the others.
  */
 @Composable
-internal fun LightDetails(state: DetailsSheetUiState, send: (Command, Boolean) -> Unit) {
+internal fun LightDetails(state: DetailsSheetUiState, send: (Command, Boolean) -> Unit, held: HeldStatus) {
     val card = state.card
     val light = card.state as? ControlState.Light
-    val capabilities = card.capabilities
     val isOn = light?.isOn == true
     val locale = LocalConfiguration.current.locales[0]
     val brightness = rememberBrightness(card, send)
-    val isReported = isOn && light.brightness != null
-    val percent = percentOf(brightness.value).takeIf { brightness.isHeld || isReported }
-    val canDim = capabilities.canSetBrightness
-    PowerBlock(
-        value =
-        when {
-            percent != null -> Formats.percentage(percent, locale)
-            isOn -> stringResource(R.string.card_on)
-            else -> stringResource(R.string.card_off)
-        },
-        isOn = isOn,
-        description = card.name,
-        onToggle = { send(if (it) Command.TurnOn(card.controls) else Command.TurnOff(card.controls), true) },
-        isEnabled = !state.isDisabled,
-        content =
-        if (canDim) {
-            {
-                Slider(
-                    value = brightness.value,
-                    onValueChange = brightness::change,
-                    description = stringResource(R.string.sheet_brightness),
-                    valueText = Formats.percentage(percentOf(brightness.value), locale),
-                    onValueChangeFinished = brightness::finish,
-                    proportions = SliderSize.Sheet,
-                    face = Zuhause.colours.nav,
-                    isEnabled = !state.isDisabled,
-                    isActive = isOn,
-                )
-            }
-        } else {
-            null
-        },
-    )
+    val percent = Formats.percentage(percentOf(brightness.value), locale)
+    // The head tells the brightness the slider shows, which is the lamp's own but for the moment after a finger set it.
+    held.Tell(percent.takeIf { brightness.isHeld || (isOn && light.brightness != null) })
+    if (card.capabilities.canSetBrightness) {
+        Slider(
+            value = brightness.value,
+            onValueChange = brightness::change,
+            description = stringResource(R.string.sheet_brightness),
+            valueText = percent,
+            onValueChangeFinished = brightness::finish,
+            proportions = SliderSize.Sheet,
+            face = Zuhause.colours.nav,
+            isEnabled = !state.isDisabled,
+            isActive = isOn,
+        )
+    }
     // A light that is off has no colour, so its colour temperature and moods unfold once it is on, never with a made-up
     // value.
     AnimatedVisibility(
