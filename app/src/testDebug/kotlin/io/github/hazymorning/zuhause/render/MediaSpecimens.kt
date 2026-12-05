@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import io.github.hazymorning.zuhause.AppState
@@ -16,6 +17,7 @@ import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Zuhause
 import io.github.hazymorning.zuhause.design.theme.ZuhauseTheme
 import io.github.hazymorning.zuhause.haclient.Home
+import io.github.hazymorning.zuhause.media.LocalPictures
 import io.github.hazymorning.zuhause.media.MusicScreen
 import io.github.hazymorning.zuhause.media.PlayerBar
 import io.github.hazymorning.zuhause.media.PlayerCard
@@ -25,6 +27,7 @@ import io.github.hazymorning.zuhause.media.RemoteScreen
 import io.github.hazymorning.zuhause.media.SpeakersContent
 import io.github.hazymorning.zuhause.media.musicUiState
 import io.github.hazymorning.zuhause.media.playAlongOf
+import io.github.hazymorning.zuhause.media.playerSubtitle
 import io.github.hazymorning.zuhause.media.players
 import io.github.hazymorning.zuhause.media.remoteUiState
 import io.github.hazymorning.zuhause.media.startOrder
@@ -80,22 +83,35 @@ private fun Music(state: AppState, isOpened: Boolean) {
     val players = players(state)
     val opened = players.lastOrNull { !it.isTv && it.isActive }?.id?.takeIf { isOpened }
     Shell(state, Tab.Music) { padding ->
-        MusicScreen(state = musicUiState(players, chosen = opened), onSend = { _, _, _ -> }, contentPadding = padding)
+        CompositionLocalProvider(LocalPictures provides renderCovers()) {
+            MusicScreen(
+                state = musicUiState(players, chosen = opened),
+                onSend = { _, _, _ -> },
+                contentPadding = padding,
+            )
+        }
     }
 }
 
-// The speakers of the first music Music shows.
+// The sheet of the first music Music shows: its speakers, then the other music and the speakers that play nothing.
 @Composable
 private fun Speakers(players: List<PlayerUiState>) {
-    val group = checkNotNull(musicUiState(players).streams.firstOrNull())
+    val music = musicUiState(players)
+    val group = checkNotNull(music.streams.firstOrNull())
+    val listed = (group.members + group.candidates).map { it.id }.toSet()
     ZuhauseTheme {
         SheetOnCanvas {
             SheetFrame(
-                title = stringResource(R.string.music_grouping),
+                title = stringResource(R.string.music_group),
                 subtitle = whatPlays(group.leader),
                 onClose = {},
             ) {
-                SpeakersContent(group = group, onSend = { _, _, _ -> })
+                SpeakersContent(
+                    group = group,
+                    onSend = { _, _, _ -> },
+                    others = music.streams.drop(1),
+                    idle = music.idle.filter { it.id !in listed },
+                )
             }
         }
     }
@@ -137,7 +153,7 @@ private fun SpeakerSheet(players: List<PlayerUiState>) {
         SheetOnCanvas {
             SheetFrame(
                 title = speaker.name,
-                subtitle = speaker.room,
+                subtitle = playerSubtitle(speaker),
                 onClose = {},
             ) {
                 PlayerDetails(player = speaker, onSend = { _, _, _ -> }, streams = playAlongOf(players, speaker.id))
@@ -151,7 +167,7 @@ private fun Sheet(players: List<PlayerUiState>) {
     val tv = players.first { it.isTv }
     ZuhauseTheme {
         SheetOnCanvas {
-            SheetFrame(title = tv.name, subtitle = tv.room, onClose = {}) {
+            SheetFrame(title = tv.name, subtitle = playerSubtitle(tv), onClose = {}) {
                 PlayerDetails(player = tv, onSend = { _, _, _ -> })
             }
         }

@@ -1,22 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <plurals name="music_playing">
-        <item quantity="one">Läuft auf einem Lautsprecher</item>
-        <item quantity="other">Läuft auf %d Lautsprechern</item>
-    </plurals>
     <plurals name="music_places_more">
         <item quantity="one">%1$s, %2$s und %3$d weiterer</item>
         <item quantity="other">%1$s, %2$s und %3$d weitere</item>
     </plurals>
     <string name="music_group">Lautsprecher</string>
-    <string name="music_grouping">Lautsprecher gruppieren</string>
-    <string name="music_speakers_key">Gruppieren. Läuft in: %1$s</string>
-    <string name="music_plays_in">Läuft in: %1$s</string>
     <string name="music_speakers_all">Alle hinzufügen</string>
     <string name="music_speakers_none">Alle entfernen</string>
     <string name="music_play_along">Gruppieren mit</string>
-    <string name="music_source_key">Quelle: %1$s</string>
     <string name="music_others">Weitere Lautsprecher</string>
+    <string name="music_more_key">Lautsprecher und mehr. Läuft in: %1$s</string>
+    <string name="music_also">Läuft außerdem</string>
+    <string name="player_progress">%1$s von %2$s</string>
     <string name="music_empty_title">Noch keine Lautsprecher</string>
     <string name="music_empty_body">Lautsprecher und Mediaplayer aus Home Assistant erscheinen hier.</string>
     <string name="player_idle">Es läuft nichts</string>

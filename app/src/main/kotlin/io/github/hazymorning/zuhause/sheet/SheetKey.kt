@@ -22,15 +22,13 @@ sealed interface SheetKey {
     @SerialName("player")
     data class Player(val control: ControlId) : SheetKey
 
-    /** The speakers of the music [leader] leads, from the foot of its card on Music: those that play it, and could. */
+    /**
+     * Everything about the music [leader] leads that its player does not show, from the key at the player's foot: its
+     * speakers, those that play it and could, its source, and the other music and speakers in the house.
+     */
     @Serializable
     @SerialName("speakers")
     data class Speakers(val leader: ControlId) : SheetKey
-
-    /** The sources of [control] to choose from, from the foot of its music's card on Music. */
-    @Serializable
-    @SerialName("sources")
-    data class Sources(val control: ControlId) : SheetKey
 
     /** The house at a glance: what stands open, is unlocked, alarms, the lights that are on; the weather outside. */
     @Serializable

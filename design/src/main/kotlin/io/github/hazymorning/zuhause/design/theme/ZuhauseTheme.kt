@@ -51,6 +51,11 @@ public object Zuhause {
         @Composable @ReadOnlyComposable
         get() = LocalColours.current
 
+    /** The accent of the theme around: the one chosen in Settings, or the one a player has taken from its cover. */
+    public val accent: Accent
+        @Composable @ReadOnlyComposable
+        get() = LocalAccent.current
+
     /**
      * The disc or face of a control where it lies: [Colours.control] on the page and on a tile that is off, and
      * [Colours.controlOnSurface] on a face that is on or floats over the content ([OnSurface]), such as a sheet.

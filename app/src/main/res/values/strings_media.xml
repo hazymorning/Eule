@@ -1,22 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <plurals name="music_playing">
-        <item quantity="one">%d speaker playing</item>
-        <item quantity="other">%d speakers playing</item>
-    </plurals>
     <plurals name="music_places_more">
         <item quantity="one">%1$s, %2$s and %3$d more</item>
         <item quantity="other">%1$s, %2$s and %3$d more</item>
     </plurals>
     <string name="music_group">Speakers</string>
-    <string name="music_grouping">Group speakers</string>
-    <string name="music_speakers_key">Group, playing in %1$s</string>
-    <string name="music_plays_in">Playing in %1$s</string>
     <string name="music_speakers_all">Add all</string>
     <string name="music_speakers_none">Remove all</string>
     <string name="music_play_along">Group with</string>
-    <string name="music_source_key">Source: %1$s</string>
     <string name="music_others">Other speakers</string>
+    <string name="music_more_key">Speakers and more. Plays in: %1$s</string>
+    <string name="music_also">Also playing</string>
+    <string name="player_progress">%1$s of %2$s</string>
     <string name="music_empty_title">No speakers yet</string>
     <string name="music_empty_body">Speakers and media players from Home Assistant show here.</string>
     <string name="player_idle">Nothing playing</string>

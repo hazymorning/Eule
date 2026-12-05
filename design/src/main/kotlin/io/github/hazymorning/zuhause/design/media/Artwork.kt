@@ -16,11 +16,14 @@ import androidx.compose.ui.unit.Dp
 import io.github.hazymorning.zuhause.design.icon.Glyph
 import io.github.hazymorning.zuhause.design.icon.GlyphIcon
 import io.github.hazymorning.zuhause.design.theme.Motion
+import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Zuhause
 
-/** A cover; without [cover], a soft warm grey with a note in the third ink. A new cover fades in. */
+/**
+ * A cover; without [cover], a quiet face with a note in the third ink, as large as [glyph]. A new cover fades in.
+ */
 @Composable
-public fun Artwork(cover: ImageBitmap?, size: Dp, radius: Dp) {
+public fun Artwork(cover: ImageBitmap?, size: Dp, radius: Dp, glyph: Dp = Sizes.icon) {
     val shape = RoundedCornerShape(radius)
     Box(
         modifier =
@@ -40,7 +43,7 @@ public fun Artwork(cover: ImageBitmap?, size: Dp, radius: Dp) {
                         modifier = Modifier.size(size),
                     )
                 } else {
-                    GlyphIcon(glyph = Glyph.Music, tint = Zuhause.colours.textTertiary)
+                    GlyphIcon(glyph = Glyph.Music, tint = Zuhause.colours.textTertiary, size = glyph)
                 }
             }
         }

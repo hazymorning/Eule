@@ -39,3 +39,16 @@ internal fun renderRoomPictures(state: AppState): RoomPictures? {
 }
 
 private val PHOTO_TYPES = setOf("jpg", "jpeg", "png")
+
+/**
+ * The covers of a render: every cover a player names gets one of the pictures in `render.covers`, the same one for the
+ * same path, so that the players show them and take their colours from them. Without `render.covers` the players show
+ * their note, as they do in the app until a cover has arrived.
+ */
+internal fun renderCovers(): suspend (String) -> ByteArray? {
+    val covers =
+        System.getProperty("render.covers")?.let { directory ->
+            File(directory).listFiles { file -> file.extension.lowercase() in PHOTO_TYPES }?.sorted()
+        }.orEmpty()
+    return { path -> covers.takeIf { it.isNotEmpty() }?.let { it[path.hashCode().mod(it.size)].readBytes() } }
+}

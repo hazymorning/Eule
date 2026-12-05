@@ -5,40 +5,64 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import io.github.hazymorning.zuhause.R
 import io.github.hazymorning.zuhause.SendCommand
 import io.github.hazymorning.zuhause.card.errorText
 import io.github.hazymorning.zuhause.design.Formats
 import io.github.hazymorning.zuhause.design.control.WideButton
+import io.github.hazymorning.zuhause.design.media.PlayerRow
 import io.github.hazymorning.zuhause.design.media.SpeakerRow
+import io.github.hazymorning.zuhause.design.navigation.SectionHeader
 import io.github.hazymorning.zuhause.design.settings.SettingsGroup
 import io.github.hazymorning.zuhause.design.sheet.Sheet
 import io.github.hazymorning.zuhause.design.theme.Spacing
+import io.github.hazymorning.zuhause.design.theme.endingOnWords
 import io.github.hazymorning.zuhause.haclient.Command
+import io.github.hazymorning.zuhause.haclient.ControlId
+import io.github.hazymorning.zuhause.sheet.SheetKey
 
 /**
- * The speakers of a piece of music to group, from the link at the foot of its card: the main one, whose music it is
- * and which stays, first, then those that play it along and those that could, in the order they had when the sheet
- * opened, so a row stays under the finger. A tap on a row adds it or takes it out at once, its mark turning until the
- * home confirms; there is nothing to apply. While more than one plays it, each has its own protected volume, and the
- * phone's volume keys turn all of them as the card's volume does. While two or more could join, "Add all" adds them;
- * else while two or more play along, "Remove all" takes them out.
+ * Everything about a piece of music that its player does not show, from the key at the player's foot, in one sheet.
+ * First its speakers: the main one, whose music it is and which stays, then those that play it along and those that
+ * could, in the order they had when the sheet opened, so a row stays under the finger. A tap on a row adds it or takes
+ * it out at once, its mark turning until the home confirms; there is nothing to apply. While more than one plays it,
+ * each has its own protected volume, and the phone's volume keys turn all of them as the player's volume does. While
+ * two or more could join, "Add all" adds them; else while two or more play along, "Remove all" takes them out. Then
+ * its source, where it has sources; the [others], the music that plays elsewhere in the house, each of which a tap
+ * brings into the player ([onShow]); and the speakers that are [idle] and could not join, each opening its own sheet
+ * ([onOpen]).
  */
 @Composable
-fun SpeakersSheet(group: SpeakerGroupUiState, onSend: SendCommand, onClose: () -> Unit) {
+fun SpeakersSheet(
+    group: SpeakerGroupUiState,
+    onSend: SendCommand,
+    onClose: () -> Unit,
+    others: List<SpeakerGroupUiState> = emptyList(),
+    idle: List<PlayerUiState> = emptyList(),
+    onShow: (ControlId) -> Unit = {},
+    onOpen: (SheetKey) -> Unit = {},
+) {
     Sheet(
-        title = stringResource(R.string.music_grouping),
+        title = stringResource(R.string.music_group),
         subtitle = whatPlays(group.leader),
         onDismiss = onClose,
     ) {
-        SpeakersContent(group = group, onSend = onSend)
+        SpeakersContent(group = group, onSend = onSend, others = others, idle = idle, onShow = onShow, onOpen = onOpen)
     }
 }
 
 /** What [SpeakersSheet] holds. */
 @Composable
-internal fun SpeakersContent(group: SpeakerGroupUiState, onSend: SendCommand) {
+internal fun SpeakersContent(
+    group: SpeakerGroupUiState,
+    onSend: SendCommand,
+    others: List<SpeakerGroupUiState> = emptyList(),
+    idle: List<PlayerUiState> = emptyList(),
+    onShow: (ControlId) -> Unit = {},
+    onOpen: (SheetKey) -> Unit = {},
+) {
     val leader = group.leader
     VolumeKeysTo(volumeKeysOf(group, rememberGroupVolume(group, onSend), onSend))
     val listed = group.speakers + group.candidates
@@ -55,7 +79,7 @@ internal fun SpeakersContent(group: SpeakerGroupUiState, onSend: SendCommand) {
             leaving.size >= 2 && !leader.capabilities.isGroup -> R.string.music_speakers_none to Command.Unjoin(leaving)
             else -> null
         }
-    Column(verticalArrangement = Arrangement.spacedBy(Spacing.xl)) {
+    Column(modifier = Modifier.endingOnWords(), verticalArrangement = Arrangement.spacedBy(Spacing.xl)) {
         SettingsGroup(
             rows =
             rows.map { speaker ->
@@ -68,6 +92,33 @@ internal fun SpeakersContent(group: SpeakerGroupUiState, onSend: SendCommand) {
         )
         all?.let { (text, command) ->
             WideButton(text = stringResource(text), onTap = { onSend(command, leader.subjects, true) }, isQuiet = true)
+        }
+        Sources(player = leader, onSend = onSend)
+        if (others.isNotEmpty()) {
+            Section {
+                SectionHeader(title = stringResource(R.string.music_also))
+                SettingsGroup(
+                    rows =
+                    others.map { other ->
+                        {
+                            key(other.leader.id) {
+                                PlayerRow(
+                                    name = placeOf(other),
+                                    detail = whatPlays(other.leader),
+                                    onTap = { onShow(other.leader.id) },
+                                    onPlay = null,
+                                )
+                            }
+                        }
+                    },
+                )
+            }
+        }
+        if (idle.isNotEmpty()) {
+            Section {
+                SectionHeader(title = stringResource(R.string.music_others))
+                IdleSpeakers(speakers = idle, onSend = onSend, onOpen = onOpen)
+            }
         }
     }
 }

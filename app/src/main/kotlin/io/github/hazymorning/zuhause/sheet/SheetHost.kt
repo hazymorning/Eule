@@ -12,7 +12,6 @@ import io.github.hazymorning.zuhause.haclient.ControlId
 import io.github.hazymorning.zuhause.haclient.RoomId
 import io.github.hazymorning.zuhause.media.PlayerSheetEntry
 import io.github.hazymorning.zuhause.media.PlayerUiState
-import io.github.hazymorning.zuhause.media.SourcesSheetEntry
 import io.github.hazymorning.zuhause.media.SpeakersSheetEntry
 
 /**
@@ -33,7 +32,6 @@ fun SheetHost(
         is SheetKey.Details -> DeviceSheet(app, sheets, shown)
         is SheetKey.Player -> PlayerSheetEntry(app = app, players = players, control = shown.control, onClose = close)
         is SheetKey.Speakers -> SpeakersSheetEntry(app = app, players = players, leader = shown.leader, onClose = close)
-        is SheetKey.Sources -> SourcesSheetEntry(app = app, players = players, control = shown.control, onClose = close)
         SheetKey.Status -> StatusSheet(app, onDismiss = close)
         SheetKey.Weather -> WeatherSheet(app, onDismiss = close)
         SheetKey.Connection -> ConnectionSheet(app, onDismiss = close)

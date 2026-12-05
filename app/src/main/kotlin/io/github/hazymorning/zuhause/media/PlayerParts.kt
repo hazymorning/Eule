@@ -1,5 +1,6 @@
 package io.github.hazymorning.zuhause.media
 
+import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.util.LruCache
 import androidx.compose.runtime.Composable
@@ -10,8 +11,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import io.github.hazymorning.zuhause.R
@@ -21,6 +25,7 @@ import io.github.hazymorning.zuhause.design.card.CardLevel
 import io.github.hazymorning.zuhause.design.control.rememberSliderValue
 import io.github.hazymorning.zuhause.design.share
 import io.github.hazymorning.zuhause.design.theme.Pictures
+import io.github.hazymorning.zuhause.design.theme.coverColour
 import io.github.hazymorning.zuhause.haclient.Command
 import io.github.hazymorning.zuhause.haclient.MediaPhase
 import kotlinx.coroutines.CoroutineDispatcher
@@ -131,8 +136,39 @@ internal fun rememberCover(path: String?): ImageBitmap? {
     return cover
 }
 
-// Decoded covers by path, shared by the player bar, the cards, Music and a TV's sheet.
+// Decoded covers by path, shared by the player bar, the cards and Music.
 private val covers = LruCache<String, ImageBitmap>(Pictures.coversKept)
+
+/**
+ * The colour [cover] is about, which its player takes for its accent and tints its page by ([coverColour]): found off
+ * the main thread once and then kept with the cover's [path]; null until it is found, and for a cover with next to no
+ * colour.
+ */
+@Composable
+internal fun rememberCoverColour(path: String?, cover: ImageBitmap?): Color? {
+    var seed by remember { mutableStateOf(path?.let(seeds::get)) }
+    LaunchedEffect(path, cover) {
+        seed =
+            when {
+                path == null || cover == null -> null
+                else -> seeds.get(path) ?: seedOf(cover).also { seeds.put(path, it) }
+            }
+    }
+    return seed?.takeIf { it.isSpecified }
+}
+
+// What each cover is about, by its path; a cover that is about no colour is kept as no colour, so it is not weighed
+// again.
+private val seeds = LruCache<String, Color>(Pictures.coversKept)
+
+// The cover scaled down to a few hundred pixels, which tell what it is about as well as all of them do.
+private suspend fun seedOf(cover: ImageBitmap, dispatcher: CoroutineDispatcher = Dispatchers.Default): Color =
+    withContext(dispatcher) {
+        val small = Bitmap.createScaledBitmap(cover.asAndroidBitmap(), Pictures.coverSample, Pictures.coverSample, true)
+        val pixels = IntArray(Pictures.coverSample * Pictures.coverSample)
+        small.getPixels(pixels, 0, Pictures.coverSample, 0, 0, Pictures.coverSample, Pictures.coverSample)
+        coverColour(pixels) ?: Color.Unspecified
+    }
 
 private suspend fun fetched(path: String, pictures: suspend (String) -> ByteArray?): ImageBitmap? =
     pictures(path)?.let { decoded(it) }?.also { covers.put(path, it) }

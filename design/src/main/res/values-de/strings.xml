@@ -31,6 +31,7 @@
     <string name="control_play">Abspielen</string>
     <string name="control_pause">Pausieren</string>
     <string name="control_next">Nächster Titel</string>
+    <string name="control_previous">Vorheriger Titel</string>
     <string name="control_volume">Lautstärke</string>
     <string name="control_hold_value">Gedrückt halten · %1$s</string>
     <string name="control_hold_volume">Zum Verstellen kurz gedrückt halten</string>

@@ -23,6 +23,9 @@ public object Pictures {
     /** How many decoded covers stay in memory, so a cover shown once appears at once when it shows again. */
     public val coversKept: Int = 12
 
+    /** The side, in pixels, a cover is scaled down to before it is asked what colour it is about. */
+    public val coverSample: Int = 24
+
     /** How many cameras' last stills stay in memory, so a camera's sheet opens on what its card showed. */
     public val stillsKept: Int = 8
 

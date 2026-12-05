@@ -96,9 +96,11 @@ public fun RoundButton(
     }
 }
 
-// The glyph a disc of [size] holds: a key's the icon of a tile, a head's button its own, any smaller the small one.
+// The glyph a disc of [size] holds: a player's large disc a tab's, a key's the icon of a tile, a head's button its own,
+// any smaller the small one.
 private fun glyphSize(size: Dp): Dp =
     when {
+        size >= Sizes.playerPlay -> Sizes.iconNavigation
         size > Sizes.headerButton -> Sizes.icon
         size == Sizes.headerButton -> Sizes.iconHeader
         else -> Sizes.iconSmall

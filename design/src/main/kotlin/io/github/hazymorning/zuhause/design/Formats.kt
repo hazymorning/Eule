@@ -36,6 +36,8 @@ public object Formats {
     private const val GROUP = 3
     private const val PERCENT = "%"
     private const val NOON = 12
+    private const val SECONDS_A_MINUTE = 60
+    private const val SECONDS_AN_HOUR = 3600
     private val hours24: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm", Locale.ROOT)
     private val hours12: DateTimeFormatter = DateTimeFormatter.ofPattern("h:mm", Locale.ROOT)
 
@@ -103,6 +105,22 @@ public object Formats {
         if (is24Hour) return hours24.format(time)
         val marker = DateFormatSymbols.getInstance(locale).amPmStrings[if (time.hour < NOON) 0 else 1]
         return hours12.format(time) + " " + marker
+    }
+
+    /**
+     * A time within what plays, from its [seconds]: minutes and seconds ("3:07"), with the hours before them once it
+     * runs that long ("1:02:07"), as every player writes it.
+     */
+    public fun playTime(seconds: Double): String {
+        val whole = seconds.coerceAtLeast(0.0).toLong()
+        val hours = whole / SECONDS_AN_HOUR
+        val minutes = whole % SECONDS_AN_HOUR / SECONDS_A_MINUTE
+        val rest = whole % SECONDS_A_MINUTE
+        return if (hours > 0) {
+            String.format(Locale.ROOT, "%d:%02d:%02d", hours, minutes, rest)
+        } else {
+            String.format(Locale.ROOT, "%d:%02d", minutes, rest)
+        }
     }
 
     /** A forecast day: the short stand-alone weekday without a trailing full stop ("Tue", "Di"). */

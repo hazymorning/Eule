@@ -57,8 +57,11 @@ public object Sizes {
      */
     public val headerButton: Dp = 42.dp
 
-    /** A sheet's stepper buttons and the remote's round keys. */
+    /** A sheet's stepper buttons, and previous and next beside a player's play. */
     public val stepper: Dp = 48.dp
+
+    /** Play or pause in the middle of a player that fills the screen: the one large disc of the app. */
+    public val playerPlay: Dp = 64.dp
 
     /** A speaker's mark in a group list: in the group or not. */
     public val groupMark: Dp = 24.dp
@@ -93,13 +96,12 @@ public object Sizes {
     public val heroScrim: Dp = 40.dp
 
     /**
-     * Covers: on a tile; beside two lines of words, on a player's card and in the docked player, where the cover
+     * Covers: on a tile; and beside two lines of words, on a player's card and in the docked player, where the cover
      * stands a little taller than the title and the line under it (36 dp), so the two lines rest against it rather than
-     * overhang it, and the transport across from it is exactly as tall; and beside the three lines of Music's card.
+     * overhang it, and the transport across from it is exactly as tall.
      */
     public val coverTile: Dp = 32.dp
     public val coverLines: Dp = 40.dp
-    public val coverCard: Dp = 52.dp
 
     /** A slider: its rail and thumb on a tile, and in a sheet. */
     public val track: Dp = 3.dp

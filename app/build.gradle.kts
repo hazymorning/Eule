@@ -65,7 +65,19 @@ tasks.register<Test>("render") {
     val directory = providers.gradleProperty("render.dir").getOrElse("/tmp/renders")
     systemProperty("render.dir", directory)
     val keys =
-        listOf("specimen", "state", "instance", "theme", "fontScale", "phone", "photos", "fixtures", "locale", "accent")
+        listOf(
+            "specimen",
+            "state",
+            "instance",
+            "theme",
+            "fontScale",
+            "phone",
+            "photos",
+            "covers",
+            "fixtures",
+            "locale",
+            "accent",
+        )
     keys.forEach { key ->
         providers.gradleProperty("render.$key").orNull?.let { systemProperty("render.$key", it) }
     }

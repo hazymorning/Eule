@@ -89,27 +89,35 @@ fun PlayerSheetEntry(app: App, players: List<PlayerUiState>, control: ControlId,
     }
 }
 
-/** The speakers of the music [leader] leads, live, as Music lists them; it closes itself once [leader] leads none. */
+/**
+ * The sheet of the music [leader] leads, live: its speakers as Music lists them, with the other music in the house and
+ * the speakers that play nothing and could not join. Other music shows in the player once chosen, and the sheet
+ * leaves; it closes itself once [leader] leads none.
+ */
 @Composable
 fun SpeakersSheetEntry(app: App, players: List<PlayerUiState>, leader: ControlId, onClose: () -> Unit) {
     val view by app.state.collectUiState { it.layout?.music ?: ViewLayout() }
     val group = speakersOf(players, leader, view)
     if (group == null) {
         LaunchedEffect(leader) { onClose() }
-    } else {
-        SpeakersSheet(group = group, onSend = app::send, onClose = onClose)
+        return
     }
-}
-
-/** The sources of [control], live; it closes itself when the player is gone or has none. */
-@Composable
-fun SourcesSheetEntry(app: App, players: List<PlayerUiState>, control: ControlId, onClose: () -> Unit) {
-    val player = players.find { it.id == control }?.takeIf { it.hasSources }
-    if (player == null) {
-        LaunchedEffect(control) { onClose() }
-    } else {
-        SourcesSheet(player = player, onSend = app::send, onClose = onClose)
-    }
+    val music = musicUiState(players, view, chosen = leader)
+    val opener = LocalPlayerOpener.current
+    val sheets = LocalSheets.current
+    val listed = (group.members + group.candidates).map { it.id }.toSet()
+    SpeakersSheet(
+        group = group,
+        onSend = app::send,
+        onClose = onClose,
+        others = music.streams.filter { it.leader.id != leader },
+        idle = music.idle.filter { it.id !in listed },
+        onShow = { other ->
+            onClose()
+            opener.openMusic(other)
+        },
+        onOpen = sheets::open,
+    )
 }
 
 private val idsSaver =
