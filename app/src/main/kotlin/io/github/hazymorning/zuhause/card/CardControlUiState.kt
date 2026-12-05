@@ -94,7 +94,7 @@ private fun rememberTarget(card: CardUiState, onSend: (Command, Boolean) -> Unit
 }
 
 // A blind that reports a position shows it as a slider that sets it when the finger lifts, as Home Assistant's cover
-// position feature does; another one has Open, Stop and Close.
+// position feature does, and says how far open it is in per cent; another one has Open, Stop and Close.
 @Composable
 private fun rememberCover(card: CardUiState, onSend: (Command, Boolean) -> Unit): CardControlUiState {
     val cover = card.state as? ControlState.Cover
@@ -119,7 +119,7 @@ private fun rememberCover(card: CardUiState, onSend: (Command, Boolean) -> Unit)
     val level =
         CardLevel(
             value = opening.value,
-            valueText = status(shown),
+            valueText = Formats.percentage(percentOf(opening.value), LocalConfiguration.current.locales[0]),
             onChange = opening::change,
             onChangeFinished = opening::finish,
         )

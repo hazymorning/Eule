@@ -104,9 +104,9 @@ public fun Tabs(
 public class GlyphTab(public val glyph: Glyph, public val description: String)
 
 /**
- * One of a few [options] as glyphs side by side on one small capsule, a control's face, the [selected] one in the
- * accent as a tab's words are: [Tabs] where words would take a row of their own, such as the form of a section in its
- * title's row. Tapped, the accent moves to the chosen glyph, and it ticks.
+ * One of a few [options] as glyphs side by side on one small capsule, a control's face, as tall as a section's title
+ * row, the [selected] one in the accent as a tab's words are: [Tabs] where words would take a row of their own, such as
+ * the form of a section in its title's row. Tapped, the accent moves to the chosen glyph, and it ticks.
  */
 @Composable
 public fun GlyphTabs(options: List<GlyphTab>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
@@ -124,7 +124,7 @@ public fun GlyphTabs(options: List<GlyphTab>, selected: Int, onSelect: (Int) -> 
             Box(
                 modifier =
                 Modifier
-                    .size(width = Sizes.action + Sizes.pairRoom, height = Sizes.action)
+                    .size(width = Sizes.titleRow + Sizes.pairRoom, height = Sizes.titleRow)
                     .semantics {
                         this.selected = isSelected
                         contentDescription = option.description

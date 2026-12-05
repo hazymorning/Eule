@@ -18,7 +18,6 @@ import io.github.hazymorning.zuhause.design.edit.EditGrip
 import io.github.hazymorning.zuhause.design.edit.GripOr
 import io.github.hazymorning.zuhause.design.icon.Glyph
 import io.github.hazymorning.zuhause.design.theme.Radii
-import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
@@ -50,7 +49,7 @@ public fun RoomCard(
     ) {
         RoomBackdrop(picture = picture, scrimFrom = CARD_SCRIM)
         Box(modifier = Modifier.align(Alignment.TopEnd).padding(Spacing.inset)) {
-            GripOr(isEditing = isEditing, grip = { EditGrip(size = Sizes.button, isOnPicture = picture != null) }) {
+            GripOr(isEditing = isEditing, grip = { EditGrip(isOnPicture = picture != null) }) {
                 if (light != null) LightSwitch(light = light, onPicture = picture != null)
             }
         }
@@ -134,7 +133,6 @@ private fun LightSwitch(light: RoomLight, onPicture: Boolean) {
             onPicture -> RoundTone.PhotoDark
             else -> RoundTone.Quiet
         },
-        size = Sizes.button,
         isPending = light.isPending,
     )
 }

@@ -7,12 +7,18 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
+import io.github.hazymorning.zuhause.design.Formats
 import io.github.hazymorning.zuhause.design.R
 import io.github.hazymorning.zuhause.design.card.CardLevel
 import io.github.hazymorning.zuhause.design.icon.Glyph
@@ -66,7 +72,7 @@ public fun SliderRow(
                 colour = colours.textSecondary,
                 align = TextAlign.End,
                 maxLines = 1,
-                modifier = Modifier.widthIn(min = Spacing.xxxl + Spacing.xs),
+                modifier = Modifier.widthIn(min = sliderValueWidth()),
             )
         }
         if (isHintShown) {
@@ -79,3 +85,22 @@ public fun SliderRow(
         }
     }
 }
+
+/**
+ * The room a slider's value has at its end, in every row of a slider and its value: that of the widest value, a full
+ * hundred per cent, in the label's style at the phone's font scale. So the sliders of a screen are as long as each
+ * other, and none changes its length under the finger as its value gains or loses a digit.
+ */
+@Composable
+internal fun sliderValueWidth(): Dp {
+    val style = Zuhause.type.label
+    val density = LocalDensity.current
+    val locale = LocalConfiguration.current.locales[0]
+    val measurer = rememberTextMeasurer(cacheSize = 0)
+    return remember(style, density, locale, measurer) {
+        val widest = measurer.measure(text = Formats.percentage(FULL, locale), style = style, maxLines = 1)
+        with(density) { widest.size.width.toDp() }
+    }
+}
+
+private const val FULL = 100

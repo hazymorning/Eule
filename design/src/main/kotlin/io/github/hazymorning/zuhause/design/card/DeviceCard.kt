@@ -1,8 +1,13 @@
 package io.github.hazymorning.zuhause.design.card
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -35,10 +40,9 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Constraints
 import io.github.hazymorning.zuhause.design.R
-import io.github.hazymorning.zuhause.design.control.ButtonPair
-import io.github.hazymorning.zuhause.design.control.PairedButton
 import io.github.hazymorning.zuhause.design.control.RoundButton
 import io.github.hazymorning.zuhause.design.control.RoundTone
+import io.github.hazymorning.zuhause.design.control.TrailingButton
 import io.github.hazymorning.zuhause.design.control.holdToRun
 import io.github.hazymorning.zuhause.design.control.pendingRing
 import io.github.hazymorning.zuhause.design.control.rememberHaptics
@@ -61,29 +65,29 @@ import io.github.hazymorning.zuhause.design.theme.concentric
 import io.github.hazymorning.zuhause.design.theme.face
 import io.github.hazymorning.zuhause.design.theme.raisedBy
 import io.github.hazymorning.zuhause.design.theme.tappable
-import kotlin.math.roundToInt
 
 /**
- * A device's tile, exactly as tall as every other tile at the phone's font scale ([tileHeight]), whatever it shows: the
- * [glyph] (or a [cover]) and the round [action] on one centre line at the top; at the foot the [name] and [status],
- * left-aligned, and under them its [control], where it has one: a light's brightness folds out while the light is on, a
- * blind shows its position. A thermostat's minus and plus, and the Open and Close of a blind without a position, stand
- * where another tile has its round action, the two on one capsule. The words fit the tile, never the tile the words
- * ([TileWords]): they keep their gap to the top line, and the name takes two lines where it needs them and they fit,
- * else one that ends in an ellipsis. The status line gives way to a name of two lines where it only says what the
- * slider under it shows, a light's brightness or a blind's position. A tile across the row ([isWide]) has the room to
- * set all of that on one line, and is only as tall as that line: the glyph, beside it the name over the status, and the
- * action at the end, the control under them. A tap anywhere else opens the device's sheet. The tile lies on the face
- * that is off while the device is off and on the lifted face that is on while it is on, which lies flat on a sheet in
- * the tone of a face that is on there ([Zuhause.onFace]); only the action carries the accent, and the device's icon
- * stays neutral. The screen flips [look] at once on a tap; [isPending] turns a ring
- * around the action until the home confirms, and an [error] takes the status line, in the warning red, when it did not.
- * A touch too short to move a protected slider, a speaker's volume, says in the status line for a moment that it moves
- * after a brief hold. TalkBack offers its round button, its details and a light's brightness as actions of the tile. A
- * tile that [leadsWithStatus], a speaker's while it plays, shows the status in bold, what plays, and the name thin
- * under it; its [next] button, where given, shares a capsule with its action. A tile whose tap does
- * what its round button does, such as a scene's that runs it, names that ([tapLabel]) instead of the details. In edit
- * mode ([isEditing]) the grip stands where the actions were, and a slider rests grey, as edit mode does not move it.
+ * A device's tile, exactly as tall as every other tile at the phone's font scale ([tileHeight]), whatever it shows, and
+ * built alike, so that a row of tiles shares its lines: the [glyph] (or a [cover]) and the round [action] on one centre
+ * line at the top; under them the [name], in bold; and at the foot one line as tall on every tile ([TileFoot]), which
+ * is the tile's [control] as a slider with its value at its end, a light's brightness or a blind's position in per
+ * cent, or, where the tile shows no slider, its [status] in words. So a light that is off and one that is on beside it
+ * have their names on one line. A thermostat's minus and plus, and the Open and Close of a blind without a position,
+ * stand where another tile has its round action, the two on one capsule. The name fits the tile, never the tile the
+ * name ([TileWords]): it takes two lines where it needs them and they fit, else one that ends in an ellipsis. A tile
+ * across the row ([isWide]) has the room to set its top on one line, and is only as tall as it needs: the glyph, beside
+ * it the name, over the status where no slider shows, and the action at the end, the slider with its value under
+ * them. A tap anywhere else opens the device's sheet. The tile lies on the face that is off while the device is off
+ * and on the lifted face that is on while it is on, which lies flat on a sheet in the tone of a face that is on there
+ * ([Zuhause.onFace]); only the action carries the accent, and the device's icon stays neutral. The screen flips [look]
+ * at once on a tap; [isPending] turns a ring around the action until the home confirms, and an [error] takes the foot,
+ * in the warning red, when it did not. TalkBack offers its round button, its details and a light's brightness as
+ * actions of the tile. A tile that [leadsWithStatus], a speaker's while it plays, shows the status in bold, what
+ * plays, with the name thin under it and its volume at the foot, the volume's value at its end; a touch too short to
+ * move that protected slider says in the thin line for a moment that it moves after a brief hold. Its [next] button,
+ * where given, stands after its action, without a disc. A tile whose tap does what its round button does, such as a
+ * scene's that runs it, names that ([tapLabel]) instead of the details. In edit mode ([isEditing]) the grip stands
+ * where the actions were, and a slider rests grey, as edit mode does not move it.
  */
 @Composable
 public fun DeviceCard(
@@ -130,14 +134,25 @@ public fun DeviceCard(
     val hint = control?.level?.takeIf { isHintShown && it.isProtected }?.let { level ->
         stringResource(R.string.control_hold_value, level.valueText)
     }
-    val shownStatus = error ?: hint ?: status
-    // An error or a hint takes the thin line under the name, also on a tile that leads with its status.
-    val leads = leadsWithStatus && error == null && hint == null
-    val statusColour = if (error == null && hint != null) colours.textPrimary else statusTint(look, error, colours)
     val showHint = { isHintShown = true }
-    // The status line may give way to a name of two lines only where it says what the slider under it shows.
     val slider = control?.shownLevel
-    val mayYield = !leads && slider != null && shownStatus == slider.valueText
+    // What says something for a moment in place of the tile's own words: why a tap failed, or how its slider moves.
+    val note = error ?: hint
+    val noteColour = if (error != null) colours.warning else colours.textPrimary
+    // The thin line under the bold one: only a player has it, its name under what plays while its volume has the foot.
+    val detail = (note ?: name).takeIf { leadsWithStatus && slider != null }
+    val detailColour = if (note == null) colours.textSecondary else noteColour
+    // An error takes the foot whole, the slider giving way to it for as long as it shows; a player's, whose thin line
+    // says it, keeps its slider.
+    val footSlider = slider.takeIf { leadsWithStatus || error == null }
+    // The foot in words, where no slider has it: a player's name, or any other tile's state.
+    val foot = note ?: if (leadsWithStatus) name else status
+    val footColour =
+        when {
+            note != null -> noteColour
+            leadsWithStatus -> colours.textSecondary
+            else -> statusTint(look, colours)
+        }
     val radius = concentric(Radii.card)
     val leading = @Composable { Leading(glyph = glyph, cover = cover, tint = icon) }
     val trailing = @Composable {
@@ -150,14 +165,26 @@ public fun DeviceCard(
             buttons = control?.takeIf { it.isButtons },
         )
     }
-    val primary = @Composable { lines: Int -> Primary(name = name, status = shownStatus, leads = leads, lines = lines) }
-    val secondary = @Composable {
-        Secondary(name = name, status = shownStatus, statusColour = statusColour, leads = leads)
+    val primary = @Composable { lines: Int ->
+        Primary(name = name, status = status, leads = leadsWithStatus, lines = lines)
+    }
+    val tileFoot = @Composable { footModifier: Modifier ->
+        TileFoot(
+            slider = footSlider,
+            text = foot,
+            colour = footColour,
+            name = name,
+            isEnabled = !isOffline,
+            modifier = footModifier,
+            face = face,
+            isActive = look == CardLook.Active && !isEditing,
+            onShortTouch = showHint,
+        )
     }
     Enclosed(radius = radius, inset = Spacing.inset) {
         OnSurface(isOn = isOn) {
-            // The tile's anatomy: the top line, the words at the foot of the room between, and the control under them;
-            // across the row, the words beside the glyph on the one line.
+            // The tile's anatomy: the top line, the name at the foot of the room between, and the line at the foot;
+            // across the row, the words beside the glyph on the one line and the slider under them.
             Column(
                 modifier =
                 modifier
@@ -171,26 +198,27 @@ public fun DeviceCard(
                 if (isWide) {
                     WideLine(leading = leading, trailing = trailing) {
                         primary(1)
-                        secondary()
+                        // A tile that shows no slider has its state under the name, as no foot shows it.
+                        when {
+                            detail != null -> Detail(text = detail, colour = detailColour)
+                            footSlider == null -> Detail(text = foot, colour = footColour)
+                        }
+                    }
+                    AnimatedVisibility(
+                        visible = footSlider != null,
+                        enter = expandVertically(Motion.fold, clip = false) + fadeIn(Motion.fade()),
+                        exit = shrinkVertically(Motion.fold, clip = false) + fadeOut(Motion.fade()),
+                    ) {
+                        tileFoot(Modifier.padding(top = Spacing.m))
                     }
                 } else {
                     TileHead(leading = leading, trailing = trailing)
                     TileWords(
-                        mayYield = mayYield,
-                        modifier = Modifier.weight(1f).padding(top = Spacing.m),
+                        modifier = Modifier.weight(1f).padding(top = Spacing.s),
                         primary = { primary(2) },
-                        secondary = secondary,
+                        detail = { if (detail != null) Detail(text = detail, colour = detailColour) },
                     )
-                }
-                control?.takeIf { !it.isButtons }?.let { shown ->
-                    CardFeature(
-                        control = shown,
-                        name = name,
-                        isEnabled = !isOffline,
-                        face = face,
-                        isActive = look == CardLook.Active && !isEditing,
-                        onShortTouch = showHint,
-                    )
+                    tileFoot(Modifier.padding(top = Spacing.s))
                 }
             }
         }
@@ -241,8 +269,8 @@ private fun Leading(glyph: Glyph, cover: ImageBitmap?, tint: Color) {
     }
 }
 
-// What a tile ends with: its round action, on one capsule with the next button where given; a thermostat's minus and
-// plus or a blind's Open and Close ([buttons]) in their place; or, in edit mode, the grip.
+// What a tile ends with: its round action, and after it the next button where given, without a disc; a thermostat's
+// minus and plus or a blind's Open and Close ([buttons]) in the action's place; or, in edit mode, the grip.
 @Composable
 private fun Trailing(
     action: CardAction,
@@ -257,12 +285,10 @@ private fun Trailing(
             look == CardLook.Offline -> Action(action = action, look = look, isPending = isPending)
             buttons != null -> HeadButtons(control = buttons, isRaised = look == CardLook.Active)
             next != null && action is CardAction.Tap -> {
-                ButtonPair(
-                    start = PairedButton(glyph = action.glyph, description = action.description, onTap = action.onTap),
-                    end = PairedButton(glyph = next.glyph, description = next.description, onTap = next.onTap),
-                    tone = actionTone(action, look),
-                    isPending = isPending,
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Action(action = action, look = look, isPending = isPending)
+                    TrailingButton(glyph = next.glyph, description = next.description, onTap = next.onTap)
+                }
             }
             else -> Action(action = action, look = look, isPending = isPending)
         }
@@ -270,27 +296,19 @@ private fun Trailing(
 }
 
 /**
- * The words of a tile, at the foot of the room it is given: the [primary] line, a name or what plays, in two lines
- * where it needs them and they fit, else in one that ends in an ellipsis, and the [secondary] line under it. Where the
- * secondary only repeats what the slider under them shows ([mayYield]), it gives way to a primary that needs two lines,
- * as long as they then fit; else it stays, and the primary ends in an ellipsis on one line.
+ * The words of a tile, at the foot of the room it is given, so that they stand a fixed way over the line at the tile's
+ * foot: the [primary] line, a name or what plays, in two lines where it needs them and they fit, else in one that ends
+ * in an ellipsis, and under it the thin [detail] line, where the tile has one.
  */
 @Composable
-private fun TileWords(
-    mayYield: Boolean,
-    modifier: Modifier,
-    primary: @Composable () -> Unit,
-    secondary: @Composable () -> Unit,
-) {
-    Layout(contents = listOf(primary, secondary), modifier = modifier) { (primaries, secondaries), constraints ->
+private fun TileWords(modifier: Modifier, primary: @Composable () -> Unit, detail: @Composable () -> Unit) {
+    Layout(contents = listOf(primary, detail), modifier = modifier) { (primaries, details), constraints ->
         val width = constraints.maxWidth
         val height = constraints.maxHeight
-        val first = primaries.first()
-        // The secondary gives way where it may, the primary needs two lines, and its two lines fit the room.
-        val yields = mayYield && first.maxIntrinsicWidth(height) > width && first.minIntrinsicHeight(width) <= height
-        val second = if (yields) null else secondaries.first().measure(Constraints(maxWidth = width))
+        val second = details.firstOrNull()?.measure(Constraints(maxWidth = width))
         val below = if (second == null) 0 else Spacing.xs.roundToPx() + second.height
-        val shown = first.measure(Constraints(maxWidth = width, maxHeight = (height - below).coerceAtLeast(0)))
+        val room = (height - below).coerceAtLeast(0)
+        val shown = primaries.first().measure(Constraints(maxWidth = width, maxHeight = room))
         layout(width, height) {
             shown.place(0, height - below - shown.height)
             second?.place(0, height - second.height)
@@ -369,20 +387,16 @@ private fun Primary(name: String, status: String, leads: Boolean, lines: Int) {
     }
 }
 
-// The thin line under it: the status, in [statusColour]; or, where the status [leads], the name.
+// The thin line under the bold one, or beside the glyph of a tile across the row: a player's name, a wide tile's
+// state, or what stands in their place for a moment.
 @Composable
-private fun Secondary(name: String, status: String, statusColour: Color, leads: Boolean) {
-    val type = Zuhause.type
-    if (leads) {
-        Text(text = name, style = type.label, colour = Zuhause.colours.textSecondary, maxLines = 1)
-    } else {
-        Crossfade(
-            targetState = status,
-            animationSpec = Motion.fade(),
-            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-            label = "status",
-        ) { shown -> Text(text = shown, style = type.label, colour = statusColour, maxLines = 1) }
-    }
+private fun Detail(text: String, colour: Color) {
+    Crossfade(
+        targetState = text,
+        animationSpec = Motion.fade(),
+        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+        label = "detail",
+    ) { shown -> Text(text = shown, style = Zuhause.type.label, colour = colour, maxLines = 1) }
 }
 
 @Composable
@@ -463,12 +477,9 @@ private fun Chevron() {
     }
 }
 
-// The status says a real problem in the warning's red: a failed tap, a device that cannot be reached or that is in
-// trouble, such as smoke or a stuck vacuum. Else it is the secondary ink, a thermostat's too.
-private fun statusTint(look: CardLook, error: String?, colours: Colours): Color =
-    when {
-        error != null || look == CardLook.Warning || look == CardLook.Offline -> colours.warning
-        else -> colours.textSecondary
-    }
+// The state says a real problem in the warning's red: a device that cannot be reached or that is in trouble, such as
+// smoke or a stuck vacuum. Else it is the secondary ink, a thermostat's too.
+private fun statusTint(look: CardLook, colours: Colours): Color =
+    if (look == CardLook.Warning || look == CardLook.Offline) colours.warning else colours.textSecondary
 
 private const val HOLD_SWAP = 0.5f

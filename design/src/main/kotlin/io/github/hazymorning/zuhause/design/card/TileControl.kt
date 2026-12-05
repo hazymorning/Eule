@@ -1,71 +1,101 @@
 package io.github.hazymorning.zuhause.design.card
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.layout.padding
+import androidx.compose.animation.Crossfade
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import io.github.hazymorning.zuhause.design.R
 import io.github.hazymorning.zuhause.design.control.ButtonPair
 import io.github.hazymorning.zuhause.design.control.PairedButton
 import io.github.hazymorning.zuhause.design.control.RoundTone
 import io.github.hazymorning.zuhause.design.control.Slider
 import io.github.hazymorning.zuhause.design.control.rememberHaptics
+import io.github.hazymorning.zuhause.design.control.sliderValueWidth
 import io.github.hazymorning.zuhause.design.icon.Glyph
 import io.github.hazymorning.zuhause.design.theme.Motion
+import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
+import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
 
 /**
- * A tile's slider under its words, a gap ([Spacing.m]) below them; a device that cannot be reached shows it, but it
- * takes no touch. A light's brightness and a speaker's volume fold out, gap and all, while it is on and fold back in
- * when it goes off, and the words rise and settle with it. [name] names a slider for TalkBack; [face] is the tile's
- * colour, which rings the slider's thumb. A slider is grey while the device is off or idle (not [isActive]), such as a
- * closed blind's. A protected level's slider calls [onShortTouch] after a touch too short to move it.
+ * The line at a tile's foot, as tall on every tile ([Sizes.tileFoot]), so that the names over it stand on one line
+ * across a row of tiles whatever each shows: its [slider] with its value at its end, a light's brightness, a player's
+ * volume or a blind's position in per cent, in a room as wide on every tile ([sliderValueWidth]), so the sliders are
+ * as long as each other; or, where the tile shows no slider now, such as a light that is off, its state in words
+ * ([text], in [colour]) at its start. The one fades into the other as a light goes on or off; nothing above it moves.
+ * A device that cannot be reached shows its slider, but it takes no touch ([isEnabled]). [name] names the slider for
+ * TalkBack; [face] is the tile's colour, which rings the slider's thumb. A slider is grey while the device is off or
+ * idle (not [isActive]), such as a closed blind's. A protected level's slider calls [onShortTouch] after a touch too
+ * short to move it.
  */
+@Suppress("LongParameterList")
 @Composable
-internal fun CardFeature(
-    control: CardControl,
+internal fun TileFoot(
+    slider: CardLevel?,
+    text: String,
+    colour: Color,
     name: String,
     isEnabled: Boolean,
+    modifier: Modifier = Modifier,
     face: Color = Zuhause.colours.surfaceOn,
     isActive: Boolean = true,
     onShortTouch: () -> Unit = {},
 ) {
-    val below = Modifier.padding(top = Spacing.m)
-    val slider = @Composable { level: CardLevel ->
-        LevelSlider(level, name, isEnabled, isActive, face, onShortTouch, below)
+    val type = Zuhause.type
+    val quiet = Zuhause.colours.textSecondary
+    // The slider last shown stays while it fades out.
+    var last by remember { mutableStateOf(slider) }
+    if (slider != null) last = slider
+    val valueWidth = sliderValueWidth()
+    Crossfade(
+        targetState = slider != null,
+        animationSpec = Motion.fade(),
+        modifier = modifier.fillMaxWidth().heightIn(min = Sizes.tileFoot),
+        label = "foot",
+    ) { hasSlider ->
+        val level = last.takeIf { hasSlider }
+        Row(
+            modifier = Modifier.fillMaxWidth().heightIn(min = Sizes.tileFoot),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Spacing.m),
+        ) {
+            if (level != null) {
+                LevelSlider(level, name, isEnabled, isActive, face, onShortTouch, Modifier.weight(1f))
+                Text(
+                    text = level.valueText,
+                    style = type.label,
+                    colour = quiet,
+                    align = TextAlign.End,
+                    maxLines = 1,
+                    modifier = Modifier.widthIn(min = valueWidth),
+                )
+            } else {
+                // TalkBack reads a state out as it changes.
+                Crossfade(
+                    targetState = text,
+                    animationSpec = Motion.fade(),
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                    label = "state",
+                ) { shown -> Text(text = shown, style = type.label, colour = colour, maxLines = 1) }
+            }
+        }
     }
-    when (control) {
-        is CardControl.Brightness -> {
-            Folding(isShown = control.isShown) { slider(control.level) }
-        }
-
-        is CardControl.Volume -> {
-            Folding(isShown = control.isShown) { slider(control.level) }
-        }
-
-        is CardControl.Position -> {
-            slider(control.level)
-        }
-
-        // A thermostat's minus and plus and a blind's Open and Close stand where the tile's action does instead.
-        is CardControl.Target, is CardControl.Travel -> {}
-    }
-}
-
-@Composable
-private fun Folding(isShown: Boolean, content: @Composable () -> Unit) {
-    AnimatedVisibility(
-        visible = isShown,
-        enter = expandVertically(Motion.fold, clip = false) + fadeIn(Motion.fade()),
-        exit = shrinkVertically(Motion.fold, clip = false) + fadeOut(Motion.fade()),
-    ) { content() }
 }
 
 /** The level a tile's control shows as a slider right now, if it shows one: not while it is folded in. */

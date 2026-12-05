@@ -24,11 +24,10 @@ import io.github.hazymorning.zuhause.design.Formats
 import io.github.hazymorning.zuhause.design.R
 import io.github.hazymorning.zuhause.design.card.CardLevel
 import io.github.hazymorning.zuhause.design.card.ErrorHaptic
-import io.github.hazymorning.zuhause.design.control.ButtonPair
-import io.github.hazymorning.zuhause.design.control.PairedButton
 import io.github.hazymorning.zuhause.design.control.RoundButton
 import io.github.hazymorning.zuhause.design.control.RoundTone
 import io.github.hazymorning.zuhause.design.control.SliderRow
+import io.github.hazymorning.zuhause.design.control.TrailingButton
 import io.github.hazymorning.zuhause.design.edit.EditGrip
 import io.github.hazymorning.zuhause.design.edit.GripOr
 import io.github.hazymorning.zuhause.design.icon.Glyph
@@ -46,13 +45,13 @@ import io.github.hazymorning.zuhause.design.theme.tappable
 
 /**
  * A speaker or TV across the full width: its cover, as tall as the two lines beside it, [title] in bold over the quiet
- * [source] and [detail] ("Speaker · Erik Satie"), and play or pause and next on one capsule exactly as tall as the
- * cover, so that the card's two ends weigh the same and its top line stands level; under them a protected [volume]
- * slider that moves only after a short hold. A short touch on it says how. While it plays the card is raised, its
- * pause and volume in the accent; while it is idle or off it lies flat and grey, its play on a control's disc and its
- * volume grey. A tap elsewhere opens the player. An [error] takes the source line, in the warning red, on the flat
- * face. In edit mode ([isEditing]) the grip stands where the transport was, and the volume rests grey, as edit mode
- * does not move it.
+ * [source] and [detail] ("Speaker · Erik Satie"), and play or pause on a disc exactly as tall as the cover, so that
+ * the card's two ends weigh the same and its top line stands level, with next after it, which has no disc, as only
+ * play has one; under them a protected [volume] slider that moves only after a short hold. A short touch on it says
+ * how. While it plays the card is raised, its pause and volume in the accent; while it is idle or off it lies flat and
+ * grey, its play on a control's disc and its volume grey. A tap elsewhere opens the player. An [error] takes the
+ * source line, in the warning red, on the flat face. In edit mode ([isEditing]) the grip stands where the transport
+ * was, and the volume rests grey, as edit mode does not move it.
  */
 @Composable
 public fun MediaCard(
@@ -83,7 +82,7 @@ public fun MediaCard(
                 .padding(Spacing.inset),
         ) {
             // At a large font scale the transport leaves the title too little room, so it moves down beside the volume.
-            val buttons = if (onNext == null) Sizes.coverLines else Sizes.coverLines * 2
+            val buttons = if (onNext == null) Sizes.action else Sizes.action * 2
             val textWidth = maxWidth - Sizes.coverLines - buttons - Spacing.m * 2
             val isStacked = textWidth / LocalDensity.current.fontScale < Sizes.tileColumn
             val transport = @Composable {
@@ -180,7 +179,7 @@ private fun NowPlaying(
     }
 }
 
-// Play or pause and next, as tall as the card's cover; in edit mode the grip stands in their place, as tall too.
+// Play or pause, and next after it; in edit mode the grip stands in their place.
 @Composable
 private fun Transport(
     isPlaying: Boolean,
@@ -189,50 +188,33 @@ private fun Transport(
     isPending: Boolean,
     isEditing: Boolean,
 ) {
-    GripOr(isEditing = isEditing, grip = { EditGrip(size = Sizes.coverLines) }) {
-        PlayAndNext(
-            isPlaying = isPlaying,
-            onPlayPause = onPlayPause,
-            onNext = onNext,
-            size = Sizes.coverLines,
-            isPending = isPending,
-        )
+    GripOr(isEditing = isEditing, grip = { EditGrip() }) {
+        PlayAndNext(isPlaying = isPlaying, onPlayPause = onPlayPause, onNext = onNext, isPending = isPending)
     }
 }
 
 /**
- * Play or pause, and next where [onNext] is given, on the one capsule the two share: the media card's and the docked
- * player's transport, in the accent while it plays, [size] tall: as tall as the cover it stands across from.
+ * The media card's and the docked player's transport: play or pause on a card's round action, in the accent while it
+ * plays and as tall as the cover it stands across from, and after it next, where [onNext] is given, without a disc.
  */
 @Composable
 internal fun PlayAndNext(
     isPlaying: Boolean,
     onPlayPause: () -> Unit,
     onNext: (() -> Unit)?,
-    size: Dp,
     isPending: Boolean = false,
 ) {
-    if (onNext == null) {
-        PlayPause(isPlaying = isPlaying, onPlayPause = onPlayPause, size = size, isPending = isPending)
-        return
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        PlayPause(isPlaying = isPlaying, onPlayPause = onPlayPause, size = Sizes.action, isPending = isPending)
+        if (onNext != null) {
+            TrailingButton(glyph = Glyph.Next, description = stringResource(R.string.control_next), onTap = onNext)
+        }
     }
-    ButtonPair(
-        start =
-        PairedButton(
-            glyph = if (isPlaying) Glyph.Pause else Glyph.Play,
-            description = stringResource(if (isPlaying) R.string.control_pause else R.string.control_play),
-            onTap = onPlayPause,
-        ),
-        end = PairedButton(glyph = Glyph.Next, description = stringResource(R.string.control_next), onTap = onNext),
-        tone = if (isPlaying) RoundTone.On else RoundTone.Quiet,
-        size = size,
-        isPending = isPending,
-    )
 }
 
 /**
- * Play or pause as the button of the media card, the player bar and the player, 36 dp unless a [size] is given: pause
- * in the accent while it plays, play on a control's disc in the primary ink while it does not.
+ * Play or pause as the button of the media card, the player bar and a player's sheet, a sheet's button unless a [size]
+ * is given: pause in the accent while it plays, play on a control's disc in the primary ink while it does not.
  */
 @Composable
 public fun PlayPause(

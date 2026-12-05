@@ -39,16 +39,26 @@ public object Sizes {
     /** The weather now in Home's head, beside its temperature: large, as it stands for the sky outside. */
     public val nowGlyph: Dp = 32.dp
 
-    /** A tile's switch and the minus and plus on a tile. */
-    public val action: Dp = 32.dp
+    /**
+     * The round action at the end of a card's top line, the same on every card: a tile's switch, a player's play, the
+     * minus and plus on a tile, a room card's light. It is as tall as the cover beside a player's two lines
+     * ([coverLines]), so a player's card weighs the same at both ends.
+     */
+    public val action: Dp = 40.dp
+
+    /** The line at a tile's foot, the same on every tile: its slider with what it shows, or its state in words. */
+    public val tileFoot: Dp = 20.dp
+
+    /** The round mark at the end of a switch's row, which holds its check. */
+    public val switchMark: Dp = 32.dp
 
     /**
-     * How much wider than the capsule is tall each half of a capsule that two buttons share is, such as a thermostat's
-     * minus and plus: enough for the two glyphs to stand apart as two.
+     * How much wider than it is tall each glyph's part of a small capsule of glyphs is, such as a section's form in
+     * its title's row: enough for the glyphs to stand apart.
      */
     public val pairRoom: Dp = 2.dp
 
-    /** Sheet buttons, transport, a room card's light switch. */
+    /** The buttons of a sheet: its close, its switch, a player's transport there. */
     public val button: Dp = 36.dp
 
     /**
@@ -98,7 +108,7 @@ public object Sizes {
     /**
      * Covers: on a tile; and beside two lines of words, on a player's card and in the docked player, where the cover
      * stands a little taller than the title and the line under it (36 dp), so the two lines rest against it rather than
-     * overhang it, and the transport across from it is exactly as tall.
+     * overhang it, and the play button across from it ([action]) is exactly as tall.
      */
     public val coverTile: Dp = 32.dp
     public val coverLines: Dp = 40.dp

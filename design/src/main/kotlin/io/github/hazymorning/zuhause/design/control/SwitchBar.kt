@@ -60,7 +60,7 @@ public fun SwitchBar(label: String, isOn: Boolean, onToggle: (Boolean) -> Unit, 
         horizontalArrangement = Arrangement.spacedBy(Spacing.m),
     ) {
         Text(text = label, style = Zuhause.type.body, colour = colours.textPrimary, modifier = Modifier.weight(1f))
-        Box(modifier = Modifier.size(Sizes.action).background(fill, CircleShape), contentAlignment = Alignment.Center) {
+        Box(modifier = Modifier.size(Sizes.switchMark).background(fill, CircleShape), contentAlignment = Alignment.Center) {
             Crossfade(targetState = isOn, animationSpec = Motion.fade(), label = "mark") { shown ->
                 if (shown) GlyphIcon(glyph = Glyph.Check, tint = colours.onAccent, size = Sizes.iconSmall)
             }

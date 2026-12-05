@@ -41,8 +41,10 @@ import io.github.hazymorning.zuhause.sheet.SheetKey
  * tile that runs it, or, where every card of a grid has the one size ([isWholeTile]), as among the favourites, a tile
  * like any device's with a start button, which a tap anywhere presses. A speaker or TV across the row ([isWide]) is the
  * player card, with its volume unless not [hasVolume]; in a grid it is a tile with its cover, play and pause and, while
- * it plays, its volume. Any other device across the row is its tile on one line. A tap on either opens a speaker in Music, with its group in front, and a TV in its sheet. In
- * edit mode ([isEditing]) the grip stands for the card's action, and a [note] such as "Hidden" takes the status line.
+ * it plays, its volume. Any other device across the row is its tile on one line. A tap on either opens a speaker in
+ * Music, with its group in front, and a TV in its sheet. In edit mode ([isEditing]) the grip stands for the card's
+ * action. A [note], such as the room of a card that is hidden, takes the line at the tile's foot in place of its
+ * state, and the tile shows no control then.
  */
 @Composable
 fun Card(
@@ -119,7 +121,7 @@ private fun Device(
         modifier = modifier.testTag(TestTags.card(card.main.value)),
         isPending = card.isPending,
         error = card.error?.let { errorText(it) },
-        control = controlled.control,
+        control = controlled.control.takeIf { note == null },
         isEditing = isEditing,
         isWide = isWide,
     )
@@ -183,7 +185,8 @@ private fun WholeScene(
 }
 
 // A speaker or TV in a grid: its cover, play and pause, what it plays, and its volume while it plays. While it plays,
-// what plays leads in bold, its name thin under it; while it is idle, its name leads and its state follows thin.
+// what plays leads in bold, its name thin under it; while it is idle, or says a note in place of its state, its name
+// leads and the state or the note follows thin.
 @Composable
 private fun MediaTile(
     card: CardUiState,
@@ -196,6 +199,7 @@ private fun MediaTile(
     val player = card.player()
     val canSetVolume = player.capabilities.canSetVolume && player.media?.volume != null
     val volume = rememberVolume(player) { command, _, isUse -> onSend(command, isUse) }
+    val leads = player.isPlaying && note == null
     DeviceCard(
         glyph = cardGlyph(card),
         name = card.name,
@@ -206,9 +210,9 @@ private fun MediaTile(
         modifier = modifier.testTag(TestTags.card(card.main.value)),
         isPending = card.isPending,
         error = card.error?.let { errorText(it) },
-        control = CardControl.Volume(volume, isShown = player.isPlaying).takeIf { canSetVolume },
+        control = CardControl.Volume(volume, isShown = leads).takeIf { canSetVolume },
         cover = rememberCover(player.media?.picture),
-        leadsWithStatus = player.isPlaying && note == null,
+        leadsWithStatus = leads,
         next = mediaNext(card, onSend),
         isEditing = isEditing,
     )
@@ -356,7 +360,7 @@ private fun mediaAction(card: CardUiState, onSend: (Command, Boolean) -> Unit): 
     }
 }
 
-// A speaker or TV in a grid skips to the next track from a quiet button beside its own while it plays.
+// A speaker or TV in a grid skips to the next track from the button after its own, which has no disc, while it plays.
 @Composable
 private fun mediaNext(card: CardUiState, onSend: (Command, Boolean) -> Unit): CardAction.Tap? {
     val player = card.player()

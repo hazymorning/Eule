@@ -14,6 +14,7 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
@@ -127,10 +128,7 @@ private fun content(tone: RoundTone, colours: Colours): Color =
         RoundTone.Inverted -> colours.bg
     }
 
-/**
- * A short arc that turns around the element while [isPending], along its outline: around a disc, and around the capsule
- * two buttons share.
- */
+/** A short arc that turns around the element while [isPending], along its outline, such as around a disc. */
 @Composable
 internal fun Modifier.pendingRing(isPending: Boolean, colour: Color): Modifier {
     if (!isPending) return this
@@ -160,6 +158,31 @@ internal fun Modifier.pendingRing(isPending: Boolean, colour: Color): Modifier {
     }
 }
 
+/**
+ * A button without a disc after a card's round action, at the end of its top line, such as a player's next after its
+ * play: only the action carries a disc, so what follows it is its glyph alone. It is as large to the touch as the
+ * action ([size]), and its glyph ends on the line the card's content ends on, where a disc would end, the touch
+ * reaching past it.
+ */
+@Composable
+public fun TrailingButton(
+    glyph: Glyph,
+    description: String,
+    onTap: () -> Unit,
+    modifier: Modifier = Modifier,
+    tone: RoundTone = RoundTone.Clear,
+    size: Dp = Sizes.action,
+) {
+    RoundButton(
+        glyph = glyph,
+        description = description,
+        onTap = onTap,
+        modifier = modifier.offset(x = (size - glyphSize(size)) / 2),
+        tone = tone,
+        size = size,
+    )
+}
+
 /** One of two buttons that share a capsule ([ButtonPair]): its [glyph], what it does, and whether it does it now. */
 @Immutable
 public class PairedButton(
@@ -170,11 +193,9 @@ public class PairedButton(
 )
 
 /**
- * Two buttons that belong together on one face, such as a thermostat's minus and plus or a speaker's pause and next:
- * a capsule as tall as a round button of [size] in [tone], each half a button of its own, a little wider than tall
- * ([Sizes.pairRoom]) where the capsule is small, and as wide as tall where it is as tall as a cover. One face for the
- * two reads calmer than two discs side by side and takes a little less room. With [isPending] the ring turns around
- * the capsule.
+ * Two buttons that do the same kind of thing on one face, such as a thermostat's minus and plus or a blind's Open and
+ * Close, where another card has its round action: a capsule as tall as that action in [tone], each half a button of
+ * its own, as wide as tall. One face for the two reads calmer than two discs side by side.
  */
 @Composable
 public fun ButtonPair(
@@ -182,32 +203,23 @@ public fun ButtonPair(
     end: PairedButton,
     modifier: Modifier = Modifier,
     tone: RoundTone = RoundTone.Quiet,
-    size: Dp = Sizes.action,
-    isPending: Boolean = false,
 ) {
     val colours = Zuhause.colours
     val face by animateColorAsState(disc(tone, colours, Zuhause.controlFace), Motion.state(), label = "face")
     val content by animateColorAsState(content(tone, colours), Motion.state(), label = "content")
-    val ring = if (tone == RoundTone.On) colours.accent else colours.textSecondary
-    Row(
-        modifier =
-        modifier
-            .height(size)
-            .pendingRing(isPending = isPending, colour = ring)
-            .background(color = face, shape = CircleShape),
-    ) {
+    Row(modifier = modifier.height(Sizes.action).background(color = face, shape = CircleShape)) {
         listOf(start, end).forEach { button ->
             Box(
                 modifier =
                 Modifier
-                    .size(width = if (size > Sizes.button) size else size + Sizes.pairRoom, height = size)
+                    .size(Sizes.action)
                     .tappable(onTap = button.onTap, isEnabled = button.isEnabled)
                     .alpha(if (button.isEnabled) 1f else Alphas.disabled)
                     .semantics { contentDescription = button.description },
                 contentAlignment = Alignment.Center,
             ) {
                 Crossfade(targetState = button.glyph, animationSpec = Motion.fade(), label = "glyph") { shown ->
-                    GlyphIcon(glyph = shown, tint = content, size = glyphSize(size))
+                    GlyphIcon(glyph = shown, tint = content, size = glyphSize(Sizes.action))
                 }
             }
         }
