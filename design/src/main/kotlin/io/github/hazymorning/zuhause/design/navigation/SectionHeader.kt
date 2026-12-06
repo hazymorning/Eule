@@ -27,7 +27,6 @@ public fun SectionHeader(
     modifier: Modifier = Modifier,
     action: String? = null,
     onAction: () -> Unit = {},
-    isActionMuted: Boolean = false,
     end: (@Composable () -> Unit)? = null,
 ) {
     Row(
@@ -41,7 +40,7 @@ public fun SectionHeader(
             colour = Zuhause.colours.textPrimary,
             modifier = Modifier.weight(1f).semantics { heading() },
         )
-        if (action != null) TextLink(text = action, onTap = onAction, isMuted = isActionMuted)
+        if (action != null) TextLink(text = action, onTap = onAction, isMuted = true)
         end?.invoke()
     }
 }

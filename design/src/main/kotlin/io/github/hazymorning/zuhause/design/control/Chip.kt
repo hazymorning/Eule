@@ -51,8 +51,9 @@ public fun Chip(text: String, onTap: () -> Unit, modifier: Modifier = Modifier, 
 }
 
 /**
- * A text action beside a title: in the primary ink when it acts on devices ("All off"), the secondary when it only
- * changes the view ("All"); a text is never in the accent. Its words sit flush with the line they end on; its touch
+ * A text action: beside a section's or a tab's title in the secondary ink ([isMuted]), whatever it does ("All", "All
+ * off"), so that the title stays the one strong thing on its line and every heading's action looks alike; in a row or
+ * a note in the primary ink. A text is never in the accent. Its words sit flush with the line they end on; its touch
  * area reaches past them on both sides, a part's gap ([Spacing.related]), and fills the height of a section's title
  * row.
  */

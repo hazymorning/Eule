@@ -125,6 +125,7 @@ private fun Header(state: LightsUiState, onSend: SendCommand, allOff: AllOff, is
                 TextLink(
                     text = stringResource(R.string.lights_all_off),
                     onTap = { allOff.turnOff(litLights(on), on.flatMap { it.subjects }, onSend) },
+                    isMuted = true,
                 )
             }
         },

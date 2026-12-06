@@ -60,7 +60,6 @@ internal fun <K : Any> LazyItemScope.PageSection(
                 title = heading.title,
                 action = action?.text,
                 onAction = action?.onAction ?: {},
-                isActionMuted = action?.isMuted == true,
                 modifier =
                 Modifier
                     .padding(horizontal = Spacing.page)
@@ -81,5 +80,5 @@ internal fun <K : Any> LazyItemScope.PageSection(
  */
 internal class SectionHeading(val title: String, val action: HeadingAction? = null, val tag: String? = null)
 
-/** A heading's action: its words, whether it leads to another view rather than acting ([isMuted]), and what it does. */
-internal class HeadingAction(val text: String, val isMuted: Boolean, val onAction: () -> Unit)
+/** A heading's action: its words and what it does. */
+internal class HeadingAction(val text: String, val onAction: () -> Unit)

@@ -290,7 +290,7 @@ private fun headingAction(section: RoomSection, room: RoomParts): HeadingAction?
 
         cards.all { it.type == CardType.Media } -> {
             speaker?.let { player ->
-                HeadingAction(text = stringResource(R.string.room_open_music), isMuted = true) {
+                HeadingAction(text = stringResource(R.string.room_open_music)) {
                     room.opener.openMusic(player.main)
                 }
             }
@@ -298,7 +298,7 @@ private fun headingAction(section: RoomSection, room: RoomParts): HeadingAction?
 
         cards.all { it.type == CardType.Light } -> {
             val words = if (litLights(cards).isEmpty()) R.string.lights_all_on else R.string.lights_all_off
-            HeadingAction(text = stringResource(words), isMuted = false) {
+            HeadingAction(text = stringResource(words)) {
                 room.allOff.switchAll(cards, room.subjects, room.onSend)
             }
         }

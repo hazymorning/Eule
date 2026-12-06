@@ -312,7 +312,6 @@ private fun headingAction(section: Section, parts: HomeParts): HeadingAction? =
     if (section == Section.Favourites) {
         HeadingAction(
             text = stringResource(R.string.home_all),
-            isMuted = true,
             onAction = parts.actions.onOpenFavourites,
         )
     } else {
