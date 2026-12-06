@@ -8,6 +8,12 @@ public object Alphas {
      */
     public val dock: Float = 0.8f
 
+    /**
+     * The line that joins the forecast's days by their highs, in the tertiary ink: half of it, so that the line lies
+     * quietly under the highs it joins.
+     */
+    public val forecastLine: Float = 0.5f
+
     /** A device that cannot be reached: its tile recedes. */
     public val offline: Float = 0.55f
 

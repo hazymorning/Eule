@@ -32,6 +32,7 @@ import io.github.hazymorning.zuhause.design.R
 import io.github.hazymorning.zuhause.design.card.Carousel
 import io.github.hazymorning.zuhause.design.card.Columns
 import io.github.hazymorning.zuhause.design.icon.Glyph
+import io.github.hazymorning.zuhause.design.theme.Alphas
 import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Text
@@ -97,8 +98,8 @@ public fun ForecastDays(days: List<ForecastDay>, columns: Columns, onTap: () -> 
                     day = width.toPx(),
                     margin = margin.toPx(),
                     graph = graph,
-                    line = colours.textTertiary,
-                    point = colours.textPrimary,
+                    line = colours.textTertiary.copy(alpha = Alphas.forecastLine),
+                    point = colours.textSecondary,
                     page = colours.bg,
                 )
             }
@@ -241,7 +242,7 @@ private fun DrawScope.drawHighs(
     // Where the line leaves the page at either edge: level with the point nearest to it.
     val start = Offset(x = across(-margin), y = points.first().y)
     val end = Offset(x = across(size.width + margin), y = points.last().y)
-    val stroke = Stroke(width = Sizes.pendingRing.toPx(), cap = StrokeCap.Round)
+    val stroke = Stroke(width = Sizes.forecastLine.toPx(), cap = StrokeCap.Round)
     drawPath(smooth(listOf(start) + points + end), color = line, style = stroke)
     val radius = Sizes.forecastPoint.toPx() / 2
     for (at in points) {

@@ -35,9 +35,11 @@ public object Sizes {
 
     /**
      * The line that joins the days of the forecast by their highs: how far it rises from the coldest day to the
-     * warmest, and the point a day is on it.
+     * warmest, how fine it is, finer than a graph's own line, as it only joins the highs over it, and the point a day
+     * is on it.
      */
     public val forecastRise: Dp = 32.dp
+    public val forecastLine: Dp = 1.5.dp
     public val forecastPoint: Dp = 6.dp
 
     /** An hour of the forecast in its row, at the text's own size: as wide as its hour reads. */
