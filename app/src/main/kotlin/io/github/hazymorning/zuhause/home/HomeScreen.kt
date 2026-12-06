@@ -1,16 +1,11 @@
 package io.github.hazymorning.zuhause.home
 
 import android.text.format.DateFormat
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -42,6 +37,7 @@ import io.github.hazymorning.zuhause.design.card.Columns
 import io.github.hazymorning.zuhause.design.card.pageColumns
 import io.github.hazymorning.zuhause.design.control.Chip
 import io.github.hazymorning.zuhause.design.control.WideButton
+import io.github.hazymorning.zuhause.design.navigation.tabHead
 import io.github.hazymorning.zuhause.design.navigation.titleInset
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Text
@@ -355,18 +351,13 @@ private fun blockKey(section: Section): String =
         is Section.InRoom -> "$OWN/${section.room.value}/${section.kind}"
     }
 
-// The head, laid out as every tab's: the home's name over the day, and at their end the weather now. A name too long
-// for its line takes a second one.
+// The head, laid out as every tab's ([tabHead]): the home's name over the day, and at their end the weather now. A name
+// too long for its line takes a second one.
 @Composable
 private fun Head(state: HomeUiState, actions: HomeActions) {
     val colours = Zuhause.colours
     WordsFirst(
-        modifier =
-        Modifier
-            .fillMaxWidth()
-            .background(colours.bg)
-            .windowInsetsPadding(WindowInsets.statusBars)
-            .padding(start = Spacing.page, end = Spacing.page, top = Spacing.item, bottom = Spacing.inset),
+        modifier = Modifier.tabHead(),
         start = {
             Column {
                 Text(

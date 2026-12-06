@@ -85,7 +85,7 @@ public fun TitleBar(title: String, isTitleShown: Boolean, modifier: Modifier = M
 /**
  * The large title of a page one step down, the first thing that scrolls under its [TitleBar]: [title] large and bold
  * over its [subtitle], both on the page's margin, where every block under them starts, and as far under the status bar
- * as a tab's title.
+ * as a tab's title. It ends where its words end, as a tab's head does ([tabHead]).
  */
 @Composable
 public fun LargeTitle(title: String, modifier: Modifier = Modifier, subtitle: String? = null) {
@@ -111,8 +111,21 @@ public fun LargeTitle(title: String, modifier: Modifier = Modifier, subtitle: St
 }
 
 /**
- * The opaque head of a tab: its [title] large and bold, a [subtitle] that counts what matters ("22 of 37 on"), and its
- * one [action] at the end, at the title's height, such as All off.
+ * The ground and margins of a tab's head around what it holds: the canvas, under the status bar, the page's margins at
+ * its sides and [Spacing.item] over its title's line. It ends where what it holds ends: the gap under a head is the
+ * list's under it, the one gap above every section ([Spacing.section]), so a head keeps no room of its own under its
+ * words, which would add to that gap.
+ */
+@Composable
+public fun Modifier.tabHead(): Modifier =
+    fillMaxWidth()
+        .background(Zuhause.colours.bg)
+        .windowInsetsPadding(WindowInsets.statusBars)
+        .padding(start = Spacing.page, end = Spacing.page, top = Spacing.item)
+
+/**
+ * The opaque head of a tab ([tabHead]): its [title] large and bold, a [subtitle] that counts what matters ("22 of 37
+ * on"), and its one [action] at the end, at the title's height, such as All off.
  */
 @Composable
 public fun TabHeader(
@@ -123,12 +136,7 @@ public fun TabHeader(
 ) {
     val colours = Zuhause.colours
     Row(
-        modifier =
-        modifier
-            .fillMaxWidth()
-            .background(colours.bg)
-            .windowInsetsPadding(WindowInsets.statusBars)
-            .padding(start = Spacing.page, end = Spacing.page, top = Spacing.item, bottom = Spacing.inset),
+        modifier = modifier.tabHead(),
         verticalAlignment = Alignment.Top,
         horizontalArrangement = Arrangement.spacedBy(Spacing.item),
     ) {

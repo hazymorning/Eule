@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.foundation.lazy.LazyColumn
@@ -60,6 +59,10 @@ import kotlin.math.roundToInt
  *
  * A pull past the top or the end moves the whole page, header and all, and it springs back when let go ([PagePull]);
  * with [onRefresh], a pull down far enough loads the page afresh, its mark turning above the page until it has.
+ *
+ * The list keeps the one gap between all it holds, the gap above every section ([Spacing.section]), under the header
+ * and what leads it too: a header ends where its words end ([io.github.hazymorning.zuhause.design.navigation.tabHead]),
+ * and nothing in the list keeps room of its own above or below it, which would add to that gap.
  *
  * [lead] is what scrolls first, right under the header's room, such as a page's large title; [list] the list's state,
  * where the caller needs to know how far it has scrolled; [end] the room under the last section, above what floats at
@@ -204,14 +207,7 @@ fun StepList(
         scroll = scroll,
         list = list,
         lead = {
-            LargeTitle(
-                title = title,
-                subtitle = subtitle,
-                modifier =
-                Modifier
-                    .padding(bottom = Spacing.inset)
-                    .onSizeChanged { reach = it.height },
-            )
+            LargeTitle(title = title, subtitle = subtitle, modifier = Modifier.onSizeChanged { reach = it.height })
         },
         content = content,
     )

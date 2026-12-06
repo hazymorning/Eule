@@ -35,7 +35,8 @@ import io.github.hazymorning.zuhause.design.theme.calmPicture
  * the status bar, darkened quietly behind the status bar alone so the clock and icons read white, and fades into the
  * canvas at its foot, where the room's [name] and [line] stand in ink: the picture becomes the page instead of ending
  * at an edge. Without a picture the head is one line with the bar, as a tab's head is: the name large from the page's
- * margin to, where the bar [hasButton], its power button or edit mode's pencil, the line under the name.
+ * margin to, where the bar [hasButton], its power button or edit mode's pencil, the line under the name. Either way it
+ * ends where its words end, as a tab's head does: the gap under it is the list's.
  */
 @Composable
 public fun RoomHero(
@@ -108,7 +109,7 @@ public fun RoomHero(
             modifier =
             Modifier
                 .align(Alignment.BottomStart)
-                .padding(horizontal = Spacing.page, vertical = Spacing.related),
+                .padding(horizontal = Spacing.page),
         )
     }
 }

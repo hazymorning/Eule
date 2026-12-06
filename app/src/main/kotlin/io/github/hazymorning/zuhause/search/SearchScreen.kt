@@ -1,6 +1,7 @@
 package io.github.hazymorning.zuhause.search
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
@@ -45,14 +46,18 @@ fun SearchScreen(
     LaunchedEffect(list) { snapshotFlow { list.isScrollInProgress }.filter { it }.collect { keyboard?.hide() } }
     HeaderList(
         header = {
-            Column(modifier = Modifier.background(Zuhause.colours.bg)) {
+            // The field under the title as what it heads; the gap under the field is the list's, as under any head.
+            Column(
+                modifier = Modifier.background(Zuhause.colours.bg),
+                verticalArrangement = Arrangement.spacedBy(Spacing.heading),
+            ) {
                 TabHeader(title = stringResource(R.string.search_title))
                 TextField(
                     state = query,
                     placeholder = stringResource(R.string.search_placeholder),
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                     isFocusedFirst = true,
-                    modifier = Modifier.padding(start = Spacing.page, end = Spacing.page, bottom = Spacing.inset),
+                    modifier = Modifier.padding(horizontal = Spacing.page),
                 )
             }
         },
