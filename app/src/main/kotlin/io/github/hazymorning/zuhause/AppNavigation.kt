@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.Composable
@@ -152,8 +153,18 @@ fun <S, T> StateFlow<S>.collectUiState(derive: (S) -> T): State<T> =
  */
 @Composable
 fun AppNavigation(app: App) {
+    KnownInsets()
     val isRestored by app.state.collectUiState { it.isRestored }
     if (isRestored) Screens(app)
+}
+
+// Compose learns the window's insets only once a composition asks for them, and then a frame late. Asked for here from
+// the first composition on, while the stored files are still read, they are known by the time the screens are first
+// laid out: else Home's header would lack the status bar's height in its first frame, and its sections would slide
+// down by that height in the next.
+@Composable
+private fun KnownInsets() {
+    WindowInsets.systemBars
 }
 
 @Composable
