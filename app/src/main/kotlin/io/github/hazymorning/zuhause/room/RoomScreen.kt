@@ -206,7 +206,7 @@ fun RoomScreen(
             modifier =
             Modifier
                 .align(Alignment.BottomCenter)
-                .padding(bottom = contentPadding.calculateBottomPadding() + Spacing.s),
+                .padding(bottom = contentPadding.calculateBottomPadding() + Spacing.related),
         )
         RoomBar(
             name = name,
@@ -380,7 +380,7 @@ private fun Empty() {
         glyph = Glyph.Home,
         title = stringResource(R.string.room_empty_title),
         message = stringResource(R.string.room_empty_message),
-        modifier = Modifier.padding(vertical = Spacing.xxxl),
+        modifier = Modifier.padding(vertical = Spacing.section),
     )
 }
 

@@ -50,7 +50,7 @@ public fun LabelledSlider(
     Column(modifier = modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(Spacing.m),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.item),
             verticalAlignment = Alignment.Bottom,
         ) {
             Text(text = label, style = type.body, colour = colours.textSecondary, modifier = Modifier.weight(1f))
@@ -60,7 +60,7 @@ public fun LabelledSlider(
                 colour = colours.textPrimary,
             )
         }
-        Spacer(Modifier.height(Spacing.m))
+        Spacer(Modifier.height(Spacing.related))
         Slider(
             value = value,
             onValueChange = onValueChange,

@@ -82,7 +82,7 @@ fun SettingsScreen(
         contentPadding = contentPadding,
         modifier = modifier.testTag(TestTags.SETTINGS),
         list = list,
-        end = Spacing.signOff,
+        end = Spacing.section,
     ) {
         item { EditStart(onEdit = edit.onEdit) }
         item {
@@ -101,11 +101,7 @@ fun SettingsScreen(
             }
         }
         item {
-            SignOff(
-                name = stringResource(R.string.app_name),
-                isShown = isEndReached,
-                modifier = Modifier.padding(top = Spacing.signOff - Spacing.section),
-            )
+            SignOff(name = stringResource(R.string.app_name), isShown = isEndReached)
         }
     }
 }
@@ -115,7 +111,7 @@ fun SettingsScreen(
 private fun EditStart(onEdit: () -> Unit) {
     Column(
         modifier = Modifier.padding(horizontal = Spacing.page),
-        verticalArrangement = Arrangement.spacedBy(Spacing.m),
+        verticalArrangement = Arrangement.spacedBy(Spacing.related),
     ) {
         WideButton(
             text = stringResource(R.string.settings_edit),

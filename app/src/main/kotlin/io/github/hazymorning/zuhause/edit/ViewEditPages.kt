@@ -37,7 +37,7 @@ internal fun playerEditPage(
     val place by app.state.collectUiState { state -> placeOf(state.orderAt(key.place, subject), subject) }
     val shown = player ?: return null
     return EditPage(title = shown.name, subtitle = shown.room) {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.xl)) {
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.group)) {
             OnThisPage {
                 place?.let { at ->
                     PlaceKeys(place = at, towards = Towards.Ends) { by -> app.moveAt(key.place, subject, by) }

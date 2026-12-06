@@ -33,7 +33,7 @@ public fun SectionHeader(
     Row(
         modifier = modifier.fillMaxWidth().heightIn(min = Sizes.titleRow),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Spacing.m),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.item),
     ) {
         Text(
             text = title,

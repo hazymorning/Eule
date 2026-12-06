@@ -31,7 +31,7 @@ internal fun Transport(player: PlayerUiState, onSend: SendCommand) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Spacing.grid, Alignment.CenterHorizontally),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.item, Alignment.CenterHorizontally),
     ) {
         if (capabilities.canSkipPrevious && player.isActive) {
             RoundButton(
@@ -65,7 +65,7 @@ internal fun Sources(player: PlayerUiState, onSend: SendCommand, modifier: Modif
     val media = player.media
     if (media == null || !player.hasSources) return
     val title = stringResource(R.string.player_source)
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(Spacing.sectionTitle)) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(Spacing.heading)) {
         SectionHeader(title = title)
         Dropdown(
             options = media.sources,

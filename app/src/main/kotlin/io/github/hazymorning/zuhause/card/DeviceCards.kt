@@ -24,7 +24,7 @@ fun DeviceCards(
             modifier = cardModifier,
         )
     }
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(Spacing.grid)) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(Spacing.item)) {
         if (devices.isNotEmpty()) {
             CardGrid(count = devices.size) { index, cardModifier -> card(devices[index], cardModifier) }
         }

@@ -33,7 +33,7 @@ internal fun newRoomPage(app: App, sheets: Sheets): EditPage {
         if (name.isNotEmpty() && !isTaken) sheets.open(SheetKey.Add(AddPlace.Room(app.createRoom(name))))
     }
     return EditPage(title = stringResource(R.string.edit_new_room), subtitle = null) {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.xl)) {
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.group)) {
             TextField(
                 state = field,
                 placeholder = stringResource(R.string.edit_name),

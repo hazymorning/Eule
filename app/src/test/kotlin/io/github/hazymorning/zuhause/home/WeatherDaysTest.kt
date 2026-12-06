@@ -24,6 +24,13 @@ class WeatherDaysTest {
     }
 
     @Test
+    fun `a day that tells no temperature is left out, as the last day of a forecast often is`() {
+        val last = day(2).copy(temperature = null, lowTemperature = null)
+        val days = weatherDays(weather(listOf(day(0), day(1).copy(lowTemperature = null), last)), today, zone)
+        assertEquals(listOf(today, today.plusDays(1)), days.map { it.date })
+    }
+
+    @Test
     fun `bars tell the chance of rain where any day tells it, on a scale to 100 percent`() {
         val days = weatherDays(weather(listOf(day(0, chance = 90, amount = 5.2), day(1, amount = 0.4))), today, zone)
         assertEquals(listOf(0.9f, null), days.map { it.rain })

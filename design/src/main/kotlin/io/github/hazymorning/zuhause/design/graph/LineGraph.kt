@@ -68,7 +68,7 @@ public fun LineGraph(
             val measured = labels.map { measurer.measure(it, style) }
             val hourText = measurer.measure(hours.firstOrNull()?.second.orEmpty(), style)
             val lineHeight = hourText.size.height.toFloat()
-            val gutter = (measured.maxOfOrNull { it.size.width } ?: 0) + Spacing.s.toPx()
+            val gutter = (measured.maxOfOrNull { it.size.width } ?: 0) + Spacing.related.toPx()
             // The hours stand on the graph's foot by their baseline, so the room under them is measured from their
             // letters; the plot keeps a line and a step clear above them for the lowest value's label.
             val hoursTop = size.height - hourText.firstBaseline
@@ -77,7 +77,7 @@ public fun LineGraph(
                     left = 0f,
                     top = lineHeight / 2,
                     right = size.width - gutter,
-                    bottom = hoursTop - lineHeight - Spacing.s.toPx(),
+                    bottom = hoursTop - lineHeight - Spacing.related.toPx(),
                 )
             val frame = Frame(plot = plot, start = start, end = end, range = range)
             drawHours(frame = frame, hours = hours, measurer = measurer, style = style)
@@ -108,7 +108,7 @@ private fun DrawScope.drawHours(
         val left = (frame.across(time) - width / 2).coerceIn(minimumValue = 0f, maximumValue = room)
         if (left >= free) {
             drawText(label, topLeft = Offset(x = left, y = size.height - label.firstBaseline))
-            free = left + width + Spacing.s.toPx()
+            free = left + width + Spacing.related.toPx()
         }
     }
 }

@@ -29,14 +29,16 @@ import java.util.Locale
 data class WeatherDay(val date: LocalDate, val forecast: Forecast, val rain: Float?)
 
 /**
- * The days of [weather]'s forecast from [today] on, dated in [zone], at most two weeks. Their bars tell the chance of
- * precipitation where any day tells it, on a scale of 0 to 100 %; else, as many services outside the north tell no
- * chance, its amount, full at a rainy day's ([RAINY_DAY_MM] mm, or as much in [Weather.precipitationUnit]); never the
- * two in one row.
+ * The days of [weather]'s forecast from [today] on, dated in [zone], at most two weeks, and only those that tell a high
+ * or a low: a service's last day often covers only the hours its forecast still reaches, and tells no temperature.
+ * Their bars tell the chance of precipitation where any day tells it, on a scale of 0 to 100 %; else, as many services
+ * outside the north tell no chance, its amount, full at a rainy day's ([RAINY_DAY_MM] mm, or as much in
+ * [Weather.precipitationUnit]); never the two in one row.
  */
 fun weatherDays(weather: Weather, today: LocalDate, zone: ZoneId): List<WeatherDay> {
     val ahead =
         weather.daily
+            .filter { it.temperature != null || it.lowTemperature != null }
             .map { Instant.ofEpochMilli(it.time).atZone(zone).toLocalDate() to it }
             .filter { (date, _) -> !date.isBefore(today) }
             .take(MOST_DAYS)

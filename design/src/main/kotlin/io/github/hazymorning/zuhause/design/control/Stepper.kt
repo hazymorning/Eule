@@ -41,7 +41,7 @@ public fun Stepper(
     Row(
         modifier = modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Spacing.m),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.item),
     ) {
         StepButton(
             glyph = Glyph.Minus,

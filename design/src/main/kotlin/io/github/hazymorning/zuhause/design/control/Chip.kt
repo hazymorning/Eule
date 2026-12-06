@@ -45,7 +45,7 @@ public fun Chip(text: String, onTap: () -> Unit, modifier: Modifier = Modifier, 
         modifier
             .tappable(onTap = onTap)
             .background(color = background, shape = shape)
-            .padding(horizontal = Spacing.m, vertical = Spacing.s)
+            .padding(Spacing.pill)
             .wrapContentHeight(),
     )
 }
@@ -53,7 +53,8 @@ public fun Chip(text: String, onTap: () -> Unit, modifier: Modifier = Modifier, 
 /**
  * A text action beside a title: in the primary ink when it acts on devices ("All off"), the secondary when it only
  * changes the view ("All"); a text is never in the accent. Its words sit flush with the line they end on; its touch
- * area reaches past them on both sides and fills the height of a section's title row.
+ * area reaches past them on both sides, a part's gap ([Spacing.related]), and fills the height of a section's title
+ * row.
  */
 @Composable
 public fun TextLink(text: String, onTap: () -> Unit, modifier: Modifier = Modifier, isMuted: Boolean = false) {
@@ -65,26 +66,27 @@ public fun TextLink(text: String, onTap: () -> Unit, modifier: Modifier = Modifi
         maxLines = 1,
         modifier =
         modifier
-            .offset(x = Spacing.s)
+            .offset(x = Spacing.related)
             .heightIn(min = Sizes.titleRow)
             .tappable(onTap = onTap)
             .wrapContentHeight()
-            .padding(horizontal = Spacing.s),
+            .padding(horizontal = Spacing.related),
     )
 }
 
 /**
  * A quiet text in the middle of the page under a list cut short, such as "Show 3 more", that unfolds the rest, and
- * once they show folds them back ("Show fewer"); the one fades into the other. It lies a grid's gap under the list, as
- * another row of it would, so that the page keeps its rhythm after it; its touch reaches past its words on every side,
- * as far as a whole touch target.
+ * once they show folds them back ("Show fewer"); the one fades into the other. It ends the list rather than being
+ * another row of it: in the middle of a touch target's height, a grid's gap under the list, so that its words stand
+ * about twice the cards' own gap under them and the list's last row stays clear of it; the section's gap follows.
+ * Its touch takes that whole height and reaches past its words on both sides.
  */
 @Composable
 public fun FoldLink(text: String, onTap: () -> Unit, modifier: Modifier = Modifier) {
-    Box(modifier = modifier.fillMaxWidth().padding(top = Spacing.grid), contentAlignment = Alignment.Center) {
+    Box(modifier = modifier.fillMaxWidth().padding(top = Spacing.item), contentAlignment = Alignment.Center) {
         AnimatedContent(
             targetState = text,
-            modifier = Modifier.tappable(onTap = onTap),
+            modifier = Modifier.heightIn(min = Sizes.touch).tappable(onTap = onTap),
             transitionSpec = {
                 fadeIn(Motion.fade()) togetherWith fadeOut(Motion.fade()) using
                     SizeTransform(clip = false) { _, _ -> Motion.fold }
@@ -97,7 +99,7 @@ public fun FoldLink(text: String, onTap: () -> Unit, modifier: Modifier = Modifi
                 style = Zuhause.type.label,
                 colour = Zuhause.colours.textSecondary,
                 maxLines = 1,
-                modifier = Modifier.padding(horizontal = Spacing.l),
+                modifier = Modifier.padding(horizontal = Spacing.inset).wrapContentHeight(),
             )
         }
     }

@@ -45,8 +45,8 @@ public fun HoldButton(
             .clip(shape)
             .background(face)
             .drawBehind { drawRect(color = sweep, size = size.copy(width = size.width * progress.value)) }
-            .padding(horizontal = Spacing.l, vertical = Spacing.inset),
-        horizontalArrangement = Arrangement.spacedBy(Spacing.m, Alignment.CenterHorizontally),
+            .padding(horizontal = Spacing.inset, vertical = Spacing.row),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.related, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         GlyphIcon(glyph = glyph, tint = inkNow)

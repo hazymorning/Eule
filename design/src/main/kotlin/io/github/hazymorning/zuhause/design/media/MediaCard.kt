@@ -83,7 +83,7 @@ public fun MediaCard(
         ) {
             // At a large font scale the transport leaves the title too little room, so it moves down beside the volume.
             val buttons = if (onNext == null) Sizes.action else Sizes.action * 2
-            val textWidth = maxWidth - Sizes.coverLines - buttons - Spacing.m * 2
+            val textWidth = maxWidth - Sizes.coverLines - buttons - Spacing.item * 2
             val isStacked = textWidth / LocalDensity.current.fontScale < Sizes.tileColumn
             val transport = @Composable {
                 OnSurface(isOn = isPlaying && error == null) {
@@ -99,7 +99,7 @@ public fun MediaCard(
             Column {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(Spacing.m),
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.item),
                 ) {
                     Artwork(cover = cover, size = Sizes.coverLines, radius = concentric(Radii.chip))
                     NowPlaying(
@@ -118,7 +118,7 @@ public fun MediaCard(
                             level = volume,
                             description = stringResource(R.string.control_volume),
                             leadingGlyph = Glyph.Volume.takeIf { !isStacked },
-                            modifier = Modifier.padding(top = Spacing.l),
+                            modifier = Modifier.padding(top = Spacing.item),
                             face = face.colour,
                             isActive = isPlaying && !isEditing,
                             content = transport.takeIf { isStacked },
@@ -126,7 +126,7 @@ public fun MediaCard(
                     }
 
                     isStacked -> {
-                        Box(modifier = Modifier.padding(top = Spacing.m)) { transport() }
+                        Box(modifier = Modifier.padding(top = Spacing.item)) { transport() }
                     }
                 }
             }
@@ -168,7 +168,7 @@ private fun NowPlaying(
     val colours = Zuhause.colours
     val type = Zuhause.type
     val thin = if (isPlaying) listOfNotNull(source, detail) else listOfNotNull(title, detail)
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(Spacing.xxs)) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(Spacing.line)) {
         Text(text = if (isPlaying) title else source, style = type.heading, colour = colours.textPrimary, maxLines = 1)
         Text(
             text = error ?: thin.joinToString(Formats.SEPARATOR),

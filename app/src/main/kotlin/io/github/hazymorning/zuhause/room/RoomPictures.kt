@@ -18,7 +18,10 @@ import io.github.hazymorning.zuhause.haclient.RoomId
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
@@ -163,11 +166,37 @@ fun rememberRoomPicture(room: RoomSummary, isLarge: Boolean = false): ImageBitma
     val chosen = room.ownPicture
     val picture by produceState(initialValue = keptPicture(chosen, key, isLarge), key1 = key, key2 = chosen, key3 = own) {
         value = keptPicture(chosen, key, isLarge)
-        value = chosen?.let { name -> kept(name, isLarge) { own?.load(name, isLarge) } }
-            ?: key?.let { name -> kept(name, isLarge) { pictures.load(name, isLarge) } }
+        value = decoded(chosen, key, isLarge, pictures, own)
     }
     return picture
 }
+
+/**
+ * Decodes the pictures of [rooms] for their cards into memory, all at once, so that the first frame of a cold start
+ * shows them in place: Home's rooms, while the splash screen is up. Without it, each card would show its plain face
+ * and dark words first and turn into its picture with white words a moment later, one after the other.
+ */
+suspend fun RoomPictures.preload(rooms: List<RoomSummary>, own: OwnPictures) {
+    val keys = stored.value
+    coroutineScope {
+        rooms
+            .map { room ->
+                val key = room.picture?.takeIf { it in keys }
+                async { decoded(room.ownPicture, key, isLarge = false, pictures = this@preload, own = own) }
+            }.awaitAll()
+    }
+}
+
+// The picture the user chose, else Home Assistant's, as kept, else decoded and kept.
+private suspend fun decoded(
+    chosen: String?,
+    key: String?,
+    isLarge: Boolean,
+    pictures: RoomPictures,
+    own: OwnPictures?,
+): ImageBitmap? =
+    chosen?.let { name -> kept(name, isLarge) { own?.load(name, isLarge) } }
+        ?: key?.let { name -> kept(name, isLarge) { pictures.load(name, isLarge) } }
 
 // The decoded pictures kept in memory, by their name and whether whole, up to Pictures.roomsKept bytes of them.
 private val decoded =

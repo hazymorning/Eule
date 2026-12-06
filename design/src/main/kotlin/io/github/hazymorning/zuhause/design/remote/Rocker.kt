@@ -119,7 +119,7 @@ private fun RockerKey(
         contentAlignment = alignment,
     ) {
         Box(
-            modifier = Modifier.padding(vertical = Spacing.xs).height(Sizes.button).graphicsLayer { alpha = shown },
+            modifier = Modifier.padding(vertical = Spacing.line).height(Sizes.button).graphicsLayer { alpha = shown },
             contentAlignment = Alignment.Center,
         ) {
             GlyphIcon(glyph = glyph, tint = Zuhause.colours.textPrimary, size = Sizes.iconSmall)
@@ -193,7 +193,7 @@ private suspend fun AwaitPointerEventScope.holding(onRepeat: () -> Unit): End {
 private class End(val lift: PointerInputChange?)
 
 // Above and below a rocker's label, the room for its keys' signs.
-private val SIGN_ROOM = Spacing.xs + Sizes.button
+private val SIGN_ROOM = Spacing.line + Sizes.button
 
 /**
  * A key of the remote on its grid, such as mute and play, Back and Home between its rockers: the quiet face of the

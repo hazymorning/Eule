@@ -22,6 +22,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -66,7 +67,9 @@ public fun Tabs(
             .background(Zuhause.controlFace)
             .selectableGroup(),
     ) {
-        val share = maxWidth / perRow - Spacing.m * 2
+        val direction = LocalLayoutDirection.current
+        val pill = Spacing.pill
+        val share = maxWidth / perRow - pill.calculateLeftPadding(direction) - pill.calculateRightPadding(direction)
         val widest = options.flatMap { it.split(' ') }.maxOfOrNull { measurer.measure(it, style).size.width } ?: 0
         val isStacked = widest > with(LocalDensity.current) { share.roundToPx() }
         val tab = @Composable { index: Int, tabModifier: Modifier ->
@@ -111,7 +114,7 @@ private fun Tab(option: String, isSelected: Boolean, modifier: Modifier, onTap: 
             .semantics { this.selected = isSelected }
             .tappable(onTap = onTap, role = Role.Tab)
             .background(colours.accent.copy(alpha = press), shape)
-            .padding(horizontal = Spacing.m, vertical = Spacing.s),
+            .padding(Spacing.pill),
         contentAlignment = Alignment.Center,
     ) {
         Text(

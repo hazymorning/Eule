@@ -23,7 +23,8 @@ import io.github.hazymorning.zuhause.design.theme.Zuhause
 /**
  * An empty or failed place, said calmly: the [glyph] in a tone-in-tone disc, [title], [message] and an optional
  * [action]; no title where what heads the place says it already, as a sheet's head does. [isError] tints the glyph in
- * the warning red. It keeps no air above or below it: a page gives it the room it stands in, a sheet its margin.
+ * the warning red. The disc, the words and the action stand a group's gap apart, the words on the page's lines. It
+ * keeps no air above or below it: a page gives it the room it stands in, a sheet its margin.
  */
 @Composable
 public fun MessageState(
@@ -37,9 +38,9 @@ public fun MessageState(
 ) {
     val colours = Zuhause.colours
     Column(
-        modifier = modifier.fillMaxWidth().padding(horizontal = Spacing.xxxl),
+        modifier = modifier.fillMaxWidth().padding(horizontal = Spacing.page),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(Spacing.s),
+        verticalArrangement = Arrangement.spacedBy(Spacing.group),
     ) {
         Box(
             modifier =
@@ -50,22 +51,15 @@ public fun MessageState(
         ) {
             GlyphIcon(glyph = glyph, tint = if (isError) colours.warning else colours.textSecondary, size = Sizes.stateIcon)
         }
-        if (title != null) {
-            Text(
-                text = title,
-                style = Zuhause.type.label,
-                colour = colours.textPrimary,
-                align = TextAlign.Center,
-                modifier = Modifier.padding(top = Spacing.m),
-            )
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(Spacing.related),
+        ) {
+            if (title != null) {
+                Text(text = title, style = Zuhause.type.label, colour = colours.textPrimary, align = TextAlign.Center)
+            }
+            Text(text = message, style = Zuhause.type.body, colour = colours.textSecondary, align = TextAlign.Center)
         }
-        Text(
-            text = message,
-            style = Zuhause.type.body,
-            colour = colours.textSecondary,
-            align = TextAlign.Center,
-            modifier = if (title == null) Modifier.padding(top = Spacing.m) else Modifier,
-        )
-        if (action != null) Chip(text = action, onTap = onAction, modifier = Modifier.padding(top = Spacing.m))
+        if (action != null) Chip(text = action, onTap = onAction)
     }
 }

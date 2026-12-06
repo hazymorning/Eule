@@ -209,7 +209,7 @@ fun StepList(
                 subtitle = subtitle,
                 modifier =
                 Modifier
-                    .padding(bottom = Spacing.l)
+                    .padding(bottom = Spacing.inset)
                     .onSizeChanged { reach = it.height },
             )
         },

@@ -58,7 +58,7 @@ internal fun cardEditPage(
     val more = stringResource(R.string.room_more_name)
     val room = shown.rooms.find { it.id == shown.card.room }
     return EditPage(title = shown.name, subtitle = room?.let { it.name ?: more }) {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.xl)) {
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.group)) {
             OnPage(app = app, shown = shown, place = key.place, onDone = onDone)
             Everywhere(app = app, shown = shown, place = key.place, more = more, onDone = onDone)
             if (shown.card.cardType == CardType.Media) {
@@ -168,7 +168,7 @@ private fun Unfolding(
             enter = expandVertically(Motion.fold) + fadeIn(Motion.fade()),
             exit = shrinkVertically(Motion.fold) + fadeOut(Motion.fade()),
         ) {
-            Box(Modifier.padding(bottom = Spacing.m)) { content() }
+            Box(Modifier.padding(bottom = Spacing.row)) { content() }
         }
     }
 }

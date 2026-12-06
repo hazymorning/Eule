@@ -67,11 +67,11 @@ public fun SpeakerRow(
                 .fillMaxWidth()
                 .heightIn(min = Sizes.touch)
                 .then(toggle ?: Modifier)
-                .padding(vertical = Spacing.m),
+                .padding(vertical = Spacing.row),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Spacing.grid),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.item),
         ) {
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.xxs)) {
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.line)) {
                 Text(
                     text = name,
                     style = if (isGrouped) Zuhause.type.heading else Zuhause.type.body,
@@ -95,7 +95,7 @@ public fun SpeakerRow(
                 level = volume,
                 description = name,
                 leadingGlyph = Glyph.Volume,
-                modifier = Modifier.padding(bottom = Spacing.l),
+                modifier = Modifier.padding(bottom = Spacing.row),
             )
         }
     }

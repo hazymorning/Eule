@@ -13,8 +13,8 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -42,7 +42,6 @@ import io.github.hazymorning.zuhause.design.card.Carousel
 import io.github.hazymorning.zuhause.design.card.columnsIn
 import io.github.hazymorning.zuhause.design.edit.LocalRemoveTarget
 import io.github.hazymorning.zuhause.design.edit.heldApart
-import io.github.hazymorning.zuhause.design.edit.lifted
 import io.github.hazymorning.zuhause.design.theme.Motion
 import io.github.hazymorning.zuhause.design.theme.Radii
 import io.github.hazymorning.zuhause.design.theme.Sizes
@@ -51,6 +50,7 @@ import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
 import io.github.hazymorning.zuhause.design.theme.clipToShadows
 import io.github.hazymorning.zuhause.design.theme.concentric
+import io.github.hazymorning.zuhause.design.theme.lifted
 import kotlin.math.roundToInt
 
 /**
@@ -60,7 +60,8 @@ import kotlin.math.roundToInt
  * touch is the cards' own. The card follows the finger over all else on the screen ([heldApart]), the others make
  * room, and the list scrolls under a card that rests near its edges; set down on the edit bar, the card is taken off
  * the page, where [edit] can do that. [shape] is the cards' outline. Items that [holdsCards], as a room on Lights
- * holds its lights, move by their grip alone and leave every other touch on them to the cards they hold. A grid
+ * holds its lights, move by their grip alone and leave every other touch on them to the cards they hold; they lie a
+ * section's gap apart ([Spacing.section]), as sections do, where cards lie a grid's ([Spacing.item]). A grid
  * [cut] short ends under the last card it shows and lays the rest out under that, to grow to as it unfolds. Until it is
  * whole it clips what lies past its foot, the shadows of its cards aside, and while it grows or shrinks what it grows
  * to fades into the page over [Sizes.scrollFade] above its foot rather than being cut off there.
@@ -230,7 +231,11 @@ private fun <K : Any> Grid(
             .then(clip ?: Modifier)
             .onGloballyPositioned { state.coordinates = it }
             .reorderGestures(state = state, edit = edit, isGripOnly = kind == GridKind.Holders),
-        measurePolicy = remember(state, row) { gridPolicy(state = state, row = row, cut = { cutNow }) { wide(it) } },
+        measurePolicy =
+        remember(state, row, kind) {
+            val spacing = if (kind == GridKind.Holders) Spacing.section else Spacing.item
+            gridPolicy(state = state, row = row, spacing = spacing, cut = { cutNow }) { wide(it) }
+        },
     )
 }
 
@@ -271,19 +276,20 @@ private fun <K : Any> GridItem(
     }
 }
 
-// Rows of cards as [ReorderGrid] lays them out, or the one row of [ReorderRow]; each card is drawn where the state
-// says, on its way to its place. A card of another section carried over the grid takes a place it does not draw, and
-// one carried out of it is drawn where it is, with no place. An empty section is the place to put cards. A grid [cut]
-// short ends under the row of the last card it shows, and grows to the rest as it unfolds.
+// Rows of cards as [ReorderGrid] lays them out, [spacing] apart, or the one row of [ReorderRow]; each card is drawn
+// where the state says, on its way to its place. A card of another section carried over the grid takes a place it does
+// not draw, and one carried out of it is drawn where it is, with no place. An empty section is the place to put cards.
+// A grid [cut] short ends under the row of the last card it shows, and grows to the rest as it unfolds.
 @Suppress("LongMethod") // One grid's measure: the cards, the one carried, a visitor's place, an empty section, a cut.
 private fun <K : Any> gridPolicy(
     state: ReorderState<K>,
     row: GridRow?,
+    spacing: Dp,
     cut: () -> GridCut?,
     isWide: (K) -> Boolean,
 ): MeasurePolicy =
     MeasurePolicy { measurables, constraints ->
-        val gap = Spacing.grid.roundToPx()
+        val gap = spacing.roundToPx()
         val byKey = measurables.associateBy { it.layoutId }
         val empty = byKey[EMPTY]
         val order = state.shown.filter { it in byKey || state.visitorOf(it) != null }

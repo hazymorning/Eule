@@ -24,6 +24,7 @@ import io.github.hazymorning.zuhause.haclient.history
 import io.github.hazymorning.zuhause.haclient.routed
 import io.github.hazymorning.zuhause.haclient.setRoomPicture
 import io.github.hazymorning.zuhause.haclient.storePicture
+import io.github.hazymorning.zuhause.home.homeUiState
 import io.github.hazymorning.zuhause.layout.LayoutKey
 import io.github.hazymorning.zuhause.layout.RERANK_BACKGROUND_MINUTES
 import io.github.hazymorning.zuhause.layout.SelfSetup
@@ -33,6 +34,7 @@ import io.github.hazymorning.zuhause.layout.counted
 import io.github.hazymorning.zuhause.layout.with
 import io.github.hazymorning.zuhause.room.OwnPictures
 import io.github.hazymorning.zuhause.room.RoomPictures
+import io.github.hazymorning.zuhause.room.preload
 import io.github.hazymorning.zuhause.shortcut.LauncherShortcuts
 import io.github.hazymorning.zuhause.shortcut.Shortcuts
 import io.github.hazymorning.zuhause.update.Update
@@ -304,6 +306,10 @@ class App : Application() {
                 isRerankDue = ready.generated == null
                 pictures.await()
                 reduce { ready }
+                // Home's rooms come with their pictures in the first frame, as far as the splash screen may wait.
+                withTimeoutOrNull(Timing.startPictures) {
+                    roomPictures.preload(homeUiState(state.value).rooms, ownPictures)
+                }
             } finally {
                 reduce { it.copy(isRestored = true) }
             }
@@ -341,7 +347,7 @@ class App : Application() {
                 .distinctUntilChanged()
                 .collect { (rooms) -> if (rooms != null) roomPictures.store(rooms) }
         }
-        scope.collectClient(client, ::reduce)
+        scope.collectClient(client, isStarted, ::reduce)
         shortcuts.follow(scope)
         // Connect shows the servers on the network, never without the permission to look for them.
         val connectLooks = combine(flow = isConnectShown, flow2 = localNetworkAllowed, transform = Boolean::and)

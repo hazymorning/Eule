@@ -21,6 +21,19 @@ public object Timing {
 
     public val climateDebounce: Duration = 600.milliseconds
     public val noticeDelay: Duration = 1.seconds
+
+    /**
+     * How long the connection note waits while the link first comes up after the app starts or comes back, which takes
+     * a few seconds away from home: the home as last seen stands calmly meanwhile, and a tap goes through once the link
+     * is up. A link that was up in the meantime and goes down is told after [noticeDelay].
+     */
+    public val linkGrace: Duration = 5.seconds
+
+    /**
+     * How long a cold start's splash screen waits at most for the pictures of Home's rooms to decode, so that its first
+     * frame shows them in place; a picture that takes longer fades in when it comes.
+     */
+    public val startPictures: Duration = 400.milliseconds
     public val unreachableAfter: Duration = 30.seconds
     public val discoveryWait: Duration = 6.seconds
 

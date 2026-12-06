@@ -136,7 +136,7 @@ private fun RoomName(name: String, summary: String, onPicture: Boolean, isTile: 
             style = Zuhause.type.label,
             colour = ink.muted,
             maxLines = 1,
-            modifier = Modifier.padding(top = if (isTile) Spacing.xs else Spacing.xxs),
+            modifier = Modifier.padding(top = Spacing.line),
         )
     }
 }

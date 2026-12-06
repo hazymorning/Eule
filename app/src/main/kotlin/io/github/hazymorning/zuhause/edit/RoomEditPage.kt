@@ -45,7 +45,7 @@ internal fun roomEditPage(app: App, sheets: Sheets, key: SheetKey.EditRoom): Edi
     val request = PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
     val room = shown.room
     return EditPage(title = roomName(shown.summary), subtitle = shown.summary.floor) {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.xl)) {
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.group)) {
             Field(stringResource(R.string.edit_name)) {
                 NameField(
                     name = roomName(shown.summary),

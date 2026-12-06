@@ -56,14 +56,14 @@ internal fun sectionEditPage(app: App, sheets: Sheets, key: SheetKey.EditSection
     val name = shown.name ?: automatic
     val page = shown.room?.let { shown.page ?: stringResource(R.string.room_more_name) } ?: tabName(Tab.Home)
     return EditPage(title = name, subtitle = page) {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.xl)) {
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.group)) {
             if (section != Section.Weather) {
                 Field(stringResource(R.string.edit_name)) {
                     NameField(name = name, automatic = automatic) { app.rename(section.subject, it) }
                 }
                 Field(stringResource(R.string.edit_form)) { FormTabs(form = shown.form) { app.setForm(section, it) } }
             }
-            Column(verticalArrangement = Arrangement.spacedBy(Spacing.grid)) {
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.item)) {
                 shown.place?.let { at ->
                     PlaceKeys(place = at, towards = Towards.Ends) { by -> app.moveSectionBy(shown, by) }
                 }
@@ -221,7 +221,7 @@ private fun FormTabs(form: SectionForm, onSelect: (SectionForm) -> Unit) {
 // How many a section holds, before the chevron that opens the list of what can stand in it.
 @Composable
 private fun Count(count: Int) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.related)) {
         Text(text = count.toString(), style = Zuhause.type.body, colour = Zuhause.colours.textSecondary)
         GlyphIcon(glyph = Glyph.ChevronRight, tint = Zuhause.colours.textSecondary, size = Sizes.iconSmall)
     }

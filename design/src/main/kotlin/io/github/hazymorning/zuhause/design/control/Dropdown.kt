@@ -77,9 +77,9 @@ public fun Dropdown(
                     .fillMaxWidth()
                     .heightIn(min = Sizes.key)
                     .choice(label = label, chosen = chosen, isOpen = isOpen, onToggle = toggle)
-                    .padding(start = Spacing.l, end = Spacing.m, top = Spacing.s, bottom = Spacing.s),
+                    .padding(horizontal = Spacing.inset, vertical = Spacing.row),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(Spacing.m),
+                horizontalArrangement = Arrangement.spacedBy(Spacing.related),
             ) {
                 Text(
                     text = chosen ?: placeholder,
@@ -90,7 +90,7 @@ public fun Dropdown(
                 )
                 Chevron(isOpen = isOpen)
             }
-            unfolded(Modifier.padding(bottom = Spacing.xs))
+            unfolded(Modifier.padding(bottom = Spacing.related))
         }
     }
 }
@@ -158,9 +158,9 @@ private fun UnfoldingRow(
                 .fillMaxWidth()
                 .heightIn(min = Sizes.touch)
                 .choice(label = label, chosen = chosen, isOpen = isOpen, onToggle = toggle)
-                .padding(vertical = Spacing.m),
+                .padding(vertical = Spacing.row),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Spacing.m),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.item),
         ) {
             Text(text = label, style = Zuhause.type.body, colour = colours.textSecondary, maxLines = 1)
             Text(
@@ -175,10 +175,10 @@ private fun UnfoldingRow(
         }
         unfolded(
             Modifier
-                .padding(bottom = Spacing.m)
+                .padding(bottom = Spacing.row)
                 .clip(shape)
                 .background(Zuhause.controlFace)
-                .padding(vertical = Spacing.xs),
+                .padding(vertical = Spacing.related),
         )
     }
 }
@@ -281,9 +281,9 @@ private fun Options(
                     .semantics {
                         if (isMany) toggleableState = ToggleableState(isChosen) else selected = isChosen
                     }.tappable(onTap = { onChoose(index) }, role = if (isMany) Role.Checkbox else Role.RadioButton)
-                    .padding(horizontal = Spacing.l, vertical = Spacing.s),
+                    .padding(horizontal = Spacing.inset, vertical = Spacing.row),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(Spacing.m),
+                horizontalArrangement = Arrangement.spacedBy(Spacing.related),
             ) {
                 Text(text = option, style = Zuhause.type.body, colour = colours.textPrimary, modifier = Modifier.weight(1f))
                 if (isChosen) GlyphIcon(glyph = Glyph.Check, tint = colours.accent, size = Sizes.iconSmall)

@@ -1,12 +1,15 @@
 package io.github.hazymorning.zuhause.design.settings
 
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import io.github.hazymorning.zuhause.design.theme.Radii
+import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
@@ -28,8 +31,10 @@ public fun WarningButton(text: String, onTap: () -> Unit, modifier: Modifier = M
         modifier =
         modifier
             .fillMaxWidth()
+            .heightIn(min = Sizes.touch)
             .tappable(onTap = onTap)
             .block(RoundedCornerShape(concentric(Radii.card)))
-            .padding(Spacing.inset),
+            .padding(horizontal = Spacing.inset, vertical = Spacing.row)
+            .wrapContentHeight(),
     )
 }

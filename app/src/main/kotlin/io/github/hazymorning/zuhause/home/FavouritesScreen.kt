@@ -51,7 +51,7 @@ fun FavouritesScreen(
                     glyph = Glyph.Star,
                     title = stringResource(R.string.favourites_empty_title),
                     message = stringResource(R.string.favourites_empty_body),
-                    modifier = Modifier.padding(vertical = Spacing.xxxl),
+                    modifier = Modifier.padding(vertical = Spacing.section),
                 )
             }
         } else {

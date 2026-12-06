@@ -48,7 +48,10 @@ public fun CameraStill(
 ) {
     val colours = Zuhause.colours
     val shape = RoundedCornerShape(concentric(Radii.card))
-    Column(modifier = modifier.fillMaxWidth().endingOnWords(), verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
+    Column(
+        modifier = modifier.fillMaxWidth().endingOnWords(),
+        verticalArrangement = Arrangement.spacedBy(Spacing.related),
+    ) {
         Box(
             modifier =
             Modifier
@@ -62,9 +65,9 @@ public fun CameraStill(
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     if (shown == null) {
                         Column(
-                            modifier = Modifier.padding(horizontal = Spacing.l),
+                            modifier = Modifier.padding(horizontal = Spacing.inset),
                             horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(Spacing.m),
+                            verticalArrangement = Arrangement.spacedBy(Spacing.related),
                         ) {
                             GlyphIcon(
                                 glyph = Glyph.Camera,

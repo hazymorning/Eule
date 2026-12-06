@@ -23,7 +23,7 @@ import io.github.hazymorning.zuhause.haclient.RoomId
 /** A part of an edit sheet under its [label]. */
 @Composable
 internal fun Field(label: String, content: @Composable ColumnScope.() -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.heading)) {
         SectionHeader(title = label)
         content()
     }
@@ -65,8 +65,8 @@ internal fun RoomChoices(
     onSelect: (RoomId) -> Unit,
 ) {
     FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(Spacing.s),
-        verticalArrangement = Arrangement.spacedBy(Spacing.s),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.item),
+        verticalArrangement = Arrangement.spacedBy(Spacing.item),
     ) {
         rooms.forEach { room ->
             Chip(

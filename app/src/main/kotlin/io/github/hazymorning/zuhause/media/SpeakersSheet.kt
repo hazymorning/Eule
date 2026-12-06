@@ -79,7 +79,7 @@ internal fun SpeakersContent(
             leaving.size >= 2 && !leader.capabilities.isGroup -> R.string.music_speakers_none to Command.Unjoin(leaving)
             else -> null
         }
-    Column(modifier = Modifier.endingOnWords(), verticalArrangement = Arrangement.spacedBy(Spacing.xl)) {
+    Column(modifier = Modifier.endingOnWords(), verticalArrangement = Arrangement.spacedBy(Spacing.group)) {
         SettingsGroup(
             rows =
             rows.map { speaker ->

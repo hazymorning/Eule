@@ -87,7 +87,7 @@ private fun Rooms(rooms: List<RoomSummary>, onOpenRoom: (RoomId) -> Unit) {
 private fun Section(title: String, content: @Composable () -> Unit) {
     Column(
         modifier = Modifier.padding(horizontal = Spacing.page),
-        verticalArrangement = Arrangement.spacedBy(Spacing.sectionTitle),
+        verticalArrangement = Arrangement.spacedBy(Spacing.heading),
     ) {
         SectionHeader(title = title)
         content()
@@ -100,7 +100,7 @@ private fun Hint() {
         glyph = Glyph.Search,
         title = stringResource(R.string.search_hint_title),
         message = stringResource(R.string.search_hint),
-        modifier = Modifier.padding(vertical = Spacing.xxxl),
+        modifier = Modifier.padding(vertical = Spacing.section),
     )
 }
 
@@ -110,7 +110,7 @@ private fun NoMatch(typed: String) {
         glyph = Glyph.Search,
         title = stringResource(R.string.search_no_match_title),
         message = stringResource(R.string.search_no_match, typed),
-        modifier = Modifier.padding(vertical = Spacing.xxxl),
+        modifier = Modifier.padding(vertical = Spacing.section),
     )
 }
 

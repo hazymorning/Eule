@@ -209,7 +209,7 @@ internal fun BundleScreen(
                     text = stringResource(R.string.edit_bundle_caption),
                     style = Zuhause.type.label,
                     colour = Zuhause.colours.textSecondary,
-                    modifier = Modifier.padding(top = Spacing.xs),
+                    modifier = Modifier.padding(top = Spacing.line),
                 )
             }
         }
@@ -320,7 +320,7 @@ private fun Part(
     onAction: () -> Unit = {},
     content: @Composable () -> Unit,
 ) {
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(Spacing.sectionTitle)) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(Spacing.heading)) {
         SectionHeader(title = title, action = action, onAction = onAction)
         content()
     }

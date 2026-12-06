@@ -64,7 +64,7 @@ public fun EditBar(
             .onGloballyPositioned { target.bounds = it.boundsInWindow() }
             .translucentFace(tone = colours.dock, opacity = Alphas.dock)
             .drawBehind { drawRect(over) }
-            .padding(horizontal = Spacing.page, vertical = Spacing.m)
+            .padding(horizontal = Spacing.page, vertical = Sizes.navigationInset)
             .heightIn(min = Sizes.headerButton),
         contentAlignment = Alignment.Center,
     ) {
@@ -83,7 +83,7 @@ private fun Actions(canUndo: Boolean, onUndo: () -> Unit, onDone: () -> Unit, on
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Spacing.m),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.item),
     ) {
         if (onAdd != null) {
             ActionKey(
@@ -121,7 +121,7 @@ private fun SetDownHere(isOver: Boolean) {
     Row(
         modifier = Modifier.fillMaxWidth().heightIn(min = Sizes.headerButton),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Spacing.s, Alignment.CenterHorizontally),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.item, Alignment.CenterHorizontally),
     ) {
         GlyphIcon(glyph = Glyph.Minus, tint = ink, size = Sizes.iconSmall)
         Text(text = stringResource(R.string.edit_remove_here), style = Zuhause.type.label, colour = ink, maxLines = 1)

@@ -107,6 +107,44 @@ private val SHADOW_ROOM = 16.dp
  */
 public fun Modifier.face(face: Color, shape: Shape): Modifier = background(face, shape)
 
+/**
+ * The lift of a sheet over the screens in the light theme: a soft shadow, wide and low, as under something held above
+ * them. In the dark theme the sheet's face alone sets it off.
+ */
+@Composable
+public fun Modifier.held(shape: Shape): Modifier {
+    val colours = Zuhause.colours
+    if (colours.isDark) return this
+    return dropShadow(
+        shape,
+        Shadow(radius = 32.dp, color = colours.shadow.copy(alpha = HELD), offset = DpOffset(0.dp, 12.dp)),
+    )
+}
+
+private const val HELD = 0.14f
+
+/**
+ * The floating shadow under a card that is being moved, in the card's [shape]: it fades in while [isLifted] and out
+ * once the card is set down. The card keeps its size.
+ */
+@Composable
+public fun Modifier.lifted(isLifted: Boolean, shape: Shape): Modifier {
+    val lift by animateFloatAsState(if (isLifted) 1f else 0f, Motion.fade(), label = "lift")
+    if (lift == 0f) return this
+    val colours = Zuhause.colours
+    val shadow =
+        Shadow(
+            radius = 24.dp,
+            color = colours.shadow.copy(alpha = if (colours.isDark) LIFTED_DARK else LIFTED_LIGHT),
+            offset = DpOffset(x = 0.dp, y = 8.dp),
+            alpha = lift,
+        )
+    return dropShadow(shape = shape, shadow = shadow)
+}
+
+private const val LIFTED_LIGHT = 0.14f
+private const val LIFTED_DARK = 0.5f
+
 /** The lift of something that floats over the screen, such as the D-pad's OK disc. */
 @Composable
 public fun Modifier.floating(shape: Shape, face: Color): Modifier {

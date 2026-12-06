@@ -36,9 +36,9 @@ public object Motion {
     private const val FADE_IN = 210
     private const val FADE_IN_DELAY = 50
     private const val FADE_AWAY = 200
-    private const val SIGN_OFF = 1200
+    private const val SIGN_OFF = 1800
     private const val SIGN_OFF_NAME = 700
-    private const val SIGN_OFF_NAME_DELAY = 250
+    private const val SIGN_OFF_NAME_DELAY = 600
 
     // Material's emphasized curves. Declared before the transitions, which read them as the object is set up.
     private val Decelerate = CubicBezierEasing(a = 0.05f, b = 0.7f, c = 0.1f, d = 1f)
@@ -66,7 +66,7 @@ public object Motion {
     public val markTurn: Int = 2400
 
     /** How far the app's mark at the foot of Settings turns into its place as it comes ([signOffMark]), in degrees. */
-    public val signOffTurn: Float = 90f
+    public val signOffTurn: Float = 40f
 
     /** One breath of a placeholder, out or in, and how far it fades as it breathes out. */
     public val placeholderBreath: Int = 1100
@@ -134,12 +134,12 @@ public object Motion {
     public fun <T> arrive(): FiniteAnimationSpec<T> = tween(durationMillis = ARRIVE, easing = Decelerate)
 
     /**
-     * The app's mark coming at the foot of Settings: it fades in as it turns the last of [signOffTurn] into its place,
-     * slow to settle, as the mark turns wherever the app is alive.
+     * The app's mark coming at the foot of Settings: its lines draw themselves as it turns the last of [signOffTurn]
+     * into its place, slow to settle, as the mark turns wherever the app is alive.
      */
     public fun <T> signOffMark(): FiniteAnimationSpec<T> = tween(durationMillis = SIGN_OFF, easing = Decelerate)
 
-    /** The app's name over that mark, a step behind it: it rises into its place as it fades in. */
+    /** The app's name over that mark, once most of it is drawn: it rises into its place as it fades in. */
     public fun <T> signOffName(): FiniteAnimationSpec<T> =
         tween(durationMillis = SIGN_OFF_NAME, delayMillis = SIGN_OFF_NAME_DELAY, easing = Decelerate)
 

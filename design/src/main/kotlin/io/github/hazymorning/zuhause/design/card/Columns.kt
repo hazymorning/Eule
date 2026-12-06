@@ -17,9 +17,9 @@ import io.github.hazymorning.zuhause.design.theme.Spacing
  */
 @Immutable
 public data class Columns(val width: Dp, val perRow: Int) {
-    public val column: Dp get() = (width - Spacing.grid * (perRow - 1)) / perRow
-    public val half: Dp get() = (width - Spacing.grid * (HALVES - 1)) / HALVES
-    public val wide: Dp get() = half * WIDE_HALVES + Spacing.grid * (WIDE_HALVES - 1)
+    public val column: Dp get() = (width - Spacing.item * (perRow - 1)) / perRow
+    public val half: Dp get() = (width - Spacing.item * (HALVES - 1)) / HALVES
+    public val wide: Dp get() = half * WIDE_HALVES + Spacing.item * (WIDE_HALVES - 1)
 }
 
 /**
@@ -32,7 +32,7 @@ public fun columnsIn(
     most: Int = Counts.gridColumns,
     least: Dp = Sizes.tileColumn,
 ): Columns {
-    val fitting = (most downTo 1).first { n -> n == 1 || (width - Spacing.grid * (n - 1)) / n / fontScale >= least }
+    val fitting = (most downTo 1).first { n -> n == 1 || (width - Spacing.item * (n - 1)) / n / fontScale >= least }
     return Columns(width = width, perRow = fitting)
 }
 

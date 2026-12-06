@@ -39,12 +39,12 @@ import androidx.compose.ui.unit.offset
 import androidx.compose.ui.zIndex
 import io.github.hazymorning.zuhause.PageSection
 import io.github.hazymorning.zuhause.R
-import io.github.hazymorning.zuhause.design.edit.lifted
 import io.github.hazymorning.zuhause.design.theme.Motion
 import io.github.hazymorning.zuhause.design.theme.Radii
 import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Zuhause
+import io.github.hazymorning.zuhause.design.theme.lifted
 import kotlin.math.roundToInt
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -270,7 +270,7 @@ internal fun <K : Any> Modifier.arrangedHeading(
                 val slot = coordinates?.positionInWindow()?.y
                 placeable.place(0, if (slot == null) 0 else drag.offsetOf(key, slot).roundToInt())
             }
-        }.outset(horizontal = Spacing.m, vertical = Spacing.s) {
+        }.outset(horizontal = Spacing.item, vertical = Spacing.related) {
             then(shadow).drawBehind {
                 drawRoundRect(
                     color = face.copy(alpha = face.alpha * drag.fold),

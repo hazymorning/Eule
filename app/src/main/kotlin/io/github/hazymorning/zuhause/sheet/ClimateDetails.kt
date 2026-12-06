@@ -27,7 +27,7 @@ internal fun ClimateDetails(state: DetailsSheetUiState, send: (Command, Boolean)
     val steps = rememberClimateSteps(card, send)
     val target = steps.target
     val locale = LocalConfiguration.current.locales[0]
-    Column(verticalArrangement = Arrangement.spacedBy(Spacing.grid)) {
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.group)) {
         Stepper(
             label = stringResource(R.string.sheet_target),
             value = target?.let { Formats.setTemperature(it, locale) } ?: Formats.UNKNOWN_NUMBER,

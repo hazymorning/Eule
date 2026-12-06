@@ -68,15 +68,15 @@ public fun ColourSwatches(selected: Int?, onSelect: (Int) -> Unit, modifier: Mod
         // Whether the widest name fits a tile of a full row on one line: the tile's share of the width, less its sides.
         val fits =
             with(LocalDensity.current) {
-                val gap = Spacing.s.roundToPx()
-                widest <= (constraints.maxWidth - gap * (MOST - 1)) / MOST - gap * 2
+                val gap = Spacing.item.roundToPx()
+                widest <= (constraints.maxWidth - gap * (MOST - 1)) / MOST - Spacing.related.roundToPx() * 2
             }
         val perRow = if (fits) MOST else LEAST
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.item)) {
             FixedColours.swatches.indices.chunked(perRow).forEach { row ->
                 Row(
                     modifier = Modifier.height(IntrinsicSize.Min),
-                    horizontalArrangement = Arrangement.spacedBy(Spacing.s),
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.item),
                 ) {
                     row.forEach { index ->
                         Swatch(
@@ -114,9 +114,9 @@ private fun Swatch(index: Int, name: String, isSelected: Boolean, onSelect: (Int
                 shape = RoundedCornerShape(concentric(Radii.key)),
             )
             .semantics { this.selected = isSelected }
-            .padding(vertical = Spacing.m, horizontal = Spacing.s),
+            .padding(vertical = Spacing.row, horizontal = Spacing.related),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(Spacing.s),
+        verticalArrangement = Arrangement.spacedBy(Spacing.related),
     ) {
         val colour = FixedColours.swatches[index]
         Box(

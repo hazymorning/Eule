@@ -41,9 +41,9 @@ public fun SettingsRow(
             .fillMaxWidth()
             .heightIn(min = Sizes.touch)
             .semantics(mergeDescendants = true) {}
-            .padding(vertical = Spacing.m),
+            .padding(vertical = Spacing.row),
         start = {
-            Column(verticalArrangement = Arrangement.spacedBy(Spacing.xxs)) {
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.line)) {
                 Text(text = label, style = type.body, colour = colours.textSecondary)
                 if (detail != null) Text(text = detail, style = type.label, colour = colours.textPrimary)
             }
@@ -58,14 +58,14 @@ public fun SettingsRow(
 private fun SideOrStacked(modifier: Modifier, start: @Composable () -> Unit, end: @Composable () -> Unit) {
     Layout(contents = listOf(start, { Row { end() } }), modifier = modifier) { (starts, ends), constraints ->
         val width = constraints.maxWidth
-        val gap = Spacing.grid.roundToPx()
+        val gap = Spacing.item.roundToPx()
         val endWidth = ends.single().maxIntrinsicWidth(constraints.maxHeight)
         val isNarrow = endWidth * NARROW_SHARE <= width
         val isSide = isNarrow || starts.single().maxIntrinsicWidth(constraints.maxHeight) + gap + endWidth <= width
         val startWidth = if (isSide) width - endWidth - gap else width
         val first = starts.single().measure(Constraints(maxWidth = startWidth))
         val second = ends.single().measure(Constraints(maxWidth = width))
-        val stacked = first.height + Spacing.xxs.roundToPx() + second.height
+        val stacked = first.height + Spacing.line.roundToPx() + second.height
         val side = maxOf(a = first.height, b = second.height)
         val height = maxOf(a = if (isSide) side else stacked, b = constraints.minHeight)
         layout(width, height) {

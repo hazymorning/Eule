@@ -51,8 +51,8 @@ public fun ActionKey(
             .heightIn(min = Sizes.key)
             .tappable(onTap = onTap, isEnabled = isEnabled)
             .background(Zuhause.controlFace, RoundedCornerShape(concentric(Radii.key)))
-            .padding(horizontal = Spacing.s, vertical = Spacing.xs),
-        horizontalArrangement = Arrangement.spacedBy(KEY_GAP, Alignment.CenterHorizontally),
+            .padding(horizontal = Spacing.related, vertical = Spacing.line),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.related, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         GlyphIcon(glyph = glyph, tint = colours.textPrimary, size = Sizes.iconSmall)
@@ -79,23 +79,23 @@ public fun ActionKeys(
     val style = Zuhause.type.label
     val perRow = columns.coerceIn(1, actions.size.coerceAtLeast(1))
     BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
-        val key = (maxWidth - Spacing.m * (perRow - 1)) / perRow
-        val room = key - Spacing.s * 2 - Sizes.iconSmall - KEY_GAP
+        val key = (maxWidth - Spacing.item * (perRow - 1)) / perRow
+        val room = key - Spacing.related * 3 - Sizes.iconSmall
         val widest = actions.flatMap { it.label.split(' ') }.maxOfOrNull { measurer.measure(it, style).size.width } ?: 0
         val isStacked = widest > with(LocalDensity.current) { room.roundToPx() }
         val actionKey = @Composable { action: KeyAction, keyModifier: Modifier ->
             ActionKey(action.glyph, action.label, action.onTap, keyModifier, isEnabled)
         }
         if (isStacked) {
-            Column(verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.item)) {
                 actions.forEach { actionKey(it, Modifier.fillMaxWidth()) }
             }
         } else {
-            Column(verticalArrangement = Arrangement.spacedBy(Spacing.m)) {
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.item)) {
                 actions.chunked(perRow).forEach { row ->
                     Row(
                         modifier = Modifier.height(IntrinsicSize.Min),
-                        horizontalArrangement = Arrangement.spacedBy(Spacing.m),
+                        horizontalArrangement = Arrangement.spacedBy(Spacing.item),
                     ) {
                         row.forEach { actionKey(it, Modifier.weight(1f).fillMaxHeight()) }
                     }
@@ -104,6 +104,3 @@ public fun ActionKeys(
         }
     }
 }
-
-// Between a key's sign and its label.
-private val KEY_GAP = Spacing.xs + Spacing.xxs

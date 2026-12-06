@@ -60,11 +60,11 @@ public fun ListRow(
             .heightIn(min = Sizes.touch)
             .then(target)
             .semantics { if (isChoice) selected = mark == RowMark.Selected }
-            .padding(vertical = Spacing.m),
+            .padding(vertical = Spacing.row),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Spacing.grid),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.item),
     ) {
-        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.xxs)) {
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.line)) {
             val isLight = isPlain || mark == RowMark.Unselected
             Text(text = title, style = if (isLight) type.body else type.heading, colour = colours.textPrimary)
             if (detail != null) Text(text = detail, style = type.label, colour = colours.textSecondary)

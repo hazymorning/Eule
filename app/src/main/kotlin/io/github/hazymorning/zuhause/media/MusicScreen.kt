@@ -130,8 +130,8 @@ private fun Player(
     val seed = rememberCoverColour(leader.media?.picture, cover)
     ZuhauseTheme(accent = seed?.let(Accent::Own) ?: Zuhause.accent) {
         BoxWithConstraints(Modifier.fillMaxSize().playerWash(seed)) {
-            val above = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + Spacing.m
-            val below = contentPadding.calculateBottomPadding() + Spacing.l
+            val above = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + Spacing.page
+            val below = contentPadding.calculateBottomPadding() + Spacing.page
             val room = maxHeight - above - below
             Box(
                 Modifier
@@ -162,7 +162,7 @@ private fun PlayerColumn(room: Dp, content: @Composable () -> Unit) {
     Layout(content = content, modifier = Modifier.fillMaxWidth()) { measurables, constraints ->
         val (cover, words, keys, sound) = measurables
         val page = constraints.maxWidth - Spacing.page.roundToPx() * 2
-        val gaps = listOf(Spacing.xxl, Spacing.xxxl, Spacing.xxxl).map { it.roundToPx() }
+        val gaps = listOf(Spacing.group, Spacing.section, Spacing.section).map { it.roundToPx() }
         val parts = listOf(words, keys, sound)
         val stack = parts.sumOf { it.minIntrinsicHeight(page) } + gaps.sum()
         val side = (room.roundToPx() - stack).coerceIn((page * LEAST_COVER).roundToInt(), page)
@@ -184,7 +184,7 @@ private fun PlayerColumn(room: Dp, content: @Composable () -> Unit) {
 // What plays, and under it how far it has come; [place] is where it plays, which the key under the player names.
 @Composable
 private fun NowPlaying(leader: PlayerUiState, place: String) {
-    Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.xl)) {
+    Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.group)) {
         Titles(leader = leader, place = place)
         leader.media?.let { Progress(media = it, isPlaying = leader.isPlaying) }
     }
@@ -210,7 +210,7 @@ private fun Keys(leader: PlayerUiState, onSend: SendCommand) {
 @Composable
 private fun Sound(group: SpeakerGroupUiState, volume: CardLevel?, place: String, onOpen: (SheetKey) -> Unit) {
     val leader = group.leader
-    Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.xl)) {
+    Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.group)) {
         if (volume != null) {
             SliderRow(
                 level = volume,
@@ -246,7 +246,7 @@ private fun Titles(leader: PlayerUiState, place: String) {
         leader.error?.let { errorText(it) }
             ?: leader.media?.artist?.takeIf { leader.isActive && it.isNotBlank() }
             ?: leader.name.takeIf { it != title && it != place }
-    Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+    Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.line)) {
         Text(
             text = title,
             style = Zuhause.type.headline,
@@ -320,7 +320,7 @@ private fun Silent(
                     glyph = Glyph.Speaker,
                     title = stringResource(R.string.music_empty_title),
                     message = stringResource(R.string.music_empty_body),
-                    modifier = Modifier.padding(vertical = Spacing.xxxl),
+                    modifier = Modifier.padding(vertical = Spacing.section),
                 )
             }
         }
@@ -367,7 +367,7 @@ internal fun IdleSpeakers(speakers: List<PlayerUiState>, onSend: SendCommand, on
 /** A section: its header, then its cards. */
 @Composable
 internal fun Section(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(Spacing.sectionTitle), content = content)
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(Spacing.heading), content = content)
 }
 
 /**

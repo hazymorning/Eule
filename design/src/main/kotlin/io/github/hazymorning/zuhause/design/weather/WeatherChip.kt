@@ -40,9 +40,10 @@ import io.github.hazymorning.zuhause.design.theme.tappable
  * The weather now, small, at the end of Home's head, set into the page as a block is ([block]): the [glyph] of the
  * weather, alive, on a disc of the weather's [tone], the one face with a colour of its own, which turns softly with the
  * weather; beside it the [temperature] outside over its [condition] in words, two lines, as the home's name and the day
- * are at the start of the head. The words tell the weather only where they fit whole in the room the chip is given,
- * never cut short; the temperature alone is the least it asks. A tap opens the weather ([onTap]); a screen reader reads
- * it as [description] says it.
+ * are at the start of the head. Like every surface it keeps a surface's inset ([Spacing.inset]) on all sides, which
+ * keeps the disc around the capsule's own centre. The words tell the weather only where they fit whole in the room
+ * the chip is given, never cut short; the temperature alone is the least it asks. A tap opens the weather ([onTap]);
+ * a screen reader reads it as [description] says it.
  */
 @Composable
 public fun WeatherChip(
@@ -62,10 +63,9 @@ public fun WeatherChip(
             .tappable(onTap = onTap, label = stringResource(R.string.control_details))
             .clearAndSetSemantics { contentDescription = description }
             .block(CircleShape)
-            // The disc keeps the same room to the capsule all round, so that the two run around one centre.
-            .padding(start = Spacing.s, top = Spacing.s, end = Spacing.l, bottom = Spacing.s),
+            .padding(Spacing.inset),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Spacing.m),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.item),
     ) {
         Box(Modifier.size(Sizes.nowDisc).face(disc, CircleShape), contentAlignment = Alignment.Center) {
             WeatherIcon(glyph = glyph, tint = colours.textPrimary, size = Sizes.nowGlyph)

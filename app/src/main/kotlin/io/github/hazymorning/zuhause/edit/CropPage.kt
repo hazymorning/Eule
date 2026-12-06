@@ -71,7 +71,7 @@ internal fun cropPage(app: App, key: SheetKey.Crop, onDone: () -> Unit): EditPag
         }
     }
     return EditPage(title = stringResource(R.string.edit_crop_heading), subtitle = null) {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.xl)) {
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.group)) {
             Crop(picked = picked, aspect = aspect, position = position, onPositionChange = { position = it })
             (picked as? Picked.Open)?.let { open ->
                 WideButton(text = stringResource(R.string.edit_crop_use), isPending = isStoring, onTap = { use(open) })

@@ -29,7 +29,7 @@ public fun ForecastRow(day: String, low: String, high: String, modifier: Modifie
             .fillMaxWidth()
             .heightIn(min = Sizes.touch)
             .semantics(mergeDescendants = true) {}
-            .padding(vertical = Spacing.m),
+            .padding(vertical = Spacing.row),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
@@ -50,7 +50,7 @@ public fun LowHigh(low: String, high: String, modifier: Modifier = Modifier) {
     Row(
         modifier = modifier,
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Spacing.m),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.item),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             GlyphIcon(glyph = Glyph.ArrowDown, tint = colours.textSecondary, size = Sizes.iconMark)

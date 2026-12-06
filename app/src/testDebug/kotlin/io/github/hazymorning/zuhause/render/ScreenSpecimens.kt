@@ -334,7 +334,7 @@ internal fun Shell(
                     bar = {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             state.connectionNotice()?.takeIf { tab != Tab.Settings }?.let {
-                                ConnectionNote(it, Modifier.padding(bottom = Spacing.s))
+                                ConnectionNote(it, Modifier.padding(bottom = Spacing.related))
                             }
                             Dock {
                                 if (editing != null) EditBar(canUndo = true, onUndo = {}, onDone = {}, onAdd = {})

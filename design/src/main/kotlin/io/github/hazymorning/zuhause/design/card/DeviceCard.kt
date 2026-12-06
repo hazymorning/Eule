@@ -214,16 +214,16 @@ public fun DeviceCard(
                         enter = expandVertically(Motion.fold, clip = false) + fadeIn(Motion.fade()),
                         exit = shrinkVertically(Motion.fold, clip = false) + fadeOut(Motion.fade()),
                     ) {
-                        tileFoot(Modifier.padding(top = Spacing.m))
+                        tileFoot(Modifier.padding(top = Spacing.item))
                     }
                 } else {
                     TileHead(leading = leading, trailing = trailing)
                     TileWords(
-                        modifier = Modifier.weight(1f).padding(top = Spacing.s),
+                        modifier = Modifier.weight(1f).padding(top = Spacing.related),
                         primary = { primary(2) },
                         detail = { if (detail != null) Detail(text = detail, colour = detailColour) },
                     )
-                    tileFoot(Modifier.padding(top = Spacing.s))
+                    tileFoot(Modifier.padding(top = Spacing.related))
                 }
             }
         }
@@ -254,10 +254,10 @@ private fun WideLine(
     Row(
         modifier = Modifier.fillMaxWidth().heightIn(min = Sizes.action),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Spacing.m),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.item),
     ) {
         leading()
-        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) { words() }
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.line)) { words() }
         trailing()
     }
 }
@@ -313,7 +313,7 @@ private fun TileWords(modifier: Modifier, primary: @Composable () -> Unit, detai
         val width = constraints.maxWidth
         val height = constraints.maxHeight
         val second = details.firstOrNull()?.measure(Constraints(maxWidth = width))
-        val below = if (second == null) 0 else Spacing.xs.roundToPx() + second.height
+        val below = if (second == null) 0 else Spacing.line.roundToPx() + second.height
         val room = (height - below).coerceAtLeast(0)
         val shown = primaries.first().measure(Constraints(maxWidth = width, maxHeight = room))
         layout(width, height) {

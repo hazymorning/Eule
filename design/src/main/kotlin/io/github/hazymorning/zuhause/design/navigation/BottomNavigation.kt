@@ -55,12 +55,10 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import io.github.hazymorning.zuhause.design.R
 import io.github.hazymorning.zuhause.design.control.rememberHaptics
 import io.github.hazymorning.zuhause.design.edit.LocalRemoveTarget
-import io.github.hazymorning.zuhause.design.edit.lifted
 import io.github.hazymorning.zuhause.design.icon.Glyph
 import io.github.hazymorning.zuhause.design.icon.GlyphIcon
 import io.github.hazymorning.zuhause.design.theme.Motion
@@ -69,6 +67,7 @@ import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
+import io.github.hazymorning.zuhause.design.theme.lifted
 import io.github.hazymorning.zuhause.design.theme.tappable
 import kotlinx.coroutines.launch
 
@@ -125,7 +124,7 @@ public fun BottomNavigation(
             .background(Zuhause.colours.nav)
             .selectableGroup()
             .windowInsetsPadding(WindowInsets.navigationBars)
-            .padding(horizontal = Spacing.l, vertical = Sizes.navigationInset),
+            .padding(horizontal = Spacing.page, vertical = Sizes.navigationInset),
     ) {
         if (edit == null) {
             tabs.forEach { tab ->
@@ -232,7 +231,7 @@ private fun ArrangedTabs(
     val haptics = rememberHaptics()
     BoxWithConstraints(modifier = modifier.height(Sizes.navigationTab)) {
         val slot = maxWidth / (tabs.size + 1)
-        val tile = minOf(Sizes.navigationTab, slot - Spacing.xs)
+        val tile = minOf(Sizes.navigationTab, slot - Spacing.item)
         val slotPx = with(LocalDensity.current) { slot.toPx() }
         tabs.forEach { tab ->
             key(tab.key) {
@@ -451,7 +450,7 @@ private fun Badge(badge: TabBadge) {
                         .heightIn(min = Sizes.badgeCount)
                         .widthIn(min = Sizes.badgeCount)
                         .background(colours.accent, CircleShape)
-                        .padding(horizontal = COUNT_SIDE),
+                        .padding(horizontal = Sizes.badgeCountSide),
                     contentAlignment = Alignment.Center,
                 ) {
                     CompositionLocalProvider(LocalDensity provides capped) {
@@ -461,9 +460,6 @@ private fun Badge(badge: TabBadge) {
         }
     }
 }
-
-// The room beside a count's figures, where two of them make the disc a capsule.
-private val COUNT_SIDE = 4.dp
 
 // How far a count's figures grow with the phone's font scale.
 private const val MOST_FONT_SCALE = 1.3f

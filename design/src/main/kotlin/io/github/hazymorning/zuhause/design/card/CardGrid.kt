@@ -30,11 +30,11 @@ public fun CardGrid(
 ) {
     BoxWithConstraints(modifier = modifier) {
         val fitting = columnsIn(maxWidth, LocalDensity.current.fontScale, most = columns, least = minColumn).perRow
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.grid)) {
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.item)) {
             for (row in (0 until count).chunked(fitting)) {
                 Row(
                     modifier = Modifier.height(IntrinsicSize.Min),
-                    horizontalArrangement = Arrangement.spacedBy(Spacing.grid),
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.item),
                 ) {
                     row.forEach { index -> item(index, Modifier.weight(1f).fillMaxHeight()) }
                     repeat(fitting - row.size) { Spacer(Modifier.weight(1f)) }

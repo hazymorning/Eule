@@ -46,7 +46,7 @@ internal fun newSectionPage(app: App, sheets: Sheets, key: SheetKey.NewSection):
         }
     }
     return EditPage(title = stringResource(R.string.edit_new_section), subtitle = roomName ?: tabName(Tab.Home)) {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.xl)) {
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.group)) {
             TextField(
                 state = field,
                 placeholder = stringResource(R.string.edit_name),

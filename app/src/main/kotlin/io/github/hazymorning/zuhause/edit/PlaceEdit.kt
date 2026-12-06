@@ -35,7 +35,7 @@ import io.github.hazymorning.zuhause.sheet.EditPlace
 @Composable
 internal fun OnThisPage(content: @Composable ColumnScope.() -> Unit) {
     Field(stringResource(R.string.edit_on_this_page)) {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.grid), content = content)
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.item), content = content)
     }
 }
 
@@ -52,7 +52,7 @@ internal fun PlaceKeys(place: PagePlace, towards: Towards, onMove: (by: Int) -> 
             Towards.Ends -> R.string.edit_move_up to R.string.edit_move_down
         }
     val isDown = towards == Towards.Ends
-    Row(modifier = Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(Spacing.grid)) {
+    Row(modifier = Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(Spacing.item)) {
         ActionKey(
             glyph = if (isDown) Glyph.ArrowUp else Glyph.ChevronLeft,
             label = stringResource(earlier),

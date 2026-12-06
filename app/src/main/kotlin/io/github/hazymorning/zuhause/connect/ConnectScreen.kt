@@ -107,7 +107,7 @@ private fun Blocks(state: ConnectUiState, modifier: Modifier, content: @Composab
                 .padding(horizontal = Spacing.page, vertical = Spacing.section),
             verticalArrangement = Arrangement.SpaceBetween,
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.related)) {
                 BrandMark(
                     modifier = Modifier.padding(bottom = Spacing.section),
                     isTurning = state.isPending || state.step == ConnectStep.FirstLoad,
@@ -126,7 +126,7 @@ private fun Blocks(state: ConnectUiState, modifier: Modifier, content: @Composab
             }
             Column(
                 modifier = Modifier.padding(top = Spacing.section),
-                verticalArrangement = Arrangement.spacedBy(Spacing.grid),
+                verticalArrangement = Arrangement.spacedBy(Spacing.group),
             ) { content() }
         }
     }
@@ -180,7 +180,7 @@ private fun DiscoveryBlock(
 // A heading and what it means, over the step's buttons.
 @Composable
 private fun Said(title: String, body: String?) {
-    Column(verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.related)) {
         Text(text = title, style = Zuhause.type.title, colour = Zuhause.colours.textPrimary)
         if (body != null) Text(text = body, style = Zuhause.type.body, colour = Zuhause.colours.textSecondary)
     }
@@ -191,7 +191,7 @@ private fun Said(title: String, body: String?) {
 private fun Found(state: ConnectUiState, onChoose: (Server) -> Unit) {
     var selected by rememberSaveable { mutableIntStateOf(0) }
     val chosen = selected.coerceAtMost(state.servers.lastIndex)
-    Column(verticalArrangement = Arrangement.spacedBy(Spacing.sectionTitle)) {
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.heading)) {
         SectionHeader(title = stringResource(R.string.connect_found))
         SettingsGroup(
             rows =
@@ -236,7 +236,7 @@ private fun EnterAddress(onTap: () -> Unit, isQuiet: Boolean) {
 @Composable
 private fun AddressBlock(state: ConnectUiState, onShow: (ConnectStep) -> Unit, onEnter: (String) -> Unit) {
     val text = rememberTextFieldState()
-    Column(verticalArrangement = Arrangement.spacedBy(Spacing.sectionTitle)) {
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.heading)) {
         SectionHeader(title = stringResource(R.string.connect_address))
         TextField(
             state = text,
@@ -302,9 +302,9 @@ private fun SignInStep(
         Row(
             Modifier
                 .fillMaxWidth()
-                .padding(horizontal = Spacing.page, vertical = Spacing.m),
+                .padding(horizontal = Spacing.page, vertical = Spacing.item),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Spacing.grid),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.item),
         ) {
             Column(Modifier.weight(1f)) {
                 Text(

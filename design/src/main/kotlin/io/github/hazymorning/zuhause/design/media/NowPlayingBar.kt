@@ -45,9 +45,9 @@ public fun NowPlayingBar(
             .fillMaxWidth()
             .translucentFace(tone = colours.dock, opacity = Alphas.dock)
             .tappable(onTap = onTap)
-            .padding(horizontal = Spacing.page, vertical = Spacing.l + Spacing.xxs),
+            .padding(horizontal = Spacing.page, vertical = Sizes.navigationInset),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Spacing.m),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.item),
     ) {
         Artwork(cover = cover, size = Sizes.coverLines, radius = concentric(Radii.cover))
         Column(modifier = Modifier.weight(1f)) {

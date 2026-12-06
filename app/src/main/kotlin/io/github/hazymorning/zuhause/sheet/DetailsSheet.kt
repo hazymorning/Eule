@@ -40,7 +40,7 @@ internal fun DetailsSheet(
 ) {
     val card = state.card
     val haptics = rememberHaptics()
-    Column(verticalArrangement = Arrangement.spacedBy(Spacing.xl)) {
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.group)) {
         card.error?.let { StatusNote(text = errorText(it), glyph = Glyph.Warning) }
         when {
             card.state == ControlState.Unavailable -> {

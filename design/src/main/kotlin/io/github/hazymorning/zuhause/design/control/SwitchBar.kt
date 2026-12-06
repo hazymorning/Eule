@@ -75,12 +75,12 @@ public fun SwitchBar(
                     Modifier.block(RoundedCornerShape(concentric(Radii.card))).padding(horizontal = Spacing.inset)
                 },
             )
-            .padding(vertical = Spacing.m),
+            .padding(vertical = Spacing.row),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Spacing.m),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.item),
     ) {
         lead?.invoke()
-        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.xxs)) {
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.line)) {
             Text(text = label, style = Zuhause.type.body, colour = colours.textPrimary)
             if (detail != null) Text(text = detail, style = Zuhause.type.label, colour = colours.textSecondary)
         }

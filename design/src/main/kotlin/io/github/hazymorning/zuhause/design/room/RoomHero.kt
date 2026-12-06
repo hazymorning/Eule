@@ -54,7 +54,7 @@ public fun RoomHero(
             modifier =
             modifier.padding(
                 start = Spacing.page,
-                end = if (hasButton) Spacing.page + Sizes.headerButton + Spacing.m else Spacing.page,
+                end = if (hasButton) Spacing.page + Sizes.headerButton + Spacing.item else Spacing.page,
                 top = top + (Sizes.roomBar - Sizes.headerButton) / 2 + titleInset(),
             ),
         )
@@ -105,7 +105,10 @@ public fun RoomHero(
         Title(
             name = name,
             line = line,
-            modifier = Modifier.align(Alignment.BottomStart).padding(horizontal = Spacing.page, vertical = Spacing.s),
+            modifier =
+            Modifier
+                .align(Alignment.BottomStart)
+                .padding(horizontal = Spacing.page, vertical = Spacing.related),
         )
     }
 }
@@ -127,7 +130,7 @@ private fun Title(name: String, line: String?, modifier: Modifier) {
                 style = Zuhause.type.body,
                 colour = colours.textSecondary,
                 maxLines = 1,
-                modifier = Modifier.padding(top = Spacing.xxs),
+                modifier = Modifier.padding(top = Spacing.line),
             )
         }
     }

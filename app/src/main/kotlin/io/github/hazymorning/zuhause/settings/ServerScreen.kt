@@ -38,7 +38,7 @@ fun ServerScreen(
         item {
             Column(
                 modifier = Modifier.padding(horizontal = Spacing.page),
-                verticalArrangement = Arrangement.spacedBy(Spacing.m),
+                verticalArrangement = Arrangement.spacedBy(Spacing.related),
             ) {
                 SettingsGroup(rows = serverRows(state))
                 if (state.isCleartext) {
@@ -63,7 +63,7 @@ fun ServerScreen(
             title = stringResource(R.string.sign_out_title, state.homeName),
             onDismiss = { isSigningOut = false },
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(Spacing.xl)) {
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.group)) {
                 Text(
                     text = stringResource(R.string.sign_out_body),
                     style = Zuhause.type.body,

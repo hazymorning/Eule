@@ -45,7 +45,7 @@ public fun MediaKey(
             Modifier
                 .tappable(onTap = onTap)
                 .background(Zuhause.controlFace, RoundedCornerShape(concentric(Radii.key)))
-                .padding(horizontal = Spacing.l)
+                .padding(horizontal = Spacing.inset)
         }
     Row(
         modifier =
@@ -54,9 +54,9 @@ public fun MediaKey(
             .heightIn(min = Sizes.touch)
             .then(face)
             .semantics(mergeDescendants = true) { contentDescription = description }
-            .padding(vertical = Spacing.m),
+            .padding(vertical = Spacing.row),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Spacing.m),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.related),
     ) {
         GlyphIcon(glyph = glyph, tint = colours.textSecondary, size = Sizes.iconSmall)
         Text(

@@ -68,7 +68,7 @@ fun LicenceScreen(notice: Notice, contentPadding: PaddingValues, modifier: Modif
         item {
             Column(
                 modifier = Modifier.padding(horizontal = Spacing.page),
-                verticalArrangement = Arrangement.spacedBy(Spacing.sectionTitle),
+                verticalArrangement = Arrangement.spacedBy(Spacing.heading),
             ) {
                 paragraphs.forEach { Text(text = it, style = Zuhause.type.body, colour = Zuhause.colours.textPrimary) }
             }

@@ -40,9 +40,9 @@ public fun StatusNote(
             .then(if (onTap != null) Modifier.tappable(onTap = onTap) else Modifier)
             .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }
             .background(Zuhause.controlFace, shape)
-            .padding(horizontal = Spacing.m, vertical = Spacing.s),
+            .padding(Spacing.pill),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Spacing.s),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.related),
     ) {
         GlyphIcon(glyph = glyph, tint = colours.textSecondary, size = Sizes.iconSmall)
         Text(text = text, style = Zuhause.type.label, colour = colours.textPrimary)

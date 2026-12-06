@@ -112,7 +112,7 @@ public object Sizes {
     public val statColumn: Dp = 80.dp
 
     /** The picture at the top of a room, below the status bar: low enough to leave the room's first cards in sight. */
-    public val roomHero: Dp = 188.dp
+    public val roomHero: Dp = 152.dp
 
     /**
      * How much taller than a tile a room's card in Home's row of rooms stands: the room its picture shows the room in,
@@ -127,7 +127,7 @@ public object Sizes {
     public val roomBar: Dp = 56.dp
 
     /** How far a room's picture fades into the canvas, and how far below the status bar its darkening fades out. */
-    public val heroFade: Dp = 144.dp
+    public val heroFade: Dp = 116.dp
     public val heroScrim: Dp = 40.dp
 
     /**
@@ -153,6 +153,9 @@ public object Sizes {
 
     /** A section's title row, whose text action fills its height. */
     public val titleRow: Dp = 32.dp
+
+    /** A placeholder that stands for a heading's words while the page loads: as tall as their capitals and more. */
+    public val placeholderWords: Dp = 16.dp
 
     /** Action keys, such as the remote's Back or a blind's Open, and a source's key. */
     public val key: Dp = 44.dp
@@ -210,7 +213,7 @@ public object Sizes {
 
     /**
      * The bottom navigation's tab, as tall as its touch, the tile it stands on while edit mode arranges the bar, and
-     * the room the bar keeps above and under its tabs.
+     * the room the dock keeps above and under what it holds, the tabs and the player docked over them alike.
      */
     public val navigationTab: Dp = 48.dp
     public val navigationInset: Dp = 18.dp
@@ -222,6 +225,9 @@ public object Sizes {
     public val badgeDot: Dp = 6.dp
     public val badgeCount: Dp = 16.dp
     public val badgeGap: Dp = 2.dp
+
+    /** The room beside a count's figures, where two of them make its disc a capsule. */
+    public val badgeCountSide: Dp = 4.dp
 
     /**
      * The remote's D-pad: its ring takes [DPAD_SHARE] of the width it is given, at least [dpadRing] and at most
@@ -245,10 +251,16 @@ public object Sizes {
     public val mark: Dp = 56.dp
 
     /**
-     * The app's mark at the foot of Settings: large, as the ground of the app's name over it rather than a sign of its
-     * own, the name inside its inner arcs.
+     * The app's mark engraved at the foot of Settings, across its ring: large, as the ground of the app's name over it
+     * rather than a sign of its own, the name inside its inner arcs.
      */
-    public val signOffMark: Dp = 160.dp
+    public val signOffArt: Dp = 288.dp
+
+    /** A line of that engraving: finer than a hairline, so that many of them make the mark and none stands out. */
+    public val signOffLine: Dp = 0.75.dp
+
+    /** The app's name in the lettering of its logo, inside that engraving: as wide as a little over a third of it. */
+    public val signOffName: Dp = 92.dp
 
     /** The icon of an empty or failed screen. */
     public val stateIcon: Dp = 28.dp

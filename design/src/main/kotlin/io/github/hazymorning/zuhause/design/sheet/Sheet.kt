@@ -28,10 +28,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.dropShadow
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
@@ -39,8 +36,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.DpOffset
-import androidx.compose.ui.unit.dp
 import io.github.hazymorning.zuhause.design.TestTags
 import io.github.hazymorning.zuhause.design.theme.Motion
 import io.github.hazymorning.zuhause.design.theme.OnSurface
@@ -49,6 +44,7 @@ import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Zuhause
 import io.github.hazymorning.zuhause.design.theme.face
+import io.github.hazymorning.zuhause.design.theme.held
 import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.launch
 
@@ -119,7 +115,7 @@ public fun Sheet(
             Modifier
                 .fillMaxSize()
                 .windowInsetsPadding(WindowInsets.safeDrawing)
-                .padding(vertical = Spacing.l),
+                .padding(vertical = Spacing.page),
             contentAlignment = Alignment.Center,
         ) {
             Box(
@@ -135,7 +131,7 @@ public fun Sheet(
                         scaleX = scale
                         scaleY = scale
                     }
-                    .then(if (colours.isDark) Modifier else Modifier.dropShadow(SheetShape, lift(colours.shadow)))
+                    .held(SheetShape)
                     .clip(SheetShape)
                     .face(colours.nav, SheetShape)
                     .semantics { paneTitle = title }
@@ -159,20 +155,14 @@ public fun Sheet(
 /**
  * The margin between a sheet and the sides of a screen [width] wide: [Spacing.sheetSide], as far as the sheet keeps the
  * room its content is laid out for, [Sizes.sheetRoom] grown with the text; on a narrower screen or with larger text it
- * gives that margin up, down to [Spacing.l].
+ * gives that margin up, down to the page's ([Spacing.page]).
  */
 @Composable
 @ReadOnlyComposable
 public fun sheetSide(width: Dp): Dp {
     val room = Sizes.sheetRoom * LocalDensity.current.fontScale
-    return ((width - room) / 2).coerceIn(Spacing.l, Spacing.sheetSide)
+    return ((width - room) / 2).coerceIn(Spacing.page, Spacing.sheetSide)
 }
-
-// The light theme's soft shadow under a sheet, wide and low, as under something held above the screens.
-private fun lift(shadow: Color) =
-    Shadow(radius = 32.dp, color = shadow.copy(alpha = LIFT), offset = DpOffset(x = 0.dp, y = 12.dp))
-
-private const val LIFT = 0.14f
 
 // How much smaller a sheet is as it begins to come in, or is about to be gone.
 private const val SHRINK = 0.04f

@@ -52,7 +52,7 @@ fun SearchScreen(
                     placeholder = stringResource(R.string.search_placeholder),
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                     isFocusedFirst = true,
-                    modifier = Modifier.padding(start = Spacing.page, end = Spacing.page, bottom = Spacing.l),
+                    modifier = Modifier.padding(start = Spacing.page, end = Spacing.page, bottom = Spacing.inset),
                 )
             }
         },

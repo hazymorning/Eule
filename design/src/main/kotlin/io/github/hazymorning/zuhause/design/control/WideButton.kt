@@ -44,8 +44,8 @@ public fun WideButton(
             .heightIn(min = Sizes.touch)
             .tappable(onTap = onTap, isEnabled = !isPending)
             .background(fill, RoundedCornerShape(concentric(Radii.key)))
-            .padding(horizontal = Spacing.l, vertical = Spacing.m),
-        horizontalArrangement = Arrangement.spacedBy(Spacing.m, Alignment.CenterHorizontally),
+            .padding(horizontal = Spacing.inset, vertical = Spacing.row),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.related, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(text = text, style = Zuhause.type.label, colour = ink, align = TextAlign.Center)

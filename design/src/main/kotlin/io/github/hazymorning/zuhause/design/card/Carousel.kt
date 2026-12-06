@@ -36,7 +36,7 @@ public fun Carousel(
     modifier: Modifier = Modifier,
     state: ScrollState = rememberScrollState(),
     contentPadding: PaddingValues = PaddingValues(horizontal = Spacing.page),
-    spacing: Dp = Spacing.grid,
+    spacing: Dp = Spacing.item,
     content: @Composable RowScope.() -> Unit,
 ) {
     val pitch = with(LocalDensity.current) { (itemWidth + spacing).toPx() }

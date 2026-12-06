@@ -123,12 +123,12 @@ public fun ForecastDays(days: List<ForecastDay>, columns: Columns, onTap: () -> 
 // lows.
 private class Graph(val high: Dp, val low: Dp) {
     val rise: Dp get() = Sizes.forecastRise
-    val height: Dp get() = high + Spacing.s + rise + Spacing.m + low
+    val height: Dp get() = high + Spacing.related + rise + Spacing.item + low
 
     // How far under the room's top a high of [level] has its words, and its point.
     fun words(level: Float): Dp = rise * (1f - level)
 
-    fun point(level: Float): Dp = high + Spacing.s + words(level)
+    fun point(level: Float): Dp = high + Spacing.related + words(level)
 }
 
 // A day: its name over its weather and its rain, or the line kept for it, and in the line's room its high, as high as
@@ -158,17 +158,17 @@ private fun Day(
             colour = if (isToday) colours.textPrimary else colours.textSecondary,
             maxLines = 1,
         )
-        WeatherIcon(glyph = day.glyph, tint = colours.textPrimary, modifier = Modifier.padding(top = Spacing.s))
+        WeatherIcon(glyph = day.glyph, tint = colours.textPrimary, modifier = Modifier.padding(top = Spacing.related))
         if (hasRain) {
             Text(
                 text = day.rain.orEmpty(),
                 style = type.label,
                 colour = colours.textSecondary,
                 maxLines = 1,
-                modifier = Modifier.padding(top = Spacing.xs),
+                modifier = Modifier.padding(top = Spacing.line),
             )
         }
-        Box(modifier = Modifier.padding(top = Spacing.m).fillMaxWidth().height(graph.height)) {
+        Box(modifier = Modifier.padding(top = Spacing.item).fillMaxWidth().height(graph.height)) {
             Text(
                 text = day.high,
                 style = type.heading,

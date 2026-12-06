@@ -67,7 +67,7 @@ public fun TextField(
                     .fillMaxWidth()
                     .heightIn(min = Sizes.touch)
                     .then(if (isFlat) Modifier.clip(shape).background(Zuhause.controlFace) else Modifier.block(shape))
-                    .padding(horizontal = Spacing.inset, vertical = Spacing.m),
+                    .padding(horizontal = Spacing.inset, vertical = Spacing.row),
                 contentAlignment = Alignment.CenterStart,
             ) {
                 if (state.text.isEmpty()) {
@@ -79,7 +79,7 @@ public fun TextField(
     val field = Modifier.fillMaxWidth().focusRequester(focus)
     val style = type.body.merge(color = colours.textPrimary)
     val cursor = SolidColor(colours.accent)
-    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
+    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.related)) {
         if (isSecret) {
             BasicSecureTextField(
                 state = state,

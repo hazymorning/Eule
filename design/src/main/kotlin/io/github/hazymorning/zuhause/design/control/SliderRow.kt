@@ -49,7 +49,7 @@ public fun SliderRow(
     Column(modifier = modifier) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Spacing.m),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.item),
         ) {
             if (leadingGlyph != null) GlyphIcon(glyph = leadingGlyph, tint = colours.textSecondary, size = Sizes.iconMark)
             content?.invoke()
@@ -80,7 +80,7 @@ public fun SliderRow(
                 text = stringResource(R.string.control_hold_volume),
                 style = Zuhause.type.label,
                 colour = colours.textPrimary,
-                modifier = Modifier.padding(top = Spacing.s),
+                modifier = Modifier.padding(top = Spacing.related),
             )
         }
     }

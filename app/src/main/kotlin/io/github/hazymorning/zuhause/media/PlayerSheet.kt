@@ -59,7 +59,7 @@ internal fun PlayerDetails(
     val canSetVolume = player.capabilities.canSetVolume && player.media?.volume != null
     val volume = rememberVolume(player, onSend).takeIf { canSetVolume }
     VolumeKeysTo(volumeKeysOf(player, onSend))
-    Column(modifier = Modifier.endingOnWords(), verticalArrangement = Arrangement.spacedBy(Spacing.xl)) {
+    Column(modifier = Modifier.endingOnWords(), verticalArrangement = Arrangement.spacedBy(Spacing.group)) {
         Transport(player = player, onSend = onSend)
         if (volume != null) {
             SliderRow(

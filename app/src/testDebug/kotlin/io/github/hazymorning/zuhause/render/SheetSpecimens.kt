@@ -113,7 +113,7 @@ internal fun SheetOnCanvas(content: @Composable () -> Unit) {
             .fillMaxWidth()
             .background(colours.bg)
             .background(colours.scrim)
-            .padding(vertical = Spacing.l),
+            .padding(vertical = Spacing.page),
         contentAlignment = Alignment.Center,
     ) {
         val face =

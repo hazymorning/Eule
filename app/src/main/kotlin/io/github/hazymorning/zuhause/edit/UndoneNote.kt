@@ -57,7 +57,7 @@ fun UndoneNote(undone: Undone?, onGone: () -> Unit, modifier: Modifier = Modifie
             StatusNote(
                 text = stringResource(shown.words),
                 glyph = Glyph.Undo,
-                modifier = Modifier.padding(bottom = Spacing.s),
+                modifier = Modifier.padding(bottom = Spacing.related),
             )
         }
     }

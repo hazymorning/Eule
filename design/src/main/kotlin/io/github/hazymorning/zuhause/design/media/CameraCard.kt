@@ -106,7 +106,7 @@ private fun BoxScope.Words(name: String, caption: String, padding: Dp) {
         Modifier
             .align(Alignment.BottomStart)
             .padding(horizontal = padding)
-            .padding(top = padding + Sizes.tileAction + Spacing.m, bottom = padding),
+            .padding(top = padding + Sizes.tileAction + Spacing.related, bottom = padding),
         verticalArrangement = Arrangement.Bottom,
     ) {
         // The caption first: the name takes the room it leaves.
@@ -122,7 +122,7 @@ private fun BoxScope.Words(name: String, caption: String, padding: Dp) {
             style = Zuhause.type.label,
             colour = ink.muted,
             maxLines = 1,
-            modifier = Modifier.padding(top = Spacing.xxs),
+            modifier = Modifier.padding(top = Spacing.line),
         )
     }
 }

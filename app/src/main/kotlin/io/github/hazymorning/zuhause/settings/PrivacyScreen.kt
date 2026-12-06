@@ -37,7 +37,7 @@ fun PrivacyScreen(contentPadding: PaddingValues, modifier: Modifier = Modifier) 
         }
         item {
             SettingsSection(title = stringResource(R.string.privacy_phone)) {
-                Column(verticalArrangement = Arrangement.spacedBy(Spacing.m)) {
+                Column(verticalArrangement = Arrangement.spacedBy(Spacing.related)) {
                     SettingsGroup(rows = phoneRows())
                     Text(
                         text = stringResource(R.string.privacy_deleting),

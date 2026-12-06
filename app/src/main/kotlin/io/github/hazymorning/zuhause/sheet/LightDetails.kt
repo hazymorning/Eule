@@ -100,7 +100,7 @@ private fun LightModes(state: DetailsSheetUiState, send: (Command, Boolean) -> U
     val light = card.state as? ControlState.Light
     val showsColour = light?.colour != null && light.colourTemperature == null
     var mode by rememberSaveable(card.key) { mutableIntStateOf(if (showsColour && hasColour) MOODS else KELVIN) }
-    Column(verticalArrangement = Arrangement.spacedBy(Spacing.l)) {
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.item)) {
         if (hasKelvin && hasColour) {
             Tabs(
                 options = listOf(stringResource(R.string.sheet_colour_temperature), stringResource(R.string.sheet_light_mood)),
@@ -197,7 +197,7 @@ private fun Colours(card: CardUiState, send: (Command, Boolean) -> Unit) {
 @Composable
 private fun IncludedLights(included: List<ListedControl>, send: (Command, Boolean) -> Unit) {
     val haptics = rememberHaptics()
-    Column(verticalArrangement = Arrangement.spacedBy(Spacing.sectionTitle)) {
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.heading)) {
         SectionHeader(title = stringResource(R.string.sheet_included))
         SettingsGroup(
             rows =

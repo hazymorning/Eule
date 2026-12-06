@@ -183,7 +183,7 @@ private fun Cards(players: List<PlayerUiState>) {
     ZuhauseTheme {
         Column(
             modifier = Modifier.fillMaxWidth().background(Zuhause.colours.bg).padding(Spacing.page),
-            verticalArrangement = Arrangement.spacedBy(Spacing.grid),
+            verticalArrangement = Arrangement.spacedBy(Spacing.item),
         ) {
             players.forEach { PlayerCard(player = it, onSend = { _, _, _ -> }, onOpen = {}) }
             PlayerBar(players = players, startOrder = players.order(), onSend = { _, _, _ -> }, onOpen = {})

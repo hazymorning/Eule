@@ -363,7 +363,7 @@ private fun Head(state: HomeUiState, actions: HomeActions) {
             .fillMaxWidth()
             .background(colours.bg)
             .windowInsetsPadding(WindowInsets.statusBars)
-            .padding(start = Spacing.page, end = Spacing.page, top = Spacing.m, bottom = Spacing.l),
+            .padding(start = Spacing.page, end = Spacing.page, top = Spacing.item, bottom = Spacing.inset),
         start = {
             Column {
                 Text(
@@ -398,7 +398,7 @@ private fun Head(state: HomeUiState, actions: HomeActions) {
 private fun WordsFirst(modifier: Modifier, start: @Composable () -> Unit, end: @Composable () -> Unit) {
     Layout(contents = listOf(start, end), modifier = modifier) { (starts, ends), constraints ->
         val width = constraints.maxWidth
-        val gap = Spacing.m.roundToPx()
+        val gap = Spacing.item.roundToPx()
         val words = starts.single()
         val last =
             ends.singleOrNull()?.let { measurable ->
@@ -427,7 +427,7 @@ private fun Today() {
         style = Zuhause.type.body,
         colour = Zuhause.colours.textSecondary,
         maxLines = 2,
-        modifier = Modifier.padding(top = Spacing.xs),
+        modifier = Modifier.padding(top = Spacing.line),
     )
 }
 

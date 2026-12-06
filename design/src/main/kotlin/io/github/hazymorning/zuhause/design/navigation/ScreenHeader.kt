@@ -42,8 +42,8 @@ import io.github.hazymorning.zuhause.design.theme.softEdge
  * The bar of a page one step down, such as the licences or all favourites. It has no button: Back is the phone's own.
  * At rest it is only the room above the page's large title ([LargeTitle]), which starts where a tab's title does; once
  * that title has gone up ([isTitleShown]), the bar comes in over what scrolls, under the status bar and on the page's
- * own ground, with the page's [title] at its start ([BarWords]), room under it before what scrolls ([Spacing.m]), and
- * a soft edge where that goes under. It takes up only its room at rest, whatever it draws.
+ * own ground, with the page's [title] at its start ([BarWords]), room under it before what scrolls
+ * ([Spacing.item]), and a soft edge where that goes under. It takes up only its room at rest, whatever it draws.
  */
 @Composable
 public fun TitleBar(title: String, isTitleShown: Boolean, modifier: Modifier = Modifier) {
@@ -56,7 +56,7 @@ public fun TitleBar(title: String, isTitleShown: Boolean, modifier: Modifier = M
             .fillMaxWidth()
             .layout { measurable, constraints ->
                 val bar = measurable.measure(constraints.copy(minHeight = 0, maxHeight = Constraints.Infinity))
-                val room = statusBar.getTop(this) + Spacing.m.roundToPx()
+                val room = statusBar.getTop(this) + Spacing.item.roundToPx()
                 layout(bar.width, room) { bar.place(x = 0, y = 0) }
             }
             .graphicsLayer { alpha = shown },
@@ -67,7 +67,7 @@ public fun TitleBar(title: String, isTitleShown: Boolean, modifier: Modifier = M
                 .fillMaxWidth()
                 .background(colours.bg)
                 .windowInsetsPadding(WindowInsets.statusBars)
-                .padding(start = Spacing.page, end = Spacing.page, bottom = Spacing.m)
+                .padding(start = Spacing.page, end = Spacing.page, bottom = Spacing.item)
                 .heightIn(min = Sizes.roomBar),
             contentAlignment = Alignment.CenterStart,
         ) {
@@ -104,7 +104,7 @@ public fun LargeTitle(title: String, modifier: Modifier = Modifier, subtitle: St
                 style = Zuhause.type.body,
                 colour = colours.textSecondary,
                 maxLines = 2,
-                modifier = Modifier.padding(top = Spacing.xs),
+                modifier = Modifier.padding(top = Spacing.line),
             )
         }
     }
@@ -128,9 +128,9 @@ public fun TabHeader(
             .fillMaxWidth()
             .background(colours.bg)
             .windowInsetsPadding(WindowInsets.statusBars)
-            .padding(start = Spacing.page, end = Spacing.page, top = Spacing.m, bottom = Spacing.l),
+            .padding(start = Spacing.page, end = Spacing.page, top = Spacing.item, bottom = Spacing.inset),
         verticalAlignment = Alignment.Top,
-        horizontalArrangement = Arrangement.spacedBy(Spacing.m),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.item),
     ) {
         Column(modifier = Modifier.weight(1f).padding(top = titleInset())) {
             Text(
@@ -146,7 +146,7 @@ public fun TabHeader(
                     style = Zuhause.type.body,
                     colour = colours.textSecondary,
                     maxLines = 2,
-                    modifier = Modifier.padding(top = Spacing.xs),
+                    modifier = Modifier.padding(top = Spacing.line),
                 )
             }
         }
@@ -161,7 +161,7 @@ public fun TabHeader(
  * all that is on, and while all is off it takes none. Once the head has scrolled away ([isRevealed]) an opaque bar
  * fades in behind it with the room's [name] at its start, on the page's margin, as a [TitleBar] shows its page's
  * title, and under the name one short [line], such as what the room measures: the two weigh against the button on
- * its centre line. Under them the bar keeps room before what scrolls ([Spacing.m]). In edit mode a pencil stands in
+ * its centre line. Under them the bar keeps room before what scrolls ([Spacing.item]). In edit mode a pencil stands in
  * the button's place ([change]), which opens what changes the room itself.
  */
 @Composable
@@ -188,10 +188,10 @@ public fun RoomBar(
             Modifier
                 .fillMaxWidth()
                 .windowInsetsPadding(WindowInsets.statusBars)
-                .padding(start = Spacing.page, end = Spacing.page, bottom = Spacing.m)
+                .padding(start = Spacing.page, end = Spacing.page, bottom = Spacing.item)
                 .heightIn(min = Sizes.roomBar),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Spacing.m),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.item),
         ) {
             BarWords(title = name, line = line, modifier = Modifier.weight(1f).graphicsLayer { alpha = reveal })
             val onPicture = isOnPicture && !isRevealed
@@ -237,7 +237,7 @@ private fun BarWords(title: String, modifier: Modifier = Modifier, line: String?
                 style = Zuhause.type.label,
                 colour = colours.textSecondary,
                 maxLines = 1,
-                modifier = Modifier.padding(top = Spacing.xxs),
+                modifier = Modifier.padding(top = Spacing.line),
             )
         }
     }

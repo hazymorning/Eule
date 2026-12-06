@@ -36,13 +36,15 @@ import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
 import io.github.hazymorning.zuhause.design.theme.endingOnWords
 import io.github.hazymorning.zuhause.design.theme.fadingEdges
+import io.github.hazymorning.zuhause.design.theme.fadingSides
 
 /**
  * The one frame of every sheet: its head, which tells what the sheet is about and how that is, once: its [title], the
  * largest words on the sheet, and under it one quiet line ([subtitle]), such as a device's room and its state, which
  * TalkBack reads out as it changes; at the head's end the close button, and before it the one [action] of what the
  * sheet is about, such as a light's switch. Nothing under the head says again what the head says. Under it [content]
- * in a column, its blocks 20 dp apart. One margin, [SheetMargin], runs around all of it, the same on all four sides,
+ * in a column, a group's gap ([Spacing.group]) under the head and between its blocks, whatever the sheet: a block
+ * keeps no gap of its own around it. One margin, [SheetMargin], runs around all of it, the same on all four sides,
  * so that no sheet stands taller at its foot than at its sides. Content taller than the sheet may grow scrolls under
  * the head, which stays where it is, and fades out where it meets the head or the sheet's foot.
  */
@@ -68,7 +70,7 @@ public fun SheetFrame(
                 .padding(start = SheetMargin, end = SheetMargin, top = SheetMargin)
                 .endingOnWords(),
             verticalAlignment = Alignment.Top,
-            horizontalArrangement = Arrangement.spacedBy(Spacing.s),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.item),
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
@@ -85,7 +87,7 @@ public fun SheetFrame(
                         colour = colours.textSecondary,
                         modifier =
                         Modifier
-                            .padding(top = Spacing.xs)
+                            .padding(top = Spacing.line)
                             .semantics { liveRegion = LiveRegionMode.Polite },
                     )
                 }
@@ -104,7 +106,6 @@ public fun SheetFrame(
             modifier =
             Modifier
                 .weight(weight = 1f, fill = false)
-                .padding(top = Spacing.s)
                 .fadingEdges(
                     topShown = { scroll.value / fade },
                     bottomShown = { (scroll.maxValue - scroll.value) / fade },
@@ -112,23 +113,23 @@ public fun SheetFrame(
                 .verticalScroll(scroll)
                 .underHead()
                 .padding(horizontal = SheetMargin),
-            verticalArrangement = Arrangement.spacedBy(Spacing.xl),
+            verticalArrangement = Arrangement.spacedBy(Spacing.group),
         ) {
             Enclosed(radius = Radii.sheet, inset = SheetMargin) { content() }
         }
     }
 }
 
-// The room around what a sheet shows under its head: a step under the head's words and the sheet's margin under the
+// The room around what a sheet shows under its head: a group's gap under the head and the sheet's margin under the
 // last block. A sheet that shows nothing there, such as a switch's, which its head says all of, ends its margin under
-// the head's words instead.
+// the head instead.
 private fun Modifier.underHead(): Modifier =
     layout { measurable, constraints ->
-        val above = Spacing.l.roundToPx()
+        val above = Spacing.group.roundToPx()
         val below = SheetMargin.roundToPx()
         val placeable = measurable.measure(constraints.offset(vertical = -(above + below)))
         if (placeable.height == 0) {
-            layout(placeable.width, (SheetMargin - Spacing.s).roundToPx()) {}
+            layout(placeable.width, below) {}
         } else {
             layout(placeable.width, above + placeable.height + below) { placeable.place(x = 0, y = above) }
         }
@@ -142,3 +143,16 @@ public val SheetMargin: Dp = Spacing.page
 
 /** The shape of a sheet: the large radius on every corner. */
 public val SheetShape: RoundedCornerShape = RoundedCornerShape(Radii.sheet)
+
+/**
+ * Lays a row that scrolls sideways across the whole sheet, through its margin at either side, as such a row runs to the
+ * screen's edges on a page ([io.github.hazymorning.zuhause.design.card.Carousel]): it starts on the sheet's margin and
+ * fades out towards its edges instead of being cut off inside them.
+ */
+@Composable
+public fun Modifier.acrossSheet(): Modifier =
+    layout { measurable, constraints ->
+        val margin = SheetMargin.roundToPx()
+        val placeable = measurable.measure(constraints.offset(horizontal = 2 * margin))
+        layout(placeable.width - 2 * margin, placeable.height) { placeable.place(x = -margin, y = 0) }
+    }.fadingSides(ground = Zuhause.colours.nav, margin = SheetMargin)

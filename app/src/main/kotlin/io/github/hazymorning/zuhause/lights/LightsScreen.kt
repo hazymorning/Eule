@@ -71,7 +71,7 @@ fun LightsScreen(
             modifier =
             Modifier
                 .align(Alignment.BottomCenter)
-                .padding(bottom = contentPadding.calculateBottomPadding() + Spacing.s),
+                .padding(bottom = contentPadding.calculateBottomPadding() + Spacing.related),
         )
     }
 }
@@ -99,7 +99,7 @@ private fun Lights(
                     glyph = Glyph.Lights,
                     title = stringResource(R.string.lights_empty_title),
                     message = stringResource(R.string.lights_empty_message),
-                    modifier = Modifier.padding(vertical = Spacing.xxxl),
+                    modifier = Modifier.padding(vertical = Spacing.section),
                 )
             }
         } else {
@@ -177,8 +177,7 @@ private fun Room(
     val id = room.summary.id
     val change = stringResource(R.string.edit_change_action)
     Column(
-        modifier = Modifier.padding(bottom = Spacing.section - Spacing.grid),
-        verticalArrangement = Arrangement.spacedBy(Spacing.sectionTitle),
+        verticalArrangement = Arrangement.spacedBy(Spacing.heading),
     ) {
         Box(
             if (isEditing) {

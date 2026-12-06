@@ -48,10 +48,10 @@ public fun GlyphChoice(
     val haptics = rememberHaptics()
     Column(
         modifier = modifier.fillMaxWidth().selectableGroup(),
-        verticalArrangement = Arrangement.spacedBy(Spacing.grid),
+        verticalArrangement = Arrangement.spacedBy(Spacing.item),
     ) {
         glyphs.chunked(COLUMNS).forEach { row ->
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.grid)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.item)) {
                 row.forEach { glyph ->
                     Choice(glyph = glyph, isSelected = glyph == selected, modifier = Modifier.weight(1f)) {
                         if (glyph != selected) haptics.tick()

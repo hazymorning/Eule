@@ -102,7 +102,7 @@ private fun Driving(
                         glyph = Glyph.Tv,
                         title = stringResource(R.string.remote_empty_title),
                         message = stringResource(R.string.remote_empty_body),
-                        modifier = Modifier.padding(vertical = Spacing.xxxl),
+                        modifier = Modifier.padding(vertical = Spacing.section),
                     )
                 }
                 return@HeaderList
@@ -134,7 +134,7 @@ private fun Driving(
                         onKey = { key, isRepeat ->
                             onSend(Command.PressKey(remote, dpadKeys.getValue(key)), tv.subjects, !isRepeat)
                         },
-                        modifier = page.padding(vertical = Spacing.s),
+                        modifier = page.padding(vertical = Spacing.related),
                     )
                 }
             }
@@ -191,8 +191,8 @@ private fun Keys(tv: PlayerUiState, columns: Columns, onSend: SendCommand, modif
     val key = columns.half / tileAspect(columns)
     val cell = Modifier.width(columns.half).fillMaxHeight()
     Row(
-        modifier = modifier.fillMaxWidth().height(key * 2 + Spacing.grid),
-        horizontalArrangement = Arrangement.spacedBy(Spacing.grid),
+        modifier = modifier.fillMaxWidth().height(key * 2 + Spacing.item),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.item),
     ) {
         if (tv.hasVolume) {
             Box(modifier = cell) {
@@ -212,13 +212,13 @@ private fun Keys(tv: PlayerUiState, columns: Columns, onSend: SendCommand, modif
         }
         Column(
             modifier = Modifier.weight(1f).fillMaxHeight(),
-            verticalArrangement = Arrangement.spacedBy(Spacing.grid),
+            verticalArrangement = Arrangement.spacedBy(Spacing.item),
         ) {
             val between = keysBetween(tv = tv, onSend = onSend, press = { pressed -> press(pressed, false) })
             between.chunked(KEYS_A_ROW).forEach { row ->
                 Row(
                     modifier = Modifier.fillMaxWidth().weight(1f),
-                    horizontalArrangement = Arrangement.spacedBy(Spacing.grid),
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.item),
                 ) {
                     row.forEach { shown ->
                         RemoteKeyButton(
@@ -306,7 +306,7 @@ private fun keysBetween(tv: PlayerUiState, onSend: SendCommand, press: (RemoteKe
 private fun SourceRow(tv: PlayerUiState, columns: Columns, onSend: SendCommand) {
     val media = tv.media ?: return
     val tile = Modifier.size(width = columns.half, height = columns.half / tileAspect(columns))
-    Column(verticalArrangement = Arrangement.spacedBy(Spacing.sectionTitle)) {
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.heading)) {
         SectionHeader(
             title = stringResource(R.string.remote_sources),
             modifier = Modifier.padding(horizontal = Spacing.page),

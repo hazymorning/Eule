@@ -41,11 +41,11 @@ public fun PlayerRow(
             .fillMaxWidth()
             .heightIn(min = Sizes.touch)
             .tappable(onTap = onTap)
-            .padding(vertical = Spacing.m),
+            .padding(vertical = Spacing.row),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Spacing.grid),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.item),
     ) {
-        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.xxs)) {
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.line)) {
             Text(text = name, style = type.heading, colour = colours.textPrimary, maxLines = 2)
             val line = error ?: detail
             if (line != null) {

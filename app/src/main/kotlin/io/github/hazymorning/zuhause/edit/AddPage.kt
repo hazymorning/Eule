@@ -85,7 +85,7 @@ internal fun addPage(app: App, sheets: Sheets, key: SheetKey.Add): EditPage {
             else -> pageName(place) { room -> appState.nameOf(room) ?: more }
         },
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.xl)) {
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.group)) {
             if (state.isSearched) {
                 // A room takes anything of the home, which the search then finds.
                 val search = if (place is AddPlace.Room) R.string.edit_search_home else R.string.edit_search

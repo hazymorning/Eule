@@ -43,7 +43,7 @@ fun WeatherContent(weather: Weather) {
     val degrees = { value: Double? -> value?.let { Formats.weatherTemperature(it, locale) } ?: Formats.UNKNOWN_NUMBER }
     val today = LocalDate.now()
     val days = weatherDays(weather, today, ZoneId.systemDefault()).take(Counts.forecastDays)
-    Column(verticalArrangement = Arrangement.spacedBy(Spacing.grid)) {
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.group)) {
         val stats = stats(weather)
         CardGrid(count = stats.size, columns = stats.size, minColumn = Sizes.statColumn) { index, modifier ->
             StatBox(label = stats[index].first, value = stats[index].second, modifier = modifier)

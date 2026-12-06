@@ -451,7 +451,7 @@ private fun Bottom(
         notice?.takeIf { showsHome && top != SettingsKey }?.let { shown ->
             ConnectionNote(
                 shown,
-                modifier = Modifier.padding(bottom = Spacing.s),
+                modifier = Modifier.padding(bottom = Spacing.related),
                 onTap = { sheets.open(SheetKey.Connection) },
             )
         }

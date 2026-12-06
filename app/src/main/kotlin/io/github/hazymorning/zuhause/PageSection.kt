@@ -1,5 +1,6 @@
 package io.github.hazymorning.zuhause
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
@@ -24,9 +25,9 @@ import io.github.hazymorning.zuhause.edit.sectionGrip
 
 /**
  * A section of Home or of a room, an item of a list that keeps [Spacing.section] between its items: its [heading],
- * where it shows one, then what it holds ([content]) [Spacing.sectionTitle] below it. A section without a heading keeps
- * that gap over what it holds all the same, so that it stands apart from the section before it as one with a heading
- * does, rather than running on from it. In edit mode ([isEditing]) the heading wears a grip by which the section is
+ * where it shows one, then what it holds ([content]). The gap between the two is the column's, not either one's, so it
+ * is there only where both are: a section without a heading starts with what it holds, a section's gap under the one
+ * before, as every section does. In edit mode ([isEditing]) the heading wears a grip by which the section is
  * moved ([drag], by its [key]), and a tap on it changes the section ([onChange]); what the section holds folds away
  * under it while a section is held. The section fades in and out, and slides to its place as the sections change. What
  * it holds knows where it lies ([LocalSectionPlace]), to keep it in sight as it folds back.
@@ -43,6 +44,7 @@ internal fun <K : Any> LazyItemScope.PageSection(
     val isLifted = drag.isLifted(key)
     val place = remember { SectionPlace() }
     Column(
+        modifier =
         Modifier
             .animateItem(
                 fadeInSpec = Motion.fade(),
@@ -50,6 +52,7 @@ internal fun <K : Any> LazyItemScope.PageSection(
                 fadeOutSpec = Motion.fade(),
             ).zIndex(if (isLifted) 1f else 0f)
             .onPlaced { place.coordinates = it },
+        verticalArrangement = Arrangement.spacedBy(Spacing.heading),
     ) {
         if (heading != null) {
             val action = heading.action.takeIf { !isEditing }
@@ -66,7 +69,7 @@ internal fun <K : Any> LazyItemScope.PageSection(
                 end = sectionGrip(isEditing = isEditing),
             )
         }
-        Box(Modifier.foldedBy(drag).padding(top = Spacing.sectionTitle)) {
+        Box(Modifier.foldedBy(drag)) {
             CompositionLocalProvider(LocalSectionPlace provides place) { content() }
         }
     }

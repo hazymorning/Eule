@@ -98,7 +98,7 @@ private fun VacuumActions(state: DetailsSheetUiState, phase: VacuumPhase, send: 
     val keys = vacuumKeys(phase, can)
     if (main == null && keys.isEmpty()) return
     val haptics = rememberHaptics()
-    Column(verticalArrangement = Arrangement.spacedBy(Spacing.grid)) {
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.item)) {
         if (main != null) {
             WideButton(
                 text = stringResource(mainText(main, phase)),

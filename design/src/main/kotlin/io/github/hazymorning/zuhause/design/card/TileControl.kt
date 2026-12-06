@@ -74,7 +74,7 @@ internal fun TileFoot(
         Row(
             modifier = Modifier.fillMaxWidth().heightIn(min = Sizes.tileFoot),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Spacing.m),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.item),
         ) {
             if (level != null) {
                 LevelSlider(level, name, isEnabled, isActive, face, onShortTouch, Modifier.weight(1f))

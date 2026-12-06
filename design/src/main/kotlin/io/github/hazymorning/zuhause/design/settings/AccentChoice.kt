@@ -178,8 +178,8 @@ private fun OwnColour(pick: Pick, onPicked: () -> Unit) {
     val colours = Zuhause.colours
     val locale = LocalConfiguration.current.locales[0]
     Column(
-        modifier = Modifier.fillMaxWidth().padding(top = Spacing.xl),
-        verticalArrangement = Arrangement.spacedBy(Spacing.xl),
+        modifier = Modifier.fillMaxWidth().padding(top = Spacing.group),
+        verticalArrangement = Arrangement.spacedBy(Spacing.group),
     ) {
         ColourWheel(
             hue = pick.hue,
@@ -231,7 +231,7 @@ private fun HexField(pick: Pick, onPicked: () -> Unit) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Spacing.l),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.item),
     ) {
         Text(
             text = stringResource(R.string.accent_code),

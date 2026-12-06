@@ -88,7 +88,7 @@ public fun PlayerProgress(
     val colours = Zuhause.colours
     Column(
         modifier = modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = description },
-        verticalArrangement = Arrangement.spacedBy(Spacing.s),
+        verticalArrangement = Arrangement.spacedBy(Spacing.related),
     ) {
         Box(
             Modifier
@@ -127,7 +127,7 @@ public fun PlayerTransport(
     Row(
         modifier = modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Spacing.xxxl, Alignment.CenterHorizontally),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.group, Alignment.CenterHorizontally),
     ) {
         if (onPrevious != null) {
             RoundButton(

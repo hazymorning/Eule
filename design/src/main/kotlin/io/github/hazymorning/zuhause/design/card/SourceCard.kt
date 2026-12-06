@@ -55,9 +55,9 @@ public fun SourceCard(name: String, isSelected: Boolean, onTap: () -> Unit, modi
             .semantics { selected = isSelected }
             .tappable(onTap = onTap, role = Role.RadioButton)
             .raisedBy(raise = raise, face = face, shape = RoundedCornerShape(concentric(Radii.key)))
-            .padding(horizontal = Spacing.l, vertical = Spacing.s),
+            .padding(horizontal = Spacing.inset, vertical = Spacing.row),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Spacing.m),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.related),
     ) {
         Text(
             text = name,
@@ -95,7 +95,7 @@ public fun SourceTile(name: String, isSelected: Boolean, onTap: () -> Unit, modi
             .semantics { selected = isSelected }
             .tappable(onTap = onTap, role = Role.RadioButton)
             .raisedBy(raise = raise, face = face, shape = RoundedCornerShape(concentric(Radii.key)))
-            .padding(horizontal = Spacing.s, vertical = Spacing.xs),
+            .padding(horizontal = Spacing.related, vertical = Spacing.line),
         contentAlignment = Alignment.Center,
     ) {
         Text(text = name, style = Zuhause.type.label, colour = ink, maxLines = 2, align = TextAlign.Center)
