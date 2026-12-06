@@ -1,7 +1,6 @@
 package io.github.hazymorning.zuhause.design.settings
 
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.updateTransition
+import androidx.compose.animation.core.withInfiniteAnimationFrameMillis
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.aspectRatio
@@ -9,17 +8,28 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.State
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.LongState
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.center
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathMeasure
+import androidx.compose.ui.graphics.PointMode
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
@@ -31,34 +41,40 @@ import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Zuhause
 import kotlin.math.PI
-import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.exp
 import kotlin.math.sin
+import kotlin.math.sqrt
 
 /**
- * What Settings ends on, as a book ends on its colophon: the app's mark engraved in fine lines, faint, as the ground of
- * the app's [name], which is set in the lettering of the logo where the mark's dot would rest.
+ * What Settings ends on, as a book ends on its colophon: a mandala in the shapes of the app's mark, drawn in fine,
+ * faint lines as the ground of the app's [name], which stands in its middle in the lettering of the logo.
  *
- * The engraving keeps the mark's shape but none of its weight. Its ring is a band of hairlines, and each of its two
- * arcs a ribbon of them that peels away from the ring one line after another and ends round, as the mark's stroke
- * does; rings echo it outward, each fainter, into the page. It comes once [isShown]: its lines draw themselves along
- * their way, a little one after another, as the mark turns the last of its way into its place, and the name, once most
- * of it is drawn, rises a little into its place as it fades in. Where it is shown from the start, it is simply there.
+ * It is made of what the mark is made of, rings, arcs that leave a ring and wind inwards, and dots, three times over
+ * and more. In its middle, under the name, ripples widen as on still water. Around them six arcs, where the mark has
+ * two, leave its ring and wind in towards the name, as the mark's do. Round that ring stands a crown of twelve arches,
+ * each over the next, which together make as many petals, a dot in each; round the crown, a ring of points, every sixth
+ * larger, and a last ring that holds it all.
+ *
+ * It comes once [isShown]: its ring draws itself round from the top, its arcs leave it one after another, the arches
+ * of its crown rise one after another round it, a dot showing in each petal as its arch closes over it, the points
+ * show as a sweep passes them and its outer ring draws itself round; once most of it is drawn, the name rises a little
+ * into its place as it fades in. Meanwhile the whole of it turns the last of its way into its place. Then, for as long
+ * as it is in sight, it lives on as slowly as a tide: it turns on, the way its arcs wind, ripples widen from its
+ * middle, and a light goes round it, catching its lines as it passes. Where it is shown from the start, it has simply
+ * come; where the phone plays no animations, it rests.
  */
 @Composable
 public fun SignOff(name: String, isShown: Boolean, modifier: Modifier = Modifier) {
-    val coming = updateTransition(targetState = isShown, label = "signOff")
-    val drawn = coming.animateFloat(transitionSpec = { Motion.signOffMark() }, label = "mark") { if (it) 1f else 0f }
-    val word = coming.animateFloat(transitionSpec = { Motion.signOffName() }, label = "name") { if (it) 1f else 0f }
     val colours = Zuhause.colours
     val wordmark = painterResource(R.drawable.brand_wordmark)
+    val time = rememberMandalaTime(isShown)
     Box(
         modifier =
         modifier
             .fillMaxWidth()
-            .height(Sizes.signOffArt * OUTERMOST)
-            .engraving(drawn = drawn, ink = colours.textPrimary),
+            .height(Sizes.signOffArt)
+            .mandala(time = time, ink = colours.textPrimary),
         contentAlignment = Alignment.Center,
     ) {
         Image(
@@ -70,137 +86,348 @@ public fun SignOff(name: String, isShown: Boolean, modifier: Modifier = Modifier
                 .width(Sizes.signOffName)
                 .aspectRatio(wordmark.intrinsicSize.width / wordmark.intrinsicSize.height)
                 .graphicsLayer {
-                    alpha = word.value
-                    translationY = (1f - word.value) * Spacing.related.toPx()
+                    val shown = eased(time.longValue, NAME_FROM, NAME_TO)
+                    alpha = shown
+                    translationY = (1f - shown) * Spacing.related.toPx()
                 },
         )
     }
 }
 
-// The engraved mark behind the name, in [ink]: as much of each of its lines as [drawn] has come, from none to all.
-private fun Modifier.engraving(drawn: State<Float>, ink: Color): Modifier =
-    drawWithCache {
-        val lines = engraved(centre = size.center, radius = Sizes.signOffArt.toPx() / 2)
-        val stroke = Stroke(width = Sizes.signOffLine.toPx(), cap = StrokeCap.Butt)
-        val part = Path()
-        onDrawBehind {
-            val progress = drawn.value
-            if (progress == 0f) return@onDrawBehind
-            rotate(degrees = (progress - 1f) * Motion.signOffTurn) {
-                lines.forEach { line ->
-                    val share = ((progress - line.delay) / (1f - LATEST)).coerceIn(0f, 1f)
-                    val colour = ink.copy(alpha = Alphas.signOffArt * line.weight)
-                    when (share) {
-                        0f -> Unit
-                        1f -> drawPath(line.path, colour, style = stroke)
-                        else -> {
-                            part.reset()
-                            line.measure.getSegment(0f, line.length * share, part, startWithMoveTo = true)
-                            drawPath(part, colour, style = stroke)
+// How long the mandala has been coming, in milliseconds: none until it is shown, then ticking with the frames, as
+// slowly as the phone plays its animations; already come where it is shown from the start, and held there where the
+// phone plays none. Its coming is a finite animation; its life after, an endless one, which a test holds still.
+@Composable
+private fun rememberMandalaTime(isShown: Boolean): LongState {
+    val time = remember { mutableLongStateOf(if (isShown) COME else 0L) }
+    LaunchedEffect(isShown) {
+        if (!isShown) return@LaunchedEffect
+        val scale = coroutineContext[MotionDurationScale]?.scaleFactor ?: 1f
+        if (scale == 0f) {
+            time.longValue = maxOf(time.longValue, COME)
+            return@LaunchedEffect
+        }
+        val from = time.longValue
+        val start = withFrameMillis { it }
+        val tick = { frame: Long -> time.longValue = from + ((frame - start) / scale).toLong() }
+        while (time.longValue < LIVING) withFrameMillis(tick)
+        while (true) withInfiniteAnimationFrameMillis(tick)
+    }
+    return time
+}
+
+// The mandala behind the name, in [ink], as far as [time] has come. It is drawn on a layer of its own, so that the
+// light going round it can pass over all its lines at once: they are drawn as strong as where the light is, and the
+// light, laid over them, takes them down to their own strength everywhere else.
+private fun Modifier.mandala(time: LongState, ink: Color): Modifier =
+    graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+        .drawWithCache {
+            val line = Sizes.signOffLine.toPx()
+            val mandala = Mandala(centre = size.center, radius = (Sizes.signOffArt.toPx() - line) / 2)
+            val stroke = Stroke(width = line, cap = StrokeCap.Round)
+            val part = Path()
+            onDrawWithContent {
+                val now = time.longValue
+                if (now > 0L) {
+                    val light = eased(now, LIGHT_FROM, LIGHT_TO)
+                    val strength = Alphas.signOffArt * (1f + Alphas.signOffSheen * light)
+                    val turn = (eased(now, 0f, TURN_TO) - 1f) * Motion.signOffTurn + drift(now)
+                    rotate(degrees = turn, pivot = mandala.centre) {
+                        drawRings(mandala, now, ink, strength, stroke)
+                        drawCurves(mandala.arms, now, ink, strength, stroke, part)
+                        drawCurves(mandala.arches, now, ink, strength, stroke, part)
+                        drawDots(mandala, now, ink, strength, line)
+                    }
+                    drawRipples(mandala, now, ink.copy(alpha = strength * RIPPLE_WEIGHT), stroke)
+                    if (light > 0f) {
+                        // The light, round from the top, the way the mandala turns.
+                        val at = (now - COME) * FULL_TURN / Motion.signOffSheen - QUARTER_TURN
+                        rotate(degrees = at, pivot = mandala.centre) {
+                            drawCircle(
+                                brush = if (light < 1f) lightBrush(mandala.centre, light) else mandala.light,
+                                radius = mandala.radius * LIGHT_REACH,
+                                center = mandala.centre,
+                                blendMode = BlendMode.DstIn,
+                            )
                         }
                     }
                 }
+                drawContent()
             }
         }
-    }
 
-// A line of the engraving: its [path], how strong it is against the others ([weight]), and how far the drawing has to
-// have come before it starts ([delay]).
-private class EngravedLine(val path: Path, val weight: Float, val delay: Float) {
+// The ring the arcs leave and the one that holds it all, each drawing itself round from the top.
+private fun DrawScope.drawRings(mandala: Mandala, now: Long, ink: Color, strength: Float, stroke: Stroke) {
+    RINGS.forEach { ring ->
+        val drawn = eased(now, ring.from, ring.from + RING_DRAW)
+        if (drawn == 0f) return@forEach
+        val reach = ring.reach * mandala.radius
+        drawArc(
+            color = ink.copy(alpha = strength * ring.weight),
+            startAngle = -QUARTER_TURN,
+            sweepAngle = FULL_TURN * drawn,
+            useCenter = false,
+            topLeft = mandala.centre - Offset(reach, reach),
+            size = Size(reach * 2, reach * 2),
+            style = stroke,
+        )
+    }
+}
+
+// As much of each of [curves] as has come, from its start.
+private fun DrawScope.drawCurves(
+    curves: List<Curve>,
+    now: Long,
+    ink: Color,
+    strength: Float,
+    stroke: Stroke,
+    part: Path,
+) {
+    curves.forEach { curve ->
+        val drawn = eased(now, curve.from, curve.from + curve.drawing)
+        if (drawn == 0f) return@forEach
+        val colour = ink.copy(alpha = strength * curve.weight)
+        if (drawn == 1f) {
+            drawPath(curve.path, colour, style = stroke)
+        } else {
+            part.reset()
+            curve.measure.getSegment(0f, curve.length * drawn, part, startWithMoveTo = true)
+            drawPath(part, colour, style = stroke)
+        }
+    }
+}
+
+// The dot in each petal, as its arch closes over it, and the ring of points, each as the sweep round from the top
+// passes it, [line] being a line's width.
+private fun DrawScope.drawDots(mandala: Mandala, now: Long, ink: Color, strength: Float, line: Float) {
+    val petal = ink.copy(alpha = strength * PETAL_DOT_WEIGHT)
+    mandala.petalDots.forEachIndexed { index, dot ->
+        val from = archFrom(index - 1) + ARCH_DRAW * ARCH_OVER_DOT
+        val seen = eased(now, from, from + DOT_FADE)
+        if (seen > 0f) drawCircle(petal.copy(alpha = petal.alpha * seen), radius = line * PETAL_DOT / 2, center = dot)
+    }
+    val point = ink.copy(alpha = strength * POINT_WEIGHT)
+    if (now >= (POINTS_FROM + POINTS_SWEEP + DOT_FADE) * COME) {
+        drawPoints(mandala.points, PointMode.Points, point, strokeWidth = line * POINT, cap = StrokeCap.Round)
+        drawPoints(mandala.marks, PointMode.Points, point, strokeWidth = line * MARK, cap = StrokeCap.Round)
+        return
+    }
+    mandala.places.forEachIndexed { place, at ->
+        val from = POINTS_FROM + place.toFloat() / POINTS_ROUND * POINTS_SWEEP
+        val seen = eased(now, from, from + DOT_FADE)
+        val width = line * if (isMark(place)) MARK else POINT
+        if (seen > 0f) drawCircle(point.copy(alpha = point.alpha * seen), radius = width / 2, center = at)
+    }
+}
+
+// The ripples, which widen from the middle to the arcs' ends, strongest on their way, and fade as they go.
+private fun DrawScope.drawRipples(mandala: Mandala, now: Long, colour: Color, stroke: Stroke) {
+    val coming = eased(now, RIPPLES_FROM, RIPPLES_TO)
+    if (coming == 0f) return
+    val since = now - RIPPLES_FROM * COME
+    repeat(RIPPLES) { index ->
+        val life = (since / Motion.signOffRipple + index.toFloat() / RIPPLES) % 1f
+        val reach = RIPPLE_SMALLEST + life * (RIPPLE_LARGEST - RIPPLE_SMALLEST)
+        val alpha = coming * sin(PI.toFloat() * life) * (1f - life * RIPPLE_FADING)
+        drawCircle(
+            color = colour.copy(alpha = colour.alpha * alpha),
+            radius = reach * mandala.radius,
+            center = mandala.centre,
+            style = stroke,
+        )
+    }
+}
+
+// How far the mandala has turned on at [now], in degrees, once it has come: once round in the drift's time, gathering
+// its pace as the light comes, so that it starts as softly as it moves.
+private fun drift(now: Long): Float {
+    val from = LIGHT_FROM * COME
+    val gathering = (LIGHT_TO - LIGHT_FROM) * COME
+    val since = (now - from).coerceAtLeast(0f)
+    val moved = if (since < gathering) since * since / (2 * gathering) else since - gathering / 2
+    return moved * FULL_TURN / Motion.signOffDrift
+}
+
+// How far a part that comes between [from] and [to], as shares of the mandala's coming, has come at [now], eased.
+private fun eased(now: Long, from: Float, to: Float): Float {
+    val way = ((now - from * COME) / ((to - from) * COME)).coerceIn(0f, 1f)
+    return Motion.signOffEasing.transform(way)
+}
+
+// The light laid over the mandala, as strong as [light] has come: whole where it is, at the right, and as much less
+// elsewhere as the lines are drawn stronger than their own strength, softly between.
+private fun lightBrush(centre: Offset, light: Float): Brush {
+    val most = 1f + Alphas.signOffSheen * light
+    val stops =
+        Array(LIGHT_STOPS + 1) { step ->
+            val share = step.toFloat() / LIGHT_STOPS
+            val degrees = (share * FULL_TURN).let { if (it > HALF_TURN) it - FULL_TURN else it }
+            val near = exp(-(degrees * degrees) / (2 * LIGHT_WIDTH * LIGHT_WIDTH))
+            share to Color.Black.copy(alpha = (1f + Alphas.signOffSheen * light * near) / most)
+        }
+    return Brush.sweepGradient(*stops, center = centre)
+}
+
+// A curve of the mandala: its [path], how strong it is against the others ([weight]), and when it starts to draw
+// itself ([from]) and how long it takes ([drawing]), as shares of the mandala's coming.
+private class Curve(val path: Path, val weight: Float, val from: Float, val drawing: Float) {
     val measure = PathMeasure().apply { setPath(path, forceClosed = false) }
     val length = measure.length
 }
 
-// The lines of the mark engraved around [centre], its ring's outer edge at [radius]. The arcs follow the mark's: each
-// leaves the ring a third of the way round from its end and winds in to settle on a circle, where it ends. Angles go
-// clockwise from the right, as on the screen.
-private fun engraved(centre: Offset, radius: Float): List<EngravedLine> {
-    fun at(reach: Float, degrees: Float): Offset {
-        val angle = degrees * PI.toFloat() / HALF_TURN
+// A ring of the mandala: how far out it lies, against its radius, how strong it is and when it starts to draw itself.
+private class Ring(val reach: Float, val weight: Float, val from: Float)
+
+// The mandala around [centre], its outer ring at [radius], laid out once for its size. Angles go clockwise from the
+// right, as on the screen; all it holds starts from the top.
+private class Mandala(val centre: Offset, val radius: Float) {
+    // The ring of points: every place round it, those that are points and those that are its larger marks.
+    val places = List(POINTS_ROUND) { place -> at(POINTS_REACH, place * FULL_TURN / POINTS_ROUND - QUARTER_TURN) }
+    val points = places.filterIndexed { place, _ -> !isMark(place) }
+    val marks = places.filterIndexed { place, _ -> isMark(place) }
+
+    // The dot in each petal: over each foot of the crown, under the top of the arch that spans it.
+    val petalDots = List(ARCHES) { index -> at(PETAL_DOT_REACH, index * ARCH_STEP - QUARTER_TURN) }
+
+    // The arcs: each leaves the ring along it, so that it seems to grow out of it, winds in, and settles, running
+    // along a circle again, where its end looks at the name; one leaves where another ends.
+    val arms =
+        List(ARMS) { index ->
+            val start = index * FULL_TURN / ARMS - QUARTER_TURN
+            Curve(
+                path =
+                line(start, ARM_SWEEP) { way ->
+                    val left = (1f + cos(PI.toFloat() * way)) / 2
+                    ARMS_END + (RING - ARMS_END) * left
+                },
+                weight = ARM_WEIGHT,
+                from = ARMS_FROM + index * ARMS_AFTER,
+                drawing = ARM_DRAW,
+            )
+        }
+
+    // The crown: arches, each a circle's arc from one foot to the next but one, so that each stands over the foot
+    // between and every two cross over it, and together they make a petal over each foot.
+    val arches =
+        List(ARCHES) { index ->
+            val half = radians(ARCH_SPAN / 2)
+            val chord = RING * sin(half)
+            val round = (chord * chord + ARCH_RISE * ARCH_RISE) / (2 * ARCH_RISE)
+            Curve(
+                path =
+                line(index * ARCH_STEP - QUARTER_TURN, ARCH_SPAN) { way ->
+                    val across = (way - 0.5f) * 2 * chord
+                    RING + sqrt((round * round - across * across).coerceAtLeast(0f)) - (round - ARCH_RISE)
+                },
+                weight = ARCH_WEIGHT,
+                from = archFrom(index),
+                drawing = ARCH_DRAW,
+            )
+        }
+
+    val light = lightBrush(centre, light = 1f)
+
+    private fun at(reach: Float, degrees: Float): Offset {
+        val angle = radians(degrees)
         return Offset(centre.x + reach * radius * cos(angle), centre.y + reach * radius * sin(angle))
     }
-    fun line(from: Float, to: Float, reach: (Float) -> Float): Path =
+
+    // A line from [from] degrees clockwise over [sweep] degrees, in fine steps, [reach] out at each share of its way.
+    private fun line(from: Float, sweep: Float, reach: (Float) -> Float): Path =
         Path().apply {
-            var degrees = from
-            val first = at(reach(degrees), degrees)
-            moveTo(first.x, first.y)
-            while (degrees < to) {
-                degrees = minOf(degrees + STEP, to)
-                val point = at(reach(degrees), degrees)
-                lineTo(point.x, point.y)
+            val steps = (sweep / STEP).toInt()
+            repeat(steps + 1) { step ->
+                val way = step.toFloat() / steps
+                val point = at(reach(way), from + sweep * way)
+                if (step == 0) moveTo(point.x, point.y) else lineTo(point.x, point.y)
             }
         }
-    val lines = mutableListOf<EngravedLine>()
-    for (turn in listOf(0f, HALF_TURN)) {
-        // The ring, in halves that start where the arcs do, so that it is drawn as they are.
-        repeat(RING_LINES) { index ->
-            val reach = RING_INNER + index * (RING_OUTER - RING_INNER) / (RING_LINES - 1)
-            val start = ARC_START + turn
-            lines += EngravedLine(line(start, start + HALF_TURN) { reach }, weight = 1f, delay = index * LINE_DELAY)
-        }
-        // An arc: its lines start in the ring one after another, the innermost first, so that the arc grows out of it,
-        // and those at its edges end before those in its middle, so that it ends round.
-        repeat(ARC_LINES) { index ->
-            val across = index / (ARC_LINES - 1f) - 0.5f
-            val start = ARC_START + (across + 0.5f) * PEEL
-            val end = ARC_END - (2 * abs(across)).let { it * it } * ROUNDING
-            lines +=
-                EngravedLine(
-                    path = line(start + turn, end + turn) { arc(it - turn) + across * BAND },
-                    weight = 1f,
-                    delay = index * LINE_DELAY,
-                )
-        }
-        // The echoes, each further out and fainter, drawn last.
-        ECHOES.forEachIndexed { index, (reach, weight) ->
-            val start = ARC_START + turn
-            val path = line(start, start + HALF_TURN) { reach }
-            lines += EngravedLine(path, weight = weight, delay = ECHO_DELAY * (index + 1))
-        }
-    }
-    return lines
 }
 
-// How far from the middle an arc of the mark lies at [degrees]: in the ring until it leaves it, then winding in, fast
-// at first and ever slower, to the circle it settles on.
-private fun arc(degrees: Float): Float {
-    if (degrees <= ARC_LEAVES) return RING_MIDDLE
-    val way = (degrees - ARC_LEAVES) / (FULL_TURN - ARC_LEAVES)
-    return ARC_SETTLES + (RING_MIDDLE - ARC_SETTLES) * exp(-WIND_EVEN * way - WIND_FASTER * way * way)
-}
+private fun isMark(place: Int): Boolean = place % MARK_EVERY == 0
 
-// The mark's measures, as shares of its radius and in degrees, taken from the logo.
-private const val RING_INNER = 0.904f
-private const val RING_OUTER = 0.996f
-private const val RING_MIDDLE = 0.95f
-private const val BAND = 0.092f
-private const val ARC_SETTLES = 0.556f
-private const val ARC_LEAVES = 128f
-private const val ARC_END = 357f
-private const val WIND_EVEN = 0.463f
-private const val WIND_FASTER = 7.26f
+private fun archFrom(index: Int): Float = ARCHES_FROM + Math.floorMod(index, ARCHES) * ARCHES_AFTER
 
-// The engraving's lines: how many draw the ring and each arc, where an arc's first line starts, how much later its last
-// line leaves the ring, and how much sooner its outermost lines end, so that it ends round.
-private const val RING_LINES = 9
-private const val ARC_LINES = 9
-private const val ARC_START = 94f
-private const val PEEL = 26f
-private const val ROUNDING = 12f
+private fun radians(degrees: Float): Float = degrees * PI.toFloat() / HALF_TURN
 
-// The echoes: how far out each lies and how strong it is against the mark's lines.
-private val ECHOES = listOf(1.07f to 0.55f, 1.14f to 0.32f, 1.22f to 0.16f)
+// How far out each part lies, as shares of the mandala's radius: the ring the arcs leave, where they end, how far the
+// crown's arches rise over it and where the dot in each petal lies, the ring of points, and the rings.
+private const val RING = 0.712f
+private const val ARMS_END = 0.404f
+private const val ARCH_RISE = 0.163f
+private const val PETAL_DOT_REACH = 0.785f
+private const val POINTS_REACH = 0.942f
+private val RINGS =
+    listOf(
+        Ring(reach = RING, weight = 1f, from = 0f),
+        Ring(reach = 1f, weight = 0.5f, from = 0.22f),
+    )
 
-// How tall the engraving is against the mark's size: to its outermost echo, with room for the line's width.
-private const val OUTERMOST = 1.24f
+// The arcs: how many, how far round each winds, in degrees, and how strong they are.
+private const val ARMS = 6
+private const val ARM_SWEEP = 180f
+private const val ARM_WEIGHT = 1f
 
-// How far the drawing has come before a line starts: each of a ring's or an arc's lines a little after the one before,
-// the echoes last; and the latest of them all, which still ends with the drawing.
-private const val LINE_DELAY = 0.015f
-private const val ECHO_DELAY = 0.09f
-private const val LATEST = ECHO_DELAY * 3
+// The crown: how many arches, a foot every so many degrees, each spanning two of those, and how strong they are; the
+// dot in each petal, against a line's width, and how strong.
+private const val ARCHES = 12
+private const val ARCH_STEP = 30f
+private const val ARCH_SPAN = 60f
+private const val ARCH_WEIGHT = 0.8f
+private const val PETAL_DOT = 1.6f
+private const val PETAL_DOT_WEIGHT = 0.9f
 
-// The step along a line, in degrees: fine enough that its corners never show.
-private const val STEP = 1f
+// The ring of points: how many places round it, every sixth a mark, how large a point and a mark are against a
+// line's width, and how strong.
+private const val POINTS_ROUND = 72
+private const val MARK_EVERY = 6
+private const val POINT = 1f
+private const val MARK = 1.7f
+private const val POINT_WEIGHT = 0.8f
+
+// The ripples: how many at once, from how far out to how far, against the mandala's radius, how much they fade on
+// their way, and how strong they are.
+private const val RIPPLES = 3
+private const val RIPPLE_SMALLEST = 0.06f
+private const val RIPPLE_LARGEST = 0.38f
+private const val RIPPLE_FADING = 0.4f
+private const val RIPPLE_WEIGHT = 0.6f
+
+// The light: how wide it is, in degrees; the steps it is laid in; and how far out it reaches, past the outer ring.
+private const val LIGHT_WIDTH = 22f
+private const val LIGHT_STOPS = 72
+private const val LIGHT_REACH = 1.05f
+
+// When each part comes, as shares of the mandala's coming: the turn into place; a ring's drawing; the arcs, the first
+// and how much later each next one, and how long each takes; the arches likewise, and how far one is drawn before the
+// dot under its top shows; the sweep that passes the points, and how long a dot takes to show; the ripples; the name;
+// and the light, which comes once all else has and with which the mandala gathers its pace.
+private const val TURN_TO = 0.85f
+private const val RING_DRAW = 0.42f
+private const val ARMS_FROM = 0.16f
+private const val ARMS_AFTER = 0.045f
+private const val ARM_DRAW = 0.42f
+private const val ARCHES_FROM = 0.28f
+private const val ARCHES_AFTER = 0.02f
+private const val ARCH_DRAW = 0.3f
+private const val ARCH_OVER_DOT = 0.5f
+private const val POINTS_FROM = 0.1f
+private const val POINTS_SWEEP = 0.35f
+private const val DOT_FADE = 0.08f
+private const val RIPPLES_FROM = 0.58f
+private const val RIPPLES_TO = 0.96f
+private const val NAME_FROM = 0.5f
+private const val NAME_TO = 0.81f
+private const val LIGHT_FROM = 1f
+private const val LIGHT_TO = 1.38f
+
+// The mandala's coming, in milliseconds, and when its life after begins, once its light has come.
+private val COME: Long = Motion.signOffComing.toLong()
+private val LIVING: Long = (LIGHT_TO * COME).toLong()
+
+// A step along a curve, in degrees: fine enough that it stays round.
+private const val STEP = 0.5f
+
+private const val QUARTER_TURN = 90f
 private const val HALF_TURN = 180f
 private const val FULL_TURN = 360f

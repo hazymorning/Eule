@@ -28,8 +28,9 @@ public object Alphas {
     public val scrimTop: Float = 0.48f
 
     /**
-     * A line of the app's mark engraved at the foot of Settings: faint, so that the lines together are the ground of
-     * the app's name over them, as a watermark is.
+     * A line of the mandala at the foot of Settings: faint, so that the lines together are the ground of the app's name
+     * over them, as a watermark is; where its light passes, a little stronger ([signOffSheen] more).
      */
-    public val signOffArt: Float = 0.12f
+    public val signOffArt: Float = 0.14f
+    public val signOffSheen: Float = 0.8f
 }

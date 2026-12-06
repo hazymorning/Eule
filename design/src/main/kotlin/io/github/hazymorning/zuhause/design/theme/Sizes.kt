@@ -248,16 +248,16 @@ public object Sizes {
     public val mark: Dp = 56.dp
 
     /**
-     * The app's mark engraved at the foot of Settings, across its ring: large, as the ground of the app's name over it
-     * rather than a sign of its own, the name inside its inner arcs.
+     * The mandala in the app's mark's shapes at the foot of Settings, across its outer ring: small, a mark under the
+     * page rather than a sign of its own, as the ground of the app's name in its middle.
      */
-    public val signOffArt: Dp = 288.dp
+    public val signOffArt: Dp = 108.dp
 
-    /** A line of that engraving: finer than a hairline, so that many of them make the mark and none stands out. */
-    public val signOffLine: Dp = 0.75.dp
+    /** A line of that mandala: half a hairline, so that many of them make it and none stands out. */
+    public val signOffLine: Dp = 0.5.dp
 
-    /** The app's name in the lettering of its logo, inside that engraving: as wide as a little over a third of it. */
-    public val signOffName: Dp = 92.dp
+    /** The app's name in the lettering of its logo, in the middle of that mandala, where its arcs end. */
+    public val signOffName: Dp = 52.dp
 
     /** The icon of an empty or failed screen. */
     public val stateIcon: Dp = 28.dp

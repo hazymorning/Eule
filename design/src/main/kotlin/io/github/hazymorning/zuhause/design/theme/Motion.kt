@@ -4,6 +4,7 @@ import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.Easing
 import androidx.compose.animation.core.FastOutLinearInEasing
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.FiniteAnimationSpec
@@ -41,9 +42,6 @@ public object Motion {
     private const val FADE_OUT = 110
     private const val FADE_IN = 250
     private const val FADE_AWAY = 200
-    private const val SIGN_OFF = 1800
-    private const val SIGN_OFF_NAME = 700
-    private const val SIGN_OFF_NAME_DELAY = 600
 
     // Material's emphasized curves. Declared before the transitions, which read them as the object is set up.
     private val Decelerate = CubicBezierEasing(a = 0.05f, b = 0.7f, c = 0.1f, d = 1f)
@@ -93,8 +91,19 @@ public object Motion {
     /** Half a turn of the app's mark while the app is at work, after which it looks as it did: slow, as a tide. */
     public val markTurn: Int = 2400
 
-    /** How far the app's mark at the foot of Settings turns into its place as it comes ([signOffMark]), in degrees. */
+    /**
+     * The mandala in the app's mark's shapes at the foot of Settings: how long it takes to come, its lines drawing
+     * themselves one after another, each on [signOffEasing]'s curve, as it turns the last [signOffTurn] degrees into
+     * its place; and then, while it is in sight, how long a light takes to go round it once ([signOffSheen]), a
+     * ripple to widen from its middle ([signOffRipple]) and the mandala to turn round once ([signOffDrift]): slow
+     * enough that it seems at rest at a glance.
+     */
+    public val signOffComing: Int = 2600
     public val signOffTurn: Float = 40f
+    public val signOffSheen: Int = 9000
+    public val signOffRipple: Int = 4200
+    public val signOffDrift: Int = 150_000
+    public val signOffEasing: Easing = Decelerate
 
     /** One breath of a placeholder, out or in, and how far it fades as it breathes out. */
     public val placeholderBreath: Int = 1100
@@ -171,16 +180,6 @@ public object Motion {
 
     /** A screen or sheet arriving: it decelerates into place. */
     public fun <T> arrive(): FiniteAnimationSpec<T> = tween(durationMillis = ARRIVE, easing = Decelerate)
-
-    /**
-     * The app's mark coming at the foot of Settings: its lines draw themselves as it turns the last of [signOffTurn]
-     * into its place, slow to settle, as the mark turns wherever the app is alive.
-     */
-    public fun <T> signOffMark(): FiniteAnimationSpec<T> = tween(durationMillis = SIGN_OFF, easing = Decelerate)
-
-    /** The app's name over that mark, once most of it is drawn: it rises into its place as it fades in. */
-    public fun <T> signOffName(): FiniteAnimationSpec<T> =
-        tween(durationMillis = SIGN_OFF_NAME, delayMillis = SIGN_OFF_NAME_DELAY, easing = Decelerate)
 
     /** A screen or sheet leaving: it accelerates away, a little faster than it came. */
     public fun <T> leave(): FiniteAnimationSpec<T> = tween(durationMillis = LEAVE, easing = Accelerate)
