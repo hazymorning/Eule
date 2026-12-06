@@ -244,7 +244,6 @@ private fun action(card: CardUiState, onSend: (Command, Boolean) -> Unit, onHold
             CardAction.Tap(
                 glyph = Glyph.Power,
                 description = stringResource(if (isOn) R.string.card_turn_off else R.string.card_turn_on, card.name),
-                isSwitch = true,
             ) {
                 haptics.toggle(!isOn)
                 onSend(if (isOn) Command.TurnOff(card.controls) else Command.TurnOn(card.controls), true)

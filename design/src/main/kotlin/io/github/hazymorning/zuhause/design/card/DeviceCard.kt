@@ -9,7 +9,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -44,8 +43,10 @@ import io.github.hazymorning.zuhause.design.R
 import io.github.hazymorning.zuhause.design.control.RoundButton
 import io.github.hazymorning.zuhause.design.control.RoundTone
 import io.github.hazymorning.zuhause.design.control.TrailingButton
+import io.github.hazymorning.zuhause.design.control.disc
 import io.github.hazymorning.zuhause.design.control.holdToRun
 import io.github.hazymorning.zuhause.design.control.pendingRing
+import io.github.hazymorning.zuhause.design.control.raiseOf
 import io.github.hazymorning.zuhause.design.control.rememberHaptics
 import io.github.hazymorning.zuhause.design.control.rememberHint
 import io.github.hazymorning.zuhause.design.control.rememberHoldProgress
@@ -55,6 +56,7 @@ import io.github.hazymorning.zuhause.design.icon.Glyph
 import io.github.hazymorning.zuhause.design.icon.GlyphIcon
 import io.github.hazymorning.zuhause.design.theme.Colours
 import io.github.hazymorning.zuhause.design.theme.Enclosed
+import io.github.hazymorning.zuhause.design.theme.Lift
 import io.github.hazymorning.zuhause.design.theme.Motion
 import io.github.hazymorning.zuhause.design.theme.OnSurface
 import io.github.hazymorning.zuhause.design.theme.Radii
@@ -76,19 +78,20 @@ import io.github.hazymorning.zuhause.design.theme.tappable
  * have their names on one line. A thermostat's minus and plus, and the Open and Close of a blind without a position,
  * stand where another tile has its round action, the two on one capsule. The name fits the tile, never the tile the
  * name ([TileWords]): it takes two lines where it needs them and they fit, else one that ends in an ellipsis. A tile's
- * round action is the smaller one ([Sizes.tileAction]). A tile across the row ([isWide]) has the room to set its top
- * on one line, and is only as tall as it needs: the glyph, beside it the name over the [status], always both, and the
+ * round action is the smaller one ([Sizes.tileAction]). A tile across the row ([isWide]) has the room to set its top on
+ * one line, and is only as tall as it needs: the glyph, beside it the name over the [status], always both, and the
  * larger action ([Sizes.action]) at the end, which the two lines weigh against; the slider with its value lies under
- * them. A tap anywhere else opens the device's sheet. The tile lies on the face that is off while the device is off
- * and on the lifted face that is on while it is on, which lies flat on a sheet in the tone of a face that is on there
- * ([Zuhause.onFace]); only the action carries the accent, and the device's icon stays neutral. The screen flips [look]
- * at once on a tap; [isPending] turns a ring around the action until the home confirms, and an [error] takes the foot,
- * in the warning red, when it did not. TalkBack offers its round button, its details and a light's brightness as
- * actions of the tile. A tile that [leadsWithStatus], a speaker's while it plays, shows the status in bold, what
- * plays, with the name thin under it and its volume at the foot, the volume's value at its end; a touch too short to
- * move that protected slider says in the thin line for a moment that it moves after a brief hold. Its [next] button,
- * where given, stands after its action, without a disc. A tile whose tap does what its round button does, such as a
- * scene's that runs it, names that ([tapLabel]) instead of the details. In edit mode ([isEditing]) the grip stands
+ * them. A tap anywhere else opens the device's sheet. The tile lies on the face that is off while the device is off and
+ * on the lifted face that is on while it is on, which lies flat on a sheet in the tone of a face that is on there
+ * ([Zuhause.onFace]); only the action carries the accent, and the device's icon stays neutral. While the device is off,
+ * its action stands raised off the tile as a small face that is on, in quiet focus ([RoundTone.Raised]). The screen
+ * flips [look] at once on a tap; [isPending] turns a ring around the action until the home confirms, and an [error]
+ * takes the foot, in the warning red, when it did not. TalkBack offers its round button, its details and a light's
+ * brightness as actions of the tile. A tile that [leadsWithStatus], a speaker's while it plays, shows the status in
+ * bold, what plays, with the name thin under it and its volume at the foot, the volume's value at its end; a touch too
+ * short to move that protected slider says in the thin line for a moment that it moves after a brief hold. Its [next]
+ * button, where given, stands after its action, without a disc. A tile whose tap does what its round button does, such
+ * as a scene's that runs it, names that ([tapLabel]) instead of the details. In edit mode ([isEditing]) the grip stands
  * where the actions were, and a slider rests grey, as edit mode does not move it.
  */
 @Composable
@@ -287,10 +290,10 @@ private fun Trailing(
     buttons: CardControl?,
     size: Dp,
 ) {
-    GripOr(isEditing = isEditing, grip = { EditGrip(size = size) }) {
+    GripOr(isEditing = isEditing, grip = { EditGrip(tone = cardTone(look), size = size) }) {
         when {
             look == CardLook.Offline -> Action(action = action, look = look, isPending = isPending, size = size)
-            buttons != null -> HeadButtons(control = buttons, isRaised = look == CardLook.Active, size = size)
+            buttons != null -> HeadButtons(control = buttons, isOn = look == CardLook.Active, size = size)
             next != null && action is CardAction.Tap -> {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Action(action = action, look = look, isPending = isPending, size = size)
@@ -357,7 +360,7 @@ public fun SceneTile(
             Box(Modifier.pendingRing(isPending = isPending, colour = colours.textSecondary)) {
                 GlyphIcon(glyph = glyph, tint = colours.textSecondary)
             }
-            if (isEditing) EditGrip(size = Sizes.tileAction)
+            if (isEditing) EditGrip(tone = RoundTone.Raised, size = Sizes.tileAction)
         }
         Text(
             text = error ?: name,
@@ -416,8 +419,8 @@ private fun Cover(cover: ImageBitmap) {
     )
 }
 
-// The round action, [size] across, in the accent while the device is on or runs; while it is off, a switch's symbol
-// recedes and what starts something, such as play, keeps the primary ink. A change to the chevron crossfades.
+// The round action, [size] across, in the accent while the device is on or runs; while it is off, raised off the tile
+// as a small face that is on, whether it switches or starts something, such as play. It crossfades to the chevron.
 @Composable
 private fun Action(action: CardAction, look: CardLook, isPending: Boolean, size: Dp) {
     val isChevron = look == CardLook.Offline || action is CardAction.Details
@@ -432,42 +435,43 @@ private fun Action(action: CardAction, look: CardLook, isPending: Boolean, size:
                     glyph = action.glyph,
                     description = action.description,
                     onTap = action.onTap,
-                    tone = actionTone(action, look),
+                    tone = if (look == CardLook.Active) RoundTone.On else RoundTone.Raised,
                     size = size,
                     isPending = isPending,
                 )
             }
 
             action is CardAction.Hold -> {
-                HoldAction(action = action, isPending = isPending, size = size)
+                HoldAction(action = action, tone = cardTone(look), isPending = isPending, size = size)
             }
         }
     }
 }
 
-private fun actionTone(action: CardAction.Tap, look: CardLook): RoundTone =
-    when {
-        look == CardLook.Active -> RoundTone.On
-        action.isSwitch -> RoundTone.Off
-        else -> RoundTone.Quiet
-    }
+// The tone of what stands at a tile's top end where it has no accent: on a tile that is off, raised off it; on one that
+// is on, a control's disc on its face.
+private fun cardTone(look: CardLook): RoundTone = if (look == CardLook.Active) RoundTone.OnFace else RoundTone.Raised
 
-// A lock's or a garage door's round button, [size] across, a control's disc with its symbol receding, locked or not:
-// the accent fills it from its centre while it is held.
+// A lock's or a garage door's round button, [size] across, in [tone], raised off a tile that is off in the primary
+// ink, else a control's disc with its symbol receding: the accent fills it from its centre while it is held.
 @Composable
-private fun HoldAction(action: CardAction.Hold, isPending: Boolean, size: Dp) {
+private fun HoldAction(action: CardAction.Hold, tone: RoundTone, isPending: Boolean, size: Dp) {
     val colours = Zuhause.colours
     val progress = rememberHoldProgress()
-    val disc = Zuhause.controlFace
+    val disc by animateColorAsState(disc(tone, colours, Zuhause.controlFace), Motion.state(), label = "disc")
+    val ink by animateColorAsState(
+        if (tone == RoundTone.Raised) colours.textPrimary else colours.textSecondary,
+        Motion.state(),
+        label = "ink",
+    )
     val fill = colours.accent
-    val ink = colours.textSecondary
     Box(
         modifier =
         Modifier
             .size(size)
             .pendingRing(isPending = isPending, colour = colours.textSecondary)
             .holdToRun(progress = progress, description = action.description, onHeld = action.onHeld)
-            .background(disc, CircleShape)
+            .raisedBy(raise = raiseOf(tone), face = disc, shape = CircleShape, lift = Lift.Control)
             .drawBehind { drawCircle(color = fill, radius = this.size.minDimension / 2 * progress.value) },
         contentAlignment = Alignment.Center,
     ) {

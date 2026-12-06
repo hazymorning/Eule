@@ -315,7 +315,7 @@ class GapsTest {
             name = name,
             status = OFF,
             look = look,
-            action = CardAction.Tap(glyph = Glyph.Power, description = name, isSwitch = true, onTap = {}),
+            action = CardAction.Tap(glyph = Glyph.Power, description = name, onTap = {}),
             onTap = {},
             control = control,
             modifier = Modifier.testTag(name),

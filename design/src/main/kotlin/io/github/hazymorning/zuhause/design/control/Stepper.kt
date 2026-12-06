@@ -85,7 +85,7 @@ private fun StepButton(glyph: Glyph, description: String, isEnabled: Boolean, on
         glyph = glyph,
         description = description,
         onTap = onTap,
-        tone = RoundTone.Raised,
+        tone = RoundTone.OnFace,
         size = Sizes.stepper,
         isEnabled = isEnabled,
     )

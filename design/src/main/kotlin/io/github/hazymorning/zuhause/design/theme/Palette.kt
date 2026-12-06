@@ -52,23 +52,24 @@ internal object Palette {
     val neutralDark = Color(0xFFE1E3E5)
     val neutralDarkPressed = Color(0xFFCECFD2)
 
-    // The discs of the weather in Home's head by the weather outside: one lightness in every weather, OKLCH L 0.92 in
-    // the light theme and 0.255 in the dark one, only the hue and the faintest chroma (at most 0.024) changing; sky
-    // colours of the cool family, of one hue in both themes.
-    val clearDay = Color(0xFFD8E7F0)
-    val clearDayDark = Color(0xFF17252C)
-    val clearNight = Color(0xFFDFE5F0)
-    val clearNightDark = Color(0xFF1E232E)
-    val partlyCloudy = Color(0xFFDCE7EC)
-    val partlyCloudyDark = Color(0xFF1B2429)
-    val cloudy = Color(0xFFE2E5E8)
-    val cloudyDark = Color(0xFF212326)
-    val fog = Color(0xFFE4E4E6)
-    val fogDark = Color(0xFF222324)
-    val rain = Color(0xFFDEE6EE)
-    val rainDark = Color(0xFF1B242C)
-    val thunderstorm = Color(0xFFE2E4EF)
-    val thunderstormDark = Color(0xFF21222C)
-    val snow = Color(0xFFDBE7E9)
-    val snowDark = Color(0xFF1B2527)
+    // The discs of the weather in Home's head by the weather outside, raised off the block they lie in as a face that
+    // is on is: one lightness in every weather, OKLCH L 0.975 in the light theme and 0.305 in the dark one, a face's
+    // that is on, only the hue and the faintest chroma changing, at most 0.014 in the light theme, as much as so light
+    // a sky colour allows, and 0.024 in the dark one; sky colours of the cool family, of one hue in both themes.
+    val clearDay = Color(0xFFEEF9FF)
+    val clearDayDark = Color(0xFF233139)
+    val clearNight = Color(0xFFF3F7FF)
+    val clearNightDark = Color(0xFF2A2F3A)
+    val partlyCloudy = Color(0xFFF0F8FC)
+    val partlyCloudyDark = Color(0xFF273136)
+    val cloudy = Color(0xFFF5F7F9)
+    val cloudyDark = Color(0xFF2D2F32)
+    val fog = Color(0xFFF6F6F8)
+    val fogDark = Color(0xFF2E2F30)
+    val rain = Color(0xFFF2F8FD)
+    val rainDark = Color(0xFF273039)
+    val thunderstorm = Color(0xFFF5F6FE)
+    val thunderstormDark = Color(0xFF2D2E39)
+    val snow = Color(0xFFF0F9FA)
+    val snowDark = Color(0xFF273133)
 }

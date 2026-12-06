@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.constrainWidth
 import io.github.hazymorning.zuhause.design.R
 import io.github.hazymorning.zuhause.design.icon.Glyph
 import io.github.hazymorning.zuhause.design.state.Placeholder
+import io.github.hazymorning.zuhause.design.theme.Lift
 import io.github.hazymorning.zuhause.design.theme.Motion
 import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
@@ -34,14 +35,15 @@ import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.WeatherTone
 import io.github.hazymorning.zuhause.design.theme.Zuhause
 import io.github.hazymorning.zuhause.design.theme.block
-import io.github.hazymorning.zuhause.design.theme.face
+import io.github.hazymorning.zuhause.design.theme.raisedBy
 import io.github.hazymorning.zuhause.design.theme.tappable
 
 /**
  * The weather now, small, at the end of Home's head, set into the page as a block is ([block]): the [glyph] of the
  * weather, alive, on a disc of the weather's [tone], the one face with a colour of its own, which turns softly with the
- * weather; beside it the [temperature] outside over its [condition] in words, two lines, as the home's name and the day
- * are at the start of the head. Like every surface it keeps a surface's inset ([Spacing.inset]) on all sides, which
+ * weather and stands raised off the block as the round action of a tile that is off does ([Lift.Control]); beside it
+ * the [temperature] outside over its [condition] in words, two lines, as the home's name and the day are at the start
+ * of the head. Like every surface it keeps a surface's inset ([Spacing.inset]) on all sides, which
  * keeps the disc around the capsule's own centre. The words tell the weather only where they fit whole in the room
  * the chip is given, never cut short; the temperature alone is the least it asks. A tap opens the weather ([onTap]);
  * a screen reader reads it as [description] says it.
@@ -68,7 +70,13 @@ public fun WeatherChip(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Spacing.item),
     ) {
-        Box(Modifier.size(Sizes.nowDisc).face(disc, CircleShape), contentAlignment = Alignment.Center) {
+        Box(
+            modifier =
+            Modifier
+                .size(Sizes.nowDisc)
+                .raisedBy(raise = 1f, face = disc, shape = CircleShape, lift = Lift.Control),
+            contentAlignment = Alignment.Center,
+        ) {
             WeatherIcon(glyph = glyph, tint = colours.textPrimary, size = Sizes.nowGlyph)
         }
         Layout(

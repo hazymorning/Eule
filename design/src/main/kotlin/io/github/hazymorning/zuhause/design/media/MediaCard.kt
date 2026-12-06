@@ -45,13 +45,13 @@ import io.github.hazymorning.zuhause.design.theme.tappable
 
 /**
  * A speaker or TV across the full width: its cover, as tall as the two lines beside it, [title] in bold over the quiet
- * [source] and [detail] ("Speaker · Erik Satie"), and play or pause on a disc exactly as tall as the cover, so that
- * the card's two ends weigh the same and its top line stands level, with next after it, which has no disc, as only
- * play has one; under them a protected [volume] slider that moves only after a short hold. A short touch on it says
- * how. While it plays the card is raised, its pause and volume in the accent; while it is idle or off it lies flat and
- * grey, its play on a control's disc and its volume grey. A tap elsewhere opens the player. An [error] takes the
- * source line, in the warning red, on the flat face. In edit mode ([isEditing]) the grip stands where the transport
- * was, and the volume rests grey, as edit mode does not move it.
+ * [source] and [detail] ("Speaker · Erik Satie"), and play or pause on a disc exactly as tall as the cover, so that the
+ * card's two ends weigh the same and its top line stands level, with next after it, which has no disc, as only play has
+ * one; under them a protected [volume] slider that moves only after a short hold. A short touch on it says how. While
+ * it plays the card is raised, its pause and volume in the accent; while it is idle or off it lies flat and grey, its
+ * play raised off it and its volume grey. A tap elsewhere opens the player. An [error] takes the source line, in the
+ * warning red, on the flat face. In edit mode ([isEditing]) the grip stands where the transport was, and the volume
+ * rests grey, as edit mode does not move it.
  */
 @Composable
 public fun MediaCard(
@@ -89,6 +89,7 @@ public fun MediaCard(
                 OnSurface(isOn = isPlaying && error == null) {
                     Transport(
                         isPlaying = isPlaying,
+                        isOn = isPlaying && error == null,
                         onPlayPause = onPlayPause,
                         onNext = onNext,
                         isPending = isPending,
@@ -179,23 +180,32 @@ private fun NowPlaying(
     }
 }
 
-// Play or pause, and next after it; in edit mode the grip stands in their place.
+// Play or pause, and next after it, raised off the card while its face is off ([isOn]); in edit mode the grip stands in
+// their place.
 @Composable
 private fun Transport(
     isPlaying: Boolean,
+    isOn: Boolean,
     onPlayPause: () -> Unit,
     onNext: (() -> Unit)?,
     isPending: Boolean,
     isEditing: Boolean,
 ) {
-    GripOr(isEditing = isEditing, grip = { EditGrip() }) {
-        PlayAndNext(isPlaying = isPlaying, onPlayPause = onPlayPause, onNext = onNext, isPending = isPending)
+    GripOr(isEditing = isEditing, grip = { EditGrip(tone = if (isOn) RoundTone.OnFace else RoundTone.Raised) }) {
+        PlayAndNext(
+            isPlaying = isPlaying,
+            onPlayPause = onPlayPause,
+            onNext = onNext,
+            isPending = isPending,
+            isRaised = !isOn,
+        )
     }
 }
 
 /**
  * The media card's and the docked player's transport: play or pause on a card's round action, in the accent while it
- * plays and as tall as the cover it stands across from, and after it next, where [onNext] is given, without a disc.
+ * plays, raised off a card that is idle ([isRaised]), and as tall as the cover it stands across from, and after it
+ * next, where [onNext] is given, without a disc.
  */
 @Composable
 internal fun PlayAndNext(
@@ -203,9 +213,16 @@ internal fun PlayAndNext(
     onPlayPause: () -> Unit,
     onNext: (() -> Unit)?,
     isPending: Boolean = false,
+    isRaised: Boolean = false,
 ) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        PlayPause(isPlaying = isPlaying, onPlayPause = onPlayPause, size = Sizes.action, isPending = isPending)
+        PlayPause(
+            isPlaying = isPlaying,
+            onPlayPause = onPlayPause,
+            size = Sizes.action,
+            isPending = isPending,
+            isRaised = isRaised,
+        )
         if (onNext != null) {
             TrailingButton(glyph = Glyph.Next, description = stringResource(R.string.control_next), onTap = onNext)
         }
@@ -214,7 +231,8 @@ internal fun PlayAndNext(
 
 /**
  * Play or pause as the button of the media card, the player bar and a player's sheet, a sheet's button unless a [size]
- * is given: pause in the accent while it plays, play on a control's disc in the primary ink while it does not.
+ * is given: pause in the accent while it plays, play in the primary ink while it does not, on a control's disc, or
+ * raised off a card that is idle ([isRaised]).
  */
 @Composable
 public fun PlayPause(
@@ -223,12 +241,18 @@ public fun PlayPause(
     modifier: Modifier = Modifier,
     size: Dp = Sizes.button,
     isPending: Boolean = false,
+    isRaised: Boolean = false,
 ) {
     RoundButton(
         glyph = if (isPlaying) Glyph.Pause else Glyph.Play,
         description = stringResource(if (isPlaying) R.string.control_pause else R.string.control_play),
         onTap = onPlayPause,
-        tone = if (isPlaying) RoundTone.On else RoundTone.Quiet,
+        tone =
+        when {
+            isPlaying -> RoundTone.On
+            isRaised -> RoundTone.Raised
+            else -> RoundTone.Quiet
+        },
         size = size,
         isPending = isPending,
         modifier = modifier,

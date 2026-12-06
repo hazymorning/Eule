@@ -25,6 +25,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import io.github.hazymorning.zuhause.design.R
 import io.github.hazymorning.zuhause.design.card.tileHeight
+import io.github.hazymorning.zuhause.design.control.RoundTone
 import io.github.hazymorning.zuhause.design.edit.EditGrip
 import io.github.hazymorning.zuhause.design.edit.GripOr
 import io.github.hazymorning.zuhause.design.room.photoScrim
@@ -72,7 +73,7 @@ public fun CameraCard(
             modifier = Modifier.fillMaxWidth().padding(padding).height(Sizes.tileAction),
             contentAlignment = Alignment.CenterEnd,
         ) {
-            GripOr(isEditing = isEditing, grip = { EditGrip(isOnPicture = true, size = Sizes.tileAction) }) {}
+            GripOr(isEditing = isEditing, grip = { EditGrip(tone = RoundTone.PhotoDark, size = Sizes.tileAction) }) {}
         }
         Words(name = name, caption = caption, padding = padding)
     }

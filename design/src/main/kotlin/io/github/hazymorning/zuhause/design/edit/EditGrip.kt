@@ -1,29 +1,37 @@
 package io.github.hazymorning.zuhause.design.edit
 
 import androidx.compose.animation.Crossfade
-import androidx.compose.foundation.background
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
+import io.github.hazymorning.zuhause.design.control.RoundTone
+import io.github.hazymorning.zuhause.design.control.disc
+import io.github.hazymorning.zuhause.design.control.raiseOf
 import io.github.hazymorning.zuhause.design.icon.Glyph
 import io.github.hazymorning.zuhause.design.icon.GlyphIcon
 import io.github.hazymorning.zuhause.design.theme.FixedColours
+import io.github.hazymorning.zuhause.design.theme.Lift
 import io.github.hazymorning.zuhause.design.theme.Motion
 import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Zuhause
+import io.github.hazymorning.zuhause.design.theme.raisedBy
 
 /**
  * The grip a card or room shows in edit mode where its action stands otherwise, as large as it ([size]: a tile's
- * smaller action, or a card's across the row) and tone in tone: it says the card can be moved, and a touch on it picks
- * the card up at once. [isOnPicture] puts it on dark glass, as on a room picture.
+ * smaller action, or a card's across the row) and in its [tone], so that only the glyph changes: it says the card can
+ * be moved, and a touch on it picks the card up at once. It stands raised off a card that is off
+ * ([RoundTone.Raised]), lies as a control's disc on the face of one that is on ([RoundTone.OnFace]), and on dark glass
+ * on a picture ([RoundTone.PhotoDark]).
  */
 @Composable
-public fun EditGrip(modifier: Modifier = Modifier, isOnPicture: Boolean = false, size: Dp = Sizes.action) {
-    EditDisc(glyph = Glyph.Grip, modifier = modifier, isOnPicture = isOnPicture, size = size)
+public fun EditGrip(tone: RoundTone, modifier: Modifier = Modifier, size: Dp = Sizes.action) {
+    EditDisc(glyph = Glyph.Grip, modifier = modifier, tone = tone, size = size)
 }
 
 /**
@@ -33,19 +41,20 @@ public fun EditGrip(modifier: Modifier = Modifier, isOnPicture: Boolean = false,
  */
 @Composable
 public fun HeadingGrip(modifier: Modifier = Modifier) {
-    EditDisc(glyph = Glyph.Grip, modifier = modifier, isOnPicture = false, size = Sizes.tileAction)
+    EditDisc(glyph = Glyph.Grip, modifier = modifier, tone = RoundTone.Quiet, size = Sizes.tileAction)
 }
 
-// The disc of edit mode's signs, as large as the action it stands for ([size]) and in a control's tone, its glyph
-// receding.
+// The disc of edit mode's signs, as large as the action it stands for ([size]) and in its [tone], its glyph receding.
 @Composable
-private fun EditDisc(glyph: Glyph, modifier: Modifier, isOnPicture: Boolean, size: Dp) {
+private fun EditDisc(glyph: Glyph, modifier: Modifier, tone: RoundTone, size: Dp) {
     val colours = Zuhause.colours
+    val isOnPicture = tone == RoundTone.PhotoDark
+    val face by animateColorAsState(disc(tone, colours, Zuhause.controlFace), Motion.state(), label = "face")
     Box(
         modifier =
         modifier
             .size(size)
-            .background(if (isOnPicture) FixedColours.photoControlDark else Zuhause.controlFace, CircleShape),
+            .raisedBy(raise = raiseOf(tone), face = face, shape = CircleShape, lift = Lift.Control),
         contentAlignment = Alignment.Center,
     ) {
         GlyphIcon(

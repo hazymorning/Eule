@@ -152,13 +152,13 @@ private fun LevelSlider(
 /**
  * A tile's two buttons where another tile has its round action, on the one capsule they share, as tall as that action
  * ([size]), each tap ticking: a thermostat's minus and plus, whose target the tile's state line says, or a blind's Open
- * and Close, the one of the way it moves turned into Stop while it moves. [isRaised] lifts the capsule off an active
- * tile's face.
+ * and Close, the one of the way it moves turned into Stop while it moves. The capsule stands raised off a tile that is
+ * off, as its round action would, and lies as a control's disc on the face of one that is on ([isOn]).
  */
 @Composable
-internal fun HeadButtons(control: CardControl, isRaised: Boolean, size: Dp) {
+internal fun HeadButtons(control: CardControl, isOn: Boolean, size: Dp) {
     val haptics = rememberHaptics()
-    val tone = if (isRaised) RoundTone.Raised else RoundTone.Quiet
+    val tone = if (isOn) RoundTone.OnFace else RoundTone.Raised
     val tap = { onTap: () -> Unit ->
         {
             haptics.tick()

@@ -10,12 +10,12 @@ import androidx.compose.ui.graphics.Color
  * room without a picture, [surfaceCard]; what lies over the content, [nav]: the navigation, sheets and menus, lighter
  * than the page in either theme; and the docked player over the navigation, [dock], a shade off it, through which what
  * scrolls under it shows blurred ([Alphas.dock]). In the light theme a face that is on also casts a faint [shadow]; no
- * face has an outline. A round control's disc is [control] on the page and on a tile that is off, and
- * [controlOnSurface] on a face that is on or floats; a slider's rail is the [track]. The inks are [textPrimary],
- * [textSecondary] and [textTertiary], never pure white in the dark theme. The [accent] marks a control that is active,
- * on, chosen or running, and nothing else, [accentPressed] while it is pressed, with [onAccent] for the symbol on it;
- * [warning] marks a real problem only, such as a device that cannot be reached. Only the weather in Home's head has a
- * disc with a colour of its own ([weather]).
+ * face has an outline. A round control's disc is [control] on the page and [controlOnSurface] on a face that is on or
+ * floats; on a tile that is off, the one control stands raised off it, a small face that is on ([surfaceOn]). A
+ * slider's rail is the [track]. The inks are [textPrimary], [textSecondary] and [textTertiary], never pure white in the
+ * dark theme. The [accent] marks a control that is active, on, chosen or running, and nothing else, [accentPressed]
+ * while it is pressed, with [onAccent] for the symbol on it; [warning] marks a real problem only, such as a device that
+ * cannot be reached. Only the weather in Home's head has a disc with a colour of its own ([weather]).
  */
 @Immutable
 public data class Colours(

@@ -30,8 +30,9 @@ import io.github.hazymorning.zuhause.design.theme.tappable
  * A room's card in Home's row of rooms, a tile and a half wide and as tall as [roomCardHeight]: its picture, calmed and
  * darkened towards its foot, or the face of a room without one; its [name] and [summary] at the foot, standing up from
  * it ([Spacing.roomCardFoot]), the summary in a second ink as a tile's state is, and the [light] switch at its top end,
- * where a tile has its round action, in the accent while the room's lights are on. A tap opens the room. In edit mode
- * ([isEditing]) the grip stands where the switch is.
+ * where a tile has its round action, in the accent while the room's lights are on, else raised off the face of a room
+ * without a picture as a tile's that is off. A tap opens the room. In edit mode ([isEditing]) the grip stands where the
+ * switch is.
  */
 @Composable
 public fun RoomCard(
@@ -52,7 +53,7 @@ public fun RoomCard(
     ) {
         RoomBackdrop(picture = picture, scrimFrom = CARD_SCRIM)
         Box(modifier = Modifier.align(Alignment.TopEnd).padding(Spacing.inset)) {
-            GripOr(isEditing = isEditing, grip = { EditGrip(isOnPicture = picture != null, size = Sizes.tileAction) }) {
+            GripOr(isEditing = isEditing, grip = { EditGrip(tone = cardTone(picture), size = Sizes.tileAction) }) {
                 if (light != null) LightSwitch(light = light, onPicture = picture != null)
             }
         }
@@ -108,7 +109,7 @@ public fun RoomTile(
         RoomBackdrop(picture = picture, scrimFrom = TILE_SCRIM)
         if (isEditing) {
             Box(Modifier.align(Alignment.TopEnd).padding(Spacing.inset)) {
-                EditGrip(isOnPicture = picture != null, size = Sizes.tileAction)
+                EditGrip(tone = cardTone(picture), size = Sizes.tileAction)
             }
         }
         RoomName(
@@ -151,12 +152,16 @@ private fun LightSwitch(light: RoomLight, onPicture: Boolean) {
         when {
             light.isOn -> RoundTone.On
             onPicture -> RoundTone.PhotoDark
-            else -> RoundTone.Quiet
+            else -> RoundTone.Raised
         },
         size = Sizes.tileAction,
         isPending = light.isPending,
     )
 }
+
+// The tone of what stands at a room's top end where it has no accent: dark glass on its [picture], else raised off the
+// face of a room without one.
+private fun cardTone(picture: ImageBitmap?): RoundTone = if (picture != null) RoundTone.PhotoDark else RoundTone.Raised
 
 // Where a card's and a tile's picture starts to darken, as a share of its height from the top: high up, so that the
 // picture eases into the dark its words stand on rather than meeting it at a line.

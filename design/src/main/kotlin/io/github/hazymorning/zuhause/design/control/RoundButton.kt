@@ -3,12 +3,12 @@ package io.github.hazymorning.zuhause.design.control
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
@@ -42,9 +42,13 @@ import io.github.hazymorning.zuhause.design.icon.GlyphIcon
 import io.github.hazymorning.zuhause.design.theme.Alphas
 import io.github.hazymorning.zuhause.design.theme.Colours
 import io.github.hazymorning.zuhause.design.theme.FixedColours
+import io.github.hazymorning.zuhause.design.theme.Lift
 import io.github.hazymorning.zuhause.design.theme.Motion
 import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Zuhause
+import io.github.hazymorning.zuhause.design.theme.face
+import io.github.hazymorning.zuhause.design.theme.raisedBy
+import io.github.hazymorning.zuhause.design.theme.raisedShadow
 import io.github.hazymorning.zuhause.design.theme.tappable
 
 /**
@@ -71,6 +75,8 @@ public fun RoundButton(
     val face = if (isAccent && isPressed) colours.accentPressed else disc(tone, colours, Zuhause.controlFace)
     val disc by animateColorAsState(face, if (isPressed) Motion.dim() else Motion.state(), label = "disc")
     val content by animateColorAsState(content(tone, colours), Motion.state(), label = "content")
+    // A button that does nothing now lies flat.
+    val raise = raiseOf(tone.takeIf { isEnabled })
     val ring = if (isAccent) colours.accent else colours.textSecondary
     val tap =
         onTap?.let {
@@ -81,9 +87,11 @@ public fun RoundButton(
         modifier
             .size(size)
             .pendingRing(isPending = isPending, colour = ring)
+            // The shadow lies outside the press, so that it stays whole while the face dims.
+            .raisedShadow(raise = raise, shape = CircleShape, lift = Lift.Control)
             .then(tap ?: Modifier)
             .alpha(if (isEnabled) 1f else Alphas.disabled)
-            .background(color = disc, shape = CircleShape)
+            .face(disc, CircleShape)
             .semantics {
                 contentDescription = description
                 if (state != null) stateDescription = state
@@ -108,11 +116,12 @@ private fun glyphSize(size: Dp): Dp =
     }
 
 // The disc of [tone], where a control's disc lies on [control].
-private fun disc(tone: RoundTone, colours: Colours, control: Color): Color =
+internal fun disc(tone: RoundTone, colours: Colours, control: Color): Color =
     when (tone) {
         RoundTone.On -> colours.accent
         RoundTone.Off, RoundTone.Quiet -> control
-        RoundTone.Raised -> colours.controlOnSurface
+        RoundTone.Raised -> colours.surfaceOn
+        RoundTone.OnFace -> colours.controlOnSurface
         RoundTone.PhotoDark -> FixedColours.photoControlDark
         RoundTone.Inverted -> colours.textPrimary
         RoundTone.Clear, RoundTone.Faint -> Color.Transparent
@@ -122,11 +131,19 @@ private fun content(tone: RoundTone, colours: Colours): Color =
     when (tone) {
         RoundTone.On -> colours.onAccent
         RoundTone.Off -> colours.textSecondary
-        RoundTone.Quiet, RoundTone.Raised, RoundTone.Clear -> colours.textPrimary
+        RoundTone.Quiet, RoundTone.Raised, RoundTone.OnFace, RoundTone.Clear -> colours.textPrimary
         RoundTone.PhotoDark -> FixedColours.onPhoto
         RoundTone.Faint -> colours.textTertiary
         RoundTone.Inverted -> colours.bg
     }
+
+// How far a round control in [tone] stands raised, from flat (0) to raised off its card (1, [RoundTone.Raised]), as
+// softly as its tone turns; one without a tone lies flat.
+@Composable
+internal fun raiseOf(tone: RoundTone?): Float {
+    val raise by animateFloatAsState(if (tone == RoundTone.Raised) 1f else 0f, Motion.state(), label = "raise")
+    return raise
+}
 
 /** A short arc that turns around the element while [isPending], along its outline, such as around a disc. */
 @Composable
@@ -208,7 +225,10 @@ public fun ButtonPair(
     val colours = Zuhause.colours
     val face by animateColorAsState(disc(tone, colours, Zuhause.controlFace), Motion.state(), label = "face")
     val content by animateColorAsState(content(tone, colours), Motion.state(), label = "content")
-    Row(modifier = modifier.height(size).background(color = face, shape = CircleShape)) {
+    val raise = raiseOf(tone)
+    Row(
+        modifier = modifier.height(size).raisedBy(raise = raise, face = face, shape = CircleShape, lift = Lift.Control),
+    ) {
         listOf(start, end).forEach { button ->
             Box(
                 modifier =

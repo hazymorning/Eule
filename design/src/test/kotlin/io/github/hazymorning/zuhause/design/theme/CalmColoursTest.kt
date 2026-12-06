@@ -147,9 +147,10 @@ private const val CHROMA_STEP = 0.002
 // The most colour an accent has in the dark theme, as the concept's accents have there.
 private const val MOST_DARK_CHROMA = 0.101
 
-// The weather card's lightness in each theme, as the concept sets it, its chroma at most, and the hues of a sky.
-private const val LIGHT_WEATHER = 0.92
-private const val DARK_WEATHER = 0.255
+// The weather card's lightness in each theme, a face's that is on, raised off the block it lies in, its chroma at
+// most, and the hues of a sky.
+private const val LIGHT_WEATHER = 0.975
+private const val DARK_WEATHER = 0.305
 private const val LIGHTNESS_SPREAD = 0.005
 private const val MOST_WEATHER_CHROMA = 0.024
 private const val TINTED = 0.01

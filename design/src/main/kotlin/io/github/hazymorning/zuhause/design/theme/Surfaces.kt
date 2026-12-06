@@ -27,16 +27,59 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.offset
 
 /**
- * A face of [face] that is [raise] of the way raised, from flat (0) to raised (1): its shadow comes and goes with it,
- * so a tile that turns on lifts instead of jumping. In the dark theme its tone alone lifts it.
+ * A face of [face] that is [raise] of the way raised, from flat (0) to raised (1), as high as its [lift]: its shadow
+ * comes and goes with it, so a tile that turns on lifts instead of jumping. In the dark theme its tone alone lifts it.
  */
 @Composable
-public fun Modifier.raisedBy(raise: Float, face: Color, shape: Shape): Modifier {
+public fun Modifier.raisedBy(raise: Float, face: Color, shape: Shape, lift: Lift = Lift.Card): Modifier =
+    raisedShadow(raise = raise, shape = shape, lift = lift).face(face, shape)
+
+/**
+ * The shadow alone of a face that is [raise] of the way raised by its [lift], for a face drawn apart over it, such as
+ * a round button's, which dims while it is pressed as its shadow stays whole. In the dark theme it casts none.
+ */
+@Composable
+public fun Modifier.raisedShadow(raise: Float, shape: Shape, lift: Lift): Modifier {
     val colours = Zuhause.colours
-    if (colours.isDark || raise == 0f) return face(face, shape)
-    return dropShadow(shape, Shadow(radius = 12.dp, color = colours.shadow.copy(alpha = 0.03f * raise), offset = near))
-        .dropShadow(shape, Shadow(radius = 2.dp, color = colours.shadow.copy(alpha = 0.04f * raise), offset = close))
-        .background(face, shape)
+    if (colours.isDark || raise == 0f) return this
+    val wide =
+        Shadow(
+            radius = lift.wide,
+            color = colours.shadow,
+            offset = DpOffset(x = 0.dp, y = lift.wideFall),
+            alpha = raise * lift.wideAlpha,
+        )
+    val close =
+        Shadow(
+            radius = lift.close,
+            color = colours.shadow,
+            offset = DpOffset(x = 0.dp, y = lift.closeFall),
+            alpha = raise * lift.closeAlpha,
+        )
+    return dropShadow(shape, wide).dropShadow(shape, close)
+}
+
+/**
+ * How high a face stands raised off what it lies on, by the two shadows it casts in the light theme: a soft one under
+ * it ([wide], falling [wideFall]) and a close one along its edge ([close], falling [closeFall]), which lift it without
+ * an outline. Each is as large as what casts it.
+ */
+public enum class Lift(
+    internal val wide: Dp,
+    internal val wideAlpha: Float,
+    internal val wideFall: Dp,
+    internal val close: Dp,
+    internal val closeAlpha: Float,
+    internal val closeFall: Dp,
+) {
+    /** A tile's or a card's face, such as a tile that is on: wide and low. */
+    Card(wide = 12.dp, wideAlpha = 0.03f, wideFall = 4.dp, close = 2.dp, closeAlpha = 0.04f, closeFall = 1.dp),
+
+    /**
+     * A control raised off a card as a small face of its own, such as the round action of a tile that is off or the
+     * weather's disc: close to it, as small as it is.
+     */
+    Control(wide = 6.dp, wideAlpha = 0.05f, wideFall = 2.dp, close = 1.5.dp, closeAlpha = 0.05f, closeFall = 0.5.dp),
 }
 
 /**
@@ -176,9 +219,6 @@ private const val DOCK_EDGE_LIGHT = 0.05f
 private const val DOCK_EDGE_DARK = 0.35f
 private val up = DpOffset(x = 0.dp, y = (-6).dp)
 private val upClose = DpOffset(x = 0.dp, y = (-1).dp)
-
-private val close = DpOffset(x = 0.dp, y = 1.dp)
-private val near = DpOffset(x = 0.dp, y = 4.dp)
 
 /**
  * A tap target that dims a little while pressed and brightens again when let go. The dimming is the only indication:

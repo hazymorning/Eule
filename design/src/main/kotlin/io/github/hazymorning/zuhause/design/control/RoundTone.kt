@@ -7,20 +7,29 @@ public enum class RoundTone {
 
     /**
      * A control's disc where it lies ([io.github.hazymorning.zuhause.design.theme.Zuhause.controlFace]), its symbol
-     * receding: the switch of a device that is off, a lock.
+     * receding: the switch of what is off outside a card, such as on a sheet or in a room's head.
      */
     Off,
 
     /**
-     * A control's disc where it lies, its symbol in the primary ink: an action ready to run, such as play, search or
-     * back, or a thermostat's minus and plus while it is off.
+     * A control's disc where it lies, its symbol in the primary ink: an action ready to run outside a card, such as
+     * play in the docked player, search or back.
      */
     Quiet,
 
     /**
-     * A control's disc on a face that is on, its symbol in the primary ink: a thermostat's minus and plus, a stepper.
+     * The face of a tile that is on, raised off a card that is off as a small face of its own, its symbol in the
+     * primary ink: the one control of such a card, such as a switch, play or a thermostat's minus and plus, which
+     * stands there in quiet focus. A shadow as small as it is lifts it in the light theme
+     * ([io.github.hazymorning.zuhause.design.theme.Lift.Control]), its lighter tone alone in the dark one.
      */
     Raised,
+
+    /**
+     * A control's disc on a face that is on, its symbol in the primary ink: a stepper on a sheet, a thermostat's minus
+     * and plus on a tile that is on.
+     */
+    OnFace,
 
     /** A dark disc at the top of a room's picture or a room card's, where the picture shows bright, its symbol white. */
     PhotoDark,
