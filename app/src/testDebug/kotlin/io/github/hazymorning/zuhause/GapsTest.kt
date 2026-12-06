@@ -21,6 +21,8 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import io.github.hazymorning.zuhause.card.CardUiState
+import io.github.hazymorning.zuhause.design.Counts
 import io.github.hazymorning.zuhause.design.TestTags
 import io.github.hazymorning.zuhause.design.card.CardAction
 import io.github.hazymorning.zuhause.design.card.CardControl
@@ -33,10 +35,17 @@ import io.github.hazymorning.zuhause.design.room.RoomHero
 import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.ZuhauseTheme
+import io.github.hazymorning.zuhause.haclient.Capabilities
+import io.github.hazymorning.zuhause.haclient.CardType
+import io.github.hazymorning.zuhause.haclient.ControlId
+import io.github.hazymorning.zuhause.haclient.ControlState
 import io.github.hazymorning.zuhause.haclient.RoomId
 import io.github.hazymorning.zuhause.home.HomeBlock
 import io.github.hazymorning.zuhause.home.HomeScreen
 import io.github.hazymorning.zuhause.home.HomeUiState
+import io.github.hazymorning.zuhause.layout.CardKey
+import io.github.hazymorning.zuhause.layout.GroupId
+import io.github.hazymorning.zuhause.layout.LayoutKey
 import io.github.hazymorning.zuhause.layout.Section
 import io.github.hazymorning.zuhause.room.RoomSummary
 import org.junit.Assert.assertEquals
@@ -45,14 +54,17 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
  * The gaps the design keeps everywhere, measured on what the screens are built of: a section stands [Spacing.section]
- * under the head over it, as under any other section, with a heading or without; a head ends where its words end; and
- * every tile keeps its foot [Spacing.related] under its name and [Spacing.inset] over its edge, whatever the foot
- * shows. Each gap has one owner, so that two of them never add up to one too wide.
+ * under the head over it, as under any other section, with a heading or without; a head ends where its words end; a
+ * section cut short ends with its words to show the rest, which stand [Spacing.group] under its cards and
+ * [Spacing.section] over the next section; and every tile keeps its foot [Spacing.related] under its name and
+ * [Spacing.inset] over its edge, whatever the foot shows. Each gap has one owner, so that two of them never add up to
+ * one too wide.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -102,6 +114,36 @@ class GapsTest {
     ) {
         val rooms = tagged(TestTags.room(room.id.value)).top
         assertGap(expected = Spacing.section, from = lowestWordsAbove(rooms), to = rooms, what = "Home's head")
+    }
+
+    @Test
+    fun aSectionCutShortEndsWhereItsWordsToShowTheRestEnd() = measure(
+        content = {
+            HomeScreen(
+                state =
+                HomeUiState(
+                    name = TITLE,
+                    favourites = emptyList(),
+                    rooms = listOf(room),
+                    sections =
+                    listOf(
+                        HomeBlock(Section.Own(GroupId(OWN)), name = OWN, cards = cards),
+                        HomeBlock(Section.Rooms),
+                    ),
+                ),
+                onOpenRoom = {},
+                onSend = { _, _, _ -> },
+                contentPadding = PaddingValues(),
+            )
+        },
+    ) {
+        val hidden = cards.size - Counts.sectionCards
+        val resources = RuntimeEnvironment.getApplication().resources
+        val words = text(resources.getQuantityString(R.plurals.section_more, hidden, hidden))
+        val lastShown = tagged(TestTags.card(cards[Counts.sectionCards - 1].main.value))
+        val rooms = tagged(TestTags.room(room.id.value))
+        assertGap(expected = Spacing.group, from = lastShown.bottom, to = words.top, what = "cards to Show more")
+        assertGap(expected = Spacing.section, from = words.bottom, to = rooms.top, what = "Show more to the next section")
     }
 
     @Test
@@ -208,6 +250,28 @@ class GapsTest {
             picture = null,
         )
 
+    // Two rows of cards more than a section shows at first: it shows the first rows, the rest a tap away.
+    private val cards =
+        (1..Counts.sectionCards + 2).map { n ->
+            val control = ControlId("switch.lamp_$n")
+            val key = CardKey.OfControl(control)
+            CardUiState(
+                key = key,
+                main = control,
+                type = CardType.Switch,
+                kind = null,
+                name = "$WORDS_TILE $n",
+                controls = listOf(control),
+                state = ControlState.Switch(isOn = false),
+                unit = null,
+                capabilities = Capabilities(),
+                isPending = false,
+                error = null,
+                roomName = null,
+                subjects = listOf(LayoutKey.Card(key)),
+            )
+        }
+
     private val level =
         CardControl.Brightness(
             level = CardLevel(value = 0.7f, valueText = "70 %", onChange = {}, onChangeFinished = {}),
@@ -226,6 +290,7 @@ private const val FIRST = "first"
 private const val SLIDER_TILE = "Deckenlicht"
 private const val WORDS_TILE = "Stehlampe"
 private const val OFF = "Aus"
+private const val OWN = "Abends"
 private const val PICTURE = 64
 
 // Half a pixel at the phone's density: what rounding to whole pixels can take from a gap, in dp.

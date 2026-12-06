@@ -117,6 +117,11 @@ class SelfSetupTest {
     }
 
     @Test
+    fun `a device its integration named by its address is named by its model, however long`() {
+        assertEquals("TRADFRI bulb E27 WS opal 980lm", layoutOf(grown).cardOf("light.0x84fd27fffe6d1a2e").name)
+    }
+
+    @Test
     fun `use between re-ranks moves no favourite`() {
         val now = Instant.parse("2026-12-01T18:00:00Z")
         val ranked = UseRecord().rerank(SelfSetup.generate(grown, inputFor(grown)), emptySet(), now)

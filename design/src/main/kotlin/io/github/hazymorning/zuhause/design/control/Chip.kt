@@ -78,16 +78,17 @@ public fun TextLink(text: String, onTap: () -> Unit, modifier: Modifier = Modifi
 /**
  * A quiet text in the middle of the page under a list cut short, such as "Show 3 more", that unfolds the rest, and
  * once they show folds them back ("Show fewer"); the one fades into the other. It ends the list rather than being
- * another row of it: in the middle of a touch target's height, a grid's gap under the list, so that its words stand
- * about twice the cards' own gap under them and the list's last row stays clear of it; the section's gap follows.
- * Its touch takes that whole height and reaches past its words on both sides.
+ * another row of it: its words stand twice the cards' own gap under them ([Spacing.group]), and it ends where they
+ * end, so that the section's gap follows its words as it follows the last row of any other section. Its touch reaches
+ * past its words on both sides and, as tall as a touch target, into the gaps over and under them, where nothing else
+ * takes a touch; it takes no room for that.
  */
 @Composable
 public fun FoldLink(text: String, onTap: () -> Unit, modifier: Modifier = Modifier) {
-    Box(modifier = modifier.fillMaxWidth().padding(top = Spacing.item), contentAlignment = Alignment.Center) {
+    Box(modifier = modifier.fillMaxWidth().padding(top = Spacing.group), contentAlignment = Alignment.Center) {
         AnimatedContent(
             targetState = text,
-            modifier = Modifier.heightIn(min = Sizes.touch).tappable(onTap = onTap),
+            modifier = Modifier.tappable(onTap = onTap),
             transitionSpec = {
                 fadeIn(Motion.fade()) togetherWith fadeOut(Motion.fade()) using
                     SizeTransform(clip = false) { _, _ -> Motion.fold }

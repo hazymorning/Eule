@@ -31,13 +31,16 @@ internal data class CardUnit(
                 else -> main.name.ifEmpty { device?.name.orEmpty() }
             }
 
-    /** [sourceName] without a sort prefix, and the device's model instead of a name an integration made up. */
+    /**
+     * [sourceName] without a sort prefix, and the device's model instead of a name an integration made up, however long
+     * the model's name is: a card shows as much of it as fits, which tells the thing better than no name at all.
+     */
     val generatedName: String?
         get() {
             val name = sourceName.replace(sortPrefix, "").trim()
             val parts = name.lowercase(Locale.ROOT).split(alphanumerics)
             val isMachine = parts.any { machineWord.matches(it) && it.count(Char::isDigit) >= MACHINE_DIGITS }
-            return if (isMachine) device?.model?.takeIf { it.length <= MODEL_NAME_MAX } else name
+            return if (isMachine) device?.model else name
         }
 
     /** The names room words are looked for in: the unit's, then its device's. */
@@ -51,4 +54,3 @@ private val sortPrefix = Regex("^(x|z+|_+|\\d{1,2})[_\\-]+", RegexOption.IGNORE_
 private val machineWord = Regex("^(0x[0-9a-f]{6,}|[0-9a-f]{6,})$")
 private val alphanumerics = Regex("[^0-9a-z]+")
 private const val MACHINE_DIGITS = 2
-private const val MODEL_NAME_MAX = 20
