@@ -65,9 +65,6 @@ public object Sizes {
      */
     public val tileAction: Dp = 32.dp
 
-    /** The line at a tile's foot, the same on every tile: its slider with what it shows, or its state in words. */
-    public val tileFoot: Dp = 20.dp
-
     /** The round mark at the end of a switch's row, which holds its check. */
     public val switchMark: Dp = 32.dp
 

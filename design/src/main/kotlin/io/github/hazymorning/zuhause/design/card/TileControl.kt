@@ -4,11 +4,7 @@ import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -32,17 +28,18 @@ import io.github.hazymorning.zuhause.design.control.rememberHaptics
 import io.github.hazymorning.zuhause.design.control.sliderValueWidth
 import io.github.hazymorning.zuhause.design.icon.Glyph
 import io.github.hazymorning.zuhause.design.theme.Motion
-import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
 
 /**
- * The line at a tile's foot, as tall on every tile ([Sizes.tileFoot]), so that the names over it stand on one line
- * across a row of tiles whatever each shows: its [slider] with its value at its end, a light's brightness, a player's
- * volume or a blind's position in per cent, in a room as wide on every tile ([sliderValueWidth]), so the sliders are
- * as long as each other; or, where the tile shows no slider now, such as a light that is off, its state in words
- * ([text], in [colour]) at its start. The one fades into the other as a light goes on or off; nothing above it moves.
+ * The line at a tile's foot, one line of words tall on every tile, so that the names over it stand on one line across
+ * a row of tiles whatever each shows: its [slider] with its value at its end, a light's brightness, a player's volume
+ * or a blind's position in per cent, in a room as wide on every tile ([sliderValueWidth]), so the sliders are as long
+ * as each other; or, where the tile shows no slider now, such as a light that is off, its state in words ([text], in
+ * [colour]) at its start. The slider stands on the middle of the line its value makes, as the words stand on theirs, so
+ * the foot keeps no room of its own above or below what it shows, and the tile's inset under it is the same on every
+ * tile. The one fades into the other as a light goes on or off; nothing above it moves.
  * A device that cannot be reached shows its slider, but it takes no touch ([isEnabled]). [name] names the slider for
  * TalkBack; [face] is the tile's colour, which rings the slider's thumb. A slider is grey while the device is off or
  * idle (not [isActive]), such as a closed blind's. A protected level's slider calls [onShortTouch] after a touch too
@@ -70,15 +67,13 @@ internal fun TileFoot(
     Crossfade(
         targetState = slider != null,
         animationSpec = Motion.fade(),
-        modifier = modifier.fillMaxWidth().heightIn(min = Sizes.tileFoot),
+        modifier = modifier.fillMaxWidth(),
         label = "foot",
     ) { hasSlider ->
         val level = last.takeIf { hasSlider }
         if (level != null) {
-            // The slider stands at the top of the foot, its thumb's collar flush with it, so that it keeps close to the
-            // words over it; its value stands on its centre line.
             Row(
-                modifier = Modifier.fillMaxWidth().padding(top = Sizes.thumbCollar).height(Sizes.thumb),
+                modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(Spacing.item),
             ) {
@@ -89,22 +84,17 @@ internal fun TileFoot(
                     colour = quiet,
                     align = TextAlign.End,
                     maxLines = 1,
-                    modifier = Modifier.widthIn(min = valueWidth).wrapContentHeight(unbounded = true),
+                    modifier = Modifier.widthIn(min = valueWidth),
                 )
             }
         } else {
-            Row(
-                modifier = Modifier.fillMaxWidth().heightIn(min = Sizes.tileFoot),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                // TalkBack reads a state out as it changes.
-                Crossfade(
-                    targetState = text,
-                    animationSpec = Motion.fade(),
-                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                    label = "state",
-                ) { shown -> Text(text = shown, style = type.label, colour = colour, maxLines = 1) }
-            }
+            // TalkBack reads a state out as it changes.
+            Crossfade(
+                targetState = text,
+                animationSpec = Motion.fade(),
+                modifier = Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
+                label = "state",
+            ) { shown -> Text(text = shown, style = type.label, colour = colour, maxLines = 1) }
         }
     }
 }
