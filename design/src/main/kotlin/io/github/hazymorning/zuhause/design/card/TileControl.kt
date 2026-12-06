@@ -4,8 +4,11 @@ import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -71,12 +74,14 @@ internal fun TileFoot(
         label = "foot",
     ) { hasSlider ->
         val level = last.takeIf { hasSlider }
-        Row(
-            modifier = Modifier.fillMaxWidth().heightIn(min = Sizes.tileFoot),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Spacing.item),
-        ) {
-            if (level != null) {
+        if (level != null) {
+            // The slider stands at the top of the foot, its thumb's collar flush with it, so that it keeps close to the
+            // words over it; its value stands on its centre line.
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(top = Sizes.thumbCollar).height(Sizes.thumb),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Spacing.item),
+            ) {
                 LevelSlider(level, name, isEnabled, isActive, face, onShortTouch, Modifier.weight(1f))
                 Text(
                     text = level.valueText,
@@ -84,9 +89,14 @@ internal fun TileFoot(
                     colour = quiet,
                     align = TextAlign.End,
                     maxLines = 1,
-                    modifier = Modifier.widthIn(min = valueWidth),
+                    modifier = Modifier.widthIn(min = valueWidth).wrapContentHeight(unbounded = true),
                 )
-            } else {
+            }
+        } else {
+            Row(
+                modifier = Modifier.fillMaxWidth().heightIn(min = Sizes.tileFoot),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 // TalkBack reads a state out as it changes.
                 Crossfade(
                     targetState = text,

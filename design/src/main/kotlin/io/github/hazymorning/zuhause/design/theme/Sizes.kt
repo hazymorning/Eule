@@ -142,7 +142,7 @@ public object Sizes {
     public val track: Dp = 3.dp
     public val trackSheet: Dp = 3.5.dp
     public val trackKelvin: Dp = 5.dp
-    public val thumb: Dp = 14.dp
+    public val thumb: Dp = 11.dp
     public val thumbSheet: Dp = 16.dp
 
     /** How far from a slider thumb's centre a touch takes the thumb where it is, rather than the value under it. */
