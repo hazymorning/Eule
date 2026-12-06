@@ -34,6 +34,7 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.hazymorning.zuhause.design.control.RefreshMark
 import io.github.hazymorning.zuhause.design.navigation.BarOverlay
@@ -61,7 +62,8 @@ import kotlin.math.roundToInt
  * with [onRefresh], a pull down far enough loads the page afresh, its mark turning above the page until it has.
  *
  * [lead] is what scrolls first, right under the header's room, such as a page's large title; [list] the list's state,
- * where the caller needs to know how far it has scrolled.
+ * where the caller needs to know how far it has scrolled; [end] the room under the last section, above what floats at
+ * the bottom, where the page ends on something that sets its own.
  *
  * The header is a slot like any other; the list's items are the trailing lambda, as LazyColumn has them.
  */
@@ -75,6 +77,7 @@ fun HeaderList(
     list: LazyListState = scroll?.list ?: rememberLazyListState(),
     isHeaderFixed: Boolean = true,
     lead: (@Composable () -> Unit)? = null,
+    end: Dp = Spacing.pageEnd,
     onRefresh: (suspend () -> Unit)? = null,
     content: LazyListScope.() -> Unit,
 ) {
@@ -87,6 +90,7 @@ fun HeaderList(
             list = list,
             isHeaderFixed = isHeaderFixed,
             lead = lead,
+            end = end,
             modifier = Modifier.graphicsLayer { translationY = pull.offset },
             content = content,
         )
@@ -118,6 +122,7 @@ private fun Page(
     list: LazyListState,
     isHeaderFixed: Boolean,
     lead: (@Composable () -> Unit)?,
+    end: Dp,
     modifier: Modifier,
     content: LazyListScope.() -> Unit,
 ) {
@@ -140,8 +145,10 @@ private fun Page(
         val bottom = contentPadding.calculateBottomPadding()
         val covered = PaddingValues(top = if (isHeaderFixed) head else statusBar, bottom = bottom)
         val area = if (scroll == null) Modifier else Modifier.dragScrollArea(scroll, covered)
-        // What scrolls stays in sight under the docked player, which shows it blurred, and fades out above the rest.
+        // What scrolls fades out under a fixed header as it begins to go under it, and stays in sight under the docked
+        // player, which shows it blurred, fading out above the rest.
         val faded = (bottom - seeThroughHeight()).coerceAtLeast(0.dp)
+        val headFade = with(LocalDensity.current) { Sizes.headFade.toPx() }
         LazyColumn(
             state = list,
             // The pull moves the whole page instead of stretching the list under the header.
@@ -150,8 +157,13 @@ private fun Page(
             Modifier
                 .fillMaxSize()
                 .then(area)
-                .fadingEdges(top = head, bottom = faded, topShown = { fixed }),
-            contentPadding = PaddingValues(bottom = bottom + Spacing.pageEnd),
+                .fadingEdges(
+                    top = head,
+                    bottom = faded,
+                    topShown = { fixed * (list.headerScrolled() / headFade).coerceAtMost(1f) },
+                    topFade = Sizes.headFade,
+                ),
+            contentPadding = PaddingValues(bottom = bottom + end),
             verticalArrangement = Arrangement.spacedBy(Spacing.section),
         ) {
             // The header's room at the head of the sections, and what leads them: they start under it and take it up

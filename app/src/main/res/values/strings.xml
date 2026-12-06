@@ -160,7 +160,6 @@
     <string name="card_water">Water detected</string>
     <string name="card_dry">Dry</string>
     <string name="card_alarm">Alarm</string>
-    <string name="card_all_clear">All clear</string>
     <string name="card_no_alarm">No alarm</string>
     <string name="card_scene">Scene</string>
     <string name="card_camera">Camera</string>
@@ -190,6 +189,11 @@
     <string name="shortcut_lights_off">Lights off</string>
     <string name="shortcut_lights_off_long">Turn all lights off</string>
     <string name="home_all">Show all</string>
+    <plurals name="section_more">
+        <item quantity="one">Show %1$d more</item>
+        <item quantity="other">Show %1$d more</item>
+    </plurals>
+    <string name="section_fewer">Show fewer</string>
     <plurals name="favourites_count">
         <item quantity="one">%1$d favourite</item>
         <item quantity="other">%1$d favourites</item>

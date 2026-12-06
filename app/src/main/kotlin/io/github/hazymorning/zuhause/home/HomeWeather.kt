@@ -154,14 +154,16 @@ internal fun HomeWeather(
 }
 
 /**
- * The weather now at the end of Home's head: the glyph of [weather]'s condition beside the temperature outside, on the
- * face of its tone, plain while the weather is out of reach ([isUnavailable]); a tap opens the weather ([onOpen]).
+ * The weather now at the end of Home's head: the glyph of [weather]'s condition on the disc of its tone, beside the
+ * temperature outside over the weather in words, plain and telling so while the weather is out of reach
+ * ([isUnavailable]); a tap opens the weather ([onOpen]).
  */
 @Composable
 internal fun HomeWeatherChip(weather: Weather, isUnavailable: Boolean, onOpen: () -> Unit, modifier: Modifier = Modifier) {
-    val now = weatherNow(weather, days = emptyList())
+    val now = weatherNow(weather, days = emptyList(), isUnavailable = isUnavailable)
     WeatherChip(
         temperature = now.first(),
+        condition = now.getOrNull(1),
         glyph = weatherGlyph(weather.condition),
         tone = weatherTone(weather.condition, isUnavailable, weather.cloudCoverage),
         description =

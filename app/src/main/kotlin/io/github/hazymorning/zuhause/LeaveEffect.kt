@@ -40,5 +40,6 @@ fun NavKey?.isLeaveSafe(): Boolean =
         this is BundleKey ||
         this is AppearanceKey ||
         this is ServerKey ||
+        this is PrivacyKey ||
         this is LicencesKey ||
         this is LicenceKey

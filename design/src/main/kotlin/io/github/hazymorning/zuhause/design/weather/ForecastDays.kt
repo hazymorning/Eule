@@ -63,10 +63,11 @@ public data class ForecastDay(
  * page's margins ([columns]) as [Counts.forecastDays] says, the rest a swipe away ([Carousel]). A day is its name,
  * today's in ink, over the glyph of its weather, alive, and its rain where any day tells rain. Under them one line
  * joins the days by their highs, rising and falling with them: each day a point on it, its high over the point. At the
- * foot stand the lows, in one row. Every part keeps one line across the days; only the line of the highs moves. Past
- * the first day and the last the line runs on level to the screen's edges, so that it crosses the whole page. The row
- * fades out towards the screen's edges ([fadingSides]), where the line runs on to the days out of sight. A tap on a day
- * opens the weather ([onTap]).
+ * foot stand the lows, in one row. Every part keeps one line across the days; only the line of the highs moves. A day
+ * that tells no high has no point, and the line runs on past it unbroken, its words standing where the line does. Past
+ * the first point and the last the line runs on level to the screen's edges, so that it crosses the whole page. The
+ * row fades out towards the screen's edges ([fadingSides]), where the line runs on to the days out of sight. A tap on a
+ * day opens the weather ([onTap]).
  */
 @Composable
 public fun ForecastDays(days: List<ForecastDay>, columns: Columns, onTap: () -> Unit, modifier: Modifier = Modifier) {
@@ -77,6 +78,7 @@ public fun ForecastDays(days: List<ForecastDay>, columns: Columns, onTap: () -> 
     val margin = Spacing.page
     val hasRain = days.any { it.rain != null }
     val levels = levels(days.map { it.warmth })
+    val along = along(levels)
     // The room of the line: a high's words over its point, the line's rise, and the lows under it.
     val graph =
         with(LocalDensity.current) {
@@ -105,7 +107,7 @@ public fun ForecastDays(days: List<ForecastDay>, columns: Columns, onTap: () -> 
                     Day(
                         day = day,
                         isToday = index == 0,
-                        level = levels[index],
+                        level = along[index],
                         hasRain = hasRain,
                         graph = graph,
                         onTap = onTap,
@@ -196,8 +198,27 @@ private fun levels(highs: List<Double?>): List<Float?> {
     return highs.map { high -> high?.let { (MIDDLE + (it - middle) / span).toFloat() } }
 }
 
-// The line through the days' points, each day [day] pixels wide, smooth and never past a point it joins, broken where
-// a day tells no high, and from the first day and the last on level across the [margin] to the screen's edges; then
+// Where each day stands on the line: its own level, or where it tells no high, where the line runs past it, between
+// the days on either side that tell theirs, or level with the nearest one that does.
+private fun along(levels: List<Float?>): List<Float?> =
+    levels.mapIndexed { index, level ->
+        level ?: run {
+            val before = (index - 1 downTo 0).firstNotNullOfOrNull { at -> levels[at]?.let { at to it } }
+            val after = (index + 1 until levels.size).firstNotNullOfOrNull { at -> levels[at]?.let { at to it } }
+            when {
+                before == null -> after?.second
+                after == null -> before.second
+                else -> {
+                    val (from, fromLevel) = before
+                    val (to, toLevel) = after
+                    fromLevel + (toLevel - fromLevel) * (index - from) / (to - from)
+                }
+            }
+        }
+    }
+
+// The line through the days' points, each day [day] pixels wide, smooth and never past a point it joins, on past a day
+// that tells no high, and from the first point and the last on level across the [margin] to the screen's edges; then
 // the points, each set off the line by a ring of the page's colour, as a thumb is off its rail.
 @Suppress("LongParameterList") // What is drawn and its three colours, one parameter each.
 private fun DrawScope.drawHighs(
@@ -213,35 +234,20 @@ private fun DrawScope.drawHighs(
     val isRtl = layoutDirection == LayoutDirection.Rtl
     val across = { at: Float -> if (isRtl) size.width - at else at }
     val points =
-        levels.mapIndexed { index, level ->
+        levels.mapIndexedNotNull { index, level ->
             level?.let { Offset(x = across((index + MIDDLE) * day), y = top + graph.point(it).toPx()) }
         }
-    // Where the line leaves the page at either edge: level with the day nearest to it.
-    val start = points.firstOrNull()?.let { Offset(x = across(-margin), y = it.y) }
-    val end = points.lastOrNull()?.let { Offset(x = across(size.width + margin), y = it.y) }
+    if (points.isEmpty()) return
+    // Where the line leaves the page at either edge: level with the point nearest to it.
+    val start = Offset(x = across(-margin), y = points.first().y)
+    val end = Offset(x = across(size.width + margin), y = points.last().y)
     val stroke = Stroke(width = Sizes.pendingRing.toPx(), cap = StrokeCap.Round)
-    for (run in runs(listOf(start) + points + end)) drawPath(smooth(run), color = line, style = stroke)
+    drawPath(smooth(listOf(start) + points + end), color = line, style = stroke)
     val radius = Sizes.forecastPoint.toPx() / 2
-    for (at in points.filterNotNull()) {
+    for (at in points) {
         drawCircle(color = page, radius = radius + Sizes.thumbCollar.toPx(), center = at)
         drawCircle(color = point, radius = radius, center = at)
     }
-}
-
-// The points in runs of neighbours that all tell a high.
-private fun runs(points: List<Offset?>): List<List<Offset>> {
-    val runs = mutableListOf<MutableList<Offset>>()
-    var open: MutableList<Offset>? = null
-    for (point in points) {
-        if (point == null) {
-            open = null
-        } else {
-            val run = open ?: mutableListOf<Offset>().also { runs += it }
-            run += point
-            open = run
-        }
-    }
-    return runs.filter { it.size > 1 }
 }
 
 // A curve through [points], which lie evenly across: level through each point that is a peak or a dip, and nowhere

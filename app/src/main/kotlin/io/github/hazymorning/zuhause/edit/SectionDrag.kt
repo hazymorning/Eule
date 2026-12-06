@@ -37,6 +37,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.offset
 import androidx.compose.ui.zIndex
+import io.github.hazymorning.zuhause.PageSection
 import io.github.hazymorning.zuhause.R
 import io.github.hazymorning.zuhause.design.edit.lifted
 import io.github.hazymorning.zuhause.design.theme.Motion
@@ -49,14 +50,14 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
 /**
- * The sections of one page as edit mode arranges them by their headings, in a list ([scroll]) that holds each section's
- * heading as an item of its own, followed by an item with what the section holds. A touch on a heading's grip picks its
- * section up at once, a long press anywhere on the heading too; then every section folds to its heading ([fold]) around
- * the one held, which stays where it was, so that the page is a short list of names to put in order. The held heading
- * follows the finger, the others make room as its middle passes theirs, and the list scrolls under it at its edges.
- * Where the finger lets go the section is moved for good ([onMove], by its key and the keys of the sections it now lies
- * between) and the sections unfold around it, where it was let go, or as near as the list shows. A tap on a heading
- * opens what changes its section.
+ * The sections of one page as edit mode arranges them by their headings, in a list ([scroll]) that holds each section
+ * as an item of its own, its heading over what it holds ([PageSection]). A touch on a heading's grip picks its section
+ * up at once, a long press anywhere on the heading too; then every section folds to its heading ([fold]) around the one
+ * held, which stays where it was, so that the page is a short list of names to put in order. The held heading follows
+ * the finger, the others make room as its middle passes theirs, and the list scrolls under it at its edges. Where the
+ * finger lets go the section is moved for good ([onMove], by its key and the keys of the sections it now lies between)
+ * and the sections unfold around it, where it was let go, or as near as the list shows. A tap on a heading opens what
+ * changes its section.
  */
 @Stable
 internal class SectionDrag<K : Any>(private val scope: CoroutineScope, internal val scroll: DragScroll) {
@@ -72,7 +73,7 @@ internal class SectionDrag<K : Any>(private val scope: CoroutineScope, internal 
     /** Moves a section for good, by its key, before the one and after the other it now lies between. */
     var onMove: (key: K, before: K?, after: K?) -> Unit = { _, _, _ -> }
 
-    /** The key of a section's heading among the list's items, and the heading's index there in the order shown. */
+    /** The key of a section among the list's items, and its index there in the order shown. */
     var itemKey: (K) -> Any = { it }
     var indexOf: (K) -> Int = { 0 }
 
@@ -89,6 +90,8 @@ internal class SectionDrag<K : Any>(private val scope: CoroutineScope, internal 
     private val settle = Animatable(1f)
     private var settling: K? by mutableStateOf(null)
     private var grab = 0f
+
+    // How tall the held section is drawn: all of it as it is picked up, its heading alone once it has folded.
     private var height = 0
     private var dropTop = 0f
 
@@ -146,6 +149,7 @@ internal class SectionDrag<K : Any>(private val scope: CoroutineScope, internal 
     fun dragTo(y: Float) {
         val key = held ?: return
         finger = y
+        infoOf(key)?.let { height = it.size }
         val middle = y - grab + height / 2f
         val at = order.indexOf(key)
         val next = order.getOrNull(at + 1)?.let(::middleOf)

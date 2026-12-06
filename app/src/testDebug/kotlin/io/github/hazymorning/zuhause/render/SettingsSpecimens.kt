@@ -24,6 +24,7 @@ import io.github.hazymorning.zuhause.haclient.ParsedAddress
 import io.github.hazymorning.zuhause.settings.Appearance
 import io.github.hazymorning.zuhause.settings.AppearanceScreen
 import io.github.hazymorning.zuhause.settings.Language
+import io.github.hazymorning.zuhause.settings.PrivacyScreen
 import io.github.hazymorning.zuhause.settings.ServerScreen
 import io.github.hazymorning.zuhause.settings.SettingsEdit
 import io.github.hazymorning.zuhause.settings.SettingsScreen
@@ -34,9 +35,10 @@ import io.github.hazymorning.zuhause.update.UpdateError
 import io.github.hazymorning.zuhause.update.UpdatePhase
 import io.github.hazymorning.zuhause.update.UpdateState
 
-// Settings on the live home over a local http address, one state per kind of update row; its pages, how the app looks
-// with a given accent and with an own one, the ways to pick it unfolded, and the home's server; and the bottom
-// navigation as edit mode arranges it, with room for another tab and full.
+// Settings on the live home over a local http address, one state per kind of update row, and scrolled to its end, where
+// it signs off ("end"); its pages, how the app looks with a given accent and with an own one, the ways to pick it
+// unfolded, the home's server, and what the app sends and keeps; and the bottom navigation as edit mode arranges it,
+// with room for another tab and full.
 val settingsSpecimens: List<Specimen> =
     listOf(
         Specimen(
@@ -51,7 +53,9 @@ val settingsSpecimens: List<Specimen> =
                 "allow" to UpdatePhase.Ready(NEXT, InstallPath.NeedsAllow, isNoticeDue = true),
                 "installing" to UpdatePhase.Installing(NEXT),
                 "noSpace" to UpdatePhase.Failed(UpdateError.NoSpace),
+                "end" to UpdatePhase.UpToDate,
             ).mapValues { (_, phase) -> { home: Home? -> Settings(appState(checkNotNull(home)).atHome(), phase) } },
+            scrolls = mapOf("end" to END),
         ),
         Specimen(
             name = "appearance",
@@ -66,6 +70,11 @@ val settingsSpecimens: List<Specimen> =
         Specimen(
             name = "server",
             states = mapOf("atHome" to { home: Home? -> ServerPage(appState(checkNotNull(home)).atHome()) }),
+        ),
+        Specimen(
+            name = "privacy",
+            states = mapOf("page" to { _: Home? -> PrivacyPage() }),
+            needHome = false,
         ),
         Specimen(
             name = "bottomBar",
@@ -133,6 +142,12 @@ private fun ServerPage(state: AppState) {
     ZuhauseTheme {
         ServerScreen(state = settingsUiState(state), onSignOut = {}, contentPadding = PaddingValues())
     }
+}
+
+// What the app sends and keeps, on its page.
+@Composable
+private fun PrivacyPage() {
+    ZuhauseTheme { PrivacyScreen(contentPadding = PaddingValues()) }
 }
 
 private fun AppState.atHome(): AppState {

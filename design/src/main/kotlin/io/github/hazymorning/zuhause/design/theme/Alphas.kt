@@ -26,4 +26,7 @@ public object Alphas {
     /** The darkening at the foot of a room card's picture, under its text, and at the top of a room. */
     public val scrimFoot: Float = 0.84f
     public val scrimTop: Float = 0.48f
+
+    /** The app's mark at the foot of Settings: faint, the ground of the app's name over it. */
+    public val signOffMark: Float = 0.07f
 }

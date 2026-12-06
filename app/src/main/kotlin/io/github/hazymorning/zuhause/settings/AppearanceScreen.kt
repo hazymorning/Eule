@@ -1,8 +1,6 @@
 package io.github.hazymorning.zuhause.settings
 
 import androidx.annotation.StringRes
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
@@ -11,7 +9,6 @@ import androidx.compose.ui.res.stringResource
 import io.github.hazymorning.zuhause.R
 import io.github.hazymorning.zuhause.StepList
 import io.github.hazymorning.zuhause.design.control.Tabs
-import io.github.hazymorning.zuhause.design.navigation.SectionHeader
 import io.github.hazymorning.zuhause.design.settings.AccentChoice
 import io.github.hazymorning.zuhause.design.settings.ListRow
 import io.github.hazymorning.zuhause.design.settings.RowMark
@@ -41,7 +38,7 @@ fun AppearanceScreen(
         modifier = modifier,
     ) {
         item {
-            Section(title = stringResource(R.string.settings_theme)) {
+            SettingsSection(title = stringResource(R.string.settings_theme)) {
                 Tabs(
                     options = Appearance.entries.map { stringResource(it.title) },
                     selected = appearance.ordinal,
@@ -50,7 +47,7 @@ fun AppearanceScreen(
             }
         }
         item {
-            Section(title = stringResource(R.string.settings_accent)) {
+            SettingsSection(title = stringResource(R.string.settings_accent)) {
                 SettingsGroup(
                     rows =
                     listOf {
@@ -64,7 +61,7 @@ fun AppearanceScreen(
             }
         }
         item {
-            Section(title = stringResource(R.string.settings_language)) {
+            SettingsSection(title = stringResource(R.string.settings_language)) {
                 SettingsGroup(
                     rows =
                     Language.entries.map { choice ->
@@ -79,17 +76,6 @@ fun AppearanceScreen(
                 )
             }
         }
-    }
-}
-
-@Composable
-private fun Section(title: String, content: @Composable () -> Unit) {
-    Column(
-        modifier = Modifier.padding(horizontal = Spacing.page),
-        verticalArrangement = Arrangement.spacedBy(Spacing.sectionTitle),
-    ) {
-        SectionHeader(title = title)
-        content()
     }
 }
 

@@ -38,12 +38,11 @@ import io.github.hazymorning.zuhause.haclient.VacuumPhase
 import io.github.hazymorning.zuhause.sheet.ConnectionMessage
 import io.github.hazymorning.zuhause.sheet.DetailsSheetUiState
 import io.github.hazymorning.zuhause.sheet.LocalHistory
-import io.github.hazymorning.zuhause.sheet.StatusContent
 import io.github.hazymorning.zuhause.sheet.WeatherContent
 import io.github.hazymorning.zuhause.sheet.connectionTexts
 import io.github.hazymorning.zuhause.sheet.detailsSheetUiState
 import io.github.hazymorning.zuhause.sheet.devicePage
-import io.github.hazymorning.zuhause.sheet.statusSheetUiState
+import io.github.hazymorning.zuhause.sheet.weatherSheetUiState
 import io.github.hazymorning.zuhause.sheet.weatherSubtitle
 import java.time.Duration
 import java.time.Instant
@@ -88,14 +87,13 @@ val sheetSpecimens: List<Specimen> =
                             ?: sheets.first().run { copy(card = card.copy(state = ControlState.Unavailable)) }
                     }
                 },
-                "status" to { home: Home? -> Status(appState(checkNotNull(home))) },
                 "weather" to { home: Home? -> Weather(appState(checkNotNull(home))) },
                 "connection" to { _: Home? -> Connection() },
                 "glyphs" to { _: Home? -> Glyphs() },
             ),
             tall = true,
             sheets = setOf("light", "lightOff", "switch", "climate", "cover", "lock", "camera", "sensor", "generic",
-                "vacuum", "vacuumOut", "vacuumSuction", "offline", "status", "weather", "connection", "glyphs"),
+                "vacuum", "vacuumOut", "vacuumSuction", "offline", "weather", "connection", "glyphs"),
             taps = mapOf("vacuumSuction" to TestTags.SUCTION),
         ),
     )
@@ -209,23 +207,13 @@ private const val UNREST = 0.12
 private const val WOBBLE = 0.7
 
 @Composable
-private fun Status(state: AppState) {
-    val status = checkNotNull(statusSheetUiState(state))
-    Frame {
-        SheetFrame(title = stringResource(R.string.status_title), subtitle = status.homeName, onClose = {}) {
-            StatusContent(status) { _, _, _ -> }
-        }
-    }
-}
-
-@Composable
 private fun Weather(state: AppState) {
-    val status = checkNotNull(statusSheetUiState(state))
+    val shown = checkNotNull(weatherSheetUiState(state))
     Frame {
-        val weather = checkNotNull(status.weather)
+        val weather = checkNotNull(shown.weather)
         SheetFrame(
             title = stringResource(R.string.weather_title),
-            subtitle = weatherSubtitle(status.homeName, weather, status.isWeatherUnavailable),
+            subtitle = weatherSubtitle(shown.homeName, weather, shown.isWeatherUnavailable),
             onClose = {},
         ) {
             WeatherContent(weather = weather)

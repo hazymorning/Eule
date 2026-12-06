@@ -15,7 +15,7 @@ import androidx.compose.ui.graphics.Color
  * [textSecondary] and [textTertiary], never pure white in the dark theme. The [accent] marks a control that is active,
  * on, chosen or running, and nothing else, [accentPressed] while it is pressed, with [onAccent] for the symbol on it;
  * [warning] marks a real problem only, such as a device that cannot be reached. Only the weather in Home's head has a
- * face with a colour of its own ([weather]).
+ * disc with a colour of its own ([weather]).
  */
 @Immutable
 public data class Colours(
@@ -46,7 +46,7 @@ public data class Colours(
      */
     public val scrim: Color,
 ) {
-    /** The face of the weather in Home's head in [tone]. */
+    /** The disc of the weather in Home's head in [tone]. */
     public fun weather(tone: WeatherTone): Color = if (isDark) tone.dark else tone.light
 
     public companion object {

@@ -3,6 +3,7 @@ package io.github.hazymorning.zuhause.room
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
@@ -27,9 +28,11 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import io.github.hazymorning.zuhause.HeadingAction
+import io.github.hazymorning.zuhause.PageSection
 import io.github.hazymorning.zuhause.R
+import io.github.hazymorning.zuhause.SectionHeading
 import io.github.hazymorning.zuhause.SendCommand
 import io.github.hazymorning.zuhause.card.AllOff
 import io.github.hazymorning.zuhause.card.AllOffNote
@@ -46,12 +49,12 @@ import io.github.hazymorning.zuhause.design.card.pageColumns
 import io.github.hazymorning.zuhause.design.control.WideButton
 import io.github.hazymorning.zuhause.design.icon.Glyph
 import io.github.hazymorning.zuhause.design.navigation.RoomBar
-import io.github.hazymorning.zuhause.design.navigation.SectionHeader
 import io.github.hazymorning.zuhause.design.room.RoomChange
 import io.github.hazymorning.zuhause.design.room.RoomHero
 import io.github.hazymorning.zuhause.design.room.RoomPower
 import io.github.hazymorning.zuhause.design.state.MessageState
 import io.github.hazymorning.zuhause.design.theme.Motion
+import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Zuhause
 import io.github.hazymorning.zuhause.design.theme.fadingEdges
@@ -64,12 +67,9 @@ import io.github.hazymorning.zuhause.edit.LocalCardTransfer
 import io.github.hazymorning.zuhause.edit.RoomEdit
 import io.github.hazymorning.zuhause.edit.SectionCards
 import io.github.hazymorning.zuhause.edit.SectionDrag
-import io.github.hazymorning.zuhause.edit.arrangedHeading
 import io.github.hazymorning.zuhause.edit.dragScrollArea
-import io.github.hazymorning.zuhause.edit.foldedBy
 import io.github.hazymorning.zuhause.edit.rememberDragScroll
 import io.github.hazymorning.zuhause.edit.rememberSectionDrag
-import io.github.hazymorning.zuhause.edit.sectionGrip
 import io.github.hazymorning.zuhause.haclient.CardType
 import io.github.hazymorning.zuhause.layout.CardKey
 import io.github.hazymorning.zuhause.layout.CardSize
@@ -136,8 +136,8 @@ fun RoomScreen(
     val order = drag.shown(sections.map { it.group })
     val currentEdit by rememberUpdatedState(edit)
     SideEffect {
-        drag.itemKey = ::headingKey
-        drag.indexOf = { group -> FIRST_SECTION + 2 * order.indexOf(group) }
+        drag.itemKey = ::sectionKey
+        drag.indexOf = { group -> FIRST_SECTION + order.indexOf(group) }
         drag.onMove = { group, before, _ -> currentEdit.onMoveSection(group, before) }
     }
     val transfer = remember {
@@ -180,8 +180,10 @@ fun RoomScreen(
                         top = with(density) { bar.intValue.toDp() },
                         bottom = (contentPadding.calculateBottomPadding() - seeThroughHeight()).coerceAtLeast(0.dp),
                         topShown = { reveal },
+                        topFade = Sizes.headFade,
                     ),
                 contentPadding = padding,
+                verticalArrangement = Arrangement.spacedBy(Spacing.section),
             ) {
                 item(key = HERO) {
                     Hero(
@@ -258,45 +260,20 @@ private fun Hero(
     }
 }
 
-// A section: its heading, which moves the section in edit mode, then its cards, which fold away while a section is
-// held.
+// A section: its heading, which moves the section in edit mode, over its cards.
 private fun LazyListScope.section(section: RoomSection, room: RoomParts) {
     val group = section.group
-    val drag = room.drag
     val edit = room.edit
-    item(key = headingKey(group), contentType = HEADING) {
-        val action = headingAction(section, room).takeIf { !edit.isEditing }
-        SectionHeader(
-            title = sectionName(section),
-            action = action?.text,
-            onAction = action?.onAction ?: {},
-            isActionMuted = action?.isMuted == true,
-            modifier =
-            Modifier
-                .animateItem(
-                    fadeInSpec = Motion.fade(),
-                    placementSpec = Motion.reorder<IntOffset>().takeIf { !drag.isLifted(group) },
-                    fadeOutSpec = Motion.fade(),
-                ).padding(horizontal = Spacing.page)
-                .padding(top = Spacing.section, bottom = Spacing.sectionTitle)
-                .arrangedHeading(drag = drag, key = group, isEditing = edit.isEditing) {
-                    edit.onSection(Section.Group(group))
-                },
-            end = sectionGrip(isEditing = edit.isEditing),
-        )
-    }
-    item(key = "${group.value}/cards", contentType = CARDS) {
-        Cards(
-            section = section,
-            room = room,
-            modifier =
-            Modifier
-                .animateItem(
-                    fadeInSpec = Motion.fade(),
-                    placementSpec = Motion.reorder<IntOffset>().takeIf { !drag.isLifted(group) },
-                    fadeOutSpec = Motion.fade(),
-                ).foldedBy(drag),
-        )
+    item(key = sectionKey(group), contentType = SECTION) {
+        PageSection(
+            key = group,
+            heading = SectionHeading(title = sectionName(section), action = headingAction(section, room)),
+            drag = room.drag,
+            isEditing = edit.isEditing,
+            onChange = { edit.onSection(Section.Group(group)) },
+        ) {
+            Cards(section = section, room = room)
+        }
     }
 }
 
@@ -332,9 +309,6 @@ private fun headingAction(section: RoomSection, room: RoomParts): HeadingAction?
     }
 }
 
-// A heading's action: its words, whether it leads elsewhere rather than acting ([isMuted]), and what it does.
-private class HeadingAction(val text: String, val isMuted: Boolean, val onAction: () -> Unit)
-
 // What a room's sections are drawn from: every card of the room by its key, so that one on its way out still shows as
 // it fades, the columns its rows share, edit mode with the way sections are moved, and what the headings' actions
 // reach.
@@ -353,12 +327,13 @@ private class RoomParts(
 // A section's cards in its form: as a grid small ones two to a row and wide ones across it, as a row every one a
 // tile. In edit mode a card can be carried into another section, and one of another carried into it.
 @Composable
-private fun Cards(section: RoomSection, room: RoomParts, modifier: Modifier) {
+private fun Cards(section: RoomSection, room: RoomParts) {
     val byKey = room.byKey
     val edit = room.edit
     SectionCards(
         form = section.form,
         items = section.cards.map { it.key },
+        columns = room.columns,
         rowWidth = room.columns.column,
         edit =
         GridEdit(
@@ -368,7 +343,6 @@ private fun Cards(section: RoomSection, room: RoomParts, modifier: Modifier) {
             scroll = room.scroll,
             zone = section.group,
         ),
-        modifier = modifier,
         isWide = { byKey[it]?.isWide == true },
     ) { key, form ->
         byKey[key]?.let { card ->
@@ -396,7 +370,7 @@ private fun Reset(edit: RoomEdit) {
         text = stringResource(R.string.edit_reset_room),
         onTap = edit.onReset,
         isQuiet = true,
-        modifier = Modifier.padding(start = Spacing.page, end = Spacing.page, top = Spacing.section),
+        modifier = Modifier.padding(horizontal = Spacing.page),
     )
 }
 
@@ -410,14 +384,13 @@ private fun Empty() {
     )
 }
 
-// The key of a section's heading among the list's items.
-private fun headingKey(group: GroupId): String = group.value
+// The key of a section among the list's items.
+private fun sectionKey(group: GroupId): String = group.value
 
 private const val HERO = "hero"
 private const val EMPTY = "empty"
 private const val RESET = "reset"
-private const val HEADING = "heading"
-private const val CARDS = "cards"
+private const val SECTION = "section"
 
 // The index of the first section's heading in the list, after the head.
 private const val FIRST_SECTION = 1

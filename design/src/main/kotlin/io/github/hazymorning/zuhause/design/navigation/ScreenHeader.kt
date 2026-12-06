@@ -18,7 +18,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
@@ -37,6 +36,7 @@ import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
+import io.github.hazymorning.zuhause.design.theme.softEdge
 
 /**
  * The bar of a page one step down, such as the licences or all favourites. It has no button: Back is the phone's own.
@@ -76,8 +76,8 @@ public fun TitleBar(title: String, isTitleShown: Boolean, modifier: Modifier = M
         Spacer(
             Modifier
                 .fillMaxWidth()
-                .height(Sizes.scrollFade)
-                .background(Brush.verticalGradient(listOf(colours.bg, colours.bg.copy(alpha = 0f)))),
+                .height(Sizes.headFade)
+                .background(softEdge(colours.bg)),
         )
     }
 }

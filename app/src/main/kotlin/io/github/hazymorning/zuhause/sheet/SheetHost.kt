@@ -23,7 +23,6 @@ fun SheetHost(app: App, sheets: Sheets, players: List<PlayerUiState>, onOpenBund
         is SheetKey.Details -> DeviceSheet(app, sheets, shown)
         is SheetKey.Player -> PlayerSheetEntry(app = app, players = players, control = shown.control, onClose = close)
         is SheetKey.Speakers -> SpeakersSheetEntry(app = app, players = players, leader = shown.leader, onClose = close)
-        SheetKey.Status -> StatusSheet(app, onDismiss = close)
         SheetKey.Weather -> WeatherSheet(app, onDismiss = close)
         SheetKey.Connection -> ConnectionSheet(app, onDismiss = close)
         is SheetKey.Edit -> EditSheet(app = app, sheets = sheets, key = shown, onOpenBundle = onOpenBundle)

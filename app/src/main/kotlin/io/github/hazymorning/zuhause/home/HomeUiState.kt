@@ -81,18 +81,6 @@ fun homeUiState(state: AppState): HomeUiState {
     )
 }
 
-/**
- * What the shown rooms measure as one [reading] for the home, such as its temperature: their median, the reading of
- * the typical room, which a garden or a balcony among the rooms does not pull away as it would a mean; null when no
- * room measures any.
- */
-fun inside(rooms: List<RoomSummary>, reading: (RoomSummary) -> Double?): Double? {
-    val sorted = rooms.mapNotNull(reading).sorted()
-    if (sorted.isEmpty()) return null
-    val middle = sorted.size / 2
-    return if (sorted.size % 2 == 1) sorted[middle] else (sorted[middle - 1] + sorted[middle]) / 2
-}
-
 /** The rooms Home shows: those the app shows that were not taken off Home alone. */
 fun HomeLayout.homeRooms(): List<RoomLayout> = shownRooms().filter { it.id !in removedRooms }
 

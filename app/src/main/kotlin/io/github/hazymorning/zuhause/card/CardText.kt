@@ -2,14 +2,9 @@ package io.github.hazymorning.zuhause.card
 
 import android.text.format.DateFormat
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.lifecycle.repeatOnLifecycle
 import io.github.hazymorning.zuhause.R
 import io.github.hazymorning.zuhause.design.Formats
 import io.github.hazymorning.zuhause.design.card.percentOf
@@ -21,15 +16,12 @@ import io.github.hazymorning.zuhause.haclient.CoverPhase
 import io.github.hazymorning.zuhause.haclient.LockPhase
 import io.github.hazymorning.zuhause.haclient.MediaPhase
 import io.github.hazymorning.zuhause.haclient.VacuumPhase
-import java.time.Duration
+import io.github.hazymorning.zuhause.rememberToday
 import java.time.Instant
-import java.time.LocalDate
 import java.time.ZoneId
-import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import java.util.Locale
-import kotlinx.coroutines.delay
 
 /** The status line of a card: its state in a few words. */
 @Composable
@@ -88,24 +80,6 @@ private fun since(at: Instant): String {
             DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, DAY_AND_MONTH), locale).format(day)
         }
     }
-}
-
-// The day today, which turns at midnight, and at once when the screen is back in front, as a phone that slept counts
-// no time on.
-@Composable
-private fun rememberToday(zone: ZoneId): LocalDate {
-    val lifecycle = LocalLifecycleOwner.current.lifecycle
-    val today by produceState(initialValue = LocalDate.now(zone), lifecycle, zone) {
-        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-            while (true) {
-                val now = ZonedDateTime.now(zone)
-                value = now.toLocalDate()
-                val midnight = now.toLocalDate().plusDays(1).atStartOfDay(zone)
-                delay(Duration.between(now, midnight).toMillis().coerceAtLeast(1))
-            }
-        }
-    }
-    return today
 }
 
 // A blind's or a door's state in words, without its position.

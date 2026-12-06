@@ -29,12 +29,16 @@ public object Motion {
     private const val DIM = 90
     private const val STATE = 200
     private const val WEATHER = 300
+    private const val UNFOLD = 300
     private const val ARRIVE = 300
     private const val LEAVE = 230
     private const val FADE_OUT = 90
     private const val FADE_IN = 210
     private const val FADE_IN_DELAY = 50
     private const val FADE_AWAY = 200
+    private const val SIGN_OFF = 1200
+    private const val SIGN_OFF_NAME = 700
+    private const val SIGN_OFF_NAME_DELAY = 250
 
     // Material's emphasized curves. Declared before the transitions, which read them as the object is set up.
     private val Decelerate = CubicBezierEasing(a = 0.05f, b = 0.7f, c = 0.1f, d = 1f)
@@ -60,6 +64,9 @@ public object Motion {
 
     /** Half a turn of the app's mark while the app is at work, after which it looks as it did: slow, as a tide. */
     public val markTurn: Int = 2400
+
+    /** How far the app's mark at the foot of Settings turns into its place as it comes ([signOffMark]), in degrees. */
+    public val signOffTurn: Float = 90f
 
     /** One breath of a placeholder, out or in, and how far it fades as it breathes out. */
     public val placeholderBreath: Int = 1100
@@ -111,6 +118,12 @@ public object Motion {
     /** A colour or state change on a card, a button or a bar. */
     public fun <T> state(): FiniteAnimationSpec<T> = tween(durationMillis = STATE, easing = FastOutSlowInEasing)
 
+    /**
+     * A section's cards cut short unfolding to all of them, or folding back: longer than a part's fold, as it moves
+     * the page under it further.
+     */
+    public fun <T> unfold(): FiniteAnimationSpec<T> = tween(durationMillis = UNFOLD, easing = FastOutSlowInEasing)
+
     /** The face of the weather in Home's head turning with the weather: a slower crossfade. */
     public fun <T> weather(): FiniteAnimationSpec<T> = tween(durationMillis = WEATHER, easing = FastOutSlowInEasing)
 
@@ -119,6 +132,16 @@ public object Motion {
 
     /** A screen or sheet arriving: it decelerates into place. */
     public fun <T> arrive(): FiniteAnimationSpec<T> = tween(durationMillis = ARRIVE, easing = Decelerate)
+
+    /**
+     * The app's mark coming at the foot of Settings: it fades in as it turns the last of [signOffTurn] into its place,
+     * slow to settle, as the mark turns wherever the app is alive.
+     */
+    public fun <T> signOffMark(): FiniteAnimationSpec<T> = tween(durationMillis = SIGN_OFF, easing = Decelerate)
+
+    /** The app's name over that mark, a step behind it: it rises into its place as it fades in. */
+    public fun <T> signOffName(): FiniteAnimationSpec<T> =
+        tween(durationMillis = SIGN_OFF_NAME, delayMillis = SIGN_OFF_NAME_DELAY, easing = Decelerate)
 
     /** A screen or sheet leaving: it accelerates away, a little faster than it came. */
     public fun <T> leave(): FiniteAnimationSpec<T> = tween(durationMillis = LEAVE, easing = Accelerate)

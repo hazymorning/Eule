@@ -70,7 +70,7 @@ class CalmColoursTest {
     }
 
     @Test
-    fun `the weather faces are one lightness, faintly tinted and cool`() {
+    fun `the weather discs are one lightness, faintly tinted and cool`() {
         val off =
             WeatherTone.entries
                 .filter { it != WeatherTone.Plain }

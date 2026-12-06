@@ -158,7 +158,6 @@
     <string name="card_water">Wasser erkannt</string>
     <string name="card_dry">Trocken</string>
     <string name="card_alarm">Alarm</string>
-    <string name="card_all_clear">Alles ruhig</string>
     <string name="card_no_alarm">Kein Alarm</string>
     <string name="card_scene">Szene</string>
     <string name="card_camera">Kamera</string>
@@ -188,6 +187,11 @@
     <string name="shortcut_lights_off">Licht aus</string>
     <string name="shortcut_lights_off_long">Alle Lichter ausschalten</string>
     <string name="home_all">Alle anzeigen</string>
+    <plurals name="section_more">
+        <item quantity="one">%1$d weitere anzeigen</item>
+        <item quantity="other">%1$d weitere anzeigen</item>
+    </plurals>
+    <string name="section_fewer">Weniger anzeigen</string>
     <plurals name="favourites_count">
         <item quantity="one">%1$d Favorit</item>
         <item quantity="other">%1$d Favoriten</item>

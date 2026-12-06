@@ -28,8 +28,8 @@ import io.github.hazymorning.zuhause.settings.settingsUiState
  * Settings, the last tab, its content clear of the dock by [padding]. Opening it acknowledges a due update notice
  * (update decision S7). Edit mode, started on its top ([onEdit]), turns on for the whole app and leaves Settings for
  * the page it was opened from. Allow opens Android's "Install unknown apps" page for this app, marked as no user
- * action so that it is not read as a leave (S6). How the app looks, the home's server and the licences open on pages
- * of their own.
+ * action so that it is not read as a leave (S6). How the app looks, the home's server, privacy and the licences open
+ * on pages of their own.
  */
 @Composable
 fun SettingsEntry(app: App, backStack: NavBackStack<NavKey>, padding: PaddingValues, onEdit: () -> Unit) {
@@ -58,6 +58,7 @@ fun SettingsEntry(app: App, backStack: NavBackStack<NavKey>, padding: PaddingVal
         SettingsPages(
             onAppearance = { add(AppearanceKey) },
             onServer = { add(ServerKey) },
+            onPrivacy = { add(PrivacyKey) },
             onLicences = { add(LicencesKey) },
         ),
         contentPadding = padding,

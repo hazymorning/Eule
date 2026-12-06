@@ -14,6 +14,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -48,7 +49,9 @@ import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
+import io.github.hazymorning.zuhause.design.theme.clipToShadows
 import io.github.hazymorning.zuhause.design.theme.concentric
+import kotlin.math.roundToInt
 
 /**
  * Cards two to a row, a wide one ([isWide]) across the row, each row as tall as its tallest card, as the card grid has
@@ -57,7 +60,10 @@ import io.github.hazymorning.zuhause.design.theme.concentric
  * touch is the cards' own. The card follows the finger over all else on the screen ([heldApart]), the others make
  * room, and the list scrolls under a card that rests near its edges; set down on the edit bar, the card is taken off
  * the page, where [edit] can do that. [shape] is the cards' outline. Items that [holdsCards], as a room on Lights
- * holds its lights, move by their grip alone and leave every other touch on them to the cards they hold.
+ * holds its lights, move by their grip alone and leave every other touch on them to the cards they hold. A grid
+ * [cut] short ends under the last card it shows and lays the rest out under that, to grow to as it unfolds. Until it is
+ * whole it clips what lies past its foot, the shadows of its cards aside, and while it grows or shrinks what it grows
+ * to fades into the page over [Sizes.scrollFade] above its foot rather than being cut off there.
  */
 @Composable
 fun <K : Any> ReorderGrid(
@@ -67,6 +73,7 @@ fun <K : Any> ReorderGrid(
     shape: Shape,
     modifier: Modifier = Modifier,
     holdsCards: Boolean = false,
+    cut: GridCut? = null,
     item: @Composable (K) -> Unit,
 ) {
     Grid(
@@ -76,8 +83,24 @@ fun <K : Any> ReorderGrid(
         shape = shape,
         modifier = modifier,
         kind = if (holdsCards) GridKind.Holders else GridKind.Cards,
+        cut = cut,
         item = item,
     )
+}
+
+/**
+ * A grid cut short: it shows its first [shown] cards, and the rest as far as it is [unfolded], from not at all (0) to
+ * whole (1), growing to them as they fade in. Until it unfolds at all, the rest are not placed: neither drawn, nor
+ * touched, nor read out.
+ */
+class GridCut(val shown: Int, val unfolded: () -> Float) {
+    // Where the grid's foot would fade out, in pixels down from its top, and how much of that fade shows, as its last
+    // measure found.
+    internal var softFrom: Float = 0f
+    internal var softShown: Float = 0f
+
+    // Where the grid's foot fades out while it grows or shrinks; null at rest, where it is cut off plainly.
+    internal fun softFoot(): Float? = softFrom.takeIf { unfolded() > 0f && unfolded() < 1f }
 }
 
 /**
@@ -135,11 +158,13 @@ private fun <K : Any> Grid(
     modifier: Modifier,
     kind: GridKind,
     row: GridRow? = null,
+    cut: GridCut? = null,
     item: @Composable (K) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
     val state = remember { ReorderState<K>(scope) }
     val wide by rememberUpdatedState(isWide)
+    val cutNow by rememberUpdatedState(cut)
     val shown = state.shownFor(items)
     val target = LocalRemoveTarget.current
     SideEffect {
@@ -184,24 +209,35 @@ private fun <K : Any> Grid(
             )
         }
     }
+    val rest = cut?.let { items.drop(it.shown).toSet() }.orEmpty()
+    val isClipped by remember(cut) { derivedStateOf { cut != null && cut.unfolded() < 1f } }
+    val ground = Zuhause.colours.bg
+    val clip = cut?.takeIf { isClipped }?.let { Modifier.clipToShadows(ground, it::softFoot, it::softShown) }
     Layout(
         content = {
             state.composedFor(shown, items).forEach { key ->
-                key(key) { GridItem(key = key, state = state, edit = edit, shape = shape, kind = kind) { item(key) } }
+                val fade = cut?.unfolded?.takeIf { key in rest }
+                key(key) {
+                    GridItem(key = key, state = state, edit = edit, shape = shape, kind = kind, fade = fade) {
+                        item(key)
+                    }
+                }
             }
             if (isEmpty) EmptySection(Modifier.layoutId(EMPTY))
         },
         modifier =
         modifier
+            .then(clip ?: Modifier)
             .onGloballyPositioned { state.coordinates = it }
             .reorderGestures(state = state, edit = edit, isGripOnly = kind == GridKind.Holders),
-        measurePolicy = remember(state, row) { gridPolicy(state = state, row = row) { wide(it) } },
+        measurePolicy = remember(state, row) { gridPolicy(state = state, row = row, cut = { cutNow }) { wide(it) } },
     )
 }
 
 // A card of the grid: it fades in when it comes after the first layout, and carries the shadow of a lifted card,
 // which is drawn over the screen until it has settled. In edit mode it takes no touch itself, so that nothing on it
 // acts; TalkBack offers its tap, its moves and taking it off instead. One set down on the edit bar fades away there.
+// One that a grid cut short hides shows as far as [fade] says, as the grid unfolds.
 @Composable
 private fun <K : Any> GridItem(
     key: K,
@@ -209,6 +245,7 @@ private fun <K : Any> GridItem(
     edit: GridEdit<K>,
     shape: Shape,
     kind: GridKind,
+    fade: (() -> Float)?,
     content: @Composable () -> Unit,
 ) {
     // A card set down here from another section shows at once, where it was let go.
@@ -225,7 +262,7 @@ private fun <K : Any> GridItem(
         Modifier
             .layoutId(key)
             .heldApart(isHeld = key == state.lifted)
-            .graphicsLayer { alpha = appear.value * state.shownOf(key) }
+            .graphicsLayer { alpha = appear.value * state.shownOf(key) * (fade?.invoke() ?: 1f) }
             .lifted(isLifted = key == state.dragged, shape = shape)
             .then(semantics),
     ) {
@@ -236,9 +273,15 @@ private fun <K : Any> GridItem(
 
 // Rows of cards as [ReorderGrid] lays them out, or the one row of [ReorderRow]; each card is drawn where the state
 // says, on its way to its place. A card of another section carried over the grid takes a place it does not draw, and
-// one carried out of it is drawn where it is, with no place. An empty section is the place to put cards.
-@Suppress("LongMethod") // One grid's measure: the cards, the one carried, a visitor's place, an empty section.
-private fun <K : Any> gridPolicy(state: ReorderState<K>, row: GridRow?, isWide: (K) -> Boolean): MeasurePolicy =
+// one carried out of it is drawn where it is, with no place. An empty section is the place to put cards. A grid [cut]
+// short ends under the row of the last card it shows, and grows to the rest as it unfolds.
+@Suppress("LongMethod") // One grid's measure: the cards, the one carried, a visitor's place, an empty section, a cut.
+private fun <K : Any> gridPolicy(
+    state: ReorderState<K>,
+    row: GridRow?,
+    cut: () -> GridCut?,
+    isWide: (K) -> Boolean,
+): MeasurePolicy =
     MeasurePolicy { measurables, constraints ->
         val gap = Spacing.grid.roundToPx()
         val byKey = measurables.associateBy { it.layoutId }
@@ -285,8 +328,22 @@ private fun <K : Any> gridPolicy(state: ReorderState<K>, row: GridRow?, isWide: 
             carried?.let { byKey.getValue(it).measure(Constraints.fixed(carriedPlace.width, carriedPlace.height)) }
         val drawnEmpty = empty?.measure(Constraints(minWidth = width, maxWidth = width))
         state.measured(layout)
-        layout(width, drawnEmpty?.height ?: layout.height) {
-            order.forEach { key ->
+        val shortBy = cut()?.takeIf { it.shown in 1 until order.size }
+        val unfolded = shortBy?.unfolded?.invoke() ?: 1f
+        val height =
+            shortBy?.let {
+                val end = slots.getValue(order[it.shown - 1]).bottom
+                val shown = end + ((layout.height - end) * unfolded).roundToInt()
+                val fade = Sizes.scrollFade.toPx()
+                // The foot fades from just above it, but never over the cards the grid shows cut short, and the less,
+                // the less is left under it to grow to, so that the grid comes whole without a jump.
+                it.softFrom = maxOf((end + gap).toFloat(), shown - fade)
+                it.softShown = ((layout.height - shown) / fade).coerceAtMost(1f)
+                shown
+            } ?: layout.height
+        layout(width, drawnEmpty?.height ?: height) {
+            order.forEachIndexed { index, key ->
+                if (shortBy != null && index >= shortBy.shown && unfolded == 0f) return@forEachIndexed
                 val position = state.placeOf(key, slots.getValue(key).topLeft)
                 placeables[key]?.place(position, zIndex = if (key == state.lifted) 1f else 0f)
             }

@@ -99,6 +99,7 @@ import io.github.hazymorning.zuhause.search.SearchScreen
 import io.github.hazymorning.zuhause.search.searchUiState
 import io.github.hazymorning.zuhause.settings.LicenceScreen
 import io.github.hazymorning.zuhause.settings.LicencesScreen
+import io.github.hazymorning.zuhause.settings.PrivacyScreen
 import io.github.hazymorning.zuhause.sheet.AddPlace
 import io.github.hazymorning.zuhause.sheet.LocalSheets
 import io.github.hazymorning.zuhause.sheet.SheetHost
@@ -125,6 +126,7 @@ private val navKeyConfiguration =
                     subclass(LicenceKey::class, LicenceKey.serializer())
                     subclass(AppearanceKey::class, AppearanceKey.serializer())
                     subclass(ServerKey::class, ServerKey.serializer())
+                    subclass(PrivacyKey::class, PrivacyKey.serializer())
                     subclass(RoomProposalKey::class, RoomProposalKey.serializer())
                     subclass(RoomKey::class, RoomKey.serializer())
                     subclass(ConnectKey::class, ConnectKey.serializer())
@@ -310,6 +312,9 @@ private fun entries(
             AppearanceEntry(app, WindowInsets.navigationBars.asPaddingValues())
         }
         entry<ServerKey>(metadata = push) { ServerEntry(app, WindowInsets.navigationBars.asPaddingValues()) }
+        entry<PrivacyKey>(metadata = push) {
+            PrivacyScreen(contentPadding = WindowInsets.navigationBars.asPaddingValues())
+        }
         entry<LicencesKey>(metadata = push) {
             val add = rememberAdd(backStack)
             LicencesScreen(
@@ -347,7 +352,6 @@ private fun HomeEntry(app: App, backStack: NavBackStack<NavKey>, padding: Paddin
     HomeScreen(
         state = state,
         onOpenRoom = openRoom,
-        onOpenStatus = { sheets.open(SheetKey.Status) },
         onSend = app::send,
         contentPadding = padding,
         onOpenWeather = { sheets.open(SheetKey.Weather) },

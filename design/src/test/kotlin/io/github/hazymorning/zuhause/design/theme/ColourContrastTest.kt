@@ -55,7 +55,7 @@ class ColourContrastTest {
                 pair("warning on surfaceOff", warning, surfaceOff, if (isDark) TEXT else WARNING_ON_OFF_LIGHT),
             ) +
                 WeatherTone.entries.map { tone ->
-                    pair("textSecondary on weather $tone", textSecondary, weather(tone), TEXT)
+                    pair("the weather's glyph on its disc in $tone", textPrimary, weather(tone), NON_TEXT)
                 }
         }
 

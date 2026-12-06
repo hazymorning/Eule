@@ -28,8 +28,8 @@ import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
+import io.github.hazymorning.zuhause.design.theme.block
 import io.github.hazymorning.zuhause.design.theme.concentric
-import io.github.hazymorning.zuhause.design.theme.raised
 
 /**
  * A setting that is on or off as a row: on the page a card of its own, on a sheet ([Zuhause.isOnSurface]) right on it,
@@ -51,7 +51,7 @@ public fun SwitchBar(
 ) {
     val colours = Zuhause.colours
     val haptics = rememberHaptics()
-    val off = colours.controlOnSurface
+    val off = Zuhause.controlFace
     val fill by animateColorAsState(if (isOn) colours.accent else off, Motion.state(), label = "fill")
     Row(
         modifier =
@@ -72,7 +72,7 @@ public fun SwitchBar(
                 if (Zuhause.isOnSurface) {
                     Modifier
                 } else {
-                    Modifier.raised(RoundedCornerShape(concentric(Radii.card))).padding(horizontal = Spacing.inset)
+                    Modifier.block(RoundedCornerShape(concentric(Radii.card))).padding(horizontal = Spacing.inset)
                 },
             )
             .padding(vertical = Spacing.m),

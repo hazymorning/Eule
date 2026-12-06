@@ -43,8 +43,13 @@ public object Sizes {
     /** An hour of the forecast in its row, at the text's own size: as wide as its hour reads. */
     public val forecastHour: Dp = 40.dp
 
-    /** The weather now in Home's head, beside its temperature: large, as it stands for the sky outside. */
-    public val nowGlyph: Dp = 32.dp
+    /**
+     * The disc the weather now stands on in Home's head, as tall as the two lines of words beside it, its temperature
+     * over its weather in words, as a card's round action is ([action]); and the glyph on it, in the glyphs' own 24
+     * grid, with as much room around it as a round button gives its glyph.
+     */
+    public val nowDisc: Dp = 40.dp
+    public val nowGlyph: Dp = 24.dp
 
     /**
      * The round action at the end of a card across the row and of the docked player: a device's switch, a player's
@@ -110,6 +115,12 @@ public object Sizes {
     public val roomHero: Dp = 188.dp
 
     /**
+     * How much taller than a tile a room's card in Home's row of rooms stands: the room its picture shows the room in,
+     * over a tile's room for its words and its switch at any font scale.
+     */
+    public val roomCardRise: Dp = 56.dp
+
+    /**
      * The line of the bar at the top of a room and of a page one step down, below the status bar, at the least: a
      * room's power button and, once the head has gone up, the name with what stands under it.
      */
@@ -158,8 +169,17 @@ public object Sizes {
     public val wheelThumb: Dp = 24.dp
     public val hexField: Dp = 136.dp
 
-    /** How far what scrolls fades out where it meets a list's head or its foot. */
+    /**
+     * How far what scrolls fades out where it meets a list's foot, a sheet's head or the status bar, and what a grid
+     * cut short grows to fades in at its foot as it unfolds.
+     */
     public val scrollFade: Dp = 16.dp
+
+    /**
+     * How far what scrolls fades out under the head of a page that stays, such as a room's bar or a tab's head: far
+     * enough that it dissolves on its way under, rather than being cut off at the head's foot.
+     */
+    public val headFade: Dp = 48.dp
 
     /** A glyph to choose, such as for a tab of the bottom navigation: a square that holds it with room around. */
     public val choice: Dp = 56.dp
@@ -223,6 +243,12 @@ public object Sizes {
 
     /** The mark's height above the app's name on the Connect screen. */
     public val mark: Dp = 56.dp
+
+    /**
+     * The app's mark at the foot of Settings: large, as the ground of the app's name over it rather than a sign of its
+     * own, the name inside its inner arcs.
+     */
+    public val signOffMark: Dp = 160.dp
 
     /** The icon of an empty or failed screen. */
     public val stateIcon: Dp = 28.dp

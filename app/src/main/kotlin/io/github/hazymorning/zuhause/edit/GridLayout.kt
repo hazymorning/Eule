@@ -47,6 +47,19 @@ internal fun <K> slotsOf(
     return slots
 }
 
+/**
+ * How many of [order]'s cards a grid cut short shows, [columns] to a row: the first [least], and any that share the
+ * last one's row, so that it never shows a row it cuts short.
+ */
+internal fun <K> shownWhenCut(order: List<K>, isWide: (K) -> Boolean, columns: Int, least: Int): Int {
+    var shown = 0
+    for (row in rowsOf(order, isWide, columns)) {
+        if (shown >= least) break
+        shown += row.size
+    }
+    return shown
+}
+
 // [order] in rows: a wide card alone, the others up to [columns] together, never across a wide one.
 private fun <K> rowsOf(order: List<K>, isWide: (K) -> Boolean, columns: Int): List<List<K>> =
     order.fold(emptyList()) { rows, key ->

@@ -33,4 +33,24 @@
         <item quantity="other">%1$d bundles</item>
     </plurals>
     <string name="settings_theme">Theme</string>
+    <string name="settings_privacy">Privacy</string>
+    <string name="privacy_promise">No account, no ads, no tracking</string>
+    <string name="privacy_connections">Connections</string>
+    <string name="privacy_server">Your Home Assistant</string>
+    <string name="privacy_server_detail">Everything you see and control, pictures and covers too, comes straight from your server, and you sign in on its own page. At home, %1$s looks for it on your Wi-Fi to take the shortest way.</string>
+    <string name="privacy_updates" translatable="false">GitHub</string>
+    <plurals name="privacy_updates_detail">
+        <item quantity="one">%2$s asks there for a new version and downloads it: as you open it, at most once an hour, and when you tap “%3$s”. GitHub sees your IP address, as any website does.</item>
+        <item quantity="other">%2$s asks there for a new version and downloads it: as you open it, at most every %1$d hours, and when you tap “%3$s”. GitHub sees your IP address, as any website does.</item>
+    </plurals>
+    <string name="privacy_phone">On this phone</string>
+    <string name="privacy_sign_in">Your sign-in</string>
+    <string name="privacy_sign_in_detail">Encrypted with a key that Android keeps safe. It never goes into a backup.</string>
+    <string name="privacy_layout">Your layout</string>
+    <string name="privacy_layout_detail">How you have arranged everything, and what you use how often, so that what matters most comes first. Both go into the phone\'s backup if it is on.</string>
+    <string name="privacy_last">What you saw last</string>
+    <string name="privacy_last_detail">Your home and its pictures as you last saw them, so that everything is there at once. They never go into a backup.</string>
+    <string name="privacy_photos">Your photos</string>
+    <string name="privacy_photos_detail">A photo you choose for a room stays on this phone. If you set it for everyone at home, it lives on your server.</string>
+    <string name="privacy_deleting">Signing out deletes your sign-in and layout from this phone and revokes the sign-in at your server. Uninstalling deletes everything on this phone.</string>
 </resources>

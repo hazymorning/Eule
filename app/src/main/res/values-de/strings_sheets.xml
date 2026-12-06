@@ -54,12 +54,6 @@
     <string name="weather_feels">Gefühlt</string>
     <string name="weather_wind">Wind</string>
     <string name="weather_humidity">Luftfeuchte</string>
-    <string name="status_title">Status</string>
-    <string name="status_water">Wasser</string>
-    <string name="status_smoke">Rauch</string>
-    <string name="status_gas">Gas</string>
-    <string name="status_lights_on">Lichter an</string>
-    <string name="status_calm_message">Alles zu und verriegelt, kein Licht an.</string>
     <string name="offline_starting">Home Assistant startet neu. Bis es wieder läuft, siehst du den letzten Stand.</string>
     <string name="offline_reconnecting">Die Verbindung ist abgebrochen. Die App verbindet sich von selbst neu.</string>
     <string name="offline_no_network">Dein Handy ist offline. Du siehst den Stand von %1$s.</string>

@@ -11,6 +11,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.unit.Dp
 import io.github.hazymorning.zuhause.design.card.tileHeight
 import io.github.hazymorning.zuhause.design.control.RoundButton
 import io.github.hazymorning.zuhause.design.control.RoundTone
@@ -26,11 +27,11 @@ import io.github.hazymorning.zuhause.design.theme.concentric
 import io.github.hazymorning.zuhause.design.theme.tappable
 
 /**
- * A room's card in Home's row of rooms, a tile's shape a tile and a half wide, as large as its [modifier] makes it: its
- * picture, calmed and darkened towards its foot, or the face of a room without one; its [name] and [summary] at the
- * foot, the summary in a second ink as a tile's state is, and the [light] switch at its top end, where a tile has its
- * round action, in the accent while the room's lights are on. A tap opens the room. In edit mode ([isEditing]) the grip
- * stands where the switch is.
+ * A room's card in Home's row of rooms, a tile and a half wide and as tall as [roomCardHeight]: its picture, calmed and
+ * darkened towards its foot, or the face of a room without one; its [name] and [summary] at the foot, standing up from
+ * it ([Spacing.roomCardFoot]), the summary in a second ink as a tile's state is, and the [light] switch at its top end,
+ * where a tile has its round action, in the accent while the room's lights are on. A tap opens the room. In edit mode
+ * ([isEditing]) the grip stands where the switch is.
  */
 @Composable
 public fun RoomCard(
@@ -45,6 +46,7 @@ public fun RoomCard(
     Box(
         modifier =
         modifier
+            .height(roomCardHeight())
             .tappable(onTap = onTap)
             .clip(RoundedCornerShape(concentric(Radii.card))),
     ) {
@@ -59,10 +61,27 @@ public fun RoomCard(
             summary = summary,
             onPicture = picture != null,
             isTile = false,
-            modifier = Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(Spacing.inset),
+            modifier =
+            Modifier
+                .align(Alignment.BottomStart)
+                .fillMaxWidth()
+                .padding(
+                    start = Spacing.inset,
+                    top = Spacing.inset,
+                    end = Spacing.inset,
+                    bottom = Spacing.roomCardFoot,
+                ),
         )
     }
 }
+
+/**
+ * The height of a room's card in Home's row of rooms: a tile's at the phone's font scale ([tileHeight]), so that its
+ * words and its switch have a tile's room at any scale, and [Sizes.roomCardRise] more, in which its picture shows the
+ * room.
+ */
+@Composable
+public fun roomCardHeight(): Dp = tileHeight() + Sizes.roomCardRise
 
 /**
  * A room's tile in Home's rooms grid, as tall as a device's tile, so that a grid of rooms and the favourites under it

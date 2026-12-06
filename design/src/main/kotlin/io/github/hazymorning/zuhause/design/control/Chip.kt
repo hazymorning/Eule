@@ -1,5 +1,10 @@
 package io.github.hazymorning.zuhause.design.control
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -11,6 +16,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import io.github.hazymorning.zuhause.design.theme.Motion
 import io.github.hazymorning.zuhause.design.theme.Radii
 import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
@@ -68,23 +74,31 @@ public fun TextLink(text: String, onTap: () -> Unit, modifier: Modifier = Modifi
 }
 
 /**
- * A quiet text in the middle of the page under a list cut short, such as "More favourites", that unfolds the rest, and
- * once they show folds them back. It touches as a whole touch target tall, its words with room on either side.
+ * A quiet text in the middle of the page under a list cut short, such as "Show 3 more", that unfolds the rest, and
+ * once they show folds them back ("Show fewer"); the one fades into the other. It lies a grid's gap under the list, as
+ * another row of it would, so that the page keeps its rhythm after it; its touch reaches past its words on every side,
+ * as far as a whole touch target.
  */
 @Composable
 public fun FoldLink(text: String, onTap: () -> Unit, modifier: Modifier = Modifier) {
-    Box(modifier = modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-        Text(
-            text = text,
-            style = Zuhause.type.label,
-            colour = Zuhause.colours.textSecondary,
-            maxLines = 1,
-            modifier =
-            Modifier
-                .heightIn(min = Sizes.touch)
-                .tappable(onTap = onTap)
-                .wrapContentHeight()
-                .padding(horizontal = Spacing.l),
-        )
+    Box(modifier = modifier.fillMaxWidth().padding(top = Spacing.grid), contentAlignment = Alignment.Center) {
+        AnimatedContent(
+            targetState = text,
+            modifier = Modifier.tappable(onTap = onTap),
+            transitionSpec = {
+                fadeIn(Motion.fade()) togetherWith fadeOut(Motion.fade()) using
+                    SizeTransform(clip = false) { _, _ -> Motion.fold }
+            },
+            contentAlignment = Alignment.Center,
+            label = "fold",
+        ) { words ->
+            Text(
+                text = words,
+                style = Zuhause.type.label,
+                colour = Zuhause.colours.textSecondary,
+                maxLines = 1,
+                modifier = Modifier.padding(horizontal = Spacing.l),
+            )
+        }
     }
 }

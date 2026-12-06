@@ -5,7 +5,14 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
@@ -14,15 +21,16 @@ import io.github.hazymorning.zuhause.HeaderList
 import io.github.hazymorning.zuhause.R
 import io.github.hazymorning.zuhause.design.TestTags
 import io.github.hazymorning.zuhause.design.control.WideButton
-import io.github.hazymorning.zuhause.design.navigation.SectionHeader
 import io.github.hazymorning.zuhause.design.navigation.TabHeader
 import io.github.hazymorning.zuhause.design.settings.ListRow
 import io.github.hazymorning.zuhause.design.settings.RowMark
 import io.github.hazymorning.zuhause.design.settings.SettingsGroup
+import io.github.hazymorning.zuhause.design.settings.SignOff
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
 import io.github.hazymorning.zuhause.update.UpdateState
+import kotlinx.coroutines.flow.first
 
 /**
  * The edit part of Settings, on its top: edit mode for the whole app ([onEdit]), in which the bottom menu is arranged
@@ -35,10 +43,11 @@ data class SettingsEdit(
     val onBundles: () -> Unit = {},
 )
 
-/** The pages Settings opens: how the app looks, the home and its server, and the open-source licences. */
+/** The pages Settings opens: how the app looks, the home and its server, privacy, and the open-source licences. */
 data class SettingsPages(
     val onAppearance: () -> Unit = {},
     val onServer: () -> Unit = {},
+    val onPrivacy: () -> Unit = {},
     val onLicences: () -> Unit = {},
 )
 
@@ -47,7 +56,9 @@ data class SettingsPages(
  * chevron says, or tells one thing. First edit mode, as the one button of the screen, with a line that says what it
  * arranges. Then what the app is set up with: how it looks, with the theme chosen now, and the bundles of speakers,
  * with how many are suggested or made. Then the home, by its name and how it is connected, which opens the page of its
- * server, where signing out is. Last the app itself: its version with what its update does, and the licences.
+ * server, where signing out is. Last the app itself: its version with what its update does, what it keeps and sends,
+ * and the licences. The page ends on the app's mark and name ([SignOff]), which come once it has been scrolled to its
+ * end, or at once where it is too short to scroll, and stay while Settings is open.
  */
 @Composable
 fun SettingsScreen(
@@ -60,19 +71,41 @@ fun SettingsScreen(
     edit: SettingsEdit = SettingsEdit(),
     pages: SettingsPages = SettingsPages(),
 ) {
+    val list = rememberLazyListState()
+    var isEndReached by remember { mutableStateOf(false) }
+    LaunchedEffect(list) {
+        snapshotFlow { list.layoutInfo.totalItemsCount > 0 && !list.canScrollForward }.first { it }
+        isEndReached = true
+    }
     HeaderList(
         header = { TabHeader(title = stringResource(R.string.settings_heading)) },
         contentPadding = contentPadding,
         modifier = modifier.testTag(TestTags.SETTINGS),
+        list = list,
+        end = Spacing.signOff,
     ) {
         item { EditStart(onEdit = edit.onEdit) }
-        item { Group(rows = setUpRows(appearance = appearance, edit = edit, onAppearance = pages.onAppearance)) }
         item {
-            Group(title = stringResource(R.string.settings_home), rows = listOf { HomeRow(state, pages.onServer) })
+            SettingsSection(title = null) {
+                SettingsGroup(rows = setUpRows(appearance = appearance, edit = edit, onAppearance = pages.onAppearance))
+            }
         }
         item {
-            val title = stringResource(R.string.settings_about, stringResource(R.string.app_name))
-            Group(title = title, rows = aboutRows(update = update, actions = actions, onLicences = pages.onLicences))
+            SettingsSection(title = stringResource(R.string.settings_home)) {
+                SettingsGroup(rows = listOf { HomeRow(state, pages.onServer) })
+            }
+        }
+        item {
+            SettingsSection(title = stringResource(R.string.settings_about, stringResource(R.string.app_name))) {
+                SettingsGroup(rows = aboutRows(update = update, actions = actions, pages = pages))
+            }
+        }
+        item {
+            SignOff(
+                name = stringResource(R.string.app_name),
+                isShown = isEndReached,
+                modifier = Modifier.padding(top = Spacing.signOff - Spacing.section),
+            )
         }
     }
 }
@@ -138,18 +171,6 @@ private fun HomeRow(state: SettingsUiState, onServer: () -> Unit) {
     )
 }
 
-// A group of rows, under its [title] where it has one.
-@Composable
-private fun Group(rows: List<@Composable () -> Unit>, title: String? = null) {
-    Column(
-        modifier = Modifier.padding(horizontal = Spacing.page),
-        verticalArrangement = Arrangement.spacedBy(Spacing.sectionTitle),
-    ) {
-        if (title != null) SectionHeader(title = title)
-        SettingsGroup(rows = rows)
-    }
-}
-
 /** The theme's name, as Settings and its page of the app's look say it. */
 @get:StringRes
 internal val Appearance.title: Int
@@ -160,20 +181,27 @@ internal val Appearance.title: Int
             Appearance.Dark -> R.string.settings_appearance_dark
         }
 
-// The app's version with what its update does, in one row, and the licences, which open their page.
+// The app's version with what its update does, in one row, then privacy and the licences, which open their pages.
 @Composable
 private fun aboutRows(
     update: UpdateState,
     actions: UpdateActions,
-    onLicences: () -> Unit,
+    pages: SettingsPages,
 ): List<@Composable () -> Unit> =
     listOf(
         { UpdateRow(update, actions) },
         {
             ListRow(
+                title = stringResource(R.string.settings_privacy),
+                mark = RowMark.Next,
+                onTap = pages.onPrivacy,
+            )
+        },
+        {
+            ListRow(
                 title = stringResource(R.string.settings_licences),
                 mark = RowMark.Next,
-                onTap = onLicences,
+                onTap = pages.onLicences,
             )
         },
     )

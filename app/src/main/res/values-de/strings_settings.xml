@@ -31,4 +31,23 @@
         <item quantity="other">%1$d Kombinationen</item>
     </plurals>
     <string name="settings_theme">Design</string>
+    <string name="settings_privacy">Datenschutz</string>
+    <string name="privacy_promise">Kein Konto, keine Werbung, kein Tracking</string>
+    <string name="privacy_connections">Verbindungen</string>
+    <string name="privacy_server">Dein Home Assistant</string>
+    <string name="privacy_server_detail">Alles, was du siehst und steuerst, auch Bilder und Cover, kommt direkt von deinem Server, und angemeldet wirst du auf seiner eigenen Seite. Zu Hause sucht %1$s ihn in deinem WLAN, um den kürzesten Weg zu nehmen.</string>
+    <plurals name="privacy_updates_detail">
+        <item quantity="one">%2$s fragt dort nach einer neuen Version und lädt sie: beim Öffnen, höchstens einmal pro Stunde, und wenn du auf „%3$s“ tippst. GitHub sieht dabei deine IP-Adresse, wie jede Website.</item>
+        <item quantity="other">%2$s fragt dort nach einer neuen Version und lädt sie: beim Öffnen, höchstens alle %1$d Stunden, und wenn du auf „%3$s“ tippst. GitHub sieht dabei deine IP-Adresse, wie jede Website.</item>
+    </plurals>
+    <string name="privacy_phone">Auf diesem Handy</string>
+    <string name="privacy_sign_in">Deine Anmeldung</string>
+    <string name="privacy_sign_in_detail">Verschlüsselt mit einem Schlüssel, den Android sicher verwahrt. Sie kommt in keine Sicherung.</string>
+    <string name="privacy_layout">Deine Anordnung</string>
+    <string name="privacy_layout_detail">Wie du alles angeordnet hast und was du wie oft nutzt, damit das Wichtigste vorne steht. Beides kommt in die Sicherung des Handys, wenn sie an ist.</string>
+    <string name="privacy_last">Der letzte Stand</string>
+    <string name="privacy_last_detail">Dein Zuhause und seine Bilder, wie du sie zuletzt gesehen hast, damit alles sofort da ist. Sie kommen in keine Sicherung.</string>
+    <string name="privacy_photos">Deine Fotos</string>
+    <string name="privacy_photos_detail">Ein Foto, das du für einen Raum wählst, bleibt auf diesem Handy. Legst du es für alle im Haushalt fest, liegt es auf deinem Server.</string>
+    <string name="privacy_deleting">Abmelden löscht Anmeldung und Anordnung von diesem Handy und widerruft die Anmeldung bei deinem Server. Deinstallieren löscht alles auf diesem Handy.</string>
 </resources>

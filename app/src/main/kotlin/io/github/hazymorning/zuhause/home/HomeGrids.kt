@@ -1,6 +1,5 @@
 package io.github.hazymorning.zuhause.home
 
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -12,7 +11,6 @@ import io.github.hazymorning.zuhause.card.CardUiState
 import io.github.hazymorning.zuhause.card.isWide
 import io.github.hazymorning.zuhause.design.TestTags
 import io.github.hazymorning.zuhause.design.card.Columns
-import io.github.hazymorning.zuhause.design.card.tileAspect
 import io.github.hazymorning.zuhause.design.room.RoomCard
 import io.github.hazymorning.zuhause.design.room.RoomTile
 import io.github.hazymorning.zuhause.edit.DragScroll
@@ -47,6 +45,7 @@ internal fun HomeCards(
     SectionCards(
         form = form,
         items = cards.map { it.key },
+        columns = columns,
         rowWidth = columns.column,
         edit = edit,
         modifier = modifier,
@@ -59,8 +58,8 @@ internal fun HomeCards(
 }
 
 /**
- * The rooms in the [form] edit mode gave them: a row of cards a tile and a half wide, a tile's shape, which scrolls
- * sideways, or tiles two to a row. [byId] finds each.
+ * The rooms in the [form] edit mode gave them: a row of cards a tile and a half wide, which scrolls sideways, or tiles
+ * two to a row. [byId] finds each.
  */
 @Composable
 internal fun RoomCards(
@@ -74,11 +73,11 @@ internal fun RoomCards(
     scroll: DragScroll,
 ) {
     val more = stringResource(R.string.room_more_name)
-    val aspect = tileAspect(columns)
     val isEditing = edit.isEditing
     SectionCards(
         form = form,
         items = rooms.map { it.id },
+        columns = columns,
         rowWidth = columns.wide,
         edit =
         GridEdit(isEditing = isEditing, actions = edit.rooms, label = { byId[it]?.name ?: more }, scroll = scroll),
@@ -94,7 +93,7 @@ internal fun RoomCards(
                     name = roomName(room),
                     summary = roomLine(room, withHumidity = false),
                     onTap = { onOpenRoom(room.id) },
-                    modifier = Modifier.aspectRatio(aspect).testTag(TestTags.room(room.id.value)),
+                    modifier = Modifier.testTag(TestTags.room(room.id.value)),
                     picture = rememberRoomPicture(room),
                     light = roomLight(room, onSend),
                     isEditing = isEditing,

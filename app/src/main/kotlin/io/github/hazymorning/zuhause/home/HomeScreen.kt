@@ -2,12 +2,9 @@ package io.github.hazymorning.zuhause.home
 
 import android.text.format.DateFormat
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -21,38 +18,31 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.zIndex
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.lifecycle.repeatOnLifecycle
+import androidx.compose.ui.unit.Constraints
 import io.github.hazymorning.zuhause.HeaderList
+import io.github.hazymorning.zuhause.HeadingAction
+import io.github.hazymorning.zuhause.PageSection
 import io.github.hazymorning.zuhause.R
+import io.github.hazymorning.zuhause.SectionHeading
 import io.github.hazymorning.zuhause.SendCommand
 import io.github.hazymorning.zuhause.card.CardUiState
 import io.github.hazymorning.zuhause.card.isWide
 import io.github.hazymorning.zuhause.design.Counts
-import io.github.hazymorning.zuhause.design.Formats
 import io.github.hazymorning.zuhause.design.TestTags
 import io.github.hazymorning.zuhause.design.card.Columns
 import io.github.hazymorning.zuhause.design.card.pageColumns
 import io.github.hazymorning.zuhause.design.control.Chip
 import io.github.hazymorning.zuhause.design.control.WideButton
-import io.github.hazymorning.zuhause.design.navigation.SectionHeader
 import io.github.hazymorning.zuhause.design.navigation.titleInset
-import io.github.hazymorning.zuhause.design.theme.Motion
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
@@ -64,44 +54,35 @@ import io.github.hazymorning.zuhause.edit.HeldSectionScroll
 import io.github.hazymorning.zuhause.edit.HomeEdit
 import io.github.hazymorning.zuhause.edit.LocalCardTransfer
 import io.github.hazymorning.zuhause.edit.SectionDrag
-import io.github.hazymorning.zuhause.edit.arrangedHeading
 import io.github.hazymorning.zuhause.edit.automaticName
-import io.github.hazymorning.zuhause.edit.foldedBy
 import io.github.hazymorning.zuhause.edit.rememberDragScroll
 import io.github.hazymorning.zuhause.edit.rememberSectionDrag
-import io.github.hazymorning.zuhause.edit.sectionGrip
 import io.github.hazymorning.zuhause.haclient.RoomId
 import io.github.hazymorning.zuhause.layout.CardKey
 import io.github.hazymorning.zuhause.layout.Section
 import io.github.hazymorning.zuhause.layout.SectionForm
-import io.github.hazymorning.zuhause.room.RoomSummary
-import java.time.Duration
+import io.github.hazymorning.zuhause.rememberToday
 import java.time.LocalDate
-import java.time.LocalDateTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
-import java.time.temporal.ChronoUnit
-import kotlin.math.roundToInt
-import kotlinx.coroutines.delay
 
 /**
- * Home, the owner's calm head of the house, a tab like the others: the home's name in bold, under it the time and the
- * day, and at the end of the head the weather now, small, which opens the weather ([onOpenWeather]). Then its sections
- * in their order, each in its form: the rooms, each on a card a tile and a half wide, the favourites, whose "Show all"
- * opens all of them ([onOpenFavourites]), the days ahead, each on a tile half as wide, turned on its side, and the
- * sections of the user's own. The rooms' heading tells what they measure, as one reading for the home, and a tap on it
- * shows the house's status ([onOpenStatus]). The head goes up with them as they scroll, as the top of the page does. A
- * pull down past the top moves the whole page and loads the home afresh ([onRefresh]). In edit mode ([edit]), which
- * Settings opens for the whole app, Home stays as it is, its empty sections shown to be filled: the cards and the rooms
- * wear grips and move, the cards also from one section into another, a tap on a card opens its sheet and a tap on a
- * room the room as always; a heading wears a grip by which its section is moved, the forecast's too, which has one in
- * edit mode alone, and a tap on it opens what changes the section; all favourites show, and Reset stands last.
+ * Home, the owner's calm head of the house, a tab like the others: the home's name in bold, under it the day, and at
+ * the end of the head the weather now, small, which opens the weather ([onOpenWeather]). Then its sections in their
+ * order, each in its form: the rooms, each on a card a tile and a half wide, the favourites, whose "Show all" opens all
+ * of them ([onOpenFavourites]), the days ahead, each on a tile half as wide, turned on its side, and the sections of
+ * the user's own; the rooms and the days ahead stand without a heading, as what they hold tells what they are. The head
+ * goes up with them as they scroll, as the top of the page does. A pull down past the top moves the whole page and
+ * loads the home afresh ([onRefresh]). In edit mode ([edit]), which Settings opens for the whole app, Home stays as it
+ * is, its empty sections shown to be filled: the cards and the rooms wear grips and move, the cards also from one
+ * section into another, a tap on a card opens its sheet and a tap on a room the room as always; a heading wears a grip
+ * by which its section is moved, the rooms' and the forecast's too, which have one in edit mode alone, and a tap on it
+ * opens what changes the section; all favourites show, and Reset stands last.
  */
 @Composable
 fun HomeScreen(
     state: HomeUiState,
     onOpenRoom: (RoomId) -> Unit,
-    onOpenStatus: () -> Unit,
     onSend: SendCommand,
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
@@ -117,7 +98,6 @@ fun HomeScreen(
     val actions =
         HomeActions(
             onOpenRoom = onOpenRoom,
-            onOpenStatus = onOpenStatus,
             onOpenWeather = onOpenWeather,
             onOpenUpdate = onOpenUpdate,
             onOpenFavourites = onOpenFavourites,
@@ -174,7 +154,6 @@ fun HomeScreen(
 // Where Home's parts lead.
 private class HomeActions(
     val onOpenRoom: (RoomId) -> Unit,
-    val onOpenStatus: () -> Unit,
     val onOpenWeather: () -> Unit,
     val onOpenUpdate: () -> Unit,
     val onOpenFavourites: () -> Unit,
@@ -232,43 +211,26 @@ private fun LazyListScope.homeContent(
     }
 }
 
-// One of Home's sections: its heading, which moves the section in edit mode, then what it holds, which folds away
-// while a section is held. The forecast has no heading outside edit mode.
+// One of Home's sections, under its heading; the rooms and the forecast show theirs in edit mode alone.
 @Composable
 private fun LazyItemScope.Block(block: HomeBlock, parts: HomeParts) {
     val section = block.section
-    val drag = parts.drag
     val edit = parts.edit
     val isEditing = edit.isEditing
-    val hasHeading = isEditing || section != Section.Weather
-    Column(
-        Modifier
-            .animateItem(
-                fadeInSpec = Motion.fade(),
-                placementSpec = Motion.reorder<IntOffset>().takeIf { !drag.isLifted(section) },
-                fadeOutSpec = Motion.fade(),
-            ).zIndex(if (drag.isLifted(section)) 1f else 0f),
+    val heading =
+        SectionHeading(
+            title = block.name ?: stringResource(automaticName(section, topic = null)),
+            action = headingAction(section, parts),
+            tag = TestTags.HOME_ALL_FAVOURITES.takeIf { section == Section.Favourites },
+        )
+    PageSection(
+        key = section,
+        heading = heading.takeIf { isEditing || section != Section.Rooms && section != Section.Weather },
+        drag = parts.drag,
+        isEditing = isEditing,
+        onChange = { edit.onSection(section) },
     ) {
-        if (hasHeading) {
-            val action = headingAction(section, parts).takeIf { !isEditing }
-            SectionHeader(
-                title = block.name ?: stringResource(automaticName(section, topic = null)),
-                action = action?.text,
-                onAction = action?.onAction ?: {},
-                isActionMuted = true,
-                modifier =
-                Modifier
-                    .padding(horizontal = Spacing.page)
-                    .then(
-                        if (section == Section.Favourites) Modifier.testTag(TestTags.HOME_ALL_FAVOURITES) else Modifier,
-                    )
-                    .arrangedHeading(drag = drag, key = section, isEditing = isEditing) { edit.onSection(section) },
-                end = sectionGrip(isEditing = isEditing),
-            )
-        }
-        Box(Modifier.foldedBy(drag).padding(top = if (hasHeading) Spacing.sectionTitle else 0.dp)) {
-            BlockContent(block = block, parts = parts)
-        }
+        BlockContent(block = block, parts = parts)
     }
 }
 
@@ -343,26 +305,18 @@ private fun cardsEdit(actions: GridActions<CardKey>, section: Section, parts: Ho
     )
 }
 
-// What a section's heading offers outside edit mode: the rooms' what they measure, a tap on which shows the house's
-// status, the favourites' all of them; both lead to another view.
+// What a section's heading offers outside edit mode: the favourites' all of them, on a page of their own.
 @Composable
 private fun headingAction(section: Section, parts: HomeParts): HeadingAction? =
-    when (section) {
-        Section.Rooms -> {
-            measured(parts.state.rooms)?.let { HeadingAction(text = it, onAction = parts.actions.onOpenStatus) }
-        }
-
-        Section.Favourites -> {
-            HeadingAction(text = stringResource(R.string.home_all), onAction = parts.actions.onOpenFavourites)
-        }
-
-        else -> {
-            null
-        }
+    if (section == Section.Favourites) {
+        HeadingAction(
+            text = stringResource(R.string.home_all),
+            isMuted = true,
+            onAction = parts.actions.onOpenFavourites,
+        )
+    } else {
+        null
     }
-
-// A heading's action: its words and what it does.
-private class HeadingAction(val text: String, val onAction: () -> Unit)
 
 // Whether a section of Home holds anything to show outside edit mode.
 private fun HomeBlock.holdsAnything(state: HomeUiState, hasForecast: Boolean): Boolean =
@@ -398,84 +352,83 @@ private fun blockKey(section: Section): String =
         is Section.InRoom -> "$OWN/${section.room.value}/${section.kind}"
     }
 
-// The head, laid out as every tab's: the home's name over the time and the day, and at their end the weather now. A
-// name too long for its line takes a second one.
+// The head, laid out as every tab's: the home's name over the day, and at their end the weather now. A name too long
+// for its line takes a second one.
 @Composable
 private fun Head(state: HomeUiState, actions: HomeActions) {
     val colours = Zuhause.colours
-    Row(
+    WordsFirst(
         modifier =
         Modifier
             .fillMaxWidth()
             .background(colours.bg)
             .windowInsetsPadding(WindowInsets.statusBars)
             .padding(start = Spacing.page, end = Spacing.page, top = Spacing.m, bottom = Spacing.l),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Spacing.m),
-    ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = state.name,
-                style = Zuhause.type.display,
-                colour = colours.textPrimary,
-                maxLines = 2,
-                modifier = Modifier.padding(top = titleInset()).semantics { heading() },
-            )
-            Today()
-        }
-        state.weather?.let { weather ->
-            HomeWeatherChip(
-                weather = weather,
-                isUnavailable = state.isWeatherUnavailable,
-                onOpen = actions.onOpenWeather,
-                modifier = Modifier.testTag(TestTags.HOME_WEATHER),
-            )
+        start = {
+            Column {
+                Text(
+                    text = state.name,
+                    style = Zuhause.type.display,
+                    colour = colours.textPrimary,
+                    maxLines = 2,
+                    modifier = Modifier.padding(top = titleInset()).semantics { heading() },
+                )
+                Today()
+            }
+        },
+        end = {
+            state.weather?.let { weather ->
+                HomeWeatherChip(
+                    weather = weather,
+                    isUnavailable = state.isWeatherUnavailable,
+                    onOpen = actions.onOpenWeather,
+                    // As far down as the name, so that the weather centres on the words rather than on the room
+                    // above them.
+                    modifier = Modifier.padding(top = titleInset()).testTag(TestTags.HOME_WEATHER),
+                )
+            }
+        },
+    )
+}
+
+// [start] and, centred on it, [end] at the right, if there is one. [start]'s lines keep to their natural width where
+// the row holds them beside [end] at its least, and [end] takes the room they leave; where they do not, [end] keeps to
+// its least and [start] wraps beside it.
+@Composable
+private fun WordsFirst(modifier: Modifier, start: @Composable () -> Unit, end: @Composable () -> Unit) {
+    Layout(contents = listOf(start, end), modifier = modifier) { (starts, ends), constraints ->
+        val width = constraints.maxWidth
+        val gap = Spacing.m.roundToPx()
+        val words = starts.single()
+        val last =
+            ends.singleOrNull()?.let { measurable ->
+                val least = measurable.minIntrinsicWidth(constraints.maxHeight)
+                val room = width - words.maxIntrinsicWidth(constraints.maxHeight) - gap
+                measurable.measure(Constraints(maxWidth = room.coerceAtLeast(least).coerceAtMost(width)))
+            }
+        val left = width - (last?.let { it.width + gap } ?: 0)
+        val first = words.measure(Constraints(maxWidth = left.coerceAtLeast(0)))
+        val height = maxOf(first.height, last?.height ?: 0)
+        layout(width, height) {
+            first.place(x = 0, y = (height - first.height) / 2)
+            last?.place(x = width - last.width, y = (height - last.height) / 2)
         }
     }
 }
 
-// The time and the day under the home's name, as the phone tells them, the month in short so that the line stays
-// short beside the weather: "18:32 · Saturday, 5 Dec".
+// The day under the home's name, as the phone tells it, the month in short so that the line stays short beside the
+// weather: "Saturday, 5 Dec".
 @Composable
 private fun Today() {
     val locale = LocalConfiguration.current.locales[0]
-    val is24Hour = DateFormat.is24HourFormat(LocalContext.current)
     val day = remember(locale) { DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, DAY), locale) }
-    val now = rememberMinute()
     Text(
-        text = Formats.timeOfDay(now.toLocalTime(), locale, is24Hour) + Formats.SEPARATOR + day.format(now),
+        text = day.format(rememberToday(ZoneId.systemDefault())),
         style = Zuhause.type.body,
         colour = Zuhause.colours.textSecondary,
         maxLines = 2,
         modifier = Modifier.padding(top = Spacing.xs),
     )
-}
-
-// The time now to the minute: it changes as each minute begins, and at once when the screen is back in front, as a
-// phone that slept counts no time on.
-@Composable
-private fun rememberMinute(): LocalDateTime {
-    val lifecycle = LocalLifecycleOwner.current.lifecycle
-    val minute by produceState(initialValue = LocalDateTime.now().truncatedTo(ChronoUnit.MINUTES), lifecycle) {
-        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-            while (true) {
-                val now = LocalDateTime.now()
-                value = now.truncatedTo(ChronoUnit.MINUTES)
-                delay(Duration.between(now, value.plusMinutes(1)).toMillis().coerceAtLeast(1))
-            }
-        }
-    }
-    return minute
-}
-
-// What the shown rooms measure, as one line for the home: "20.6° · 46 %", the temperature and the humidity of the
-// typical room; null where no room measures either.
-@Composable
-private fun measured(rooms: List<RoomSummary>): String? {
-    val locale = LocalConfiguration.current.locales[0]
-    val temperature = inside(rooms) { it.temperature }?.let { Formats.measuredTemperature(it, locale) }
-    val humidity = inside(rooms) { it.humidity?.toDouble() }?.let { Formats.percentage(it.roundToInt(), locale) }
-    return listOfNotNull(temperature, humidity).takeIf { it.isNotEmpty() }?.joinToString(Formats.SEPARATOR)
 }
 
 private const val FAVOURITES = "favourites"

@@ -1,27 +1,59 @@
 package io.github.hazymorning.zuhause.edit
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationVector1D
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.ProvidableCompositionLocal
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
+import io.github.hazymorning.zuhause.R
+import io.github.hazymorning.zuhause.design.Counts
+import io.github.hazymorning.zuhause.design.card.Columns
+import io.github.hazymorning.zuhause.design.control.FoldLink
 import io.github.hazymorning.zuhause.design.edit.HeadingGrip
 import io.github.hazymorning.zuhause.design.theme.Motion
 import io.github.hazymorning.zuhause.design.theme.Radii
+import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.layout.SectionForm
+import kotlinx.coroutines.launch
 
 /**
- * What a section holds, in its [form]: a grid inside the page's margins, two to a row and a wide one ([isWide]) across
- * it, or one row that runs to the screen's edges and scrolls sideways, every item [rowWidth] wide there and none
- * across. Either way the items move, settle and open their sheets as [edit] says. The one form fades into the other.
- * [item] draws an item for the form it lies in.
+ * What a section holds, in its [form]: a grid inside the page's margins, as many to a row as the page's [columns] and
+ * a wide one ([isWide]) across it, or one row that runs to the screen's edges and scrolls sideways, every item
+ * [rowWidth] wide there and none across. Either way the items move, settle and open their sheets as [edit] says. The
+ * one form fades into the other. Outside edit mode a grid that holds more than [Counts.sectionCards] shows those alone
+ * at first, the rest a tap away. [item] draws an item for the form it lies in.
  */
 @Composable
 fun <K : Any> SectionCards(
     form: SectionForm,
     items: List<K>,
+    columns: Columns,
     rowWidth: Dp,
     edit: GridEdit<K>,
     modifier: Modifier = Modifier,
@@ -34,19 +66,104 @@ fun <K : Any> SectionCards(
     Crossfade(targetState = shownForm, animationSpec = Motion.fade(), modifier = modifier, label = "form") { shown ->
         when (shown) {
             SectionForm.Grid -> {
-                ReorderGrid(
-                    items = items,
-                    isWide = isWide,
-                    edit = edit,
-                    shape = shape,
-                    modifier = Modifier.padding(horizontal = Spacing.page),
-                ) { item(it, shown) }
+                CutGrid(items = items, columns = columns, isWide = isWide, edit = edit, shape = shape) {
+                    item(it, shown)
+                }
             }
 
             SectionForm.Row -> {
                 ReorderRow(items = items, itemWidth = rowWidth, edit = edit, shape = shape) { item(it, shown) }
             }
         }
+    }
+}
+
+/**
+ * Where a section of the page lies, as of its last layout: what a grid in it that folds back keeps in sight. A section
+ * provides it to what it holds ([LocalSectionPlace]).
+ */
+internal class SectionPlace {
+    var coordinates: LayoutCoordinates? = null
+
+    /** Where the section begins in the window, its heading included; null while it is not laid out. */
+    fun top(): Float? = coordinates?.takeIf { it.isAttached }?.positionInWindow()?.y
+}
+
+/** The section that holds what is drawn; null outside one. */
+internal val LocalSectionPlace: ProvidableCompositionLocal<SectionPlace?> = staticCompositionLocalOf { null }
+
+// A section's grid. Outside edit mode, while it holds more cards than a section shows at first, it shows those alone
+// and under them a line that unfolds the rest, and then folds them back: the grid grows to them as they fade in, and
+// shrinks back as they fade out. Edit mode unfolds it, to arrange every card, and folds it again after, unless the user
+// had unfolded it.
+@Composable
+private fun <K : Any> CutGrid(
+    items: List<K>,
+    columns: Columns,
+    isWide: (K) -> Boolean,
+    edit: GridEdit<K>,
+    shape: Shape,
+    item: @Composable (K) -> Unit,
+) {
+    val shown = shownWhenCut(order = items, isWide = isWide, columns = columns.perRow, least = Counts.sectionCards)
+    val rest = items.size - shown
+    var isUnfolded by rememberSaveable { mutableStateOf(false) }
+    val unfolded = remember { Animatable(if (isUnfolded || edit.isEditing) 1f else 0f) }
+    val cut = remember(shown) { GridCut(shown = shown, unfolded = { unfolded.value }) }
+    // The rest the line counts; as it fades away with none left, the last it counted.
+    val counted = remember { mutableIntStateOf(rest) }
+    if (rest > 0) counted.intValue = rest
+    val scope = rememberCoroutineScope()
+    val place = LocalSectionPlace.current
+    val clear = with(LocalDensity.current) { Sizes.headFade.toPx() }
+    LaunchedEffect(edit.isEditing) { unfolded.animateTo(if (edit.isEditing || isUnfolded) 1f else 0f, Motion.unfold()) }
+    Column {
+        ReorderGrid(
+            items = items,
+            isWide = isWide,
+            edit = edit,
+            shape = shape,
+            modifier = Modifier.padding(horizontal = Spacing.page),
+            cut = cut.takeIf { rest > 0 },
+            item = item,
+        )
+        AnimatedVisibility(
+            visible = rest > 0 && !edit.isEditing,
+            enter = expandVertically(Motion.fold) + fadeIn(Motion.fade()),
+            exit = shrinkVertically(Motion.fold) + fadeOut(Motion.fade()),
+        ) {
+            FoldLink(
+                text =
+                if (isUnfolded) {
+                    stringResource(R.string.section_fewer)
+                } else {
+                    pluralStringResource(R.plurals.section_more, counted.intValue, counted.intValue)
+                },
+                onTap = {
+                    isUnfolded = !isUnfolded
+                    scope.launch {
+                        if (isUnfolded) {
+                            unfolded.animateTo(1f, Motion.unfold())
+                        } else {
+                            unfolded.foldBack(scroll = edit.scroll, top = place?.top(), clear = clear)
+                        }
+                    }
+                },
+            )
+        }
+    }
+}
+
+// Folds a grid back, the page ([scroll]) scrolling back as it goes as far as the section's top ([top], in the window)
+// lies above where the page shows its items in the clear, [clear] below the page's head: the section comes to rest
+// in sight, its heading too, wherever it had been scrolled to.
+private suspend fun Animatable<Float, AnimationVector1D>.foldBack(scroll: DragScroll?, top: Float?, clear: Float) {
+    val back = if (scroll != null && top != null) (scroll.shownTop + clear - top).coerceAtLeast(0f) else 0f
+    val from = value
+    var last = from
+    animateTo(0f, Motion.unfold()) {
+        if (scroll != null && back > 0f && from > 0f) scroll.list.dispatchRawDelta(-back * (last - value) / from)
+        last = value
     }
 }
 

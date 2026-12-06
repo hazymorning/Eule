@@ -1,7 +1,5 @@
 package io.github.hazymorning.zuhause.design.theme
 
-import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -12,27 +10,21 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.drawscope.inset
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
-import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.offset
-
-/**
- * A face that is on: [Colours.surfaceOn], and in the light theme the faint two-layer shadow that lifts it off the
- * page. The dark theme lifts it by its tone alone.
- */
-@Composable
-public fun Modifier.raised(shape: Shape, face: Color = Zuhause.colours.surfaceOn): Modifier =
-    raisedBy(raise = 1f, face = face, shape = shape)
 
 /**
  * A face of [face] that is [raise] of the way raised, from flat (0) to raised (1): its shadow comes and goes with it,
@@ -48,24 +40,52 @@ public fun Modifier.raisedBy(raise: Float, face: Color, shape: Shape): Modifier 
 }
 
 /**
- * The face of a block that holds content, such as the weather's figures: raised ([raised]) on the page, and flat on a
- * face that floats or is on ([OnSurface]), such as a sheet, where a shadow would lift it off what is already lifted.
- * There a shade off that face sets it apart: the page's tone in the light theme, a face that is on in the dark one.
+ * The face of a block that holds content rather than a thing that is on or off, such as the rows of Settings, a field
+ * or the weather's figures. On the page it lies as quiet as a tile that is off ([Colours.surfaceOff]), set into the
+ * page, so that only what is on stands raised there. On a face that floats or is on ([OnSurface]), such as a sheet, a
+ * shade off that face sets it apart: the page's tone in the light theme, a face that is on in the dark one.
  */
 @Composable
 public fun Modifier.block(shape: Shape): Modifier {
-    if (!Zuhause.isOnSurface) return raised(shape)
     val colours = Zuhause.colours
-    return face(if (colours.isDark) colours.surfaceOn else colours.bg, shape)
+    val face =
+        when {
+            !Zuhause.isOnSurface -> colours.surfaceOff
+            colours.isDark -> colours.surfaceOn
+            else -> colours.bg
+        }
+    return face(face, shape)
 }
 
 /**
- * Animates the size of what it holds as that changes, as `animateContentSize` does, without cutting off the shadows of
- * the raised faces in it: such an animation clips what it holds to its bounds, so it gets the room a shadow takes
- * around them, which the element lies over, as the shadows do, without taking it up in the layout.
+ * Clips what it holds to its bounds, and the room a shadow takes around them: the shadows of the raised faces in it
+ * stay whole, while what lies further out, such as the cards a grid cut short hides, is neither drawn nor touched. The
+ * element lies over that room, as the shadows do, without taking it up in the layout. Where [softFrom] says, in pixels
+ * down from the element's top, what it holds is not cut off at the clip's edge, as what grows into sight is not: it
+ * fades from there into [ground], the page it lies on, down to the element's foot, and under that it is not drawn.
+ * [softShown] eases that in, from none (0) to whole (1). Where [softFrom] says null, it is cut off plainly.
  */
-public fun Modifier.animateSizeWithShadows(spec: FiniteAnimationSpec<IntSize>): Modifier =
-    overhang(SHADOW_ROOM).animateContentSize(spec).padding(SHADOW_ROOM)
+public fun Modifier.clipToShadows(
+    ground: Color = Color.Transparent,
+    softFrom: () -> Float? = { null },
+    softShown: () -> Float = { 1f },
+): Modifier =
+    overhang(SHADOW_ROOM)
+        .clipToBounds()
+        .drawWithContent {
+            drawContent()
+            val room = SHADOW_ROOM.toPx()
+            val from = softFrom()?.let { it + room } ?: return@drawWithContent
+            if (from >= size.height) return@drawWithContent
+            val cover = ground.copy(alpha = ground.alpha * softShown().coerceIn(0f, 1f))
+            val foot = size.height - room
+            if (from < foot) {
+                inset(left = 0f, top = from, right = 0f, bottom = room) {
+                    drawRect(softEdge(cover, isWholeAtFoot = true))
+                }
+            }
+            inset(left = 0f, top = maxOf(from, foot), right = 0f, bottom = 0f) { drawRect(cover) }
+        }.padding(SHADOW_ROOM)
 
 // Lies [room] over its bounds on every side: what it holds is measured and drawn that much larger, yet takes up only
 // its own size, so the layout around it stays as it was.

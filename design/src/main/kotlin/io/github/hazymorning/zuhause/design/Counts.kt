@@ -21,6 +21,12 @@ public object Counts {
     /** Cards to a row of a grid, where they fit. */
     public val gridColumns: Int = 2
 
+    /**
+     * The cards a section of Home or of a room shows in its grid before the rest are unfolded: these, and any that
+     * share the last one's row.
+     */
+    public val sectionCards: Int = 4
+
     /** Matches the search of Add card lists at most; a longer search narrows them. */
     public val searchResults: Int = 40
 }

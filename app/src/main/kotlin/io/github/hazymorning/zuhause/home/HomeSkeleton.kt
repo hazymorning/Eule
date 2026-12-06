@@ -1,9 +1,9 @@
 package io.github.hazymorning.zuhause.home
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -18,56 +18,55 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import io.github.hazymorning.zuhause.PageSection
 import io.github.hazymorning.zuhause.R
 import io.github.hazymorning.zuhause.design.card.CardGrid
 import io.github.hazymorning.zuhause.design.card.Columns
-import io.github.hazymorning.zuhause.design.card.tileAspect
+import io.github.hazymorning.zuhause.design.room.roomCardHeight
 import io.github.hazymorning.zuhause.design.state.Placeholder
 import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
 
 /**
  * Home while the home is not read yet, as on a first start before the server has answered: the places of what will
- * come, a room's card with the next one at the screen's edge and four tiles under them, in the sizes [columns] gives
- * them, each under the place of its heading, breathing softly, so that the page has its shape at once and nothing
- * jumps as the home arrives. A screen reader hears that the home loads.
+ * come, a room's card with the next one at the screen's edge and four tiles under the place of their heading, in the
+ * sizes [columns] gives them and in the rhythm of Home's sections, breathing softly, so that the page has its shape at
+ * once and nothing jumps as the home arrives. A screen reader hears that the home loads.
  */
 internal fun LazyListScope.homeSkeleton(columns: Columns) {
     item(key = SKELETON) {
         val loading = stringResource(R.string.home_loading)
-        val aspect = tileAspect(columns)
         Column(
             modifier = Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = loading },
             verticalArrangement = Arrangement.spacedBy(Spacing.section),
         ) {
-            Part {
+            Part(isHeaded = false) {
                 // The cards run past the screen's end as the row's do, cut off there.
                 Row(
                     modifier = Modifier.fillMaxWidth().wrapContentWidth(align = Alignment.Start, unbounded = true),
                     horizontalArrangement = Arrangement.spacedBy(Spacing.grid),
                 ) {
-                    repeat(ROOMS) { Placeholder(Modifier.width(columns.wide).aspectRatio(aspect)) }
+                    repeat(ROOMS) { Placeholder(Modifier.width(columns.wide).height(roomCardHeight())) }
                 }
             }
-            Part {
+            Part(isHeaded = true) {
                 CardGrid(count = TILES) { _, modifier -> Placeholder(modifier.height(Sizes.tile)) }
             }
         }
     }
 }
 
-// A part of the page: the place of its heading, a short bar, over [content].
+// A part of the page, laid out as a section is ([PageSection]): where it has a heading ([isHeaded]), the place of it, a
+// short bar in a row as tall as a heading's, then [content] a heading's gap below.
 @Composable
-private fun Part(content: @Composable () -> Unit) {
-    Column(
-        modifier = Modifier.padding(horizontal = Spacing.page),
-        verticalArrangement = Arrangement.spacedBy(Spacing.sectionTitle + Spacing.s),
-    ) {
-        Placeholder(
-            modifier = Modifier.padding(top = Spacing.s).requiredWidth(Sizes.tileColumn).height(Spacing.l),
-            shape = CircleShape,
-        )
-        content()
+private fun Part(isHeaded: Boolean, content: @Composable () -> Unit) {
+    Column(modifier = Modifier.padding(horizontal = Spacing.page)) {
+        if (isHeaded) {
+            Box(Modifier.height(Sizes.titleRow), contentAlignment = Alignment.CenterStart) {
+                Placeholder(modifier = Modifier.requiredWidth(Sizes.tileColumn).height(Spacing.l), shape = CircleShape)
+            }
+        }
+        Box(Modifier.padding(top = Spacing.sectionTitle)) { content() }
     }
 }
 

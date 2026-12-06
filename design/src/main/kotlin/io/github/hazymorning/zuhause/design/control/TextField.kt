@@ -30,15 +30,15 @@ import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
+import io.github.hazymorning.zuhause.design.theme.block
 import io.github.hazymorning.zuhause.design.theme.concentric
-import io.github.hazymorning.zuhause.design.theme.raised
 
 /**
- * A one-line field on a raised block, as a key is shaped: [placeholder] while empty, [error] in the warning colour under
- * it. The accent caret shows where typing goes; there is no rim. [isSecret] hides what is typed (a lock's code);
+ * A one-line field on a block ([block]), as a key is shaped: [placeholder] while empty, [error] in the warning colour
+ * under it. The accent caret shows where typing goes; there is no rim. [isSecret] hides what is typed (a lock's code);
  * [isFocusedFirst] takes the focus when it appears; [inputTransformation] keeps what is typed to what the field takes.
- * A [isQuiet] field lies flat in a control's face instead, as a box of tabs does, for a card, where a raised block of
- * the card's own face would not stand out; so does every field on a face that floats or is on, such as a sheet.
+ * A [isQuiet] field lies in a control's face instead, as a box of tabs does, for a card, where a block of the card's
+ * own face would not stand out; so does every field on a face that floats or is on, such as a sheet.
  */
 @Composable
 public fun TextField(
@@ -66,7 +66,7 @@ public fun TextField(
                 Modifier
                     .fillMaxWidth()
                     .heightIn(min = Sizes.touch)
-                    .then(if (isFlat) Modifier.clip(shape).background(Zuhause.controlFace) else Modifier.raised(shape))
+                    .then(if (isFlat) Modifier.clip(shape).background(Zuhause.controlFace) else Modifier.block(shape))
                     .padding(horizontal = Spacing.inset, vertical = Spacing.m),
                 contentAlignment = Alignment.CenterStart,
             ) {

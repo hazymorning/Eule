@@ -166,7 +166,6 @@ private fun Home(
         HomeScreen(
             state = homeUiState(state),
             onOpenRoom = {},
-            onOpenStatus = {},
             onSend = { _, _, _ -> },
             contentPadding = padding,
             updateVersion = updateVersion,
