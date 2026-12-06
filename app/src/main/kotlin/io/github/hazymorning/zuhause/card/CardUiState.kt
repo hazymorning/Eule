@@ -64,3 +64,6 @@ fun cardUiState(card: CardLayout, home: Home, roomName: String?): CardUiState {
         changedAt = home.changedAt(card.mainControl),
     )
 }
+
+/** Whether [this] lies across the row of a grid, as a card larger than a tile does on the page it is sized for. */
+val CardUiState.isWide: Boolean get() = size != CardSize.Small

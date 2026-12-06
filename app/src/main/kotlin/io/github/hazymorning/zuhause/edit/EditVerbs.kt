@@ -32,8 +32,9 @@ fun App.rename(subject: LayoutKey, name: String) {
     change(LayoutChange.Rename(subject, name.trim()))
 }
 
-fun App.resize(card: CardKey, size: CardSize) {
-    change(LayoutChange.Resize(card, size))
+/** [card] in [size] on one page: its room's where [view] is null, or Home ([Container.HomeSections]). */
+fun App.resize(card: CardKey, size: CardSize, view: Container? = null) {
+    change(LayoutChange.Resize(card, size, view))
 }
 
 /** The glyph [card] wears in place of its own; null brings its own back. */
@@ -53,18 +54,24 @@ fun App.setShownIn(view: Container, subject: LayoutKey, isShown: Boolean) {
 
 /**
  * Takes [card] off the page of its room alone, where it stays the room's, or brings it back there, also where it was
- * hidden everywhere.
+ * hidden everywhere, with its section where that was taken off the page.
  */
 fun App.setOnRoomPage(card: CardKey, isShown: Boolean) {
     edit { _, state ->
         val shown = state.layout?.run { statusCards.find { it.key == card } }
-        val view = shown?.room?.let(Container::InRoom)
+        val room = state.layout?.rooms?.find { it.id == shown?.room }
+        val view = room?.id?.let(Container::InRoom)
         val subject = LayoutKey.Card(card)
+        val group = room?.groups?.find { group -> group.cards.any { it.key == card } }?.id
         when {
             view == null -> emptyList()
             !isShown -> listOf(LayoutChange.HideIn(subject, view))
             else -> {
-                listOfNotNull(LayoutChange.Show(subject).takeIf { shown.isHidden }, LayoutChange.ShowIn(subject, view))
+                listOfNotNull(
+                    LayoutChange.Show(subject).takeIf { shown?.isHidden == true },
+                    LayoutChange.ShowIn(subject, view),
+                    group?.takeIf { it in room.removedGroups }?.let { LayoutChange.ShowIn(LayoutKey.Group(it), view) },
+                )
             }
         }
     }

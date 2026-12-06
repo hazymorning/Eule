@@ -47,6 +47,12 @@ public object Timing {
     public val scrollRamp: Duration = 300.milliseconds
 
     /**
+     * How long a card handed from one section to another in edit mode waits there to come; past it, nothing came of
+     * the move, and the card goes back.
+     */
+    public val handover: Duration = 600.milliseconds
+
+    /**
      * How long a finger holds a key of the remote, such as an arrow or the volume, or rests on its touchpad after a
      * swipe, before the key repeats.
      */

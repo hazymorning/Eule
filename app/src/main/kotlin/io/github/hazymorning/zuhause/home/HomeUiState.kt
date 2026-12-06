@@ -8,6 +8,7 @@ import io.github.hazymorning.zuhause.haclient.Home
 import io.github.hazymorning.zuhause.haclient.RoomId
 import io.github.hazymorning.zuhause.haclient.Weather
 import io.github.hazymorning.zuhause.layout.CardLayout
+import io.github.hazymorning.zuhause.layout.GroupLayout
 import io.github.hazymorning.zuhause.layout.HomeLayout
 import io.github.hazymorning.zuhause.layout.LayoutChange
 import io.github.hazymorning.zuhause.layout.RoomLayout
@@ -19,20 +20,31 @@ import io.github.hazymorning.zuhause.room.RoomSummary
 import io.github.hazymorning.zuhause.room.roomSummary
 
 /**
- * Home: the favourites and the rooms it shows. The rooms and the favourites each lie in the form edit mode gave them
- * ([roomsForm], [favouritesForm]): a grid, or a row that scrolls sideways. The [weather] outside, where the home has
- * one, [isWeatherUnavailable] while its control is out of reach. While the home or its layout is not there yet
- * ([isLoading]), Home keeps their places.
+ * Home: the favourites and the rooms it shows, and its [sections] in their order, those left out of it not among them:
+ * its rooms, its favourites, its weather and the sections of the user's own. Its cards have the size they have on
+ * Home. The [weather] outside, where the home has one, [isWeatherUnavailable] while its control is out of reach. While
+ * the home or its layout is not there yet ([isLoading]), Home keeps their places.
  */
 data class HomeUiState(
     val name: String,
     val favourites: List<CardUiState>,
     val rooms: List<RoomSummary>,
-    val roomsForm: SectionForm = Section.Rooms.generatedForm,
-    val favouritesForm: SectionForm = Section.Favourites.generatedForm,
+    val sections: List<HomeBlock> = emptyList(),
     val weather: Weather? = null,
     val isWeatherUnavailable: Boolean = false,
     val isLoading: Boolean = false,
+)
+
+/**
+ * One of Home's sections as it shows: its rooms, its favourites, its weather or one of the user's own, which holds
+ * [cards]. It is headed by the user's [name] for it, or the one it was made with, else by what it is, and shows what
+ * it holds in its [form].
+ */
+data class HomeBlock(
+    val section: Section,
+    val name: String? = null,
+    val form: SectionForm = section.generatedForm,
+    val cards: List<CardUiState> = emptyList(),
 )
 
 fun homeUiState(state: AppState): HomeUiState {
@@ -47,12 +59,23 @@ fun homeUiState(state: AppState): HomeUiState {
         )
     }
     val roomNames = layout.shownRooms().associate { it.id to it.name }
+    // A card on Home in the size it has there.
+    val homeCard = { card: CardLayout ->
+        cardUiState(card, home, roomName = card.room?.let(roomNames::get)).copy(size = card.homeSize)
+    }
     return HomeUiState(
         name = home.name,
-        favourites = layout.favourites.map { cardUiState(it, home, roomName = it.room?.let(roomNames::get)) },
+        favourites = layout.favourites.map(homeCard),
         rooms = state.roomSummaries(layout.homeRooms(), home),
-        roomsForm = layout.formOf(Section.Rooms),
-        favouritesForm = layout.formOf(Section.Favourites),
+        sections =
+        layout.sections.filter { it.isShown }.map { shown ->
+            HomeBlock(
+                section = shown.section,
+                name = shown.name,
+                form = layout.formOf(shown.section),
+                cards = shown.cards.map(homeCard),
+            )
+        },
         weather = home.weather,
         isWeatherUnavailable = home.weather?.let { home.states[it.control] == ControlState.Unavailable } == true,
     )
@@ -80,8 +103,16 @@ fun HomeLayout.shownRooms(): List<RoomLayout> = editableRooms().filter { !it.isH
 fun HomeLayout.editableRooms(): List<RoomLayout> =
     rooms.filter { room -> room.id != RoomId.More || room.shownCards().isNotEmpty() }
 
-/** The cards a room's page shows: those the room shows that were not taken off its page alone. */
-fun RoomLayout.pageCards(): List<CardLayout> = shownCards().filter { it.key !in removed }
+/** The sections of a room's page: its groups that were not taken off the page alone. */
+fun RoomLayout.pageGroups(): List<GroupLayout> = groups.filter { !it.isHidden && it.id !in removedGroups }
+
+/**
+ * The cards a room's page shows: those the room shows, in the sections of its page, that were not taken off it alone.
+ */
+fun RoomLayout.pageCards(): List<CardLayout> {
+    val inSections = pageGroups().flatMap { group -> group.cards.map { it.key } }.toSet()
+    return shownCards().filter { it.key in inSections && it.key !in removed }
+}
 
 /** The cards a room shows, on Lights and in search as on its page: neither hidden nor left out. */
 fun RoomLayout.shownCards(): List<CardLayout> = editableCards().filter { !it.isHidden }

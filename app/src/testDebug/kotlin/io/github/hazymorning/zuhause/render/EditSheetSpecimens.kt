@@ -10,6 +10,7 @@ import io.github.hazymorning.zuhause.edit.EditPage
 import io.github.hazymorning.zuhause.edit.addPage
 import io.github.hazymorning.zuhause.edit.cardEditPage
 import io.github.hazymorning.zuhause.edit.lightsRoomEditPage
+import io.github.hazymorning.zuhause.edit.newSectionPage
 import io.github.hazymorning.zuhause.edit.playerEditPage
 import io.github.hazymorning.zuhause.edit.sectionEditPage
 import io.github.hazymorning.zuhause.haclient.Home
@@ -18,18 +19,19 @@ import io.github.hazymorning.zuhause.home.shownRooms
 import io.github.hazymorning.zuhause.layout.Container
 import io.github.hazymorning.zuhause.layout.LayoutChange
 import io.github.hazymorning.zuhause.layout.LayoutKey
+import io.github.hazymorning.zuhause.layout.Section
 import io.github.hazymorning.zuhause.layout.setFavourite
 import io.github.hazymorning.zuhause.lights.lightsUiState
 import io.github.hazymorning.zuhause.media.players
 import io.github.hazymorning.zuhause.room.roomUiState
-import io.github.hazymorning.zuhause.room.sectionOf
 import io.github.hazymorning.zuhause.sheet.AddPlace
 import io.github.hazymorning.zuhause.sheet.EditPlace
 import io.github.hazymorning.zuhause.sheet.SheetKey
 import io.github.hazymorning.zuhause.sheet.rememberSheets
 
 // The sheets of edit mode on the live home, each whole in its frame as the other sheets: the first favourite's, the
-// first card's of the room with the most cards, the last speaker's in Music, a section's and a room's on Lights; then
+// first card's of the room with the most cards, the last speaker's in Music, a section's, the one that makes a
+// section in that room and a room's on Lights; then
 // the lists behind Add: Home's, with a favourite and a room taken off, a room's, with a card taken off
 // its page, Lights', Music's, the remote's and the bottom menu's. A bare app, never started, holds the state and sends
 // nothing.
@@ -43,6 +45,7 @@ val editSheetSpecimens: List<Specimen> =
                 "card" to { home: Home? -> CardPage(appState(checkNotNull(home))) },
                 "speaker" to { home: Home? -> SpeakerPage(appState(checkNotNull(home))) },
                 "section" to { home: Home? -> SectionPage(appState(checkNotNull(home))) },
+                "newSection" to { home: Home? -> NewSectionPage(appState(checkNotNull(home))) },
                 "lightsRoom" to { home: Home? -> LightsRoomPage(appState(checkNotNull(home))) },
                 "addHome" to { home: Home? -> AddHomePage(appState(checkNotNull(home))) },
                 "addRoom" to { home: Home? -> AddRoomPage(appState(checkNotNull(home))) },
@@ -54,8 +57,8 @@ val editSheetSpecimens: List<Specimen> =
             tall = true,
             sheets =
             setOf(
-                "favourite", "card", "speaker", "section", "lightsRoom", "addHome", "addRoom", "addLights", "addMusic",
-                "addRemote", "menu",
+                "favourite", "card", "speaker", "section", "newSection", "lightsRoom", "addHome", "addRoom",
+                "addLights", "addMusic", "addRemote", "menu",
             ),
         ),
     )
@@ -85,8 +88,16 @@ private fun SpeakerPage(state: AppState) {
 @Composable
 private fun SectionPage(state: AppState) {
     val room = state.fullestRoom()
-    val kind = checkNotNull(roomUiState(state, room.id)).sections.first().kind
-    Page(state) { app -> sectionEditPage(app, SheetKey.EditSection(kind.sectionOf(room.id))) }
+    val group = checkNotNull(roomUiState(state, room.id)).sections.first().group
+    val sheets = rememberSheets()
+    Page(state) { app -> sectionEditPage(app, sheets, SheetKey.EditSection(Section.Group(group)), onDone = {}) }
+}
+
+@Composable
+private fun NewSectionPage(state: AppState) {
+    val room = state.fullestRoom().id
+    val sheets = rememberSheets()
+    Page(state) { app -> newSectionPage(app, sheets, SheetKey.NewSection(room)) }
 }
 
 @Composable

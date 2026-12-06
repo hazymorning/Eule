@@ -19,15 +19,16 @@ import io.github.hazymorning.zuhause.design.icon.Glyph
 import io.github.hazymorning.zuhause.design.navigation.TabHeader
 import io.github.hazymorning.zuhause.design.state.MessageState
 import io.github.hazymorning.zuhause.design.theme.Spacing
+import io.github.hazymorning.zuhause.edit.GridEdit
 import io.github.hazymorning.zuhause.edit.HomeEdit
 import io.github.hazymorning.zuhause.edit.rememberDragScroll
 import io.github.hazymorning.zuhause.layout.SectionForm
 
 /**
- * The favourites, all of them, as Home shows its first ones in a grid: tiles of the one size, two to a row. Opened from
- * Home's "Show all", it is a page one step down, whose title goes up under its bar; as a tab of the bottom navigation
- * ([isTab]), it has a tab's head. In edit mode ([edit]) it stays as it is: a card moves by its grip or a long press
- * and, set down on the edit bar, leaves the favourites, and a tap opens its sheet.
+ * The favourites, all of them, as Home shows its first ones in a grid: two to a row, each in the size it has on Home.
+ * Opened from Home's "Show all", it is a page one step down, whose title goes up under its bar; as a tab of the bottom
+ * navigation ([isTab]), it has a tab's head. In edit mode ([edit]) it stays as it is: a card moves by its grip or a
+ * long press and, set down on the edit bar, leaves the favourites, and a tap opens its sheet.
  */
 @Composable
 fun FavouritesScreen(
@@ -55,14 +56,18 @@ fun FavouritesScreen(
             }
         } else {
             item(key = GRID) {
-                FavouriteCards(
+                HomeCards(
                     cards = state.favourites,
-                    byKey = byKey,
                     form = SectionForm.Grid,
                     columns = columns,
                     onSend = onSend,
-                    edit = edit,
-                    scroll = scroll,
+                    edit =
+                    GridEdit(
+                        isEditing = edit.isEditing,
+                        actions = edit.favourites,
+                        label = { byKey[it]?.name.orEmpty() },
+                        scroll = scroll,
+                    ),
                 )
             }
         }

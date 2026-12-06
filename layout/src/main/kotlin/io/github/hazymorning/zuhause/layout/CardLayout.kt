@@ -7,7 +7,8 @@ import io.github.hazymorning.zuhause.haclient.RoomId
 /**
  * A card. A null [name], [icon] or [image] means automatic: the card type's noun, the icon of its type and kind, no
  * image. [room] is null only for a card added to the favourites alone, and [leftOut] is null once a show brought the
- * card back.
+ * card back. [size] is its size on its room's page, [homeSize] on Home, each the generated one until the user gives
+ * it another there.
  */
 public data class CardLayout(
     public val key: CardKey,
@@ -23,6 +24,7 @@ public data class CardLayout(
     public val image: String?,
     public val size: CardSize,
     public val generatedSize: CardSize,
+    public val homeSize: CardSize = HOME_SIZE,
     public val allowedSizes: Set<CardSize>,
     public val leftOut: LeftOutReason?,
     public val isHidden: Boolean,

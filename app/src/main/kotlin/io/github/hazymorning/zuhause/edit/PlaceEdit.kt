@@ -23,9 +23,9 @@ import io.github.hazymorning.zuhause.home.shownCards
 import io.github.hazymorning.zuhause.layout.CardLayout
 import io.github.hazymorning.zuhause.layout.Container
 import io.github.hazymorning.zuhause.layout.LayoutKey
+import io.github.hazymorning.zuhause.layout.Section
 import io.github.hazymorning.zuhause.media.musicUiState
 import io.github.hazymorning.zuhause.media.players
-import io.github.hazymorning.zuhause.room.section
 import io.github.hazymorning.zuhause.sheet.EditPlace
 
 /**
@@ -93,12 +93,13 @@ internal fun RemoveKey(onRemove: () -> Unit, onDone: () -> Unit) {
 }
 
 /**
- * Takes [subject] off the page it was tapped on ([place]) alone: a card out of the favourites or off the page of its
- * room, anything out of a tab's own list.
+ * Takes [subject] off the page it was tapped on ([place]) alone: a card out of the favourites, out of a section of the
+ * user's own on Home or off the page of its room, anything out of a tab's own list.
  */
 internal fun App.takeOff(place: EditPlace, subject: LayoutKey) {
     when (place) {
         EditPlace.Favourites -> (subject as? LayoutKey.Card)?.let { setFavourite(it.card, isFavourite = false) }
+        is EditPlace.Own -> setShownIn(Container.OwnSection(place.section), subject, isShown = false)
         EditPlace.Room -> (subject as? LayoutKey.Card)?.let { setOnRoomPage(it.card, isShown = false) }
         EditPlace.Lights -> setShownIn(Container.Lights, subject, isShown = false)
         EditPlace.Music -> setShownIn(Container.Music, subject, isShown = false)
@@ -107,19 +108,27 @@ internal fun App.takeOff(place: EditPlace, subject: LayoutKey) {
 }
 
 /**
- * What [subject] is ordered among on the page [place], in the order shown there: the favourites, the cards of its
- * section of its room, the lights of its room on Lights, or Music's speakers. Empty where the page orders nothing, as
- * the remote, or does not show the subject.
+ * What [subject] is ordered among on the page [place], in the order shown there: the favourites, the cards of a section
+ * of the user's own on Home, the cards of its section of its room, the lights of its room on Lights, or Music's
+ * speakers. Empty where the page orders nothing, as the remote, or does not show the subject.
  */
 internal fun AppState.orderAt(place: EditPlace, subject: LayoutKey): List<LayoutKey> {
     val layout = layout ?: return emptyList()
     val card = (subject as? LayoutKey.Card)?.let { key -> layout.statusCards.find { it.key == key.card } }
     val room = layout.rooms.find { it.id == card?.room }
-    val section = card?.cardType?.section
     val order =
         when (place) {
             EditPlace.Favourites -> layout.favourites.map(::keyOf)
-            EditPlace.Room -> room?.pageCards().orEmpty().filter { it.cardType.section == section }.map(::keyOf)
+            is EditPlace.Own -> {
+                layout.sections.find { it.section == Section.Own(place.section) }?.cards.orEmpty().map(::keyOf)
+            }
+
+            EditPlace.Room -> {
+                val onPage = room?.pageCards().orEmpty().map { it.key }.toSet()
+                val group = room?.groups?.find { group -> group.cards.any { it.key == card?.key } }
+                group?.cards.orEmpty().filter { it.key in onPage }.map(::keyOf)
+            }
+
             EditPlace.Lights -> {
                 val lights = room?.shownCards().orEmpty().filter { it.cardType == CardType.Light }
                 lights.map(::keyOf).filter { it !in layout.lights.hidden }
@@ -141,6 +150,7 @@ internal fun App.moveAt(place: EditPlace, subject: LayoutKey, by: Int) {
     val after = moved.getOrNull(to - 1)
     when (place) {
         EditPlace.Favourites -> move(subject, Container.Favourites, before)
+        is EditPlace.Own -> move(subject, Container.OwnSection(place.section), before)
         EditPlace.Music -> move(subject, Container.Music, before)
         EditPlace.Room, EditPlace.Lights -> {
             val card = (subject as? LayoutKey.Card)?.card

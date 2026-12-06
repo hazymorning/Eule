@@ -48,18 +48,29 @@ public fun List<LayoutChange>.counted(generated: GeneratedLayout): List<LayoutCh
 private val LayoutChange.isHomeWide: Boolean
     get() =
         when (this) {
-            is LayoutChange.Move -> into == Container.Home || into == Container.Favourites
+            is LayoutChange.Move -> into.isOnHome
             is LayoutChange.Hide -> fromFavouritesOnly || subject is LayoutKey.Room
             is LayoutChange.Show -> subject is LayoutKey.Room
-            is LayoutChange.HideIn -> view == Container.Home
-            is LayoutChange.ShowIn -> view == Container.Home
+            is LayoutChange.HideIn -> view.isOnHome
+            is LayoutChange.ShowIn -> view.isOnHome
             is LayoutChange.AddCard -> into == Container.Favourites
             is LayoutChange.SetBackdrop -> room == null
-            is LayoutChange.SetForm -> section !is Section.InRoom
+            is LayoutChange.SetForm -> section.current !is Section.Group
+            is LayoutChange.Resize -> view == Container.HomeSections
+            is LayoutChange.Rename -> subject is LayoutKey.Block
             is LayoutChange.Pin, is LayoutChange.Unpin, is LayoutChange.SetAccent, LayoutChange.KeepFavourites -> true
-            is LayoutChange.Resize, is LayoutChange.Rename, is LayoutChange.SetIcon, is LayoutChange.SetImage -> false
+            is LayoutChange.CreateSection -> true
+            is LayoutChange.SetIcon, is LayoutChange.SetImage -> false
             is LayoutChange.CreateRoom, is LayoutChange.CreateGroup -> false
             is LayoutChange.Bundle, is LayoutChange.Unbundle -> false
+        }
+
+// Whether the container is Home's or a part of it: its rooms, its favourites, its sections and those of the user's own.
+private val Container.isOnHome: Boolean
+    get() =
+        when (this) {
+            Container.Home, Container.Favourites, Container.HomeSections, is Container.OwnSection -> true
+            is Container.InRoom, is Container.InGroup, Container.Lights, Container.Music, Container.Remote -> false
         }
 
 // A card reset drops the card's own changes and takes it out of every user order, so the others keep theirs.
@@ -93,8 +104,10 @@ private fun LayoutChange.isIn(inRoom: Set<LayoutKey>): Boolean {
         is LayoutChange.Pin, is LayoutChange.Unpin -> false
         is LayoutChange.HideIn -> view.owner in inRoom
         is LayoutChange.ShowIn -> view.owner in inRoom
-        is LayoutChange.Resize, is LayoutChange.Rename, is LayoutChange.SetIcon, is LayoutChange.SetImage -> isAbout
+        is LayoutChange.Resize -> isAbout && view == null
+        is LayoutChange.Rename, is LayoutChange.SetIcon, is LayoutChange.SetImage -> isAbout
         is LayoutChange.AddCard, is LayoutChange.CreateRoom, is LayoutChange.CreateGroup -> isAbout
+        is LayoutChange.CreateSection -> false
         is LayoutChange.SetBackdrop, is LayoutChange.SetAccent, is LayoutChange.SetForm -> isAbout
         is LayoutChange.Bundle, is LayoutChange.Unbundle -> false
         LayoutChange.KeepFavourites -> false
@@ -108,4 +121,5 @@ private val Container.owner: LayoutKey?
             is Container.InRoom -> LayoutKey.Room(room)
             is Container.InGroup -> LayoutKey.Group(group)
             Container.Home, Container.Favourites, Container.Lights, Container.Music, Container.Remote -> null
+            Container.HomeSections, is Container.OwnSection -> null
         }

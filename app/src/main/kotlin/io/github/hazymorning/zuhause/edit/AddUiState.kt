@@ -13,18 +13,21 @@ import io.github.hazymorning.zuhause.haclient.Home
 import io.github.hazymorning.zuhause.haclient.RoomId
 import io.github.hazymorning.zuhause.home.editableCards
 import io.github.hazymorning.zuhause.home.editableRooms
+import io.github.hazymorning.zuhause.home.pageCards
 import io.github.hazymorning.zuhause.home.shownCards
 import io.github.hazymorning.zuhause.home.shownRooms
 import io.github.hazymorning.zuhause.layout.CardKey
 import io.github.hazymorning.zuhause.layout.CardLayout
+import io.github.hazymorning.zuhause.layout.GroupId
+import io.github.hazymorning.zuhause.layout.GroupTopic
 import io.github.hazymorning.zuhause.layout.HomeLayout
 import io.github.hazymorning.zuhause.layout.LayoutChange
 import io.github.hazymorning.zuhause.layout.LayoutKey
 import io.github.hazymorning.zuhause.layout.RoomLayout
+import io.github.hazymorning.zuhause.layout.Section
+import io.github.hazymorning.zuhause.layout.topic
 import io.github.hazymorning.zuhause.media.musicUiState
 import io.github.hazymorning.zuhause.media.players
-import io.github.hazymorning.zuhause.room.SectionKind
-import io.github.hazymorning.zuhause.room.section
 import io.github.hazymorning.zuhause.sheet.AddPlace
 import io.github.hazymorning.zuhause.tabs
 
@@ -42,19 +45,23 @@ internal sealed interface AddItem {
     data class Source(val tv: ControlId, val name: String) : AddItem
 
     data class Tab(val tab: ShownTab) : AddItem
+
+    /** A section of the page: one of Home's, or one of a room's. */
+    data class Part(val section: Section) : AddItem
 }
 
 /**
  * A row of the list: what it stands for, its [name], over one quiet [detail] where its group does not say it, such
  * as its room, whether it stands on the page ([isOn]), and whether the row takes a tap, which a place does not while
- * the menu is full.
+ * the menu is full. A section that names itself has no [name] of the user's but its [topic], or is one of Home's.
  */
 internal data class AddRow(
     val item: AddItem,
-    val name: String,
+    val name: String?,
     val isOn: Boolean,
     val detail: String? = null,
     val isEnabled: Boolean = true,
+    val topic: GroupTopic? = null,
 )
 
 /** What a group of the list is headed with. */
@@ -67,8 +74,11 @@ internal sealed interface AddHeading {
     /** A room by its name. */
     data class Named(val name: String) : AddHeading
 
-    /** A section of a room. */
-    data class Kind(val kind: SectionKind) : AddHeading
+    /** A section of a room, by the user's name for it, else by its [topic]. */
+    data class Part(val name: String?, val topic: GroupTopic?) : AddHeading
+
+    /** The sections of the page, with the way to a new one. */
+    data object Sections : AddHeading
 
     /** What a search found. */
     data object Matches : AddHeading
@@ -109,6 +119,7 @@ internal fun addUiState(state: AppState, place: AddPlace, query: String, more: S
         AddPlace.Home -> AddUiState(list.favourites(withRooms = true), isSearched = true)
         AddPlace.Favourites -> AddUiState(list.favourites(withRooms = false), isSearched = true)
         is AddPlace.Room -> AddUiState(list.room(place.room), isSearched = true)
+        is AddPlace.Of -> list.section(place.section)
         AddPlace.Lights -> AddUiState(list.lights(), isSearched = true)
         AddPlace.Music -> AddUiState(list.speakers())
         AddPlace.Remote -> AddUiState(list.remote())
@@ -182,7 +193,7 @@ private class AddList(
                     compareBy(
                         { (_, room) -> room != first },
                         { (_, room) -> order.indexOf(room).takeIf { it >= 0 } ?: order.size },
-                        { (row) -> row.name.lowercase() },
+                        { (row) -> row.name.orEmpty().lowercase() },
                     ),
                 ).map { it.first }
         val shown = rows.take(Counts.searchResults)
@@ -190,8 +201,8 @@ private class AddList(
     }
 }
 
-// Home, or all favourites: what was taken out of the favourites last, and off Home; Home's rooms, each ticked while
-// Home shows it; then every shown room's cards, each ticked while it is a favourite.
+// Home, or all favourites: what was taken out of the favourites last, and off Home; Home's sections, each ticked while
+// Home shows it; Home's rooms, likewise; then every shown room's cards, each ticked while it is a favourite.
 private fun AddList.favourites(withRooms: Boolean): List<AddGroup> {
     val favourites = layout.favourites.map { it.key }.toSet()
     val onHome = { room: RoomLayout -> !room.isHidden && room.id !in layout.removedRooms }
@@ -212,32 +223,103 @@ private fun AddList.favourites(withRooms: Boolean): List<AddGroup> {
         layout.shownRooms().map { shown ->
             AddGroup(AddHeading.Named(nameOf(shown)), shown.shownCards().map { card(it, null) })
         }
+    val sections =
+        layout.sections.map { shown ->
+            AddRow(item = AddItem.Part(shown.section), name = shown.name, isOn = shown.isShown)
+        }
     val groups =
         listOf(AddGroup(AddHeading.Recent, takenOff)) +
+            listOfNotNull(AddGroup(AddHeading.Sections, sections).takeIf { withRooms }) +
             listOfNotNull(AddGroup(AddHeading.Rooms, rooms.map(room)).takeIf { withRooms }) +
             byRoom
-    // The rooms' group shows even while it is empty, as it holds the way to a new room.
-    return groups.filter { it.rows.isNotEmpty() || it.heading == AddHeading.Rooms }
+    // The rooms' and the sections' groups show even while they are empty, as they hold the ways to new ones.
+    return groups.filter { it.rows.isNotEmpty() || it.heading == AddHeading.Rooms || it.heading == AddHeading.Sections }
 }
 
-// A room's page: what was taken off it last, then every card the room has by section, each ticked while the page
-// shows it. A search finds any control of the home, the room's own first; one from elsewhere is ticked to bring it in.
-// A room made a moment ago has nothing yet but what a search brings in.
+// A room's page: what was taken off it last, its sections, each ticked while the page shows it, with the way to a new
+// one, then every card the room has by section, each ticked while the page shows it. A search finds any control of the
+// home, the room's own first; one from elsewhere is ticked to bring it in. A room made a moment ago has nothing yet
+// but what a search brings in.
 private fun AddList.room(id: RoomId): List<AddGroup> {
     val room = layout.rooms.find { it.id == id }
-    val offPage = room?.removed.orEmpty().toSet()
-    val isOnPage = { card: CardLayout? -> card != null && card.room == id && !card.isHidden && card.key !in offPage }
+    val onPage = room?.pageCards().orEmpty().map { it.key }.toSet()
+    val isOnPage = { card: CardLayout? -> card != null && card.key in onPage }
     if (isSearching) return listOf(found(first = id, isOn = isOnPage)).filter { it.rows.isNotEmpty() }
-    if (room == null) return emptyList()
-    val cards = room.editableCards()
+    if (room == null) return listOf(AddGroup(AddHeading.Sections, emptyList()))
+    val cards = room.editableCards().associateBy { it.key }
     val row = { card: CardLayout -> AddRow(AddItem.Card(card.key), name = nameOf(card), isOn = isOnPage(card)) }
-    val takenOff = room.removed.takeLast(RECENT).reversed().mapNotNull { key -> cards.find { it.key == key } }.map(row)
+    val takenOff = room.removed.takeLast(RECENT).reversed().mapNotNull(cards::get).map(row)
+    val groups = room.groups.filter { !it.isHidden }
+    val sections =
+        groups.map { group ->
+            AddRow(
+                item = AddItem.Part(Section.Group(group.id)),
+                name = group.name,
+                isOn = group.id !in room.removedGroups,
+                topic = group.topic ?: group.cards.firstOrNull()?.cardType?.topic,
+            )
+        }
     val bySection =
-        cards
-            .groupBy { it.cardType.section }
-            .toSortedMap()
-            .map { (kind, inSection) -> AddGroup(AddHeading.Kind(kind), inSection.map(row)) }
-    return (listOf(AddGroup(AddHeading.Recent, takenOff)) + bySection).filter { it.rows.isNotEmpty() }
+        groups.map { group ->
+            val topic = group.topic ?: group.cards.firstOrNull()?.cardType?.topic
+            AddGroup(AddHeading.Part(group.name, topic), group.cards.mapNotNull { cards[it.key] }.map(row))
+        }
+    val listed = listOf(AddGroup(AddHeading.Recent, takenOff), AddGroup(AddHeading.Sections, sections)) + bySection
+    return listed.filter { it.rows.isNotEmpty() || it.heading == AddHeading.Sections }
+}
+
+// The cards one section can hold, each ticked while it holds it, or for Home's rooms the rooms: a room's section takes
+// the room's cards and, by a search, any other; one of the user's own on Home any card; the favourites theirs.
+private fun AddList.section(section: Section): AddUiState =
+    when (section) {
+        is Section.Group -> AddUiState(group(section.group), isSearched = true)
+        is Section.Own -> AddUiState(own(section.id), isSearched = true)
+        Section.Favourites -> AddUiState(favourites(withRooms = false), isSearched = true)
+        Section.Rooms -> AddUiState(homeRooms())
+        Section.Weather, is Section.InRoom -> AddUiState(emptyList())
+    }
+
+// A room's section: the room's cards by section, each ticked while this section shows it on the page.
+private fun AddList.group(id: GroupId): List<AddGroup> {
+    val room = layout.rooms.find { room -> room.groups.any { it.id == id } } ?: return emptyList()
+    val onPage = room.pageCards().map { it.key }.toSet()
+    val inSection = room.groups.first { it.id == id }.cards.map { it.key }.filter { it in onPage }.toSet()
+    val isIn = { card: CardLayout? -> card != null && card.key in inSection }
+    if (isSearching) return listOf(found(first = room.id, isOn = isIn)).filter { it.rows.isNotEmpty() }
+    val row = { card: CardLayout -> AddRow(AddItem.Card(card.key), name = nameOf(card), isOn = isIn(card)) }
+    return room.groups
+        .filter { !it.isHidden }
+        .map { group ->
+            val topic = group.topic ?: group.cards.firstOrNull()?.cardType?.topic
+            AddGroup(AddHeading.Part(group.name, topic), group.cards.filter { it.leftOut == null }.map(row))
+        }.filter { it.rows.isNotEmpty() }
+}
+
+// A section of the user's own on Home: every shown room's cards, each ticked while the section holds it.
+private fun AddList.own(id: GroupId): List<AddGroup> {
+    val held = layout.sections.find { it.section == Section.Own(id) }?.cards.orEmpty().map { it.key }.toSet()
+    val isIn = { card: CardLayout? -> card != null && card.key in held }
+    if (isSearching) {
+        val found = found(isOn = isIn)
+        return listOf(found.copy(rows = found.rows.filter { it.item is AddItem.Card })).filter { it.rows.isNotEmpty() }
+    }
+    return layout.shownRooms().map { room ->
+        val rows = room.shownCards().map { AddRow(AddItem.Card(it.key), name = nameOf(it), isOn = isIn(it)) }
+        AddGroup(AddHeading.Named(nameOf(room)), rows)
+    }.filter { it.rows.isNotEmpty() }
+}
+
+// Home's rooms, each ticked while Home shows it, with the way to a new one.
+private fun AddList.homeRooms(): List<AddGroup> {
+    val rows =
+        layout.editableRooms().map { room ->
+            AddRow(
+                item = AddItem.Room(room.id),
+                name = nameOf(room),
+                isOn = !room.isHidden && room.id !in layout.removedRooms,
+            )
+        }
+    return listOf(AddGroup(AddHeading.Rooms, rows))
 }
 
 // Lights: what was taken out of it last, then every light by room, in Lights' order, each ticked while Lights shows

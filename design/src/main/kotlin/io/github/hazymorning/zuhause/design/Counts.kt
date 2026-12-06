@@ -6,9 +6,6 @@ public object Counts {
     public val favouriteSlots: Int = 4
     public val favouriteRowSlots: Int = 8
 
-    /** From this many visible cards a room shows one group per topic. */
-    public val groupingMinCards: Int = 7
-
     /** The days of the forecast in sight at once on Home, and the most the weather's sheet lists. */
     public val forecastDays: Int = 5
 

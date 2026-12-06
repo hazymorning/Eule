@@ -50,6 +50,14 @@ internal class ChangedLayout(val generated: GeneratedLayout, changes: List<Layou
 
     val cardLayouts: Map<CardKey, CardLayout> by lazy { cards.keys.associateWith(::cardLayout) }
 
+    /** The sections of the user's own on Home, by their ids, with the names they were made with. */
+    val ownSections: Map<GroupId, String> = index.createdSections.associate { it.section to it.name }
+
+    // Home's sections as generated, then those of the user's own in the order they were made.
+    private val homeSections: List<LayoutKey> by lazy {
+        (generatedHomeSections + ownSections.keys.map(Section::Own)).map(LayoutKey::Block)
+    }
+
     // The speakers, TVs and receivers, as Music and the remote list them.
     private val players: List<LayoutKey> by lazy {
         generated.home.controls.values
@@ -109,6 +117,7 @@ internal class ChangedLayout(val generated: GeneratedLayout, changes: List<Layou
             is LayoutKey.Card -> added[item.card]?.second ?: generated.groupOf(item.card)?.let(Container::InGroup)
             is LayoutKey.Group -> groups[item.group]?.let { Container.InRoom(it.second) }
             is LayoutKey.Room -> Container.Home.takeIf { item.room in rooms }
+            is LayoutKey.Block -> Container.HomeSections
             is LayoutKey.Player, is LayoutKey.Source -> null
         }
 
@@ -117,6 +126,7 @@ internal class ChangedLayout(val generated: GeneratedLayout, changes: List<Layou
             is Container.InGroup -> groups[container.group]?.second
             is Container.InRoom -> container.room
             Container.Home, Container.Favourites, Container.Lights, Container.Music, Container.Remote -> null
+            Container.HomeSections, is Container.OwnSection -> null
         }
 
     fun groupsIn(room: RoomId): List<GroupId> = order(Container.InRoom(room)).map { (it as LayoutKey.Group).group }
@@ -141,6 +151,8 @@ internal class ChangedLayout(val generated: GeneratedLayout, changes: List<Layou
                 Container.Lights -> order(Container.Home)
                 Container.Music, Container.Remote -> players
                 Container.Home, is Container.InRoom, is Container.InGroup -> members[container].orEmpty()
+                Container.HomeSections -> homeSections
+                is Container.OwnSection -> ownCards(container)
             }
         val move = index.moveInto(container) ?: return items
         val moved = move.moved.toSet()
@@ -156,6 +168,7 @@ internal class ChangedLayout(val generated: GeneratedLayout, changes: List<Layou
             statusCards = cardLayouts.values.toList(),
             removedFavourites = removedFavourites(),
             removedRooms = leftOutOf(Container.Home).mapNotNull { key -> (key as? LayoutKey.Room)?.room },
+            sections = homeSectionLayouts(),
             lights = viewLayout(Container.Lights),
             music = viewLayout(Container.Music),
             remote = viewLayout(Container.Remote),
@@ -175,6 +188,33 @@ internal class ChangedLayout(val generated: GeneratedLayout, changes: List<Layou
     fun leftOutOf(view: Container): List<LayoutKey> {
         val there = order(view).toSet()
         return index.hiddenIn[view].orEmpty().filter { it in there }
+    }
+
+    // The cards put in a section of the user's own that are there to show: present, neither hidden nor left out.
+    private fun ownCards(section: Container.OwnSection): List<LayoutKey> =
+        index.shownIn[section].orEmpty().filter { key ->
+            val card = (key as? LayoutKey.Card)?.card
+            card != null && isShown(card) && cardLayouts[card]?.isHidden == false
+        }
+
+    // Home's sections in their order, each with its name, an own one's cards, and whether Home shows it.
+    private fun homeSectionLayouts(): List<HomeSection> {
+        val leftOut = index.hiddenIn[Container.HomeSections].orEmpty()
+        return order(Container.HomeSections).map { key ->
+            val section = (key as LayoutKey.Block).section
+            val own = (section as? Section.Own)?.id
+            HomeSection(
+                section = section,
+                name = index.names[key] ?: own?.let(ownSections::get),
+                generatedName = own?.let(ownSections::get),
+                cards =
+                own
+                    ?.let { order(Container.OwnSection(it)) }
+                    .orEmpty()
+                    .mapNotNull { cardLayouts[(it as LayoutKey.Card).card] },
+                isShown = key !in leftOut,
+            )
+        }
     }
 
     private fun GeneratedGroup.presentCards(): List<LayoutKey> = cards.filter(::isPresent).map { LayoutKey.Card(it) }
@@ -214,6 +254,11 @@ private fun ChangedLayout.roomLayout(room: GeneratedRoom): RoomLayout? {
             temperatureSources = room.temperatureSources,
             humiditySources = room.humiditySources,
             removed = removedIn(room.id, groupLayouts),
+            removedGroups =
+            index.hiddenIn[Container.InRoom(room.id)]
+                .orEmpty()
+                .mapNotNull { (it as? LayoutKey.Group)?.group }
+                .filter { group -> groupLayouts.any { it.id == group } },
         )
     return layout.takeIf { !isMore || shown.isNotEmpty() }
 }
@@ -233,6 +278,7 @@ private fun ChangedLayout.groupLayout(id: GroupId): GroupLayout {
         id = id,
         topic = group.topic,
         name = index.names[LayoutKey.Group(id)] ?: group.name,
+        generatedName = group.name,
         isHidden = LayoutKey.Group(id) in index.hidden,
         cards = order(Container.InGroup(id)).mapNotNull { cardLayouts[(it as LayoutKey.Card).card] },
     )
@@ -263,6 +309,7 @@ private fun ChangedLayout.cardLayout(key: CardKey): CardLayout {
         image = index.images[key],
         size = index.sizes[key]?.takeIf { it in allowed } ?: generatedSize,
         generatedSize = generatedSize,
+        homeSize = index.homeSizes[key]?.takeIf { it in allowed } ?: HOME_SIZE,
         allowedSizes = allowed,
         leftOut = card.leftOut?.takeIf { subject !in index.shown },
         isHidden = subject in index.hidden,
@@ -279,6 +326,7 @@ private fun ChangedLayout.addedCard(change: LayoutChange.AddCard): Pair<CardKey,
             Container.Favourites -> change.into
             is Container.InGroup -> destination(change.into, control.cardType.topic)
             Container.Home, is Container.InRoom, Container.Lights, Container.Music, Container.Remote -> null
+            Container.HomeSections, is Container.OwnSection -> null
         } ?: return null
     val device = generated.home.devices.find { it.id == control.device }
     val unit = CardUnit(key = CardKey.OfControl(control.id), controls = listOf(control), device = device, room = null)
@@ -294,4 +342,4 @@ private fun ChangedLayout.controlsOf(card: CardLayout): Set<ControlId> =
     card.controls.toSet() + cards.getValue(card.key).includedControls
 
 private fun LayoutChange.CreateGroup.group(): GeneratedGroup =
-    GeneratedGroup(id = group, topic = null, name = name, cards = emptyList())
+    GeneratedGroup(id = group, topic = topic, name = name.ifBlank { null }, cards = emptyList())

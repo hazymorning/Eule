@@ -15,6 +15,7 @@ import io.github.hazymorning.zuhause.home.HomeScreen
 import io.github.hazymorning.zuhause.home.homeUiState
 import io.github.hazymorning.zuhause.home.shownCards
 import io.github.hazymorning.zuhause.home.shownRooms
+import io.github.hazymorning.zuhause.layout.GroupId
 import io.github.hazymorning.zuhause.layout.HomeLayout
 import io.github.hazymorning.zuhause.layout.LayoutChange
 import io.github.hazymorning.zuhause.layout.with
@@ -30,7 +31,8 @@ import io.github.hazymorning.zuhause.room.roomUiState
 
 // Home, the room with the most cards and each tab in edit mode, on the live home: each stays the screen it is, its
 // cards wear grips, and the edit bar stands in the dock; "held" is Home with something held, the bar offering to take
-// it.
+// it; "sections" Home's end with two sections of the user's own, one empty, and "roomSection" the room's end with an
+// empty one, each showing where cards can be dropped into it.
 val editSpecimens: List<Specimen> =
     listOf(
         Specimen(
@@ -40,10 +42,13 @@ val editSpecimens: List<Specimen> =
                 "home" to { home: Home? -> EditHome(appState(checkNotNull(home)), Editing.AtRest) },
                 "held" to { home: Home? -> EditHome(appState(checkNotNull(home)), Editing.Held) },
                 "room" to { home: Home? -> EditRoom(appState(checkNotNull(home))) },
+                "sections" to { home: Home? -> EditHome(appState(checkNotNull(home)).ownSections(), Editing.AtRest) },
+                "roomSection" to { home: Home? -> EditRoom(appState(checkNotNull(home)).newSection()) },
                 "lights" to { home: Home? -> EditLights(appState(checkNotNull(home))) },
                 "music" to { home: Home? -> EditMusic(appState(checkNotNull(home))) },
                 "remote" to { home: Home? -> EditRemote(appState(checkNotNull(home))) },
             ),
+            scrolls = mapOf("sections" to END, "roomSection" to END),
         ),
     )
 
@@ -59,7 +64,7 @@ private fun EditHome(state: AppState, editing: Editing) {
             onOpenStatus = {},
             onSend = { _, _, _ -> },
             contentPadding = padding,
-            edit = HomeEdit(isEditing = true, favourites = moving(), rooms = moving()),
+            edit = HomeEdit(isEditing = true, favourites = moving(), rooms = moving(), own = { moving() }),
         )
     }
 }
@@ -77,6 +82,14 @@ private fun EditRoom(state: AppState) {
         )
     }
 }
+
+// The room with the most cards with a section of the user's own at its end, made a moment ago and still empty.
+@Composable
+private fun AppState.newSection(): AppState =
+    edited { layout ->
+        val room = layout.shownRooms().maxBy { it.shownCards().size }
+        listOf(LayoutChange.CreateGroup(group = GroupId(NEW), room = room.id, name = NEW))
+    }
 
 @Composable
 private fun EditLights(state: AppState) {

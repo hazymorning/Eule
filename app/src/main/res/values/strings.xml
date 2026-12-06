@@ -49,6 +49,7 @@
         <item quantity="other">%d devices that fit no room</item>
     </plurals>
     <string name="home_favourites">Favourites</string>
+    <string name="home_forecast">Forecast</string>
     <string name="home_rooms">Rooms</string>
     <string name="card_target">Target %1$s</string>
     <string name="room_open_music">Open in Music</string>

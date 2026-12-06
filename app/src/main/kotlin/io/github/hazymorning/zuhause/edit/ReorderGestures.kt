@@ -16,13 +16,13 @@ import io.github.hazymorning.zuhause.design.control.HeldTouches
 import io.github.hazymorning.zuhause.design.edit.LocalRemoveTarget
 import io.github.hazymorning.zuhause.design.edit.RemoveTarget
 import io.github.hazymorning.zuhause.design.theme.Sizes
-import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * The touches of a grid's cards in edit mode, watched before the cards see them: a long press picks a card up with a
  * haptic tick, a touch on its grip at once, and a tap does what the grid says, such as opening the card's sheet. A
  * card picked up follows the finger; where the grid can take cards off their page, the edit bar offers itself for
- * that while the card is held ([RemoveTarget]), and a card let go on it is taken off. A touch that moves away first
+ * that while the card is held ([RemoveTarget]), and a card let go on it is taken off; let go over another section of
+ * the page, it moves there ([CardTransfer]). A touch that moves away first
  * is a scroll and stays the list's. Outside edit mode every touch is the cards' own: a long press there opens nothing,
  * as edit mode is opened in Settings. Where the grid [isGripOnly], as a room on Lights holds its lights, only a touch
  * on an item's grip is the grid's; every other touch is left to the cards the item holds.
@@ -92,38 +92,31 @@ private suspend fun <K : Any> AwaitPointerEventScope.touch(
             // The bar's offer ends with the touch, however it ends.
             isSetDown = target.end()
         }
-        if (isSetDown && onRemove != null) {
-            state.take { onRemove(key) }
-        } else {
-            state.drop()?.let { (before, after) -> onMove?.invoke(key, before, after) }
+        val handover = if (isSetDown) null else state.handOver()
+        when {
+            isSetDown && onRemove != null -> {
+                state.take { onRemove(key) }
+            }
+
+            handover != null -> {
+                val zone = checkNotNull(state.zone)
+                state.transfer?.onMove?.invoke(key, zone, handover.zone, handover.before, handover.after)
+            }
+
+            else -> {
+                state.drop()?.let { (before, after) -> onMove?.invoke(key, before, after) }
+            }
         }
     }
 }
-
-// A touch on a grip picks the card up as soon as it moves, or once it has been held as long as a long press; lifted
-// before either, it is a tap on the card. The list under the card never scrolls by a touch on its grip.
-private suspend fun AwaitPointerEventScope.awaitGrip(down: PointerInputChange): Press =
-    withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
-        var press: Press? = null
-        while (press == null) {
-            val event = awaitPointerEvent(PointerEventPass.Initial)
-            val change = event.changes.find { it.id == down.id }
-            press =
-                when {
-                    change == null || !change.pressed -> Press.Tap
-                    (change.position - down.position).getDistance() > viewConfiguration.touchSlop -> Press.Long
-                    else -> null
-                }
-            change?.takeIf { it.pressed }?.consume()
-        }
-        press
-    } ?: Press.Long
 
 // Moves the picked up card with the finger until it lifts, taking every change on the way and telling the edit bar
 // where the finger and the card are. A touch that breaks off puts the card back.
 private suspend fun <K : Any> AwaitPointerEventScope.drag(gesture: Gesture<K>, state: ReorderState<K>) {
     val down = gesture.down
-    state.pickUp(key = gesture.key, at = down.position, isFree = gesture.edit.actions.onRemove != null)
+    // A card that can be taken off its page, or carried to another section, may leave its grid.
+    val isFree = gesture.edit.actions.onRemove != null || state.transfer != null
+    state.pickUp(key = gesture.key, at = down.position, isFree = isFree)
     var isHeld = true
     try {
         while (isHeld) {

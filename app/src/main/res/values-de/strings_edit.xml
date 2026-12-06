@@ -105,4 +105,12 @@
     <string name="edit_undone_menu">Änderung der Menüleiste zurückgenommen</string>
     <string name="edit_undone_reset">Zurücksetzen zurückgenommen</string>
     <string name="edit_undone_changed">Änderung zurückgenommen</string>
+    <string name="edit_empty_section">Kacheln hierher ziehen</string>
+    <string name="edit_new_section">Neue Sektion</string>
+    <string name="edit_choose_cards">Kacheln wählen</string>
+    <string name="edit_choose_rooms">Räume wählen</string>
+    <string name="edit_remove_section">Sektion entfernen</string>
+    <string name="edit_section">Sektion</string>
+    <string name="edit_sections">Sektionen</string>
+    <string name="edit_undone_section">Neue Sektion zurückgenommen</string>
 </resources>

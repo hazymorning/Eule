@@ -4,13 +4,10 @@ import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import io.github.hazymorning.zuhause.design.icon.Glyph
 import io.github.hazymorning.zuhause.design.icon.GlyphIcon
@@ -18,7 +15,6 @@ import io.github.hazymorning.zuhause.design.theme.FixedColours
 import io.github.hazymorning.zuhause.design.theme.Motion
 import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Zuhause
-import io.github.hazymorning.zuhause.design.theme.tappable
 
 /**
  * The grip a card or room shows in edit mode where its action stands otherwise, as large as it ([size]: a tile's
@@ -31,27 +27,13 @@ public fun EditGrip(modifier: Modifier = Modifier, isOnPicture: Boolean = false,
 }
 
 /**
- * The pencil a section's heading shows in edit mode where its action stands otherwise, in the grip's look: what
- * cannot be moved but can be changed. A tap opens what changes it ([onTap]); [description] says so for TalkBack. It
- * takes the room of a heading's line and stands out over it, rather than making the heading taller.
+ * The grip a section's heading shows in edit mode where its action stands otherwise, as large as a tile's and as tall
+ * as the heading's line: a touch on it picks the section up at once, while a tap anywhere on the heading opens what
+ * changes the section.
  */
 @Composable
-public fun EditPencil(description: String, onTap: () -> Unit, modifier: Modifier = Modifier) {
-    Box(
-        modifier =
-        modifier
-            .size(width = Sizes.action, height = Sizes.titleRow)
-            .tappable(onTap = onTap)
-            .semantics { contentDescription = description },
-        contentAlignment = Alignment.Center,
-    ) {
-        EditDisc(
-            glyph = Glyph.Edit,
-            modifier = Modifier.wrapContentSize(unbounded = true),
-            isOnPicture = false,
-            size = Sizes.action,
-        )
-    }
+public fun HeadingGrip(modifier: Modifier = Modifier) {
+    EditDisc(glyph = Glyph.Grip, modifier = modifier, isOnPicture = false, size = Sizes.tileAction)
 }
 
 // The disc of edit mode's signs, as large as the action it stands for ([size]) and in a control's tone, its glyph

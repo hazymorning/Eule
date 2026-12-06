@@ -75,6 +75,7 @@ private val EditStep.words: Int
             EditStep.Form -> R.string.edit_undone_form
             EditStep.Picture -> R.string.edit_undone_picture
             EditStep.Room -> R.string.edit_undone_room
+            EditStep.Section -> R.string.edit_undone_section
             EditStep.Bundle -> R.string.edit_undone_bundle
             EditStep.Menu -> R.string.edit_undone_menu
             EditStep.Reset -> R.string.edit_undone_reset

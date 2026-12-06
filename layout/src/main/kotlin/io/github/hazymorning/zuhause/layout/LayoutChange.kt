@@ -22,9 +22,14 @@ public sealed interface LayoutChange {
         public val placed: Map<LayoutKey, RoomId>,
     ) : LayoutChange
 
+    /**
+     * [card] in [size] on one page: the page of its room where [view] is null, or Home where it is
+     * [Container.HomeSections]. Each page keeps its own.
+     */
     @Serializable
     @SerialName("resize")
-    public data class Resize(public val card: CardKey, public val size: CardSize) : LayoutChange
+    public data class Resize(public val card: CardKey, public val size: CardSize, public val view: Container? = null) :
+        LayoutChange
 
     @Serializable
     @SerialName("hide")
@@ -35,14 +40,15 @@ public sealed interface LayoutChange {
     public data class Show(public val subject: LayoutKey) : LayoutChange
 
     /**
-     * [subject] left out of [view] alone, while it shows everywhere else as before: out of a tab's own list, a card
-     * off the page of its room, or a room off Home.
+     * [subject] left out of [view] alone, while it shows everywhere else as before: out of a tab's own list, a card or
+     * a section off the page of its room, a room off Home, or a section of Home off it. Out of a section of the user's
+     * own, which holds only what was put in it, the card is simply not put there.
      */
     @Serializable
     @SerialName("hide_in")
     public data class HideIn(public val subject: LayoutKey, public val view: Container) : LayoutChange
 
-    /** [subject] back in [view]. */
+    /** [subject] back in [view]; for a section of the user's own on Home, put in it. */
     @Serializable
     @SerialName("show_in")
     public data class ShowIn(public val subject: LayoutKey, public val view: Container) : LayoutChange
@@ -71,10 +77,23 @@ public sealed interface LayoutChange {
     public data class CreateRoom(public val room: RoomId, public val name: String, public val words: List<String>) :
         LayoutChange
 
+    /**
+     * A section of [room]'s page of the user's own, after the others; [topic], where given, is the kind of card it is
+     * made for, which names it while [name] is blank.
+     */
     @Serializable
     @SerialName("create_group")
-    public data class CreateGroup(public val group: GroupId, public val room: RoomId, public val name: String) :
-        LayoutChange
+    public data class CreateGroup(
+        public val group: GroupId,
+        public val room: RoomId,
+        public val name: String,
+        public val topic: GroupTopic? = null,
+    ) : LayoutChange
+
+    /** A section of the user's own on Home, named [name], after Home's other sections. */
+    @Serializable
+    @SerialName("create_section")
+    public data class CreateSection(public val section: GroupId, public val name: String) : LayoutChange
 
     @Serializable
     @SerialName("pin")
@@ -163,8 +182,9 @@ internal val LayoutChange.subjects: Set<LayoutKey>
             is LayoutChange.AddCard -> setOf(LayoutKey.Card(CardKey.OfControl(control)))
             is LayoutChange.CreateRoom -> setOf(LayoutKey.Room(room))
             is LayoutChange.CreateGroup -> setOf(LayoutKey.Group(group), LayoutKey.Room(room))
+            is LayoutChange.CreateSection -> setOf(LayoutKey.Block(Section.Own(section)))
             is LayoutChange.SetBackdrop -> setOfNotNull(room?.let(LayoutKey::Room))
-            is LayoutChange.SetForm -> setOfNotNull((section as? Section.InRoom)?.let { LayoutKey.Room(it.room) })
+            is LayoutChange.SetForm -> setOf(section.subject)
             is LayoutChange.Bundle -> setOf(LayoutKey.Player(bundle.main))
             is LayoutChange.Unbundle -> setOf(LayoutKey.Player(main))
             is LayoutChange.Move, is LayoutChange.SetAccent, LayoutChange.KeepFavourites -> emptySet()

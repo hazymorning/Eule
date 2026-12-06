@@ -5,10 +5,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
-import io.github.hazymorning.zuhause.R
-import io.github.hazymorning.zuhause.design.edit.EditPencil
+import io.github.hazymorning.zuhause.design.edit.HeadingGrip
 import io.github.hazymorning.zuhause.design.theme.Motion
 import io.github.hazymorning.zuhause.design.theme.Radii
 import io.github.hazymorning.zuhause.design.theme.Spacing
@@ -31,7 +29,9 @@ fun <K : Any> SectionCards(
     item: @Composable (key: K, form: SectionForm) -> Unit,
 ) {
     val shape = RoundedCornerShape(Radii.card)
-    Crossfade(targetState = form, animationSpec = Motion.fade(), modifier = modifier, label = "form") { shown ->
+    // An empty section shows where to put cards across the page, whatever its form.
+    val shownForm = if (items.isEmpty()) SectionForm.Grid else form
+    Crossfade(targetState = shownForm, animationSpec = Motion.fade(), modifier = modifier, label = "form") { shown ->
         when (shown) {
             SectionForm.Grid -> {
                 ReorderGrid(
@@ -51,12 +51,7 @@ fun <K : Any> SectionCards(
 }
 
 /**
- * What a section's heading holds last in edit mode ([isEditing]): the pencil that opens what changes the section
- * ([onChange]), such as its form; nothing outside it.
+ * What a section's heading holds last in edit mode ([isEditing]): the grip by which the section is moved; nothing
+ * outside it.
  */
-@Composable
-fun sectionPencil(isEditing: Boolean, onChange: () -> Unit): (@Composable () -> Unit)? {
-    if (!isEditing) return null
-    val description = stringResource(R.string.edit_change_action)
-    return { EditPencil(description = description, onTap = onChange) }
-}
+fun sectionGrip(isEditing: Boolean): (@Composable () -> Unit)? = if (isEditing) ({ HeadingGrip() }) else null

@@ -9,11 +9,11 @@ import io.github.hazymorning.zuhause.haclient.deviceMoved
 import io.github.hazymorning.zuhause.haclient.recordedHome
 import io.github.hazymorning.zuhause.haclient.then
 import io.github.hazymorning.zuhause.haclient.withoutRooms
+import java.time.Instant
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.time.Instant
 
 class SelfSetupTest {
     @Test
@@ -50,12 +50,14 @@ class SelfSetupTest {
     }
 
     @Test
-    fun `grown instance groups More by room word`() {
-        val more = layoutOf(grown).rooms.single { it.id == RoomId.More }
-        val shownCards = { group: GroupLayout -> group.cards.count { it.leftOut == null } }
-        val words = more.groups.filter { it.topic == null }.map { group -> group.name to shownCards(group) }
-        assertEquals(listOf("Kinderzimmer" to 3, "Bad" to 3, "Flur" to 3), words)
-        assertEquals(40, more.groups.sumOf(shownCards))
+    fun `every room's page is laid out by the kind of its devices, in one order`() {
+        val rooms = layoutOf(grown).rooms
+        for (room in rooms) {
+            val topics = room.groups.map { it.topic }
+            assertEquals(GroupTopic.entries.filter { it in topics }, topics)
+        }
+        val more = rooms.single { it.id == RoomId.More }
+        assertEquals(40, more.groups.sumOf { group -> group.cards.count { it.leftOut == null } })
     }
 
     @Test
@@ -64,7 +66,7 @@ class SelfSetupTest {
         val groups = layoutOf(grown).rooms.flatMap { it.groups }
         val group = groups.single { group -> group.cards.any { it.mainControl == light } }
         assertEquals("Licht Flur", group.cards.single { it.mainControl == light }.name)
-        assertEquals(GroupId("${RoomId.More.value}/word/hallway"), group.id)
+        assertEquals(GroupId("${RoomId.More.value}/light"), group.id)
     }
 
     @Test

@@ -152,7 +152,6 @@ private fun AppState.setupInputFor(language: String, words: SetupWords): SetupIn
             roomWords = words.roomWords(language),
             leftOutWords = words.leftOutWords,
             sizeRules = sizeRules,
-            groupingMinCards = Counts.groupingMinCards,
             favouriteSlots =
             mapOf(SectionForm.Grid to Counts.favouriteSlots, SectionForm.Row to Counts.favouriteRowSlots),
         )

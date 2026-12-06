@@ -24,16 +24,22 @@ public fun List<LayoutChange>.compact(generated: GeneratedLayout): List<LayoutCh
 
 // Whether [change] sets what generation yields anyway; this changed holds no changes. A card's generated name
 // depends on the room it ends up in, so a rename is judged in [current].
+// What is put in a section of the user's own is the user's, and leaving something out of one is how it is anyway.
 private fun ChangedLayout.isGenerated(change: LayoutChange, current: ChangedLayout): Boolean =
     when (change) {
-        is LayoutChange.Resize -> cardLayouts[change.card]?.generatedSize == change.size
+        is LayoutChange.Resize -> {
+            change.size == if (change.view == null) cardLayouts[change.card]?.generatedSize else HOME_SIZE
+        }
+
         is LayoutChange.Rename -> change.name.isBlank() || change.name == current.generatedName(change.subject)
         is LayoutChange.Show -> isGeneratedShown(change.subject)
-        is LayoutChange.Unpin, is LayoutChange.ShowIn -> true
+        is LayoutChange.Unpin -> true
+        is LayoutChange.ShowIn -> change.view !is Container.OwnSection
+        is LayoutChange.HideIn -> change.view is Container.OwnSection
         is LayoutChange.SetIcon -> change.icon.isBlank()
         is LayoutChange.Move, is LayoutChange.Hide, is LayoutChange.SetImage -> false
-        is LayoutChange.HideIn -> false
         is LayoutChange.AddCard, is LayoutChange.CreateRoom, is LayoutChange.CreateGroup, is LayoutChange.Pin -> false
+        is LayoutChange.CreateSection -> false
         is LayoutChange.SetBackdrop, is LayoutChange.SetAccent, LayoutChange.KeepFavourites -> false
         is LayoutChange.SetForm -> change.form == change.section.generatedForm
         is LayoutChange.Bundle -> false
@@ -45,6 +51,7 @@ private fun ChangedLayout.generatedName(subject: LayoutKey): String? =
         is LayoutKey.Card -> cardLayouts[subject.card]?.generatedName
         is LayoutKey.Group -> groups[subject.group]?.run { first.name }
         is LayoutKey.Room -> rooms[subject.room]?.name
+        is LayoutKey.Block -> (subject.section as? Section.Own)?.let { ownSections[it.id] }
         is LayoutKey.Player, is LayoutKey.Source -> null
     }
 
@@ -53,7 +60,7 @@ private fun ChangedLayout.isGeneratedShown(subject: LayoutKey): Boolean =
         is LayoutKey.Card -> cards[subject.card]?.isVisible == true
         is LayoutKey.Group -> subject.group in groups
         is LayoutKey.Room -> roomLayouts.any { it.id == subject.room && it.leftOut == null }
-        is LayoutKey.Player, is LayoutKey.Source -> true
+        is LayoutKey.Player, is LayoutKey.Source, is LayoutKey.Block -> true
     }
 
 // Whether [move], without its lapsed placements, leaves its container as generated.
@@ -79,6 +86,7 @@ private fun ChangedLayout.isDormant(change: LayoutChange): Boolean {
         is LayoutChange.ShowIn -> isMissing || !exists(change.view)
         is LayoutChange.SetImage, is LayoutChange.AddCard, is LayoutChange.CreateRoom -> isMissing
         is LayoutChange.CreateGroup, is LayoutChange.Pin, is LayoutChange.Unpin -> isMissing
+        is LayoutChange.CreateSection -> false
         is LayoutChange.SetBackdrop, is LayoutChange.SetAccent, is LayoutChange.SetForm -> isMissing
         is LayoutChange.Bundle, is LayoutChange.Unbundle -> isMissing
         LayoutChange.KeepFavourites -> false
@@ -92,13 +100,16 @@ private fun ChangedLayout.exists(subject: LayoutKey): Boolean =
         is LayoutKey.Room -> subject.room in rooms
         is LayoutKey.Player -> subject.control in generated.home.controls
         is LayoutKey.Source -> subject.player in generated.home.controls
+        is LayoutKey.Block -> (subject.section as? Section.Own)?.let { it.id in ownSections } ?: true
     }
 
 private fun ChangedLayout.exists(container: Container): Boolean =
     when (container) {
         Container.Home, Container.Favourites, Container.Lights, Container.Music, Container.Remote -> true
+        Container.HomeSections -> true
         is Container.InRoom -> container.room in rooms
         is Container.InGroup -> container.group in groups
+        is Container.OwnSection -> container.id in ownSections
     }
 
 private const val DORMANT_CAP = 1000

@@ -38,7 +38,7 @@ public object SelfSetup {
             (rooms + more).orderedBy(home, input.use.roomOrder).map { room ->
                 val (temperature, humidity) = readings[room.id] ?: Pair(emptyList(), emptyList())
                 val inRoom = cards.filter { it.room == room.id }
-                val groups = groupsOf(room = room, cards = inRoom, input = input, collator = collator)
+                val groups = groupsOf(room = room, cards = inRoom, collator = collator)
                 GeneratedRoom(
                     room = room,
                     bucket = bucketOf(room.level, home.levels),

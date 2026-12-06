@@ -4,7 +4,22 @@ import io.github.hazymorning.zuhause.layout.LayoutChange
 import io.github.hazymorning.zuhause.layout.LayoutChangeRecord
 
 /** What an edit step did, as the note after Undo says it. */
-enum class EditStep { Removed, Added, Moved, Sized, Renamed, Glyph, Form, Picture, Room, Bundle, Menu, Reset, Changed }
+enum class EditStep {
+    Removed,
+    Added,
+    Moved,
+    Sized,
+    Renamed,
+    Glyph,
+    Form,
+    Picture,
+    Room,
+    Section,
+    Bundle,
+    Menu,
+    Reset,
+    Changed,
+}
 
 /**
  * What the edit step did that led from the record [before] to the record [after]: by the tabs, where it arranged the
@@ -25,10 +40,12 @@ fun editStep(before: LayoutChangeRecord, after: LayoutChangeRecord): EditStep {
 
 // What a step did by the first of its changes that tells it whatever else the step wrote: a favourite taken out or
 // moved is written beside the pins that keep the others, and what was added is written before the move that places
-// it.
+// it. A section made without a name only takes a card added to a room that had none for its kind.
 private fun telling(change: LayoutChange): EditStep? =
     when (change) {
         is LayoutChange.CreateRoom -> EditStep.Room
+        is LayoutChange.CreateSection -> EditStep.Section
+        is LayoutChange.CreateGroup -> EditStep.Section.takeIf { change.name.isNotBlank() }
         is LayoutChange.Hide, is LayoutChange.HideIn -> EditStep.Removed
         is LayoutChange.AddCard, is LayoutChange.Show -> EditStep.Added
         is LayoutChange.Move -> EditStep.Moved
@@ -40,7 +57,8 @@ private fun stepOf(change: LayoutChange): EditStep =
     when (change) {
         is LayoutChange.Hide, is LayoutChange.HideIn -> EditStep.Removed
         is LayoutChange.Show, is LayoutChange.ShowIn, is LayoutChange.AddCard -> EditStep.Added
-        is LayoutChange.Move, is LayoutChange.CreateGroup -> EditStep.Moved
+        is LayoutChange.Move -> EditStep.Moved
+        is LayoutChange.CreateGroup, is LayoutChange.CreateSection -> EditStep.Section
         is LayoutChange.Pin, is LayoutChange.Unpin, LayoutChange.KeepFavourites -> EditStep.Added
         is LayoutChange.Resize -> EditStep.Sized
         is LayoutChange.Rename -> EditStep.Renamed

@@ -398,13 +398,16 @@ private fun SearchEntry(app: App, backStack: NavBackStack<NavKey>, padding: Padd
 
 /**
  * Whether the docked player shows over [top] while [playing] plays: on Lights, the remote, search and Settings, and on
- * Home and in a room while the screen does not show that player itself, as a favourite or among the cards on the
- * room's page; never on Music, which is all players, nor where the navigation is gone.
+ * Home, all favourites and in a room while the screen does not show that player itself, as a card of Home's, a
+ * favourite or among the cards on the room's page; never on Music, which is all players, nor where the navigation is
+ * gone.
  */
 private fun AppState.showsDockedPlayer(top: NavKey?, playing: ControlId): Boolean {
     val shown = layout
+    val onHome = shown?.run { favourites + sections.filter { it.isShown }.flatMap { it.cards } }
     return when (top) {
-        HomeKey, FavouritesKey -> shown?.favourites?.none { playing in it.controls } ?: true
+        HomeKey -> onHome?.none { playing in it.controls } ?: true
+        FavouritesKey -> shown?.favourites?.none { playing in it.controls } ?: true
         is RoomKey -> shown?.rooms?.find { it.id == top.roomId }?.pageCards()?.none { playing in it.controls } ?: true
         LightsKey, RemoteKey, SearchKey, SettingsKey -> true
         else -> false

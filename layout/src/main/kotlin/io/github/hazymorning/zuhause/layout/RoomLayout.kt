@@ -5,8 +5,9 @@ import io.github.hazymorning.zuhause.haclient.RoomId
 
 /**
  * A room. [name] is null only for More, which shows only while it holds a shown card. Its groups may hold cards that
- * are not shown: hidden or left out. [removed] are its cards taken off its page alone, in the order they were taken
- * off: they stay the room's and show everywhere else.
+ * are not shown: hidden or left out. Its groups are the sections of its page; [removedGroups] are those taken off the
+ * page alone, which hold the cards they had. [removed] are its cards taken off its page alone, in the order they were
+ * taken off: they stay the room's and show everywhere else.
  */
 public data class RoomLayout(
     public val id: RoomId,
@@ -20,4 +21,5 @@ public data class RoomLayout(
     public val temperatureSources: List<ControlId>,
     public val humiditySources: List<ControlId>,
     public val removed: List<CardKey> = emptyList(),
+    public val removedGroups: List<GroupId> = emptyList(),
 )

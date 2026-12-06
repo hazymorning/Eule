@@ -3,6 +3,7 @@ package io.github.hazymorning.zuhause.sheet
 import io.github.hazymorning.zuhause.haclient.ControlId
 import io.github.hazymorning.zuhause.haclient.RoomId
 import io.github.hazymorning.zuhause.layout.CardKey
+import io.github.hazymorning.zuhause.layout.GroupId
 import io.github.hazymorning.zuhause.layout.Section
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -68,7 +69,10 @@ sealed interface SheetKey {
     @SerialName("edit_source")
     data class EditSource(val tv: ControlId, val source: String) : Edit
 
-    /** A section of a page, from its heading: the form it shows what it holds in. */
+    /**
+     * A section of a page, from its heading: its name, the form it shows what it holds in, its place, what it holds
+     * and taking it off the page.
+     */
     @Serializable
     @SerialName("edit_section")
     data class EditSection(val section: Section) : Edit
@@ -103,15 +107,47 @@ sealed interface SheetKey {
     @SerialName("new_room")
     data object NewRoom : Edit
 
+    /** A section of the user's own, named here: on [room]'s page, or on Home where [room] is null. */
+    @Serializable
+    @SerialName("new_section")
+    data class NewSection(val room: RoomId?) : Edit
+
     /** Back to automatic, after a confirmation: [room] alone, or everything when it is null. */
     @Serializable
     @SerialName("reset")
     data class Reset(val room: RoomId?) : Edit
 }
 
-/** Where something was tapped in edit mode: the page its sheet moves it on or takes it off. */
+/**
+ * Where something was tapped in edit mode: the page, and the section of Home, its sheet moves it on or takes it off.
+ */
 @Serializable
-enum class EditPlace { Favourites, Room, Lights, Music, Remote }
+sealed interface EditPlace {
+    @Serializable
+    @SerialName("favourites")
+    data object Favourites : EditPlace
+
+    /** A section of the user's own on Home. */
+    @Serializable
+    @SerialName("own")
+    data class Own(val section: GroupId) : EditPlace
+
+    @Serializable
+    @SerialName("room")
+    data object Room : EditPlace
+
+    @Serializable
+    @SerialName("lights")
+    data object Lights : EditPlace
+
+    @Serializable
+    @SerialName("music")
+    data object Music : EditPlace
+
+    @Serializable
+    @SerialName("remote")
+    data object Remote : EditPlace
+}
 
 /** A page that the list behind edit mode's Add fills: Home, all favourites, a room, a tab, or the bottom menu. */
 @Serializable
@@ -143,4 +179,9 @@ sealed interface AddPlace {
     @Serializable
     @SerialName("menu")
     data object Menu : AddPlace
+
+    /** One section of a page, from its sheet: the cards it holds, or Home's rooms. */
+    @Serializable
+    @SerialName("section")
+    data class Of(val section: Section) : AddPlace
 }

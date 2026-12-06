@@ -33,16 +33,18 @@ import io.github.hazymorning.zuhause.haclient.CardType
 import io.github.hazymorning.zuhause.haclient.ControlId
 import io.github.hazymorning.zuhause.layout.CardLayout
 import io.github.hazymorning.zuhause.layout.CardSize
+import io.github.hazymorning.zuhause.layout.Container
 import io.github.hazymorning.zuhause.layout.LayoutKey
 import io.github.hazymorning.zuhause.sheet.EditPlace
 import io.github.hazymorning.zuhause.sheet.SheetKey
 
 /**
- * A card in edit mode, in two parts. First what holds on the page it was tapped on alone: its size in a room (small,
- * or across the row), the keys that move it a place among its neighbours, and taking it off that page. Then what
- * holds everywhere, as the rows of one block: its name, its symbol and its room, each unfolding under its row,
- * whether it is among the favourites, and hiding it everywhere; for a player, last, the players it shows as one with.
- * Each change applies at once; taking the card off or hiding it ends with [onDone]. Null once the card is gone.
+ * A card in edit mode, in two parts. First what holds on the page it was tapped on alone: its size there, in its room
+ * or on Home, each page keeping its own (small, or across the row), the keys that move it a place among its
+ * neighbours, and taking it off that page. Then what holds everywhere, as the rows of one block: its name, its symbol
+ * and its room, each unfolding under its row, whether it is among the favourites, and hiding it everywhere; for a
+ * player, last, the players it shows as one with. Each change applies at once; taking the card off or hiding it ends
+ * with [onDone]. Null once the card is gone.
  */
 @Composable
 internal fun cardEditPage(
@@ -66,14 +68,21 @@ internal fun cardEditPage(
     }
 }
 
-// What holds on the page the card was tapped on: a size has a look in a room alone, and a place only where the page
-// orders its cards. Music lists a card's player rather than the card.
+// What holds on the page the card was tapped on: a size has a look in a room and on Home alone, and a place only where
+// the page orders its cards. Music lists a card's player rather than the card.
 @Composable
 private fun OnPage(app: App, shown: CardEditUiState, place: EditPlace, onDone: () -> Unit) {
     val card = shown.card
     val subject = if (place == EditPlace.Music) LayoutKey.Player(card.mainControl) else LayoutKey.Card(card.key)
     OnThisPage {
-        if (place == EditPlace.Room) SizeTabs(card) { app.resize(card.key, it) }
+        when (place) {
+            EditPlace.Room -> SizeTabs(card = card, size = card.size) { app.resize(card.key, it) }
+            EditPlace.Favourites, is EditPlace.Own -> {
+                SizeTabs(card = card, size = card.homeSize) { app.resize(card.key, it, view = Container.HomeSections) }
+            }
+
+            EditPlace.Lights, EditPlace.Music, EditPlace.Remote -> Unit
+        }
         shown.place?.let { at ->
             PlaceKeys(place = at, towards = Towards.Sides) { by -> app.moveAt(place, subject, by) }
         }
@@ -164,10 +173,11 @@ private fun Unfolding(
     }
 }
 
-// The sizes with a look of their own for the card's type: small, two to a row, or wide, across it; a speaker's or
-// TV's player card also large, with its volume. A size without a look of its own shows as wide.
+// The sizes with a look of their own for the card's type, the card being in [size]: small, two to a row, or wide,
+// across it; a speaker's or TV's player card also large, with its volume. A size without a look of its own shows as
+// wide.
 @Composable
-private fun SizeTabs(card: CardLayout, onResize: (CardSize) -> Unit) {
+private fun SizeTabs(card: CardLayout, size: CardSize, onResize: (CardSize) -> Unit) {
     val looks = if (card.cardType == CardType.Media) CardSize.entries else listOf(CardSize.Small, CardSize.Wide)
     val sizes = looks.filter { it in card.allowedSizes }
     val names =
@@ -179,7 +189,7 @@ private fun SizeTabs(card: CardLayout, onResize: (CardSize) -> Unit) {
     if (sizes.size < looks.size) return
     Tabs(
         options = sizes.map(names::getValue),
-        selected = sizes.indexOf(card.size).takeIf { it >= 0 } ?: sizes.indexOf(CardSize.Wide),
+        selected = sizes.indexOf(size).takeIf { it >= 0 } ?: sizes.indexOf(CardSize.Wide),
         onSelect = { onResize(sizes[it]) },
     )
 }

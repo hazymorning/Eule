@@ -6,8 +6,9 @@ import io.github.hazymorning.zuhause.haclient.RoomId
 /**
  * The layout shown: the generated layout plus the user's changes. [statusCards] holds every card, hidden or not;
  * [removedFavourites] the cards taken out of the favourites, in the order they were taken out, and [removedRooms] the
- * rooms taken off Home alone, which show everywhere else. [lights], [music] and [remote] are how those tabs arrange
- * their own lists, and [forms] the form of each section the user gave one.
+ * rooms taken off Home alone, which show everywhere else. [sections] are Home's sections in their order, those left
+ * out of Home among them. [lights], [music] and [remote] are how those tabs arrange their own lists, and [forms] the
+ * form of each section the user gave one, a room's section by its group.
  */
 public data class HomeLayout(
     public val rooms: List<RoomLayout>,
@@ -16,11 +17,29 @@ public data class HomeLayout(
     public val statusCards: List<CardLayout>,
     public val removedFavourites: List<CardLayout> = emptyList(),
     public val removedRooms: List<RoomId> = emptyList(),
+    public val sections: List<HomeSection> = generatedHomeSections.map { HomeSection(it) },
     public val lights: ViewLayout = ViewLayout(),
     public val music: ViewLayout = ViewLayout(),
     public val remote: ViewLayout = ViewLayout(),
     public val forms: Map<Section, SectionForm> = emptyMap(),
 )
+
+/**
+ * A section of Home: its rooms, its favourites, its weather, or one of the user's own, which holds the [cards] put in
+ * it. [name] is the user's name for it, else the one a section of the user's own was made with ([generatedName]); null
+ * where the section is named by itself. [isShown] is false for a section left out of Home, which the list behind Add
+ * brings back.
+ */
+public data class HomeSection(
+    public val section: Section,
+    public val name: String? = null,
+    public val cards: List<CardLayout> = emptyList(),
+    public val isShown: Boolean = true,
+    public val generatedName: String? = null,
+)
+
+/** Home's sections as a new home has them: its rooms, its favourites, then its weather. */
+internal val generatedHomeSections: List<Section> = listOf(Section.Rooms, Section.Favourites, Section.Weather)
 
 /** The form [section] shows in: the user's, or the one it has by itself. */
 public fun HomeLayout.formOf(section: Section): SectionForm = forms[section] ?: section.generatedForm

@@ -23,6 +23,10 @@ internal class ChangeIndex(changes: List<LayoutChange>, private val linkedKeys: 
             .filterIsInstance<LayoutChange.HideIn>()
             .groupBy({ it.view }, { it.subject })
             .mapValues { (_, subjects) -> subjects.toSet() }
+
+    /** What was put in each list that holds only what is put in it, a section of the user's own, in that order. */
+    val shownIn: Map<Container, List<LayoutKey>> =
+        latest.filterIsInstance<LayoutChange.ShowIn>().groupBy({ it.view }, { it.subject })
     private val renames = latest.filterIsInstance<LayoutChange.Rename>().filter { it.name.isNotBlank() }
     val names: Map<LayoutKey, String> = renames.associate { it.subject to it.name }
     val icons: Map<CardKey, String> = latest.filterIsInstance<LayoutChange.SetIcon>().associate { it.card to it.icon }
@@ -30,17 +34,23 @@ internal class ChangeIndex(changes: List<LayoutChange>, private val linkedKeys: 
         latest.filterIsInstance<LayoutChange.SetImage>().associate {
             it.card to it.image
         }
-    val sizes: Map<CardKey, CardSize> = latest.filterIsInstance<LayoutChange.Resize>().associate { it.card to it.size }
+    private val resizes = latest.filterIsInstance<LayoutChange.Resize>().groupBy { it.view }
+
+    /** The sizes cards were given on the page of their room, and on Home. */
+    val sizes: Map<CardKey, CardSize> = resizes[null].orEmpty().associate { it.card to it.size }
+    val homeSizes: Map<CardKey, CardSize> =
+        resizes[Container.HomeSections].orEmpty().associate { it.card to it.size }
     val pins: List<CardKey> = latest.filterIsInstance<LayoutChange.Pin>().map { it.card }
 
-    /** The form of each section the user gave one. */
+    /** The form of each section the user gave one, a room's section by its group. */
     val forms: Map<Section, SectionForm> =
-        latest.filterIsInstance<LayoutChange.SetForm>().associate { it.section to it.form }
+        latest.filterIsInstance<LayoutChange.SetForm>().associate { it.section.current to it.form }
 
     /** Whether the favourites are the user's own: the pinned cards and no others ([LayoutChange.KeepFavourites]). */
     val keepsFavourites: Boolean = LayoutChange.KeepFavourites in latest
     val added: List<LayoutChange.AddCard> = latest.filterIsInstance<LayoutChange.AddCard>()
     val createdGroups: List<LayoutChange.CreateGroup> = latest.filterIsInstance<LayoutChange.CreateGroup>()
+    val createdSections: List<LayoutChange.CreateSection> = latest.filterIsInstance<LayoutChange.CreateSection>()
 
     fun moveInto(container: Container): LayoutChange.Move? = moves.lastOrNull { it.into == container }
 
@@ -65,7 +75,7 @@ private val LayoutChange.slot: Pair<String, Any?>
     get() =
         when (this) {
             is LayoutChange.Move -> "move" to into
-            is LayoutChange.Resize -> "resize" to card
+            is LayoutChange.Resize -> "resize" to (card to view)
             is LayoutChange.Hide -> (if (fromFavouritesOnly) "pin" else "visibility") to subject
             is LayoutChange.Show -> "visibility" to subject
             is LayoutChange.HideIn -> "view" to (view to subject)
@@ -76,11 +86,12 @@ private val LayoutChange.slot: Pair<String, Any?>
             is LayoutChange.AddCard -> "add" to control
             is LayoutChange.CreateRoom -> "room" to room
             is LayoutChange.CreateGroup -> "group" to group
+            is LayoutChange.CreateSection -> "section" to section
             is LayoutChange.Pin -> "pin" to LayoutKey.Card(card)
             is LayoutChange.Unpin -> "pin" to LayoutKey.Card(card)
             is LayoutChange.SetBackdrop -> "backdrop" to room
             is LayoutChange.SetAccent -> "accent" to null
-            is LayoutChange.SetForm -> "form" to section
+            is LayoutChange.SetForm -> "form" to section.current
             LayoutChange.KeepFavourites -> "favourites" to null
             is LayoutChange.Bundle -> "bundle" to bundle.main
             is LayoutChange.Unbundle -> "bundle" to main
@@ -138,6 +149,10 @@ private fun LayoutChange.merged(linkedKeys: Map<CardKey, CardKey>): LayoutChange
         }
 
         is LayoutChange.AddCard, is LayoutChange.CreateRoom, is LayoutChange.CreateGroup -> {
+            this
+        }
+
+        is LayoutChange.CreateSection -> {
             this
         }
 

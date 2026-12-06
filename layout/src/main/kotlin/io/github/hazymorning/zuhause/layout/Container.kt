@@ -37,12 +37,32 @@ public sealed interface Container {
     @Serializable
     @SerialName("remote")
     public data object Remote : Container
+
+    /**
+     * Home's sections ([LayoutKey.Block]): the rooms, the favourites, the weather and those of the user's own, in their
+     * order, and those Home leaves out. It is also the page a card's size on Home holds on ([LayoutChange.Resize]).
+     */
+    @Serializable
+    @SerialName("home_sections")
+    public data object HomeSections : Container
+
+    /**
+     * A section of the user's own on Home ([LayoutChange.CreateSection]): the cards put in it ([LayoutChange.ShowIn]),
+     * in their order. It shows only what was put in it.
+     */
+    @Serializable
+    @SerialName("own_section")
+    public data class OwnSection(public val id: GroupId) : Container
 }
 
-/** Whether a move into the container puts an item there; the favourites and a tab's list only order what they show. */
+/**
+ * Whether a move into the container puts an item there; the favourites, a section of the user's own, Home's sections
+ * and a tab's list only order what they show.
+ */
 internal val Container.places: Boolean
     get() =
         when (this) {
             Container.Home, is Container.InRoom, is Container.InGroup -> true
             Container.Favourites, Container.Lights, Container.Music, Container.Remote -> false
+            Container.HomeSections, is Container.OwnSection -> false
         }

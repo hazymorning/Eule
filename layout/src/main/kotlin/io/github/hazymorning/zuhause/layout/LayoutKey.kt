@@ -29,4 +29,9 @@ public sealed interface LayoutKey {
     @Serializable
     @SerialName("source")
     public data class Source(public val player: ControlId, public val name: String) : LayoutKey
+
+    /** A section of Home: its rooms, its favourites, its weather or one of the user's own. */
+    @Serializable
+    @SerialName("block")
+    public data class Block(public val section: Section) : LayoutKey
 }

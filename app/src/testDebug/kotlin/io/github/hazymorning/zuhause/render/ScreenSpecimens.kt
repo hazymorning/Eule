@@ -43,15 +43,19 @@ import io.github.hazymorning.zuhause.haclient.Home
 import io.github.hazymorning.zuhause.home.FavouritesScreen
 import io.github.hazymorning.zuhause.home.HomeScreen
 import io.github.hazymorning.zuhause.home.homeUiState
+import io.github.hazymorning.zuhause.home.pageGroups
 import io.github.hazymorning.zuhause.home.shownCards
 import io.github.hazymorning.zuhause.home.shownRooms
 import io.github.hazymorning.zuhause.layout.CardSize
+import io.github.hazymorning.zuhause.layout.Container
+import io.github.hazymorning.zuhause.layout.GroupId
 import io.github.hazymorning.zuhause.layout.LayoutChange
 import io.github.hazymorning.zuhause.layout.LayoutChangeRecord
 import io.github.hazymorning.zuhause.layout.LayoutKey
 import io.github.hazymorning.zuhause.layout.Section
 import io.github.hazymorning.zuhause.layout.SectionForm
 import io.github.hazymorning.zuhause.layout.generatedForm
+import io.github.hazymorning.zuhause.layout.move
 import io.github.hazymorning.zuhause.layout.with
 import io.github.hazymorning.zuhause.lights.LightsScreen
 import io.github.hazymorning.zuhause.lights.lightsUiState
@@ -63,9 +67,7 @@ import io.github.hazymorning.zuhause.media.startOrder
 import io.github.hazymorning.zuhause.restored
 import io.github.hazymorning.zuhause.room.LocalRoomPictures
 import io.github.hazymorning.zuhause.room.RoomScreen
-import io.github.hazymorning.zuhause.room.SectionKind
 import io.github.hazymorning.zuhause.room.roomUiState
-import io.github.hazymorning.zuhause.room.sectionOf
 import io.github.hazymorning.zuhause.search.SearchScreen
 import io.github.hazymorning.zuhause.search.searchUiState
 import io.github.hazymorning.zuhause.setupWords
@@ -79,7 +81,8 @@ import kotlinx.coroutines.awaitCancellation
 // there, "update" a ready update, "forms" the rooms as tiles and, at its end, the favourites in a row, "favourites" more favourites
 // than show, and all of them on their page, "kinds" a favourite of each kind of tile on that page, its title gone up
 // under the bar in "kindsScrolled", to its end in "kindsEnd", "weather" Home's end with the days of the forecast,
-// "sheet" the vacuum's sheet open over Home; a room is the first one in the
+// "sections" Home's end with two sections of the user's own, the empty one not showing, "sheet" the vacuum's sheet open
+// over Home; a room is the first one in the
 // row, or the one with the most cards, or the first with its devices set wide, with its sections in rows ("forms") or
 // gone up until its name stands in the bar ("scrolled"); "longNames" shows Lights with the lights named as long as
 // homes name them; search shows its tab before anything is typed and with what the home holds of a word.
@@ -104,6 +107,7 @@ val screenSpecimens: List<Specimen> =
                 "kindsScrolled" to { home: Home? -> Favourites(appState(checkNotNull(home)).everyKind()) },
                 "kindsEnd" to { home: Home? -> Favourites(appState(checkNotNull(home)).everyKind()) },
                 "weather" to { home: Home? -> Home(appState(checkNotNull(home))) },
+                "sections" to { home: Home? -> Home(appState(checkNotNull(home)).ownSections()) },
                 "sheet" to { home: Home? ->
                     val state = appState(checkNotNull(home))
                     Home(state, overlay = { SheetOverScreen(state) })
@@ -117,6 +121,7 @@ val screenSpecimens: List<Specimen> =
                 "kindsEnd" to END,
                 "formsEnd" to END,
                 "weather" to END,
+                "sections" to END,
             ),
             pulls = mapOf("pulled" to PULL),
         ),
@@ -244,14 +249,40 @@ private fun AppState.wideCards(): AppState {
 // of them, in a row, and the sections of the first room in rows.
 private fun AppState.otherForms(): AppState {
     val layout = checkNotNull(layout)
-    val room = layout.shownRooms().first().id
-    val sections = listOf(Section.Rooms, Section.Favourites) + SectionKind.entries.map { it.sectionOf(room) }
+    val groups = layout.shownRooms().first().pageGroups()
+    val sections = listOf(Section.Rooms, Section.Favourites) + groups.map { Section.Group(it.id) }
     val forms =
         sections.map { section ->
             val other = SectionForm.entries.first { it != section.generatedForm }
             LayoutChange.SetForm(section, other)
         }
     return copy(layout = checkNotNull(generated).with(changes.changes + forms))
+}
+
+// Two sections of the user's own on Home, before its forecast: one holding the first room's first cards, the other
+// made a moment ago and still empty.
+@Composable
+internal fun AppState.ownSections(): AppState {
+    val live = this
+    return edited { layout ->
+        val generated = checkNotNull(live.generated)
+        val evening = GroupId(EVENING)
+        val empty = GroupId(NEW)
+        val made =
+            listOf(LayoutChange.CreateSection(evening, EVENING), LayoutChange.CreateSection(empty, NEW)) +
+                layout.shownRooms().first().shownCards().take(OWN_CARDS).map {
+                    LayoutChange.ShowIn(LayoutKey.Card(it.key), Container.OwnSection(evening))
+                }
+        listOf(evening, empty).fold(made) { changes, section ->
+            changes +
+                generated.move(
+                    changes = live.changes.changes + changes,
+                    subject = LayoutKey.Block(Section.Own(section)),
+                    into = Container.HomeSections,
+                    before = LayoutKey.Block(Section.Weather),
+                )
+        }
+    }
 }
 
 @Composable
@@ -374,7 +405,7 @@ private const val UPDATE = "0.2.0"
 private const val SOME_WAY = 64f
 private const val FAR = 420f
 private const val PAST_TITLE = 140f
-private const val END = 4000f
+internal const val END = 4000f
 
 // How far a finger pulls Home down past its top, far enough to refresh.
 private const val PULL = 240f
@@ -383,6 +414,11 @@ private const val MORE = 3
 
 // A word a home's lights and rooms hold.
 private const val TYPED = "li"
+
+// Sections of the user's own, named as a user would name them, and how many cards the first holds.
+private const val EVENING = "Abends"
+internal const val NEW = "Neu"
+private const val OWN_CARDS = 3
 
 private val LONG_NAMES =
     listOf(

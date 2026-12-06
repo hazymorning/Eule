@@ -2,9 +2,14 @@ package io.github.hazymorning.zuhause.edit
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
@@ -15,7 +20,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Shape
@@ -27,23 +32,23 @@ import androidx.compose.ui.layout.Placeable
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalViewConfiguration
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import io.github.hazymorning.zuhause.design.Timing
+import io.github.hazymorning.zuhause.R
 import io.github.hazymorning.zuhause.design.card.Carousel
 import io.github.hazymorning.zuhause.design.card.columnsIn
 import io.github.hazymorning.zuhause.design.edit.LocalRemoveTarget
 import io.github.hazymorning.zuhause.design.edit.heldApart
 import io.github.hazymorning.zuhause.design.edit.lifted
 import io.github.hazymorning.zuhause.design.theme.Motion
+import io.github.hazymorning.zuhause.design.theme.Radii
 import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
-import kotlin.time.Duration
-import kotlin.time.Duration.Companion.nanoseconds
-import kotlin.time.DurationUnit
+import io.github.hazymorning.zuhause.design.theme.Text
+import io.github.hazymorning.zuhause.design.theme.Zuhause
+import io.github.hazymorning.zuhause.design.theme.concentric
 
 /**
  * Cards two to a row, a wide one ([isWide]) across the row, each row as tall as its tallest card, as the card grid has
@@ -141,36 +146,50 @@ private fun <K : Any> Grid(
         state.holds(items)
         state.shown = shown
     }
+    // A section among the page's others: a card can be carried out of it into another and in from one.
+    val transfer = LocalCardTransfer.current?.takeIf { edit.isEditing }
+    val zone = edit.zone
+    DisposableEffect(state, transfer, zone) {
+        state.transfer = transfer
+        state.zone = zone
+        if (transfer != null && zone != null) transfer.join(zone, state)
+        onDispose { if (transfer != null && zone != null) transfer.leave(zone, state) }
+    }
+    // An empty section shows, in edit mode alone, where to put cards.
+    val isEmpty = shown.isEmpty() && edit.isEditing && zone != null
     if (state.dragged != null) {
         edit.scroll?.let { page ->
             AutoScroll(
-                state = state,
                 scroll = page,
+                pointer = { state.pointerInWindow },
                 // The list rests under a finger over the edit bar, which lies past the list's foot.
                 speed = { edge, fastest ->
                     if (target.isOver) 0f else page.speedAt(y = state.pointerInWindow.y, edge = edge, fastest = fastest)
                 },
                 scrollBy = { page.list.scrollBy(it) },
+                onScrolled = state::follow,
             )
         }
         row?.let { own ->
             AutoScroll(
-                state = state,
                 scroll = own,
+                pointer = { state.pointerInWindow },
                 speed = { edge, fastest ->
                     val shown = own.bounds
                     val at = state.pointerInWindow.x
                     edgeSpeed(at = at, start = shown.left, end = shown.right, edge = edge, fastest = fastest)
                 },
                 scrollBy = { own.scroll.scrollBy(it) },
+                onScrolled = state::follow,
             )
         }
     }
     Layout(
         content = {
-            shown.forEach { key ->
+            state.composedFor(shown, items).forEach { key ->
                 key(key) { GridItem(key = key, state = state, edit = edit, shape = shape, kind = kind) { item(key) } }
             }
+            if (isEmpty) EmptySection(Modifier.layoutId(EMPTY))
         },
         modifier =
         modifier
@@ -192,7 +211,8 @@ private fun <K : Any> GridItem(
     kind: GridKind,
     content: @Composable () -> Unit,
 ) {
-    val appear = remember { Animatable(if (state.isSettled) 0f else 1f) }
+    // A card set down here from another section shows at once, where it was let go.
+    val appear = remember { Animatable(if (state.isSettled && !state.isArriving(key)) 0f else 1f) }
     LaunchedEffect(appear) { appear.animateTo(1f, Motion.fade()) }
     val semantics =
         when {
@@ -214,54 +234,17 @@ private fun <K : Any> GridItem(
     }
 }
 
-// What [scroll] is scrolls ([scrollBy]) while the card being moved rests near one of its edges, as fast as [speed]
-// says for an edge that deep and a speed that high at most, and the card stays under the finger. It scrolls once the
-// finger has come to rest there for a moment, and then takes up its speed gently: a card on its way past an edge, as
-// to the edit bar, leaves it still, however slowly it goes.
-@Composable
-private fun <K : Any> AutoScroll(
-    state: ReorderState<K>,
-    scroll: Any,
-    speed: (edge: Float, fastest: Float) -> Float,
-    scrollBy: suspend (Float) -> Float,
-) {
-    val density = LocalDensity.current
-    val slop = LocalViewConfiguration.current.touchSlop
-    val speedNow by rememberUpdatedState(speed)
-    LaunchedEffect(state, scroll) {
-        val edge = with(density) { Sizes.scrollEdge.toPx() }
-        val fastest = with(density) { Sizes.scrollSpeed.toPx() }
-        var last = withFrameNanos { it }
-        var rested = Duration.ZERO
-        var restedAt = state.pointerInWindow
-        while (true) {
-            val now = withFrameNanos { it }
-            val frame = (now - last).nanoseconds
-            last = now
-            val speed = speedNow(edge, fastest)
-            val at = state.pointerInWindow
-            // Until the list scrolls, a finger that moves on has not come to rest.
-            val movesOn = rested < Timing.scrollDwell && (at - restedAt).getDistance() > slop
-            if (speed == 0f || movesOn) {
-                rested = Duration.ZERO
-                restedAt = at
-            } else {
-                rested += frame
-            }
-            val share = ((rested - Timing.scrollDwell) / Timing.scrollRamp).toFloat().coerceIn(0f, 1f)
-            val step = speed * share * frame.toDouble(DurationUnit.SECONDS).toFloat()
-            if (step != 0f && scrollBy(step) != 0f) state.follow()
-        }
-    }
-}
-
 // Rows of cards as [ReorderGrid] lays them out, or the one row of [ReorderRow]; each card is drawn where the state
-// says, on its way to its place.
+// says, on its way to its place. A card of another section carried over the grid takes a place it does not draw, and
+// one carried out of it is drawn where it is, with no place. An empty section is the place to put cards.
+@Suppress("LongMethod") // One grid's measure: the cards, the one carried, a visitor's place, an empty section.
 private fun <K : Any> gridPolicy(state: ReorderState<K>, row: GridRow?, isWide: (K) -> Boolean): MeasurePolicy =
     MeasurePolicy { measurables, constraints ->
         val gap = Spacing.grid.roundToPx()
         val byKey = measurables.associateBy { it.layoutId }
-        val order = state.shown.filter { it in byKey }
+        val empty = byKey[EMPTY]
+        val order = state.shown.filter { it in byKey || state.visitorOf(it) != null }
+        val carried = (state.dragged ?: state.taken)?.takeIf { it !in order && it in byKey }
         val metrics =
             if (row == null) {
                 val columns = columnsIn(width = constraints.maxWidth.toDp(), fontScale = fontScale).perRow
@@ -273,27 +256,67 @@ private fun <K : Any> gridPolicy(state: ReorderState<K>, row: GridRow?, isWide: 
                 GridLayout.Metrics(width = across, gap = gap, columns = columns)
             }
         val width = metrics.width
-        val wide = order.associateWith { row == null && (metrics.columns == 1 || isWide(it)) }
+        val wide =
+            order.associateWith { key ->
+                row == null && (metrics.columns == 1 || (state.visitorOf(key)?.isWide ?: isWide(key)))
+            }
         val placeables = HashMap<K, Placeable>()
-        order.filter(wide::getValue).forEach { key ->
+        order.filter { wide.getValue(it) && it in byKey }.forEach { key ->
             placeables[key] = byKey.getValue(key).measure(Constraints(minWidth = width, maxWidth = width))
         }
         val heights =
-            order.associateWith { placeables[it]?.height ?: byKey.getValue(it).minIntrinsicHeight(metrics.column) }
+            order.associateWith { key ->
+                state.visitorOf(key)?.size?.height
+                    ?: placeables[key]?.height
+                    ?: byKey.getValue(key).minIntrinsicHeight(metrics.column)
+            }
         val slots = slotsOf(order = order, isWide = wide::getValue, heightOf = heights::getValue, metrics = metrics)
-        val layout = GridLayout(metrics = metrics, slots = slots, heights = heights, wide = wide)
-        order.filterNot(wide::getValue).forEach { key ->
+        // The card carried away keeps its height and its width among the grid's, should it come back.
+        val carriedSize = carried?.let { mapOf(it to state.carriedSize.height) }.orEmpty()
+        val carriedWide = carried?.let { mapOf(it to state.isCarriedWide) }.orEmpty()
+        val layout =
+            GridLayout(metrics = metrics, slots = slots, heights = heights + carriedSize, wide = wide + carriedWide)
+        order.filter { !wide.getValue(it) && it in byKey }.forEach { key ->
             val slot = slots.getValue(key)
             placeables[key] = byKey.getValue(key).measure(Constraints.fixed(width = slot.width, height = slot.height))
         }
+        val carriedPlace = state.carriedPlace()
+        val drawnCarried =
+            carried?.let { byKey.getValue(it).measure(Constraints.fixed(carriedPlace.width, carriedPlace.height)) }
+        val drawnEmpty = empty?.measure(Constraints(minWidth = width, maxWidth = width))
         state.measured(layout)
-        layout(width, layout.height) {
+        layout(width, drawnEmpty?.height ?: layout.height) {
             order.forEach { key ->
                 val position = state.placeOf(key, slots.getValue(key).topLeft)
-                placeables.getValue(key).place(position, zIndex = if (key == state.lifted) 1f else 0f)
+                placeables[key]?.place(position, zIndex = if (key == state.lifted) 1f else 0f)
             }
+            drawnCarried?.place(carriedPlace.topLeft, zIndex = 1f)
+            drawnEmpty?.place(0, 0)
         }
     }
+
+// The place to put cards in a section that holds none, in edit mode: a quiet face as tall as a scene's tile, which
+// says so.
+@Composable
+private fun EmptySection(modifier: Modifier) {
+    Box(
+        modifier =
+        modifier
+            .fillMaxWidth()
+            .height(Sizes.tileScene)
+            .background(Zuhause.colours.surfaceOff, RoundedCornerShape(concentric(Radii.card))),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = stringResource(R.string.edit_empty_section),
+            style = Zuhause.type.label,
+            colour = Zuhause.colours.textSecondary,
+        )
+    }
+}
+
+// The layout id of an empty section's place to put cards.
+private const val EMPTY = "empty"
 
 // In edit mode a card's own controls stay still: this cover takes every touch that lands on the card.
 private val blockTouches =

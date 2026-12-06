@@ -1,60 +1,30 @@
 package io.github.hazymorning.zuhause.layout
 
 import io.github.hazymorning.zuhause.haclient.CardType
-import io.github.hazymorning.zuhause.haclient.RoomId
 import java.math.BigInteger
 import java.text.Collator
 import java.util.Locale
 
 /**
- * S11, a room's groups: one unnamed group below the threshold, else one per topic, and in More first one per word
- * class that several shown cards share. Cards are ordered by type, group cards first, then by name.
+ * S11, a room's groups, the sections of its page: one per topic that holds a card, in the topics' order, so that a
+ * room's page is laid out by the kind of its devices until the user arranges it otherwise. Cards are ordered by type,
+ * group cards first, then by name.
  */
-internal fun groupsOf(
-    room: SetupRoom,
-    cards: List<GeneratedCard>,
-    input: SetupInput,
-    collator: Collator,
-): List<GeneratedGroup> {
-    val isGrouped = cards.count { it.isVisible } >= input.groupingMinCards
-    val words = if (room.id == RoomId.More && isGrouped) wordsOf(cards, input.roomWords) else emptyMap()
+internal fun groupsOf(room: SetupRoom, cards: List<GeneratedCard>, collator: Collator): List<GeneratedGroup> {
     val absorbed = cards.filter { it.unit.absorbedBy != null }.groupBy { it.unit.absorbedBy }
     val sorted = cards.filter { it.unit.absorbedBy == null }.sortedWith(cardOrder(room.words, collator))
-
-    fun group(suffix: String, topic: GroupTopic?, name: String?, members: List<GeneratedCard>) =
-        GeneratedGroup(
-            id = GroupId("${room.id.value}/$suffix"),
-            topic = topic,
-            name = name,
-            cards = members.flatMap { card -> listOf(card.key) + absorbed[card.key].orEmpty().map { it.key } },
-        )
-    val wordGroups =
-        input.roomWords.filter { it in words.values }.map { word ->
-            val members = sorted.filter { words[it.key] == word }
-            group(suffix = "word/${word.classId}", topic = null, name = word.name, members = members)
-        }
-    val rest = sorted.filter { it.key !in words }
-    val others =
-        if (isGrouped) {
-            GroupTopic.entries.map { topic ->
-                val members = rest.filter { it.topic == topic }
-                group(suffix = topic.name.lowercase(Locale.ROOT), topic = topic, name = null, members = members)
-            }
-        } else {
-            listOf(group(suffix = "all", topic = null, name = null, members = rest))
-        }
-    return (wordGroups + others).filter { it.cards.isNotEmpty() }
-}
-
-// The word class of each card in More whose class at least two shown cards share, one of them controllable.
-private fun wordsOf(cards: List<GeneratedCard>, classes: List<RoomWord>): Map<CardKey, RoomWord> {
-    val classOf = cards.mapNotNull { card -> classes.firstClass(card.unit.names)?.let { card.key to it } }.toMap()
-    val byClass = cards.filter { it.isVisible && it.key in classOf }.groupBy { classOf.getValue(it.key) }
-    val shared =
-        byClass.filterValues { members ->
-            members.size >= PROPOSAL_MIN_CARDS && members.count { it.unit.isControllable } >= PROPOSAL_MIN_CONTROLLABLE
-        }
-    return classOf.filterValues { it in shared }
+    return GroupTopic.entries
+        .map { topic ->
+            GeneratedGroup(
+                id = GroupId("${room.id.value}/${topic.name.lowercase(Locale.ROOT)}"),
+                topic = topic,
+                name = null,
+                cards =
+                sorted
+                    .filter { it.topic == topic }
+                    .flatMap { card -> listOf(card.key) + absorbed[card.key].orEmpty().map { it.key } },
+            )
+        }.filter { it.cards.isNotEmpty() }
 }
 
 private fun cardOrder(words: WordSet, collator: Collator): Comparator<GeneratedCard> {
@@ -109,14 +79,14 @@ private val typeOrder =
         CardType.Detector,
     )
 
+/** The section of a room's page that a card of this type stands in until the user puts it elsewhere. */
 public val CardType.topic: GroupTopic
     get() =
         when (this) {
             CardType.Light -> GroupTopic.Light
             CardType.Scene -> GroupTopic.Scene
-            CardType.Climate -> GroupTopic.Climate
-            CardType.Cover -> GroupTopic.Cover
+            CardType.Climate, CardType.Cover -> GroupTopic.Climate
             CardType.Media -> GroupTopic.Media
-            CardType.Switch, CardType.Vacuum, CardType.Generic, CardType.Sensor -> GroupTopic.Other
-            CardType.Lock, CardType.Camera, CardType.Detector -> GroupTopic.Safety
+            CardType.Switch, CardType.Vacuum, CardType.Generic -> GroupTopic.Other
+            CardType.Lock, CardType.Camera, CardType.Detector, CardType.Sensor -> GroupTopic.Safety
         }

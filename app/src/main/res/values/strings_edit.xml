@@ -105,4 +105,12 @@
     <string name="edit_undone_menu">Menu change undone</string>
     <string name="edit_undone_reset">Reset undone</string>
     <string name="edit_undone_changed">Change undone</string>
+    <string name="edit_empty_section">Drag cards here</string>
+    <string name="edit_new_section">New section</string>
+    <string name="edit_choose_cards">Choose tiles</string>
+    <string name="edit_choose_rooms">Choose rooms</string>
+    <string name="edit_remove_section">Remove section</string>
+    <string name="edit_section">Section</string>
+    <string name="edit_sections">Sections</string>
+    <string name="edit_undone_section">New section undone</string>
 </resources>
