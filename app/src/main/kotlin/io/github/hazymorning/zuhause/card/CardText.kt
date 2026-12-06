@@ -23,12 +23,16 @@ import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import java.util.Locale
 
-/** The status line of a card: its state in a few words. */
+/**
+ * The status line of a card: its state in a few words; a scene's, when it last ran ("Last run 22:14"), so that a tap on
+ * it shows that it ran, and before its first run what it is.
+ */
 @Composable
 fun status(card: CardUiState): String =
     when {
         card.state == ControlState.Unavailable -> stringResource(R.string.connection_unreachable)
-        card.type == CardType.Scene -> stringResource(R.string.card_scene)
+        card.type == CardType.Scene -> card.lastRun?.let { stringResource(R.string.card_last_run, since(it)) }
+            ?: stringResource(R.string.card_scene)
         card.type == CardType.Camera -> stringResource(R.string.card_camera)
         else -> controlStatus(card.state, card.kind, card.unit)
     }

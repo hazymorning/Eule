@@ -8,6 +8,7 @@ import io.github.hazymorning.zuhause.haclient.ControlKind
 import io.github.hazymorning.zuhause.haclient.ControlState
 import io.github.hazymorning.zuhause.haclient.Home
 import io.github.hazymorning.zuhause.haclient.changedAt
+import io.github.hazymorning.zuhause.haclient.lastRun
 import io.github.hazymorning.zuhause.layout.CardKey
 import io.github.hazymorning.zuhause.layout.CardLayout
 import io.github.hazymorning.zuhause.layout.CardSize
@@ -19,7 +20,8 @@ import java.time.Instant
  * command under way, and whether a command on it is pending or why it failed. [subjects] are what a command from it
  * counts as a use of: the card and its room. [size] is as the layout has it, and so is [icon], the name of the glyph
  * the user chose for it in place of its own; null without one. [changedAt] is when the main control's state last
- * changed, such as when a light went on; null where the home has not told it.
+ * changed, such as when a light went on; null where the home has not told it. [lastRun] is when a scene or a script
+ * last ran; null before its first run.
  */
 data class CardUiState(
     val key: CardKey,
@@ -38,6 +40,7 @@ data class CardUiState(
     val size: CardSize = CardSize.Small,
     val icon: String? = null,
     val changedAt: Instant? = null,
+    val lastRun: Instant? = null,
 ) {
     val isError: Boolean get() = error != null
 }
@@ -62,6 +65,7 @@ fun cardUiState(card: CardLayout, home: Home, roomName: String?): CardUiState {
         size = card.size,
         icon = card.icon,
         changedAt = home.changedAt(card.mainControl),
+        lastRun = home.lastRun(card.mainControl),
     )
 }
 

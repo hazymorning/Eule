@@ -21,6 +21,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.decodeFromJsonElement
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -44,6 +45,21 @@ class HomeTest {
         assertEquals(RoomId("living_room"), home.devices.single { it.id == light.device }.room)
         assertEquals(ControlState.Light(isOn = false), home.states[CEILING])
         assertEquals(listOf(ControlId("weather.home_forecast")), home.weatherControls)
+    }
+
+    @Test
+    fun `a scene and a script tell when they last ran, and nothing before their first run`() {
+        val ran = "2026-12-06T17:40:12.345678+00:00"
+        val states = snapshot().toMutableMap()
+        states[SCENE.value] = states.getValue(SCENE.value).copy(s = ran)
+        val script = states.getValue(SCRIPT.value)
+        states[SCRIPT.value] = script.copy(a = JsonObject(script.a + ("last_triggered" to JsonPrimitive(ran))))
+        val home = Home().apply(HomeInput.Loaded(source(states)))
+        val at = Instant.parse("2026-12-06T17:40:12.345678Z")
+        assertEquals(listOf(at, at), listOf(home.lastRun(SCENE), home.lastRun(SCRIPT)))
+        assertNull(loaded().lastRun(SCENE))
+        assertNull(loaded().lastRun(SCRIPT))
+        assertNull(home.lastRun(CEILING))
     }
 
     @Test
@@ -528,6 +544,8 @@ class HomeTest {
 }
 
 private val CEILING = ControlId("light.living_room_ceiling")
+private val SCENE = ControlId("scene.movie_night")
+private val SCRIPT = ControlId("script.good_night")
 private val TV = ControlId("media_player.living_room_tv")
 private val VACUUM = ControlId("vacuum.robot_vacuum")
 private val LIVING_SPEAKER = ControlId("media_player.living_room_speaker")

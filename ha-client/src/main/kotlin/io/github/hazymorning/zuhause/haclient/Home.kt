@@ -2,6 +2,7 @@ package io.github.hazymorning.zuhause.haclient
 
 import java.time.Instant
 import java.time.LocalDate
+import java.time.OffsetDateTime
 import java.time.ZoneId
 
 /**
@@ -115,5 +116,20 @@ private fun CalendarEvent.startDay(zone: ZoneId): LocalDate = Instant.ofEpochMil
  */
 public fun Home.changedAt(control: ControlId): Instant? =
     source.states[control.value]?.changedAt?.let { Instant.ofEpochMilli((it * MILLIS_PER_SECOND).toLong()) }
+
+/**
+ * When [control], a scene or a script, last ran, as Home Assistant keeps it across its restarts, unlike when its state
+ * last changed: a scene's state, a script's last start. Null before its first run, and for anything that does not run.
+ */
+public fun Home.lastRun(control: ControlId): Instant? {
+    val state = source.states[control.value] ?: return null
+    val at =
+        when (control.domain) {
+            "scene" -> state.state
+            "script" -> state.attributes.string("last_triggered")
+            else -> null
+        }
+    return at?.let { runCatching { OffsetDateTime.parse(it).toInstant() }.getOrNull() }
+}
 
 private const val MILLIS_PER_SECOND = 1000

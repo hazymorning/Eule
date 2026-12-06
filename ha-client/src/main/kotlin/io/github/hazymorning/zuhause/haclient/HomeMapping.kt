@@ -766,7 +766,7 @@ private val String.isAuxiliaryDomain: Boolean get() = this in HIDDEN_DOMAINS || 
 private fun JsonObject.hasFeature(flags: Long): Boolean =
     ((get("supported_features") as? JsonPrimitive)?.longOrNull ?: 0) and flags != 0L
 
-private fun JsonObject.string(key: String): String? = (get(key) as? JsonPrimitive)?.contentOrNull
+internal fun JsonObject.string(key: String): String? = (get(key) as? JsonPrimitive)?.contentOrNull
 
 private fun JsonObject.double(key: String): Double? = (get(key) as? JsonPrimitive)?.doubleOrNull
 
