@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.constrainWidth
 import io.github.hazymorning.zuhause.design.R
 import io.github.hazymorning.zuhause.design.icon.Glyph
+import io.github.hazymorning.zuhause.design.state.Placeholder
 import io.github.hazymorning.zuhause.design.theme.Motion
 import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
@@ -81,6 +82,20 @@ public fun WeatherChip(
         )
     }
 }
+
+/**
+ * The place of the weather now while the home loads: a capsule as tall as [WeatherChip], its disc and its inset, and
+ * about as wide as the chip is with the weather in a short word, breathing as every placeholder does, so that the head
+ * keeps its height as the weather comes.
+ */
+@Composable
+public fun WeatherChipPlaceholder(modifier: Modifier = Modifier) {
+    val height = Sizes.nowDisc + Spacing.inset * 2
+    Placeholder(modifier = modifier.size(width = height * PLACE_WIDTH, height = height), shape = CircleShape)
+}
+
+// How many of its heights wide the weather's place is: as wide as the chip with a short word.
+private const val PLACE_WIDTH = 1.75f
 
 // Stacks the lines it holds: the first always, each further one only where it fits the width whole. The first alone
 // is the least width it asks, all of them on their lines the most.

@@ -46,6 +46,7 @@ import io.github.hazymorning.zuhause.design.navigation.titleInset
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
+import io.github.hazymorning.zuhause.design.weather.WeatherChipPlaceholder
 import io.github.hazymorning.zuhause.edit.CardTransfer
 import io.github.hazymorning.zuhause.edit.DragScroll
 import io.github.hazymorning.zuhause.edit.GridActions
@@ -377,15 +378,19 @@ private fun Head(state: HomeUiState, actions: HomeActions) {
             }
         },
         end = {
-            state.weather?.let { weather ->
-                HomeWeatherChip(
-                    weather = weather,
-                    isUnavailable = state.isWeatherUnavailable,
-                    onOpen = actions.onOpenWeather,
-                    // As far down as the name, so that the weather centres on the words rather than on the room
-                    // above them.
-                    modifier = Modifier.padding(top = titleInset()).testTag(TestTags.HOME_WEATHER),
-                )
+            // As far down as the name, so that the weather centres on the words rather than on the room above them.
+            val place = Modifier.padding(top = titleInset())
+            val weather = state.weather
+            when {
+                weather != null ->
+                    HomeWeatherChip(
+                        weather = weather,
+                        isUnavailable = state.isWeatherUnavailable,
+                        onOpen = actions.onOpenWeather,
+                        modifier = place.testTag(TestTags.HOME_WEATHER),
+                    )
+                // While the home loads, the weather's place, so that the head does not grow as it comes.
+                state.isLoading -> WeatherChipPlaceholder(modifier = place)
             }
         },
     )
