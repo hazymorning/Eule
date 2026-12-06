@@ -50,8 +50,9 @@ public class Home internal constructor(
 
 /**
  * This home with [bundles] standing in for their members, each as one player under its main one's id, which can do
- * what its members can between them; its members show nowhere of their own. Bundling a bundled home again starts from
- * the players as the server shows them. The structure stays the same instance while the server's and the bundles do.
+ * what its members can between them; a member shows on its own only as the main player of a bundle of its own. Bundling
+ * a bundled home again starts from the players as the server shows them. The structure stays the same instance while
+ * the server's and the bundles do.
  */
 public fun Home.bundled(bundles: List<PlayerBundle>): Home {
     val raw = bundling?.raw ?: structure
@@ -83,6 +84,10 @@ public fun Home.membersFor(bundle: PlayerBundle, role: BundleRole): List<Control
 /** The member of [bundle] that takes [role], each as the server shows it; null when none can. */
 public fun Home.memberFor(bundle: PlayerBundle, role: BundleRole): ControlId? =
     bundle.memberFor(role, (bundling?.raw ?: structure).controls)
+
+/** The members of [bundle] that turn on and off with it, each as the server shows it. */
+public fun Home.powerMembers(bundle: PlayerBundle): List<ControlId> =
+    bundle.powerMembers((bundling?.raw ?: structure).controls)
 
 /** Whether the levels, rooms, devices, controls and weather control are the same as in [other]. */
 public fun Home.hasSameStructure(other: Home?): Boolean =

@@ -158,6 +158,7 @@ private fun BundlePage(state: AppState) {
             state = checkNotNull(bundleEditUiState(state, tv)),
             onToggle = {},
             onRole = { _, _ -> },
+            onTaking = { _, _ -> },
             onDissolve = {},
             contentPadding = PaddingValues(),
         )

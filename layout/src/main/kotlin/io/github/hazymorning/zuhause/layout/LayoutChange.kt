@@ -127,7 +127,7 @@ public sealed interface LayoutChange {
     @SerialName("set_form")
     public data class SetForm(public val section: Section, public val form: SectionForm) : LayoutChange
 
-    /** [bundle]'s players as one, in place of the bundle its main player was in before, if any. */
+    /** [bundle]'s players as one, in place of the bundle made of its main player before, if any. */
     @Serializable
     @SerialName("bundle")
     public data class Bundle(public val bundle: PlayerBundle) : LayoutChange
@@ -138,10 +138,7 @@ public sealed interface LayoutChange {
     public data class Unbundle(public val main: ControlId) : LayoutChange
 }
 
-/**
- * The bundles of players these changes make, the latest of each main player, in the order they were made; a player in
- * more than one of them is in the newest only.
- */
+/** The bundles of players these changes make, the latest of each main player, in the order they were made. */
 public fun List<LayoutChange>.bundles(): List<PlayerBundle> {
     val latest = LinkedHashMap<ControlId, PlayerBundle>()
     for (change in this) {
@@ -154,15 +151,7 @@ public fun List<LayoutChange>.bundles(): List<PlayerBundle> {
         latest.remove(main)
         if (change is LayoutChange.Bundle) latest[main] = change.bundle
     }
-    val claimed = mutableSetOf<ControlId>()
-    val kept =
-        latest.values.reversed().mapNotNull { bundle ->
-            val members = bundle.members.filter { it !in claimed }
-            if (bundle.main !in members || members.size < 2) return@mapNotNull null
-            claimed += members
-            bundle.copy(members = members)
-        }
-    return kept.reversed()
+    return latest.values.toList()
 }
 
 /** What a change sets something of; a move sets the order of its container only. */

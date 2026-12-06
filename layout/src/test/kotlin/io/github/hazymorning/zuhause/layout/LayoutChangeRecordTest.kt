@@ -52,9 +52,9 @@ class LayoutChangeRecordTest {
         val steps = listOf(widened, widened.undone()).map { it.changes.bundles() }
         assertEquals(listOf(listOf(wider), listOf(bundle)), steps)
         assertEquals(emptyList<LayoutChange>(), widened.with(LayoutChange.Unbundle(TV), generated).changes)
-        // A newer bundle keeps a player an older one names too, which leaves the older one none to bundle with.
+        // A player can be in more than one bundle, as an amplifier is in its own and in the TV's it plays for.
         val kitchen = PlayerBundle(main = KITCHEN, members = listOf(KITCHEN, SPEAKER))
-        assertEquals(listOf(kitchen), bundled.with(LayoutChange.Bundle(kitchen), generated).changes.bundles())
+        assertEquals(listOf(bundle, kitchen), bundled.with(LayoutChange.Bundle(kitchen), generated).changes.bundles())
     }
 
     @Test

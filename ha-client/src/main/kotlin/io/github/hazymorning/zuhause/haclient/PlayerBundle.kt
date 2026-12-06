@@ -5,15 +5,22 @@ import kotlinx.serialization.Serializable
 /**
  * Players the user made one, as a universal media player does in Home Assistant: a TV with the amplifier its sound
  * plays through, or the same speaker as two integrations know it. The bundle shows under [main]'s id wherever its
- * [members] would show, and none of them shows on its own; [members] holds every player of it, [main] first. [roles]
- * names the member that takes a part for all of them, such as the volume; a part no member is named for goes to the
- * one [memberFor] picks. What the bundle plays comes from the member that plays.
+ * [members] would show; [members] holds every player of it, [main] first. A player can be in more than one bundle, as
+ * an amplifier is in its own and in the TV's it plays for, and shows on its own only as the main player of one.
+ *
+ * Which members take each part for all of them, the user names, as the universal media player's commands and
+ * attributes do. [roles] names the member for a part one member takes, such as the volume; a part no member is named
+ * for goes to the one [memberFor] picks. [playback] names the members whose playback the bundle shows and controls, all
+ * of them while it names none; the first of them that plays leads. [power] names the members that turn on and off with
+ * the bundle, the one [memberFor] picks for [BundleRole.Power] while it names none.
  */
 @Serializable
 public data class PlayerBundle(
     public val main: ControlId,
     public val members: List<ControlId>,
     public val roles: Map<BundleRole, ControlId> = emptyMap(),
+    public val playback: Set<ControlId>? = null,
+    public val power: Set<ControlId>? = null,
 )
 
 /** A part one member of a [PlayerBundle] takes for all of them. */
@@ -21,11 +28,20 @@ public enum class BundleRole {
     /** The volume, its slider and its keys, the remote's too: an amplifier's rather than the TV's it plays for. */
     Volume,
 
-    /** On and off: a TV's rather than the amplifier's that follows it. */
+    /** On and off where the bundle names no [PlayerBundle.power]: a TV's, not the amplifier's that follows it. */
     Power,
 
     /** The inputs to choose from: a TV's apps and connections. */
     Sources,
+
+    /**
+     * The title, artist and cover shown while the bundle plays, from the member named for them while it plays of its
+     * own: a streaming box's rather than the TV's it plays on. Without one, they come from the member that leads.
+     */
+    Cover,
+
+    /** The keys of the remote: a TV's rather than those of the box that plays on it. */
+    Remote,
 }
 
 /** The members of this bundle among [controls] that can take [role], in the bundle's order. */
@@ -34,13 +50,29 @@ public fun PlayerBundle.membersFor(role: BundleRole, controls: Map<ControlId, Co
 
 /**
  * The member of this bundle among [controls] that takes [role]: the one named for it while it can, else the first that
- * can, a speaker or amplifier before a TV for the volume and a TV first for the rest; null when none can.
+ * can, a speaker or amplifier before a TV for the volume and a TV first for the rest; null when none can. The cover
+ * has none but the one named, as it comes from the member that leads.
  */
 public fun PlayerBundle.memberFor(role: BundleRole, controls: Map<ControlId, Control>): ControlId? {
     val able = membersFor(role, controls)
     val named = roles[role]?.takeIf { it in able }
+    if (named != null || role == BundleRole.Cover) return named
     val isTvFirst = role != BundleRole.Volume
-    return named ?: able.sortedBy { controls.getValue(it).isTv != isTvFirst }.firstOrNull()
+    return able.sortedBy { controls.getValue(it).isTv != isTvFirst }.firstOrNull()
+}
+
+/** The members whose playback this bundle shows and controls, in its order: those it names, else all of them. */
+public fun PlayerBundle.playbackMembers(): List<ControlId> =
+    playback?.let { named -> members.filter { it in named } }?.ifEmpty { null } ?: members
+
+/**
+ * The members of this bundle among [controls] that turn on and off with it, in its order: those it names that can,
+ * else the one [memberFor] picks for [BundleRole.Power]; none when none can.
+ */
+public fun PlayerBundle.powerMembers(controls: Map<ControlId, Control>): List<ControlId> {
+    val able = membersFor(BundleRole.Power, controls)
+    val named = power?.let { named -> able.filter { it in named } }?.ifEmpty { null }
+    return named ?: listOfNotNull(memberFor(BundleRole.Power, controls))
 }
 
 private fun Control.can(role: BundleRole): Boolean =
@@ -48,6 +80,8 @@ private fun Control.can(role: BundleRole): Boolean =
         BundleRole.Volume -> capabilities.canSetVolume || capabilities.canStepVolume || capabilities.canMute
         BundleRole.Power -> capabilities.canSwitch
         BundleRole.Sources -> capabilities.canSelectSource
+        BundleRole.Cover -> true
+        BundleRole.Remote -> remote != null
     }
 
 /** A TV: a player its integration calls one, or one whose keys can be pressed. */

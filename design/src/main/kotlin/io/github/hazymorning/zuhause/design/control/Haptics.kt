@@ -34,7 +34,7 @@ public class Haptics internal constructor(private val feedback: HapticFeedback) 
         feedback.performHapticFeedback(HapticFeedbackType.Confirm)
     }
 
-    /** A command did not take effect. */
+    /** A command did not take effect, or a choice could not be undone, as the last of those chosen. */
     public fun reject() {
         feedback.performHapticFeedback(HapticFeedbackType.Reject)
     }

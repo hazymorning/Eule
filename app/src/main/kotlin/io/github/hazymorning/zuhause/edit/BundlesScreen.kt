@@ -18,12 +18,11 @@ import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
 import io.github.hazymorning.zuhause.App
 import io.github.hazymorning.zuhause.BundleKey
-import io.github.hazymorning.zuhause.BundlesKey
 import io.github.hazymorning.zuhause.R
 import io.github.hazymorning.zuhause.StepList
 import io.github.hazymorning.zuhause.collectUiState
 import io.github.hazymorning.zuhause.design.Formats
-import io.github.hazymorning.zuhause.design.control.Dropdown
+import io.github.hazymorning.zuhause.design.control.DropdownRow
 import io.github.hazymorning.zuhause.design.control.TextLink
 import io.github.hazymorning.zuhause.design.media.SpeakerRow
 import io.github.hazymorning.zuhause.design.navigation.SectionHeader
@@ -66,6 +65,7 @@ fun BundleEntry(app: App, backStack: NavBackStack<NavKey>, key: BundleKey) {
         state = shown,
         onToggle = { app.toggleBundled(shown, it) },
         onRole = { role, member -> app.setRole(shown, role, member) },
+        onTaking = { part, member -> app.toggleTaking(shown, part, member) },
         onDissolve = { app.dissolve(shown.main) },
         contentPadding = WindowInsets.navigationBars.asPaddingValues(),
     )
@@ -168,14 +168,16 @@ internal fun BundlesScreen(
 
 /**
  * A player's bundle: the other players it shows as one with, such as a TV with the amplifier its sound plays through,
- * each as a row that a tap takes in or out at once; the last one out leaves it on its own again. For each part more
- * than one member could take, such as the volume, a dropdown chooses the member that takes it. Dissolve ends it.
+ * each as a row that a tap takes in or out at once; the last one out leaves it on its own again. Then who does what:
+ * for each part more than one member could take, a row unfolds those that could, to choose the one that takes it, such
+ * as the volume ([onRole]), or those that share it, playback and power ([onTaking]). Dissolve ends it.
  */
 @Composable
 internal fun BundleScreen(
     state: BundleEditUiState,
     onToggle: (ControlId) -> Unit,
-    onRole: (BundleRole, ControlId) -> Unit,
+    onRole: (BundleRole, ControlId?) -> Unit,
+    onTaking: (BundlePart, ControlId) -> Unit,
     onDissolve: () -> Unit,
     contentPadding: PaddingValues,
 ) {
@@ -211,15 +213,14 @@ internal fun BundleScreen(
                 )
             }
         }
-        state.roles.forEach { choice ->
-            item(key = choice.role.name) {
-                val title = stringResource(roleTitle(choice.role))
-                Part(title = title, modifier = page) {
-                    Dropdown(
-                        options = labels(choice.members),
-                        selected = choice.selected.takeIf { it >= 0 },
-                        onSelect = { onRole(choice.role, choice.members[it].id) },
-                        label = title,
+        if (state.parts.isNotEmpty()) {
+            item(key = PARTS) {
+                Part(title = stringResource(R.string.edit_bundle_parts), modifier = page) {
+                    SettingsGroup(
+                        rows =
+                        state.parts.map { choice ->
+                            { key(choice.part) { PartRow(choice = choice, onRole = onRole, onTaking = onTaking) } }
+                        },
                     )
                 }
             }
@@ -262,6 +263,54 @@ internal fun BundleLink(app: App, main: ControlId, onOpen: (ControlId) -> Unit) 
     }
 }
 
+// A part of a bundle as a row that unfolds the members that could take it: to choose the one that takes it, for the
+// cover after the choice of what plays, or to take each in or out of those that share it.
+@Composable
+private fun PartRow(
+    choice: PartChoice,
+    onRole: (BundleRole, ControlId?) -> Unit,
+    onTaking: (BundlePart, ControlId) -> Unit,
+) {
+    val part = choice.part
+    val title = stringResource(partTitle(part))
+    val names = labels(choice.members)
+    val chosen = choice.members.indices.filter { choice.members[it].id in choice.chosen }
+    val role = part.role
+    when {
+        part.isMany -> {
+            val all = if (choice.members.size == 2) R.string.edit_bundle_both else R.string.edit_bundle_all
+            DropdownRow(
+                label = title,
+                options = names,
+                chosen = chosen.toSet(),
+                summary =
+                if (chosen.size == names.size) {
+                    stringResource(all)
+                } else {
+                    chosen.joinToString(", ") { names[it] }
+                },
+                onToggle = { onTaking(part, choice.members[it].id) },
+            )
+        }
+
+        role == BundleRole.Cover ->
+            DropdownRow(
+                label = title,
+                options = listOf(stringResource(R.string.edit_bundle_cover_leading)) + names,
+                selected = chosen.firstOrNull()?.let { it + 1 } ?: 0,
+                onSelect = { onRole(role, choice.members.getOrNull(it - 1)?.id) },
+            )
+
+        role != null ->
+            DropdownRow(
+                label = title,
+                options = names,
+                selected = chosen.firstOrNull(),
+                onSelect = { onRole(role, choice.members[it].id) },
+            )
+    }
+}
+
 // A part of a page: its header, with an action at its end, then its content.
 @Composable
 private fun Part(
@@ -284,15 +333,19 @@ private fun summaryOf(bundle: BundleSummary): String {
     return listOfNotNull(count, bundle.providers.joinToString(", ").ifEmpty { null }).joinToString(Formats.SEPARATOR)
 }
 
-private fun roleTitle(role: BundleRole): Int =
-    when (role) {
-        BundleRole.Volume -> R.string.edit_bundle_volume
-        BundleRole.Power -> R.string.edit_bundle_power
-        BundleRole.Sources -> R.string.edit_bundle_sources
+private fun partTitle(part: BundlePart): Int =
+    when (part) {
+        BundlePart.Playback -> R.string.edit_bundle_playback
+        BundlePart.Cover -> R.string.edit_bundle_cover
+        BundlePart.Volume -> R.string.edit_bundle_volume
+        BundlePart.Sources -> R.string.edit_bundle_sources
+        BundlePart.Power -> R.string.edit_bundle_power
+        BundlePart.Remote -> R.string.edit_bundle_remote
     }
 
 private const val SUGGESTED = "suggested"
 private const val BUNDLES = "bundles"
 private const val SINGLE = "single"
 private const val MEMBERS = "members"
+private const val PARTS = "parts"
 private const val DISSOLVE = "dissolve"

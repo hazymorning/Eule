@@ -35,6 +35,9 @@ import androidx.compose.ui.semantics.expand
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.text.style.TextAlign
 import io.github.hazymorning.zuhause.design.icon.Glyph
 import io.github.hazymorning.zuhause.design.icon.GlyphIcon
 import io.github.hazymorning.zuhause.design.theme.Motion
@@ -66,7 +69,7 @@ public fun Dropdown(
     val colours = Zuhause.colours
     val shape = RoundedCornerShape(concentric(Radii.key))
     val chosen = selected?.let(options::getOrNull)
-    Unfolding(options = options, selected = selected, onSelect = onSelect) { isOpen, toggle, unfolded ->
+    Unfolding(options = options, chosen = setOfNotNull(selected), onChoose = onSelect) { isOpen, toggle, unfolded ->
         Column(modifier = modifier.fillMaxWidth().clip(shape).background(Zuhause.controlFace)) {
             Row(
                 modifier =
@@ -107,53 +110,89 @@ public fun DropdownRow(
     modifier: Modifier = Modifier,
     placeholder: String = "",
 ) {
-    val colours = Zuhause.colours
     val chosen = selected?.let(options::getOrNull)
+    Unfolding(options = options, chosen = setOfNotNull(selected), onChoose = onSelect) { isOpen, toggle, unfolded ->
+        UnfoldingRow(label = label, chosen = chosen, placeholder = placeholder, isOpen, toggle, unfolded, modifier)
+    }
+}
+
+/**
+ * A settings row that chooses one or more of several [options], as the row that chooses one does: the muted [label]
+ * at the start, the [summary] of those [chosen] in ink and a chevron at the end. A tap unfolds the options under the
+ * row, each with a check while chosen, and a tap on one takes it in or out ([onToggle]) and leaves them open, until
+ * another tap on the row folds them away. The last one chosen stays in: a tap on it only buzzes.
+ */
+@Composable
+public fun DropdownRow(
+    label: String,
+    options: List<String>,
+    chosen: Set<Int>,
+    summary: String,
+    onToggle: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Unfolding(options = options, chosen = chosen, onChoose = onToggle, isMany = true) { isOpen, toggle, unfolded ->
+        UnfoldingRow(label = label, chosen = summary, placeholder = "", isOpen, toggle, unfolded, modifier)
+    }
+}
+
+// A settings row's face and its options under it: the muted [label] at the start, then the [chosen] option in ink, or
+// the muted [placeholder] without one, which the label leaves the rest of the row to and which ends in an ellipsis
+// where that is too narrow, and the chevron at the end.
+@Composable
+private fun UnfoldingRow(
+    label: String,
+    chosen: String?,
+    placeholder: String,
+    isOpen: Boolean,
+    toggle: () -> Unit,
+    unfolded: @Composable (Modifier) -> Unit,
+    modifier: Modifier,
+) {
+    val colours = Zuhause.colours
     val shape = RoundedCornerShape(concentric(Radii.key))
-    Unfolding(options = options, selected = selected, onSelect = onSelect) { isOpen, toggle, unfolded ->
-        Column(modifier = modifier.fillMaxWidth()) {
-            Row(
-                modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = Sizes.touch)
-                    .choice(label = label, chosen = chosen, isOpen = isOpen, onToggle = toggle)
-                    .padding(vertical = Spacing.m),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(Spacing.m),
-            ) {
-                Text(
-                    text = label,
-                    style = Zuhause.type.body,
-                    colour = colours.textSecondary,
-                    modifier = Modifier.weight(1f),
-                )
-                Text(
-                    text = chosen ?: placeholder,
-                    style = Zuhause.type.body,
-                    colour = if (chosen != null) colours.textPrimary else colours.textSecondary,
-                )
-                Chevron(isOpen = isOpen)
-            }
-            unfolded(
-                Modifier
-                    .padding(bottom = Spacing.m)
-                    .clip(shape)
-                    .background(Zuhause.controlFace)
-                    .padding(vertical = Spacing.xs),
+    Column(modifier = modifier.fillMaxWidth()) {
+        Row(
+            modifier =
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = Sizes.touch)
+                .choice(label = label, chosen = chosen, isOpen = isOpen, onToggle = toggle)
+                .padding(vertical = Spacing.m),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Spacing.m),
+        ) {
+            Text(text = label, style = Zuhause.type.body, colour = colours.textSecondary, maxLines = 1)
+            Text(
+                text = chosen ?: placeholder,
+                style = Zuhause.type.body,
+                colour = if (chosen != null) colours.textPrimary else colours.textSecondary,
+                maxLines = 1,
+                align = TextAlign.End,
+                modifier = Modifier.weight(1f),
             )
+            Chevron(isOpen = isOpen)
         }
+        unfolded(
+            Modifier
+                .padding(bottom = Spacing.m)
+                .clip(shape)
+                .background(Zuhause.controlFace)
+                .padding(vertical = Spacing.xs),
+        )
     }
 }
 
 // What unfolds the options: [content] lays out the field, given whether the options are open, a way to open or fold
-// them, and the options themselves, to place under the field with a modifier of its own. Once open, the field and
-// its options come into view where they scroll, such as at a sheet's foot.
+// them, and the options themselves, to place under the field with a modifier of its own. A tap on an option chooses
+// it and folds them away, or, where [isMany], takes it in or out of those [chosen] and leaves them open, the last one
+// staying in. Once open, the field and its options come into view where they scroll, such as at a sheet's foot.
 @Composable
 private fun Unfolding(
     options: List<String>,
-    selected: Int?,
-    onSelect: (Int) -> Unit,
+    chosen: Set<Int>,
+    onChoose: (Int) -> Unit,
+    isMany: Boolean = false,
     content: @Composable (isOpen: Boolean, toggle: () -> Unit, unfolded: @Composable (Modifier) -> Unit) -> Unit,
 ) {
     val haptics = rememberHaptics()
@@ -165,11 +204,14 @@ private fun Unfolding(
             sight.bringIntoView()
         }
     }
-    val choose = { index: Int ->
-        isOpen = false
-        if (index != selected) {
-            haptics.tick()
-            onSelect(index)
+    val choose: (Int) -> Unit = { index ->
+        if (!isMany) isOpen = false
+        when {
+            isMany && chosen == setOf(index) -> haptics.reject()
+            isMany || index !in chosen -> {
+                haptics.tick()
+                onChoose(index)
+            }
         }
     }
     Column(modifier = Modifier.bringIntoViewRequester(sight)) {
@@ -179,7 +221,7 @@ private fun Unfolding(
                 enter = expandVertically(Motion.fold, expandFrom = Alignment.Top) + fadeIn(Motion.fade()),
                 exit = shrinkVertically(Motion.fold, shrinkTowards = Alignment.Top) + fadeOut(Motion.fade()),
             ) {
-                Options(options = options, selected = selected, onChoose = choose, modifier = modifier)
+                Options(options = options, chosen = chosen, isMany = isMany, onChoose = choose, modifier = modifier)
             }
         }
     }
@@ -217,20 +259,28 @@ private fun Chevron(isOpen: Boolean) {
     )
 }
 
-// The options one under the other, each as tall as a key, the chosen one with a check in the accent.
+// The options one under the other, each as tall as a key, those chosen with a check in the accent: one to choose, as
+// TalkBack reads a radio button, or, where [isMany], each to take in or out, as it reads a checkbox.
 @Composable
-private fun Options(options: List<String>, selected: Int?, onChoose: (Int) -> Unit, modifier: Modifier) {
+private fun Options(
+    options: List<String>,
+    chosen: Set<Int>,
+    isMany: Boolean,
+    onChoose: (Int) -> Unit,
+    modifier: Modifier,
+) {
     val colours = Zuhause.colours
-    Column(modifier = modifier.fillMaxWidth().selectableGroup()) {
+    Column(modifier = modifier.fillMaxWidth().then(if (isMany) Modifier else Modifier.selectableGroup())) {
         options.forEachIndexed { index, option ->
-            val isChosen = index == selected
+            val isChosen = index in chosen
             Row(
                 modifier =
                 Modifier
                     .fillMaxWidth()
                     .heightIn(min = Sizes.key)
-                    .semantics { this.selected = isChosen }
-                    .tappable(onTap = { onChoose(index) }, role = Role.RadioButton)
+                    .semantics {
+                        if (isMany) toggleableState = ToggleableState(isChosen) else selected = isChosen
+                    }.tappable(onTap = { onChoose(index) }, role = if (isMany) Role.Checkbox else Role.RadioButton)
                     .padding(horizontal = Spacing.l, vertical = Spacing.s),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(Spacing.m),

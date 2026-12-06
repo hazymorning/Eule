@@ -378,6 +378,44 @@ class HomeTest {
     }
 
     @Test
+    fun `a player can be in more than one bundle, and shows on its own as the main player of one`() {
+        val raw = loaded()
+        val kitchen = PlayerBundle(main = KITCHEN_SPEAKER, members = listOf(KITCHEN_SPEAKER, OFFICE_SPEAKER))
+        val tv = PlayerBundle(main = TV, members = listOf(TV, KITCHEN_SPEAKER))
+        val bundles = listOf(kitchen, tv)
+        val home = raw.bundled(bundles)
+        val hidden = listOf(TV, KITCHEN_SPEAKER, OFFICE_SPEAKER).map { home.controls.getValue(it).isAuxiliary }
+        assertEquals(listOf(false, false, true), hidden)
+        assertEquals(bundles, listOf(KITCHEN_SPEAKER, TV).map(home::bundleOf))
+        // The TV's volume goes to the speaker, and a command to the speaker shows on both bundles it is in.
+        val volume = Command.SetVolume(listOf(TV), VOLUME)
+        assertEquals(volume.copy(controls = listOf(KITCHEN_SPEAKER)), home.routed(volume))
+        assertEquals(setOf(KITCHEN_SPEAKER, TV), raw.sent(home.routed(volume)).bundled(bundles).pending)
+    }
+
+    @Test
+    fun `a bundle plays, switches and shows the cover of the members it names for them`() {
+        val raw = loaded()
+        val bundle = PlayerBundle(main = TV, members = listOf(TV, LIVING_SPEAKER, OFFICE_SPEAKER))
+        // Named for playback alone, the TV plays nothing: the bundle is on, pauses on the TV and skips nowhere.
+        val watching = raw.bundled(listOf(bundle.copy(playback = setOf(TV))))
+        val state = watching.states.getValue(TV) as ControlState.Media
+        assertEquals(listOf(MediaPhase.Idle, null), listOf(state.phase, state.title))
+        assertEquals(Command.Pause(listOf(TV)), watching.routed(Command.Pause(listOf(TV))))
+        assertTrue(!watching.capabilities(TV).canSkipNext && watching.capabilities(TV).canPause)
+        // Named for on and off, the TV and the living room speaker switch together.
+        val switching = raw.bundled(listOf(bundle.copy(power = setOf(TV, LIVING_SPEAKER))))
+        assertEquals(Command.TurnOn(listOf(TV, LIVING_SPEAKER)), switching.routed(Command.TurnOn(listOf(TV))))
+        // The cover of the member named for it while that one plays of its own, else that of the one that leads.
+        val pictures =
+            listOf(OFFICE_SPEAKER, TV).map { member ->
+                val covered = raw.bundled(listOf(bundle.copy(roles = mapOf(BundleRole.Cover to member))))
+                (covered.states.getValue(TV) as ControlState.Media).picture.orEmpty()
+            }
+        assertEquals(listOf(true, true), listOf("office_speaker" in pictures[0], "living_room_speaker" in pictures[1]))
+    }
+
+    @Test
     fun `a recorded forecast fills the weather`() {
         val event = recorded("weather_subscribe_forecast").filterIsInstance<EventMessage>().single()
         val forecast = protocolJson.decodeFromJsonElement<ForecastEventJson>(event.event)

@@ -2,17 +2,26 @@ package io.github.hazymorning.zuhause.haclient
 
 /**
  * A home's structure with its [bundles] standing in for their members: each main player can do what its members can
- * between them, the others are hidden. [raw] is the structure as the server gives it. One is built per structure and
- * bundles ([of]), so a bundled home keeps its structure, and with it its layout, while only states change.
+ * between them, and a member that is no bundle's main player is hidden. [raw] is the structure as the server gives it.
+ * One is built per structure and bundles ([of]), so a bundled home keeps its structure, and with it its layout, while
+ * only states change.
  */
 internal class Bundling private constructor(val raw: Structure, private val wanted: List<PlayerBundle>) {
-    /** The bundles that hold: each of two players or more the home has, none of them in another bundle as well. */
+    /** The bundles that hold: each of two players or more the home has, one for each main player. */
     val bundles: List<PlayerBundle> = holding(raw.controls, wanted)
 
     private val resolved: Map<ControlId, Resolved> = bundles.associate { it.main to Resolved(it, raw.controls) }
 
-    // The main player of each member's bundle, the main's own too.
-    private val mainOf: Map<ControlId, ControlId> = bundles.flatMap { b -> b.members.map { it to b.main } }.toMap()
+    // The main players of the bundles each member is in, a main player's own among them.
+    private val mainsOf: Map<ControlId, List<ControlId>> =
+        bundles.flatMap { b -> b.members.map { it to b.main } }.groupBy({ it.first }, { it.second })
+
+    // The player each member shows as where a group names it: itself as a main player, else the main player of the
+    // bundle that groups by it, else that of its first bundle.
+    private val shownAs: Map<ControlId, ControlId> =
+        mainsOf.mapValues { (id, mains) ->
+            if (id in resolved) id else mains.firstOrNull { resolved.getValue(it).grouping == id } ?: mains.first()
+        }
 
     val structure: Structure = raw.copy(controls = raw.controls.mapValues { (id, control) -> composed(id, control) })
 
@@ -26,21 +35,22 @@ internal class Bundling private constructor(val raw: Structure, private val want
 
     /** [pending] with each bundle's main player while a command to one of its members is. */
     fun pending(pending: Set<ControlId>): Set<ControlId> {
-        val mains = pending.mapNotNullTo(mutableSetOf()) { mainOf[it] }
+        val mains = pending.flatMapTo(mutableSetOf()) { mainsOf[it].orEmpty() }
         return if (mains.isEmpty()) pending else pending + mains
     }
 
     /** [errors] with each bundle's main player failing as its member did, unless it failed itself. */
     fun errors(errors: Map<ControlId, CommandError>): Map<ControlId, CommandError> {
-        val ofMains = errors.mapNotNull { (id, error) -> mainOf[id]?.takeIf { it != id }?.let { it to error } }.toMap()
+        val ofMains =
+            errors.flatMap { (id, error) -> mainsOf[id].orEmpty().filter { it != id }.map { it to error } }.toMap()
         return if (ofMains.isEmpty()) errors else ofMains + errors
     }
 
     /**
-     * [command] with each main player it names replaced by the member that takes it: on and off, the volume and the
-     * inputs by their roles, playback by the member that plays or else the first that can, a group by the member that
-     * can join one. Off also goes to the member that plays, so that what it plays ends with the bundle. [states] are
-     * the members' own.
+     * [command] with each main player it names replaced by the members that take it: on and off by the members for
+     * them, the volume and the inputs by their roles, playback by the member for it that plays or else the first that
+     * can, a group by the member that can join one. Off also goes to the member that plays, so that what it plays ends
+     * with the bundle. [states] are the members' own.
      */
     fun routed(command: Command, states: Map<ControlId, ControlState>): Command {
         val named = command.controls + (command as? Command.Join)?.members.orEmpty()
@@ -51,7 +61,7 @@ internal class Bundling private constructor(val raw: Structure, private val want
         val to = { ids: List<ControlId>, pick: (Resolved) -> ControlId? -> toAll(ids) { listOfNotNull(pick(it)) } }
         val playback = { can: (Capabilities) -> Boolean -> { it: Resolved -> it.playback(states, can) } }
         return when (command) {
-            is Command.TurnOn -> command.copy(controls = to(command.controls) { it.power })
+            is Command.TurnOn -> command.copy(controls = toAll(command.controls) { it.power })
             is Command.TurnOff -> command.copy(controls = toAll(command.controls) { it.off(states) })
             is Command.SetVolume -> command.copy(controls = to(command.controls) { it.volume })
             is Command.StepVolume -> command.copy(controls = to(command.controls) { it.volume })
@@ -72,42 +82,40 @@ internal class Bundling private constructor(val raw: Structure, private val want
         }
     }
 
-    // A member hidden behind its main player, the main player with what its members can do between them, any other
-    // control as it is.
+    // A member that is no bundle's main player hidden behind its bundles, a main player with what its members can do
+    // between them, any other control as it is.
     private fun composed(id: ControlId, control: Control): Control {
-        val main = mainOf[id] ?: return control
-        if (main != id) return control.copy(isAuxiliary = true)
-        val bundle = resolved.getValue(id)
-        val members = bundle.bundle.members.map(raw.controls::getValue)
-        val all = members.map { it.capabilities }
-        val role = { member: ControlId? -> member?.let { raw.controls.getValue(it).capabilities } }
-        val volume = role(bundle.volume)
-        val grouping = bundle.grouping?.let(raw.controls::getValue)
+        if (id !in mainsOf) return control
+        val bundle = resolved[id] ?: return control.copy(isAuxiliary = true)
+        val playing = bundle.playback.map { raw.controls.getValue(it).capabilities }
+        val role = { member: ControlId? -> member?.let(raw.controls::getValue) }
+        val volume = role(bundle.volume)?.capabilities
+        val grouping = role(bundle.grouping)
         return control.copy(
             capabilities =
             control.capabilities.copy(
-                canPlay = all.any { it.canPlay },
-                canPause = all.any { it.canPause },
-                canSkipNext = all.any { it.canSkipNext },
-                canSkipPrevious = all.any { it.canSkipPrevious },
-                canSeek = all.any { it.canSeek },
+                canPlay = playing.any { it.canPlay },
+                canPause = playing.any { it.canPause },
+                canSkipNext = playing.any { it.canSkipNext },
+                canSkipPrevious = playing.any { it.canSkipPrevious },
+                canSeek = playing.any { it.canSeek },
                 canSetVolume = volume?.canSetVolume == true,
                 canStepVolume = volume?.canStepVolume == true,
                 canMute = volume?.canMute == true,
-                canSelectSource = role(bundle.sources)?.canSelectSource == true,
-                canSwitch = role(bundle.power)?.canSwitch == true,
+                canSelectSource = role(bundle.sources)?.capabilities?.canSelectSource == true,
+                canSwitch = bundle.power.isNotEmpty(),
                 canGroup = grouping != null,
             ),
-            remote = control.remote ?: members.firstNotNullOfOrNull { it.remote },
+            remote = role(bundle.remote)?.remote,
             integration = grouping?.integration ?: control.integration,
             bundle = bundle.bundle.members,
         )
     }
 
-    // A player's group naming the main player of each member of a bundle in it, once.
+    // A player's group naming each member of a bundle in it as the player it shows as, once.
     private fun ControlState.withMains(): ControlState =
-        if (this is ControlState.Media && group.any { it in mainOf }) {
-            copy(group = group.map { mainOf[it] ?: it }.distinct())
+        if (this is ControlState.Media && group.any { it in shownAs }) {
+            copy(group = group.map { shownAs[it] ?: it }.distinct())
         } else {
             this
         }
@@ -132,15 +140,20 @@ internal class Bundling private constructor(val raw: Structure, private val want
     }
 }
 
-// A bundle with the member that takes each part, as far as one can.
+// A bundle with the members that take each part, as far as any can.
 private class Resolved(val bundle: PlayerBundle, private val controls: Map<ControlId, Control>) {
+    val playback = bundle.playbackMembers()
+    val power = bundle.powerMembers(controls)
     val volume = bundle.memberFor(BundleRole.Volume, controls)
-    val power = bundle.memberFor(BundleRole.Power, controls)
     val sources = bundle.memberFor(BundleRole.Sources, controls)
+    val cover = bundle.memberFor(BundleRole.Cover, controls)
+    val remote = bundle.memberFor(BundleRole.Remote, controls)
     val grouping = bundle.members.firstOrNull { controls.getValue(it).capabilities.canGroup }
 
-    // The state of the whole bundle: what its leading member plays, else on while its member for on and off is on, or
-    // without one while any member is; the volume, inputs and group of the members that take them.
+    // The state of the whole bundle: what its leading member plays, under the title and cover of the member named for
+    // them while that one plays of its own; else on while its first member for on and off is on, or without one while
+    // any member is; the volume and inputs of the members that take them, and the group of the member that groups it,
+    // with the bundle in that member's place.
     fun state(states: Map<ControlId, ControlState>): ControlState {
         val media = media(states)
         if (media.isEmpty()) return states[bundle.main] ?: ControlState.Unknown
@@ -148,66 +161,63 @@ private class Resolved(val bundle: PlayerBundle, private val controls: Map<Contr
         val isOn =
             when {
                 lead != null -> true
-                power != null -> media[power].let { it != null && it.phase != MediaPhase.Off }
+                power.isNotEmpty() -> media[power.first()].let { it != null && it.phase != MediaPhase.Off }
                 else -> media.values.any { it.phase != MediaPhase.Off }
             }
+        val shown = cover?.let(media::get)?.takeIf { lead != null && it.isOwnPlayback } ?: lead
         val level = volume?.let(media::get)
         val inputs = sources?.let(media::get)
+        val group = grouping?.let(media::get)?.group.orEmpty().map { if (it == grouping) bundle.main else it }
         return ControlState.Media(
             phase = lead?.phase ?: if (isOn) MediaPhase.Idle else MediaPhase.Off,
-            title = lead?.title,
-            artist = lead?.artist,
-            picture = lead?.picture,
+            title = shown?.title,
+            artist = shown?.artist,
+            picture = shown?.picture,
             volume = level?.volume,
             isMuted = level?.isMuted,
             source = inputs?.source,
             sources = inputs?.sources.orEmpty(),
-            group = grouping?.let(media::get)?.group.orEmpty(),
+            group = group,
             duration = lead?.duration,
             position = lead?.position,
             positionAt = lead?.positionAt,
         )
     }
 
-    // Where playback goes: to the member that plays, if it [can], else to the first member that can.
+    // Where playback goes: to the member for it that plays, if it [can], else to the first member for it that can.
     fun playback(states: Map<ControlId, ControlState>, can: (Capabilities) -> Boolean): ControlId? {
-        val able = bundle.members.filter { can(controls.getValue(it).capabilities) }
+        val able = playback.filter { can(controls.getValue(it).capabilities) }
         return lead(media(states))?.takeIf { it in able } ?: able.firstOrNull()
     }
 
-    // What turning the bundle off turns off: its member for on and off, and the member that plays, where it can be.
+    // What turning the bundle off turns off: its members for on and off, and the member that plays, where it can be.
     fun off(states: Map<ControlId, ControlState>): List<ControlId> {
         val playing = lead(media(states))?.takeIf { controls.getValue(it).capabilities.canSwitch }
-        return listOfNotNull(power, playing).distinct()
+        return (power + listOfNotNull(playing)).distinct()
     }
 
     private fun media(states: Map<ControlId, ControlState>): Map<ControlId, ControlState.Media> =
         bundle.members.mapNotNull { id -> (states[id] as? ControlState.Media)?.let { id to it } }.toMap()
 
-    // The member whose playback the bundle shows: the first that plays, else the first that has paused. Sound that
-    // only passes through, as a TV's from an amplifier's optical input, is no playback of its own.
+    // The member whose playback the bundle shows, of those for it: the first that plays, else the first that has
+    // paused. Sound that only passes through, as a TV's from an amplifier's optical input, is no playback of its own.
     private fun lead(media: Map<ControlId, ControlState.Media>): ControlId? {
-        val playing = bundle.members.filter { media[it]?.isOwnPlayback == true }
+        val playing = playback.filter { media[it]?.isOwnPlayback == true }
         return playing.firstOrNull { media.getValue(it).phase == MediaPhase.Playing } ?: playing.firstOrNull()
     }
 }
 
-// The bundles that hold, the first of those naming a player keeping it: of players the home has and shows, other than
-// group players, two or more each.
-private fun holding(controls: Map<ControlId, Control>, wanted: List<PlayerBundle>): List<PlayerBundle> {
-    val claimed = mutableSetOf<ControlId>()
-    return wanted.mapNotNull { bundle ->
+// The bundles that hold, the first for each main player: of players the home has and shows, other than group players,
+// two or more each, the main player among them.
+private fun holding(controls: Map<ControlId, Control>, wanted: List<PlayerBundle>): List<PlayerBundle> =
+    wanted.distinctBy { it.main }.mapNotNull { bundle ->
         val members =
             (listOf(bundle.main) + bundle.members).distinct().filter { id ->
                 val control = controls[id]
-                val isPlayer = control?.cardType == CardType.Media && !control.isAuxiliary
-                isPlayer && control?.capabilities?.isGroup == false && id !in claimed
+                control?.cardType == CardType.Media && !control.isAuxiliary && !control.capabilities.isGroup
             }
-        if (bundle.main !in members || members.size < 2) return@mapNotNull null
-        claimed += members
-        bundle.copy(members = members)
+        bundle.copy(members = members).takeIf { bundle.main in members && members.size >= 2 }
     }
-}
 
 private val ControlState.Media.isOwnPlayback: Boolean
     get() {
