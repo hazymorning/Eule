@@ -7,8 +7,4 @@
     <string name="search_no_match_title">Keine Treffer</string>
     <string name="search_no_match">Für „%1$s“ wurde nichts gefunden.</string>
     <string name="search_rooms">Räume</string>
-    <plurals name="search_more">
-        <item quantity="one">%1$d weiterer Treffer. Grenz die Suche ein, um ihn zu sehen.</item>
-        <item quantity="other">%1$d weitere Treffer. Grenz die Suche ein, um sie zu sehen.</item>
-    </plurals>
 </resources>

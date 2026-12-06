@@ -57,15 +57,13 @@ import kotlin.math.roundToInt
  * Cards two to a row, a wide one ([isWide]) across the row, each row as tall as its tallest card, as the card grid has
  * them; one to a row when two would be too narrow at the phone's font scale. In edit mode a long press picks a card up,
  * a touch on its grip at once, and a tap does what [edit] says, such as opening its sheet; outside edit mode every
- * touch is the cards' own. The card follows the finger over all else on the screen ([heldApart]), the others make
- * room, and the list scrolls under a card that rests near its edges; set down on the edit bar, the card is taken off
- * the page, where [edit] can do that. [shape] is the cards' outline. Items that [holdsCards], as a room on Lights
- * holds its lights, move by their grip alone and leave every other touch on them to the cards they hold; they lie a
- * section's gap apart ([Spacing.section]), as sections do, where cards lie a grid's ([Spacing.item]). A grid
- * [cut] short ends under the last card it shows and lays the rest out under that, to grow to as it unfolds. Until it is
- * whole it clips what lies past its foot, the shadows of its cards aside, and while it grows or shrinks what it grows
- * to fades into the page over [Sizes.scrollFade] above its foot rather than being cut off there. As cards come, go or
- * move between its rows, the grid grows or shrinks with them, so that what lies under it follows.
+ * touch is the cards' own. The card follows the finger over all else on the screen ([heldApart]), the others make room,
+ * and the list scrolls under a card that rests near its edges; set down on the edit bar, the card is taken off the
+ * page, where [edit] can do that. [shape] is the cards' outline. A grid [cut] short ends under the last card it shows
+ * and lays the rest out under that, to grow to as it unfolds. Until it is whole it clips what lies past its foot, the
+ * shadows of its cards aside, and while it grows or shrinks what it grows to fades into the page over
+ * [Sizes.scrollFade] above its foot rather than being cut off there. As cards come, go or move between its rows, the
+ * grid grows or shrinks with them, so that what lies under it follows.
  */
 @Composable
 fun <K : Any> ReorderGrid(
@@ -74,7 +72,6 @@ fun <K : Any> ReorderGrid(
     edit: GridEdit<K>,
     shape: Shape,
     modifier: Modifier = Modifier,
-    holdsCards: Boolean = false,
     cut: GridCut? = null,
     item: @Composable (K) -> Unit,
 ) {
@@ -84,7 +81,6 @@ fun <K : Any> ReorderGrid(
         edit = edit,
         shape = shape,
         modifier = modifier,
-        kind = if (holdsCards) GridKind.Holders else GridKind.Cards,
         cut = cut,
         item = item,
     )
@@ -136,15 +132,11 @@ fun <K : Any> ReorderRow(
             edit = edit,
             shape = shape,
             modifier = Modifier,
-            kind = GridKind.Cards,
             row = row,
             item = item,
         )
     }
 }
-
-// What a grid holds: cards, or items that hold cards of their own.
-private enum class GridKind { Cards, Holders }
 
 // A grid laid out as one row: how wide each of its cards is, the row's own scroll and where the row shows in the
 // window, as of its last layout.
@@ -162,7 +154,6 @@ private fun <K : Any> Grid(
     edit: GridEdit<K>,
     shape: Shape,
     modifier: Modifier,
-    kind: GridKind,
     row: GridRow? = null,
     cut: GridCut? = null,
     item: @Composable (K) -> Unit,
@@ -226,7 +217,7 @@ private fun <K : Any> Grid(
             state.composedFor(shown, items).forEach { key ->
                 val fade = cut?.takeIf { key in rest }?.let { it::restShown }
                 key(key) {
-                    GridItem(key = key, state = state, edit = edit, shape = shape, kind = kind, fade = fade) {
+                    GridItem(key = key, state = state, edit = edit, shape = shape, fade = fade) {
                         item(key)
                     }
                 }
@@ -237,12 +228,8 @@ private fun <K : Any> Grid(
         modifier
             .then(clip ?: Modifier)
             .onGloballyPositioned { state.coordinates = it }
-            .reorderGestures(state = state, edit = edit, isGripOnly = kind == GridKind.Holders),
-        measurePolicy =
-        remember(state, row, kind) {
-            val spacing = if (kind == GridKind.Holders) Spacing.section else Spacing.item
-            gridPolicy(state = state, row = row, spacing = spacing, cut = { cutNow }) { wide(it) }
-        },
+            .reorderGestures(state = state, edit = edit),
+        measurePolicy = remember(state, row) { gridPolicy(state = state, row = row, cut = { cutNow }) { wide(it) } },
     )
 }
 
@@ -256,19 +243,13 @@ private fun <K : Any> GridItem(
     state: ReorderState<K>,
     edit: GridEdit<K>,
     shape: Shape,
-    kind: GridKind,
     fade: (() -> Float)?,
     content: @Composable () -> Unit,
 ) {
     // A card set down here from another section shows at once, where it was let go.
     val appear = remember { Animatable(if (state.isSettled && !state.isArriving(key)) 0f else 1f) }
     LaunchedEffect(appear) { appear.animateTo(1f, Motion.fadeAfterMove()) }
-    val semantics =
-        when {
-            !edit.isEditing -> Modifier
-            kind == GridKind.Holders -> Modifier.holderSemantics(key, state, edit)
-            else -> Modifier.editSemantics(key = key, state = state, edit = edit)
-        }
+    val semantics = if (edit.isEditing) Modifier.editSemantics(key = key, state = state, edit = edit) else Modifier
     Box(
         modifier =
         Modifier
@@ -279,24 +260,24 @@ private fun <K : Any> GridItem(
             .then(semantics),
     ) {
         content()
-        if (edit.isEditing && kind != GridKind.Holders) Box(Modifier.matchParentSize().then(blockTouches))
+        if (edit.isEditing) Box(Modifier.matchParentSize().then(blockTouches))
     }
 }
 
-// Rows of cards as [ReorderGrid] lays them out, [spacing] apart, or the one row of [ReorderRow]; each card is drawn
-// where the state says, on its way to its place. A card of another section carried over the grid takes a place it does
-// not draw, and one carried out of it is drawn where it is, with no place. An empty section is the place to put cards.
-// A grid [cut] short ends under the row of the last card it shows, and grows to the rest as it unfolds.
+// Rows of cards as [ReorderGrid] lays them out, a grid's gap apart ([Spacing.item]), or the one row of [ReorderRow];
+// each card is drawn where the state says, on its way to its place. A card of another section carried over the grid
+// takes a place it does not draw, and one carried out of it is drawn where it is, with no place. An empty section is
+// the place to put cards. A grid [cut] short ends under the row of the last card it shows, and grows to the rest as it
+// unfolds.
 @Suppress("LongMethod") // One grid's measure: the cards, the one carried, a visitor's place, an empty section, a cut.
 private fun <K : Any> gridPolicy(
     state: ReorderState<K>,
     row: GridRow?,
-    spacing: Dp,
     cut: () -> GridCut?,
     isWide: (K) -> Boolean,
 ): MeasurePolicy =
     MeasurePolicy { measurables, constraints ->
-        val gap = spacing.roundToPx()
+        val gap = Spacing.item.roundToPx()
         val byKey = measurables.associateBy { it.layoutId }
         val empty = byKey[EMPTY]
         val order = state.shown.filter { it in byKey || state.visitorOf(it) != null }

@@ -8,7 +8,6 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.onClick
-import androidx.compose.ui.semantics.semantics
 import io.github.hazymorning.zuhause.R
 
 /**
@@ -27,7 +26,7 @@ internal fun <K : Any> Modifier.editSemantics(key: K, state: ReorderState<K>, ed
             true
         }
         customActions =
-            moveActions(key = key, shown = state.shown, edit = edit, labels = moves) +
+            moveActions(key = key, shown = state.shown, onMove = edit.actions.onMove, labels = moves) +
             listOfNotNull(
                 edit.actions.onRemove?.let { taken ->
                     CustomAccessibilityAction(remove) {
@@ -39,25 +38,22 @@ internal fun <K : Any> Modifier.editSemantics(key: K, state: ReorderState<K>, ed
     }
 }
 
-/** An item that holds cards of its own keeps their semantics, and offers its moves. */
+/** What TalkBack calls a move one place earlier and one later. */
 @Composable
-internal fun <K : Any> Modifier.holderSemantics(key: K, state: ReorderState<K>, edit: GridEdit<K>): Modifier {
-    val moves = moveLabels()
-    return semantics { customActions = moveActions(key = key, shown = state.shown, edit = edit, labels = moves) }
-}
-
-@Composable
-private fun moveLabels(): Pair<String, String> =
+internal fun moveLabels(): Pair<String, String> =
     stringResource(R.string.edit_move_earlier_action) to stringResource(R.string.edit_move_later_action)
 
-// Move earlier and Move later, where [key] can move so in [shown]; [labels] name them.
-private fun <K : Any> moveActions(
+/**
+ * Move earlier and Move later for TalkBack, where [key] can move so in [shown], a card among its grid's or a section
+ * among its page's; [labels] name them, and [onMove] moves it as a drop there would.
+ */
+internal fun <K : Any> moveActions(
     key: K,
     shown: List<K>,
-    edit: GridEdit<K>,
+    onMove: ((item: K, before: K?, after: K?) -> Unit)?,
     labels: Pair<String, String>,
 ): List<CustomAccessibilityAction> {
-    val onMove = edit.actions.onMove ?: return emptyList()
+    if (onMove == null) return emptyList()
     val index = shown.indexOf(key)
     return listOfNotNull(
         CustomAccessibilityAction(labels.first) {

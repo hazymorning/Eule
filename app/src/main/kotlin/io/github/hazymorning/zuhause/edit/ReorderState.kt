@@ -163,10 +163,10 @@ internal class ReorderState<K : Any>(private val scope: CoroutineScope) {
     fun itemAt(position: Offset, area: (Rect) -> Rect = { it }): K? =
         layout?.run { slots.entries.lastOrNull { it.key in items && area(it.value.toRect()).contains(position) }?.key }
 
-    /** Whether [position] lies in the corner of [key] where its grip is in edit mode, [zone] wide and [height] tall. */
-    fun isOnGrip(key: K, position: Offset, zone: Float, height: Float = zone): Boolean {
+    /** Whether [position] lies in the corner of [key] where its grip is in edit mode, [zone] wide and tall. */
+    fun isOnGrip(key: K, position: Offset, zone: Float): Boolean {
         val slot = layout?.run { slots[key] }
-        return slot != null && position.x >= slot.right - zone && position.y <= slot.top + height
+        return slot != null && position.x >= slot.right - zone && position.y <= slot.top + zone
     }
 
     /**

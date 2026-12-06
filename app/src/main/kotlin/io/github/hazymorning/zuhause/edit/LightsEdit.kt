@@ -12,15 +12,15 @@ import io.github.hazymorning.zuhause.sheet.SheetKey
 import io.github.hazymorning.zuhause.sheet.Sheets
 
 /**
- * Lights in edit mode ([isEditing]): its rooms move by their grips, its lights within their room; a tap on a room's
- * heading or grip opens what changes the room there ([onRoom]), a tap on a light the light's sheet, and a light set
- * down on the edit bar leaves Lights alone.
+ * Lights in edit mode ([isEditing]): its rooms move by their headings, as sections do ([onMoveRoom], before the room
+ * they now lie before), its lights within their room; a tap on a room's heading opens what changes the room there
+ * ([onRoom]), a tap on a light the light's sheet, and a light set down on the edit bar leaves Lights alone.
  */
 data class LightsEdit(
     val isEditing: Boolean = false,
-    val rooms: GridActions<RoomId> = GridActions(),
     val lights: GridActions<CardKey> = GridActions(),
     val onRoom: (RoomId) -> Unit = {},
+    val onMoveRoom: (room: RoomId, before: RoomId?) -> Unit = { _, _ -> },
     val onMoveLight: (room: RoomId, light: CardKey, before: CardKey?, after: CardKey?) -> Unit = { _, _, _, _ -> },
 )
 
@@ -29,22 +29,17 @@ data class LightsEdit(
 fun rememberLightsEdit(app: App, sheets: Sheets): LightsEdit {
     val isEditing = LocalEditMode.current.isOn
     return remember(app, sheets, isEditing) {
-        val openRoom = { room: RoomId -> sheets.open(SheetKey.EditLightsRoom(room)) }
         LightsEdit(
             isEditing = isEditing,
-            rooms =
-            GridActions(
-                onTap = openRoom,
-                onMove = { room, before, _ ->
-                    app.move(LayoutKey.Room(room), Container.Lights, before?.let(LayoutKey::Room))
-                },
-            ),
             lights =
             GridActions(
                 onTap = { sheets.open(SheetKey.EditCard(it, EditPlace.Lights)) },
                 onRemove = { app.takeOff(EditPlace.Lights, LayoutKey.Card(it)) },
             ),
-            onRoom = openRoom,
+            onRoom = { room -> sheets.open(SheetKey.EditLightsRoom(room)) },
+            onMoveRoom = { room, before ->
+                app.move(LayoutKey.Room(room), Container.Lights, before?.let(LayoutKey::Room))
+            },
             onMoveLight = { room, light, before, after ->
                 app.moveInRoom(room = room, card = light, before = before, after = after)
             },

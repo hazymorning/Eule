@@ -97,7 +97,7 @@ private fun EditLights(state: AppState) {
             state = lightsUiState(state),
             onSend = { _, _, _ -> },
             contentPadding = padding,
-            edit = LightsEdit(isEditing = true, rooms = moving(), lights = moving()),
+            edit = LightsEdit(isEditing = true, lights = moving()),
         )
     }
 }

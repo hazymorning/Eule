@@ -24,30 +24,22 @@ import io.github.hazymorning.zuhause.design.theme.Sizes
  * that while the card is held ([RemoveTarget]), and a card let go on it is taken off; let go over another section of
  * the page, it moves there ([CardTransfer]). A touch that moves away first
  * is a scroll and stays the list's. Outside edit mode every touch is the cards' own: a long press there opens nothing,
- * as edit mode is opened in Settings. Where the grid [isGripOnly], as a room on Lights holds its lights, only a touch
- * on an item's grip is the grid's; every other touch is left to the cards the item holds.
+ * as edit mode is opened in Settings.
  */
 @Composable
 internal fun <K : Any> Modifier.reorderGestures(
     state: ReorderState<K>,
     edit: GridEdit<K>,
-    isGripOnly: Boolean,
 ): Modifier {
     val haptics = LocalHapticFeedback.current
     val target = LocalRemoveTarget.current
     val current by rememberUpdatedState(edit)
-    val gripOnly by rememberUpdatedState(isGripOnly)
     return pointerInput(state) {
         val zone = Sizes.gripZone.toPx()
-        // An item that holds cards has its grip on its heading's line, so its corner ends above the cards.
-        val heading = Sizes.action.toPx()
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
             val gesture = current
-            val key =
-                state.itemAt(down.position)?.takeIf { item ->
-                    gesture.isEditing && (!gripOnly || state.isOnGrip(item, down.position, zone, heading))
-                }
+            val key = state.itemAt(down.position)?.takeIf { gesture.isEditing }
             if (key != null) {
                 val touched = Gesture(down = down, key = key, edit = gesture, target = target)
                 touch(gesture = touched, state = state, zone = zone) {

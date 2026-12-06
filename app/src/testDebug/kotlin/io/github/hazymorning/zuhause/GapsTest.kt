@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
@@ -17,8 +18,9 @@ import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
-import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.hazymorning.zuhause.card.CardUiState
@@ -47,8 +49,15 @@ import io.github.hazymorning.zuhause.layout.CardKey
 import io.github.hazymorning.zuhause.layout.GroupId
 import io.github.hazymorning.zuhause.layout.LayoutKey
 import io.github.hazymorning.zuhause.layout.Section
+import io.github.hazymorning.zuhause.lights.LightsRoom
+import io.github.hazymorning.zuhause.lights.LightsScreen
+import io.github.hazymorning.zuhause.lights.LightsUiState
 import io.github.hazymorning.zuhause.room.RoomSummary
+import io.github.hazymorning.zuhause.search.SearchGroup
+import io.github.hazymorning.zuhause.search.SearchScreen
+import io.github.hazymorning.zuhause.search.SearchUiState
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -62,9 +71,9 @@ import org.robolectric.annotation.GraphicsMode
  * The gaps the design keeps everywhere, measured on what the screens are built of: a section stands [Spacing.section]
  * under the head over it, as under any other section, with a heading or without; a head ends where its words end; a
  * section cut short ends with its words to show the rest, which stand [Spacing.group] under its cards and
- * [Spacing.section] over the next section; and every tile keeps its foot [Spacing.related] under its name and
- * [Spacing.inset] over its edge, whatever the foot shows. Each gap has one owner, so that two of them never add up to
- * one too wide.
+ * [Spacing.section] over the next section, on every page that holds sections of cards alike; and every tile keeps its
+ * foot [Spacing.related] under its name and [Spacing.inset] over its edge, whatever the foot shows. Each gap has one
+ * owner, so that two of them never add up to one too wide.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -144,6 +153,83 @@ class GapsTest {
         val rooms = tagged(TestTags.room(room.id.value))
         assertGap(expected = Spacing.group, from = lastShown.bottom, to = words.top, what = "cards to Show more")
         assertGap(expected = Spacing.section, from = words.bottom, to = rooms.top, what = "Show more to the next section")
+    }
+
+    @Test
+    fun everyPageCutsASectionShortAlike() {
+        val one = listOf(card(n = 1, name = SLIDER_TILE))
+        val other = listOf(card(n = 2, name = SLIDER_TILE))
+        val pages: Map<String, @Composable () -> Unit> =
+            mapOf(
+                "Home" to {
+                    HomeScreen(
+                        state =
+                        HomeUiState(
+                            name = TITLE,
+                            favourites = emptyList(),
+                            rooms = emptyList(),
+                            sections =
+                            listOf(OWN to cards, SECOND to one, THIRD to other).map { (name, held) ->
+                                HomeBlock(Section.Own(GroupId(name)), name = name, cards = held)
+                            },
+                        ),
+                        onOpenRoom = {},
+                        onSend = { _, _, _ -> },
+                        contentPadding = PaddingValues(),
+                    )
+                },
+                "Lights" to {
+                    LightsScreen(
+                        state =
+                        LightsUiState(
+                            listOf(OWN to cards, SECOND to one, THIRD to other).map { (name, held) ->
+                                LightsRoom(summary = roomNamed(name), cards = held)
+                            },
+                        ),
+                        onSend = { _, _, _ -> },
+                        contentPadding = PaddingValues(),
+                    )
+                },
+                "search" to {
+                    SearchScreen(
+                        query = TextFieldState(WORDS_TILE),
+                        results =
+                        SearchUiState(
+                            groups =
+                            listOf(OWN to cards, SECOND to one, THIRD to other).map { (name, held) ->
+                                SearchGroup(room = roomNamed(name), cards = held)
+                            },
+                        ),
+                        onOpenRoom = {},
+                        onSend = { _, _, _ -> },
+                        contentPadding = PaddingValues(),
+                    )
+                },
+            )
+        for ((page, content) in pages) {
+            measure(content) {
+                val hidden = cards.size - Counts.sectionCards
+                val resources = RuntimeEnvironment.getApplication().resources
+                val words = text(resources.getQuantityString(R.plurals.section_more, hidden, hidden))
+                val lastShown = tagged(TestTags.card(cards[Counts.sectionCards - 1].main.value))
+                assertGap(expected = Spacing.group, from = lastShown.bottom, to = words.top, what = "Show more on $page")
+                val rest =
+                    cards.drop(Counts.sectionCards).flatMap { card ->
+                        compose
+                            .onAllNodesWithTag(TestTags.card(card.main.value), useUnmergedTree = true)
+                            .fetchSemanticsNodes()
+                    }
+                assertTrue("The rest of the cards on $page wait for a tap", rest.none { it.layoutInfo.isPlaced })
+                // The next section stands as far under the words as one stands under the last row of another.
+                val underCards = text(THIRD).top - tagged(TestTags.card(one.single().main.value)).bottom
+                assertGap(
+                    expected = (underCards / density).dp,
+                    from = words.bottom,
+                    to = text(SECOND).top,
+                    what = "Show more to the next section on $page",
+                )
+            }
+        }
     }
 
     @Test
@@ -250,27 +336,33 @@ class GapsTest {
             picture = null,
         )
 
-    // Two rows of cards more than a section shows at first: it shows the first rows, the rest a tap away.
-    private val cards =
-        (1..Counts.sectionCards + 2).map { n ->
-            val control = ControlId("switch.lamp_$n")
-            val key = CardKey.OfControl(control)
-            CardUiState(
-                key = key,
-                main = control,
-                type = CardType.Switch,
-                kind = null,
-                name = "$WORDS_TILE $n",
-                controls = listOf(control),
-                state = ControlState.Switch(isOn = false),
-                unit = null,
-                capabilities = Capabilities(),
-                isPending = false,
-                error = null,
-                roomName = null,
-                subjects = listOf(LayoutKey.Card(key)),
-            )
-        }
+    // A room by its [name].
+    private fun roomNamed(name: String): RoomSummary = room.copy(id = RoomId(name), name = name)
+
+    // One card more than a row of cards more than a section shows at first: it shows the first rows, the rest a tap
+    // away.
+    private val cards = (1..Counts.sectionCards + 2).map { n -> card(n = n, name = "$WORDS_TILE $n") }
+
+    // A switch's card, the [n]th of its [name].
+    private fun card(n: Int, name: String): CardUiState {
+        val control = ControlId("switch.${name.lowercase().replace(' ', '_')}_$n")
+        val key = CardKey.OfControl(control)
+        return CardUiState(
+            key = key,
+            main = control,
+            type = CardType.Switch,
+            kind = null,
+            name = name,
+            controls = listOf(control),
+            state = ControlState.Switch(isOn = false),
+            unit = null,
+            capabilities = Capabilities(),
+            isPending = false,
+            error = null,
+            roomName = null,
+            subjects = listOf(LayoutKey.Card(key)),
+        )
+    }
 
     private val level =
         CardControl.Brightness(
@@ -291,6 +383,8 @@ private const val SLIDER_TILE = "Deckenlicht"
 private const val WORDS_TILE = "Stehlampe"
 private const val OFF = "Aus"
 private const val OWN = "Abends"
+private const val SECOND = "Küche"
+private const val THIRD = "Flur"
 private const val PICTURE = 64
 
 // Half a pixel at the phone's density: what rounding to whole pixels can take from a gap, in dp.

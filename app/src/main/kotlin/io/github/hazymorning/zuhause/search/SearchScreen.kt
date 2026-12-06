@@ -2,8 +2,10 @@ package io.github.hazymorning.zuhause.search
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.KeyboardOptions
@@ -18,10 +20,13 @@ import androidx.compose.ui.text.input.ImeAction
 import io.github.hazymorning.zuhause.HeaderList
 import io.github.hazymorning.zuhause.R
 import io.github.hazymorning.zuhause.SendCommand
+import io.github.hazymorning.zuhause.design.card.pageColumns
 import io.github.hazymorning.zuhause.design.control.TextField
 import io.github.hazymorning.zuhause.design.navigation.TabHeader
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Zuhause
+import io.github.hazymorning.zuhause.edit.rememberDragScroll
+import io.github.hazymorning.zuhause.edit.rememberSectionDrag
 import io.github.hazymorning.zuhause.haclient.RoomId
 import kotlinx.coroutines.flow.filter
 
@@ -41,30 +46,34 @@ fun SearchScreen(
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
 ) {
-    val list = rememberLazyListState()
+    val scroll = rememberDragScroll(rememberLazyListState())
+    val list = scroll.list
+    val drag = rememberSectionDrag<String>(scroll)
     val keyboard = LocalSoftwareKeyboardController.current
     LaunchedEffect(list) { snapshotFlow { list.isScrollInProgress }.filter { it }.collect { keyboard?.hide() } }
-    HeaderList(
-        header = {
-            // The field under the title as what it heads; the gap under the field is the list's, as under any head.
-            Column(
-                modifier = Modifier.background(Zuhause.colours.bg),
-                verticalArrangement = Arrangement.spacedBy(Spacing.heading),
-            ) {
-                TabHeader(title = stringResource(R.string.search_title))
-                TextField(
-                    state = query,
-                    placeholder = stringResource(R.string.search_placeholder),
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                    isFocusedFirst = true,
-                    modifier = Modifier.padding(horizontal = Spacing.page),
-                )
-            }
-        },
-        contentPadding = contentPadding,
-        modifier = modifier,
-        list = list,
-    ) {
-        searchResults(typed = query.text.toString(), state = results, onOpenRoom = onOpenRoom, onSend = onSend)
+    BoxWithConstraints(modifier.fillMaxSize()) {
+        val parts = SearchParts(columns = pageColumns(maxWidth), drag = drag, onOpenRoom = onOpenRoom, onSend = onSend)
+        HeaderList(
+            header = {
+                // The field under the title as what it heads; the gap under the field is the list's, as under any head.
+                Column(
+                    modifier = Modifier.background(Zuhause.colours.bg),
+                    verticalArrangement = Arrangement.spacedBy(Spacing.heading),
+                ) {
+                    TabHeader(title = stringResource(R.string.search_title))
+                    TextField(
+                        state = query,
+                        placeholder = stringResource(R.string.search_placeholder),
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                        isFocusedFirst = true,
+                        modifier = Modifier.padding(horizontal = Spacing.page),
+                    )
+                }
+            },
+            contentPadding = contentPadding,
+            scroll = scroll,
+        ) {
+            searchResults(typed = query.text.toString(), state = results, parts = parts)
+        }
     }
 }

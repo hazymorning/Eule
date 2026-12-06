@@ -2,7 +2,6 @@ package io.github.hazymorning.zuhause.search
 
 import io.github.hazymorning.zuhause.AppState
 import io.github.hazymorning.zuhause.card.cardUiState
-import io.github.hazymorning.zuhause.design.Counts
 import io.github.hazymorning.zuhause.home.roomSummaries
 import io.github.hazymorning.zuhause.home.shownCards
 import io.github.hazymorning.zuhause.home.shownRooms
@@ -11,13 +10,9 @@ import java.text.Normalizer
 
 /**
  * What a search found in the home: the rooms whose name holds every word typed, then room by room, in Home's order,
- * the cards of devices and scenes whose name or room does; [more] counts the cards past the most a search lists.
+ * the cards of devices and scenes whose name or room does.
  */
-data class SearchUiState(
-    val rooms: List<RoomSummary> = emptyList(),
-    val groups: List<SearchGroup> = emptyList(),
-    val more: Int = 0,
-) {
+data class SearchUiState(val rooms: List<RoomSummary> = emptyList(), val groups: List<SearchGroup> = emptyList()) {
     val isEmpty: Boolean get() = rooms.isEmpty() && groups.isEmpty()
 }
 
@@ -45,19 +40,8 @@ fun searchUiState(state: AppState, query: String, moreName: String): SearchUiSta
         }
     return SearchUiState(
         rooms = summaries.filter { matches(it.name ?: moreName) },
-        groups = found.capped(Counts.searchResults),
-        more = (found.sumOf { it.cards.size } - Counts.searchResults).coerceAtLeast(0),
+        groups = found,
     )
-}
-
-/** The groups in order with at most [limit] cards in all: a group past the limit is cut short, the ones after it go. */
-internal fun List<SearchGroup>.capped(limit: Int): List<SearchGroup> {
-    var left = limit
-    return mapNotNull { group ->
-        val shown = group.cards.take(left)
-        left -= shown.size
-        group.copy(cards = shown).takeIf { shown.isNotEmpty() }
-    }
 }
 
 // Lower case without accents.

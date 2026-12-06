@@ -27,16 +27,17 @@ import io.github.hazymorning.zuhause.edit.foldedBy
 import io.github.hazymorning.zuhause.edit.sectionGrip
 
 /**
- * A section of Home or of a room, an item of a list that keeps [Spacing.section] between its items: its [heading],
- * where it shows one, then what it holds ([content]). The gap between the two is the column's, not either one's, so it
- * is there only where both are: a section without a heading starts with what it holds, a section's gap under the one
- * before, as every section does. In edit mode ([isEditing]) the heading wears a grip by which the section is
- * moved ([drag], by its [key]), and a tap on it changes the section ([onChange]); what the section holds folds away
- * under it while a section is held. It slides to its place as the page's sections come or go, or edit mode comes or
- * goes ([LocalArranging]), and as they make room for the one held ([SectionDrag.isReordering]); else it lies where the
- * ones above it are laid out, frame by frame, as each of them grows or shrinks by its own motion, so that nothing is
- * moved twice. A section that comes fades in once it has room, one that goes fades out before the others close up. What
- * it holds knows where it lies ([LocalSectionPlace]), to keep it in sight as it folds back.
+ * A section of a page, of Home, a room, Lights or what a search found, an item of a list that keeps [Spacing.section]
+ * between its items: its [heading], where it shows one, then what it holds ([content]). The gap between the two is the
+ * column's, not either one's, so it is there only where both are: a section without a heading starts with what it
+ * holds, a section's gap under the one before, as every section does. In edit mode ([isEditing]) the heading wears a
+ * grip by which the section is moved ([drag], by its [key]), and a tap on it changes the section ([onChange]); what the
+ * section holds folds away under it while a section is held. It slides to its place as the page's sections come or go,
+ * or edit mode comes or goes ([LocalArranging]), and as they make room for the one held ([SectionDrag.isReordering]);
+ * else it lies where the ones above it are laid out, frame by frame, as each of them grows or shrinks by its own
+ * motion, so that nothing is moved twice. A section that comes fades in once it has room, one that goes fades out
+ * before the others close up. What it holds knows where it lies ([LocalSectionPlace]), to keep it in sight as it folds
+ * back.
  */
 @Composable
 internal fun <K : Any> LazyItemScope.PageSection(

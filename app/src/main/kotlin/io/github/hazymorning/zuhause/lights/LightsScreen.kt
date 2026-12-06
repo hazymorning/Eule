@@ -1,22 +1,26 @@
 package io.github.hazymorning.zuhause.lights
 
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import io.github.hazymorning.zuhause.HeaderList
+import io.github.hazymorning.zuhause.HeadingAction
+import io.github.hazymorning.zuhause.PageSection
 import io.github.hazymorning.zuhause.R
+import io.github.hazymorning.zuhause.SectionHeading
 import io.github.hazymorning.zuhause.SendCommand
 import io.github.hazymorning.zuhause.card.AllOff
 import io.github.hazymorning.zuhause.card.AllOffNote
@@ -25,28 +29,35 @@ import io.github.hazymorning.zuhause.card.CardUiState
 import io.github.hazymorning.zuhause.card.litLights
 import io.github.hazymorning.zuhause.card.rememberAllOff
 import io.github.hazymorning.zuhause.card.switchAll
+import io.github.hazymorning.zuhause.design.card.Columns
+import io.github.hazymorning.zuhause.design.card.pageColumns
 import io.github.hazymorning.zuhause.design.control.TextLink
-import io.github.hazymorning.zuhause.design.edit.EditGrip
 import io.github.hazymorning.zuhause.design.icon.Glyph
-import io.github.hazymorning.zuhause.design.navigation.SectionHeader
 import io.github.hazymorning.zuhause.design.navigation.TabHeader
 import io.github.hazymorning.zuhause.design.state.MessageState
-import io.github.hazymorning.zuhause.design.theme.Radii
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.edit.DragScroll
 import io.github.hazymorning.zuhause.edit.GridEdit
+import io.github.hazymorning.zuhause.edit.HeldSectionScroll
 import io.github.hazymorning.zuhause.edit.LightsEdit
-import io.github.hazymorning.zuhause.edit.ReorderGrid
+import io.github.hazymorning.zuhause.edit.LocalArranging
+import io.github.hazymorning.zuhause.edit.SectionCards
+import io.github.hazymorning.zuhause.edit.SectionDrag
+import io.github.hazymorning.zuhause.edit.rememberArranging
 import io.github.hazymorning.zuhause.edit.rememberDragScroll
+import io.github.hazymorning.zuhause.edit.rememberSectionDrag
+import io.github.hazymorning.zuhause.haclient.RoomId
 import io.github.hazymorning.zuhause.layout.CardKey
+import io.github.hazymorning.zuhause.layout.SectionForm
 import io.github.hazymorning.zuhause.room.roomName
 
 /**
- * Lights: every light by room, each room with its switch, and "All off" in the header while any light is on; a note at
- * the foot offers to undo "All off" for a moment. In edit mode ([edit]) it stays as it is: the rooms wear a grip for
- * their switch and move by it into an order of Lights' own, the lights wear theirs and move within their room; a tap
- * on a room's heading opens what changes the room there, a tap on a light the light's sheet, and a light set down on
- * the edit bar leaves Lights alone.
+ * Lights: every light by room, each room a section of the page with the switch of its lights, and "All off" in the
+ * header while any light is on; a note at the foot offers to undo "All off" for a moment. A room shows its first lights
+ * alone at first, as every section does, the rest a tap away. In edit mode ([edit]) it stays as it is: the rooms move
+ * by their headings into an order of Lights' own, as the sections of every page do, the lights within their room; a
+ * tap on a room's heading opens what changes the room there, a tap on a light the light's sheet, and a light set down
+ * on the edit bar leaves Lights alone.
  */
 @Composable
 fun LightsScreen(
@@ -76,7 +87,7 @@ fun LightsScreen(
     }
 }
 
-// The list under its header: the rooms.
+// The list under its header: the rooms, each a section of the page, in edit mode moved by their headings.
 @Composable
 private fun Lights(
     state: LightsUiState,
@@ -87,24 +98,48 @@ private fun Lights(
 ) {
     val scroll = rememberDragScroll(rememberLazyListState())
     val rooms = state.rooms
-    val cards = state.lights.associateBy { it.key }
-    HeaderList(
-        header = { Header(state = state, onSend = onSend, allOff = allOff, isEditing = edit.isEditing) },
-        contentPadding = contentPadding,
-        scroll = scroll,
-    ) {
-        if (rooms.isEmpty()) {
-            item(key = EMPTY) {
-                MessageState(
-                    glyph = Glyph.Lights,
-                    title = stringResource(R.string.lights_empty_title),
-                    message = stringResource(R.string.lights_empty_message),
-                    modifier = Modifier.padding(vertical = Spacing.section),
-                )
-            }
-        } else {
-            item(key = ROOMS) {
-                Rooms(rooms = rooms, cards = cards, onSend = onSend, edit = edit, scroll = scroll, allOff = allOff)
+    val byId = rooms.associateBy { it.summary.id }
+    val drag = rememberSectionDrag<RoomId>(scroll)
+    val order = drag.shown(rooms.map { it.summary.id })
+    val isArranging = rememberArranging(keys = order, isEditing = edit.isEditing)
+    val currentEdit by rememberUpdatedState(edit)
+    SideEffect {
+        drag.itemKey = ::roomKey
+        // The header's room leads the list.
+        drag.indexOf = { room -> 1 + order.indexOf(room) }
+        drag.onMove = { room, before, _ -> currentEdit.onMoveRoom(room, before) }
+    }
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val parts =
+            LightsParts(
+                cards = state.lights.associateBy { it.key },
+                columns = pageColumns(maxWidth),
+                onSend = onSend,
+                edit = edit,
+                scroll = scroll,
+                drag = drag,
+                allOff = allOff,
+            )
+        HeldSectionScroll(drag)
+        CompositionLocalProvider(LocalArranging provides isArranging) {
+            HeaderList(
+                header = { Header(state = state, onSend = onSend, allOff = allOff, isEditing = edit.isEditing) },
+                contentPadding = contentPadding,
+                scroll = scroll,
+            ) {
+                if (rooms.isEmpty()) {
+                    item(key = EMPTY) {
+                        MessageState(
+                            glyph = Glyph.Lights,
+                            title = stringResource(R.string.lights_empty_title),
+                            message = stringResource(R.string.lights_empty_message),
+                            modifier = Modifier.padding(vertical = Spacing.section),
+                        )
+                    }
+                }
+                order.forEach { id ->
+                    byId[id]?.let { room -> item(key = roomKey(id)) { Room(room = room, parts = parts) } }
+                }
             }
         }
     }
@@ -132,90 +167,57 @@ private fun Header(state: LightsUiState, onSend: SendCommand, allOff: AllOff, is
     )
 }
 
-// The rooms one under the other, in edit mode in an order to set by their grips; [cards] finds each light.
-@Composable
-private fun Rooms(
-    rooms: List<LightsRoom>,
-    cards: Map<CardKey, CardUiState>,
-    onSend: SendCommand,
-    edit: LightsEdit,
-    scroll: DragScroll,
-    allOff: AllOff,
-) {
-    val byId = rooms.associateBy { it.summary.id }
-    val more = stringResource(R.string.room_more_name)
-    ReorderGrid(
-        items = rooms.map { it.summary.id },
-        isWide = { true },
-        edit =
-        GridEdit(
-            isEditing = edit.isEditing,
-            actions = edit.rooms,
-            label = { byId[it]?.run { summary.name } ?: more },
-            scroll = scroll,
-        ),
-        shape = RoundedCornerShape(Radii.card),
-        modifier = Modifier.padding(horizontal = Spacing.page),
-        holdsCards = true,
-    ) { id ->
-        byId[id]?.let { Room(room = it, cards = cards, onSend = onSend, edit = edit, scroll = scroll, allOff = allOff) }
-    }
-}
+// What Lights' rooms are drawn from: every light by its key, the columns their rows share, edit mode with the way the
+// rooms are moved, and what the rooms' switches reach.
+private class LightsParts(
+    val cards: Map<CardKey, CardUiState>,
+    val columns: Columns,
+    val onSend: SendCommand,
+    val edit: LightsEdit,
+    val scroll: DragScroll,
+    val drag: SectionDrag<RoomId>,
+    val allOff: AllOff,
+)
 
-// A room with the switch of all its lights, then its lights. In edit mode the grip that moves the room stands at the
-// end of its heading for the switch, a tap on the heading opens what changes the room on Lights, and each light wears
-// its own grip and moves within the room. The rooms lie a section apart.
+// A room as a section: its heading with the switch of all its lights, by which edit mode moves the room and opens what
+// changes it on Lights, over its lights, which move within the room. Like every section's cards, they show their
+// first alone at first, the rest a tap away.
 @Composable
-private fun Room(
-    room: LightsRoom,
-    cards: Map<CardKey, CardUiState>,
-    onSend: SendCommand,
-    edit: LightsEdit,
-    scroll: DragScroll,
-    allOff: AllOff,
-) {
-    val isEditing = edit.isEditing
+private fun LazyItemScope.Room(room: LightsRoom, parts: LightsParts) {
     val id = room.summary.id
-    val change = stringResource(R.string.edit_change_action)
-    Column(
-        verticalArrangement = Arrangement.spacedBy(Spacing.heading),
-    ) {
-        Box(
-            if (isEditing) {
-                Modifier.clickable(onClickLabel = change, interactionSource = null, indication = null) {
-                    edit.onRoom(id)
-                }
-            } else {
-                Modifier
+    val edit = parts.edit
+    val cards = parts.cards
+    val switch = if (room.isAnyOn) R.string.lights_all_off else R.string.lights_all_on
+    PageSection(
+        key = id,
+        heading =
+        SectionHeading(
+            title = roomName(room.summary),
+            action =
+            HeadingAction(text = stringResource(switch)) {
+                parts.allOff.switchAll(room.cards, room.summary.subjects, parts.onSend)
             },
-        ) {
-            SectionHeader(
-                title = roomName(room.summary),
-                action =
-                stringResource(if (room.isAnyOn) R.string.lights_all_off else R.string.lights_all_on)
-                    .takeIf { !isEditing },
-                onAction = { allOff.switchAll(room.cards, room.summary.subjects, onSend) },
-            )
-            // The grip stands out over the heading's line rather than making it taller.
-            if (isEditing) {
-                Box(Modifier.matchParentSize(), contentAlignment = Alignment.CenterEnd) {
-                    EditGrip(modifier = Modifier.wrapContentSize(unbounded = true))
-                }
-            }
-        }
+        ),
+        drag = parts.drag,
+        isEditing = edit.isEditing,
+        onChange = { edit.onRoom(id) },
+    ) {
         val lights = edit.lights.copy(onMove = { light, before, after -> edit.onMoveLight(id, light, before, after) })
-        ReorderGrid(
+        SectionCards(
+            form = SectionForm.Grid,
             items = room.cards.map { it.key },
-            isWide = { false },
+            columns = parts.columns,
+            rowWidth = parts.columns.column,
             edit =
             GridEdit(
-                isEditing = isEditing,
+                isEditing = edit.isEditing,
                 actions = lights,
                 label = { cards[it]?.name.orEmpty() },
-                scroll = scroll,
+                scroll = parts.scroll,
             ),
-            shape = RoundedCornerShape(Radii.card),
-        ) { key -> cards[key]?.let { Light(card = it, onSend = onSend, isEditing = isEditing) } }
+        ) { key, _ ->
+            cards[key]?.let { Light(card = it, onSend = parts.onSend, isEditing = edit.isEditing) }
+        }
     }
 }
 
@@ -224,5 +226,7 @@ private fun Light(card: CardUiState, onSend: SendCommand, isEditing: Boolean) {
     Card(card = card, onSend = { command, isUse -> onSend(command, card.subjects, isUse) }, isEditing = isEditing)
 }
 
+private fun roomKey(room: RoomId): String = ROOM + room.value
+
 private const val EMPTY = "empty"
-private const val ROOMS = "rooms"
+private const val ROOM = "room:"

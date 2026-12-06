@@ -35,6 +35,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
@@ -124,6 +125,9 @@ internal class SectionDrag<K : Any>(private val scope: CoroutineScope, internal 
             else -> items
         }
     }
+
+    /** The sections in the order shown, as the page last gave them ([shown]). */
+    val sections: List<K> get() = shown(items)
 
     /** Whether [key]'s heading is drawn over the others: held, or settling after it was let go. */
     fun isLifted(key: K): Boolean = key == held || key == settling
@@ -282,7 +286,8 @@ internal fun <K : Any> Modifier.foldedBy(drag: SectionDrag<K>): Modifier =
  * A section's heading as edit mode arranges it ([drag]): while the sections are folded it stands on a face of its own,
  * a little larger than its line, so that the folded page reads as a list of sections to move; the held one is lifted
  * and follows the finger over the others. In edit mode ([isEditing]) a tap opens what changes the section ([onTap]); a
- * touch on its grip, at the end of the line, picks it up at once, and a long press anywhere on it too.
+ * touch on its grip, at the end of the line, picks it up at once, and a long press anywhere on it too. TalkBack moves
+ * the section a place earlier or later instead.
  */
 @Composable
 internal fun <K : Any> Modifier.arrangedHeading(
@@ -298,6 +303,7 @@ internal fun <K : Any> Modifier.arrangedHeading(
     val isLifted = drag.isLifted(key)
     val shadow = Modifier.lifted(isLifted = isLifted, shape = RoundedCornerShape(Radii.key))
     val change = stringResource(R.string.edit_change_action)
+    val moves = moveLabels()
     // Where the heading has its place, and where it is drawn.
     val places = remember { arrayOfNulls<LayoutCoordinates>(2) }
     // The held heading stays with the finger, also where the list scrolls its place out of sight.
@@ -328,6 +334,7 @@ internal fun <K : Any> Modifier.arrangedHeading(
                 tap()
                 true
             }
+            customActions = moveActions(key = key, shown = drag.sections, onMove = drag.onMove, labels = moves)
         }.pointerInput(drag, key) {
             val zone = Sizes.gripZone.toPx()
             awaitEachGesture {
