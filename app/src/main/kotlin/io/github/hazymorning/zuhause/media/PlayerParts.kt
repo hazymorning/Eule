@@ -1,6 +1,5 @@
 package io.github.hazymorning.zuhause.media
 
-import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.util.LruCache
 import androidx.compose.runtime.Composable
@@ -18,6 +17,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
+import androidx.core.graphics.scale
 import io.github.hazymorning.zuhause.R
 import io.github.hazymorning.zuhause.SendCommand
 import io.github.hazymorning.zuhause.design.Formats
@@ -169,12 +169,7 @@ private val seeds = LruCache<String, Color>(Pictures.coversKept)
 
 // The cover scaled down to a few hundred pixels, which tell what it is about as well as all of them do.
 private suspend fun seedOf(cover: ImageBitmap, dispatcher: CoroutineDispatcher = Dispatchers.Default): Color =
-    withContext(dispatcher) {
-        val small = Bitmap.createScaledBitmap(cover.asAndroidBitmap(), Pictures.coverSample, Pictures.coverSample, true)
-        val pixels = IntArray(Pictures.coverSample * Pictures.coverSample)
-        small.getPixels(pixels, 0, Pictures.coverSample, 0, 0, Pictures.coverSample, Pictures.coverSample)
-        coverColour(pixels) ?: Color.Unspecified
-    }
+    withContext(dispatcher) { coverColour(samplesOf(cover, Pictures.coverSample)) ?: Color.Unspecified }
 
 private suspend fun fetched(path: String, pictures: suspend (String) -> ByteArray?): ImageBitmap? {
     val cover = pictures(path)?.let { decoded(it) } ?: return null
@@ -189,11 +184,16 @@ private suspend fun fetched(path: String, pictures: suspend (String) -> ByteArra
 // Whether [cover] is black all over: no sample of it brighter than [BLANK] in any channel.
 private suspend fun isBlank(cover: ImageBitmap, dispatcher: CoroutineDispatcher = Dispatchers.Default): Boolean =
     withContext(dispatcher) {
-        val small = Bitmap.createScaledBitmap(cover.asAndroidBitmap(), BLANK_SAMPLE, BLANK_SAMPLE, true)
-        val pixels = IntArray(BLANK_SAMPLE * BLANK_SAMPLE)
-        small.getPixels(pixels, 0, BLANK_SAMPLE, 0, 0, BLANK_SAMPLE, BLANK_SAMPLE)
-        pixels.all { maxOf(it shr RED and CHANNEL, it shr GREEN and CHANNEL, it and CHANNEL) <= BLANK }
+        samplesOf(cover, BLANK_SAMPLE).all { sample ->
+            maxOf(sample shr RED and CHANNEL, sample shr GREEN and CHANNEL, sample and CHANNEL) <= BLANK
+        }
     }
+
+// [cover] scaled down to [side] pixels a side, read row by row.
+private fun samplesOf(cover: ImageBitmap, side: Int): IntArray {
+    val small = cover.asAndroidBitmap().scale(side, side)
+    return IntArray(side * side).also { small.getPixels(it, 0, side, 0, 0, side, side) }
+}
 
 // A cover is weighed for blackness on this many samples a side; a channel at most this bright is black.
 private const val BLANK_SAMPLE = 16
