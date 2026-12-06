@@ -32,8 +32,9 @@ import io.github.hazymorning.zuhause.design.theme.Spacing
  * Home while there is no home to show yet, as on the first start after signing in, before the server has answered: the
  * places of what will come, a room's card with the next one at the screen's edge and four tiles under the place of
  * their heading, in the sizes [columns] gives them and in the rhythm of Home's sections, breathing softly, so that the
- * page has its shape at once. As the home arrives, the places fade out while its sections fade in over them. Every
- * later start shows the home as last seen at once instead. A screen reader hears that the home loads.
+ * page has its shape at once. As the home arrives, the places fade out quickly and its sections fade in after them,
+ * the one at a time, as screens fade through one another. Every later start shows the home as last seen at once
+ * instead. A screen reader hears that the home loads.
  */
 internal fun LazyListScope.homeSkeleton(columns: Columns) {
     item(key = SKELETON) {
@@ -41,7 +42,7 @@ internal fun LazyListScope.homeSkeleton(columns: Columns) {
         Column(
             modifier =
             Modifier
-                .animateItem(fadeInSpec = null, placementSpec = null, fadeOutSpec = Motion.fade())
+                .animateItem(fadeInSpec = null, placementSpec = null, fadeOutSpec = Motion.fadeBeforeMove())
                 .fillMaxWidth()
                 .clearAndSetSemantics { contentDescription = loading },
             verticalArrangement = Arrangement.spacedBy(Spacing.section),

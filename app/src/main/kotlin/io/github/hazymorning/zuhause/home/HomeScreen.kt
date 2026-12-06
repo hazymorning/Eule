@@ -53,9 +53,11 @@ import io.github.hazymorning.zuhause.edit.GridActions
 import io.github.hazymorning.zuhause.edit.GridEdit
 import io.github.hazymorning.zuhause.edit.HeldSectionScroll
 import io.github.hazymorning.zuhause.edit.HomeEdit
+import io.github.hazymorning.zuhause.edit.LocalArranging
 import io.github.hazymorning.zuhause.edit.LocalCardTransfer
 import io.github.hazymorning.zuhause.edit.SectionDrag
 import io.github.hazymorning.zuhause.edit.automaticName
+import io.github.hazymorning.zuhause.edit.rememberArranging
 import io.github.hazymorning.zuhause.edit.rememberDragScroll
 import io.github.hazymorning.zuhause.edit.rememberSectionDrag
 import io.github.hazymorning.zuhause.haclient.RoomId
@@ -111,6 +113,7 @@ fun HomeScreen(
     val blocks = state.sections.filter { isEditing || it.holdsAnything(state, hasForecast) }
     val drag = rememberSectionDrag<Section>(scroll)
     val order = drag.shown(blocks.map { it.section })
+    val isArranging = rememberArranging(keys = order, isEditing = isEditing)
     val currentEdit by rememberUpdatedState(edit)
     // The header's room leads the list, and the note of an update after it.
     val first = if (updateVersion == null) 1 else 2
@@ -127,7 +130,7 @@ fun HomeScreen(
     BoxWithConstraints(modifier.fillMaxSize()) {
         val columns = pageColumns(maxWidth)
         HeldSectionScroll(drag)
-        CompositionLocalProvider(LocalCardTransfer provides transfer) {
+        CompositionLocalProvider(LocalCardTransfer provides transfer, LocalArranging provides isArranging) {
             HeaderList(
                 header = { Head(state = state, actions = actions) },
                 contentPadding = contentPadding,

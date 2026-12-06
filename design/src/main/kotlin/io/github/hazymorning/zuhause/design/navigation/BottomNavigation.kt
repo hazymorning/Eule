@@ -306,7 +306,7 @@ private fun ArrangedTab(
     val pass by rememberUpdatedState(onPass)
     val drop by rememberUpdatedState(onDrop)
     val remove by rememberUpdatedState(onRemove)
-    LaunchedEffect(rest) { position.animateTo(rest, Motion.reorder()) }
+    LaunchedEffect(rest) { position.animateTo(rest, Motion.move()) }
     val letGo = { isSetDown: Boolean ->
         val from = held
         held = null
@@ -318,11 +318,11 @@ private fun ArrangedTab(
             if (from != null) {
                 scope.launch {
                     position.snapTo(from.x)
-                    position.animateTo(at * slotPx, Motion.reorder())
+                    position.animateTo(at * slotPx, Motion.move())
                 }
                 scope.launch {
                     rise.snapTo(from.y)
-                    rise.animateTo(0f, Motion.reorder())
+                    rise.animateTo(0f, Motion.move())
                 }
             }
         }

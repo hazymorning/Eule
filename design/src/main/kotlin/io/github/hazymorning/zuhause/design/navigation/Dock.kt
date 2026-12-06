@@ -32,8 +32,8 @@ public fun DockPart(isShown: Boolean, modifier: Modifier = Modifier, content: @C
     AnimatedVisibility(
         visible = isShown,
         modifier = modifier,
-        enter = expandVertically(Motion.state(), expandFrom = Alignment.Top),
-        exit = shrinkVertically(Motion.state(), shrinkTowards = Alignment.Top),
+        enter = expandVertically(Motion.fold, expandFrom = Alignment.Top),
+        exit = shrinkVertically(Motion.fold, shrinkTowards = Alignment.Top),
     ) {
         content()
     }

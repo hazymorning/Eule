@@ -7,34 +7,39 @@ import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.FastOutLinearInEasing
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.FiniteAnimationSpec
+import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.VisibilityThreshold
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.togetherWith
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
 /**
- * The app's motion: short and plain. Things slide or fade, nothing zooms or bounces. A pushed screen or a sheet
- * arrives on a decelerating curve and leaves a little faster on an accelerating one; tabs and rooms fade through one
- * another; a state change crossfades in 200 ms, the face of the weather in 300.
+ * The app's motion, of three kinds, each with one curve wherever it shows, so that whatever moves on a screen moves
+ * alike and nothing is moved by two motions at once:
+ * - What changes its size or its place moves ([move], [fold]): a part folding out or in, a grid unfolding, cards and
+ *   sections making room and settling, a part of the dock, a page let go after a pull. It moves where it changes, and
+ *   what lies around it follows where it is laid out, frame by frame, rather than chasing it with a motion of its own.
+ * - What comes or goes, or changes its face, fades ([fade], [state]), in 200 ms; a glyph or a word crossfades.
+ * - A whole screen or a sheet: a pushed screen or a sheet arrives on a decelerating curve and leaves a little faster on
+ *   an accelerating one; tabs and rooms fade through one another ([fadeThrough]), the one at a time.
+ * Nothing zooms or bounces.
  */
 public object Motion {
     private const val DIM = 90
     private const val STATE = 200
     private const val WEATHER = 300
-    private const val UNFOLD = 300
     private const val ARRIVE = 300
     private const val LEAVE = 230
-    private const val FADE_OUT = 90
-    private const val FADE_IN = 210
-    private const val FADE_IN_DELAY = 50
+    private const val FADE_OUT = 110
+    private const val FADE_IN = 250
     private const val FADE_AWAY = 200
     private const val SIGN_OFF = 1800
     private const val SIGN_OFF_NAME = 700
@@ -47,8 +52,31 @@ public object Motion {
     /** How far a pressed card or button dims. */
     public val pressDim: Float = 0.82f
 
-    /** A part folding out or in, such as the slider of a light that comes on. */
-    public val fold: FiniteAnimationSpec<IntSize> = tween(durationMillis = STATE, easing = FastOutSlowInEasing)
+    /**
+     * Whatever changes its size or its place: a part folding out or in, a grid unfolding to the cards it was cut short
+     * of, cards and sections making room and settling, a part of the dock, a page let go after a pull. One spring for
+     * all of it, without bounce, the one Compose moves its own layouts with, settling in about 300 ms: a move that is
+     * given a new end on its way carries on from where it is, at the speed it had, rather than starting over. A
+     * [visibilityThreshold] in the moved value's unit ends it once it is that near.
+     */
+    public fun <T> move(visibilityThreshold: T? = null): FiniteAnimationSpec<T> =
+        spring(
+            dampingRatio = Spring.DampingRatioNoBouncy,
+            stiffness = Spring.StiffnessMediumLow,
+            visibilityThreshold = visibilityThreshold,
+        )
+
+    /** A part folding out or in, such as the slider of a light that comes on: as everything that changes size moves. */
+    public val fold: FiniteAnimationSpec<IntSize> = move(IntSize.VisibilityThreshold)
+
+    /** Something sliding to its place, such as a section among the others: as everything that changes place moves. */
+    public val slide: FiniteAnimationSpec<IntOffset> = move(IntOffset.VisibilityThreshold)
+
+    /**
+     * How long a page's sections take to come to their places once they have changed which they are, or edit mode has
+     * come or gone: as long as a move takes to settle.
+     */
+    public val arranging: Duration = 400.milliseconds
 
     /** How long a protected slider must be held before it drags. */
     public val protectHold: Duration = 300.milliseconds
@@ -100,17 +128,18 @@ public object Motion {
         )
 
     /**
-     * Between tabs, the screens before Home, and a room coming in over Home or going back: a fade through. The screen
-     * that leaves fades out first, in 90 ms; the one that comes fades in as it goes, from 50 ms on, at once almost
-     * whole and then settling softly over 210 ms. The two never show through one another for more than a moment, so
-     * the change reads at once and yet calmly.
+     * Between tabs, the screens before Home, and a room coming in over Home or going back: a fade through, the one at a
+     * time. The screen that leaves fades out first, in 110 ms, gently at first and then quicker; once it has gone, the
+     * one that comes fades in over 250 ms, at once on its way and settling softly. The two never show through one
+     * another, and nothing in either pops: the change reads at once and yet calmly.
      */
     public val fadeThrough: ContentTransform =
-        fadeIn(tween(durationMillis = FADE_IN, delayMillis = FADE_IN_DELAY, easing = Decelerate)) togetherWith
-            fadeOut(tween(durationMillis = FADE_OUT, easing = FastOutLinearInEasing))
-
-    /** A press and its release: quick, with a trace of bounce. */
-    public fun <T> press(): FiniteAnimationSpec<T> = spring(dampingRatio = 0.6f, stiffness = Spring.StiffnessMedium)
+        ContentTransform(
+            targetContentEnter =
+            fadeIn(tween(durationMillis = FADE_IN, delayMillis = FADE_OUT, easing = LinearOutSlowInEasing)),
+            initialContentExit = fadeOut(tween(durationMillis = FADE_OUT, easing = FastOutLinearInEasing)),
+            sizeTransform = null,
+        )
 
     /** A pressed element dimming, and coming back. */
     public fun <T> dim(): FiniteAnimationSpec<T> = tween(durationMillis = DIM)
@@ -118,17 +147,27 @@ public object Motion {
     /** A colour or state change on a card, a button or a bar. */
     public fun <T> state(): FiniteAnimationSpec<T> = tween(durationMillis = STATE, easing = FastOutSlowInEasing)
 
-    /**
-     * A section's cards cut short unfolding to all of them, or folding back: longer than a part's fold, as it moves
-     * the page under it further.
-     */
-    public fun <T> unfold(): FiniteAnimationSpec<T> = tween(durationMillis = UNFOLD, easing = FastOutSlowInEasing)
-
     /** The face of the weather in Home's head turning with the weather: a slower crossfade. */
     public fun <T> weather(): FiniteAnimationSpec<T> = tween(durationMillis = WEATHER, easing = FastOutSlowInEasing)
 
-    /** Fading content in and out: the 180 to 220 ms of the reference. */
-    public fun <T> fade(): FiniteAnimationSpec<T> = tween(durationMillis = STATE)
+    /** Content fading in or out, or one crossfading into another. */
+    public fun <T> fade(): FiniteAnimationSpec<T> = tween(durationMillis = STATE, easing = FastOutSlowInEasing)
+
+    /**
+     * Content coming where something moves to make room for it ([move]), such as a section that comes or the cards a
+     * grid shows whole as edit mode comes: it waits a third of the move, then fades in, so that it shows only once
+     * what it would show through has mostly gone.
+     */
+    public fun <T> fadeAfterMove(): FiniteAnimationSpec<T> =
+        tween(durationMillis = STATE, delayMillis = STATE / 2, easing = LinearOutSlowInEasing)
+
+    /**
+     * Content going where something moves to close up after it ([move]), such as a section that goes or the cards a
+     * grid folds back as edit mode goes: in half the time of a fade, so that it has mostly gone before what closes up
+     * passes over it.
+     */
+    public fun <T> fadeBeforeMove(): FiniteAnimationSpec<T> =
+        tween(durationMillis = STATE / 2, easing = FastOutLinearInEasing)
 
     /** A screen or sheet arriving: it decelerates into place. */
     public fun <T> arrive(): FiniteAnimationSpec<T> = tween(durationMillis = ARRIVE, easing = Decelerate)
@@ -145,7 +184,4 @@ public object Motion {
 
     /** A screen or sheet leaving: it accelerates away, a little faster than it came. */
     public fun <T> leave(): FiniteAnimationSpec<T> = tween(durationMillis = LEAVE, easing = Accelerate)
-
-    /** Cards making room for one being moved, and the moved one settling into its place: short, without bounce. */
-    public fun <T> reorder(): FiniteAnimationSpec<T> = spring(dampingRatio = 1f, stiffness = Spring.StiffnessMedium)
 }

@@ -1,6 +1,7 @@
 package io.github.hazymorning.zuhause.edit
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.AnimationVector2D
 import androidx.compose.animation.core.VectorConverter
 import androidx.compose.runtime.Stable
@@ -20,6 +21,7 @@ import androidx.compose.ui.unit.toRect
 import io.github.hazymorning.zuhause.design.Timing
 import io.github.hazymorning.zuhause.design.theme.Alphas
 import io.github.hazymorning.zuhause.design.theme.Motion
+import kotlin.math.roundToInt
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.delay
@@ -54,6 +56,12 @@ internal class ReorderState<K : Any>(private val scope: CoroutineScope) {
     /** Whether the grid has been laid out once: a card that comes later fades in. */
     var isSettled: Boolean = false
         private set
+
+    /**
+     * Whether the page's sections are coming to new places at a stroke ([LocalArranging]): the grid then takes its
+     * height at once, as the sections slide.
+     */
+    var isArranging: Boolean = false
 
     /** The pointer of the move in the window: where the list scrolls under it. */
     var pointerInWindow: Offset = Offset.Zero
@@ -95,6 +103,8 @@ internal class ReorderState<K : Any>(private val scope: CoroutineScope) {
     private var layout: GridLayout<K>? = null
     private val positions = mutableMapOf<K, Animatable<IntOffset, AnimationVector2D>>()
     private val targets = mutableMapOf<K, IntOffset>()
+    private var height: Animatable<Float, AnimationVector1D>? = null
+    private var heightTarget = 0
 
     /**
      * The cards that take a place for [items]: the order of a move under way, without the card while it is carried
@@ -177,13 +187,32 @@ internal class ReorderState<K : Any>(private val scope: CoroutineScope) {
             targets[key] = target
             scope.launch {
                 try {
-                    position.animateTo(target, Motion.reorder())
+                    position.animateTo(target, Motion.slide)
                 } finally {
                     if (lifted == key && dragged != key) lifted = null
                 }
             }
         }
         return position.value
+    }
+
+    /**
+     * How tall the grid is drawn for [target], the height its cards' places make it: on its way there as the cards
+     * move to their places ([placeOf]), with them, so that what lies under the grid follows them rather than jumping
+     * ahead; at once the first time, and while the page's sections are arranged at a stroke ([isArranging]).
+     */
+    fun heightOf(target: Int): Int {
+        val drawn = height ?: Animatable(target.toFloat()).also { height = it }
+        val isNew = heightTarget != target
+        heightTarget = target
+        if (isArranging) {
+            if (isNew || drawn.value != target.toFloat()) {
+                scope.launch(start = CoroutineStart.UNDISPATCHED) { drawn.snapTo(target.toFloat()) }
+            }
+            return target
+        }
+        if (isNew) scope.launch { drawn.animateTo(target.toFloat(), Motion.move()) }
+        return drawn.value.roundToInt()
     }
 
     /** Where the card carried away is drawn and how large it is: under the finger, as large as when picked up. */
@@ -309,12 +338,14 @@ internal class ReorderState<K : Any>(private val scope: CoroutineScope) {
     }
 
     /**
-     * The card was set down on the edit bar: it fades away where it was let go, and once it has, it is gone ([onGone]).
+     * The card was set down on the edit bar: it fades away where it was let go as the others close up behind it, in
+     * the one motion, and once it has, it is gone ([onGone]).
      */
     fun take(onGone: () -> Unit) {
         val key = dragged ?: return
         taken = key
-        dropped = order
+        dropped = order - key
+        droppedFrom = items
         dragged = null
         scope.launch {
             try {

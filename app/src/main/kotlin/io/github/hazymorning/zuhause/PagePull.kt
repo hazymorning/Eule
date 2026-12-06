@@ -1,8 +1,6 @@
 package io.github.hazymorning.zuhause
 
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animate
-import androidx.compose.animation.core.spring
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -19,13 +17,14 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Velocity
 import io.github.hazymorning.zuhause.design.control.Haptics
 import io.github.hazymorning.zuhause.design.control.rememberHaptics
+import io.github.hazymorning.zuhause.design.theme.Motion
 import io.github.hazymorning.zuhause.design.theme.Sizes
+import kotlin.math.abs
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlin.math.abs
 
 /**
  * A page pulled past the top of its list or past its end, header and all, as a page that goes no further feels in
@@ -110,7 +109,7 @@ internal class PagePull(
                 animate(
                     initialValue = offset,
                     targetValue = to,
-                    animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessLow),
+                    animationSpec = Motion.move(),
                 ) { value, _ -> offset = value }
             }
     }

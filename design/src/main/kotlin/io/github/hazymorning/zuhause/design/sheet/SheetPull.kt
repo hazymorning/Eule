@@ -81,9 +81,13 @@ internal class SheetPull(
                 animationSpec = FloatExponentialDecaySpec(),
             ) { value, _ -> offset = value }
         } else {
-            animate(initialValue = offset, targetValue = 0f, animationSpec = Motion.arrive()) { value, _ ->
-                offset = value
-            }
+            // Short of closing, it goes back as whatever is let go moves, from the speed the finger left it at.
+            animate(
+                initialValue = offset,
+                targetValue = 0f,
+                initialVelocity = velocity,
+                animationSpec = Motion.move(),
+            ) { value, _ -> offset = value }
         }
     }
 }

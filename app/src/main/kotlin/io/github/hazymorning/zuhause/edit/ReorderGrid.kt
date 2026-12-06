@@ -64,7 +64,8 @@ import kotlin.math.roundToInt
  * section's gap apart ([Spacing.section]), as sections do, where cards lie a grid's ([Spacing.item]). A grid
  * [cut] short ends under the last card it shows and lays the rest out under that, to grow to as it unfolds. Until it is
  * whole it clips what lies past its foot, the shadows of its cards aside, and while it grows or shrinks what it grows
- * to fades into the page over [Sizes.scrollFade] above its foot rather than being cut off there.
+ * to fades into the page over [Sizes.scrollFade] above its foot rather than being cut off there. As cards come, go or
+ * move between its rows, the grid grows or shrinks with them, so that what lies under it follows.
  */
 @Composable
 fun <K : Any> ReorderGrid(
@@ -91,10 +92,11 @@ fun <K : Any> ReorderGrid(
 
 /**
  * A grid cut short: it shows its first [shown] cards, and the rest as far as it is [unfolded], from not at all (0) to
- * whole (1), growing to them as they fade in. Until it unfolds at all, the rest are not placed: neither drawn, nor
+ * whole (1), growing to them as they fade in, and as far as they are [revealed], where they fade in or out apart from
+ * its growing, as when it unfolds at a stroke. Until it unfolds at all, the rest are not placed: neither drawn, nor
  * touched, nor read out.
  */
-class GridCut(val shown: Int, val unfolded: () -> Float) {
+class GridCut(val shown: Int, val unfolded: () -> Float, val revealed: () -> Float = { 1f }) {
     // Where the grid's foot would fade out, in pixels down from its top, and how much of that fade shows, as its last
     // measure found.
     internal var softFrom: Float = 0f
@@ -102,6 +104,9 @@ class GridCut(val shown: Int, val unfolded: () -> Float) {
 
     // Where the grid's foot fades out while it grows or shrinks; null at rest, where it is cut off plainly.
     internal fun softFoot(): Float? = softFrom.takeIf { unfolded() > 0f && unfolded() < 1f }
+
+    // How much of the rest shows.
+    internal fun restShown(): Float = unfolded() * revealed()
 }
 
 /**
@@ -168,9 +173,11 @@ private fun <K : Any> Grid(
     val cutNow by rememberUpdatedState(cut)
     val shown = state.shownFor(items)
     val target = LocalRemoveTarget.current
+    val isArranging = LocalArranging.current
     SideEffect {
         state.holds(items)
         state.shown = shown
+        state.isArranging = isArranging
     }
     // A section among the page's others: a card can be carried out of it into another and in from one.
     val transfer = LocalCardTransfer.current?.takeIf { edit.isEditing }
@@ -217,14 +224,14 @@ private fun <K : Any> Grid(
     Layout(
         content = {
             state.composedFor(shown, items).forEach { key ->
-                val fade = cut?.unfolded?.takeIf { key in rest }
+                val fade = cut?.takeIf { key in rest }?.let { it::restShown }
                 key(key) {
                     GridItem(key = key, state = state, edit = edit, shape = shape, kind = kind, fade = fade) {
                         item(key)
                     }
                 }
             }
-            if (isEmpty) EmptySection(Modifier.layoutId(EMPTY))
+            if (isEmpty) EmptySection(isSettled = state.isSettled, modifier = Modifier.layoutId(EMPTY))
         },
         modifier =
         modifier
@@ -255,7 +262,7 @@ private fun <K : Any> GridItem(
 ) {
     // A card set down here from another section shows at once, where it was let go.
     val appear = remember { Animatable(if (state.isSettled && !state.isArriving(key)) 0f else 1f) }
-    LaunchedEffect(appear) { appear.animateTo(1f, Motion.fade()) }
+    LaunchedEffect(appear) { appear.animateTo(1f, Motion.fadeAfterMove()) }
     val semantics =
         when {
             !edit.isEditing -> Modifier
@@ -334,20 +341,21 @@ private fun <K : Any> gridPolicy(
             carried?.let { byKey.getValue(it).measure(Constraints.fixed(carriedPlace.width, carriedPlace.height)) }
         val drawnEmpty = empty?.measure(Constraints(minWidth = width, maxWidth = width))
         state.measured(layout)
+        val whole = state.heightOf(drawnEmpty?.height ?: layout.height)
         val shortBy = cut()?.takeIf { it.shown in 1 until order.size }
         val unfolded = shortBy?.unfolded?.invoke() ?: 1f
         val height =
             shortBy?.let {
                 val end = slots.getValue(order[it.shown - 1]).bottom
-                val shown = end + ((layout.height - end) * unfolded).roundToInt()
+                val shown = end + ((whole - end) * unfolded).roundToInt()
                 val fade = Sizes.scrollFade.toPx()
                 // The foot fades from just above it, but never over the cards the grid shows cut short, and the less,
                 // the less is left under it to grow to, so that the grid comes whole without a jump.
                 it.softFrom = maxOf((end + gap).toFloat(), shown - fade)
-                it.softShown = ((layout.height - shown) / fade).coerceAtMost(1f)
+                it.softShown = ((whole - shown) / fade).coerceAtMost(1f)
                 shown
-            } ?: layout.height
-        layout(width, drawnEmpty?.height ?: height) {
+            } ?: whole
+        layout(width, height) {
             order.forEachIndexed { index, key ->
                 if (shortBy != null && index >= shortBy.shown && unfolded == 0f) return@forEachIndexed
                 val position = state.placeOf(key, slots.getValue(key).topLeft)
@@ -359,12 +367,16 @@ private fun <K : Any> gridPolicy(
     }
 
 // The place to put cards in a section that holds none, in edit mode: a quiet face as tall as a scene's tile, which
-// says so.
+// says so. Coming after the grid's first layout, as edit mode comes or a section's last card goes, it fades in once
+// the grid has grown or shrunk to it.
 @Composable
-private fun EmptySection(modifier: Modifier) {
+private fun EmptySection(isSettled: Boolean, modifier: Modifier) {
+    val appear = remember { Animatable(if (isSettled) 0f else 1f) }
+    LaunchedEffect(appear) { appear.animateTo(1f, Motion.fadeAfterMove()) }
     Box(
         modifier =
         modifier
+            .graphicsLayer { alpha = appear.value }
             .fillMaxWidth()
             .height(Sizes.tileScene)
             .background(Zuhause.colours.surfaceOff, RoundedCornerShape(concentric(Radii.card))),

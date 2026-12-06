@@ -2,6 +2,7 @@ package io.github.hazymorning.zuhause.edit
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.expandVertically
@@ -94,8 +95,10 @@ internal val LocalSectionPlace: ProvidableCompositionLocal<SectionPlace?> = stat
 
 // A section's grid. Outside edit mode, while it holds more cards than a section shows at first, it shows those alone
 // and under them a line that unfolds the rest, and then folds them back: the grid grows to them as they fade in, and
-// shrinks back as they fade out. Edit mode unfolds it, to arrange every card, and folds it again after, unless the user
-// had unfolded it.
+// shrinks back as they fade out, and the page under it follows. Edit mode unfolds it, to arrange every card, and
+// folds it again after, unless the user had unfolded it; as the page's sections then come to their places at a
+// stroke, the grid takes its new size at once with them, the rest fading in once there is room for them and out
+// before it folds back, and the line comes and goes at its full height.
 @Composable
 private fun <K : Any> CutGrid(
     items: List<K>,
@@ -109,14 +112,28 @@ private fun <K : Any> CutGrid(
     val rest = items.size - shown
     var isUnfolded by rememberSaveable { mutableStateOf(false) }
     val unfolded = remember { Animatable(if (isUnfolded || edit.isEditing) 1f else 0f) }
-    val cut = remember(shown) { GridCut(shown = shown, unfolded = { unfolded.value }) }
+    val revealed = remember { Animatable(1f) }
+    val cut = remember(shown) { GridCut(shown = shown, unfolded = { unfolded.value }, revealed = { revealed.value }) }
     // The rest the line counts; as it fades away with none left, the last it counted.
     val counted = remember { mutableIntStateOf(rest) }
     if (rest > 0) counted.intValue = rest
     val scope = rememberCoroutineScope()
     val place = LocalSectionPlace.current
     val clear = with(LocalDensity.current) { Sizes.headFade.toPx() }
-    LaunchedEffect(edit.isEditing) { unfolded.animateTo(if (edit.isEditing || isUnfolded) 1f else 0f, Motion.unfold()) }
+    LaunchedEffect(edit.isEditing) {
+        val isWhole = edit.isEditing || isUnfolded
+        if (isWhole == (unfolded.targetValue == 1f)) return@LaunchedEffect
+        if (isWhole) {
+            revealed.snapTo(0f)
+            unfolded.snapTo(1f)
+            revealed.animateTo(1f, Motion.fadeAfterMove())
+        } else {
+            revealed.animateTo(0f, Motion.fadeBeforeMove())
+            unfolded.snapTo(0f)
+            revealed.snapTo(1f)
+        }
+    }
+    val isArranging = LocalArranging.current
     Column {
         ReorderGrid(
             items = items,
@@ -129,8 +146,9 @@ private fun <K : Any> CutGrid(
         )
         AnimatedVisibility(
             visible = rest > 0 && !edit.isEditing,
-            enter = expandVertically(Motion.fold) + fadeIn(Motion.fade()),
-            exit = shrinkVertically(Motion.fold) + fadeOut(Motion.fade()),
+            enter =
+            if (isArranging) fadeIn(Motion.fadeAfterMove()) else expandVertically(Motion.fold) + fadeIn(Motion.fade()),
+            exit = if (isArranging) ExitTransition.None else shrinkVertically(Motion.fold) + fadeOut(Motion.fade()),
         ) {
             FoldLink(
                 text =
@@ -143,7 +161,7 @@ private fun <K : Any> CutGrid(
                     isUnfolded = !isUnfolded
                     scope.launch {
                         if (isUnfolded) {
-                            unfolded.animateTo(1f, Motion.unfold())
+                            unfolded.animateTo(1f, Motion.move())
                         } else {
                             unfolded.foldBack(scroll = edit.scroll, top = place?.top(), clear = clear)
                         }
@@ -161,7 +179,7 @@ private suspend fun Animatable<Float, AnimationVector1D>.foldBack(scroll: DragSc
     val back = if (scroll != null && top != null) (scroll.shownTop + clear - top).coerceAtLeast(0f) else 0f
     val from = value
     var last = from
-    animateTo(0f, Motion.unfold()) {
+    animateTo(0f, Motion.move()) {
         if (scroll != null && back > 0f && from > 0f) scroll.list.dispatchRawDelta(-back * (last - value) / from)
         last = value
     }

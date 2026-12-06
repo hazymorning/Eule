@@ -124,8 +124,8 @@ public fun AccentChoice(selected: Accent, onSelect: (Accent) -> Unit, modifier: 
         }
         AnimatedVisibility(
             visible = isOwn,
-            enter = expandVertically(Motion.state(), expandFrom = Alignment.Top) + fadeIn(Motion.state()),
-            exit = shrinkVertically(Motion.state(), shrinkTowards = Alignment.Top) + fadeOut(Motion.state()),
+            enter = expandVertically(Motion.fold, expandFrom = Alignment.Top) + fadeIn(Motion.fade()),
+            exit = shrinkVertically(Motion.fold, shrinkTowards = Alignment.Top) + fadeOut(Motion.fade()),
         ) {
             OwnColour(pick = pick, onPicked = { onSelect(Accent.Own(pick.colour)) })
         }

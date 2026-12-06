@@ -8,7 +8,10 @@ import androidx.compose.foundation.lazy.LazyListItemInfo
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -47,6 +50,7 @@ import io.github.hazymorning.zuhause.design.theme.Zuhause
 import io.github.hazymorning.zuhause.design.theme.lifted
 import kotlin.math.roundToInt
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
@@ -54,7 +58,8 @@ import kotlinx.coroutines.launch
  * as an item of its own, its heading over what it holds ([PageSection]). A touch on a heading's grip picks its section
  * up at once, a long press anywhere on the heading too; then every section folds to its heading ([fold]) around the one
  * held, which stays where it was, so that the page is a short list of names to put in order. The held heading follows
- * the finger, the others make room as its middle passes theirs, and the list scrolls under it at its edges. Where the
+ * the finger; once the sections have folded, the others make room as its middle passes theirs, sliding to their
+ * places ([isReordering]), and the list scrolls under it at its edges. Where the
  * finger lets go the section is moved for good ([onMove], by its key and the keys of the sections it now lies between)
  * and the sections unfold around it, where it was let go, or as near as the list shows. A tap on a heading opens what
  * changes its section.
@@ -69,6 +74,13 @@ internal class SectionDrag<K : Any>(private val scope: CoroutineScope, internal 
 
     /** How far the sections are folded to their headings, from none (0) to all the way (1). */
     val fold: Float get() = folding.value
+
+    /**
+     * Whether the sections make room for the one held, sliding to their places as it passes them: from when they have
+     * folded to their headings until it is let go. As they fold and unfold, each lies where the ones above it are laid
+     * out, frame by frame, as they shrink and grow.
+     */
+    val isReordering: Boolean get() = held != null && isFolded
 
     /** Moves a section for good, by its key, before the one and after the other it now lies between. */
     var onMove: (key: K, before: K?, after: K?) -> Unit = { _, _, _ -> }
@@ -87,6 +99,7 @@ internal class SectionDrag<K : Any>(private val scope: CoroutineScope, internal 
     private var droppedFrom: List<K> = emptyList()
     private var origin: List<K> = emptyList()
     private val folding = Animatable(0f)
+    private var isFolded by mutableStateOf(false)
     private val settle = Animatable(1f)
     private var settling: K? by mutableStateOf(null)
     private var grab = 0f
@@ -140,16 +153,26 @@ internal class SectionDrag<K : Any>(private val scope: CoroutineScope, internal 
         height = info.size
         finger = y
         settling = null
+        isFolded = false
         held = key
         val kept = info.offset
-        scope.launch { folding.animateTo(1f, Motion.state()) { list.requestScrollToItem(indexOf(key), -kept) } }
+        scope.launch {
+            folding.animateTo(1f, Motion.move()) { list.requestScrollToItem(indexOf(key), -kept) }
+            isFolded = true
+            // The held heading passes what the finger has already reached.
+            follow()
+        }
     }
 
-    /** The finger is at [y] in the window: the heading follows, and passes a neighbour whose middle it crosses. */
+    /**
+     * The finger is at [y] in the window: the heading follows, and once the sections have folded it passes a neighbour
+     * whose middle it crosses.
+     */
     fun dragTo(y: Float) {
         val key = held ?: return
         finger = y
         infoOf(key)?.let { height = it.size }
+        if (!isFolded) return
         val middle = y - grab + height / 2f
         val at = order.indexOf(key)
         val next = order.getOrNull(at + 1)?.let(::middleOf)
@@ -175,6 +198,7 @@ internal class SectionDrag<K : Any>(private val scope: CoroutineScope, internal 
         droppedFrom = items
         settling = key
         held = null
+        isFolded = false
         if (isMoved) onMove(key, order.getOrNull(at + 1), order.getOrNull(at - 1))
         // Its place stays where it was let go, or as near as is in sight, under what floats over the list or above it.
         val shown = dropTop.coerceAtMost(scroll.shownBottom - height).coerceAtLeast(scroll.shownTop)
@@ -182,10 +206,10 @@ internal class SectionDrag<K : Any>(private val scope: CoroutineScope, internal 
         scope.launch {
             settle.snapTo(0f)
             launch {
-                settle.animateTo(1f, Motion.reorder())
+                settle.animateTo(1f, Motion.move())
                 if (settling == key) settling = null
             }
-            folding.animateTo(0f, Motion.state()) { list.requestScrollToItem(indexOf(key), kept) }
+            folding.animateTo(0f, Motion.move()) { list.requestScrollToItem(indexOf(key), kept) }
         }
     }
 
@@ -217,6 +241,27 @@ internal fun <K : Any> HeldSectionScroll(drag: SectionDrag<K>) {
         onScrolled = drag::follow,
     )
 }
+
+/**
+ * Whether a page's sections are coming to new places at a stroke: for a moment ([Motion.arranging]) after [keys], the
+ * sections it shows, have changed which they are, or edit mode has come or gone ([isEditing]), which gives headings to
+ * sections without one, shows the empty ones and shows grids whole. Meanwhile the sections slide to their places
+ * ([PageSection]) and what changes size in them takes its new size at once
+ * ([LocalArranging]), so that the one slide moves it all, and what comes fades in once it has room.
+ */
+@Composable
+internal fun rememberArranging(keys: List<Any>, isEditing: Boolean): Boolean {
+    val now = keys.toSet() to isEditing
+    var settled by remember { mutableStateOf(now) }
+    LaunchedEffect(now) {
+        delay(Motion.arranging)
+        settled = now
+    }
+    return now != settled
+}
+
+/** Whether the page's sections are coming to new places at a stroke ([rememberArranging]). */
+internal val LocalArranging: ProvidableCompositionLocal<Boolean> = compositionLocalOf { false }
 
 /**
  * What a section holds as edit mode arranges the sections ([drag]): it folds away to nothing under its heading while a

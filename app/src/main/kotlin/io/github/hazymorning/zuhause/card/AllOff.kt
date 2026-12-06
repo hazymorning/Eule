@@ -1,6 +1,7 @@
 package io.github.hazymorning.zuhause.card
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -128,7 +129,8 @@ fun AllOffNote(allOff: AllOff, onSend: SendCommand, modifier: Modifier = Modifie
         targetState = undoable,
         modifier = modifier,
         transitionSpec = {
-            slideInVertically(Motion.state()) { it } + fadeIn(Motion.fade()) togetherWith fadeOut(Motion.fade())
+            slideInVertically(Motion.slide) { it } + fadeIn(Motion.fade()) togetherWith fadeOut(Motion.fade()) using
+                SizeTransform { _, _ -> Motion.fold }
         },
         label = "undo",
     ) { shown ->

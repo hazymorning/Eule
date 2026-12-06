@@ -48,7 +48,7 @@ internal fun Modifier.holdToRun(progress: Animatable<Float, *>, description: Str
                 }
             waitForUpOrCancellation()
             fill.cancel()
-            scope.launch { progress.animateTo(0f, Motion.press()) }
+            scope.launch { progress.animateTo(0f, Motion.move()) }
         }
     }
 }

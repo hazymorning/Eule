@@ -63,11 +63,13 @@ import io.github.hazymorning.zuhause.edit.CardTransfer
 import io.github.hazymorning.zuhause.edit.DragScroll
 import io.github.hazymorning.zuhause.edit.GridEdit
 import io.github.hazymorning.zuhause.edit.HeldSectionScroll
+import io.github.hazymorning.zuhause.edit.LocalArranging
 import io.github.hazymorning.zuhause.edit.LocalCardTransfer
 import io.github.hazymorning.zuhause.edit.RoomEdit
 import io.github.hazymorning.zuhause.edit.SectionCards
 import io.github.hazymorning.zuhause.edit.SectionDrag
 import io.github.hazymorning.zuhause.edit.dragScrollArea
+import io.github.hazymorning.zuhause.edit.rememberArranging
 import io.github.hazymorning.zuhause.edit.rememberDragScroll
 import io.github.hazymorning.zuhause.edit.rememberSectionDrag
 import io.github.hazymorning.zuhause.haclient.CardType
@@ -134,6 +136,7 @@ fun RoomScreen(
     val turnOff = stringResource(R.string.room_turn_off, name)
     val drag = rememberSectionDrag<GroupId>(scroll)
     val order = drag.shown(sections.map { it.group })
+    val isArranging = rememberArranging(keys = order, isEditing = isEditing)
     val currentEdit by rememberUpdatedState(edit)
     SideEffect {
         drag.itemKey = ::sectionKey
@@ -166,7 +169,7 @@ fun RoomScreen(
             )
         val reveal by animateFloatAsState(if (isRevealed) 1f else 0f, Motion.state(), label = "reveal")
         HeldSectionScroll(drag)
-        CompositionLocalProvider(LocalCardTransfer provides transfer) {
+        CompositionLocalProvider(LocalCardTransfer provides transfer, LocalArranging provides isArranging) {
             LazyColumn(
                 state = list,
                 // A card being moved scrolls the list once it nears the bar, which covers the list's top. What scrolls
