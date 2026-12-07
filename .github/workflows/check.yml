@@ -35,7 +35,9 @@ jobs:
           cache: gradle
 
       - name: Check and build the release APK
-        run: ./gradlew designCheck test :app:assembleRelease
+        run: >-
+          ./gradlew --init-script .github/gradle/central-mirror.init.gradle.kts
+          designCheck test :app:assembleRelease
 
       # A push whose previous commit is not in the history (a new branch, a force push) counts as a release when its
       # newest commit changes the version.
