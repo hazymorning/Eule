@@ -27,6 +27,7 @@ import io.github.hazymorning.zuhause.design.share
 import io.github.hazymorning.zuhause.design.theme.Pictures
 import io.github.hazymorning.zuhause.design.theme.coverColour
 import io.github.hazymorning.zuhause.feature.PlayerUiState
+import io.github.hazymorning.zuhause.feature.R as FeatureR
 import io.github.hazymorning.zuhause.haclient.Command
 import io.github.hazymorning.zuhause.haclient.MediaPhase
 import kotlinx.coroutines.CoroutineDispatcher
@@ -214,7 +215,7 @@ internal fun titleOf(player: PlayerUiState): String {
         ?: media?.source?.takeIf { !player.isOff }
         ?: stringResource(
             when {
-                media == null -> R.string.connection_unreachable
+                media == null -> FeatureR.string.connection_unreachable
                 media.phase == MediaPhase.Off -> R.string.card_off
                 else -> R.string.player_idle
             },

@@ -1,6 +1,10 @@
 package io.github.hazymorning.zuhause.feature.now
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import io.github.hazymorning.zuhause.feature.Host
+import io.github.hazymorning.zuhause.haclient.Home
 import io.github.hazymorning.zuhause.haclient.ControlId
 import io.github.hazymorning.zuhause.haclient.ControlState
 import io.github.hazymorning.zuhause.haclient.HomeAssistantClient
@@ -32,11 +36,13 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.transformLatest
@@ -63,11 +69,26 @@ internal class NowModel private constructor(private val host: Host) {
     // What goes away on Home Assistant, for everyone.
     private val pending = MutableStateFlow(Pending())
 
+    // What Home Assistant said last while the user is signed in, which stands while it is asked anew, as when Home
+    // shows again after a while, so that nothing that shows goes away and comes back meanwhile.
+    @Volatile
+    private var lastSaid = Said()
+
+    /** Which slide Home's head shows, as it left it. */
+    val turning: Turning = Turning()
+
+    /** Whether the list of what is going on now is open, while which the head turns no further. */
+    var isListOpen: Boolean by mutableStateOf(false)
+
     init {
         host.scope.launch {
             dismissed.value = stored.read()?.signatures.orEmpty()
             // Each change is kept in turn, so that the last is the one kept.
             dismissed.drop(1).filterNotNull().collect { stored.write(Dismissed(it)) }
+        }
+        // What was said of one home is never shown with another: it is forgotten as the user signs out.
+        host.scope.launch {
+            host.state.map { it.home == null }.distinctUntilChanged().filter { it }.collect { lastSaid = Said() }
         }
     }
 
@@ -76,16 +97,20 @@ internal class NowModel private constructor(private val host: Host) {
         host.state
             .map { it.home != null }
             .distinctUntilChanged()
-            .flatMapLatest { isSignedIn -> if (isSignedIn) said(host.client) else flowOf(Said()) }
+            .flatMapLatest { isSignedIn -> if (isSignedIn) said(host.client, lastSaid) else flowOf(Said()) }
+            .onEach { lastSaid = it }
 
-    /** What is going on now, for the minute it is. */
+    /**
+     * What is going on now, for the minute it is. Until the first is worked out, the weather of the home as it shows,
+     * so that the head does not wait for it.
+     */
     val state: StateFlow<NowState> =
         combine(said, host.state, dismissed, clock()) { said, shown, dismissed, (pending, now) ->
             val home = shown.home ?: return@combine NowState(now = now)
             val input = NowInput(home, shown.layout, said.notes, said.repairs, said.isAdmin, now)
             nowState(said, input, dismissed, pending)
         }.flowOn(Dispatchers.Default)
-            .stateIn(host.scope, SharingStarted.WhileSubscribed(KEEP_FOLLOWING), NowState(now = Instant.now()))
+            .stateIn(host.scope, SharingStarted.WhileSubscribed(KEEP_FOLLOWING), atRest(host.state.value.home))
 
     /** Dismisses [entries]: on Home Assistant, for everyone, where they go away there; else on this phone. */
     fun dismiss(entries: List<NowEntry>) {
@@ -145,18 +170,14 @@ internal class NowModel private constructor(private val host: Host) {
                 shownEntries(found.entries, found.known, dismissed, pending.keys(input.now))
             }
         if (shown != null && shown.dismissed != dismissed) this.dismissed.compareAndSet(dismissed, shown.dismissed)
-        val weather = home.weather
-        return NowState(
+        return atRest(home, input.now).copy(
             entries = shown?.let { sortEntries(groupAlike(it.entries), input.now) }.orEmpty(),
-            weather = weather,
-            isWeatherUnavailable = weather != null && home.states[weather.control] == ControlState.Unavailable,
-            outlook = weather?.let { outlook(it, input.now, ZoneId.systemDefault()) }.orEmpty(),
+            isKnown = shown != null,
             people = home.people,
             viewer = viewer,
             rules = said.rules,
             choices = said.choices,
             isAdmin = said.isAdmin,
-            now = input.now,
         )
     }
 
@@ -167,13 +188,30 @@ internal class NowModel private constructor(private val host: Host) {
 }
 
 /**
- * What is going on now: the [entries] that show, in their order; the [weather] now, out of reach or not
+ * What is going on now in [home] at [now] before anything else is known: its weather now, out of reach or not, and the
+ * weather ahead, which only a weather in reach tells.
+ */
+internal fun atRest(home: Home?, now: Instant = Instant.now()): NowState {
+    val weather = home?.weather ?: return NowState(now = now)
+    val isUnavailable = home.states[weather.control] == ControlState.Unavailable
+    return NowState(
+        weather = weather,
+        isWeatherUnavailable = isUnavailable,
+        outlook = if (isUnavailable) emptyList() else outlook(weather, now, ZoneId.systemDefault()),
+        now = now,
+    )
+}
+
+/**
+ * What is going on now: the [entries] that show, in their order, once it is known which are for the user
+ * ([isKnown]); the [weather] now, out of reach or not
  * ([isWeatherUnavailable]), and its [outlook]. The [people] of the home, the person the user is ([viewer]), the [rules]
  * of who sees what and the user's own [choices], each null until the home has told it, and whether the user is an
  * administrator ([isAdmin]), who changes the rules and skips updates for everyone. [now] is the time it holds for.
  */
 internal data class NowState(
     val entries: List<NowEntry> = emptyList(),
+    val isKnown: Boolean = false,
     val weather: Weather? = null,
     val isWeatherUnavailable: Boolean = false,
     val outlook: List<Outlook> = emptyList(),
@@ -204,20 +242,22 @@ private data class Said(
     }
 }
 
-// What [client]'s Home Assistant says beyond the home while collected. The issues to repair are asked for only while
-// the user is an administrator.
+// What [client]'s Home Assistant says beyond the home while collected, each part as it said it [last] until it says
+// it anew. The issues to repair are asked for only while the user is an administrator.
 @OptIn(ExperimentalCoroutinesApi::class)
-private fun said(client: HomeAssistantClient): Flow<Said> {
+private fun said(client: HomeAssistantClient, last: Said): Flow<Said> {
     val users =
         client.signedIn.distinctUntilChanged().flatMapLatest { user ->
             val repairs = if (user.isAdmin) client.repairs(Locale.getDefault().language) else emptyFlow()
-            repairs.onStart { emit(emptyList()) }.map { Said(user = user, repairs = it) }
+            val lastRepairs = if (user == last.user) last.repairs else emptyList()
+            repairs.onStart { emit(lastRepairs) }.map { Said(user = user, repairs = it) }
         }
     return combine(
-        users.onStart { emit(Said()) },
-        client.systemData(NOW_KEY).map<JsonElement?, NowRules?> { NowRules.of(it) }.onStart { emit(null) },
-        client.userData(NOW_KEY).map<JsonElement?, NowChoices?> { NowChoices.of(it) }.onStart { emit(null) },
-        client.notifications,
+        users.onStart { emit(Said(user = last.user, repairs = last.repairs)) },
+        client.systemData(NOW_KEY).map<JsonElement?, NowRules?> { NowRules.of(it) }.onStart { emit(last.rules) },
+        client.userData(NOW_KEY).map<JsonElement?, NowChoices?> { NowChoices.of(it) }.onStart { emit(last.choices) },
+        // The notifications begin with none before the server has told them.
+        client.notifications.drop(1).onStart { emit(last.notes) },
     ) { user, rules, choices, notes -> user.copy(rules = rules, choices = choices, notes = notes) }
 }
 

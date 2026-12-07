@@ -46,12 +46,42 @@ public object Sizes {
     public val forecastHour: Dp = 40.dp
 
     /**
-     * The disc the weather now stands on in Home's head, as tall as the two lines of words beside it, its temperature
-     * over its weather in words, as a card's round action is ([action]); and the glyph on it, in the glyphs' own 24
-     * grid, with as much room around it as a round button gives its glyph.
+     * The disc of what is going on now in Home's head, as tall as the two lines of words beside it, as a card's round
+     * action is ([action]); and the glyph on it, in the glyphs' own 24 grid, with as much room around it as a round
+     * button gives its glyph.
      */
     public val nowDisc: Dp = 40.dp
     public val nowGlyph: Dp = 24.dp
+
+    /**
+     * How Home's head turns from what it tells to the next: the words that leave rise by [nowTurnRise] as the next come
+     * up from as far below, or go sideways by [nowTurnSide] after a swipe; each blurs by [nowTurnBlur] on its way and
+     * its glyph by [nowTurnGlyphBlur], and the words fade over [nowTurnFade] at the edges of the head they pass.
+     */
+    public val nowTurnRise: Dp = 12.dp
+    public val nowTurnSide: Dp = 24.dp
+    public val nowTurnBlur: Dp = 4.dp
+    public val nowTurnGlyphBlur: Dp = 2.dp
+    public val nowTurnFade: Dp = 8.dp
+
+    /**
+     * A swipe across Home's head: a finger that drags its words further than [nowSwipe], or lets go of them faster than
+     * [nowSwipeFling] a second, turns them; on the way they fade as far as [nowSwipeFade] takes them.
+     */
+    public val nowSwipe: Dp = 48.dp
+    public val nowSwipeFling: Dp = 500.dp
+    public val nowSwipeFade: Dp = 160.dp
+
+    /** How far the count of what asks for a look stands above the disc of Home's head, and past its end. */
+    public val nowBadgeRise: Dp = 2.dp
+    public val nowBadgeOut: Dp = 6.dp
+
+    /**
+     * Words too long for their line run along it at [runningSpeed] a second, slowly enough to read, and fade over
+     * [runningFade] where they pass its edge.
+     */
+    public val runningSpeed: Dp = 30.dp
+    public val runningFade: Dp = 16.dp
 
     /**
      * The round action at the end of a card across the row and of the docked player: a device's switch, a player's

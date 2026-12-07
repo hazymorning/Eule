@@ -63,6 +63,7 @@ private fun EditHome(state: AppState, editing: Editing) {
             onOpenRoom = {},
             onSend = { _, _, _ -> },
             contentPadding = padding,
+            headEnd = { HeadNowSpecimen(state) },
             edit = HomeEdit(isEditing = true, favourites = moving(), rooms = moving(), own = { moving() }),
         )
     }

@@ -13,6 +13,7 @@ import io.github.hazymorning.zuhause.feature.Host
 import io.github.hazymorning.zuhause.feature.Page
 import io.github.hazymorning.zuhause.feature.Pages
 import io.github.hazymorning.zuhause.feature.bundles.Bundles
+import io.github.hazymorning.zuhause.feature.now.Now
 import io.github.hazymorning.zuhause.haclient.ControlId
 import io.github.hazymorning.zuhause.haclient.Home
 import io.github.hazymorning.zuhause.layout.CardKey
@@ -23,7 +24,7 @@ import io.github.hazymorning.zuhause.sheet.Sheets
 import kotlinx.serialization.modules.PolymorphicModuleBuilder
 
 /** The app's building blocks, in the order their parts show where several have one in a place. */
-internal val features: List<Feature> = listOf(Bundles)
+internal val features: List<Feature> = listOf(Now, Bundles)
 
 /** [home] as the blocks show it everywhere, as the user's [changes] say. */
 internal fun List<Feature>.shown(home: Home, changes: List<LayoutChange>): Home =
@@ -35,6 +36,12 @@ internal fun List<Feature>.views(changes: List<LayoutChange>): List<HomeView?> =
 /** The blocks' rows among those of Settings that set the app up, in their order. */
 internal fun List<Feature>.setUpRows(host: Host, pages: Pages): List<@Composable () -> Unit> =
     mapNotNull { feature -> feature.setUp?.let { slot -> @Composable { slot(host, pages) } } }
+
+/** What the first block that has one shows at the end of Home's head. */
+@Composable
+internal fun List<Feature>.HomeHead(host: Host, pages: Pages) {
+    firstNotNullOfOrNull { it.homeHead }?.invoke(host, pages)
+}
 
 /** What the blocks show last in [player]'s edit sheet, in their order. */
 @Composable

@@ -188,6 +188,13 @@ private fun spaced(text: String, extra: TextUnit, tracking: TextUnit, size: Text
     }
 }
 
+/**
+ * [text] as [Text] sets it on one line in [style], its spaces and separators set apart as there, so that what lays out
+ * words of its own, such as Home's head, measures them as they will show.
+ */
+internal fun setWords(text: String, style: TextStyle): AnnotatedString =
+    spaced(text, wordSpacing(style), style.letterSpacing, style.fontSize) ?: AnnotatedString(text)
+
 // How far a separator's dot stands off the words on either side, in sp.
 private const val SEPARATOR_GAP = 6f
 

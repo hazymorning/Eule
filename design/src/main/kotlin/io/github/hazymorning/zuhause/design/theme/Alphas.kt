@@ -23,6 +23,15 @@ public object Alphas {
     /** A control that does nothing right now. */
     public val disabled: Float = 0.38f
 
+    /** The red of an alarm breathing over Home's head, at its strongest; where the phone removes animations, always. */
+    public val pulse: Float = 0.3f
+
+    /** The ring that fills around the disc of Home's head until it turns, in the ink of the glyph on the disc. */
+    public val cycleRing: Float = 0.6f
+
+    /** The words of Home's head dragged sideways fade no further than this. */
+    public val dragLeast: Float = 0.2f
+
     /** What a finger holds over the edit bar, where letting go takes it off its page: the bar shows through it. */
     public val leaving: Float = 0.55f
 

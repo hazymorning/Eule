@@ -1,14 +1,20 @@
 package io.github.hazymorning.zuhause.feature
 
+import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import io.github.hazymorning.zuhause.haclient.ControlKind
 
 /** What a detector of [kind] says when it detects and when not; smoke, gas and the rest raise an alarm. */
 @Composable
-public fun detectorStatus(kind: ControlKind?, isDetected: Boolean): String {
+public fun detectorStatus(kind: ControlKind?, isDetected: Boolean): String =
+    stringResource(detectorText(kind, isDetected))
+
+/** The words of [detectorStatus], for where they are read outside a composition. */
+@StringRes
+public fun detectorText(kind: ControlKind?, isDetected: Boolean): Int {
     val (detected, clear) = detectorTexts[kind] ?: (R.string.card_alarm to R.string.card_no_alarm)
-    return stringResource(if (isDetected) detected else clear)
+    return if (isDetected) detected else clear
 }
 
 private val detectorTexts =

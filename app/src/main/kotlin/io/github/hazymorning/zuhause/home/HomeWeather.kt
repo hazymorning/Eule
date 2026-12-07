@@ -9,10 +9,9 @@ import io.github.hazymorning.zuhause.design.Formats
 import io.github.hazymorning.zuhause.design.card.Columns
 import io.github.hazymorning.zuhause.design.weather.ForecastDay
 import io.github.hazymorning.zuhause.design.weather.ForecastDays
-import io.github.hazymorning.zuhause.design.weather.WeatherChip
+import io.github.hazymorning.zuhause.feature.R as FeatureR
 import io.github.hazymorning.zuhause.feature.weatherGlyph
 import io.github.hazymorning.zuhause.feature.weatherText
-import io.github.hazymorning.zuhause.feature.weatherTone
 import io.github.hazymorning.zuhause.haclient.Forecast
 import io.github.hazymorning.zuhause.haclient.Weather
 import java.time.Instant
@@ -115,26 +114,6 @@ internal fun HomeWeather(
 }
 
 /**
- * The weather now at the end of Home's head: the glyph of [weather]'s condition on the disc of its tone, beside the
- * temperature outside over the weather in words, plain and telling so while the weather is out of reach
- * ([isUnavailable]); a tap opens the weather ([onOpen]).
- */
-@Composable
-internal fun HomeWeatherChip(weather: Weather, isUnavailable: Boolean, onOpen: () -> Unit, modifier: Modifier = Modifier) {
-    val now = weatherNow(weather, days = emptyList(), isUnavailable = isUnavailable)
-    WeatherChip(
-        temperature = now.first(),
-        condition = now.getOrNull(1),
-        glyph = weatherGlyph(weather.condition),
-        tone = weatherTone(weather.condition, isUnavailable, weather.cloudCoverage),
-        description =
-        listOf(stringResource(R.string.weather_card_now, now.first())).plus(now.drop(1)).joinToString(separator = ", "),
-        onTap = onOpen,
-        modifier = modifier,
-    )
-}
-
-/**
  * The weather now as it reads, wherever it heads something: its temperature, then its weather in words where that is
  * known, or that it is out of reach ([isUnavailable]); where the weather reports neither, today's of the forecast
  * [days] stand in.
@@ -146,7 +125,7 @@ internal fun weatherNow(weather: Weather, days: List<WeatherDay>, isUnavailable:
     val temperature = (weather.temperature ?: today?.temperature)?.let { Formats.weatherTemperature(it, locale) }
     val condition =
         if (isUnavailable) {
-            stringResource(R.string.connection_unreachable)
+            stringResource(FeatureR.string.connection_unreachable)
         } else {
             weatherText(weather.condition ?: today?.condition)?.let { stringResource(it) }
         }

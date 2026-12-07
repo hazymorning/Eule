@@ -29,6 +29,7 @@ import io.github.hazymorning.zuhause.design.settings.SignOff
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
+import io.github.hazymorning.zuhause.feature.R as FeatureR
 import io.github.hazymorning.zuhause.update.UpdateState
 import kotlinx.coroutines.flow.first
 
@@ -192,7 +193,7 @@ internal fun connectionText(connection: SettingsConnection, isAtHome: Boolean): 
         }
 
         SettingsConnection.Unreachable -> {
-            R.string.connection_unreachable
+            FeatureR.string.connection_unreachable
         }
 
         SettingsConnection.Offline -> {

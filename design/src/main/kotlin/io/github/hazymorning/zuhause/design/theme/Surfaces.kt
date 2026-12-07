@@ -89,15 +89,17 @@ public enum class Lift(
  * shade off that face sets it apart: the page's tone in the light theme, a face that is on in the dark one.
  */
 @Composable
-public fun Modifier.block(shape: Shape): Modifier {
+public fun Modifier.block(shape: Shape): Modifier = face(blockFace(), shape)
+
+/** The face of a block where it lies now ([block]), for what lies on the block and keeps a gap of it, as a badge. */
+@Composable
+public fun blockFace(): Color {
     val colours = Zuhause.colours
-    val face =
-        when {
-            !Zuhause.isOnSurface -> colours.surfaceOff
-            colours.isDark -> colours.surfaceOn
-            else -> colours.bg
-        }
-    return face(face, shape)
+    return when {
+        !Zuhause.isOnSurface -> colours.surfaceOff
+        colours.isDark -> colours.surfaceOn
+        else -> colours.bg
+    }
 }
 
 /**

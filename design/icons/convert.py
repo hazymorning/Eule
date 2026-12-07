@@ -107,6 +107,12 @@ GLYPHS = {
     "weather_snowy": "cloud-snow",
     "weather_windy": "wind",
     "weather_exceptional": "cloud-alert",
+    # What is going on now
+    "notification": "bell",
+    "repair": "wrench",
+    "update": "circle-arrow-up",
+    "battery_low": "battery-low",
+    "frost": "thermometer-snowflake",
 }
 
 # Drawn here because Lucide has no remote control, its square fills the grid where a stop sits as small as the

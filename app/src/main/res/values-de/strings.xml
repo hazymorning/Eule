@@ -56,7 +56,6 @@
     <string name="settings_home">Zuhause</string>
     <string name="connection_starting">Home Assistant startet</string>
     <string name="connection_reconnecting">Verbindung wird wiederhergestellt</string>
-    <string name="connection_unreachable">Nicht erreichbar</string>
     <string name="update_status_available">%1$s ist verfügbar · %2$s</string>
     <string name="update_action_download">Herunterladen</string>
     <string name="update_status_downloading">%1$s wird heruntergeladen</string>
@@ -80,7 +79,6 @@
     <string name="weather_card_day">%1$s: %2$s, Höchstwert %3$s, Tiefstwert %4$s</string>
     <string name="weather_card_chance">Regenwahrscheinlichkeit %1$s</string>
     <string name="weather_card_amount">Niederschlag %1$s</string>
-    <string name="weather_card_now">Jetzt %1$s</string>
     <plurals name="room_lights_on">
         <item quantity="one">%d Licht an</item>
         <item quantity="other">%d Lichter an</item>

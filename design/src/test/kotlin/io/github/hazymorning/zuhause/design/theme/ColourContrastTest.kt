@@ -56,6 +56,9 @@ class ColourContrastTest {
             ) +
                 WeatherTone.entries.map { tone ->
                     pair("the weather's glyph on its disc in $tone", textPrimary, weather(tone), NON_TEXT)
+                } +
+                Urgency.entries.map { urgency ->
+                    pair("the glyph on its disc at $urgency", urgentInk(urgency), urgent(urgency), NON_TEXT)
                 }
         }
 
