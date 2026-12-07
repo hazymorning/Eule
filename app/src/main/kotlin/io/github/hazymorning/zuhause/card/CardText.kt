@@ -32,7 +32,7 @@ import java.util.Locale
 @Composable
 fun status(card: CardUiState): String =
     when {
-        card.state == ControlState.Unavailable -> stringResource(R.string.connection_unreachable)
+        card.state == ControlState.Unavailable -> stringResource(FeatureR.string.connection_unreachable)
         card.type == CardType.Scene -> card.lastRun?.let { stringResource(R.string.card_last_run, since(it)) }
             ?: stringResource(R.string.card_scene)
         card.type == CardType.Camera -> stringResource(R.string.card_camera)
@@ -120,7 +120,7 @@ fun controlStatus(state: ControlState, kind: ControlKind?, unit: String?): Strin
         is ControlState.Value -> valueStatus(state, unit, locale)
         is ControlState.Vacuum -> vacuumStatus(state.phase)
         is ControlState.Calendar -> state.event?.title ?: stringResource(R.string.card_unknown)
-        ControlState.Unavailable -> stringResource(R.string.connection_unreachable)
+        ControlState.Unavailable -> stringResource(FeatureR.string.connection_unreachable)
         ControlState.Unknown -> stringResource(R.string.card_unknown)
     }
 }

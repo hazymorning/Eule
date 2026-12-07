@@ -15,7 +15,8 @@ import androidx.compose.ui.graphics.Color
  * slider's rail is the [track]. The inks are [textPrimary], [textSecondary] and [textTertiary], never pure white in the
  * dark theme. The [accent] marks a control that is active, on, chosen or running, and nothing else, [accentPressed]
  * while it is pressed, with [onAccent] for the symbol on it; [warning] marks a real problem only, such as a device that
- * cannot be reached. Only the weather in Home's head has a disc with a colour of its own ([weather]).
+ * cannot be reached, and [caution] what is worth a look, such as a window open before the rain. Only Home's head has a
+ * disc with a colour of its own: the weather's ([weather]), or what is urgent ([urgent]).
  */
 @Immutable
 public data class Colours(
@@ -36,6 +37,7 @@ public data class Colours(
     public val accentPressed: Color,
     public val onAccent: Color,
     public val warning: Color,
+    public val caution: Color,
     /** A line between the rows of a list or the lines of a graph: the primary ink, faint. */
     public val hairline: Color,
     /** What a face that is on casts in the light theme. */
@@ -48,6 +50,16 @@ public data class Colours(
 ) {
     /** The disc of the weather in Home's head in [tone]. */
     public fun weather(tone: WeatherTone): Color = if (isDark) tone.dark else tone.light
+
+    /** The disc of what Home's head tells at [urgency]. */
+    public fun urgent(urgency: Urgency): Color = if (isDark) urgency.dark else urgency.light
+
+    /** The ink of a glyph at [urgency], on its disc: orange for a warning, red for an alarm. */
+    public fun urgentInk(urgency: Urgency): Color =
+        when (urgency) {
+            Urgency.Warning -> caution
+            Urgency.Critical -> warning
+        }
 
     public companion object {
         public fun forTheme(isDark: Boolean, accent: Accent): Colours = if (isDark) dark(accent) else light(accent)
@@ -72,6 +84,7 @@ public data class Colours(
                 accentPressed = shades.lightPressed,
                 onAccent = shades.onLight,
                 warning = Palette.warningLight,
+                caution = Palette.cautionLight,
                 hairline = Palette.textPrimaryLight.copy(alpha = HAIRLINE),
                 shadow = Palette.textPrimaryLight,
                 scrim = Palette.bgDark.copy(alpha = SCRIM_LIGHT),
@@ -98,6 +111,7 @@ public data class Colours(
                 accentPressed = shades.darkPressed,
                 onAccent = shades.onDark,
                 warning = Palette.warningDark,
+                caution = Palette.cautionDark,
                 hairline = Palette.textPrimaryDark.copy(alpha = HAIRLINE),
                 shadow = Color.Black,
                 scrim = Color.Black.copy(alpha = SCRIM_DARK),

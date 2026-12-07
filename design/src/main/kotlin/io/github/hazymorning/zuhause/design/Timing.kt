@@ -3,6 +3,7 @@ package io.github.hazymorning.zuhause.design
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
 /** Behaviour timings that are not motion (components 0.2 and 0.3.2). */
@@ -73,4 +74,23 @@ public object Timing {
 
     /** How often a key of the remote repeats while the finger holds it. */
     public val remoteRepeat: Duration = 150.milliseconds
+
+    /**
+     * How long Home's head tells each of what it turns through ([nowTurn]), longer while words too long for their line
+     * run, up to [nowTurnLongest]; how long one stays at least before what came meanwhile takes its place ([nowShow]);
+     * and how recent what comes must be to be news, which the head turns to and a screen reader reads out ([nowNews]).
+     */
+    public val nowTurn: Duration = 8.seconds
+    public val nowTurnLongest: Duration = 10.seconds
+    public val nowShow: Duration = 2.seconds
+    public val nowNews: Duration = 2.minutes
+
+    /**
+     * How long Home's head may go undrawn, as while the phone is locked or another app is in front, before it counts as
+     * out of sight: shown again, what it tells begins its time anew rather than turning at once.
+     */
+    public val nowAway: Duration = 1.seconds
+
+    /** How long words too long for their line rest where they begin before they run, and where they end after. */
+    public val runningHold: Duration = 1500.milliseconds
 }

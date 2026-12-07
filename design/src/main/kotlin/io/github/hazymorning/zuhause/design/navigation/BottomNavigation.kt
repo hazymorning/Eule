@@ -13,19 +13,16 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -52,7 +49,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Constraints
-import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.LayoutDirection
@@ -63,11 +59,12 @@ import io.github.hazymorning.zuhause.design.edit.LocalRemoveTarget
 import io.github.hazymorning.zuhause.design.icon.Glyph
 import io.github.hazymorning.zuhause.design.icon.GlyphIcon
 import io.github.hazymorning.zuhause.design.icon.glyphInk
+import io.github.hazymorning.zuhause.design.state.CountBadge
+import io.github.hazymorning.zuhause.design.state.badgeGround
 import io.github.hazymorning.zuhause.design.theme.Motion
 import io.github.hazymorning.zuhause.design.theme.Radii
 import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
-import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
 import io.github.hazymorning.zuhause.design.theme.lifted
 import io.github.hazymorning.zuhause.design.theme.tappable
@@ -446,33 +443,15 @@ private fun Badged(ink: DpRect, icon: @Composable () -> Unit, badge: @Composable
     }
 }
 
-// A badge on the bar's tone, which keeps a gap of it around the badge where it meets the icon. A count's figures grow
-// with the font only up to [MOST_FONT_SCALE], so that it stays a badge on the icon rather than covering it.
+// A badge on the bar's tone, which keeps a gap of it around the badge where it meets the icon.
 @Composable
 private fun Badge(badge: TabBadge) {
     val colours = Zuhause.colours
-    val density = LocalDensity.current
-    val capped = Density(density.density, fontScale = minOf(density.fontScale, MOST_FONT_SCALE))
-    Box(Modifier.background(colours.nav, CircleShape).padding(Sizes.badgeGap)) {
-        when (badge) {
-            TabBadge.Dot -> Box(Modifier.size(Sizes.badgeDot).background(colours.accent, CircleShape))
-            is TabBadge.Count ->
-                Box(
-                    modifier =
-                    Modifier
-                        .heightIn(min = Sizes.badgeCount)
-                        .widthIn(min = Sizes.badgeCount)
-                        .background(colours.accent, CircleShape)
-                        .padding(horizontal = Sizes.badgeCountSide),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    CompositionLocalProvider(LocalDensity provides capped) {
-                        Text(text = badge.count.toString(), style = Zuhause.type.small, colour = colours.onAccent)
-                    }
-                }
-        }
+    when (badge) {
+        TabBadge.Dot ->
+            Box(Modifier.badgeGround(colours.nav)) {
+                Box(Modifier.size(Sizes.badgeDot).background(colours.accent, CircleShape))
+            }
+        is TabBadge.Count -> CountBadge(count = badge.count.toString(), ground = colours.nav)
     }
 }
-
-// How far a count's figures grow with the phone's font scale.
-private const val MOST_FONT_SCALE = 1.3f

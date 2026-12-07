@@ -343,6 +343,7 @@ private fun HomeEntry(app: App, backStack: NavBackStack<NavKey>, padding: Paddin
     val updateVersion by app.update.state.collectUiState(::updateNotice)
     val add = rememberAdd(backStack)
     val sheets = LocalSheets.current
+    val pages = rememberPages(app, backStack)
     val openRoom = { room: RoomId ->
         add(RoomKey(room))
         app.countUse(room)
@@ -352,6 +353,7 @@ private fun HomeEntry(app: App, backStack: NavBackStack<NavKey>, padding: Paddin
         onOpenRoom = openRoom,
         onSend = app::send,
         contentPadding = padding,
+        headEnd = { features.HomeHead(host = app, pages = pages) },
         onOpenWeather = { sheets.open(SheetKey.Weather) },
         updateVersion = updateVersion,
         onOpenUpdate = { backStack.select(settingsTab) },

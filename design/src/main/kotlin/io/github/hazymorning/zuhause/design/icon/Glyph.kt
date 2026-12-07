@@ -94,6 +94,7 @@ public enum class Glyph(@param:DrawableRes internal val drawable: Int) {
     WeatherClearNight(R.drawable.glyph_weather_clear_night),
     WeatherCloudy(R.drawable.glyph_weather_cloudy),
     WeatherPartlyCloudy(R.drawable.glyph_weather_partly_cloudy),
+    WeatherPartlyCloudyNight(R.drawable.glyph_weather_partly_cloudy_night),
     WeatherFog(R.drawable.glyph_weather_fog),
     WeatherHail(R.drawable.glyph_weather_hail),
     WeatherLightning(R.drawable.glyph_weather_lightning),
@@ -102,6 +103,11 @@ public enum class Glyph(@param:DrawableRes internal val drawable: Int) {
     WeatherSnowy(R.drawable.glyph_weather_snowy),
     WeatherWindy(R.drawable.glyph_weather_windy),
     WeatherExceptional(R.drawable.glyph_weather_exceptional),
+    Notification(R.drawable.glyph_notification),
+    Repair(R.drawable.glyph_repair),
+    Update(R.drawable.glyph_update),
+    BatteryLow(R.drawable.glyph_battery_low),
+    Frost(R.drawable.glyph_frost),
 }
 
 /**

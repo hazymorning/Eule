@@ -1,16 +1,27 @@
 package io.github.hazymorning.zuhause.design
 
+import android.icu.text.DateTimePatternGenerator
+import android.icu.text.DisplayContext
+import android.icu.text.RelativeDateTimeFormatter
+import android.icu.text.RelativeDateTimeFormatter.RelativeDateTimeUnit as RelativeUnit
+import android.icu.text.SimpleDateFormat
+import android.icu.util.Calendar
+import android.icu.util.ULocale
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.text.DateFormatSymbols
 import java.text.DecimalFormat
 import java.text.DecimalFormatSymbols
 import java.time.DayOfWeek
+import java.time.Instant
+import java.time.LocalDate
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
+import java.time.temporal.ChronoUnit
 import java.util.Locale
 import kotlin.math.abs
+import kotlin.math.roundToLong
 
 /**
  * Every number, unit and time the app shows (foundations 10), for the app locale (English or
@@ -38,6 +49,12 @@ public object Formats {
     private const val NOON = 12
     private const val SECONDS_A_MINUTE = 60
     private const val SECONDS_AN_HOUR = 3600
+    private const val SECONDS_A_DAY = 86_400
+    private const val MINUTES_AN_HOUR = 60
+    private const val HOURS_A_DAY = 24
+    private const val MILLIS_A_SECOND = 1000.0
+    private const val NARROW_NO_BREAK_SPACE = "\u202F"
+    private val HOUR_FIELDS = setOf('H', 'h', 'k', 'K')
     private val hours24: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm", Locale.ROOT)
     private val hours12: DateTimeFormatter = DateTimeFormatter.ofPattern("h:mm", Locale.ROOT)
 
@@ -63,6 +80,10 @@ public object Formats {
     /** Weather now, highs and lows: no decimals ("5°", "−4°"). */
     public fun weatherTemperature(value: Double, locale: Locale): String =
         number(value = value, decimals = 0, locale = locale) + DEGREE
+
+    /** A low before the high it runs to, in whole degrees without the degree sign: the "−3" of "−3 to 6°". */
+    public fun weatherDegrees(value: Double, locale: Locale): String =
+        number(value = value, decimals = 0, locale = locale)
 
     /** Brightness, position, volume, humidity, battery: a whole percent ("75%", German "75 %"). */
     public fun percentage(value: Int, locale: Locale): String = percentage(value = value.toDouble(), locale = locale)
@@ -121,6 +142,76 @@ public object Formats {
         } else {
             String.format(Locale.ROOT, "%d:%02d", minutes, rest)
         }
+    }
+
+    /**
+     * The hour [time] falls in, as the phone writes the hour something begins: "14 Uhr", "9 Uhr", "2 PM", by the
+     * clock the phone is set to ([is24Hour]); where the language writes an hour as a bare number, as English does in 24
+     * hours, the time of day the hour begins ("14:00"). Never with a leading zero, nor a narrow no-break space.
+     */
+    public fun hour(time: LocalTime, locale: Locale, is24Hour: Boolean): String {
+        val skeleton = if (is24Hour) "H" else "h"
+        val pattern = DateTimePatternGenerator.getInstance(ULocale.forLocale(locale)).getBestPattern(skeleton)
+        val start = time.withMinute(0).withSecond(0).withNano(0)
+        if (pattern.all { it in HOUR_FIELDS || it.isWhitespace() }) return timeOfDay(start, locale, is24Hour)
+        val calendar =
+            Calendar.getInstance(ULocale.forLocale(locale)).apply {
+                set(Calendar.HOUR_OF_DAY, start.hour)
+                set(Calendar.MINUTE, 0)
+            }
+        return SimpleDateFormat(pattern, ULocale.forLocale(locale))
+            .format(calendar.time)
+            .replace(NARROW_NO_BREAK_SPACE, " ")
+            .replace(Regex("""^0(?=\d\D)"""), "")
+    }
+
+    /** The word for now that heads what tells the present, as the language has it: "Now", German "Jetzt". */
+    public fun now(locale: Locale): String =
+        RelativeDateTimeFormatter.getInstance(ULocale.forLocale(locale))
+            .format(RelativeDateTimeFormatter.Direction.PLAIN, RelativeDateTimeFormatter.AbsoluteUnit.NOW)
+            .replaceFirstChar { it.titlecase(locale) }
+
+    /**
+     * How long ago [at] was, or how soon it comes, from [now], in short, by the nearest minute, hour or day, in words
+     * where the language has them ("5 min ago", "in 2 hr", "yesterday", German "vor 5 Min.", "gestern"); null within
+     * a minute, which a screen says in its own words, such as "just now".
+     */
+    public fun relativeTime(at: Instant, now: Instant, locale: Locale): String? {
+        val seconds = ((at.toEpochMilli() - now.toEpochMilli()) / MILLIS_A_SECOND).roundToLong()
+        val minutes = (seconds.toDouble() / SECONDS_A_MINUTE).roundToLong()
+        val hours = (seconds.toDouble() / SECONDS_AN_HOUR).roundToLong()
+        val (offset, unit) =
+            when {
+                abs(seconds) < SECONDS_A_MINUTE -> return null
+                abs(minutes) < MINUTES_AN_HOUR -> minutes to RelativeUnit.MINUTE
+                abs(hours) < HOURS_A_DAY -> hours to RelativeUnit.HOUR
+                else -> (seconds.toDouble() / SECONDS_A_DAY).roundToLong() to RelativeUnit.DAY
+            }
+        val formatter =
+            RelativeDateTimeFormatter.getInstance(
+                ULocale.forLocale(locale),
+                null,
+                RelativeDateTimeFormatter.Style.SHORT,
+                DisplayContext.CAPITALIZATION_NONE,
+            )
+        return formatter.format(offset.toDouble(), unit)
+    }
+
+    /**
+     * A day as people name it from [today], at the start of a line: "Today" and "Tomorrow" ("Heute", "Morgen"), and
+     * further off its weekday in full ("Wednesday").
+     */
+    public fun day(date: LocalDate, today: LocalDate, locale: Locale): String {
+        val days = ChronoUnit.DAYS.between(today, date)
+        if (abs(days) > 1) return date.dayOfWeek.getDisplayName(TextStyle.FULL_STANDALONE, locale)
+        val formatter =
+            RelativeDateTimeFormatter.getInstance(
+                ULocale.forLocale(locale),
+                null,
+                RelativeDateTimeFormatter.Style.LONG,
+                DisplayContext.CAPITALIZATION_FOR_BEGINNING_OF_SENTENCE,
+            )
+        return formatter.format(days.toDouble(), RelativeUnit.DAY)
     }
 
     /** A forecast day: the short stand-alone weekday without a trailing full stop ("Tue", "Di"). */

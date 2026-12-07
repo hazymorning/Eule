@@ -1,9 +1,11 @@
 package io.github.hazymorning.zuhause.design.theme
 
+import android.animation.ValueAnimator
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.DurationBasedAnimationSpec
 import androidx.compose.animation.core.Easing
 import androidx.compose.animation.core.FastOutLinearInEasing
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -19,6 +21,9 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
+import kotlin.math.cos
+import kotlin.math.exp
+import kotlin.math.sin
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -31,7 +36,8 @@ import kotlin.time.Duration.Companion.milliseconds
  * - What comes or goes, or changes its face, fades ([fade], [state]), in 200 ms; a glyph or a word crossfades.
  * - A whole screen or a sheet: a pushed screen or a sheet arrives on a decelerating curve and leaves a little faster on
  *   an accelerating one; tabs and rooms fade through one another ([fadeThrough]), the one at a time.
- * Nothing zooms or bounces.
+ * - What turns in place, the slides of what is going on now in Home's head ([turnAway], [turnIn]).
+ * Nothing zooms or bounces; only a glyph that turns grows the last fifth of its size as it comes ([turnGlyph]).
  */
 public object Motion {
     private const val DIM = 90
@@ -42,10 +48,22 @@ public object Motion {
     private const val FADE_OUT = 110
     private const val FADE_IN = 250
     private const val FADE_AWAY = 200
+    private const val TURN_AWAY = 280
+    private const val TURN_IN = 700
+    private const val TURN_DELAY = 122
+    private const val TURN_BACK = 250
+    private const val PULSE = 1000
 
     // Material's emphasized curves. Declared before the transitions, which read them as the object is set up.
     private val Decelerate = CubicBezierEasing(a = 0.05f, b = 0.7f, c = 0.1f, d = 1f)
     private val Accelerate = CubicBezierEasing(a = 0.3f, b = 0f, c = 0.8f, d = 0.15f)
+
+    // A spring that settles without a visible bounce, a hundredth past its end at most, drawn over its duration.
+    private val Settle =
+        Easing { t -> 1f - exp(-SETTLE_DAMPING * t) * (cos(SETTLE_WAVE * t) + SETTLE_RATIO * sin(SETTLE_WAVE * t)) }
+    private const val SETTLE_DAMPING = 8f
+    private const val SETTLE_WAVE = 6f
+    private const val SETTLE_RATIO = SETTLE_DAMPING / SETTLE_WAVE
 
     /** How far a pressed card or button dims. */
     public val pressDim: Float = 0.82f
@@ -156,7 +174,10 @@ public object Motion {
     /** A colour or state change on a card, a button or a bar. */
     public fun <T> state(): FiniteAnimationSpec<T> = tween(durationMillis = STATE, easing = FastOutSlowInEasing)
 
-    /** The face of the weather in Home's head turning with the weather: a slower crossfade. */
+    /**
+     * A face that turns with what it stands for, as the disc of Home's head with what the head tells and a player's
+     * page with its cover: a slower crossfade.
+     */
     public fun <T> weather(): FiniteAnimationSpec<T> = tween(durationMillis = WEATHER, easing = FastOutSlowInEasing)
 
     /** Content fading in or out, or one crossfading into another. */
@@ -178,9 +199,53 @@ public object Motion {
     public fun <T> fadeBeforeMove(): FiniteAnimationSpec<T> =
         tween(durationMillis = STATE / 2, easing = FastOutLinearInEasing)
 
+    /**
+     * A slide of what is going on now leaving as the next turns in ([turnIn]): quickly, faster as it goes, upward or
+     * downward by [Sizes.nowTurnRise], or sideways by [Sizes.nowTurnSide] after a swipe, fading and blurring.
+     */
+    public fun <T> turnAway(): FiniteAnimationSpec<T> =
+        tween(durationMillis = TURN_AWAY, easing = FastOutLinearInEasing)
+
+    /**
+     * The next slide coming as the one before leaves ([turnAway]): a moment after, so that the two pass rather than
+     * cross, from as far the other way, on a spring that settles without a bounce.
+     */
+    public fun <T> turnIn(): FiniteAnimationSpec<T> =
+        tween(durationMillis = TURN_IN, delayMillis = TURN_DELAY, easing = Settle)
+
+    /**
+     * The first slide of what is going on now coming as Home first shows it, where more than one will turn: as a slide
+     * comes in a turn ([turnIn]), but at once, as none leaves before it.
+     */
+    public fun <T> turnFirst(): FiniteAnimationSpec<T> = tween(durationMillis = TURN_IN, easing = Settle)
+
+    /** A slide dragged sideways and let go short of a swipe, going back to its place. */
+    public fun <T> turnBack(): FiniteAnimationSpec<T> = tween(durationMillis = TURN_BACK, easing = FastOutSlowInEasing)
+
+    /** How large a glyph that turns away leaves and a glyph that turns in comes: four fifths of its size. */
+    public val turnGlyph: Float = 0.8f
+
+    /** How far a slide dragged sideways follows the finger. */
+    public val dragFollow: Float = 0.6f
+
+    /**
+     * The red of an alarm in Home's head breathing in and out, each way in a second, from none to as strong as
+     * [Alphas.pulse]; where the phone removes animations it stands still at that strength.
+     */
+    public fun <T> pulse(): DurationBasedAnimationSpec<T> = tween(durationMillis = PULSE, easing = FastOutSlowInEasing)
+
+    /** The share of a turn's ring at its end over which it fades, so that it is gone as the next slide comes. */
+    public val cycleFade: Float = 0.08f
+
     /** A screen or sheet arriving: it decelerates into place. */
     public fun <T> arrive(): FiniteAnimationSpec<T> = tween(durationMillis = ARRIVE, easing = Decelerate)
 
     /** A screen or sheet leaving: it accelerates away, a little faster than it came. */
     public fun <T> leave(): FiniteAnimationSpec<T> = tween(durationMillis = LEAVE, easing = Accelerate)
 }
+
+/**
+ * Whether the phone's settings remove animations: then what would only move stands still, such as words too long for
+ * their line, which end with an ellipsis instead of running, and what turns turns at once.
+ */
+public fun isMotionReduced(): Boolean = !ValueAnimator.areAnimatorsEnabled()

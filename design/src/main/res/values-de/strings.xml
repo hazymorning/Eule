@@ -58,6 +58,8 @@
     <string name="control_decrease">Kälter</string>
     <string name="control_increase">Wärmer</string>
     <string name="control_details">Details öffnen</string>
+    <string name="now_next">Nächstes zeigen</string>
+    <string name="now_previous">Vorheriges zeigen</string>
     <string name="control_brighter">Heller</string>
     <string name="control_dimmer">Dunkler</string>
     <string name="dpad_up">Nach oben</string>

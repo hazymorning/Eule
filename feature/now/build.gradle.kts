@@ -20,8 +20,13 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-    // The tests read the homes recorded for :layout's tests.
+    // The tests read the homes recorded for :layout's tests, and the words in the app's languages.
     sourceSets.getByName("test").resources.directories += rootProject.file("layout/src/test/resources").path
+    testOptions {
+        unitTests {
+            isIncludeAndroidResources = true
+        }
+    }
 }
 
 kotlin {
@@ -34,4 +39,5 @@ dependencies {
     implementation(libs.kotlinx.serialization.json)
     testImplementation(libs.junit)
     testImplementation(testFixtures(project(":ha-client")))
+    testImplementation(libs.robolectric)
 }

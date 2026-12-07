@@ -36,6 +36,8 @@ import io.github.hazymorning.zuhause.design.icon.Glyph
 import io.github.hazymorning.zuhause.design.navigation.HeaderList
 import io.github.hazymorning.zuhause.design.navigation.StepList
 import io.github.hazymorning.zuhause.design.navigation.TabHeader
+import io.github.hazymorning.zuhause.design.now.NowChip
+import io.github.hazymorning.zuhause.design.now.NowSlide
 import io.github.hazymorning.zuhause.design.room.RoomHero
 import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
@@ -74,11 +76,12 @@ import org.robolectric.annotation.GraphicsMode
 /**
  * The gaps the design keeps everywhere, measured on what the screens are built of: a section stands [Spacing.section]
  * under the head over it, as under any other section, with a heading or without; a head ends where its words end; a
- * section cut short ends with its words to show the rest, which stand [Spacing.group] under its cards and
- * [Spacing.section] over the next section, on every page that holds sections of cards alike; in edit mode the place of
- * a new section stands a section under the last section and over Reset; and every tile keeps its foot [Spacing.line]
- * under its name, as a card its second line under its first, and [Spacing.inset] over its edge, whatever the foot
- * shows. Each gap has one owner, so that two of them never add up to one too wide.
+ * section stands as far under what is going on now at the end of Home's head, which is as tall as its disc in its inset
+ * whatever it says; a section cut short ends with its words to show the rest, which stand [Spacing.group] under its
+ * cards and [Spacing.section] over the next section, on every page that holds sections of cards alike; in edit mode the
+ * place of a new section stands a section under the last section and over Reset; and every tile keeps its foot
+ * [Spacing.line] under its name, as a card its second line under its first, and [Spacing.inset] over its edge, whatever
+ * the foot shows. Each gap has one owner, so that two of them never add up to one too wide.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -128,6 +131,38 @@ class GapsTest {
     ) {
         val rooms = tagged(TestTags.room(room.id.value)).top
         assertGap(expected = Spacing.section, from = lowestWordsAbove(rooms), to = rooms, what = "Home's head")
+    }
+
+    @Test
+    fun homesRoomsStandASectionUnderWhatIsGoingOnNowAtTheEndOfItsHead() {
+        for (text in listOf(NOW_TEXT, null)) {
+            measure(
+                content = {
+                    HomeScreen(
+                        state =
+                        HomeUiState(
+                            name = TITLE,
+                            favourites = emptyList(),
+                            rooms = listOf(room),
+                            sections = listOf(HomeBlock(Section.Rooms)),
+                        ),
+                        onOpenRoom = {},
+                        onSend = { _, _, _ -> },
+                        contentPadding = PaddingValues(),
+                        headEnd = { Now(text) },
+                    )
+                },
+            ) {
+                val what = if (text == null) "with a title alone" else "with a title over a text"
+                val now = tagged(TestTags.HOME_NOW)
+                // As tall as its disc in its inset, whatever its slide says, so that the head keeps its height as it
+                // turns.
+                assertGap(expected = Spacing.inset * 2 + Sizes.nowDisc, from = now.top, to = now.bottom, what = what)
+                val rooms = tagged(TestTags.room(room.id.value)).top
+                val head = maxOf(now.bottom, lowestWordsAbove(rooms))
+                assertGap(expected = Spacing.section, from = head, to = rooms, what = "Home's head $what")
+            }
+        }
     }
 
     @Test
@@ -342,6 +377,14 @@ class GapsTest {
 
     private fun SemanticsNode.span(): Span = Span(top = positionInRoot.y, bottom = positionInRoot.y + size.height)
 
+    // What is going on now, as Home's head shows it at its end: a slide titled "Jetzt" that says [text], or nothing.
+    @Composable
+    private fun Now(text: String?) {
+        val slide =
+            NowSlide(key = NOW, title = NOW_TITLE, text = text, glyph = Glyph.WeatherRainy, description = NOW_TITLE)
+        NowChip(slide = slide, slides = listOf(slide), count = 0, onTurn = { _, _ -> }, onTap = {})
+    }
+
     @Composable
     private fun Tile(name: String, look: CardLook, control: CardControl?) {
         DeviceCard(
@@ -420,6 +463,9 @@ private const val OWN = "Abends"
 private const val SECOND = "Küche"
 private const val THIRD = "Flur"
 private const val PICTURE = 64
+private const val NOW = "weather:now"
+private const val NOW_TITLE = "Jetzt"
+private const val NOW_TEXT = "Regen · 5°"
 
 // Half a pixel at the phone's density: what rounding to whole pixels can take from a gap, in dp.
 private const val TOLERANCE = 0.2f

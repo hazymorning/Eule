@@ -5,8 +5,8 @@ import androidx.compose.ui.graphics.Color
 /**
  * Every colour value of the kit, named once, as the owner's colour concept sets them: one neutral grey scale, a
  * breath cool (OKLCH hue 255°, chroma at most 0.008) and of the same hue in both themes, for every face, ink and
- * control; the neutral accent and the coloured ones an own accent may start from; red for real problems only; and the
- * discs of the weather in Home's head, the one face with a colour of its own.
+ * control; the neutral accent and the coloured ones an own accent may start from; red for real problems only,
+ * orange for what is worth a look; and the discs of Home's head, the one face with a colour of its own.
  */
 internal object Palette {
     val bgLight = Color(0xFFF4F5F7)
@@ -22,6 +22,7 @@ internal object Palette {
     val textTertiaryLight = Color(0xFF7C7F84)
     val onAccentLight = Color(0xFFFFFFFF)
     val warningLight = Color(0xFFC83B2F)
+    val cautionLight = Color(0xFFC16302)
 
     val bgDark = Color(0xFF0F1113)
     val surfaceOffDark = Color(0xFF1B1D1F)
@@ -36,6 +37,7 @@ internal object Palette {
     val textTertiaryDark = Color(0xFF7A7E82)
     val onAccentDark = Color(0xFF16181B)
     val warningDark = Color(0xFFF47B74)
+    val cautionDark = Color(0xFFF0A556)
 
     val white = Color(0xFFFFFFFF)
 
@@ -72,4 +74,12 @@ internal object Palette {
     val thunderstormDark = Color(0xFF2D2E39)
     val snow = Color(0xFFF0F9FA)
     val snowDark = Color(0xFF273133)
+
+    // The discs of what is urgent in Home's head, a pale face of their ink's hue, as light as the weather's in the
+    // light theme and as dark in the dark one, yet tinted enough to tell at a glance: a warning's orange, OKLCH hue 70
+    // and 65, and an alarm's red, hue 25, the hue of the red for real problems.
+    val cautionDisc = Color(0xFFFFEDD9)
+    val cautionDiscDark = Color(0xFF45301C)
+    val warningDisc = Color(0xFFFFE6E4)
+    val warningDiscDark = Color(0xFF492826)
 }

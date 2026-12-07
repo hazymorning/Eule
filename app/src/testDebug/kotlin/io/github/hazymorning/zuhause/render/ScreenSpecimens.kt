@@ -93,6 +93,8 @@ val screenSpecimens: List<Specimen> =
             states =
             mapOf(
                 CONNECTED to { home: Home? -> Home(appState(checkNotNull(home))) },
+                "nowWarning" to { home: Home? -> Home(appState(checkNotNull(home)), now = HeadNow.Warning) },
+                "nowAlarm" to { home: Home? -> Home(appState(checkNotNull(home)), now = HeadNow.Alarm) },
                 "pulled" to { home: Home? -> Home(appState(checkNotNull(home)), onRefresh = { awaitCancellation() }) },
                 "offline" to { home: Home? -> Home(appState(checkNotNull(home)).offline()) },
                 "loading" to { home: Home? -> Home(appState(checkNotNull(home)).copy(layout = null)) },
@@ -160,6 +162,7 @@ private fun Home(
     state: AppState,
     updateVersion: String? = null,
     onRefresh: (suspend () -> Unit)? = null,
+    now: HeadNow = HeadNow.AtRest,
     overlay: @Composable () -> Unit = {},
 ) {
     Shell(state, Tab.Home, overlay) { padding ->
@@ -168,6 +171,7 @@ private fun Home(
             onOpenRoom = {},
             onSend = { _, _, _ -> },
             contentPadding = padding,
+            headEnd = { HeadNowSpecimen(state, now) },
             updateVersion = updateVersion,
             onRefresh = onRefresh,
         )

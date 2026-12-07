@@ -1,6 +1,7 @@
 package io.github.hazymorning.zuhause.home
 
 import android.text.format.DateFormat
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -44,7 +45,6 @@ import io.github.hazymorning.zuhause.design.navigation.titleInset
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
-import io.github.hazymorning.zuhause.design.weather.WeatherChipPlaceholder
 import io.github.hazymorning.zuhause.edit.CardTransfer
 import io.github.hazymorning.zuhause.edit.GridActions
 import io.github.hazymorning.zuhause.edit.GridEdit
@@ -68,7 +68,7 @@ import java.time.format.DateTimeFormatter
 
 /**
  * Home, the owner's calm head of the house, a tab like the others: the home's name in bold, under it the day, and at
- * the end of the head the weather now, small, which opens the weather ([onOpenWeather]). Then its sections in their
+ * the end of the head what the blocks show there ([headEnd]), such as what is going on now. Then its sections in their
  * order, each in its form: the rooms, each on a card a tile and a half wide, the favourites, whose "Show all" opens all
  * of them ([onOpenFavourites]), the days ahead, each on a tile half as wide, turned on its side, and the sections of
  * the user's own; the rooms and the days ahead stand without a heading, as what they hold tells what they are, until
@@ -87,6 +87,7 @@ fun HomeScreen(
     onSend: SendCommand,
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
+    headEnd: @Composable () -> Unit = {},
     onOpenWeather: () -> Unit = {},
     updateVersion: String? = null,
     onOpenUpdate: () -> Unit = {},
@@ -130,7 +131,7 @@ fun HomeScreen(
         HeldSectionScroll(drag)
         CompositionLocalProvider(LocalCardTransfer provides transfer, LocalArranging provides isArranging) {
             HeaderList(
-                header = { Head(state = state, actions = actions) },
+                header = { Head(state = state, end = headEnd) },
                 contentPadding = contentPadding,
                 scroll = scroll,
                 isHeaderFixed = false,
@@ -357,10 +358,10 @@ private fun blockKey(section: Section): String =
         is Section.InRoom -> "$OWN/${section.room.value}/${section.kind}"
     }
 
-// The head, laid out as every tab's ([tabHead]): the home's name over the day, and at their end the weather now. A name
-// too long for its line takes a second one.
+// The head, laid out as every tab's ([tabHead]): the home's name over the day, and at their [end] what the blocks show
+// there. A name too long for its line takes a second one.
 @Composable
-private fun Head(state: HomeUiState, actions: HomeActions) {
+private fun Head(state: HomeUiState, end: @Composable () -> Unit) {
     val colours = Zuhause.colours
     WordsFirst(
         modifier = Modifier.tabHead(),
@@ -377,27 +378,15 @@ private fun Head(state: HomeUiState, actions: HomeActions) {
             }
         },
         end = {
-            // As far down as the name, so that the weather centres on the words rather than on the room above them.
-            val place = Modifier.padding(top = titleInset())
-            val weather = state.weather
-            when {
-                weather != null ->
-                    HomeWeatherChip(
-                        weather = weather,
-                        isUnavailable = state.isWeatherUnavailable,
-                        onOpen = actions.onOpenWeather,
-                        modifier = place.testTag(TestTags.HOME_WEATHER),
-                    )
-                // While the home loads, the weather's place, so that the head does not grow as it comes.
-                state.isLoading -> WeatherChipPlaceholder(modifier = place)
-            }
+            // As far down as the name, so that what it shows centres on the words rather than on the room above them.
+            Box(Modifier.padding(top = titleInset()).testTag(TestTags.HOME_NOW)) { end() }
         },
     )
 }
 
-// [start] and, centred on it, [end] at the right, if there is one. [start]'s lines keep to their natural width where
-// the row holds them beside [end] at its least, and [end] takes the room they leave; where they do not, [end] keeps to
-// its least and [start] wraps beside it.
+// [start] and, centred on it, [end] at the right, where it shows anything. [start]'s lines keep to their natural width
+// where the row holds them beside [end] at its least, and [end] takes the room they leave; where they do not, [end]
+// keeps to its least and [start] wraps beside it.
 @Composable
 private fun WordsFirst(modifier: Modifier, start: @Composable () -> Unit, end: @Composable () -> Unit) {
     Layout(contents = listOf(start, end), modifier = modifier) { (starts, ends), constraints ->
@@ -409,7 +398,7 @@ private fun WordsFirst(modifier: Modifier, start: @Composable () -> Unit, end: @
                 val least = measurable.minIntrinsicWidth(constraints.maxHeight)
                 val room = width - words.maxIntrinsicWidth(constraints.maxHeight) - gap
                 measurable.measure(Constraints(maxWidth = room.coerceAtLeast(least).coerceAtMost(width)))
-            }
+            }?.takeIf { it.width > 0 }
         val left = width - (last?.let { it.width + gap } ?: 0)
         val first = words.measure(Constraints(maxWidth = left.coerceAtLeast(0)))
         val height = maxOf(first.height, last?.height ?: 0)

@@ -17,6 +17,7 @@ import io.github.hazymorning.zuhause.design.sheet.Sheet
 import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
 import io.github.hazymorning.zuhause.design.theme.endingOnWords
+import io.github.hazymorning.zuhause.feature.R as FeatureR
 import io.github.hazymorning.zuhause.feature.collectUiState
 
 /**
@@ -69,5 +70,5 @@ private fun texts(notice: ConnectionNotice): Pair<Int, Int> =
         ConnectionNotice.Reconnecting -> R.string.connection_reconnecting to R.string.offline_reconnecting
         is ConnectionNotice.Offline -> R.string.connect_no_network to R.string.offline_no_network
         is ConnectionNotice.HomeOnly -> R.string.offline_home_only_title to R.string.offline_home_only
-        is ConnectionNotice.Unreachable -> R.string.connection_unreachable to R.string.offline_unreachable
+        is ConnectionNotice.Unreachable -> FeatureR.string.connection_unreachable to R.string.offline_unreachable
     }
