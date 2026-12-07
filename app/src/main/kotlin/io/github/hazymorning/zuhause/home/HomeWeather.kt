@@ -7,15 +7,14 @@ import androidx.compose.ui.res.stringResource
 import io.github.hazymorning.zuhause.R
 import io.github.hazymorning.zuhause.design.Formats
 import io.github.hazymorning.zuhause.design.card.Columns
-import io.github.hazymorning.zuhause.design.theme.WeatherTone
 import io.github.hazymorning.zuhause.design.weather.ForecastDay
 import io.github.hazymorning.zuhause.design.weather.ForecastDays
 import io.github.hazymorning.zuhause.design.weather.WeatherChip
+import io.github.hazymorning.zuhause.feature.weatherGlyph
+import io.github.hazymorning.zuhause.feature.weatherText
+import io.github.hazymorning.zuhause.feature.weatherTone
 import io.github.hazymorning.zuhause.haclient.Forecast
 import io.github.hazymorning.zuhause.haclient.Weather
-import io.github.hazymorning.zuhause.haclient.WeatherCondition
-import io.github.hazymorning.zuhause.sheet.weatherGlyph
-import io.github.hazymorning.zuhause.sheet.weatherText
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -57,46 +56,6 @@ fun weatherDays(weather: Weather, today: LocalDate, zone: ZoneId): List<WeatherD
 
 /** Whether [days] make a forecast worth a card: three days or more, as Home Assistant's own card asks. */
 fun isForecast(days: List<WeatherDay>): Boolean = days.size >= LEAST_DAYS
-
-/**
- * The tone of the weather in Home's head for [condition], plain while the weather is out of reach ([isUnavailable]) or not
- * known. A weather without a tone of its own takes the nearest: hail snow's, pouring rain rain's, the exceptional a
- * thunderstorm's. Wind tells nothing of the sky, so it takes the tone of the clouds the weather reports
- * ([cloudCoverage], in percent); where it reports none, Home Assistant's wind with clouds is cloudy and its wind alone
- * partly so.
- */
-fun weatherTone(condition: WeatherCondition?, isUnavailable: Boolean, cloudCoverage: Double? = null): WeatherTone =
-    when {
-        isUnavailable -> WeatherTone.Plain
-        condition in windy && cloudCoverage != null -> cloudTone(cloudCoverage)
-        else -> conditionTone(condition)
-    }
-
-private val windy = setOf(WeatherCondition.Windy, WeatherCondition.WindyVariant)
-
-private fun conditionTone(condition: WeatherCondition?): WeatherTone =
-    when (condition) {
-        WeatherCondition.Sunny -> WeatherTone.ClearDay
-        WeatherCondition.ClearNight -> WeatherTone.ClearNight
-        WeatherCondition.PartlyCloudy -> WeatherTone.PartlyCloudy
-        WeatherCondition.Cloudy, WeatherCondition.WindyVariant -> WeatherTone.Cloudy
-        WeatherCondition.Fog -> WeatherTone.Fog
-        WeatherCondition.Rainy, WeatherCondition.Pouring -> WeatherTone.Rain
-        WeatherCondition.Snowy, WeatherCondition.SnowyRainy, WeatherCondition.Hail -> WeatherTone.Snow
-        WeatherCondition.Lightning, WeatherCondition.LightningRainy, WeatherCondition.Exceptional ->
-            WeatherTone.Thunderstorm
-        WeatherCondition.Windy -> WeatherTone.PartlyCloudy
-        null -> WeatherTone.Plain
-    }
-
-// The sky by how much of it the clouds cover, in eighths as weather services tell it: up to two clear, up to six
-// partly cloudy, more cloudy. Wind tells no night, so a clear sky takes the day's tone.
-private fun cloudTone(coverage: Double): WeatherTone =
-    when {
-        coverage <= CLEAR_SKY -> WeatherTone.ClearDay
-        coverage <= BROKEN_SKY -> WeatherTone.PartlyCloudy
-        else -> WeatherTone.Cloudy
-    }
 
 /**
  * The weather on Home, under the favourites: the [days] from today on, with no heading over them, side by side on the
@@ -207,11 +166,6 @@ private fun rainyDay(unit: String?): Double =
 
 // Two weeks of days, as far as a forecast reaches at most.
 private const val MOST_DAYS = 14
-
-// The share of the sky, in percent, that clouds cover at most where it is clear (two eighths) and where it is partly
-// cloudy (six eighths).
-private const val CLEAR_SKY = 25.0
-private const val BROKEN_SKY = 75.0
 
 // Fewer days than these are no forecast to speak of.
 private const val LEAST_DAYS = 3

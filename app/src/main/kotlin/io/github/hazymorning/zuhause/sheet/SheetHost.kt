@@ -4,8 +4,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import io.github.hazymorning.zuhause.App
+import io.github.hazymorning.zuhause.BlockSheetEntry
 import io.github.hazymorning.zuhause.design.sheet.Sheet
 import io.github.hazymorning.zuhause.edit.EditSheet
+import io.github.hazymorning.zuhause.features
 import io.github.hazymorning.zuhause.feature.Pages
 import io.github.hazymorning.zuhause.feature.PlayerUiState
 import io.github.hazymorning.zuhause.feature.collectUiState
@@ -14,7 +16,8 @@ import io.github.hazymorning.zuhause.media.SpeakersSheetEntry
 
 /**
  * The sheet [sheets] has open, in the middle of whichever screen is shown, live with the home's state; a device that
- * is gone closes its sheet. The blocks' parts in an edit sheet open their [pages] over the screen it covered.
+ * is gone closes its sheet. The blocks' sheets, and their parts in an edit sheet, open their [pages] over the screen
+ * it covered.
  */
 @Composable
 fun SheetHost(app: App, sheets: Sheets, players: List<PlayerUiState>, pages: Pages) {
@@ -26,6 +29,7 @@ fun SheetHost(app: App, sheets: Sheets, players: List<PlayerUiState>, pages: Pag
         SheetKey.Weather -> WeatherSheet(app, onDismiss = close)
         SheetKey.Connection -> ConnectionSheet(app, onDismiss = close)
         is SheetKey.Edit -> EditSheet(app = app, sheets = sheets, key = shown, pages = pages)
+        is SheetKey.Block -> features.BlockSheetEntry(key = shown.key, app = app, pages = pages, onClose = close)
 
         null -> Unit
     }

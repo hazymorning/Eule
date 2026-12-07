@@ -1,6 +1,7 @@
 package io.github.hazymorning.zuhause
 
 import android.util.AtomicFile
+import io.github.hazymorning.zuhause.feature.Stored
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -22,7 +23,7 @@ class Store<T : Any>(
     private val encode: (T) -> ByteArray,
     private val decode: (ByteArray) -> T?,
     private val encryption: Encryption? = null,
-) {
+) : Stored<T> {
     private val atomicFile = AtomicFile(file)
     private val lock = Mutex()
 
@@ -39,7 +40,7 @@ class Store<T : Any>(
      * The stored value; null when the file is missing or unreadable. An encrypted file that may be readable at the
      * next attempt, after a read error or a Keystore failure, throws an [IOException].
      */
-    suspend fun read(): T? =
+    override suspend fun read(): T? =
         lock.withLock {
             withContext(Dispatchers.IO) {
                 readOrNull()
@@ -47,7 +48,7 @@ class Store<T : Any>(
         }
 
     /** Replaces the stored value and says whether it did; on failure the previous one stays. */
-    suspend fun write(value: T): Boolean =
+    override suspend fun write(value: T): Boolean =
         lock.withLock {
             withContext(Dispatchers.IO) {
                 val plain = encode(value)

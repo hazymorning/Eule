@@ -74,7 +74,6 @@ import io.github.hazymorning.zuhause.edit.UndoneNote
 import io.github.hazymorning.zuhause.edit.rememberEditMode
 import io.github.hazymorning.zuhause.edit.rememberHomeEdit
 import io.github.hazymorning.zuhause.edit.undo
-import io.github.hazymorning.zuhause.feature.Pages
 import io.github.hazymorning.zuhause.feature.PlayerUiState
 import io.github.hazymorning.zuhause.feature.collectUiState
 import io.github.hazymorning.zuhause.feature.players
@@ -265,7 +264,12 @@ private fun Screens(app: App) {
                 }
                 // What edit mode holds is drawn over the screens and the dock, on its way to the edit bar.
                 HeldOverlay(held)
-                SheetHost(app = app, sheets = sheets, players = players, pages = sheetPages(backStack, sheets))
+                SheetHost(
+                    app = app,
+                    sheets = sheets,
+                    players = players,
+                    pages = rememberSheetPages(app, backStack, sheets),
+                )
             }
         }
     }
@@ -327,7 +331,7 @@ private fun entries(
             tabs.Content(Tab.Favourites) { FavouritesEntry(app = app, backStack = backStack, padding = padding.value) }
         }
         entry<SearchKey> { tabs.Content(Tab.Search) { SearchEntry(app, backStack, padding.value) } }
-        featurePages(host = app, backStack = backStack, metadata = push)
+        featurePages(app = app, backStack = backStack, metadata = push)
         entry<ConnectKey> { key -> ConnectEntry(app, key.server) }
         entry<RoomProposalKey> { RoomProposalEntry(app, onDone = { backStack.setAll(HomeKey) }) }
     }
@@ -509,25 +513,6 @@ private fun rememberPlayerOpener(
             },
             toSheet = { tv -> sheets.open(SheetKey.Player(tv)) },
         )
-    }
-
-/**
- * The pages as a block reaches them from a sheet: the sheet closes as one opens over the screen it covered, which Back
- * leads to again.
- */
-@Composable
-private fun sheetPages(backStack: NavBackStack<NavKey>, sheets: Sheets): Pages =
-    remember(backStack, sheets) {
-        object : Pages {
-            override fun open(key: NavKey) {
-                sheets.close()
-                backStack += key
-            }
-
-            override fun close(key: NavKey) {
-                backStack.remove(key)
-            }
-        }
     }
 
 /** Adds a key only while the entry that asks is resumed, so a double tap during a transition cannot push twice. */

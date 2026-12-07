@@ -1,5 +1,7 @@
 package io.github.hazymorning.zuhause.sheet
 
+import androidx.navigation3.runtime.NavKey
+import io.github.hazymorning.zuhause.feature.Feature
 import io.github.hazymorning.zuhause.haclient.ControlId
 import io.github.hazymorning.zuhause.haclient.RoomId
 import io.github.hazymorning.zuhause.layout.CardKey
@@ -36,6 +38,11 @@ sealed interface SheetKey {
     @Serializable
     @SerialName("weather")
     data object Weather : SheetKey
+
+    /** A sheet that one of the app's blocks adds, by the block's own [key] ([Feature.sheets]). */
+    @Serializable
+    @SerialName("block")
+    data class Block(val key: NavKey) : SheetKey
 
     /** Why the home is out of reach and as of when its state is shown, from the connection note. */
     @Serializable
