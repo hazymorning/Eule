@@ -96,6 +96,7 @@ dependencies {
     implementation(project(":layout"))
     // The contract with the app's building blocks, and the blocks it holds.
     implementation(project(":feature:api"))
+    implementation(project(":feature:now"))
     implementation(project(":feature:bundles"))
     implementation(libs.kotlinx.coroutines.android)
     // The stored files are JSON.

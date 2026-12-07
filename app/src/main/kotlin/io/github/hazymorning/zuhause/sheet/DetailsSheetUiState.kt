@@ -12,6 +12,7 @@ import io.github.hazymorning.zuhause.haclient.Home
 import io.github.hazymorning.zuhause.layout.CardKey
 import io.github.hazymorning.zuhause.layout.CardLayout
 import io.github.hazymorning.zuhause.layout.HomeLayout
+import io.github.hazymorning.zuhause.layout.allCards
 
 /**
  * What a device's sheet shows: the card with its room's name, the controls it includes (a light group's lights), the
@@ -52,9 +53,5 @@ private fun Home.listedControl(id: ControlId): ListedControl? =
         val name = control.name.ifEmpty { devices.firstOrNull { it.id == control.device }?.name.orEmpty() }
         ListedControl(id = id, name = name, control = control, state = states[id] ?: ControlState.Unknown)
     }
-
-/** Every card of the layout: the rooms', the favourites and the status cards. */
-fun HomeLayout.allCards(): Sequence<CardLayout> =
-    rooms.asSequence().flatMap { room -> room.groups.flatMap { it.cards } } + favourites + statusCards
 
 private fun HomeLayout?.roomName(card: CardLayout): String? = this?.rooms?.firstOrNull { it.id == card.room }?.name

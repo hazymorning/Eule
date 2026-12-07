@@ -50,9 +50,17 @@ internal class FakeServer : Dispatcher() {
     /** The texts `frontend/get_translations` answers with, by category, as JSON. */
     val translations = ConcurrentHashMap<String, String>()
 
-    /** What the server keeps for every user, by key, as JSON; and who follows it, by socket and subscription. */
+    /** Whether the server keeps anything for its users, as Home Assistant's frontend has for some years. */
+    @Volatile var keepsData = true
+
+    /** What the server keeps for every user, by key, as JSON. */
     val systemData = ConcurrentHashMap<String, String>()
-    private val systemFollowers = CopyOnWriteArrayList<Triple<WebSocket, Int, String>>()
+
+    /** What the server keeps for the user signed in alone, by key, as JSON. */
+    val userData = ConcurrentHashMap<String, String>()
+
+    // Who follows what is kept: by socket and subscription, and which keeping under which key.
+    private val keptFollowers = CopyOnWriteArrayList<Follower>()
     var tokenAnswer: MockResponse =
         MockResponse.Builder().body("""{"access_token":"$FRESH","token_type":"Bearer","expires_in":1800}""").build()
 
@@ -131,8 +139,10 @@ internal class FakeServer : Dispatcher() {
                     "repairs/list_issues" -> result(id, """{"issues":$issues}""")
                     "frontend/get_translations" ->
                         result(id, """{"resources":${translations[message.text("category")] ?: "{}"}}""")
-                    "frontend/subscribe_system_data" -> followSystemData(webSocket, id, message.text("key"))
-                    "frontend/set_system_data" -> setSystemData(id, message)
+                    "frontend/subscribe_system_data" -> follow(Follower(webSocket, id, systemData, message.text("key")))
+                    "frontend/set_system_data" -> if (isAdmin) keep(id, systemData, message) else refusal(id)
+                    "frontend/subscribe_user_data" -> follow(Follower(webSocket, id, userData, message.text("key")))
+                    "frontend/set_user_data" -> keep(id, userData, message)
                     in fixtures -> result(id, fixture(fixtures.getValue(type)))
                     else -> result(id, "null")
                 }
@@ -152,20 +162,24 @@ internal class FakeServer : Dispatcher() {
     private fun notificationsFirst(id: Int): String =
         "[${result(id, "null")},${eventMessage(id, """{"type":"current","notifications":$notifications}""")}]"
 
-    // Home Assistant sends what it keeps before the result.
-    private fun followSystemData(webSocket: WebSocket, id: Int, key: String): String {
-        systemFollowers += Triple(webSocket, id, key)
-        return "[${eventMessage(id, """{"value":${systemData[key] ?: "null"}}""")},${result(id, "null")}]"
+    // Home Assistant sends what it keeps before the result; one that keeps nothing refuses the subscription.
+    private fun follow(follower: Follower): String {
+        if (!keepsData) return refusal(follower.id)
+        keptFollowers += follower
+        val value = follower.kept[follower.key] ?: "null"
+        return "[${eventMessage(follower.id, """{"value":$value}""")},${result(follower.id, "null")}]"
     }
 
-    // Only an administrator may keep something for everyone; whoever follows it hears at once.
-    private fun setSystemData(id: Int, message: JsonObject): String {
-        if (!isAdmin) return refusal(id)
+    // Whoever follows what [kept] holds under the key hears at once. Only an administrator may keep something for
+    // everyone, which the caller checks.
+    private fun keep(id: Int, kept: MutableMap<String, String>, message: JsonObject): String {
         val key = message.text("key")
         val value = message.getValue("value").toString()
-        systemData[key] = value
-        for ((socket, followed, followedKey) in systemFollowers) {
-            if (followedKey == key) socket.send(eventMessage(followed, """{"value":$value}"""))
+        kept[key] = value
+        for (follower in keptFollowers) {
+            if (follower.kept === kept && follower.key == key) {
+                follower.socket.send(eventMessage(follower.id, """{"value":$value}"""))
+            }
         }
         return result(id, "null")
     }
@@ -215,3 +229,6 @@ private val fixtures =
         "config/device_registry/list" to "device_registry_list",
         "config/entity_registry/list" to "entity_registry_list",
     )
+
+// A subscription to what the server keeps ([kept]) under [key], made with the message [id] on [socket].
+private class Follower(val socket: WebSocket, val id: Int, val kept: Map<String, String>, val key: String)

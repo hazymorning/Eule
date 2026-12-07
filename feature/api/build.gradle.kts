@@ -34,4 +34,5 @@ dependencies {
     api(libs.navigation3.runtime)
     api(libs.kotlinx.serialization.core)
     implementation(libs.lifecycle.runtime.compose)
+    testImplementation(libs.junit)
 }

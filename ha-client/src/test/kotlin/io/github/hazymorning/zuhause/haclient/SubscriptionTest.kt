@@ -127,9 +127,34 @@ class SubscriptionTest {
         }
 
     @Test
-    fun `who is signed in comes with whether they are an administrator`() =
+    fun `what the home keeps for the user alone comes at once and on each change, and any user changes it`() =
         connected {
-            assertEquals(User(id = "user", name = "Tester", isAdmin = true), client.user())
+            server.isAdmin = false
+            val seen = Channel<JsonElement?>(Channel.UNLIMITED)
+            val listening = launch { client.userData(KEY).collect { seen.send(it) } }
+            assertNull(seen.receive())
+            val kept = JsonObject(mapOf("updates" to JsonPrimitive(false)))
+            assertTrue(client.setUserData(KEY, kept))
+            assertEquals(kept, seen.receive())
+            assertEquals(kept.toString(), server.userData[KEY])
+            assertNull(server.systemData[KEY])
+            listening.cancelAndJoin()
+        }
+
+    @Test
+    fun `a home that keeps nothing for its users tells that nothing is kept`() =
+        connected {
+            server.keepsData = false
+            assertNull(client.systemData(KEY).first())
+            assertNull(client.userData(KEY).first())
+        }
+
+    @Test
+    fun `who is signed in comes with whether they are an administrator, asked or followed`() =
+        connected {
+            val tester = User(id = "user", name = "Tester", isAdmin = true)
+            assertEquals(tester, client.user())
+            assertEquals(tester, client.signedIn.first())
         }
 
     @Test
