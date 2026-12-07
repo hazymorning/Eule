@@ -24,15 +24,16 @@ import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
 import io.github.hazymorning.zuhause.design.theme.concentric
+import io.github.hazymorning.zuhause.design.theme.endingOnWords
 import io.github.hazymorning.zuhause.design.theme.tappable
 
 /**
  * A room's card in Home's row of rooms, a tile and a half wide and as tall as [roomCardHeight]: its picture, calmed and
- * darkened towards its foot, or the face of a room without one; its [name] and [summary] at the foot, standing up from
- * it ([Spacing.roomCardFoot]), the summary in a second ink as a tile's state is, and the [light] switch at its top end,
- * where a tile has its round action, in the accent while the room's lights are on, else raised off the face of a room
- * without a picture as a tile's that is off. A tap opens the room. In edit mode ([isEditing]) the grip stands where the
- * switch is.
+ * darkened towards its foot, or the face of a room without one; its [name] and [summary] in the lower corner, as far
+ * from the card's side as from its foot under their letters ([Spacing.roomCardWords]), the summary in a second ink as a
+ * tile's state is; and the [light] switch at its top end, where a tile has its round action, in the accent while the
+ * room's lights are on, else raised off the face of a room without a picture as a tile's that is off. A tap opens the
+ * room. In edit mode ([isEditing]) the grip stands where the switch is.
  */
 @Composable
 public fun RoomCard(
@@ -67,11 +68,12 @@ public fun RoomCard(
                 .align(Alignment.BottomStart)
                 .fillMaxWidth()
                 .padding(
-                    start = Spacing.inset,
+                    start = Spacing.roomCardWords,
                     top = Spacing.inset,
                     end = Spacing.inset,
-                    bottom = Spacing.roomCardFoot,
-                ),
+                    bottom = Spacing.roomCardWords,
+                )
+                .endingOnWords(),
         )
     }
 }
