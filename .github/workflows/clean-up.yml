@@ -1,0 +1,174 @@
+name: Clean up
+
+# Run by hand from the Actions tab. Keeps the current state and deletes the rest:
+# - releases: the newest one, the latest published one (whose update.json installed apps read) and the release keystore
+#   stay; every other release goes, with its tag, and so does any other tag;
+# - branches: the default branch stays, and so does each branch that builds on the newest release with commits the
+#   default branch lacks, which is work going on; every other branch goes, with its caches;
+# - workflow runs: every finished run but this one goes, with its logs and artifacts.
+# What stays is decided before anything is deleted, and nothing is deleted where that cannot be told. What comes while
+# it runs, a release, a branch or a push to a branch, is left alone.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  clean-up:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      actions: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      # The draft release that holds the key every APK is signed with. Without it no update can be signed.
+      KEYSTORE_RELEASE: release-keystore
+    steps:
+      - name: Decide what stays
+        run: |
+          # What stays and what goes, for the steps after this one.
+          echo "PLAN=$RUNNER_TEMP/plan" >> "$GITHUB_ENV"
+          PLAN="$RUNNER_TEMP/plan"
+          mkdir -p "$PLAN"
+
+          gh api --paginate "repos/$GH_REPO/releases" \
+            --jq '.[] | [.created_at, .id, .tag_name, .target_commitish] | @tsv' > "$PLAN/releases"
+          newest="$(awk -F '\t' -v keystore="$KEYSTORE_RELEASE" '$3 != keystore' "$PLAN/releases" |
+            sort -r | head -n 1)"
+          if [[ -z "$newest" ]]; then
+            echo "::error::There is no release to tell the current state by. Nothing was deleted."
+            exit 1
+          fi
+          IFS=$'\t' read -r _ newest_id newest_tag newest_target <<< "$newest"
+          current="$(gh api "repos/$GH_REPO/commits/$newest_target" --jq .sha)"
+          if latest="$(gh api "repos/$GH_REPO/releases/latest" --jq .id 2>&1)"; then
+            :
+          elif [[ "$latest" == *"HTTP 404"* ]]; then
+            latest=""
+          else
+            echo "$latest" >&2
+            exit 1
+          fi
+
+          # Releases: the id and tag of each that goes, and the tags of those that stay.
+          awk -F '\t' -v OFS='\t' -v keystore="$KEYSTORE_RELEASE" -v newest="$newest_id" -v latest="$latest" \
+            '$3 != keystore && $2 != newest && $2 != latest { print $2, $3 }' "$PLAN/releases" > "$PLAN/releases-gone"
+          awk -F '\t' -v keystore="$KEYSTORE_RELEASE" -v newest="$newest_id" -v latest="$latest" \
+            '$3 == keystore || $2 == newest || $2 == latest { print $3 }' "$PLAN/releases" > "$PLAN/tags-kept"
+          gh api --paginate "repos/$GH_REPO/tags" --jq '.[].name' > "$PLAN/tags"
+          { grep -vxF -f "$PLAN/tags-kept" "$PLAN/tags" || true; } > "$PLAN/tags-gone"
+
+          # Branches: the name and head of each that goes, so that one pushed to since is left alone.
+          default="$(gh api "repos/$GH_REPO" --jq .default_branch)"
+          default_head="$(gh api "repos/$GH_REPO/branches/$default" --jq .commit.sha)"
+          gh api --paginate "repos/$GH_REPO/branches" --jq '.[] | [.name, .commit.sha] | @tsv' > "$PLAN/branches"
+          : > "$PLAN/branches-kept"
+          : > "$PLAN/branches-gone"
+          while IFS=$'\t' read -r name head; do
+            if [[ "$name" == "$default" ]]; then
+              echo "$name" >> "$PLAN/branches-kept"
+              continue
+            fi
+            # A branch with a history of its own shares no commit with the current state, and builds on nothing of it.
+            if builds="$(gh api "repos/$GH_REPO/compare/$current...$head?per_page=1" --jq .status 2>&1)"; then
+              :
+            elif [[ "$builds" == *"No common ancestor"* ]]; then
+              builds=apart
+            else
+              echo "$builds" >&2
+              exit 1
+            fi
+            adds=0
+            if [[ "$builds" == identical || "$builds" == ahead ]]; then
+              adds="$(gh api "repos/$GH_REPO/compare/$default_head...$head?per_page=1" --jq .ahead_by)"
+            fi
+            if ((adds > 0)); then
+              echo "$name" >> "$PLAN/branches-kept"
+            else
+              printf '%s\t%s\n' "$name" "$head" >> "$PLAN/branches-gone"
+            fi
+          done < "$PLAN/branches"
+
+          {
+            echo "## Stays"
+            echo "- Release $newest_tag, the newest, at ${current:0:7}"
+            if [[ -n "$latest" ]]; then
+              echo "- Release $(gh api "repos/$GH_REPO/releases/$latest" --jq .tag_name), the latest published"
+            fi
+            echo "- Release $KEYSTORE_RELEASE"
+            sed 's/^/- Branch /' "$PLAN/branches-kept"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Delete the old releases and tags
+        run: |
+          while IFS=$'\t' read -r id tag; do
+            gh api -X DELETE "repos/$GH_REPO/releases/$id" --silent
+            echo "$tag" >> "$PLAN/releases-deleted"
+          done < "$PLAN/releases-gone"
+          while read -r tag; do
+            gh api -X DELETE "repos/$GH_REPO/git/refs/tags/$tag" --silent
+            echo "$tag" >> "$PLAN/tags-deleted"
+          done < "$PLAN/tags-gone"
+
+      - name: Delete the old branches and their caches
+        run: |
+          while IFS=$'\t' read -r name head; do
+            if [[ "$(gh api "repos/$GH_REPO/git/ref/heads/$name" --jq .object.sha)" != "$head" ]]; then
+              echo "$name" >> "$PLAN/branches-changed"
+              continue
+            fi
+            gh api -X DELETE "repos/$GH_REPO/git/refs/heads/$name" --silent
+            echo "refs/heads/$name" >> "$PLAN/branches-deleted"
+          done < "$PLAN/branches-gone"
+          touch "$PLAN/branches-deleted"
+          gh api --paginate "repos/$GH_REPO/actions/caches" --jq '.actions_caches[] | [.id, .ref] | @tsv' \
+            > "$PLAN/caches"
+          while IFS=$'\t' read -r id ref; do
+            if grep -qxF "$ref" "$PLAN/branches-deleted"; then
+              gh api -X DELETE "repos/$GH_REPO/actions/caches/$id" --silent
+              echo "$id" >> "$PLAN/caches-deleted"
+            fi
+          done < "$PLAN/caches"
+
+      - name: Delete the old workflow runs
+        run: |
+          gh api --paginate "repos/$GH_REPO/actions/runs" \
+            --jq ".workflow_runs[] | select(.id != $GITHUB_RUN_ID and .status == \"completed\") | .id" > "$PLAN/runs"
+          while read -r id; do
+            gh api -X DELETE "repos/$GH_REPO/actions/runs/$id" --silent
+            echo "$id" >> "$PLAN/runs-deleted"
+          done < "$PLAN/runs"
+
+      - name: Tell what was deleted
+        if: always()
+        run: |
+          # A line of the summary: how many of what the file holds were deleted, and their names where it is named.
+          line() {
+            local file="$PLAN/$2" n=0 names=""
+            if [[ -f "$file" ]]; then
+              n="$(wc -l < "$file")"
+              if [[ "${3:-}" == named ]]; then
+                names="$(sed 's|^refs/heads/||' "$file" | paste -sd ' ')"
+              fi
+            fi
+            echo "- $n $1${names:+: $names}"
+          }
+          {
+            echo "## Deleted"
+            line releases releases-deleted named
+            line tags tags-deleted named
+            line branches branches-deleted named
+            line caches caches-deleted
+            line "workflow runs" runs-deleted
+            if [[ -s "$PLAN/branches-changed" ]]; then
+              echo "## Left alone, pushed to while this ran"
+              sed 's/^/- Branch /' "$PLAN/branches-changed"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
