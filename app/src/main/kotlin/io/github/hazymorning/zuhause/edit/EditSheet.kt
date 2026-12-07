@@ -69,7 +69,7 @@ private val SheetKey.Edit.list: SheetKey.Edit?
         when (this) {
             is SheetKey.TabGlyph -> SheetKey.Add(AddPlace.Menu)
             SheetKey.NewRoom -> SheetKey.Add(AddPlace.Home)
-            is SheetKey.NewSection -> SheetKey.Add(room?.let(AddPlace::Room) ?: AddPlace.Home)
+            is SheetKey.NewSection -> SheetKey.Add(room?.let(AddPlace::Room) ?: AddPlace.Home).takeIf { isFromList }
             is SheetKey.Add -> (place as? AddPlace.Of)?.let { SheetKey.EditSection(it.section) }
             else -> null
         }

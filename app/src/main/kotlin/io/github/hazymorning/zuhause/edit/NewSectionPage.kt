@@ -23,9 +23,9 @@ import io.github.hazymorning.zuhause.sheet.SheetKey
 import io.github.hazymorning.zuhause.sheet.Sheets
 
 /**
- * A section of the user's own, from the list behind Add: a name, then Create, which adds it to the page [key] names,
- * at a room's end or on Home before its weather, and turns the sheet to the list of what the new section can hold, so
- * that it fills at once.
+ * A section of the user's own, from the list behind Add or its place on the page: a name, then Create, which adds it
+ * to the page [key] names, at a room's end or on Home before its weather, and turns the sheet to the list of what the
+ * new section can hold, so that it fills at once.
  */
 @Composable
 internal fun newSectionPage(app: App, sheets: Sheets, key: SheetKey.NewSection): EditPage {

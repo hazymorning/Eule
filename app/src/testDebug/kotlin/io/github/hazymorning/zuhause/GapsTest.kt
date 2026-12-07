@@ -21,6 +21,7 @@ import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.hazymorning.zuhause.card.CardUiState
@@ -37,6 +38,7 @@ import io.github.hazymorning.zuhause.design.room.RoomHero
 import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.ZuhauseTheme
+import io.github.hazymorning.zuhause.edit.HomeEdit
 import io.github.hazymorning.zuhause.haclient.Capabilities
 import io.github.hazymorning.zuhause.haclient.CardType
 import io.github.hazymorning.zuhause.haclient.ControlId
@@ -71,9 +73,10 @@ import org.robolectric.annotation.GraphicsMode
  * The gaps the design keeps everywhere, measured on what the screens are built of: a section stands [Spacing.section]
  * under the head over it, as under any other section, with a heading or without; a head ends where its words end; a
  * section cut short ends with its words to show the rest, which stand [Spacing.group] under its cards and
- * [Spacing.section] over the next section, on every page that holds sections of cards alike; and every tile keeps its
- * foot [Spacing.line] under its name, as a card its second line under its first, and [Spacing.inset] over its edge,
- * whatever the foot shows. Each gap has one owner, so that two of them never add up to one too wide.
+ * [Spacing.section] over the next section, on every page that holds sections of cards alike; in edit mode the place of
+ * a new section stands a section under the last section and over Reset; and every tile keeps its foot [Spacing.line]
+ * under its name, as a card its second line under its first, and [Spacing.inset] over its edge, whatever the foot
+ * shows. Each gap has one owner, so that two of them never add up to one too wide.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -123,6 +126,32 @@ class GapsTest {
     ) {
         val rooms = tagged(TestTags.room(room.id.value)).top
         assertGap(expected = Spacing.section, from = lowestWordsAbove(rooms), to = rooms, what = "Home's head")
+    }
+
+    @Test
+    fun theNewSectionsPlaceStandsASectionUnderTheLastSectionAndOverReset() = measure(
+        content = {
+            HomeScreen(
+                state =
+                HomeUiState(
+                    name = TITLE,
+                    favourites = emptyList(),
+                    rooms = listOf(room),
+                    sections = listOf(HomeBlock(Section.Rooms)),
+                ),
+                onOpenRoom = {},
+                onSend = { _, _, _ -> },
+                contentPadding = PaddingValues(),
+                edit = HomeEdit(isEditing = true),
+            )
+        },
+    ) {
+        val resources = RuntimeEnvironment.getApplication().resources
+        val rooms = tagged(TestTags.room(room.id.value))
+        val place = tapped(resources.getString(R.string.edit_new_section))
+        val reset = tapped(resources.getString(R.string.edit_reset_everything))
+        assertGap(expected = Spacing.section, from = rooms.bottom, to = place.top, what = "last section to the place")
+        assertGap(expected = Spacing.section, from = place.bottom, to = reset.top, what = "the place to Reset")
     }
 
     @Test
@@ -291,6 +320,9 @@ class GapsTest {
         compose.onAllNodesWithText(text, useUnmergedTree = true).fetchSemanticsNodes().first().span()
 
     private fun tagged(tag: String): Span = compose.onNodeWithTag(tag, useUnmergedTree = true).fetchSemanticsNode().span()
+
+    // What a tap on the words [text] reaches: the face around them, which holds them as one.
+    private fun tapped(text: String): Span = compose.onNodeWithText(text).fetchSemanticsNode().span()
 
     // The bottom of the lowest words that end above [top], in pixels.
     private fun lowestWordsAbove(top: Float): Float =

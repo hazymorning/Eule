@@ -54,6 +54,7 @@ fun rememberHomeEdit(app: App, sheets: Sheets, onOpenRoom: (RoomId) -> Unit): Ho
             onMoveCard = { card, from, to, before -> app.moveOnHome(card, from, to, before) },
             onMoveSection = { section, before -> app.moveHomeSection(section, before) },
             onSection = { sheets.open(SheetKey.EditSection(it)) },
+            onNewSection = { sheets.open(SheetKey.NewSection(room = null, isFromList = false)) },
             onReset = { sheets.open(SheetKey.Reset(room = null)) },
         )
     }
@@ -80,6 +81,7 @@ fun rememberRoomEdit(app: App, sheets: Sheets, room: RoomId): RoomEdit {
             onMoveCard = { card, section, before -> app.moveCard(card, section, before) },
             onMoveSection = { section, before -> app.moveSection(room, section, before) },
             onSection = { sheets.open(SheetKey.EditSection(it)) },
+            onNewSection = { sheets.open(SheetKey.NewSection(room, isFromList = false)) },
             onRoom = { sheets.open(SheetKey.EditRoom(room)) },
             onReset = { sheets.open(SheetKey.Reset(room)) },
         )

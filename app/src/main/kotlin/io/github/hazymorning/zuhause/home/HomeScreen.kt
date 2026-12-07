@@ -51,6 +51,7 @@ import io.github.hazymorning.zuhause.edit.HeldSectionScroll
 import io.github.hazymorning.zuhause.edit.HomeEdit
 import io.github.hazymorning.zuhause.edit.LocalArranging
 import io.github.hazymorning.zuhause.edit.LocalCardTransfer
+import io.github.hazymorning.zuhause.edit.NewSectionPlace
 import io.github.hazymorning.zuhause.edit.SectionDrag
 import io.github.hazymorning.zuhause.edit.automaticName
 import io.github.hazymorning.zuhause.edit.rememberArranging
@@ -70,13 +71,14 @@ import java.time.format.DateTimeFormatter
  * the end of the head the weather now, small, which opens the weather ([onOpenWeather]). Then its sections in their
  * order, each in its form: the rooms, each on a card a tile and a half wide, the favourites, whose "Show all" opens all
  * of them ([onOpenFavourites]), the days ahead, each on a tile half as wide, turned on its side, and the sections of
- * the user's own; the rooms and the days ahead stand without a heading, as what they hold tells what they are. The head
- * goes up with them as they scroll, as the top of the page does. A pull down past the top moves the whole page and
- * loads the home afresh ([onRefresh]). In edit mode ([edit]), which Settings opens for the whole app, Home stays as it
- * is, its empty sections shown to be filled: the cards and the rooms wear grips and move, the cards also from one
- * section into another, a tap on a card opens its sheet and a tap on a room the room as always; a heading wears a grip
- * by which its section is moved, the rooms' and the forecast's too, which have one in edit mode alone, and a tap on it
- * opens what changes the section; all favourites show, and Reset stands last.
+ * the user's own; the rooms and the days ahead stand without a heading, as what they hold tells what they are, until
+ * the user names them. The head goes up with them as they scroll, as the top of the page does. A pull down past the top
+ * moves the whole page and loads the home afresh ([onRefresh]). In edit mode ([edit]), which Settings opens for the
+ * whole app, Home stays as it is, its empty sections shown to be filled: the cards and the rooms wear grips and move,
+ * the cards also from one section into another, a tap on a card opens its sheet and a tap on a room the room as
+ * always; a heading wears a pencil after its words and a grip by which its section is moved, the rooms' and the
+ * forecast's too, which have one in edit mode alone while unnamed, and a tap on it opens what changes the section, its
+ * name first; all favourites show, and the place of a new section and Reset stand last.
  */
 @Composable
 fun HomeScreen(
@@ -200,6 +202,7 @@ private fun LazyListScope.homeContent(
         }
     }
     if (edit.isEditing) {
+        item(key = NEW_SECTION) { NewSectionPlace(onTap = edit.onNewSection) }
         item(key = RESET) {
             WideButton(
                 text = stringResource(R.string.edit_reset_everything),
@@ -211,7 +214,8 @@ private fun LazyListScope.homeContent(
     }
 }
 
-// One of Home's sections, under its heading; the rooms and the forecast show theirs in edit mode alone.
+// One of Home's sections, under its heading; the rooms and the forecast show theirs in edit mode alone, unless the
+// user has named them.
 @Composable
 private fun LazyItemScope.Block(block: HomeBlock, parts: HomeParts) {
     val section = block.section
@@ -222,10 +226,12 @@ private fun LazyItemScope.Block(block: HomeBlock, parts: HomeParts) {
             title = block.name ?: stringResource(automaticName(section, topic = null)),
             action = headingAction(section, parts),
             tag = TestTags.HOME_ALL_FAVOURITES.takeIf { section == Section.Favourites },
+            isRenamable = true,
         )
+    val isNamedByWhatItHolds = block.name == null && (section == Section.Rooms || section == Section.Weather)
     PageSection(
         key = section,
-        heading = heading.takeIf { isEditing || section != Section.Rooms && section != Section.Weather },
+        heading = heading.takeIf { isEditing || !isNamedByWhatItHolds },
         drag = parts.drag,
         isEditing = isEditing,
         onChange = { edit.onSection(section) },
@@ -430,6 +436,7 @@ private fun Today() {
 }
 
 private const val FAVOURITES = "favourites"
+private const val NEW_SECTION = "new_section"
 private const val ROOMS = "rooms"
 private const val OWN = "own"
 private const val RESET = "reset"

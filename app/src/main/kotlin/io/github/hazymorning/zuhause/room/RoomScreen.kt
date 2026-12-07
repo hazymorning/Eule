@@ -65,6 +65,7 @@ import io.github.hazymorning.zuhause.edit.GridEdit
 import io.github.hazymorning.zuhause.edit.HeldSectionScroll
 import io.github.hazymorning.zuhause.edit.LocalArranging
 import io.github.hazymorning.zuhause.edit.LocalCardTransfer
+import io.github.hazymorning.zuhause.edit.NewSectionPlace
 import io.github.hazymorning.zuhause.edit.RoomEdit
 import io.github.hazymorning.zuhause.edit.SectionCards
 import io.github.hazymorning.zuhause.edit.SectionDrag
@@ -92,9 +93,9 @@ import io.github.hazymorning.zuhause.media.PlayerOpener
  * [contentPadding] keeps the last cards clear of what is docked at the bottom; [swipe] is what a sideways swipe on the
  * head does, such as moving to the next room. In edit mode ([edit]) the room stays as it is, its empty sections shown
  * to be filled: a pencil stands for the power button and opens what changes the room itself, its name and picture, as
- * a tap on the head does; a heading wears a grip by which its section is moved, and a tap on it opens what changes the
- * section; the cards wear grips and move within their sections and from one into another, a tap opens a card's sheet,
- * and Reset stands last.
+ * a tap on the head does; a heading wears a pencil after its words and a grip by which its section is moved, and a tap
+ * on it opens what changes the section, its name first; the cards wear grips and move within their sections and from
+ * one into another, a tap opens a card's sheet, and the place of a new section and Reset stand last.
  */
 @Composable
 fun RoomScreen(
@@ -200,7 +201,10 @@ fun RoomScreen(
                 }
                 if (sections.isEmpty()) item(key = EMPTY) { Empty() }
                 order.forEach { group -> byGroup[group]?.let { section(section = it, room = parts) } }
-                if (isEditing) item(key = RESET) { Reset(edit) }
+                if (isEditing) {
+                    item(key = NEW_SECTION) { NewSectionPlace(onTap = edit.onNewSection) }
+                    item(key = RESET) { Reset(edit) }
+                }
             }
         }
         AllOffNote(
@@ -270,7 +274,12 @@ private fun LazyListScope.section(section: RoomSection, room: RoomParts) {
     item(key = sectionKey(group), contentType = SECTION) {
         PageSection(
             key = group,
-            heading = SectionHeading(title = sectionName(section), action = headingAction(section, room)),
+            heading =
+            SectionHeading(
+                title = sectionName(section),
+                action = headingAction(section, room),
+                isRenamable = true,
+            ),
             drag = room.drag,
             isEditing = edit.isEditing,
             onChange = { edit.onSection(Section.Group(group)) },
@@ -392,6 +401,7 @@ private fun sectionKey(group: GroupId): String = group.value
 
 private const val HERO = "hero"
 private const val EMPTY = "empty"
+private const val NEW_SECTION = "new_section"
 private const val RESET = "reset"
 private const val SECTION = "section"
 

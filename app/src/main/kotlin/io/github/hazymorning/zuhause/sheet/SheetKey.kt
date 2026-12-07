@@ -102,10 +102,13 @@ sealed interface SheetKey {
     @SerialName("new_room")
     data object NewRoom : Edit
 
-    /** A section of the user's own, named here: on [room]'s page, or on Home where [room] is null. */
+    /**
+     * A section of the user's own, named here: on [room]'s page, or on Home where [room] is null; from the list behind
+     * Add ([isFromList]), which it leads back to, or from the place of a new section on the page.
+     */
     @Serializable
     @SerialName("new_section")
-    data class NewSection(val room: RoomId?) : Edit
+    data class NewSection(val room: RoomId?, val isFromList: Boolean = true) : Edit
 
     /** Back to automatic, after a confirmation: [room] alone, or everything when it is null. */
     @Serializable

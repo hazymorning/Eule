@@ -80,6 +80,7 @@ internal fun <K : Any> LazyItemScope.PageSection(
                     .padding(horizontal = Spacing.page)
                     .then(heading.tag?.let { Modifier.testTag(it) } ?: Modifier)
                     .arrangedHeading(drag = drag, key = key, isEditing = isEditing, onTap = onChange),
+                isRenamable = isEditing && heading.isRenamable,
                 end = sectionGrip(isEditing = isEditing),
             )
         }
@@ -91,9 +92,15 @@ internal fun <K : Any> LazyItemScope.PageSection(
 
 /**
  * A section's heading: its [title], the [action] at its end outside edit mode, if it offers one, and the [tag] the
- * emulator scenarios find it by.
+ * emulator scenarios find it by. Where what a tap on it opens in edit mode renames the section ([isRenamable]), it
+ * wears a pencil after its words there.
  */
-internal class SectionHeading(val title: String, val action: HeadingAction? = null, val tag: String? = null)
+internal class SectionHeading(
+    val title: String,
+    val action: HeadingAction? = null,
+    val tag: String? = null,
+    val isRenamable: Boolean = false,
+)
 
 /** A heading's action: its words and what it does. */
 internal class HeadingAction(val text: String, val onAction: () -> Unit)

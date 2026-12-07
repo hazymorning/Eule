@@ -42,8 +42,8 @@ import io.github.hazymorning.zuhause.sheet.Sheets
 /**
  * A section of a page in edit mode, from its heading, under its name and its page's: its name, the form it shows what
  * it holds in, a grid or a row that scrolls sideways, what it holds with how many, which opens the list of what can
- * stand in it, and taking it off the page. Home's weather has taking it off alone. Each change applies at once; taking
- * it off ends with [onDone]. Null once the section is gone.
+ * stand in it, and taking it off the page. Home's weather has its name and taking it off alone. Each change applies at
+ * once; taking it off ends with [onDone]. Null once the section is gone.
  */
 @Composable
 internal fun sectionEditPage(app: App, sheets: Sheets, key: SheetKey.EditSection, onDone: () -> Unit): EditPage? {
@@ -55,10 +55,10 @@ internal fun sectionEditPage(app: App, sheets: Sheets, key: SheetKey.EditSection
     val page = shown.room?.let { shown.page ?: stringResource(R.string.room_more_name) } ?: tabName(Tab.Home)
     return EditPage(title = name, subtitle = page) {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.group)) {
+            Field(stringResource(R.string.edit_name)) {
+                NameField(name = name, automatic = automatic) { app.rename(section.subject, it) }
+            }
             if (section != Section.Weather) {
-                Field(stringResource(R.string.edit_name)) {
-                    NameField(name = name, automatic = automatic) { app.rename(section.subject, it) }
-                }
                 Field(stringResource(R.string.edit_form)) { FormTabs(form = shown.form) { app.setForm(section, it) } }
             }
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.item)) {

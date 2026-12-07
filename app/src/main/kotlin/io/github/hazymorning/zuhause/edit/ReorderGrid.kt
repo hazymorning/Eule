@@ -2,12 +2,8 @@ package io.github.hazymorning.zuhause.edit
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.ScrollState
-import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -21,7 +17,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Shape
@@ -43,10 +38,8 @@ import io.github.hazymorning.zuhause.design.card.columnsIn
 import io.github.hazymorning.zuhause.design.edit.LocalRemoveTarget
 import io.github.hazymorning.zuhause.design.edit.heldApart
 import io.github.hazymorning.zuhause.design.theme.Motion
-import io.github.hazymorning.zuhause.design.theme.Radii
 import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
-import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
 import io.github.hazymorning.zuhause.design.theme.clipToShadows
 import io.github.hazymorning.zuhause.design.theme.lifted
@@ -346,28 +339,16 @@ private fun <K : Any> gridPolicy(
         }
     }
 
-// The place to put cards in a section that holds none, in edit mode: a quiet face as tall as a scene's tile, which
-// says so. Coming after the grid's first layout, as edit mode comes or a section's last card goes, it fades in once
-// the grid has grown or shrunk to it.
+// The place to put cards in a section that holds none, in edit mode, which says so. Coming after the grid's first
+// layout, as edit mode comes or a section's last card goes, it fades in once the grid has grown or shrunk to it.
 @Composable
 private fun EmptySection(isSettled: Boolean, modifier: Modifier) {
     val appear = remember { Animatable(if (isSettled) 0f else 1f) }
     LaunchedEffect(appear) { appear.animateTo(1f, Motion.fadeAfterMove()) }
-    Box(
-        modifier =
-        modifier
-            .graphicsLayer { alpha = appear.value }
-            .fillMaxWidth()
-            .height(Sizes.tileScene)
-            .background(Zuhause.colours.surfaceOff, RoundedCornerShape(Radii.card)),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            text = stringResource(R.string.edit_empty_section),
-            style = Zuhause.type.label,
-            colour = Zuhause.colours.textSecondary,
-        )
-    }
+    QuietPlace(
+        text = stringResource(R.string.edit_empty_section),
+        modifier = modifier.graphicsLayer { alpha = appear.value },
+    )
 }
 
 // The layout id of an empty section's place to put cards.

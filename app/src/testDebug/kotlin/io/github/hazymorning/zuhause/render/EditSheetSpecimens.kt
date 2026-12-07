@@ -30,8 +30,8 @@ import io.github.hazymorning.zuhause.sheet.SheetKey
 import io.github.hazymorning.zuhause.sheet.rememberSheets
 
 // The sheets of edit mode on the live home, each whole in its frame as the other sheets: the first favourite's, the
-// first card's of the room with the most cards, the last speaker's in Music, a section's, the one that makes a
-// section in that room and a room's on Lights; then
+// first card's of the room with the most cards, the last speaker's in Music, a section's, Home's forecast's, the one
+// that makes a section in that room and a room's on Lights; then
 // the lists behind Add: Home's, with a favourite and a room taken off, a room's, with a card taken off
 // its page, Lights', Music's, the remote's and the bottom menu's. A bare app, never started, holds the state and sends
 // nothing.
@@ -45,6 +45,7 @@ val editSheetSpecimens: List<Specimen> =
                 "card" to { home: Home? -> CardPage(appState(checkNotNull(home))) },
                 "speaker" to { home: Home? -> SpeakerPage(appState(checkNotNull(home))) },
                 "section" to { home: Home? -> SectionPage(appState(checkNotNull(home))) },
+                "forecast" to { home: Home? -> ForecastPage(appState(checkNotNull(home))) },
                 "newSection" to { home: Home? -> NewSectionPage(appState(checkNotNull(home))) },
                 "lightsRoom" to { home: Home? -> LightsRoomPage(appState(checkNotNull(home))) },
                 "addHome" to { home: Home? -> AddHomePage(appState(checkNotNull(home))) },
@@ -57,8 +58,8 @@ val editSheetSpecimens: List<Specimen> =
             tall = true,
             sheets =
             setOf(
-                "favourite", "card", "speaker", "section", "newSection", "lightsRoom", "addHome", "addRoom",
-                "addLights", "addMusic", "addRemote", "menu",
+                "favourite", "card", "speaker", "section", "forecast", "newSection", "lightsRoom", "addHome",
+                "addRoom", "addLights", "addMusic", "addRemote", "menu",
             ),
         ),
     )
@@ -91,6 +92,12 @@ private fun SectionPage(state: AppState) {
     val group = checkNotNull(roomUiState(state, room.id)).sections.first().group
     val sheets = rememberSheets()
     Page(state) { app -> sectionEditPage(app, sheets, SheetKey.EditSection(Section.Group(group)), onDone = {}) }
+}
+
+@Composable
+private fun ForecastPage(state: AppState) {
+    val sheets = rememberSheets()
+    Page(state) { app -> sectionEditPage(app, sheets, SheetKey.EditSection(Section.Weather), onDone = {}) }
 }
 
 @Composable
