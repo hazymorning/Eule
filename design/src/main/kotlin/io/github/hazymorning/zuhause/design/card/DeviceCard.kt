@@ -71,9 +71,10 @@ import io.github.hazymorning.zuhause.design.theme.tappable
 /**
  * A device's tile, exactly as tall as every other tile at the phone's font scale ([tileHeight]), whatever it shows, and
  * built alike, so that a row of tiles shares its lines: the [glyph] (or a [cover]) and the round [action] on one centre
- * line at the top; under them the [name], in bold; and at the foot one line as tall on every tile ([TileFoot]), which
- * is the tile's [control] as a slider with its value at its end, a light's brightness or a blind's position in per
- * cent, or, where the tile shows no slider, its [status] in words. So a light that is off and one that is on beside it
+ * line at the top; under them the [name], in bold; and at the foot, as close under it as a card's second line under
+ * its first, one line as tall on every tile ([TileFoot]), which is the tile's [control] as a slider with its value at
+ * its end, a light's brightness or a blind's position in per cent, or, where the tile shows no slider, its [status] in
+ * words. So a light that is off and one that is on beside it
  * have their names on one line. A thermostat's minus and plus, and the Open and Close of a blind without a position,
  * stand where another tile has its round action, the two on one capsule. The name fits the tile, never the tile the
  * name ([TileWords]): it takes two lines where it needs them and they fit, else one that ends in an ellipsis. A tile's
@@ -225,7 +226,7 @@ public fun DeviceCard(
                         primary = { primary(2) },
                         detail = { if (detail != null) Detail(text = detail, colour = detailColour) },
                     )
-                    tileFoot(Modifier.padding(top = Spacing.related))
+                    tileFoot(Modifier.padding(top = Spacing.line))
                 }
             }
         }

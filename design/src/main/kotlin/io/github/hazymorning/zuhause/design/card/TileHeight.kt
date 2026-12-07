@@ -28,7 +28,7 @@ internal fun tileHeight(): Dp {
         with(density) {
             val head = Sizes.tileAction + Spacing.related
             val words = name.toDp() + Spacing.line + state.toDp()
-            val foot = Spacing.related + state.toDp()
+            val foot = Spacing.line + state.toDp()
             max(Sizes.tile, Spacing.inset * 2 + head + words + foot)
         }
     }

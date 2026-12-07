@@ -72,8 +72,8 @@ import org.robolectric.annotation.GraphicsMode
  * under the head over it, as under any other section, with a heading or without; a head ends where its words end; a
  * section cut short ends with its words to show the rest, which stand [Spacing.group] under its cards and
  * [Spacing.section] over the next section, on every page that holds sections of cards alike; and every tile keeps its
- * foot [Spacing.related] under its name and [Spacing.inset] over its edge, whatever the foot shows. Each gap has one
- * owner, so that two of them never add up to one too wide.
+ * foot [Spacing.line] under its name, as a card its second line under its first, and [Spacing.inset] over its edge,
+ * whatever the foot shows. Each gap has one owner, so that two of them never add up to one too wide.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -260,8 +260,8 @@ class GapsTest {
         assertGap(expected = none, from = withSlider.bottom, to = withWords.bottom, what = "names across tiles")
         val value = text(level.level.valueText)
         val state = text(OFF)
-        assertGap(expected = Spacing.related, from = withSlider.bottom, to = value.top, what = "name to slider")
-        assertGap(expected = Spacing.related, from = withWords.bottom, to = state.top, what = "name to state")
+        assertGap(expected = Spacing.line, from = withSlider.bottom, to = value.top, what = "name to slider")
+        assertGap(expected = Spacing.line, from = withWords.bottom, to = state.top, what = "name to state")
         assertGap(expected = Spacing.inset, from = value.bottom, to = tagged(SLIDER_TILE).bottom, what = "slider to edge")
         assertGap(expected = Spacing.inset, from = state.bottom, to = tagged(WORDS_TILE).bottom, what = "state to edge")
         val slider = compose.onNode(hasLevel, useUnmergedTree = true).fetchSemanticsNode().span()
