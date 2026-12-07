@@ -1,5 +1,7 @@
 package io.github.hazymorning.zuhause.design.icon
 
+import android.graphics.Matrix
+import android.graphics.RectF
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.size
@@ -8,13 +10,17 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.asAndroidPath
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.VectorGroup
 import androidx.compose.ui.graphics.vector.VectorNode
 import androidx.compose.ui.graphics.vector.VectorPath
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.graphics.vector.toPath
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpRect
+import androidx.compose.ui.unit.dp
 import io.github.hazymorning.zuhause.design.R
 import io.github.hazymorning.zuhause.design.theme.Sizes
 
@@ -118,6 +124,62 @@ public fun GlyphIcon(
         colorFilter = ColorFilter.tint(tint),
     )
 }
+
+/**
+ * What [glyph] draws in its box of [size], to the edge of its ink: its paths with their strokes [Sizes.glyphStroke]
+ * wide and round at their ends and corners, as Lucide's pen draws them. Glyphs fill their grid unevenly, a remote
+ * narrow and a star to its edges, so what keeps to a glyph, as a tab's badge does, keeps to this, not to the box.
+ */
+@Composable
+internal fun glyphInk(glyph: Glyph, size: Dp): DpRect {
+    val drawn = ImageVector.vectorResource(glyph.drawable)
+    return remember(drawn, size) { drawn.ink(size) }
+}
+
+// The ink of the vector drawn at [size]: the bounds of its paths, as their groups move them, each stroke's half a pen's
+// width further, in dp from the box's top start corner.
+private fun ImageVector.ink(size: Dp): DpRect {
+    val pen = Sizes.glyphStroke.value * viewportWidth / size.value
+    val ink = RectF(Float.MAX_VALUE, Float.MAX_VALUE, -Float.MAX_VALUE, -Float.MAX_VALUE)
+    fun add(node: VectorNode, matrix: Matrix) {
+        when (node) {
+            is VectorGroup -> {
+                val inner =
+                    Matrix(matrix).apply {
+                        preTranslate(node.translationX + node.pivotX, node.translationY + node.pivotY)
+                        preRotate(node.rotation)
+                        preScale(node.scaleX, node.scaleY)
+                        preTranslate(-node.pivotX, -node.pivotY)
+                    }
+                node.forEach { add(it, inner) }
+            }
+
+            is VectorPath -> {
+                // The path as points no further than a hundredth of the grid from it, so its curves count as drawn
+                // rather than by their control points.
+                val traced = node.pathData.toPath().asAndroidPath().approximate(TRACE)
+                val points = FloatArray(traced.size / 3 * 2) { traced[it / 2 * 3 + 1 + it % 2] }
+                matrix.mapPoints(points)
+                val reach = if (node.stroke == null) 0f else matrix.mapRadius(pen / 2)
+                for (at in points.indices step 2) {
+                    ink.union(points[at] - reach, points[at + 1] - reach, points[at] + reach, points[at + 1] + reach)
+                }
+            }
+        }
+    }
+    root.forEach { add(it, Matrix()) }
+    val across = size.value / viewportWidth
+    val down = size.value / viewportHeight
+    return DpRect(
+        left = (ink.left * across).dp,
+        top = (ink.top * down).dp,
+        right = (ink.right * across).dp,
+        bottom = (ink.bottom * down).dp,
+    )
+}
+
+// How close the points that trace a glyph's path lie to it, in its grid.
+private const val TRACE = 0.01f
 
 // [glyph]'s drawing as it is drawn at [size]: on its own grid, its strokes as wide there as [Sizes.glyphStroke].
 @Composable

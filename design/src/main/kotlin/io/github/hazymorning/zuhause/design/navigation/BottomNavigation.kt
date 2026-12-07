@@ -54,6 +54,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.zIndex
 import io.github.hazymorning.zuhause.design.R
@@ -61,6 +62,7 @@ import io.github.hazymorning.zuhause.design.control.rememberHaptics
 import io.github.hazymorning.zuhause.design.edit.LocalRemoveTarget
 import io.github.hazymorning.zuhause.design.icon.Glyph
 import io.github.hazymorning.zuhause.design.icon.GlyphIcon
+import io.github.hazymorning.zuhause.design.icon.glyphInk
 import io.github.hazymorning.zuhause.design.theme.Motion
 import io.github.hazymorning.zuhause.design.theme.Radii
 import io.github.hazymorning.zuhause.design.theme.Sizes
@@ -69,6 +71,7 @@ import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
 import io.github.hazymorning.zuhause.design.theme.lifted
 import io.github.hazymorning.zuhause.design.theme.tappable
+import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 
 /** What a tab of the bottom navigation shows in its icon's top end corner while something in its place is on. */
@@ -191,6 +194,7 @@ private fun NavigationTab(
         contentAlignment = Alignment.Center,
     ) {
         Badged(
+            ink = glyphInk(tab.glyph, Sizes.iconNavigation),
             icon = { TabIcon(tab = tab, isSelected = isSelected, description = description) },
             badge = {
                 AnimatedVisibility(visible = badge != null, enter = fadeIn(Motion.fade()), exit = fadeOut(Motion.fade())) {
@@ -412,23 +416,32 @@ private fun TabTile(size: Dp, isLifted: Boolean, content: @Composable () -> Unit
     ) { content() }
 }
 
-// The icon, and its badge in the top end corner of the icon's box, at one place on every tab whatever its glyph
-// draws: a dot lies in the corner, touching the box's top and its end. A count has its middle on the dot's line and
-// begins where the dot begins, so the badges of a bar stand on one line and a count grows towards the end, a longer
-// one further. A badge takes no room: an icon stands where it does without one.
+// The icon, and its badge in the top end corner of what its glyph draws ([ink]), as Music's dot ends its note's stem: a
+// dot has its middle a dot's radius under the box's top and inside its end, but never past the ink, so that on a narrow
+// glyph, the remote's, it moves in to the ink's end, on a low one down to its top, and covers the glyph's corner as it
+// covers the stem's end. A count has its middle on the dot's line and begins where the dot begins, so that it covers
+// the corner a little and grows towards the end, a longer one further. The glyph is drawn the same way round in both
+// directions, so right to left its end is the ink's left edge. A badge takes no room: an icon stands where it does
+// without one.
 @Composable
-private fun Badged(icon: @Composable () -> Unit, badge: @Composable () -> Unit) {
+private fun Badged(ink: DpRect, icon: @Composable () -> Unit, badge: @Composable () -> Unit) {
     Layout(contents = listOf(icon, badge)) { (icons, badges), constraints ->
         val glyph = icons.map { it.measure(constraints) }
         val marks = badges.map { it.measure(Constraints()) }
         val width = glyph.maxOfOrNull { it.width } ?: 0
         val height = glyph.maxOfOrNull { it.height } ?: 0
-        val dot = Sizes.badgeDot.roundToPx()
-        val gap = Sizes.badgeGap.roundToPx()
+        val radius = Sizes.badgeDot.toPx() / 2
+        // A badge is measured with the gap around it.
+        val gap = Sizes.badgeGap.toPx()
+        val line = maxOf(radius, ink.top.toPx())
+        val isLtr = layoutDirection == LayoutDirection.Ltr
+        val middle = if (isLtr) minOf(width - radius, ink.right.toPx()) else maxOf(radius, ink.left.toPx())
         layout(width, height) {
-            glyph.forEach { it.placeRelative(x = 0, y = 0) }
-            // A badge is measured with the gap around it.
-            marks.forEach { mark -> mark.placeRelative(x = width - dot - gap, y = (dot - mark.height) / 2) }
+            glyph.forEach { it.place(x = 0, y = 0) }
+            marks.forEach { mark ->
+                val start = if (isLtr) middle - radius - gap else middle + radius + gap - mark.width
+                mark.place(x = start.roundToInt(), y = (line - mark.height / 2f).roundToInt())
+            }
         }
     }
 }
