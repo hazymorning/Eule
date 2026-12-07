@@ -72,6 +72,12 @@ public object Sizes {
     public val nowSwipeFling: Dp = 500.dp
     public val nowSwipeFade: Dp = 160.dp
 
+    /**
+     * A row of what is going on now swiped aside further than [nowDismiss], or let go of faster than [nowSwipeFling] a
+     * second, is dismissed; on the way it fades as far as [nowSwipeFade] takes it.
+     */
+    public val nowDismiss: Dp = 96.dp
+
     /** How far the count of what asks for a look stands above the disc of Home's head, and past its end. */
     public val nowBadgeRise: Dp = 2.dp
     public val nowBadgeOut: Dp = 6.dp

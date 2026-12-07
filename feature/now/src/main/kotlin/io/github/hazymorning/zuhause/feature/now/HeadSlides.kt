@@ -88,13 +88,15 @@ private fun slide(
         urgency = urgency,
     )
 
-private fun urgencyOf(severity: Severity): Urgency =
+/** How urgent an entry of [severity] looks: orange for a warning, red where it is critical. */
+internal fun urgencyOf(severity: Severity): Urgency =
     when (severity) {
         Severity.Warning -> Urgency.Warning
         Severity.Critical -> Urgency.Critical
     }
 
-private fun entryGlyph(subject: Subject): Glyph =
+/** The glyph of an entry that tells of [subject], on the disc of the head and of its row in the list. */
+internal fun entryGlyph(subject: Subject): Glyph =
     when (subject) {
         is Subject.Note -> Glyph.Notification
         is Subject.Issue -> Glyph.Repair
@@ -132,8 +134,8 @@ private fun alikeGlyph(alike: Alike): Glyph =
         Alike.Smoke, Alike.Gas, Alike.CarbonMonoxide -> Glyph.Smoke
     }
 
-// The weather an entry tells of takes its tone, as the weather now does; anything else is plain.
-private fun entryTone(subject: Subject): WeatherTone =
+/** The tone of an entry's disc: the weather it tells of takes its tone, as the weather now does; else plain. */
+internal fun entryTone(subject: Subject): WeatherTone =
     when (subject) {
         is Subject.Wet ->
             when (subject.kind) {
@@ -155,8 +157,10 @@ private fun aheadGlyph(condition: WeatherCondition?, isNight: Boolean): Glyph =
 
 private fun aheadKey(ahead: Ahead): String = "$AHEAD$ahead"
 
-// The keys of the weather now and of the parts ahead.
-private const val WEATHER_NOW = "weather:now"
+/** The key of the weather now among the slides of the head. */
+internal const val WEATHER_NOW = "weather:now"
+
+// The keys of the parts ahead begin with this.
 private const val AHEAD = "weather:"
 
 private const val DESCRIPTION_SEPARATOR = ", "

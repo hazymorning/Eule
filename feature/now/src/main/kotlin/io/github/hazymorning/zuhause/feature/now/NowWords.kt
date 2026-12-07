@@ -1,8 +1,13 @@
 package io.github.hazymorning.zuhause.feature.now
 
 import android.content.res.Resources
+import android.text.format.DateFormat
 import androidx.annotation.PluralsRes
 import androidx.annotation.StringRes
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import io.github.hazymorning.zuhause.design.Formats
 import io.github.hazymorning.zuhause.feature.R as FeatureR
 import io.github.hazymorning.zuhause.feature.detectorText
@@ -53,6 +58,9 @@ internal class NowWords(private val resources: Resources, private val zone: Zone
     /** "Now", which heads the weather now. */
     fun now(): String = Formats.now(locale)
 
+    /** The day it is [now] where the phone is, from which the days ahead are named. */
+    fun today(now: Instant): LocalDate = now.atZone(zone).toLocalDate()
+
     /**
      * The weather now in its parts, its weather in words before its temperature ("Cloudy", "5°"), as far as it tells
      * them; out of reach ([isUnavailable]), that it is.
@@ -101,7 +109,8 @@ internal class NowWords(private val resources: Resources, private val zone: Zone
     /** How many entries there are: "3 notifications". */
     fun count(count: Int): String = plural(R.plurals.now_count, count)
 
-    private fun said(entry: NowEntry): String? =
+    /** What the entry says beyond its title, where it says anything, such as a notification's message. */
+    fun said(entry: NowEntry): String? =
         when (val subject = entry.subject) {
             is Subject.Note -> subject.message.ifEmpty { null }
             is Subject.Issue ->
@@ -155,6 +164,15 @@ internal class NowWords(private val resources: Resources, private val zone: Zone
     private fun string(@StringRes id: Int, vararg values: Any): String = resources.getString(id, *values)
 
     private fun plural(@PluralsRes id: Int, count: Int): String = resources.getQuantityString(id, count, count)
+}
+
+/** The words of what is going on now in the phone's language, by its zone and its clock, anew as those change. */
+@Composable
+internal fun rememberNowWords(): NowWords {
+    val context = LocalContext.current
+    val configuration = LocalConfiguration.current
+    val is24Hour = DateFormat.is24HourFormat(context)
+    return remember(context, configuration, is24Hour) { NowWords(context.resources, ZoneId.systemDefault(), is24Hour) }
 }
 
 /** The condition a part ahead shows: by night a clear sky is clear, not sunny. */

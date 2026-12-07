@@ -69,6 +69,10 @@ internal class NowModel private constructor(private val host: Host) {
     // What goes away on Home Assistant, for everyone.
     private val pending = MutableStateFlow(Pending())
 
+    // The rules and the choices the user changed, shown until the home tells them back, or as before where it did not
+    // take them.
+    private val changing = MutableStateFlow(Changing())
+
     // What Home Assistant said last while the user is signed in, which stands while it is asked anew, as when Home
     // shows again after a while, so that nothing that shows goes away and comes back meanwhile.
     @Volatile
@@ -105,10 +109,10 @@ internal class NowModel private constructor(private val host: Host) {
      * so that the head does not wait for it.
      */
     val state: StateFlow<NowState> =
-        combine(said, host.state, dismissed, clock()) { said, shown, dismissed, (pending, now) ->
+        combine(said, host.state, dismissed, clock(), changing) { said, shown, dismissed, (pending, now), changing ->
             val home = shown.home ?: return@combine NowState(now = now)
             val input = NowInput(home, shown.layout, said.notes, said.repairs, said.isAdmin, now)
-            nowState(said, input, dismissed, pending)
+            nowState(told(said, changing), input, dismissed, pending)
         }.flowOn(Dispatchers.Default)
             .stateIn(host.scope, SharingStarted.WhileSubscribed(KEEP_FOLLOWING), atRest(host.state.value.home))
 
@@ -130,16 +134,47 @@ internal class NowModel private constructor(private val host: Host) {
         }
     }
 
-    /** Installs [update]; its progress shows as the home tells it. */
-    fun install(update: PendingUpdate) {
-        host.scope.launch { host.client.install(update) }
+    /** Installs [update]; its progress shows as the home tells it. [onRefused] where the home does not begin it. */
+    fun install(update: PendingUpdate, onRefused: () -> Unit) {
+        host.scope.launch { if (!host.client.install(update)) onRefused() }
     }
 
-    /** Keeps [rules] for everyone in the home, which only an administrator may; says whether the home took them. */
-    suspend fun keep(rules: NowRules): Boolean = host.client.setSystemData(NOW_KEY, rules.toJson())
+    /**
+     * Keeps [rules] for everyone in the home, which only an administrator may. They hold at once, and go back to the
+     * rules before where the home does not take them.
+     */
+    fun change(rules: NowRules) {
+        changing.update { it.copy(rules = rules) }
+        host.scope.launch {
+            if (!host.client.setSystemData(NOW_KEY, rules.toJson())) {
+                changing.update { if (it.rules == rules) it.copy(rules = null) else it }
+            }
+        }
+    }
 
-    /** Keeps [choices] for the user signed in, on each device they sign in on; says whether the home took them. */
-    suspend fun keep(choices: NowChoices): Boolean = host.client.setUserData(NOW_KEY, choices.toJson())
+    /**
+     * Keeps [choices] for the user signed in, on each device they sign in on. They hold at once, and go back to the
+     * choices before where the home does not take them.
+     */
+    fun change(choices: NowChoices) {
+        changing.update { it.copy(choices = choices) }
+        host.scope.launch {
+            if (!host.client.setUserData(NOW_KEY, choices.toJson())) {
+                changing.update { if (it.choices == choices) it.copy(choices = null) else it }
+            }
+        }
+    }
+
+    // What the home said, with the rules and the choices the user changed in place of its own until it tells them back.
+    private fun told(said: Said, changing: Changing): Said {
+        val told =
+            Changing(
+                rules = changing.rules?.takeIf { it != said.rules },
+                choices = changing.choices?.takeIf { it != said.choices },
+            )
+        if (told != changing) this.changing.compareAndSet(changing, told)
+        return said.copy(rules = told.rules ?: said.rules, choices = told.choices ?: said.choices)
+    }
 
     // The time now, with what goes away on Home Assistant then: anew at the start of each minute, as that changes, and
     // as an entry dismissed there is due back.
@@ -222,6 +257,9 @@ internal data class NowState(
     val isAdmin: Boolean = false,
     val now: Instant,
 )
+
+// The rules and the choices the user changed that the home has not told back yet.
+private data class Changing(val rules: NowRules? = null, val choices: NowChoices? = null)
 
 // What Home Assistant says beyond the home: who is signed in, the rules and the user's own choices, each null until it
 // is told, the notifications, and the issues to repair, which only an administrator is shown.

@@ -310,4 +310,4 @@ private const val DETECTED = "on"
 private const val LOW = "low"
 
 // Home Assistant's own pages call a battery at this percentage or less low.
-private const val LOW_BATTERY = 20.0
+internal const val LOW_BATTERY = 20

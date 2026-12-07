@@ -31,12 +31,12 @@ import io.github.hazymorning.zuhause.design.navigation.Tab
 import io.github.hazymorning.zuhause.design.navigation.added
 import io.github.hazymorning.zuhause.design.navigation.removed
 import io.github.hazymorning.zuhause.design.navigation.tabName
+import io.github.hazymorning.zuhause.design.settings.Hint
 import io.github.hazymorning.zuhause.design.settings.ListRow
 import io.github.hazymorning.zuhause.design.settings.SettingsGroup
 import io.github.hazymorning.zuhause.design.sheet.Field
 import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
-import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
 import io.github.hazymorning.zuhause.haclient.ControlId
 import io.github.hazymorning.zuhause.haclient.RoomId
@@ -235,11 +235,6 @@ private fun pageName(place: AddPlace, roomName: (RoomId) -> String): String =
 private fun sectionNameOf(state: AppState, section: Section): String {
     val shown = sectionEditUiState(state, section)
     return shown?.name ?: shown?.automatic ?: stringResource(automaticName(section, shown?.topic))
-}
-
-@Composable
-private fun Hint(text: String) {
-    Text(text = text, style = Zuhause.type.label, colour = Zuhause.colours.textSecondary)
 }
 
 /**
