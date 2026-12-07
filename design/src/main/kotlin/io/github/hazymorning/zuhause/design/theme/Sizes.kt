@@ -99,10 +99,10 @@ public object Sizes {
      * lines; at a larger font scale every tile grows alike, by what its words need. A tile's width to this height is
      * the one shape of Home's cards: a room's card takes it a tile and a half wide.
      */
-    public val tile: Dp = 152.dp
+    public val tile: Dp = 144.dp
 
     /** A scene's tile: one tap, no state. */
-    public val tileScene: Dp = 84.dp
+    public val tileScene: Dp = 80.dp
 
     /** The narrowest column, at font scale 1, that keeps two tiles to a row. */
     public val tileColumn: Dp = 110.dp
@@ -117,7 +117,7 @@ public object Sizes {
      * How much taller than a tile a room's card in Home's row of rooms stands: the room its picture shows the room in,
      * over a tile's room for its words and its switch at any font scale.
      */
-    public val roomCardRise: Dp = 56.dp
+    public val roomCardRise: Dp = 53.dp
 
     /**
      * The line of the bar at the top of a room and of a page one step down, below the status bar, at the least: a
