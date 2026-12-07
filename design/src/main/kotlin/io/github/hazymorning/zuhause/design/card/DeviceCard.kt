@@ -42,7 +42,6 @@ import androidx.compose.ui.unit.Dp
 import io.github.hazymorning.zuhause.design.R
 import io.github.hazymorning.zuhause.design.control.RoundButton
 import io.github.hazymorning.zuhause.design.control.RoundTone
-import io.github.hazymorning.zuhause.design.control.TrailingButton
 import io.github.hazymorning.zuhause.design.control.disc
 import io.github.hazymorning.zuhause.design.control.holdToRun
 import io.github.hazymorning.zuhause.design.control.pendingRing
@@ -297,7 +296,13 @@ private fun Trailing(
             next != null && action is CardAction.Tap -> {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Action(action = action, look = look, isPending = isPending, size = size)
-                    TrailingButton(glyph = next.glyph, description = next.description, onTap = next.onTap, size = size)
+                    RoundButton(
+                        glyph = next.glyph,
+                        description = next.description,
+                        onTap = next.onTap,
+                        tone = RoundTone.Clear,
+                        size = size,
+                    )
                 }
             }
             else -> Action(action = action, look = look, isPending = isPending, size = size)

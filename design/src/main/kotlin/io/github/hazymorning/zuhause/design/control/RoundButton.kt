@@ -14,7 +14,6 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
@@ -173,31 +172,6 @@ internal fun Modifier.pendingRing(isPending: Boolean, colour: Color): Modifier {
             drawPath(path = arc, color = colour, style = stroke)
         }
     }
-}
-
-/**
- * A button without a disc after a card's round action, at the end of its top line, such as a player's next after its
- * play: only the action carries a disc, so what follows it is its glyph alone. It is as large to the touch as the
- * action ([size]), and its glyph ends on the line the card's content ends on, where a disc would end, the touch
- * reaching past it.
- */
-@Composable
-public fun TrailingButton(
-    glyph: Glyph,
-    description: String,
-    onTap: () -> Unit,
-    modifier: Modifier = Modifier,
-    tone: RoundTone = RoundTone.Clear,
-    size: Dp = Sizes.action,
-) {
-    RoundButton(
-        glyph = glyph,
-        description = description,
-        onTap = onTap,
-        modifier = modifier.offset(x = (size - glyphSize(size)) / 2),
-        tone = tone,
-        size = size,
-    )
 }
 
 /** One of two buttons that share a capsule ([ButtonPair]): its [glyph], what it does, and whether it does it now. */

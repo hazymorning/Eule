@@ -27,7 +27,6 @@ import io.github.hazymorning.zuhause.design.card.ErrorHaptic
 import io.github.hazymorning.zuhause.design.control.RoundButton
 import io.github.hazymorning.zuhause.design.control.RoundTone
 import io.github.hazymorning.zuhause.design.control.SliderRow
-import io.github.hazymorning.zuhause.design.control.TrailingButton
 import io.github.hazymorning.zuhause.design.edit.EditGrip
 import io.github.hazymorning.zuhause.design.edit.GripOr
 import io.github.hazymorning.zuhause.design.icon.Glyph
@@ -205,7 +204,8 @@ private fun Transport(
 /**
  * The media card's and the docked player's transport: play or pause on a card's round action, in the accent while it
  * plays, raised off a card that is idle ([isRaised]), and as tall as the cover it stands across from, and after it
- * next, where [onNext] is given, without a disc.
+ * next, where [onNext] is given, without a disc, its glyph in the middle of a touch as large as the disc. So next stands
+ * as close to play as play to the words before it, and the margin past it is the container's.
  */
 @Composable
 internal fun PlayAndNext(
@@ -224,7 +224,12 @@ internal fun PlayAndNext(
             isRaised = isRaised,
         )
         if (onNext != null) {
-            TrailingButton(glyph = Glyph.Next, description = stringResource(R.string.control_next), onTap = onNext)
+            RoundButton(
+                glyph = Glyph.Next,
+                description = stringResource(R.string.control_next),
+                onTap = onNext,
+                tone = RoundTone.Clear,
+            )
         }
     }
 }

@@ -24,8 +24,9 @@ import io.github.hazymorning.zuhause.design.theme.translucentFace
  * The player docked on top of the bottom navigation while something plays and the screen does not show it already:
  * cover, [title], [detail], play or pause and, where [onNext] is given, next, across the screen's width. Its face is a
  * shade off the navigation's, and what scrolls under it shows through it blurred, so that it reads as a layer of its
- * own. Its play button, a disc exactly as tall as the cover, keeps the cover's margin where it is the last; next
- * stands after it without a disc. A tap opens the player.
+ * own. Its play button is a disc exactly as tall as the cover, and next stands after it without a disc, its glyph in the
+ * middle of a touch as large as the disc. The bar alone keeps the margin at its ends, the page's, past the touch of
+ * whatever is last. A tap opens the player.
  */
 @Composable
 public fun NowPlayingBar(
