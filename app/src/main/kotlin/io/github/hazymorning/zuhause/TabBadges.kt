@@ -3,9 +3,9 @@ package io.github.hazymorning.zuhause
 import io.github.hazymorning.zuhause.card.roomOff
 import io.github.hazymorning.zuhause.design.navigation.Tab
 import io.github.hazymorning.zuhause.design.navigation.TabBadge
+import io.github.hazymorning.zuhause.feature.players
 import io.github.hazymorning.zuhause.haclient.RoomId
 import io.github.hazymorning.zuhause.lights.lightsUiState
-import io.github.hazymorning.zuhause.media.players
 import io.github.hazymorning.zuhause.media.remoteUiState
 import io.github.hazymorning.zuhause.room.roomUiState
 

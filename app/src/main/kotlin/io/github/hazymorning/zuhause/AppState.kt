@@ -2,13 +2,13 @@ package io.github.hazymorning.zuhause
 
 import io.github.hazymorning.zuhause.card.sizeRules
 import io.github.hazymorning.zuhause.design.Counts
+import io.github.hazymorning.zuhause.feature.HomeState
 import io.github.hazymorning.zuhause.haclient.ActiveAddress
 import io.github.hazymorning.zuhause.haclient.Connection
 import io.github.hazymorning.zuhause.haclient.ControlState
 import io.github.hazymorning.zuhause.haclient.Home
 import io.github.hazymorning.zuhause.haclient.Server
 import io.github.hazymorning.zuhause.haclient.SignIn
-import io.github.hazymorning.zuhause.haclient.bundled
 import io.github.hazymorning.zuhause.haclient.hasSameStructure
 import io.github.hazymorning.zuhause.layout.GeneratedLayout
 import io.github.hazymorning.zuhause.layout.HomeLayout
@@ -18,11 +18,13 @@ import io.github.hazymorning.zuhause.layout.SectionForm
 import io.github.hazymorning.zuhause.layout.SelfSetup
 import io.github.hazymorning.zuhause.layout.SetupInput
 import io.github.hazymorning.zuhause.layout.UseRecord
-import io.github.hazymorning.zuhause.layout.bundles
 import io.github.hazymorning.zuhause.layout.rerank
 import java.time.Instant
 
-/** What more than one screen reads. Only [App] holds it, and only its reducers below change it. */
+/**
+ * What more than one screen reads, the blocks among them ([HomeState]). Only [App] holds it, and only its reducers
+ * below change it.
+ */
 data class AppState(
     /** The unencrypted files are read: the first frame may draw. */
     val isRestored: Boolean = false,
@@ -30,8 +32,8 @@ data class AppState(
     val isSignedIn: Boolean = false,
     /** The signed-in server; kept when the server ended the sign-in, null after sign-out. */
     val server: Server? = null,
-    /** The client's home while signed in. */
-    val home: Home? = null,
+    /** The client's home while signed in, as the blocks show it. */
+    override val home: Home? = null,
     val connection: Connection = Connection.Reconnecting,
     val activeAddress: ActiveAddress? = null,
     val homeOnlyAway: Boolean = false,
@@ -41,16 +43,16 @@ data class AppState(
     val isUnreachable: Boolean = false,
     /** Wall time, in epoch milliseconds, the home was last live: the notice's "as of". */
     val lastKnownAt: Long? = null,
-    val changes: LayoutChangeRecord = LayoutChangeRecord(),
+    override val changes: LayoutChangeRecord = LayoutChangeRecord(),
     /** Counted live and stored; self-setup reads it only as of the last re-rank, through [setupInput]. */
     val use: UseRecord = UseRecord(),
     val setupInput: SetupInput? = null,
     /** Self-setup's result for [home]'s structure and [setupInput], or the previous one while that runs. */
     val generated: GeneratedLayout? = null,
-    val layout: HomeLayout? = null,
+    override val layout: HomeLayout? = null,
     /** A re-rank's generation runs: no frame draws, so none shows the order it replaces. */
     val isReranking: Boolean = false,
-)
+) : HomeState
 
 /** The state the stored files give at a cold start. */
 fun AppState.restored(
@@ -63,7 +65,7 @@ fun AppState.restored(
     val record = changes ?: LayoutChangeRecord()
     return copy(
         isSignedIn = isSignedIn,
-        home = home.takeIf { isSignedIn }?.bundled(record.changes.bundles()),
+        home = home.takeIf { isSignedIn }?.let { features.shown(it, record.changes) },
         changes = record,
         use = use ?: UseRecord(),
         lastKnownAt = lastKnownAt,
@@ -82,11 +84,11 @@ fun AppState.signedOut(): AppState =
     )
 
 /**
- * The client's home, shown only while signed in, with the user's bundles of players standing in for their members. Its
- * prior is copied into use once per sign-in.
+ * The client's home, shown only while signed in, and as the blocks show it, such as with the user's bundles of players
+ * standing in for their members. Its prior is copied into use once per sign-in.
  */
 fun AppState.withHome(home: Home?): AppState {
-    val shown = home.takeIf { isSignedIn }?.bundled(changes.changes.bundles())
+    val shown = home.takeIf { isSignedIn }?.let { features.shown(it, changes.changes) }
     val prior = shown?.prior.orEmpty()
     if (use.isPriorFetched || prior.isEmpty()) return copy(home = shown)
     val withPrior = { record: UseRecord -> record.copy(prior = prior, isPriorFetched = true) }

@@ -11,9 +11,9 @@ import io.github.hazymorning.zuhause.card.CardUiState
 import io.github.hazymorning.zuhause.card.isWide
 import io.github.hazymorning.zuhause.design.TestTags
 import io.github.hazymorning.zuhause.design.card.Columns
+import io.github.hazymorning.zuhause.design.edit.DragScroll
 import io.github.hazymorning.zuhause.design.room.RoomCard
 import io.github.hazymorning.zuhause.design.room.RoomTile
-import io.github.hazymorning.zuhause.edit.DragScroll
 import io.github.hazymorning.zuhause.edit.GridEdit
 import io.github.hazymorning.zuhause.edit.HomeEdit
 import io.github.hazymorning.zuhause.edit.SectionCards

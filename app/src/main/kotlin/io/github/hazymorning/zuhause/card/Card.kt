@@ -13,6 +13,7 @@ import io.github.hazymorning.zuhause.design.card.DeviceCard
 import io.github.hazymorning.zuhause.design.card.SceneTile
 import io.github.hazymorning.zuhause.design.control.rememberHaptics
 import io.github.hazymorning.zuhause.design.icon.Glyph
+import io.github.hazymorning.zuhause.feature.PlayerUiState
 import io.github.hazymorning.zuhause.haclient.CardType
 import io.github.hazymorning.zuhause.haclient.Command
 import io.github.hazymorning.zuhause.haclient.ControlKind
@@ -23,9 +24,8 @@ import io.github.hazymorning.zuhause.haclient.MediaPhase
 import io.github.hazymorning.zuhause.haclient.VacuumAction
 import io.github.hazymorning.zuhause.haclient.VacuumPhase
 import io.github.hazymorning.zuhause.media.LocalPlayerOpener
-import io.github.hazymorning.zuhause.media.nextOf
 import io.github.hazymorning.zuhause.media.PlayerCard
-import io.github.hazymorning.zuhause.media.PlayerUiState
+import io.github.hazymorning.zuhause.media.nextOf
 import io.github.hazymorning.zuhause.media.playPause
 import io.github.hazymorning.zuhause.media.rememberCover
 import io.github.hazymorning.zuhause.media.rememberVolume

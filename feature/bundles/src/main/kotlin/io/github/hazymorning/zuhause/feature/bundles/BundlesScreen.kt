@@ -1,7 +1,5 @@
-package io.github.hazymorning.zuhause.edit
+package io.github.hazymorning.zuhause.feature.bundles
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
@@ -14,59 +12,77 @@ import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.navigation3.runtime.NavBackStack
-import androidx.navigation3.runtime.NavKey
-import io.github.hazymorning.zuhause.App
-import io.github.hazymorning.zuhause.BundleKey
-import io.github.hazymorning.zuhause.R
-import io.github.hazymorning.zuhause.StepList
-import io.github.hazymorning.zuhause.collectUiState
 import io.github.hazymorning.zuhause.design.Formats
 import io.github.hazymorning.zuhause.design.control.DropdownRow
 import io.github.hazymorning.zuhause.design.control.TextLink
 import io.github.hazymorning.zuhause.design.media.SpeakerRow
-import io.github.hazymorning.zuhause.design.navigation.SectionHeader
+import io.github.hazymorning.zuhause.design.navigation.StepList
 import io.github.hazymorning.zuhause.design.settings.ListRow
 import io.github.hazymorning.zuhause.design.settings.RowMark
 import io.github.hazymorning.zuhause.design.settings.SettingsGroup
+import io.github.hazymorning.zuhause.design.settings.SettingsSection
 import io.github.hazymorning.zuhause.design.settings.WarningButton
+import io.github.hazymorning.zuhause.design.sheet.Field
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
+import io.github.hazymorning.zuhause.feature.Host
+import io.github.hazymorning.zuhause.feature.Pages
+import io.github.hazymorning.zuhause.feature.collectUiState
 import io.github.hazymorning.zuhause.haclient.BundleRole
 import io.github.hazymorning.zuhause.haclient.ControlId
-import io.github.hazymorning.zuhause.rememberAdd
+
+/**
+ * The bundles page in the rows of Settings that set the app up, with how many bundles are suggested, else how many
+ * are made.
+ */
+@Composable
+internal fun BundlesRow(host: Host, pages: Pages) {
+    val counts by host.state.collectUiState { state ->
+        bundlesUiState(state).let { it.suggested.size to it.bundles.size }
+    }
+    val (suggested, made) = counts
+    ListRow(
+        title = stringResource(R.string.bundles_heading),
+        detail =
+        when {
+            suggested > 0 -> pluralStringResource(R.plurals.settings_bundles_suggested, suggested, suggested)
+            made > 0 -> pluralStringResource(R.plurals.settings_bundles_count, made, made)
+            else -> null
+        },
+        mark = RowMark.Next,
+        onTap = { pages.open(BundlesKey) },
+    )
+}
 
 /** The bundles page on its key; a player's row opens that player's page. */
 @Composable
-fun BundlesEntry(app: App, backStack: NavBackStack<NavKey>) {
-    val state by app.state.collectUiState(::bundlesUiState)
-    val add = rememberAdd(backStack)
+internal fun BundlesEntry(host: Host, pages: Pages) {
+    val state by host.state.collectUiState(::bundlesUiState)
     BundlesScreen(
         state = state,
-        onBundle = { app.bundleAll(listOf(it.bundle)) },
-        onBundleAll = { app.bundleAll(state.suggested.map { it.bundle }) },
-        onOpen = { add(BundleKey(it)) },
+        onBundle = { host.bundleAll(listOf(it.bundle)) },
+        onBundleAll = { host.bundleAll(state.suggested.map { it.bundle }) },
+        onOpen = { pages.open(BundleKey(it)) },
         contentPadding = WindowInsets.navigationBars.asPaddingValues(),
     )
 }
 
 /** A player's bundle page on its key; it closes once the player is gone. */
 @Composable
-fun BundleEntry(app: App, backStack: NavBackStack<NavKey>, key: BundleKey) {
-    val state by app.state.collectUiState { bundleEditUiState(it, key.main) }
-    val back = { backStack.remove(key) }
+internal fun BundleEntry(host: Host, pages: Pages, key: BundleKey) {
+    val state by host.state.collectUiState { bundleEditUiState(it, key.main) }
     val shown = state
     if (shown == null) {
-        LaunchedEffect(key) { back() }
+        LaunchedEffect(key) { pages.close(key) }
         return
     }
     BundleScreen(
         state = shown,
-        onToggle = { app.toggleBundled(shown, it) },
-        onRole = { role, member -> app.setRole(shown, role, member) },
-        onTaking = { part, member -> app.toggleTaking(shown, part, member) },
-        onDissolve = { app.dissolve(shown.main) },
+        onToggle = { host.toggleBundled(shown, it) },
+        onRole = { role, member -> host.setRole(shown, role, member) },
+        onTaking = { part, member -> host.toggleTaking(shown, part, member) },
+        onDissolve = { host.dissolve(shown.main) },
         contentPadding = WindowInsets.navigationBars.asPaddingValues(),
     )
 }
@@ -84,7 +100,6 @@ internal fun BundlesScreen(
     onOpen: (ControlId) -> Unit,
     contentPadding: PaddingValues,
 ) {
-    val page = Modifier.padding(horizontal = Spacing.page)
     StepList(
         title = stringResource(R.string.bundles_heading),
         subtitle = stringResource(R.string.bundles_subtitle),
@@ -92,11 +107,10 @@ internal fun BundlesScreen(
     ) {
         if (state.suggested.isNotEmpty()) {
             item(key = SUGGESTED) {
-                Part(
+                SettingsSection(
                     title = stringResource(R.string.bundles_suggested),
                     action = stringResource(R.string.bundles_bundle_all).takeIf { state.suggested.size > 1 },
                     onAction = onBundleAll,
-                    modifier = page,
                 ) {
                     SettingsGroup(
                         rows =
@@ -123,7 +137,7 @@ internal fun BundlesScreen(
         }
         if (state.bundles.isNotEmpty()) {
             item(key = BUNDLES) {
-                Part(title = stringResource(R.string.bundles_yours), modifier = page) {
+                SettingsSection(title = stringResource(R.string.bundles_yours)) {
                     SettingsGroup(
                         rows =
                         state.bundles.map { bundle ->
@@ -144,7 +158,7 @@ internal fun BundlesScreen(
         }
         if (state.single.isNotEmpty()) {
             item(key = SINGLE) {
-                Part(title = stringResource(R.string.bundles_single), modifier = page) {
+                SettingsSection(title = stringResource(R.string.bundles_single)) {
                     SettingsGroup(
                         rows =
                         state.single.map { player ->
@@ -181,14 +195,13 @@ internal fun BundleScreen(
     onDissolve: () -> Unit,
     contentPadding: PaddingValues,
 ) {
-    val page = Modifier.padding(horizontal = Spacing.page)
     StepList(
         title = state.player.name,
         subtitle = detail(state.player),
         contentPadding = contentPadding,
     ) {
         item(key = MEMBERS) {
-            Part(title = stringResource(R.string.edit_bundle), modifier = page) {
+            SettingsSection(title = stringResource(R.string.edit_bundle)) {
                 SettingsGroup(
                     rows =
                     state.candidates.map { candidate ->
@@ -215,7 +228,7 @@ internal fun BundleScreen(
         }
         if (state.parts.isNotEmpty()) {
             item(key = PARTS) {
-                Part(title = stringResource(R.string.edit_bundle_parts), modifier = page) {
+                SettingsSection(title = stringResource(R.string.edit_bundle_parts)) {
                     SettingsGroup(
                         rows =
                         state.parts.map { choice ->
@@ -227,7 +240,11 @@ internal fun BundleScreen(
         }
         if (state.members.isNotEmpty()) {
             item(key = DISSOLVE) {
-                WarningButton(text = stringResource(R.string.edit_bundle_dissolve), onTap = onDissolve, modifier = page)
+                WarningButton(
+                    text = stringResource(R.string.edit_bundle_dissolve),
+                    onTap = onDissolve,
+                    modifier = Modifier.padding(horizontal = Spacing.page),
+                )
             }
         }
     }
@@ -235,11 +252,11 @@ internal fun BundleScreen(
 
 /**
  * In a card's or player's sheet in edit mode, its bundle as one row: the players it shows as one with, or the offer to
- * bundle it; a tap opens its bundle page ([onOpen]). Nothing for a player that bundles with none.
+ * bundle it; a tap opens its bundle page. Nothing for a player that bundles with none.
  */
 @Composable
-internal fun BundleLink(app: App, main: ControlId, onOpen: (ControlId) -> Unit) {
-    val state by app.state.collectUiState { bundleEditUiState(it, main) }
+internal fun BundleLink(host: Host, pages: Pages, main: ControlId) {
+    val state by host.state.collectUiState { bundleEditUiState(it, main) }
     val shown = state ?: return
     if (shown.candidates.isEmpty()) return
     val others = shown.candidates.filter { it.id in shown.members }
@@ -256,7 +273,7 @@ internal fun BundleLink(app: App, main: ControlId, onOpen: (ControlId) -> Unit) 
                     },
                     detail = others.joinToString(Formats.SEPARATOR) { it.name }.ifEmpty { null },
                     mark = RowMark.Next,
-                    onTap = { onOpen(main) },
+                    onTap = { pages.open(BundleKey(main)) },
                 )
             },
         )
@@ -308,21 +325,6 @@ private fun PartRow(
                 selected = chosen.firstOrNull(),
                 onSelect = { onRole(role, choice.members[it].id) },
             )
-    }
-}
-
-// A part of a page: its header, with an action at its end, then its content.
-@Composable
-private fun Part(
-    title: String,
-    modifier: Modifier = Modifier,
-    action: String? = null,
-    onAction: () -> Unit = {},
-    content: @Composable () -> Unit,
-) {
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(Spacing.heading)) {
-        SectionHeader(title = title, action = action, onAction = onAction)
-        content()
     }
 }
 

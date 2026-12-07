@@ -22,14 +22,6 @@
     <string name="settings_edit_hint">Karten, Räume und die Menüleiste anordnen.</string>
     <string name="settings_connection">Verbindung</string>
     <string name="settings_address">Adresse</string>
-    <plurals name="settings_bundles_suggested">
-        <item quantity="one">%1$d Vorschlag</item>
-        <item quantity="other">%1$d Vorschläge</item>
-    </plurals>
-    <plurals name="settings_bundles_count">
-        <item quantity="one">%1$d Kombination</item>
-        <item quantity="other">%1$d Kombinationen</item>
-    </plurals>
     <string name="settings_theme">Design</string>
     <string name="settings_privacy">Datenschutz</string>
     <string name="privacy_promise">Kein Konto, keine Werbung, kein Tracking</string>

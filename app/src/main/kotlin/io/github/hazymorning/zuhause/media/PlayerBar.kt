@@ -10,6 +10,7 @@ import io.github.hazymorning.zuhause.SendCommand
 import io.github.hazymorning.zuhause.design.Formats
 import io.github.hazymorning.zuhause.design.media.NowPlayingBar
 import io.github.hazymorning.zuhause.design.navigation.DockPart
+import io.github.hazymorning.zuhause.feature.PlayerUiState
 import io.github.hazymorning.zuhause.haclient.ControlId
 
 /**

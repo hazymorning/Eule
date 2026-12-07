@@ -8,13 +8,13 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import io.github.hazymorning.zuhause.App
 import io.github.hazymorning.zuhause.R
-import io.github.hazymorning.zuhause.collectUiState
+import io.github.hazymorning.zuhause.design.R as DesignR
 import io.github.hazymorning.zuhause.design.control.WideButton
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
+import io.github.hazymorning.zuhause.feature.collectUiState
 import io.github.hazymorning.zuhause.haclient.RoomId
-import io.github.hazymorning.zuhause.design.R as DesignR
 
 /**
  * The confirmation of a reset to automatic, of [room] or, when it is null, of everything: what goes back, how many

@@ -11,10 +11,10 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import io.github.hazymorning.zuhause.App
 import io.github.hazymorning.zuhause.R
-import io.github.hazymorning.zuhause.collectUiState
 import io.github.hazymorning.zuhause.design.control.TextField
 import io.github.hazymorning.zuhause.design.control.WideButton
 import io.github.hazymorning.zuhause.design.theme.Spacing
+import io.github.hazymorning.zuhause.feature.collectUiState
 import io.github.hazymorning.zuhause.sheet.AddPlace
 import io.github.hazymorning.zuhause.sheet.SheetKey
 import io.github.hazymorning.zuhause.sheet.Sheets

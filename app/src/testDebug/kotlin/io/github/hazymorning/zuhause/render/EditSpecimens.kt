@@ -10,6 +10,7 @@ import io.github.hazymorning.zuhause.edit.LightsEdit
 import io.github.hazymorning.zuhause.edit.MusicEdit
 import io.github.hazymorning.zuhause.edit.RemoteEdit
 import io.github.hazymorning.zuhause.edit.RoomEdit
+import io.github.hazymorning.zuhause.feature.players
 import io.github.hazymorning.zuhause.haclient.Home
 import io.github.hazymorning.zuhause.home.HomeScreen
 import io.github.hazymorning.zuhause.home.homeUiState
@@ -24,7 +25,6 @@ import io.github.hazymorning.zuhause.lights.lightsUiState
 import io.github.hazymorning.zuhause.media.MusicScreen
 import io.github.hazymorning.zuhause.media.RemoteScreen
 import io.github.hazymorning.zuhause.media.musicUiState
-import io.github.hazymorning.zuhause.media.players
 import io.github.hazymorning.zuhause.media.remoteUiState
 import io.github.hazymorning.zuhause.room.RoomScreen
 import io.github.hazymorning.zuhause.room.roomUiState

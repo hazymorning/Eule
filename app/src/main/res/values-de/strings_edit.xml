@@ -52,37 +52,6 @@
     <string name="card_play">Auf %1$s abspielen</string>
     <string name="card_pause">%1$s pausieren</string>
     <string name="card_next">Nächster Titel auf %1$s</string>
-    <string name="edit_bundle">Kombiniert mit</string>
-    <string name="edit_bundle_caption">Fasst die gewählten Player mit diesem zusammen, etwa Fernseher und Verstärker. Ein Player kann zu mehreren Kombinationen gehören.</string>
-    <string name="edit_bundle_parts">Wer was übernimmt</string>
-    <string name="edit_bundle_playback">Wiedergabe</string>
-    <string name="edit_bundle_cover">Titel und Cover</string>
-    <string name="edit_bundle_cover_leading">Was gerade spielt</string>
-    <string name="edit_bundle_volume">Lautstärke</string>
-    <string name="edit_bundle_sources">Quellen</string>
-    <string name="edit_bundle_power">Ein und aus</string>
-    <string name="edit_bundle_remote">Fernbedienung</string>
-    <string name="edit_bundle_both">Beide</string>
-    <string name="edit_bundle_all">Alle</string>
-    <string name="edit_bundle_title">Kombination</string>
-    <string name="edit_bundle_open">Mit anderen Playern kombinieren</string>
-    <plurals name="edit_bundle_with">
-        <item quantity="one">Mit %1$d Player kombiniert</item>
-        <item quantity="other">Mit %1$d Playern kombiniert</item>
-    </plurals>
-    <string name="edit_bundle_dissolve">Kombination auflösen</string>
-    <string name="bundles_heading">Lautsprecher kombinieren</string>
-    <string name="bundles_subtitle">Ein Player für jeden Lautsprecher und Fernseher</string>
-    <string name="bundles_suggested">Vorschläge</string>
-    <string name="bundles_bundle_all">Alle kombinieren</string>
-    <string name="bundles_bundle">Kombinieren</string>
-    <string name="bundles_yours">Deine Kombinationen</string>
-    <string name="bundles_single">Einzelne Player</string>
-    <plurals name="bundles_players">
-        <item quantity="one">%1$d Player</item>
-        <item quantity="other">%1$d Player</item>
-    </plurals>
-    <string name="bundles_bundle_named">%1$s kombinieren</string>
     <string name="edit_remove_action">Von dieser Seite entfernen</string>
     <string name="edit_on_this_page">Auf dieser Seite</string>
     <string name="edit_everywhere">Überall</string>

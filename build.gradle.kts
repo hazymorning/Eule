@@ -16,7 +16,9 @@ plugins {
 val designCheck = tasks.register("designCheck") {
     group = LifecycleBasePlugin.VERIFICATION_GROUP
     description = "Rejects colours, text styles and measures written outside :design's theme, and outlines anywhere."
-    val sources = fileTree("app/src/main") { include("**/*.kt", "res/**/*.xml") }
+    // The app and its building blocks, which write no colour, type or measure of their own either.
+    val sources = fileTree("app/src/main") { include("**/*.kt", "res/**/*.xml") } +
+        fileTree("feature") { include("*/src/main/**/*.kt", "*/src/main/res/**/*.xml") }
     val kit = fileTree("design/src/main") { include("**/*.kt") }
     val theme = fileTree("design/src/main/kotlin/io/github/hazymorning/zuhause/design/theme") { include("**/*.kt") }
     inputs.files(sources, kit)

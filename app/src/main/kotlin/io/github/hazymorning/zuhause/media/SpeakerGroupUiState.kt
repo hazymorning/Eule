@@ -1,5 +1,7 @@
 package io.github.hazymorning.zuhause.media
 
+import io.github.hazymorning.zuhause.feature.PlayerUiState
+
 /**
  * Speakers that play as one: the [members], the leader first, all following the leader's playback; a speaker that
  * plays alone is the only member. The [candidates] could join them: the other speakers of the leader's integration

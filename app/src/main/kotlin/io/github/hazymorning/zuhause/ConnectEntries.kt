@@ -12,6 +12,7 @@ import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.hazymorning.zuhause.connect.ConnectScreen
 import io.github.hazymorning.zuhause.connect.connectUiState
+import io.github.hazymorning.zuhause.feature.collectUiState
 import io.github.hazymorning.zuhause.haclient.Server
 import io.github.hazymorning.zuhause.proposal.RoomProposalScreen
 import io.github.hazymorning.zuhause.proposal.roomProposalUiState

@@ -1,4 +1,4 @@
-package io.github.hazymorning.zuhause
+package io.github.hazymorning.zuhause.design.navigation
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
@@ -36,17 +36,14 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.hazymorning.zuhause.design.control.RefreshMark
-import io.github.hazymorning.zuhause.design.navigation.BarOverlay
-import io.github.hazymorning.zuhause.design.navigation.LargeTitle
-import io.github.hazymorning.zuhause.design.navigation.TitleBar
 import io.github.hazymorning.zuhause.design.theme.Motion
 import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Zuhause
 import io.github.hazymorning.zuhause.design.theme.fadingEdges
 import io.github.hazymorning.zuhause.design.theme.seeThroughHeight
-import io.github.hazymorning.zuhause.edit.DragScroll
-import io.github.hazymorning.zuhause.edit.dragScrollArea
+import io.github.hazymorning.zuhause.design.edit.DragScroll
+import io.github.hazymorning.zuhause.design.edit.dragScrollArea
 import kotlin.math.roundToInt
 
 /**
@@ -61,7 +58,7 @@ import kotlin.math.roundToInt
  * with [onRefresh], a pull down far enough loads the page afresh, its mark turning above the page until it has.
  *
  * The list keeps the one gap between all it holds, the gap above every section ([Spacing.section]), under the header
- * and what leads it too: a header ends where its words end ([io.github.hazymorning.zuhause.design.navigation.tabHead]),
+ * and what leads it too: a header ends where its words end ([tabHead]),
  * and nothing in the list keeps room of its own above or below it, which would add to that gap.
  *
  * [lead] is what scrolls first, right under the header's room, such as a page's large title; [list] the list's state,
@@ -72,7 +69,7 @@ import kotlin.math.roundToInt
  */
 @Suppress("ComposableLambdaParameterNaming", "ComposableLambdaParameterPosition")
 @Composable
-fun HeaderList(
+public fun HeaderList(
     header: @Composable () -> Unit,
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
@@ -188,7 +185,7 @@ private fun Page(
  * then comes in with the title small at its start. Back is the phone's own; the page has no button for it.
  */
 @Composable
-fun StepList(
+public fun StepList(
     title: String,
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,

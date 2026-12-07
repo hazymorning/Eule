@@ -11,9 +11,10 @@ import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import io.github.hazymorning.zuhause.App
-import io.github.hazymorning.zuhause.collectUiState
 import io.github.hazymorning.zuhause.edit.rememberMusicEdit
 import io.github.hazymorning.zuhause.edit.rememberRemoteEdit
+import io.github.hazymorning.zuhause.feature.PlayerUiState
+import io.github.hazymorning.zuhause.feature.collectUiState
 import io.github.hazymorning.zuhause.haclient.ControlId
 import io.github.hazymorning.zuhause.layout.ViewLayout
 import io.github.hazymorning.zuhause.sheet.LocalSheets
@@ -27,6 +28,12 @@ fun rememberStartOrder(players: List<PlayerUiState>): List<ControlId> {
     return order
 }
 
+/** The leaders that play or are paused, the one that started last first, as [previous] last saw them. */
+fun startOrder(previous: List<ControlId>, players: List<PlayerUiState>): List<ControlId> {
+    val active = players.filter { it.isActive && it.leader == it.id }.map { it.id }
+    return active.filter { it !in previous } + previous.filter { it in active }
+}
+
 /**
  * The speaker Music was last opened on, whose music it shows on top; null when Music shows its music in its own order.
  * Kept across rotation and process death.
@@ -34,10 +41,7 @@ fun rememberStartOrder(players: List<PlayerUiState>): List<ControlId> {
 @Composable
 fun rememberChosenSpeaker(): MutableState<ControlId?> = rememberSaveable(stateSaver = idSaver) { mutableStateOf(null) }
 
-/**
- * Music with the music of [chosen] on top, else in its own order; its keys and rows open their sheets. In edit mode it
- * opens the bundles page ([onOpenBundles]).
- */
+/** Music with the music of [chosen] on top, else in its own order; its keys and rows open their sheets. */
 @Composable
 fun MusicEntry(
     app: App,

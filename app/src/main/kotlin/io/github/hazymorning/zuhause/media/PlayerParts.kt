@@ -26,6 +26,7 @@ import io.github.hazymorning.zuhause.design.control.rememberSliderValue
 import io.github.hazymorning.zuhause.design.share
 import io.github.hazymorning.zuhause.design.theme.Pictures
 import io.github.hazymorning.zuhause.design.theme.coverColour
+import io.github.hazymorning.zuhause.feature.PlayerUiState
 import io.github.hazymorning.zuhause.haclient.Command
 import io.github.hazymorning.zuhause.haclient.MediaPhase
 import kotlinx.coroutines.CoroutineDispatcher
@@ -207,16 +208,18 @@ private suspend fun decoded(bytes: ByteArray, dispatcher: CoroutineDispatcher = 
 
 /** What [player] plays, the source a TV shows, or why it shows nothing. */
 @Composable
-internal fun titleOf(player: PlayerUiState): String =
-    player.media?.title?.takeIf { player.isActive }
-        ?: player.media?.source?.takeIf { !player.isOff }
+internal fun titleOf(player: PlayerUiState): String {
+    val media = player.media
+    return media?.title?.takeIf { player.isActive }
+        ?: media?.source?.takeIf { !player.isOff }
         ?: stringResource(
             when {
-                player.media == null -> R.string.connection_unreachable
-                player.media.phase == MediaPhase.Off -> R.string.card_off
+                media == null -> R.string.connection_unreachable
+                media.phase == MediaPhase.Off -> R.string.card_off
                 else -> R.string.player_idle
             },
         )
+}
 
 /** Skips [player] to the next track; null where it cannot or is off. */
 internal fun nextOf(player: PlayerUiState, onSend: SendCommand): (() -> Unit)? =

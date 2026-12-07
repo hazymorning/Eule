@@ -6,15 +6,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.res.stringResource
 import io.github.hazymorning.zuhause.App
+import io.github.hazymorning.zuhause.PlayerEdit
 import io.github.hazymorning.zuhause.R
-import io.github.hazymorning.zuhause.collectUiState
 import io.github.hazymorning.zuhause.design.navigation.Tab
 import io.github.hazymorning.zuhause.design.navigation.tabName
 import io.github.hazymorning.zuhause.design.theme.Spacing
-import io.github.hazymorning.zuhause.haclient.ControlId
+import io.github.hazymorning.zuhause.feature.Pages
+import io.github.hazymorning.zuhause.feature.collectUiState
+import io.github.hazymorning.zuhause.feature.players
+import io.github.hazymorning.zuhause.features
 import io.github.hazymorning.zuhause.layout.LayoutKey
 import io.github.hazymorning.zuhause.lights.lightsUiState
-import io.github.hazymorning.zuhause.media.players
 import io.github.hazymorning.zuhause.room.roomName
 import io.github.hazymorning.zuhause.sheet.EditPlace
 import io.github.hazymorning.zuhause.sheet.SheetKey
@@ -25,19 +27,14 @@ import io.github.hazymorning.zuhause.sheet.SheetKey
  * with. Null once it is gone.
  */
 @Composable
-internal fun playerEditPage(
-    app: App,
-    key: SheetKey.EditPlayer,
-    onDone: () -> Unit,
-    onOpenBundle: (ControlId) -> Unit,
-): EditPage? {
+internal fun playerEditPage(app: App, key: SheetKey.EditPlayer, onDone: () -> Unit, pages: Pages): EditPage? {
     val subject = LayoutKey.Player(key.control)
     val player by app.state.collectUiState { state -> players(state).find { it.id == key.control } }
     val shown = player ?: return null
     return EditPage(title = shown.name, subtitle = shown.room) {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.group)) {
             OnThisPage { RemoveKey(onRemove = { app.takeOff(key.place, subject) }, onDone = onDone) }
-            BundleLink(app = app, main = shown.id, onOpen = onOpenBundle)
+            features.PlayerEdit(app, pages, shown.id)
         }
     }
 }

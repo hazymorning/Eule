@@ -7,16 +7,17 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import io.github.hazymorning.zuhause.HeaderList
 import io.github.hazymorning.zuhause.R
 import io.github.hazymorning.zuhause.SendCommand
+import io.github.hazymorning.zuhause.design.edit.rememberDragScroll
+import io.github.hazymorning.zuhause.design.navigation.HeaderList
 import io.github.hazymorning.zuhause.design.navigation.TabHeader
 import io.github.hazymorning.zuhause.design.theme.Radii
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.edit.GridEdit
 import io.github.hazymorning.zuhause.edit.MusicEdit
 import io.github.hazymorning.zuhause.edit.ReorderGrid
-import io.github.hazymorning.zuhause.edit.rememberDragScroll
+import io.github.hazymorning.zuhause.feature.PlayerUiState
 
 /**
  * Music in edit mode: every speaker it lists under Music's own head, each as a card of its own in Music's order, to

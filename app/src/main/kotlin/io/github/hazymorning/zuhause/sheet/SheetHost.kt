@@ -4,20 +4,20 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import io.github.hazymorning.zuhause.App
-import io.github.hazymorning.zuhause.collectUiState
 import io.github.hazymorning.zuhause.design.sheet.Sheet
 import io.github.hazymorning.zuhause.edit.EditSheet
-import io.github.hazymorning.zuhause.haclient.ControlId
+import io.github.hazymorning.zuhause.feature.Pages
+import io.github.hazymorning.zuhause.feature.PlayerUiState
+import io.github.hazymorning.zuhause.feature.collectUiState
 import io.github.hazymorning.zuhause.media.PlayerSheetEntry
-import io.github.hazymorning.zuhause.media.PlayerUiState
 import io.github.hazymorning.zuhause.media.SpeakersSheetEntry
 
 /**
  * The sheet [sheets] has open, in the middle of whichever screen is shown, live with the home's state; a device that
- * is gone closes its sheet. [onOpenBundle] opens a player's bundle on its page from the player's edit sheet.
+ * is gone closes its sheet. The blocks' parts in an edit sheet open their [pages] over the screen it covered.
  */
 @Composable
-fun SheetHost(app: App, sheets: Sheets, players: List<PlayerUiState>, onOpenBundle: (ControlId) -> Unit) {
+fun SheetHost(app: App, sheets: Sheets, players: List<PlayerUiState>, pages: Pages) {
     val close = sheets::close
     when (val shown = sheets.shown) {
         is SheetKey.Details -> DeviceSheet(app, sheets, shown)
@@ -25,7 +25,7 @@ fun SheetHost(app: App, sheets: Sheets, players: List<PlayerUiState>, onOpenBund
         is SheetKey.Speakers -> SpeakersSheetEntry(app = app, players = players, leader = shown.leader, onClose = close)
         SheetKey.Weather -> WeatherSheet(app, onDismiss = close)
         SheetKey.Connection -> ConnectionSheet(app, onDismiss = close)
-        is SheetKey.Edit -> EditSheet(app = app, sheets = sheets, key = shown, onOpenBundle = onOpenBundle)
+        is SheetKey.Edit -> EditSheet(app = app, sheets = sheets, key = shown, pages = pages)
 
         null -> Unit
     }

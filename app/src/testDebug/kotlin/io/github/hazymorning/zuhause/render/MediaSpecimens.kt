@@ -16,6 +16,8 @@ import io.github.hazymorning.zuhause.design.sheet.SheetFrame
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Zuhause
 import io.github.hazymorning.zuhause.design.theme.ZuhauseTheme
+import io.github.hazymorning.zuhause.feature.PlayerUiState
+import io.github.hazymorning.zuhause.feature.players
 import io.github.hazymorning.zuhause.haclient.ControlId
 import io.github.hazymorning.zuhause.haclient.Home
 import io.github.hazymorning.zuhause.haclient.MediaPhase
@@ -24,13 +26,11 @@ import io.github.hazymorning.zuhause.media.MusicScreen
 import io.github.hazymorning.zuhause.media.PlayerBar
 import io.github.hazymorning.zuhause.media.PlayerCard
 import io.github.hazymorning.zuhause.media.PlayerDetails
-import io.github.hazymorning.zuhause.media.PlayerUiState
 import io.github.hazymorning.zuhause.media.RemoteScreen
 import io.github.hazymorning.zuhause.media.SpeakersContent
 import io.github.hazymorning.zuhause.media.musicUiState
 import io.github.hazymorning.zuhause.media.playAlongOf
 import io.github.hazymorning.zuhause.media.playerSubtitle
-import io.github.hazymorning.zuhause.media.players
 import io.github.hazymorning.zuhause.media.remoteUiState
 import io.github.hazymorning.zuhause.media.startOrder
 import io.github.hazymorning.zuhause.media.whatPlays

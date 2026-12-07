@@ -11,13 +11,13 @@ import androidx.compose.ui.res.stringResource
 import io.github.hazymorning.zuhause.App
 import io.github.hazymorning.zuhause.ConnectionNotice
 import io.github.hazymorning.zuhause.R
-import io.github.hazymorning.zuhause.collectUiState
 import io.github.hazymorning.zuhause.connectionNotice
 import io.github.hazymorning.zuhause.design.Formats
 import io.github.hazymorning.zuhause.design.sheet.Sheet
 import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
 import io.github.hazymorning.zuhause.design.theme.endingOnWords
+import io.github.hazymorning.zuhause.feature.collectUiState
 
 /**
  * The offline explanation behind the connection note: why the home is out of reach and as of when the state shown is,

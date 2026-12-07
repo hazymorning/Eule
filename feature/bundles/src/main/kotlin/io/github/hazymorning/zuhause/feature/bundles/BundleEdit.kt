@@ -1,9 +1,11 @@
-package io.github.hazymorning.zuhause.edit
+package io.github.hazymorning.zuhause.feature.bundles
 
-import io.github.hazymorning.zuhause.App
-import io.github.hazymorning.zuhause.AppState
-import io.github.hazymorning.zuhause.change
 import io.github.hazymorning.zuhause.design.Formats
+import io.github.hazymorning.zuhause.feature.HomeState
+import io.github.hazymorning.zuhause.feature.Host
+import io.github.hazymorning.zuhause.feature.PlayerUiState
+import io.github.hazymorning.zuhause.feature.player
+import io.github.hazymorning.zuhause.feature.players
 import io.github.hazymorning.zuhause.haclient.BundleRole
 import io.github.hazymorning.zuhause.haclient.CardType
 import io.github.hazymorning.zuhause.haclient.ControlId
@@ -17,10 +19,6 @@ import io.github.hazymorning.zuhause.haclient.powerMembers
 import io.github.hazymorning.zuhause.haclient.suggestedBundles
 import io.github.hazymorning.zuhause.layout.LayoutChange
 import io.github.hazymorning.zuhause.layout.bundles
-import io.github.hazymorning.zuhause.layout.with
-import io.github.hazymorning.zuhause.media.PlayerUiState
-import io.github.hazymorning.zuhause.media.player
-import io.github.hazymorning.zuhause.media.players
 
 /**
  * A player's bundle on its page: [player] itself; the other players it can show as one with, the main players of other
@@ -58,7 +56,7 @@ internal enum class BundlePart(val role: BundleRole?, val isMany: Boolean = fals
 internal data class PartChoice(val part: BundlePart, val members: List<PlayerUiState>, val chosen: List<ControlId>)
 
 /** [main]'s bundle as its page shows it; null for a player that bundles with none, such as a group player. */
-internal fun bundleEditUiState(state: AppState, main: ControlId): BundleEditUiState? {
+internal fun bundleEditUiState(state: HomeState, main: ControlId): BundleEditUiState? {
     val home = state.home ?: return null
     val player = player(state, main)?.takeIf { !it.capabilities.isGroup } ?: return null
     val bundle = home.bundleOf(main)
@@ -115,7 +113,7 @@ internal data class BundlesUiState(
     val single: List<PlayerUiState> = emptyList(),
 )
 
-internal fun bundlesUiState(state: AppState): BundlesUiState {
+internal fun bundlesUiState(state: HomeState): BundlesUiState {
     val home = state.home ?: return BundlesUiState()
     val summary = { bundle: PlayerBundle ->
         val members = bundle.members.mapNotNull { player(state, it) }
@@ -137,35 +135,32 @@ internal fun bundlesUiState(state: AppState): BundlesUiState {
 }
 
 /** Each of [bundles] made at once, as the bundles page's Bundle all does: one step for Undo. */
-internal fun App.bundleAll(bundles: List<PlayerBundle>) {
-    reduce { state ->
-        val generated = state.generated ?: return@reduce state
-        state.copy(changes = state.changes.with(bundles.map { LayoutChange.Bundle(it) }, generated))
-    }
+internal fun Host.bundleAll(bundles: List<PlayerBundle>) {
+    change(bundles.map { LayoutChange.Bundle(it) })
 }
 
 /** Takes [member] into [shown]'s bundle or out of it; a bundle of fewer than two is none. */
-internal fun App.toggleBundled(shown: BundleEditUiState, member: ControlId) {
+internal fun Host.toggleBundled(shown: BundleEditUiState, member: ControlId) {
     val stored = shown.stored ?: PlayerBundle(main = shown.main, members = listOf(shown.main))
     val next = if (member in shown.members) stored.members - member else stored.members + member
-    change(if (next.size < 2) LayoutChange.Unbundle(shown.main) else LayoutChange.Bundle(stored.of(next)))
+    change(listOf(if (next.size < 2) LayoutChange.Unbundle(shown.main) else LayoutChange.Bundle(stored.of(next))))
 }
 
 /**
  * [member] takes [role] for all of [shown]'s bundle, in place of the one that took it; none leaves it to the one the
  * bundle picks, and the cover to the member that leads.
  */
-internal fun App.setRole(shown: BundleEditUiState, role: BundleRole, member: ControlId?) {
+internal fun Host.setRole(shown: BundleEditUiState, role: BundleRole, member: ControlId?) {
     val stored = shown.stored ?: return
     val roles = if (member == null) stored.roles - role else stored.roles + (role to member)
-    change(LayoutChange.Bundle(stored.copy(roles = roles)))
+    change(listOf(LayoutChange.Bundle(stored.copy(roles = roles))))
 }
 
 /**
  * Takes [member] in or out of those that take [part] for all of [shown]'s bundle, its playback or its power; the last
  * one stays in.
  */
-internal fun App.toggleTaking(shown: BundleEditUiState, part: BundlePart, member: ControlId) {
+internal fun Host.toggleTaking(shown: BundleEditUiState, part: BundlePart, member: ControlId) {
     val stored = shown.stored ?: return
     val chosen = shown.parts.find { it.part == part }?.chosen.orEmpty().toSet()
     val next = if (member in chosen) chosen - member else chosen + member
@@ -176,7 +171,7 @@ internal fun App.toggleTaking(shown: BundleEditUiState, part: BundlePart, member
         } else {
             stored.withPlayback(next)
         }
-    change(LayoutChange.Bundle(bundle))
+    change(listOf(LayoutChange.Bundle(bundle)))
 }
 
 // This bundle of [members], with its parts named only as far as they name those.
@@ -192,8 +187,8 @@ private fun PlayerBundle.withPlayback(chosen: Set<ControlId>?): PlayerBundle =
     copy(playback = chosen?.takeIf { it != members.toSet() })
 
 /** The players of [main]'s bundle each on its own again. */
-internal fun App.dissolve(main: ControlId) {
-    change(LayoutChange.Unbundle(main))
+internal fun Host.dissolve(main: ControlId) {
+    change(listOf(LayoutChange.Unbundle(main)))
 }
 
 /** Where a player is and what provides it ("Living Room · Google Cast"). */

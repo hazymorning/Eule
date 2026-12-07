@@ -1,8 +1,6 @@
 package io.github.hazymorning.zuhause.edit
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.rememberTextFieldState
@@ -16,18 +14,8 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import io.github.hazymorning.zuhause.design.control.Chip
 import io.github.hazymorning.zuhause.design.control.ChipTone
 import io.github.hazymorning.zuhause.design.control.TextField
-import io.github.hazymorning.zuhause.design.navigation.SectionHeader
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.haclient.RoomId
-
-/** A part of an edit sheet under its [label]. */
-@Composable
-internal fun Field(label: String, content: @Composable ColumnScope.() -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(Spacing.heading)) {
-        SectionHeader(title = label)
-        content()
-    }
-}
 
 /**
  * The name of a card or room to change: it is renamed once the keyboard's Done is pressed or the sheet closes, if it

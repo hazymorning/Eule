@@ -31,13 +31,13 @@ fun LeaveEffect(isSafe: Boolean, onLeave: () -> Unit) {
 }
 
 /**
- * A leave may install from the tabs, a room, Settings and its pages; Connect and the proposal never do.
+ * A leave may install from the tabs, a room, Settings and its pages, the blocks' pages among them; Connect and the
+ * proposal never do.
  */
 fun NavKey?.isLeaveSafe(): Boolean =
     this?.tab != null ||
         this is RoomKey ||
-        this is BundlesKey ||
-        this is BundleKey ||
+        this?.isFeaturePage() == true ||
         this is AppearanceKey ||
         this is ServerKey ||
         this is PrivacyKey ||

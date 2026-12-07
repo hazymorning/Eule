@@ -13,7 +13,6 @@ import io.github.hazymorning.zuhause.layout.Section
 import io.github.hazymorning.zuhause.layout.SectionForm
 import io.github.hazymorning.zuhause.layout.TabChoice
 import io.github.hazymorning.zuhause.layout.counted
-import io.github.hazymorning.zuhause.layout.with
 import io.github.hazymorning.zuhause.layout.withTabs
 import java.time.Instant
 
@@ -70,6 +69,7 @@ val AppState.accent: Accent
         return Accent.fromKey(chosen)
     }
 
+/** Applies [change] to the layout as an edit step of its own. */
 internal fun App.change(change: LayoutChange) {
-    reduce { state -> state.generated?.let { state.copy(changes = state.changes.with(change, it)) } ?: state }
+    change(listOf(change))
 }

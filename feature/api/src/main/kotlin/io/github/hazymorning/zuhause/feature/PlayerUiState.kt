@@ -1,6 +1,5 @@
-package io.github.hazymorning.zuhause.media
+package io.github.hazymorning.zuhause.feature
 
-import io.github.hazymorning.zuhause.AppState
 import io.github.hazymorning.zuhause.haclient.Capabilities
 import io.github.hazymorning.zuhause.haclient.CardType
 import io.github.hazymorning.zuhause.haclient.CommandError
@@ -22,41 +21,41 @@ import io.github.hazymorning.zuhause.layout.LayoutKey
  * it; players group only with others of theirs. [hasSpeaker] marks a bundle with a speaker or receiver among its
  * players.
  */
-data class PlayerUiState(
-    val id: ControlId,
-    val name: String,
-    val room: String?,
-    val kind: ControlKind?,
-    val media: ControlState.Media?,
-    val capabilities: Capabilities,
-    val remote: Remote?,
-    val isPending: Boolean,
-    val error: CommandError?,
-    val subjects: List<LayoutKey>,
-    val integration: String = "",
-    val hasSpeaker: Boolean = false,
+public data class PlayerUiState(
+    public val id: ControlId,
+    public val name: String,
+    public val room: String?,
+    public val kind: ControlKind?,
+    public val media: ControlState.Media?,
+    public val capabilities: Capabilities,
+    public val remote: Remote?,
+    public val isPending: Boolean,
+    public val error: CommandError?,
+    public val subjects: List<LayoutKey>,
+    public val integration: String = "",
+    public val hasSpeaker: Boolean = false,
 ) {
-    val isPlaying: Boolean get() = media?.phase == MediaPhase.Playing
+    public val isPlaying: Boolean get() = media?.phase == MediaPhase.Playing
 
     /** Something is loaded: playing or paused. */
-    val isActive: Boolean get() = isPlaying || media?.phase == MediaPhase.Paused
+    public val isActive: Boolean get() = isPlaying || media?.phase == MediaPhase.Paused
 
-    val isOff: Boolean get() = media == null || media.phase == MediaPhase.Off
+    public val isOff: Boolean get() = media == null || media.phase == MediaPhase.Off
 
-    val isTv: Boolean get() = kind == ControlKind.Tv || remote != null
+    public val isTv: Boolean get() = kind == ControlKind.Tv || remote != null
 
     /** It plays music, which Music lists: a speaker or receiver, or a TV bundled with one. */
-    val isSpeaker: Boolean get() = !isTv || hasSpeaker
+    public val isSpeaker: Boolean get() = !isTv || hasSpeaker
 
     /** The player whose playback this one follows: the first of its group, or itself. */
-    val leader: ControlId get() = media?.group.orEmpty().firstOrNull() ?: id
+    public val leader: ControlId get() = media?.group.orEmpty().firstOrNull() ?: id
 
     /** Where play and pause go: to the leader for a member that takes neither itself, as a Bluesound follower. */
-    val playback: ControlId get() = if (capabilities.canPlay || capabilities.canPause) id else leader
+    public val playback: ControlId get() = if (capabilities.canPlay || capabilities.canPause) id else leader
 }
 
 /** The home's players in the server's order, without those it hides or that only take a TV's keys. */
-fun players(state: AppState): List<PlayerUiState> {
+public fun players(state: HomeState): List<PlayerUiState> {
     val home = state.home ?: return emptyList()
     val cards = state.layout?.cardsByControl().orEmpty()
     return home.controls.values
@@ -65,16 +64,10 @@ fun players(state: AppState): List<PlayerUiState> {
 }
 
 /** [control] as a player, as [players] lists it, or as it would list it while a bundle hides it; null for no player. */
-fun player(state: AppState, control: ControlId): PlayerUiState? {
+public fun player(state: HomeState, control: ControlId): PlayerUiState? {
     val home = state.home ?: return null
     val found = home.controls[control]?.takeIf { it.cardType == CardType.Media } ?: return null
     return home.player(found, state.layout?.cardsByControl()?.get(control), state.layout)
-}
-
-/** The leaders that play or are paused, the one that started last first, as [previous] last saw them. */
-fun startOrder(previous: List<ControlId>, players: List<PlayerUiState>): List<ControlId> {
-    val active = players.filter { it.isActive && it.leader == it.id }.map { it.id }
-    return active.filter { it !in previous } + previous.filter { it in active }
 }
 
 private fun Home.player(control: Control, card: CardLayout?, layout: HomeLayout?): PlayerUiState {

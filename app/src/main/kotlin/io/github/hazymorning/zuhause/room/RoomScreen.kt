@@ -47,6 +47,9 @@ import io.github.hazymorning.zuhause.card.switchAll
 import io.github.hazymorning.zuhause.design.card.Columns
 import io.github.hazymorning.zuhause.design.card.pageColumns
 import io.github.hazymorning.zuhause.design.control.WideButton
+import io.github.hazymorning.zuhause.design.edit.DragScroll
+import io.github.hazymorning.zuhause.design.edit.dragScrollArea
+import io.github.hazymorning.zuhause.design.edit.rememberDragScroll
 import io.github.hazymorning.zuhause.design.icon.Glyph
 import io.github.hazymorning.zuhause.design.navigation.HeadPower
 import io.github.hazymorning.zuhause.design.navigation.RoomBar
@@ -60,7 +63,6 @@ import io.github.hazymorning.zuhause.design.theme.Zuhause
 import io.github.hazymorning.zuhause.design.theme.fadingEdges
 import io.github.hazymorning.zuhause.design.theme.seeThroughHeight
 import io.github.hazymorning.zuhause.edit.CardTransfer
-import io.github.hazymorning.zuhause.edit.DragScroll
 import io.github.hazymorning.zuhause.edit.GridEdit
 import io.github.hazymorning.zuhause.edit.HeldSectionScroll
 import io.github.hazymorning.zuhause.edit.LocalArranging
@@ -69,9 +71,7 @@ import io.github.hazymorning.zuhause.edit.NewSectionPlace
 import io.github.hazymorning.zuhause.edit.RoomEdit
 import io.github.hazymorning.zuhause.edit.SectionCards
 import io.github.hazymorning.zuhause.edit.SectionDrag
-import io.github.hazymorning.zuhause.edit.dragScrollArea
 import io.github.hazymorning.zuhause.edit.rememberArranging
-import io.github.hazymorning.zuhause.edit.rememberDragScroll
 import io.github.hazymorning.zuhause.edit.rememberSectionDrag
 import io.github.hazymorning.zuhause.haclient.CardType
 import io.github.hazymorning.zuhause.layout.CardKey

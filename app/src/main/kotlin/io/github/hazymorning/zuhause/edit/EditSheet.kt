@@ -15,7 +15,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import io.github.hazymorning.zuhause.App
 import io.github.hazymorning.zuhause.design.sheet.Sheet
 import io.github.hazymorning.zuhause.design.theme.Motion
-import io.github.hazymorning.zuhause.haclient.ControlId
+import io.github.hazymorning.zuhause.feature.Pages
 import io.github.hazymorning.zuhause.sheet.AddPlace
 import io.github.hazymorning.zuhause.sheet.SheetKey
 import io.github.hazymorning.zuhause.sheet.Sheets
@@ -24,19 +24,19 @@ import io.github.hazymorning.zuhause.sheet.Sheets
  * The sheet of edit mode for [key]: a card's page, a player's, a source's, a section's, a room's on Lights, a room's
  * own, the crop of a room picture, the list behind Add, a tab's glyphs, New room, New section or Reset. Going from one
  * page to the next, the sheet stays and the new page fades in; after a page's last step, the sheet leaves as it does on
- * its close button. A card or room that is gone closes it. A player's bundle opens on a page of its own
- * ([onOpenBundle]). A page opened from a list leads back to that list, by its last step and by Back.
+ * its close button. A card or room that is gone closes it. What the blocks add to a player's page opens their
+ * [pages], such as its bundle's. A page opened from a list leads back to that list, by its last step and by Back.
  */
 @Composable
-fun EditSheet(app: App, sheets: Sheets, key: SheetKey.Edit, onOpenBundle: (ControlId) -> Unit) {
+fun EditSheet(app: App, sheets: Sheets, key: SheetKey.Edit, pages: Pages) {
     var isOpen by remember { mutableStateOf(true) }
     val close = { isOpen = false }
     val first = remember { key }
     val list = key.list
     val page =
         when (key) {
-            is SheetKey.EditCard -> cardEditPage(app = app, key = key, onDone = close, onOpenBundle = onOpenBundle)
-            is SheetKey.EditPlayer -> playerEditPage(app = app, key = key, onDone = close, onOpenBundle = onOpenBundle)
+            is SheetKey.EditCard -> cardEditPage(app = app, key = key, onDone = close, pages = pages)
+            is SheetKey.EditPlayer -> playerEditPage(app = app, key = key, onDone = close, pages = pages)
             is SheetKey.EditSource -> sourceEditPage(app = app, key = key, onDone = close)
             is SheetKey.EditSection -> sectionEditPage(app = app, sheets = sheets, key = key, onDone = close)
             is SheetKey.EditLightsRoom -> lightsRoomEditPage(app = app, key = key, onDone = close)

@@ -15,33 +15,22 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import io.github.hazymorning.zuhause.HeaderList
 import io.github.hazymorning.zuhause.R
 import io.github.hazymorning.zuhause.design.TestTags
 import io.github.hazymorning.zuhause.design.control.WideButton
+import io.github.hazymorning.zuhause.design.navigation.HeaderList
 import io.github.hazymorning.zuhause.design.navigation.TabHeader
 import io.github.hazymorning.zuhause.design.settings.ListRow
 import io.github.hazymorning.zuhause.design.settings.RowMark
 import io.github.hazymorning.zuhause.design.settings.SettingsGroup
+import io.github.hazymorning.zuhause.design.settings.SettingsSection
 import io.github.hazymorning.zuhause.design.settings.SignOff
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
 import io.github.hazymorning.zuhause.update.UpdateState
 import kotlinx.coroutines.flow.first
-
-/**
- * The edit part of Settings, on its top: edit mode for the whole app ([onEdit]), in which the bottom menu is arranged
- * where it lies, and the bundles page ([onBundles]) with how many bundles are [suggested] and made ([bundles]).
- */
-data class SettingsEdit(
-    val suggested: Int = 0,
-    val bundles: Int = 0,
-    val onEdit: () -> Unit = {},
-    val onBundles: () -> Unit = {},
-)
 
 /** The pages Settings opens: how the app looks, the home and its server, privacy, and the open-source licences. */
 data class SettingsPages(
@@ -53,12 +42,13 @@ data class SettingsPages(
 
 /**
  * Settings (light-phone6), the last tab, short enough to take in at once: every row either opens a page, which its
- * chevron says, or tells one thing. First edit mode, as the one button of the screen, with a line that says what it
- * arranges. Then what the app is set up with: how it looks, with the theme chosen now, and the bundles of speakers,
- * with how many are suggested or made. Then the home, by its name and how it is connected, which opens the page of its
- * server, where signing out is. Last the app itself: its version with what its update does, what it keeps and sends,
- * and the licences. The page ends on the app's mark and name ([SignOff]), which come once it has been scrolled to its
- * end, or at once where it is too short to scroll, and stay while Settings is open.
+ * chevron says, or tells one thing. First edit mode for the whole app ([onEdit]), in which the bottom menu is arranged
+ * where it lies, as the one button of the screen, with a line that says what it arranges. Then what the app is set up
+ * with: how it looks, with the theme chosen now, and the rows of the blocks that set it up ([setUp]), such as the
+ * bundles of speakers. Then the home, by its name and how it is connected, which opens the page of its server, where
+ * signing out is. Last the app itself: its version with what its update does, what it keeps and sends, and the
+ * licences. The page ends on the app's mark and name ([SignOff]), which come once it has been scrolled to its end, or
+ * at once where it is too short to scroll, and stay while Settings is open.
  */
 @Composable
 fun SettingsScreen(
@@ -68,7 +58,8 @@ fun SettingsScreen(
     actions: UpdateActions,
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
-    edit: SettingsEdit = SettingsEdit(),
+    onEdit: () -> Unit = {},
+    setUp: List<@Composable () -> Unit> = emptyList(),
     pages: SettingsPages = SettingsPages(),
 ) {
     val list = rememberLazyListState()
@@ -84,10 +75,11 @@ fun SettingsScreen(
         list = list,
         end = Spacing.section,
     ) {
-        item { EditStart(onEdit = edit.onEdit) }
+        item { EditStart(onEdit = onEdit) }
         item {
             SettingsSection(title = null) {
-                SettingsGroup(rows = setUpRows(appearance = appearance, edit = edit, onAppearance = pages.onAppearance))
+                val looks: @Composable () -> Unit = { AppearanceRow(appearance, pages.onAppearance) }
+                SettingsGroup(rows = listOf(looks) + setUp)
             }
         }
         item {
@@ -126,33 +118,14 @@ private fun EditStart(onEdit: () -> Unit) {
     }
 }
 
-// How the app looks, with the theme chosen now, and the bundles of speakers with how many are suggested, else made;
-// each opens its page.
+// How the app looks, with the theme chosen now; it opens its page.
 @Composable
-private fun setUpRows(appearance: Appearance, edit: SettingsEdit, onAppearance: () -> Unit): List<@Composable () -> Unit> {
-    val bundles =
-        when {
-            edit.suggested > 0 -> pluralStringResource(R.plurals.settings_bundles_suggested, edit.suggested, edit.suggested)
-            edit.bundles > 0 -> pluralStringResource(R.plurals.settings_bundles_count, edit.bundles, edit.bundles)
-            else -> null
-        }
-    return listOf(
-        {
-            ListRow(
-                title = stringResource(R.string.settings_appearance),
-                detail = stringResource(appearance.title),
-                mark = RowMark.Next,
-                onTap = onAppearance,
-            )
-        },
-        {
-            ListRow(
-                title = stringResource(R.string.bundles_heading),
-                detail = bundles,
-                mark = RowMark.Next,
-                onTap = edit.onBundles,
-            )
-        },
+private fun AppearanceRow(appearance: Appearance, onAppearance: () -> Unit) {
+    ListRow(
+        title = stringResource(R.string.settings_appearance),
+        detail = stringResource(appearance.title),
+        mark = RowMark.Next,
+        onTap = onAppearance,
     )
 }
 

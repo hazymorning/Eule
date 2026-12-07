@@ -56,7 +56,9 @@ import io.github.hazymorning.zuhause.design.navigation.DockPart
 import io.github.hazymorning.zuhause.design.navigation.NavigationEdit
 import io.github.hazymorning.zuhause.design.navigation.ShownTab
 import io.github.hazymorning.zuhause.design.navigation.Tab
+import io.github.hazymorning.zuhause.design.navigation.TabStates
 import io.github.hazymorning.zuhause.design.navigation.moved
+import io.github.hazymorning.zuhause.design.navigation.rememberTabStates
 import io.github.hazymorning.zuhause.design.navigation.removed
 import io.github.hazymorning.zuhause.design.navigation.settingsTab
 import io.github.hazymorning.zuhause.design.theme.LocalBackdrop
@@ -66,14 +68,16 @@ import io.github.hazymorning.zuhause.design.theme.ZuhauseTheme
 import io.github.hazymorning.zuhause.design.theme.backdropSource
 import io.github.hazymorning.zuhause.design.theme.behindSheets
 import io.github.hazymorning.zuhause.design.theme.rememberBackdrop
-import io.github.hazymorning.zuhause.edit.BundleEntry
-import io.github.hazymorning.zuhause.edit.BundlesEntry
 import io.github.hazymorning.zuhause.edit.LocalEditMode
 import io.github.hazymorning.zuhause.edit.Undone
 import io.github.hazymorning.zuhause.edit.UndoneNote
 import io.github.hazymorning.zuhause.edit.rememberEditMode
 import io.github.hazymorning.zuhause.edit.rememberHomeEdit
 import io.github.hazymorning.zuhause.edit.undo
+import io.github.hazymorning.zuhause.feature.Pages
+import io.github.hazymorning.zuhause.feature.PlayerUiState
+import io.github.hazymorning.zuhause.feature.collectUiState
+import io.github.hazymorning.zuhause.feature.players
 import io.github.hazymorning.zuhause.haclient.Connection
 import io.github.hazymorning.zuhause.haclient.ControlId
 import io.github.hazymorning.zuhause.haclient.RoomId
@@ -89,9 +93,7 @@ import io.github.hazymorning.zuhause.media.LocalPlayerOpener
 import io.github.hazymorning.zuhause.media.MusicEntry
 import io.github.hazymorning.zuhause.media.PlayerBar
 import io.github.hazymorning.zuhause.media.PlayerOpener
-import io.github.hazymorning.zuhause.media.PlayerUiState
 import io.github.hazymorning.zuhause.media.RemoteEntry
-import io.github.hazymorning.zuhause.media.players
 import io.github.hazymorning.zuhause.media.rememberChosenSpeaker
 import io.github.hazymorning.zuhause.media.rememberStartOrder
 import io.github.hazymorning.zuhause.room.LocalOwnPictures
@@ -107,9 +109,6 @@ import io.github.hazymorning.zuhause.sheet.SheetHost
 import io.github.hazymorning.zuhause.sheet.SheetKey
 import io.github.hazymorning.zuhause.sheet.Sheets
 import io.github.hazymorning.zuhause.sheet.rememberSheets
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
 import kotlinx.serialization.modules.SerializersModule
 import kotlinx.serialization.modules.polymorphic
 
@@ -131,19 +130,12 @@ private val navKeyConfiguration =
                     subclass(RoomProposalKey::class, RoomProposalKey.serializer())
                     subclass(RoomKey::class, RoomKey.serializer())
                     subclass(ConnectKey::class, ConnectKey.serializer())
-                    subclass(BundlesKey::class, BundlesKey.serializer())
                     subclass(FavouritesKey::class, FavouritesKey.serializer())
                     subclass(SearchKey::class, SearchKey.serializer())
-                    subclass(BundleKey::class, BundleKey.serializer())
+                    featureKeys()
                 }
             }
     }
-
-/** A screen's state derived from [this], from its current value in the first composition. */
-@Composable
-fun <S, T> StateFlow<S>.collectUiState(derive: (S) -> T): State<T> =
-    remember(this) { map(derive).distinctUntilChanged() }
-        .collectAsStateWithLifecycle(initialValue = remember(this) { derive(value) })
 
 /**
  * The screens on one back stack, composed once the stored files are read: Connect without a sign-in, else the room
@@ -273,15 +265,7 @@ private fun Screens(app: App) {
                 }
                 // What edit mode holds is drawn over the screens and the dock, on its way to the edit bar.
                 HeldOverlay(held)
-                SheetHost(
-                    app = app,
-                    sheets = sheets,
-                    players = players,
-                    onOpenBundle = { main ->
-                        sheets.close()
-                        backStack += BundleKey(main)
-                    },
-                )
+                SheetHost(app = app, sheets = sheets, players = players, pages = sheetPages(backStack, sheets))
             }
         }
     }
@@ -343,8 +327,7 @@ private fun entries(
             tabs.Content(Tab.Favourites) { FavouritesEntry(app = app, backStack = backStack, padding = padding.value) }
         }
         entry<SearchKey> { tabs.Content(Tab.Search) { SearchEntry(app, backStack, padding.value) } }
-        entry<BundlesKey>(metadata = push) { BundlesEntry(app, backStack) }
-        entry<BundleKey>(metadata = push) { key -> BundleEntry(app, backStack, key) }
+        featurePages(host = app, backStack = backStack, metadata = push)
         entry<ConnectKey> { key -> ConnectEntry(app, key.server) }
         entry<RoomProposalKey> { RoomProposalEntry(app, onDone = { backStack.setAll(HomeKey) }) }
     }
@@ -526,6 +509,25 @@ private fun rememberPlayerOpener(
             },
             toSheet = { tv -> sheets.open(SheetKey.Player(tv)) },
         )
+    }
+
+/**
+ * The pages as a block reaches them from a sheet: the sheet closes as one opens over the screen it covered, which Back
+ * leads to again.
+ */
+@Composable
+private fun sheetPages(backStack: NavBackStack<NavKey>, sheets: Sheets): Pages =
+    remember(backStack, sheets) {
+        object : Pages {
+            override fun open(key: NavKey) {
+                sheets.close()
+                backStack += key
+            }
+
+            override fun close(key: NavKey) {
+                backStack.remove(key)
+            }
+        }
     }
 
 /** Adds a key only while the entry that asks is resumed, so a double tap during a transition cannot push twice. */

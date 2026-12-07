@@ -23,7 +23,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Constraints
-import io.github.hazymorning.zuhause.HeaderList
 import io.github.hazymorning.zuhause.HeadingAction
 import io.github.hazymorning.zuhause.PageSection
 import io.github.hazymorning.zuhause.R
@@ -37,6 +36,9 @@ import io.github.hazymorning.zuhause.design.card.Columns
 import io.github.hazymorning.zuhause.design.card.pageColumns
 import io.github.hazymorning.zuhause.design.control.Chip
 import io.github.hazymorning.zuhause.design.control.WideButton
+import io.github.hazymorning.zuhause.design.edit.DragScroll
+import io.github.hazymorning.zuhause.design.edit.rememberDragScroll
+import io.github.hazymorning.zuhause.design.navigation.HeaderList
 import io.github.hazymorning.zuhause.design.navigation.tabHead
 import io.github.hazymorning.zuhause.design.navigation.titleInset
 import io.github.hazymorning.zuhause.design.theme.Spacing
@@ -44,7 +46,6 @@ import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
 import io.github.hazymorning.zuhause.design.weather.WeatherChipPlaceholder
 import io.github.hazymorning.zuhause.edit.CardTransfer
-import io.github.hazymorning.zuhause.edit.DragScroll
 import io.github.hazymorning.zuhause.edit.GridActions
 import io.github.hazymorning.zuhause.edit.GridEdit
 import io.github.hazymorning.zuhause.edit.HeldSectionScroll
@@ -55,7 +56,6 @@ import io.github.hazymorning.zuhause.edit.NewSectionPlace
 import io.github.hazymorning.zuhause.edit.SectionDrag
 import io.github.hazymorning.zuhause.edit.automaticName
 import io.github.hazymorning.zuhause.edit.rememberArranging
-import io.github.hazymorning.zuhause.edit.rememberDragScroll
 import io.github.hazymorning.zuhause.edit.rememberSectionDrag
 import io.github.hazymorning.zuhause.haclient.RoomId
 import io.github.hazymorning.zuhause.layout.CardKey

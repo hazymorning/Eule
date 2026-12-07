@@ -35,7 +35,9 @@ import androidx.compose.ui.unit.dp
 import io.github.hazymorning.zuhause.R
 import io.github.hazymorning.zuhause.design.card.Carousel
 import io.github.hazymorning.zuhause.design.card.columnsIn
+import io.github.hazymorning.zuhause.design.edit.AutoScroll
 import io.github.hazymorning.zuhause.design.edit.LocalRemoveTarget
+import io.github.hazymorning.zuhause.design.edit.edgeSpeed
 import io.github.hazymorning.zuhause.design.edit.heldApart
 import io.github.hazymorning.zuhause.design.theme.Motion
 import io.github.hazymorning.zuhause.design.theme.Sizes

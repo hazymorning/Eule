@@ -6,9 +6,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.res.stringResource
 import io.github.hazymorning.zuhause.App
 import io.github.hazymorning.zuhause.R
-import io.github.hazymorning.zuhause.collectUiState
 import io.github.hazymorning.zuhause.design.Formats
 import io.github.hazymorning.zuhause.design.sheet.Sheet
+import io.github.hazymorning.zuhause.feature.collectUiState
 import io.github.hazymorning.zuhause.haclient.Weather
 
 /**

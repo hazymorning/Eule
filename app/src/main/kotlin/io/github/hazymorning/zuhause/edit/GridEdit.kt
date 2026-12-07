@@ -1,5 +1,7 @@
 package io.github.hazymorning.zuhause.edit
 
+import io.github.hazymorning.zuhause.design.edit.DragScroll
+
 /**
  * What an editable grid does: whether edit mode is open ([isEditing]), what a tap, a drop and a drop on the edit bar
  * do there from [actions]; [label] names a card for TalkBack, and [scroll] is the list that scrolls under a card being

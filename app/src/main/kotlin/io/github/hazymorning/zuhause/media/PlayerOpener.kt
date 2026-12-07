@@ -1,6 +1,8 @@
 package io.github.hazymorning.zuhause.media
 
 import androidx.compose.runtime.staticCompositionLocalOf
+import io.github.hazymorning.zuhause.feature.PlayerUiState
+import io.github.hazymorning.zuhause.feature.players
 import io.github.hazymorning.zuhause.haclient.ControlId
 
 /**

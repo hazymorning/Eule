@@ -6,6 +6,7 @@ import io.github.hazymorning.zuhause.design.navigation.MOST_TABS
 import io.github.hazymorning.zuhause.design.navigation.ShownTab
 import io.github.hazymorning.zuhause.design.navigation.Tab
 import io.github.hazymorning.zuhause.design.navigation.choosablePlaces
+import io.github.hazymorning.zuhause.feature.players
 import io.github.hazymorning.zuhause.haclient.CardType
 import io.github.hazymorning.zuhause.haclient.Control
 import io.github.hazymorning.zuhause.haclient.ControlId
@@ -27,7 +28,6 @@ import io.github.hazymorning.zuhause.layout.RoomLayout
 import io.github.hazymorning.zuhause.layout.Section
 import io.github.hazymorning.zuhause.layout.topic
 import io.github.hazymorning.zuhause.media.musicUiState
-import io.github.hazymorning.zuhause.media.players
 import io.github.hazymorning.zuhause.sheet.AddPlace
 import io.github.hazymorning.zuhause.tabs
 

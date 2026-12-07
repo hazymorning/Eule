@@ -43,16 +43,18 @@ import androidx.compose.ui.unit.offset
 import androidx.compose.ui.zIndex
 import io.github.hazymorning.zuhause.PageSection
 import io.github.hazymorning.zuhause.R
+import io.github.hazymorning.zuhause.design.edit.AutoScroll
+import io.github.hazymorning.zuhause.design.edit.DragScroll
 import io.github.hazymorning.zuhause.design.theme.Motion
 import io.github.hazymorning.zuhause.design.theme.Radii
 import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Zuhause
 import io.github.hazymorning.zuhause.design.theme.lifted
-import kotlin.math.roundToInt
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
 
 /**
  * The sections of one page as edit mode arranges them by their headings, in a list ([scroll]) that holds each section

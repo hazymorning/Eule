@@ -13,6 +13,7 @@ import io.github.hazymorning.zuhause.edit.lightsRoomEditPage
 import io.github.hazymorning.zuhause.edit.newSectionPage
 import io.github.hazymorning.zuhause.edit.playerEditPage
 import io.github.hazymorning.zuhause.edit.sectionEditPage
+import io.github.hazymorning.zuhause.feature.players
 import io.github.hazymorning.zuhause.haclient.Home
 import io.github.hazymorning.zuhause.home.shownCards
 import io.github.hazymorning.zuhause.home.shownRooms
@@ -22,7 +23,6 @@ import io.github.hazymorning.zuhause.layout.LayoutKey
 import io.github.hazymorning.zuhause.layout.Section
 import io.github.hazymorning.zuhause.layout.setFavourite
 import io.github.hazymorning.zuhause.lights.lightsUiState
-import io.github.hazymorning.zuhause.media.players
 import io.github.hazymorning.zuhause.room.roomUiState
 import io.github.hazymorning.zuhause.sheet.AddPlace
 import io.github.hazymorning.zuhause.sheet.EditPlace
@@ -68,21 +68,21 @@ val editSheetSpecimens: List<Specimen> =
 private fun FavouritePage(state: AppState) {
     val card = checkNotNull(state.layout).favourites.first().key
     Page(state) { app ->
-        cardEditPage(app, SheetKey.EditCard(card, EditPlace.Favourites), onDone = {}, onOpenBundle = {})
+        cardEditPage(app, SheetKey.EditCard(card, EditPlace.Favourites), onDone = {}, pages = noPages)
     }
 }
 
 @Composable
 private fun CardPage(state: AppState) {
     val card = state.fullestRoom().shownCards().first().key
-    Page(state) { app -> cardEditPage(app, SheetKey.EditCard(card, EditPlace.Room), onDone = {}, onOpenBundle = {}) }
+    Page(state) { app -> cardEditPage(app, SheetKey.EditCard(card, EditPlace.Room), onDone = {}, pages = noPages) }
 }
 
 @Composable
 private fun SpeakerPage(state: AppState) {
     val speaker = players(state).last { !it.isTv }.id
     Page(state) { app ->
-        playerEditPage(app, SheetKey.EditPlayer(speaker, EditPlace.Music), onDone = {}, onOpenBundle = {})
+        playerEditPage(app, SheetKey.EditPlayer(speaker, EditPlace.Music), onDone = {}, pages = noPages)
     }
 }
 

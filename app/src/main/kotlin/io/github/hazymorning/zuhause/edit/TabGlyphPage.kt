@@ -5,11 +5,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.res.stringResource
 import io.github.hazymorning.zuhause.App
 import io.github.hazymorning.zuhause.R
-import io.github.hazymorning.zuhause.collectUiState
 import io.github.hazymorning.zuhause.design.navigation.glyphsFor
 import io.github.hazymorning.zuhause.design.navigation.tabName
 import io.github.hazymorning.zuhause.design.navigation.withGlyph
 import io.github.hazymorning.zuhause.design.settings.GlyphChoice
+import io.github.hazymorning.zuhause.feature.collectUiState
 import io.github.hazymorning.zuhause.setTabs
 import io.github.hazymorning.zuhause.sheet.SheetKey
 import io.github.hazymorning.zuhause.tabs

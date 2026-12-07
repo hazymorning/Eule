@@ -18,19 +18,22 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import io.github.hazymorning.zuhause.App
+import io.github.hazymorning.zuhause.PlayerEdit
 import io.github.hazymorning.zuhause.R
 import io.github.hazymorning.zuhause.card.cardGlyphChoices
-import io.github.hazymorning.zuhause.collectUiState
 import io.github.hazymorning.zuhause.design.control.SwitchBar
 import io.github.hazymorning.zuhause.design.control.Tabs
 import io.github.hazymorning.zuhause.design.settings.GlyphChoice
 import io.github.hazymorning.zuhause.design.settings.ListRow
 import io.github.hazymorning.zuhause.design.settings.RowMark
 import io.github.hazymorning.zuhause.design.settings.SettingsGroup
+import io.github.hazymorning.zuhause.design.sheet.Field
 import io.github.hazymorning.zuhause.design.theme.Motion
 import io.github.hazymorning.zuhause.design.theme.Spacing
+import io.github.hazymorning.zuhause.feature.Pages
+import io.github.hazymorning.zuhause.feature.collectUiState
+import io.github.hazymorning.zuhause.features
 import io.github.hazymorning.zuhause.haclient.CardType
-import io.github.hazymorning.zuhause.haclient.ControlId
 import io.github.hazymorning.zuhause.layout.CardLayout
 import io.github.hazymorning.zuhause.layout.CardSize
 import io.github.hazymorning.zuhause.layout.Container
@@ -47,12 +50,7 @@ import io.github.hazymorning.zuhause.sheet.SheetKey
  * with [onDone]. Null once the card is gone.
  */
 @Composable
-internal fun cardEditPage(
-    app: App,
-    key: SheetKey.EditCard,
-    onDone: () -> Unit,
-    onOpenBundle: (ControlId) -> Unit,
-): EditPage? {
+internal fun cardEditPage(app: App, key: SheetKey.EditCard, onDone: () -> Unit, pages: Pages): EditPage? {
     val state by app.state.collectUiState { cardEditUiState(it, key.card) }
     val shown = state ?: return null
     val more = stringResource(R.string.room_more_name)
@@ -61,9 +59,7 @@ internal fun cardEditPage(
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.group)) {
             OnPage(app = app, shown = shown, place = key.place, onDone = onDone)
             Everywhere(app = app, shown = shown, place = key.place, more = more, onDone = onDone)
-            if (shown.card.cardType == CardType.Media) {
-                BundleLink(app = app, main = shown.card.mainControl, onOpen = onOpenBundle)
-            }
+            if (shown.card.cardType == CardType.Media) features.PlayerEdit(app, pages, shown.card.mainControl)
         }
     }
 }

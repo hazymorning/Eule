@@ -36,6 +36,7 @@ import io.github.hazymorning.zuhause.design.theme.ZuhauseTheme
 import io.github.hazymorning.zuhause.design.theme.backdropSource
 import io.github.hazymorning.zuhause.design.theme.behindSheets
 import io.github.hazymorning.zuhause.design.theme.rememberBackdrop
+import io.github.hazymorning.zuhause.feature.players
 import io.github.hazymorning.zuhause.generatedAtStart
 import io.github.hazymorning.zuhause.haclient.CardType
 import io.github.hazymorning.zuhause.haclient.Connection
@@ -62,7 +63,6 @@ import io.github.hazymorning.zuhause.lights.lightsUiState
 import io.github.hazymorning.zuhause.media.LocalPlayerOpener
 import io.github.hazymorning.zuhause.media.PlayerBar
 import io.github.hazymorning.zuhause.media.PlayerOpener
-import io.github.hazymorning.zuhause.media.players
 import io.github.hazymorning.zuhause.media.startOrder
 import io.github.hazymorning.zuhause.restored
 import io.github.hazymorning.zuhause.room.LocalRoomPictures
@@ -73,8 +73,8 @@ import io.github.hazymorning.zuhause.search.searchUiState
 import io.github.hazymorning.zuhause.setupWords
 import io.github.hazymorning.zuhause.tabBadges
 import io.github.hazymorning.zuhause.withSetupInput
-import java.time.Instant
 import kotlinx.coroutines.awaitCancellation
+import java.time.Instant
 
 // Home, a room and Lights on the live home, through the same derivations the app runs, under what floats
 // at the bottom in the app. "offline" shows the note as after a lost connection, "loading" Home before its layout is

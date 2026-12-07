@@ -5,6 +5,7 @@ import androidx.compose.ui.Modifier
 import io.github.hazymorning.zuhause.SendCommand
 import io.github.hazymorning.zuhause.card.errorText
 import io.github.hazymorning.zuhause.design.media.MediaCard
+import io.github.hazymorning.zuhause.feature.PlayerUiState
 
 /**
  * A player across the full width, on Music, in a room and among the favourites: [source] names it, a tap opens it

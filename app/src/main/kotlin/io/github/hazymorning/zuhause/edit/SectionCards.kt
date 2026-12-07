@@ -35,6 +35,7 @@ import io.github.hazymorning.zuhause.R
 import io.github.hazymorning.zuhause.design.Counts
 import io.github.hazymorning.zuhause.design.card.Columns
 import io.github.hazymorning.zuhause.design.control.FoldLink
+import io.github.hazymorning.zuhause.design.edit.DragScroll
 import io.github.hazymorning.zuhause.design.edit.HeadingGrip
 import io.github.hazymorning.zuhause.design.theme.Motion
 import io.github.hazymorning.zuhause.design.theme.Radii

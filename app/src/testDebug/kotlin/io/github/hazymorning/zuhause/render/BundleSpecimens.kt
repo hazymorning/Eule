@@ -1,6 +1,5 @@
 package io.github.hazymorning.zuhause.render
 
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import io.github.hazymorning.zuhause.App
@@ -8,11 +7,10 @@ import io.github.hazymorning.zuhause.AppState
 import io.github.hazymorning.zuhause.design.navigation.Tab
 import io.github.hazymorning.zuhause.design.sheet.SheetFrame
 import io.github.hazymorning.zuhause.design.theme.ZuhauseTheme
-import io.github.hazymorning.zuhause.edit.BundleScreen
-import io.github.hazymorning.zuhause.edit.BundlesScreen
-import io.github.hazymorning.zuhause.edit.bundleEditUiState
-import io.github.hazymorning.zuhause.edit.bundlesUiState
 import io.github.hazymorning.zuhause.edit.cardEditPage
+import io.github.hazymorning.zuhause.feature.bundles.BundleKey
+import io.github.hazymorning.zuhause.feature.bundles.BundlesKey
+import io.github.hazymorning.zuhause.feature.players
 import io.github.hazymorning.zuhause.haclient.CardType
 import io.github.hazymorning.zuhause.haclient.Control
 import io.github.hazymorning.zuhause.haclient.ControlKind
@@ -23,7 +21,6 @@ import io.github.hazymorning.zuhause.layout.LayoutChangeRecord
 import io.github.hazymorning.zuhause.media.MusicScreen
 import io.github.hazymorning.zuhause.media.RemoteScreen
 import io.github.hazymorning.zuhause.media.musicUiState
-import io.github.hazymorning.zuhause.media.players
 import io.github.hazymorning.zuhause.media.remoteUiState
 import io.github.hazymorning.zuhause.room.RoomScreen
 import io.github.hazymorning.zuhause.room.roomUiState
@@ -129,7 +126,7 @@ private fun BundleEdit(state: AppState) {
     val card = cards.first { it.mainControl == tv }
     val app = remember(state) { App().apply { reduce { state } } }
     val key = SheetKey.EditCard(card.key, EditPlace.Room)
-    val shown = checkNotNull(cardEditPage(app, key, onDone = {}, onOpenBundle = {}))
+    val shown = checkNotNull(cardEditPage(app, key, onDone = {}, pages = noPages))
     ZuhauseTheme {
         SheetOnCanvas {
             SheetFrame(title = shown.title, subtitle = shown.subtitle, onClose = {}) { shown.content(this) }
@@ -139,28 +136,13 @@ private fun BundleEdit(state: AppState) {
 
 @Composable
 private fun BundlesList(state: AppState) {
-    ZuhauseTheme {
-        BundlesScreen(
-            state = bundlesUiState(state),
-            onBundle = {},
-            onBundleAll = {},
-            onOpen = {},
-            contentPadding = PaddingValues(),
-        )
-    }
+    val app = remember(state) { App().apply { reduce { state } } }
+    ZuhauseTheme { BlockPage(BundlesKey, app) }
 }
 
 @Composable
 private fun BundlePage(state: AppState) {
     val tv = checkNotNull(state.home).pair().first.id
-    ZuhauseTheme {
-        BundleScreen(
-            state = checkNotNull(bundleEditUiState(state, tv)),
-            onToggle = {},
-            onRole = { _, _ -> },
-            onTaking = { _, _ -> },
-            onDissolve = {},
-            contentPadding = PaddingValues(),
-        )
-    }
+    val app = remember(state) { App().apply { reduce { state } } }
+    ZuhauseTheme { BlockPage(BundleKey(tv), app) }
 }

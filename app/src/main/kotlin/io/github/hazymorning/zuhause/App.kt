@@ -7,6 +7,7 @@ import io.github.hazymorning.zuhause.connect.announcements
 import io.github.hazymorning.zuhause.connect.isLocalNetworkAllowed
 import io.github.hazymorning.zuhause.connect.routes
 import io.github.hazymorning.zuhause.design.Timing
+import io.github.hazymorning.zuhause.feature.Host
 import io.github.hazymorning.zuhause.haclient.Announcement
 import io.github.hazymorning.zuhause.haclient.Command
 import io.github.hazymorning.zuhause.haclient.Connection
@@ -25,11 +26,11 @@ import io.github.hazymorning.zuhause.haclient.routed
 import io.github.hazymorning.zuhause.haclient.setRoomPicture
 import io.github.hazymorning.zuhause.haclient.storePicture
 import io.github.hazymorning.zuhause.home.homeUiState
+import io.github.hazymorning.zuhause.layout.LayoutChange
 import io.github.hazymorning.zuhause.layout.LayoutKey
 import io.github.hazymorning.zuhause.layout.RERANK_BACKGROUND_MINUTES
 import io.github.hazymorning.zuhause.layout.SelfSetup
 import io.github.hazymorning.zuhause.layout.SetupInput
-import io.github.hazymorning.zuhause.layout.bundles
 import io.github.hazymorning.zuhause.layout.counted
 import io.github.hazymorning.zuhause.layout.with
 import io.github.hazymorning.zuhause.room.OwnPictures
@@ -66,12 +67,15 @@ import kotlin.time.Duration.Companion.seconds
 
 /**
  * The one holder of what more than one screen reads, and the one reader of the client. Every change of [state] runs
- * through [reduce] on the main thread; self-setup runs off it and comes back through the same funnel.
+ * through [reduce] on the main thread; self-setup runs off it and comes back through the same funnel. The app's blocks
+ * know it as their [Host].
  */
 @Suppress("InjectDispatcher") // The application is where work is put on its dispatcher.
-class App : Application() {
+class App :
+    Application(),
+    Host {
     private val mutableState = MutableStateFlow(AppState())
-    val state: StateFlow<AppState> = mutableState.asStateFlow()
+    override val state: StateFlow<AppState> = mutableState.asStateFlow()
     private val scope = MainScope()
 
     @Suppress("NonBooleanPropertyPrefixedWithIs") // Named after the client input it is.
@@ -226,12 +230,17 @@ class App : Application() {
         client.signOut()
     }
 
+    override fun change(step: List<LayoutChange>) {
+        reduce { state -> state.generated?.let { state.copy(changes = state.changes.with(step, it)) } ?: state }
+    }
+
     internal fun reduce(transform: (AppState) -> AppState) {
         val old = mutableState.value
         var new = transform(old)
-        // A change of the bundles, an undo or a reset among them, bundles the client's home anew.
-        val isRebundled = new.changes !== old.changes && new.changes.changes.bundles() != old.changes.changes.bundles()
-        if (isRebundled && ::client.isInitialized) new = new.withHome(client.home.value)
+        // A change of the way the blocks show the home, by an undo or a reset too, shows the client's home anew.
+        val isReshown =
+            new.changes !== old.changes && features.views(new.changes.changes) != features.views(old.changes.changes)
+        if (isReshown && ::client.isInitialized) new = new.withHome(client.home.value)
         words?.let { new = new.withSetupInput(old, it) }
         if (new.generated !== old.generated || new.changes !== old.changes) {
             new = new.copy(layout = new.generated?.with(new.changes.changes))

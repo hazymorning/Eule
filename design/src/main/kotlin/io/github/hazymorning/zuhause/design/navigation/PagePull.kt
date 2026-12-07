@@ -1,4 +1,4 @@
-package io.github.hazymorning.zuhause
+package io.github.hazymorning.zuhause.design.navigation
 
 import androidx.compose.animation.core.animate
 import androidx.compose.runtime.Composable

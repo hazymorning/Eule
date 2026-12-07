@@ -15,10 +15,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
-import io.github.hazymorning.zuhause.edit.bundlesUiState
+import io.github.hazymorning.zuhause.feature.collectUiState
 import io.github.hazymorning.zuhause.settings.AppearanceScreen
 import io.github.hazymorning.zuhause.settings.ServerScreen
-import io.github.hazymorning.zuhause.settings.SettingsEdit
 import io.github.hazymorning.zuhause.settings.SettingsPages
 import io.github.hazymorning.zuhause.settings.SettingsScreen
 import io.github.hazymorning.zuhause.settings.UpdateActions
@@ -29,7 +28,7 @@ import io.github.hazymorning.zuhause.settings.settingsUiState
  * (update decision S7). Edit mode, started on its top ([onEdit]), turns on for the whole app and leaves Settings for
  * the page it was opened from. Allow opens Android's "Install unknown apps" page for this app, marked as no user
  * action so that it is not read as a leave (S6). How the app looks, the home's server, privacy and the licences open
- * on pages of their own.
+ * on pages of their own, and so do the blocks that set the app up.
  */
 @Composable
 fun SettingsEntry(app: App, backStack: NavBackStack<NavKey>, padding: PaddingValues, onEdit: () -> Unit) {
@@ -39,21 +38,14 @@ fun SettingsEntry(app: App, backStack: NavBackStack<NavKey>, padding: PaddingVal
     val activity = checkNotNull(LocalActivity.current)
     val choices = remember(activity) { Choices(activity) }
     val add = rememberAdd(backStack)
-    val bundles by app.state.collectUiState { state ->
-        bundlesUiState(state).let { it.suggested.size to it.bundles.size }
-    }
+    val blocks = rememberPages(backStack)
     LaunchedEffect(Unit) { app.update.acknowledge() }
     SettingsScreen(
         state = state,
         update = update,
         appearance = choices.appearance,
-        edit =
-        SettingsEdit(
-            suggested = bundles.first,
-            bundles = bundles.second,
-            onEdit = onEdit,
-            onBundles = { add(BundlesKey) },
-        ),
+        onEdit = onEdit,
+        setUp = features.setUpRows(host = app, pages = blocks),
         pages =
         SettingsPages(
             onAppearance = { add(AppearanceKey) },
