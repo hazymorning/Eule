@@ -36,7 +36,6 @@ import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
-import io.github.hazymorning.zuhause.design.theme.concentric
 import io.github.hazymorning.zuhause.design.theme.tappable
 
 /**
@@ -64,7 +63,7 @@ public fun CameraCard(
             .fillMaxWidth()
             .height(tileHeight())
             .tappable(onTap = onTap, label = stringResource(R.string.control_details))
-            .clip(RoundedCornerShape(concentric(Radii.card)))
+            .clip(RoundedCornerShape(Radii.card))
             .background(Zuhause.colours.surfaceOff)
             .semantics(mergeDescendants = true) { if (description != null) contentDescription = description },
     ) {

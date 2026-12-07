@@ -46,7 +46,6 @@ import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
-import io.github.hazymorning.zuhause.design.theme.concentric
 import io.github.hazymorning.zuhause.design.theme.raisedBy
 import io.github.hazymorning.zuhause.design.theme.tappable
 
@@ -74,7 +73,7 @@ public fun Rocker(
         modifier =
         modifier
             .heightIn(min = Sizes.rocker)
-            .background(Zuhause.controlFace, RoundedCornerShape(concentric(Radii.key))),
+            .background(Zuhause.controlFace, RoundedCornerShape(Radii.key)),
     ) {
         Column(modifier = Modifier.matchParentSize()) {
             RockerKey(upGlyph, upDescription, onUp, Alignment.TopCenter, Modifier.weight(1f))
@@ -226,7 +225,7 @@ public fun RemoteKeyButton(
                 },
             )
             .semantics { contentDescription = description }
-            .raisedBy(raise = raise, face = face, shape = RoundedCornerShape(concentric(Radii.key))),
+            .raisedBy(raise = raise, face = face, shape = RoundedCornerShape(Radii.key)),
         contentAlignment = Alignment.Center,
     ) {
         Crossfade(targetState = glyph, animationSpec = Motion.fade(), label = "glyph") { shown ->

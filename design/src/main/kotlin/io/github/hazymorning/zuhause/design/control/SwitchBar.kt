@@ -29,7 +29,6 @@ import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
 import io.github.hazymorning.zuhause.design.theme.block
-import io.github.hazymorning.zuhause.design.theme.concentric
 
 /**
  * A setting that is on or off as a row: on the page a card of its own, on a sheet ([Zuhause.isOnSurface]) right on it,
@@ -72,7 +71,7 @@ public fun SwitchBar(
                 if (Zuhause.isOnSurface) {
                     Modifier
                 } else {
-                    Modifier.block(RoundedCornerShape(concentric(Radii.card))).padding(horizontal = Spacing.inset)
+                    Modifier.block(RoundedCornerShape(Radii.card)).padding(horizontal = Spacing.inset)
                 },
             )
             .padding(vertical = Spacing.row),

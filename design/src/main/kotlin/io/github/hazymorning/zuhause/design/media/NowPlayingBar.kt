@@ -16,7 +16,6 @@ import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
-import io.github.hazymorning.zuhause.design.theme.concentric
 import io.github.hazymorning.zuhause.design.theme.tappable
 import io.github.hazymorning.zuhause.design.theme.translucentFace
 
@@ -50,7 +49,7 @@ public fun NowPlayingBar(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Spacing.item),
     ) {
-        Artwork(cover = cover, size = Sizes.coverLines, radius = concentric(Radii.cover))
+        Artwork(cover = cover, size = Sizes.coverLines, radius = Radii.cover)
         Column(modifier = Modifier.weight(1f)) {
             Text(text = title, style = Zuhause.type.heading, colour = colours.textPrimary, maxLines = 1)
             Text(text = detail, style = Zuhause.type.label, colour = colours.textSecondary, maxLines = 1)

@@ -17,7 +17,6 @@ import io.github.hazymorning.zuhause.design.theme.Radii
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
-import io.github.hazymorning.zuhause.design.theme.concentric
 
 /**
  * A wide button that runs [onHeld] after a hold of about a second, for locking and unlocking; on a control's face, the
@@ -35,7 +34,7 @@ public fun HoldButton(
     val progress = rememberHoldProgress()
     val face = Zuhause.controlFace
     val sweep = colours.accent
-    val shape = RoundedCornerShape(concentric(Radii.card))
+    val shape = RoundedCornerShape(Radii.card)
     val inkNow = if (progress.value > HALF) colours.onAccent else colours.textPrimary
     Row(
         modifier =

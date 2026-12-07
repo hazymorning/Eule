@@ -29,7 +29,6 @@ import io.github.hazymorning.zuhause.design.theme.Radii
 import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Zuhause
-import io.github.hazymorning.zuhause.design.theme.concentric
 import io.github.hazymorning.zuhause.design.theme.raisedBy
 import io.github.hazymorning.zuhause.design.theme.tappable
 
@@ -83,7 +82,7 @@ private fun Choice(glyph: Glyph, isSelected: Boolean, modifier: Modifier, onTap:
         modifier =
         modifier
             .height(Sizes.choice)
-            .raisedBy(raise = raise, face = face, shape = RoundedCornerShape(concentric(Radii.key)))
+            .raisedBy(raise = raise, face = face, shape = RoundedCornerShape(Radii.key))
             .tappable(onTap = onTap, role = Role.RadioButton)
             .semantics {
                 contentDescription = name

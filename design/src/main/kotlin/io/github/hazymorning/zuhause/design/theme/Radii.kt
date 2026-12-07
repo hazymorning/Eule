@@ -4,29 +4,28 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 /**
- * The corners: one large radius for every surface, smaller ones for what sits on a surface. These are the radii on
- * the page and the least anywhere; inside a rounded shape a shape takes its radius from [concentric], so its corner
- * follows the one around it where the room between them allows.
+ * The corners. A surface is as round as what it holds stands in from its edge: then the corner of what it holds, the
+ * first or last line of words, a glyph, lies on the centre of the curve, and the curve keeps as much room from it as
+ * the straight edges do. A rounder corner comes closer to the words in it than its edges: 28 dp around words 16 dp in
+ * came within 11 dp of them. What stands inside a surface keeps a radius of its own, as the room between its corner
+ * and the surface's leaves no parallel one to follow; circles and capsules keep their shape.
  */
 public object Radii {
-    /** A sheet's corner: its content starts [Spacing.page] in, so a key at its edge runs parallel to it. */
-    public val sheet: Dp = 34.dp
+    /** A sheet's corner: what it shows stands the page's margin in ([Spacing.page]). */
+    public val sheet: Dp = Spacing.page
+
+    /** Tiles, cards, room cards, sheet blocks and list groups: what they hold stands [Spacing.inset] in. */
+    public val card: Dp = Spacing.inset
 
     /**
-     * Tiles, cards, room cards, sheet blocks, list groups, the remote's rockers: Material's extra large step, so that
-     * what sits [Spacing.inset] in from a card's corner keeps a corner of its own, 12 dp, around the same centre.
+     * Keys, sources and the search field: controls a touch high ([Sizes.touch]) around one line of words, which stands
+     * about 14 dp in above and below them, a key's label a little more and the search field's a little less.
      */
-    public val card: Dp = 28.dp
-
-    /** Keys, sources and the search field: controls as wide as a column. */
     public val key: Dp = 14.dp
 
-    /** Device chips and the music card's cover. */
-    public val chip: Dp = 12.dp
-
-    /** A tile's cover, and a blind's window inside its block. */
+    /** A blind's window inside its block. */
     public val segment: Dp = 9.dp
 
-    /** The docked player's cover. */
+    /** A cover, a small picture that holds nothing: on a tile, on a player's card and in the docked player. */
     public val cover: Dp = 7.dp
 }

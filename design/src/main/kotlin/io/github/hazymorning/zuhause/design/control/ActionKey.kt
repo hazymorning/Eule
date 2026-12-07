@@ -27,7 +27,6 @@ import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
-import io.github.hazymorning.zuhause.design.theme.concentric
 import io.github.hazymorning.zuhause.design.theme.tappable
 
 /**
@@ -50,7 +49,7 @@ public fun ActionKey(
             .alpha(if (isEnabled) 1f else Alphas.disabled)
             .heightIn(min = Sizes.key)
             .tappable(onTap = onTap, isEnabled = isEnabled)
-            .background(Zuhause.controlFace, RoundedCornerShape(concentric(Radii.key)))
+            .background(Zuhause.controlFace, RoundedCornerShape(Radii.key))
             .padding(horizontal = Spacing.related, vertical = Spacing.line),
         horizontalArrangement = Arrangement.spacedBy(Spacing.related, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,

@@ -38,7 +38,6 @@ import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
-import io.github.hazymorning.zuhause.design.theme.concentric
 import io.github.hazymorning.zuhause.design.theme.raisedBy
 import io.github.hazymorning.zuhause.design.theme.selectionRing
 import io.github.hazymorning.zuhause.design.theme.tappable
@@ -111,7 +110,7 @@ private fun Swatch(index: Int, name: String, isSelected: Boolean, onSelect: (Int
             .raisedBy(
                 raise = raise,
                 face = if (isSelected) colours.surfaceOn else Zuhause.controlFace,
-                shape = RoundedCornerShape(concentric(Radii.key)),
+                shape = RoundedCornerShape(Radii.key),
             )
             .semantics { this.selected = isSelected }
             .padding(vertical = Spacing.row, horizontal = Spacing.related),

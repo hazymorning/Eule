@@ -28,7 +28,6 @@ import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
-import io.github.hazymorning.zuhause.design.theme.concentric
 import io.github.hazymorning.zuhause.design.theme.endingOnWords
 
 /**
@@ -47,7 +46,7 @@ public fun CameraStill(
     isMissing: Boolean = false,
 ) {
     val colours = Zuhause.colours
-    val shape = RoundedCornerShape(concentric(Radii.card))
+    val shape = RoundedCornerShape(Radii.card)
     Column(
         modifier = modifier.fillMaxWidth().endingOnWords(),
         verticalArrangement = Arrangement.spacedBy(Spacing.related),

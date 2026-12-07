@@ -18,7 +18,6 @@ import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
-import io.github.hazymorning.zuhause.design.theme.concentric
 import io.github.hazymorning.zuhause.design.theme.tappable
 
 /**
@@ -43,7 +42,7 @@ public fun WideButton(
             .fillMaxWidth()
             .heightIn(min = Sizes.touch)
             .tappable(onTap = onTap, isEnabled = !isPending)
-            .background(fill, RoundedCornerShape(concentric(Radii.key)))
+            .background(fill, RoundedCornerShape(Radii.key))
             .padding(horizontal = Spacing.inset, vertical = Spacing.row),
         horizontalArrangement = Arrangement.spacedBy(Spacing.related, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,

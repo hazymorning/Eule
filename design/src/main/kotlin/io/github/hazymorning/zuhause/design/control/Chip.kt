@@ -22,14 +22,13 @@ import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
-import io.github.hazymorning.zuhause.design.theme.concentric
 import io.github.hazymorning.zuhause.design.theme.tappable
 
 /** A short action as a rounded label, such as "Check" for updates; made taller, its label stays in its middle. */
 @Composable
 public fun Chip(text: String, onTap: () -> Unit, modifier: Modifier = Modifier, tone: ChipTone = ChipTone.Quiet) {
     val colours = Zuhause.colours
-    val shape = RoundedCornerShape(concentric(Radii.key))
+    val shape = RoundedCornerShape(Radii.key)
     val (background, content) =
         when (tone) {
             ChipTone.Quiet -> Zuhause.controlFace to colours.textPrimary

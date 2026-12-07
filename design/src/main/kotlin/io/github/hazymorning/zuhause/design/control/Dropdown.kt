@@ -46,7 +46,6 @@ import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
-import io.github.hazymorning.zuhause.design.theme.concentric
 import io.github.hazymorning.zuhause.design.theme.tappable
 import kotlinx.coroutines.delay
 
@@ -67,7 +66,7 @@ public fun Dropdown(
     placeholder: String = "",
 ) {
     val colours = Zuhause.colours
-    val shape = RoundedCornerShape(concentric(Radii.key))
+    val shape = RoundedCornerShape(Radii.key)
     val chosen = selected?.let(options::getOrNull)
     Unfolding(options = options, chosen = setOfNotNull(selected), onChoose = onSelect) { isOpen, toggle, unfolded ->
         Column(modifier = modifier.fillMaxWidth().clip(shape).background(Zuhause.controlFace)) {
@@ -150,7 +149,7 @@ private fun UnfoldingRow(
     modifier: Modifier,
 ) {
     val colours = Zuhause.colours
-    val shape = RoundedCornerShape(concentric(Radii.key))
+    val shape = RoundedCornerShape(Radii.key)
     Column(modifier = modifier.fillMaxWidth()) {
         Row(
             modifier =

@@ -31,7 +31,6 @@ import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
 import io.github.hazymorning.zuhause.design.theme.block
-import io.github.hazymorning.zuhause.design.theme.concentric
 
 /**
  * A one-line field on a block ([block]), as a key is shaped: [placeholder] while empty, [error] in the warning colour
@@ -57,7 +56,7 @@ public fun TextField(
     val type = Zuhause.type
     val focus = remember { FocusRequester() }
     if (isFocusedFirst) LaunchedEffect(focus) { focus.requestFocus() }
-    val shape = RoundedCornerShape(concentric(Radii.key))
+    val shape = RoundedCornerShape(Radii.key)
     val isFlat = isQuiet || Zuhause.isOnSurface
     val decorator =
         TextFieldDecorator { inner ->

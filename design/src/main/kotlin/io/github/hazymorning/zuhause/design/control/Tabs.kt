@@ -28,15 +28,12 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
-import io.github.hazymorning.zuhause.design.theme.Enclosed
 import io.github.hazymorning.zuhause.design.theme.Motion
 import io.github.hazymorning.zuhause.design.theme.Radii
 import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
-import io.github.hazymorning.zuhause.design.theme.concentric
 import io.github.hazymorning.zuhause.design.theme.tappable
 
 /**
@@ -57,7 +54,7 @@ public fun Tabs(
     val haptics = rememberHaptics()
     val measurer = rememberTextMeasurer()
     val style = Zuhause.type.label
-    val radius = concentric(Radii.key)
+    val radius = Radii.key
     val perRow = columns.coerceIn(1, options.size.coerceAtLeast(1))
     BoxWithConstraints(
         modifier =
@@ -80,16 +77,14 @@ public fun Tabs(
                 }
             }
         }
-        // A part reaches the box's edge, so the chosen one takes the box's own corner.
-        Enclosed(radius = radius, inset = 0.dp) {
-            if (isStacked) {
-                Column { options.indices.forEach { tab(it, Modifier.fillMaxWidth()) } }
-            } else {
-                Column {
-                    options.indices.chunked(perRow).forEach { row ->
-                        Row(modifier = Modifier.height(IntrinsicSize.Min)) {
-                            row.forEach { tab(it, Modifier.weight(1f).fillMaxHeight()) }
-                        }
+        // The chosen part reaches the box's edge and takes its corner, the key's.
+        if (isStacked) {
+            Column { options.indices.forEach { tab(it, Modifier.fillMaxWidth()) } }
+        } else {
+            Column {
+                options.indices.chunked(perRow).forEach { row ->
+                    Row(modifier = Modifier.height(IntrinsicSize.Min)) {
+                        row.forEach { tab(it, Modifier.weight(1f).fillMaxHeight()) }
                     }
                 }
             }
@@ -106,7 +101,7 @@ private fun Tab(option: String, isSelected: Boolean, modifier: Modifier, onTap: 
         Motion.state(),
         label = "ink",
     )
-    val shape = RoundedCornerShape(concentric(Radii.key))
+    val shape = RoundedCornerShape(Radii.key)
     Box(
         modifier =
         modifier

@@ -49,7 +49,6 @@ import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
 import io.github.hazymorning.zuhause.design.theme.clipToShadows
-import io.github.hazymorning.zuhause.design.theme.concentric
 import io.github.hazymorning.zuhause.design.theme.lifted
 import kotlin.math.roundToInt
 
@@ -360,7 +359,7 @@ private fun EmptySection(isSettled: Boolean, modifier: Modifier) {
             .graphicsLayer { alpha = appear.value }
             .fillMaxWidth()
             .height(Sizes.tileScene)
-            .background(Zuhause.colours.surfaceOff, RoundedCornerShape(concentric(Radii.card))),
+            .background(Zuhause.colours.surfaceOff, RoundedCornerShape(Radii.card)),
         contentAlignment = Alignment.Center,
     ) {
         Text(

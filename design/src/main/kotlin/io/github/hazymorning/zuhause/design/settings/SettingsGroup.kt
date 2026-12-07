@@ -7,14 +7,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
-import io.github.hazymorning.zuhause.design.theme.Enclosed
 import io.github.hazymorning.zuhause.design.theme.OnSurface
 import io.github.hazymorning.zuhause.design.theme.Radii
 import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Zuhause
 import io.github.hazymorning.zuhause.design.theme.block
-import io.github.hazymorning.zuhause.design.theme.concentric
 
 /**
  * [rows] with hairlines between them, on one face: a Settings group, the speaker group, a device's readings. They lie
@@ -27,28 +25,24 @@ import io.github.hazymorning.zuhause.design.theme.concentric
 @Composable
 public fun SettingsGroup(rows: List<@Composable () -> Unit>, modifier: Modifier = Modifier) {
     val divider = Zuhause.colours.hairline
-    val isFlat = Zuhause.isOnSurface
-    val radius = concentric(if (isFlat) Radii.key else Radii.card)
-    val shape = RoundedCornerShape(radius)
-    Enclosed(radius = radius, inset = Spacing.inset) {
-        Column(
-            modifier =
-            modifier
-                .fillMaxWidth()
-                .block(shape)
-                .padding(horizontal = Spacing.inset),
-        ) {
-            rows.forEachIndexed { index, row ->
-                Column(
-                    modifier =
-                    if (index == 0) {
-                        Modifier
-                    } else {
-                        Modifier.drawBehind { drawRect(divider, size = size.copy(height = Sizes.hairline.toPx())) }
-                    },
-                ) {
-                    row()
-                }
+    val shape = RoundedCornerShape(Radii.card)
+    Column(
+        modifier =
+        modifier
+            .fillMaxWidth()
+            .block(shape)
+            .padding(horizontal = Spacing.inset),
+    ) {
+        rows.forEachIndexed { index, row ->
+            Column(
+                modifier =
+                if (index == 0) {
+                    Modifier
+                } else {
+                    Modifier.drawBehind { drawRect(divider, size = size.copy(height = Sizes.hairline.toPx())) }
+                },
+            ) {
+                row()
             }
         }
     }

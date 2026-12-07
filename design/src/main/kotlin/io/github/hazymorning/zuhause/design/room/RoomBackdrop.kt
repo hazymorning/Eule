@@ -20,7 +20,6 @@ import io.github.hazymorning.zuhause.design.theme.PictureLook
 import io.github.hazymorning.zuhause.design.theme.Radii
 import io.github.hazymorning.zuhause.design.theme.Zuhause
 import io.github.hazymorning.zuhause.design.theme.calmPicture
-import io.github.hazymorning.zuhause.design.theme.concentric
 import io.github.hazymorning.zuhause.design.theme.face
 
 /**
@@ -33,7 +32,7 @@ import io.github.hazymorning.zuhause.design.theme.face
 @Composable
 internal fun BoxScope.RoomBackdrop(picture: ImageBitmap?, scrimFrom: Float) {
     val colours = Zuhause.colours
-    Spacer(Modifier.matchParentSize().face(colours.surfaceCard, RoundedCornerShape(concentric(Radii.card))))
+    Spacer(Modifier.matchParentSize().face(colours.surfaceCard, RoundedCornerShape(Radii.card)))
     Crossfade(
         targetState = picture,
         animationSpec = Motion.fade(),

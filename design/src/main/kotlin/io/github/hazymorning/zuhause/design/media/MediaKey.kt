@@ -20,7 +20,6 @@ import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
-import io.github.hazymorning.zuhause.design.theme.concentric
 import io.github.hazymorning.zuhause.design.theme.tappable
 
 /**
@@ -44,7 +43,7 @@ public fun MediaKey(
         } else {
             Modifier
                 .tappable(onTap = onTap)
-                .background(Zuhause.controlFace, RoundedCornerShape(concentric(Radii.key)))
+                .background(Zuhause.controlFace, RoundedCornerShape(Radii.key))
                 .padding(horizontal = Spacing.inset)
         }
     Row(

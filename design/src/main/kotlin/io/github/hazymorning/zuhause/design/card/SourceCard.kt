@@ -25,7 +25,6 @@ import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
-import io.github.hazymorning.zuhause.design.theme.concentric
 import io.github.hazymorning.zuhause.design.theme.raisedBy
 import io.github.hazymorning.zuhause.design.theme.tappable
 
@@ -54,7 +53,7 @@ public fun SourceCard(name: String, isSelected: Boolean, onTap: () -> Unit, modi
             .heightIn(min = Sizes.key)
             .semantics { selected = isSelected }
             .tappable(onTap = onTap, role = Role.RadioButton)
-            .raisedBy(raise = raise, face = face, shape = RoundedCornerShape(concentric(Radii.key)))
+            .raisedBy(raise = raise, face = face, shape = RoundedCornerShape(Radii.key))
             .padding(horizontal = Spacing.inset, vertical = Spacing.row),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Spacing.related),
@@ -94,7 +93,7 @@ public fun SourceTile(name: String, isSelected: Boolean, onTap: () -> Unit, modi
         modifier
             .semantics { selected = isSelected }
             .tappable(onTap = onTap, role = Role.RadioButton)
-            .raisedBy(raise = raise, face = face, shape = RoundedCornerShape(concentric(Radii.key)))
+            .raisedBy(raise = raise, face = face, shape = RoundedCornerShape(Radii.key))
             .padding(horizontal = Spacing.related, vertical = Spacing.line),
         contentAlignment = Alignment.Center,
     ) {

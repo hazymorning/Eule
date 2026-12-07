@@ -54,7 +54,6 @@ import io.github.hazymorning.zuhause.design.edit.GripOr
 import io.github.hazymorning.zuhause.design.icon.Glyph
 import io.github.hazymorning.zuhause.design.icon.GlyphIcon
 import io.github.hazymorning.zuhause.design.theme.Colours
-import io.github.hazymorning.zuhause.design.theme.Enclosed
 import io.github.hazymorning.zuhause.design.theme.Lift
 import io.github.hazymorning.zuhause.design.theme.Motion
 import io.github.hazymorning.zuhause.design.theme.OnSurface
@@ -63,7 +62,6 @@ import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
-import io.github.hazymorning.zuhause.design.theme.concentric
 import io.github.hazymorning.zuhause.design.theme.face
 import io.github.hazymorning.zuhause.design.theme.raisedBy
 import io.github.hazymorning.zuhause.design.theme.tappable
@@ -158,7 +156,7 @@ public fun DeviceCard(
             leadsWithStatus -> colours.textSecondary
             else -> statusTint(look, colours)
         }
-    val radius = concentric(Radii.card)
+    val radius = Radii.card
     val leading = @Composable { Leading(glyph = glyph, cover = cover, tint = icon) }
     val trailing = @Composable {
         Trailing(
@@ -187,47 +185,45 @@ public fun DeviceCard(
             onShortTouch = showHint,
         )
     }
-    Enclosed(radius = radius, inset = Spacing.inset) {
-        OnSurface(isOn = isOn) {
-            // The tile's anatomy: the top line, the name at the foot of the room between, and the line at the foot;
-            // across the row, the words beside the glyph on the one line and the slider under them.
-            Column(
-                modifier =
-                modifier
-                    .fillMaxWidth()
-                    .then(if (isWide) Modifier else Modifier.height(tileHeight()))
-                    .tappable(onTap = onTap, label = tapLabel ?: stringResource(R.string.control_details))
-                    .semantics { customActions = actions }
-                    .raisedBy(raise = raise, face = face, shape = RoundedCornerShape(radius))
-                    .padding(Spacing.inset),
-            ) {
-                if (isWide) {
-                    WideLine(leading = leading, trailing = trailing) {
-                        primary(1)
-                        // Across the row the second line is always there, also over a slider, so that the two lines
-                        // weigh against the action beside them: a player's name, or the state in words.
-                        if (detail != null) {
-                            Detail(text = detail, colour = detailColour)
-                        } else {
-                            Detail(text = foot, colour = footColour)
-                        }
+    OnSurface(isOn = isOn) {
+        // The tile's anatomy: the top line, the name at the foot of the room between, and the line at the foot;
+        // across the row, the words beside the glyph on the one line and the slider under them.
+        Column(
+            modifier =
+            modifier
+                .fillMaxWidth()
+                .then(if (isWide) Modifier else Modifier.height(tileHeight()))
+                .tappable(onTap = onTap, label = tapLabel ?: stringResource(R.string.control_details))
+                .semantics { customActions = actions }
+                .raisedBy(raise = raise, face = face, shape = RoundedCornerShape(radius))
+                .padding(Spacing.inset),
+        ) {
+            if (isWide) {
+                WideLine(leading = leading, trailing = trailing) {
+                    primary(1)
+                    // Across the row the second line is always there, also over a slider, so that the two lines
+                    // weigh against the action beside them: a player's name, or the state in words.
+                    if (detail != null) {
+                        Detail(text = detail, colour = detailColour)
+                    } else {
+                        Detail(text = foot, colour = footColour)
                     }
-                    AnimatedVisibility(
-                        visible = footSlider != null,
-                        enter = expandVertically(Motion.fold, clip = false) + fadeIn(Motion.fade()),
-                        exit = shrinkVertically(Motion.fold, clip = false) + fadeOut(Motion.fade()),
-                    ) {
-                        tileFoot(Modifier.padding(top = Spacing.item))
-                    }
-                } else {
-                    TileHead(leading = leading, trailing = trailing)
-                    TileWords(
-                        modifier = Modifier.weight(1f).padding(top = Spacing.related),
-                        primary = { primary(2) },
-                        detail = { if (detail != null) Detail(text = detail, colour = detailColour) },
-                    )
-                    tileFoot(Modifier.padding(top = Spacing.line))
                 }
+                AnimatedVisibility(
+                    visible = footSlider != null,
+                    enter = expandVertically(Motion.fold, clip = false) + fadeIn(Motion.fade()),
+                    exit = shrinkVertically(Motion.fold, clip = false) + fadeOut(Motion.fade()),
+                ) {
+                    tileFoot(Modifier.padding(top = Spacing.item))
+                }
+            } else {
+                TileHead(leading = leading, trailing = trailing)
+                TileWords(
+                    modifier = Modifier.weight(1f).padding(top = Spacing.related),
+                    primary = { primary(2) },
+                    detail = { if (detail != null) Detail(text = detail, colour = detailColour) },
+                )
+                tileFoot(Modifier.padding(top = Spacing.line))
             }
         }
     }
@@ -357,7 +353,7 @@ public fun SceneTile(
             .tappable(onTap = onRun, label = description, isEnabled = !isEditing)
             .face(
                 colours.surfaceOff,
-                RoundedCornerShape(concentric(Radii.card)),
+                RoundedCornerShape(Radii.card),
             )
             .padding(Spacing.inset),
         verticalArrangement = Arrangement.SpaceBetween,
@@ -421,7 +417,7 @@ private fun Cover(cover: ImageBitmap) {
         bitmap = cover,
         contentDescription = null,
         contentScale = ContentScale.Crop,
-        modifier = Modifier.size(Sizes.coverTile).clip(RoundedCornerShape(concentric(Radii.segment))),
+        modifier = Modifier.size(Sizes.coverTile).clip(RoundedCornerShape(Radii.cover)),
     )
 }
 
