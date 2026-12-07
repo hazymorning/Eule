@@ -31,8 +31,9 @@ import io.github.hazymorning.zuhause.card.rememberAllOff
 import io.github.hazymorning.zuhause.card.switchAll
 import io.github.hazymorning.zuhause.design.card.Columns
 import io.github.hazymorning.zuhause.design.card.pageColumns
-import io.github.hazymorning.zuhause.design.control.TextLink
 import io.github.hazymorning.zuhause.design.icon.Glyph
+import io.github.hazymorning.zuhause.design.navigation.HeadPower
+import io.github.hazymorning.zuhause.design.navigation.HeadPowerButton
 import io.github.hazymorning.zuhause.design.navigation.TabHeader
 import io.github.hazymorning.zuhause.design.state.MessageState
 import io.github.hazymorning.zuhause.design.theme.Spacing
@@ -148,21 +149,23 @@ private fun Lights(
 @Composable
 private fun Header(state: LightsUiState, onSend: SendCommand, allOff: AllOff, isEditing: Boolean) {
     val on = state.lightsOn
+    val power =
+        HeadPower(
+            description = stringResource(R.string.lights_turn_all_off),
+            state = stringResource(if (on.isEmpty()) R.string.card_off else R.string.card_on),
+            onTurnOff = { allOff.turnOff(litLights(on), on.flatMap { it.subjects }, onSend) }.takeIf { on.isNotEmpty() },
+            isActive = on.isNotEmpty(),
+            isPending = state.lights.any { it.isPending },
+        )
     TabHeader(
         title = stringResource(R.string.lights_title),
         subtitle = pluralStringResource(id = R.plurals.lights_count, count = state.lights.size, on.size, state.lights.size),
         // In edit mode nothing switches, so the header keeps its switch to itself.
         action =
-        if (on.isEmpty() || isEditing) {
+        if (state.lights.isEmpty() || isEditing) {
             null
         } else {
-            {
-                TextLink(
-                    text = stringResource(R.string.lights_all_off),
-                    onTap = { allOff.turnOff(litLights(on), on.flatMap { it.subjects }, onSend) },
-                    isMuted = true,
-                )
-            }
+            { HeadPowerButton(power = power) }
         },
     )
 }

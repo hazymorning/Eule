@@ -30,7 +30,6 @@ import io.github.hazymorning.zuhause.design.control.RoundButton
 import io.github.hazymorning.zuhause.design.control.RoundTone
 import io.github.hazymorning.zuhause.design.icon.Glyph
 import io.github.hazymorning.zuhause.design.room.RoomChange
-import io.github.hazymorning.zuhause.design.room.RoomPower
 import io.github.hazymorning.zuhause.design.theme.Motion
 import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
@@ -179,7 +178,7 @@ public fun RoomBar(
     modifier: Modifier = Modifier,
     line: String? = null,
     isOnPicture: Boolean = false,
-    power: RoomPower? = null,
+    power: HeadPower? = null,
     change: RoomChange? = null,
 ) {
     val colours = Zuhause.colours
@@ -212,20 +211,7 @@ public fun RoomBar(
                     size = Sizes.headerButton,
                 )
             } else if (power != null) {
-                RoundButton(
-                    glyph = Glyph.Power,
-                    description = power.description,
-                    onTap = power.onTurnOff,
-                    tone =
-                    when {
-                        power.isActive -> RoundTone.On
-                        onPicture -> RoundTone.PhotoDark
-                        else -> RoundTone.Off
-                    },
-                    size = Sizes.headerButton,
-                    isPending = power.isPending,
-                    state = power.state,
-                )
+                HeadPowerButton(power = power, isOnPicture = onPicture)
             }
         }
     }

@@ -48,10 +48,10 @@ import io.github.hazymorning.zuhause.design.card.Columns
 import io.github.hazymorning.zuhause.design.card.pageColumns
 import io.github.hazymorning.zuhause.design.control.WideButton
 import io.github.hazymorning.zuhause.design.icon.Glyph
+import io.github.hazymorning.zuhause.design.navigation.HeadPower
 import io.github.hazymorning.zuhause.design.navigation.RoomBar
 import io.github.hazymorning.zuhause.design.room.RoomChange
 import io.github.hazymorning.zuhause.design.room.RoomHero
-import io.github.hazymorning.zuhause.design.room.RoomPower
 import io.github.hazymorning.zuhause.design.state.MessageState
 import io.github.hazymorning.zuhause.design.theme.Motion
 import io.github.hazymorning.zuhause.design.theme.Sizes
@@ -217,7 +217,7 @@ fun RoomScreen(
             line = roomMeasures(room),
             isOnPicture = picture != null,
             power =
-            RoomPower(
+            HeadPower(
                 description = turnOff,
                 state = stringResource(if (off?.isActive == true) R.string.card_on else R.string.card_off),
                 onTurnOff = off?.let { shown -> { allOff.turnOffRoom(name, shown, room.subjects, onSend) } },

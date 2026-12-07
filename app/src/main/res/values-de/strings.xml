@@ -120,6 +120,7 @@
         <item quantity="other">%1$d von %2$d Lichtern an</item>
     </plurals>
     <string name="lights_all_off">Alle aus</string>
+    <string name="lights_turn_all_off">Alle Lichter ausschalten</string>
     <plurals name="lights_turned_off">
         <item quantity="one">%d Licht ausgeschaltet</item>
         <item quantity="other">%d Lichter ausgeschaltet</item>
