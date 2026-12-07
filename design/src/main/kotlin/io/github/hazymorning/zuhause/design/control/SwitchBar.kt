@@ -21,6 +21,8 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.semantics.Role
 import io.github.hazymorning.zuhause.design.icon.Glyph
 import io.github.hazymorning.zuhause.design.icon.GlyphIcon
+import io.github.hazymorning.zuhause.design.settings.LocalIsInGroup
+import io.github.hazymorning.zuhause.design.settings.SettingsGroup
 import io.github.hazymorning.zuhause.design.theme.Alphas
 import io.github.hazymorning.zuhause.design.theme.Motion
 import io.github.hazymorning.zuhause.design.theme.Radii
@@ -31,12 +33,12 @@ import io.github.hazymorning.zuhause.design.theme.Zuhause
 import io.github.hazymorning.zuhause.design.theme.block
 
 /**
- * A setting that is on or off as a row: on the page a card of its own, on a sheet ([Zuhause.isOnSurface]) right on it,
- * as a sheet's rows are; its [label], over one quiet [detail] where it has one, and at the end a round mark, which
- * holds a check on the accent while the setting is on and lies empty while it is off. No word stands beside it that
- * could be read as what a tap would do rather than what is. The whole row toggles it; [lead] is what stands first in
- * it, such as the glyph of a place, and takes its own taps. A row that is not [isEnabled] recedes and takes no tap,
- * such as a place to add while the menu is full.
+ * A setting that is on or off as a row: on the page a card of its own, on a sheet ([Zuhause.isOnSurface]) and in a
+ * group ([SettingsGroup]) right on its face, as the rows there are; its [label], over one quiet [detail] where it has
+ * one, and at the end a round mark, which holds a check on the accent while the setting is on and lies empty while it
+ * is off. No word stands beside it that could be read as what a tap would do rather than what is. The whole row toggles
+ * it; [lead] is what stands first in it, such as the glyph of a place, and takes its own taps. A row that is not
+ * [isEnabled] recedes and takes no tap, such as a place to add while the menu is full.
  */
 @Composable
 public fun SwitchBar(
@@ -68,7 +70,7 @@ public fun SwitchBar(
                 onToggle(on)
             }
             .then(
-                if (Zuhause.isOnSurface) {
+                if (Zuhause.isOnSurface || LocalIsInGroup.current) {
                     Modifier
                 } else {
                     Modifier.block(RoundedCornerShape(Radii.card)).padding(horizontal = Spacing.inset)

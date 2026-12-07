@@ -22,6 +22,10 @@ android {
     }
     // The tests read the homes recorded for :layout's tests, and the words in the app's languages.
     sourceSets.getByName("test").resources.directories += rootProject.file("layout/src/test/resources").path
+    // The list and the pages as the app's renders and its measured gaps show them, each on a state of their own.
+    testFixtures {
+        enable = true
+    }
     testOptions {
         unitTests {
             isIncludeAndroidResources = true
@@ -37,6 +41,7 @@ dependencies {
     implementation(project(":feature:api"))
     // What the home keeps for everyone and for each user comes as JSON.
     implementation(libs.kotlinx.serialization.json)
+    testFixturesImplementation(project(":feature:api"))
     testImplementation(libs.junit)
     testImplementation(testFixtures(project(":ha-client")))
     testImplementation(libs.robolectric)

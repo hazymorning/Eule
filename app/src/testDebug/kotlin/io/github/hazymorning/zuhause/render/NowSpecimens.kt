@@ -12,12 +12,58 @@ import io.github.hazymorning.zuhause.design.now.NowChipPlaceholder
 import io.github.hazymorning.zuhause.design.now.NowSlide
 import io.github.hazymorning.zuhause.design.theme.Urgency
 import io.github.hazymorning.zuhause.design.theme.WeatherTone
+import io.github.hazymorning.zuhause.design.theme.ZuhauseTheme
 import io.github.hazymorning.zuhause.feature.R as FeatureR
+import io.github.hazymorning.zuhause.feature.now.NowAudienceSpecimen
+import io.github.hazymorning.zuhause.feature.now.NowListShown
+import io.github.hazymorning.zuhause.feature.now.NowListSpecimen
+import io.github.hazymorning.zuhause.feature.now.NowSettingsSpecimen
 import io.github.hazymorning.zuhause.feature.now.R as NowR
 import io.github.hazymorning.zuhause.feature.weatherGlyph
 import io.github.hazymorning.zuhause.feature.weatherText
 import io.github.hazymorning.zuhause.feature.weatherTone
+import io.github.hazymorning.zuhause.haclient.Home
 import java.time.LocalTime
+
+// What is going on now beyond Home's head, on the live home: its list in its sheet with five entries, with the update
+// installing, and with one; the page in Settings for an administrator and for someone else, each also scrolled to its
+// end; and who sees updates.
+val nowSpecimens: List<Specimen> =
+    listOf(
+        Specimen(
+            name = "nowList",
+            states =
+            mapOf(
+                "several" to { home: Home? -> NowListOnCanvas(checkNotNull(home), NowListShown.Several) },
+                "installing" to { home: Home? -> NowListOnCanvas(checkNotNull(home), NowListShown.Installing) },
+                "one" to { home: Home? -> NowListOnCanvas(checkNotNull(home), NowListShown.One) },
+            ),
+            tall = true,
+            sheets = setOf("several", "installing", "one"),
+        ),
+        Specimen(
+            name = "nowSettings",
+            states =
+            mapOf(
+                "admin" to { home: Home? -> NowSettingsPage(checkNotNull(home), isAdmin = true) },
+                "member" to { home: Home? -> NowSettingsPage(checkNotNull(home), isAdmin = false) },
+                "adminEnd" to { home: Home? -> NowSettingsPage(checkNotNull(home), isAdmin = true) },
+                "memberEnd" to { home: Home? -> NowSettingsPage(checkNotNull(home), isAdmin = false) },
+                "audience" to { home: Home? -> ZuhauseTheme { NowAudienceSpecimen(checkNotNull(home).people) } },
+            ),
+            scrolls = mapOf("adminEnd" to TO_THE_END, "memberEnd" to TO_THE_END),
+        ),
+    )
+
+@Composable
+private fun NowSettingsPage(home: Home, isAdmin: Boolean) {
+    ZuhauseTheme { NowSettingsSpecimen(home.people, isAdmin) }
+}
+
+@Composable
+private fun NowListOnCanvas(home: Home, shown: NowListShown) {
+    ZuhauseTheme { SheetOnCanvas { NowListSpecimen(home.weather, shown) } }
+}
 
 /** What Home's head tells in a render, as the block of what is going on now shows it. */
 internal enum class HeadNow {
@@ -104,6 +150,9 @@ internal fun HeadNowSpecimen(state: AppState, now: HeadNow = HeadNow.AtRest) {
     val count = if (now == HeadNow.Warning) 2 else 0
     NowChip(slide = slides.first(), slides = slides, count = count, onTurn = { _, _ -> }, onTap = {})
 }
+
+// Further than either page scrolls, so that it shows its end.
+private const val TO_THE_END = 2000f
 
 private val RAIN_HOUR = LocalTime.of(15, 0)
 private const val OPEN_WINDOWS = 2

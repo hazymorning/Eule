@@ -60,6 +60,9 @@
     <string name="control_details">Details öffnen</string>
     <string name="now_next">Nächstes zeigen</string>
     <string name="now_previous">Vorheriges zeigen</string>
+    <string name="now_dismiss">Verwerfen</string>
+    <string name="now_more">Ganz anzeigen</string>
+    <string name="now_less">Weniger anzeigen</string>
     <string name="control_brighter">Heller</string>
     <string name="control_dimmer">Dunkler</string>
     <string name="dpad_up">Nach oben</string>

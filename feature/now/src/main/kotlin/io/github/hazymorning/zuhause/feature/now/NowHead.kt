@@ -1,14 +1,11 @@
 package io.github.hazymorning.zuhause.feature.now
 
-import android.text.format.DateFormat
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalContext
 import io.github.hazymorning.zuhause.design.now.NowChip
 import io.github.hazymorning.zuhause.design.now.NowChipPlaceholder
 import io.github.hazymorning.zuhause.feature.Host
@@ -16,7 +13,6 @@ import io.github.hazymorning.zuhause.feature.Pages
 import io.github.hazymorning.zuhause.feature.collectUiState
 import kotlinx.coroutines.delay
 import java.time.Instant
-import java.time.ZoneId
 
 /**
  * What is going on now, at the end of Home's head ([NowChip]): the slide [Turning] picks among the entries for the
@@ -35,12 +31,8 @@ internal fun NowHead(host: Host, pages: Pages) {
     }
     // The first time Home shows, the model may not yet have caught up with the home's weather.
     val state = if (told.weather == null && shownHome.weather != null) atRest(shownHome) else told
-    val context = LocalContext.current
-    val configuration = LocalConfiguration.current
-    val is24Hour = DateFormat.is24HourFormat(context)
-    val zone = ZoneId.systemDefault()
-    val words = remember(context, configuration, is24Hour) { NowWords(context.resources, zone, is24Hour) }
-    val slides = remember(state, words) { headSlides(state, words, today = state.now.atZone(zone).toLocalDate()) }
+    val words = rememberNowWords()
+    val slides = remember(state, words) { headSlides(state, words, today = words.today(state.now)) }
     val keys = remember(state) { turnableKeys(state) }
     val turning = model.turning
     var news by remember { mutableStateOf<String?>(null) }

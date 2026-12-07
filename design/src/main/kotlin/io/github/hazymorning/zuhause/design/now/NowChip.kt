@@ -330,8 +330,8 @@ public fun NowChipPlaceholder(modifier: Modifier = Modifier) {
 @Composable
 private fun Disc(slide: NowSlide, turn: Turn, cycle: Cycle, isRingShown: Boolean, count: Int, lengths: Lengths) {
     val colours = Zuhause.colours
-    val face by animateColorAsState(slide.face(colours), Motion.weather(), label = "disc")
-    val ink = slide.ink(colours)
+    val face by animateColorAsState(colours.nowFace(slide.tone, slide.urgency), Motion.weather(), label = "disc")
+    val ink = colours.nowInk(slide.urgency)
     val from = turn.from?.takeIf { turn.isLeaving }
     // The last count stays while it fades out, once all but one has gone.
     val last = remember { arrayOfNulls<String>(1) }
@@ -358,7 +358,7 @@ private fun Disc(slide: NowSlide, turn: Turn, cycle: Cycle, isRingShown: Boolean
                     key(from.key) {
                         WeatherIcon(
                             glyph = from.glyph,
-                            tint = from.ink(colours),
+                            tint = colours.nowInk(from.urgency),
                             modifier = Modifier.graphicsLayer { glyph(turn.leavingGlyph(lengths)) },
                             size = Sizes.nowGlyph,
                         )
@@ -685,9 +685,11 @@ private fun wordsRoom(slides: List<NowSlide>, measurer: TextMeasurer, title: Tex
 // The height of a line in [style].
 private fun TextMeasurer.lineHeight(style: TextStyle): Int = measure("", style, maxLines = 1).size.height
 
-private fun NowSlide.face(colours: Colours): Color = urgency?.let(colours::urgent) ?: colours.weather(tone)
+/** The face of the disc of what is going on now: orange or red where it asks for a look ([urgency]), else [tone]'s. */
+internal fun Colours.nowFace(tone: WeatherTone, urgency: Urgency?): Color = urgency?.let(::urgent) ?: weather(tone)
 
-private fun NowSlide.ink(colours: Colours): Color = urgency?.let(colours::urgentInk) ?: colours.textPrimary
+/** The ink of the glyph on that disc. */
+internal fun Colours.nowInk(urgency: Urgency?): Color = urgency?.let(::urgentInk) ?: textPrimary
 
 // What the head's motion measures, in pixels at the screen's density, and how fast words run, in pixels a millisecond.
 private class Lengths(density: Density) {
