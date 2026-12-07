@@ -86,10 +86,6 @@
     <string name="edit_remove_action">Von dieser Seite entfernen</string>
     <string name="edit_on_this_page">Auf dieser Seite</string>
     <string name="edit_everywhere">Überall</string>
-    <string name="edit_move_earlier">Nach vorne</string>
-    <string name="edit_move_later">Nach hinten</string>
-    <string name="edit_move_up">Nach oben</string>
-    <string name="edit_move_down">Nach unten</string>
     <string name="edit_remove_from_page">Von dieser Seite entfernen</string>
     <string name="edit_hide_everywhere">Überall ausblenden</string>
     <string name="edit_glyph">Symbol</string>

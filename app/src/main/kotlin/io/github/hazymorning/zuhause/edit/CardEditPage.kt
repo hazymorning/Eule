@@ -53,7 +53,7 @@ internal fun cardEditPage(
     onDone: () -> Unit,
     onOpenBundle: (ControlId) -> Unit,
 ): EditPage? {
-    val state by app.state.collectUiState { cardEditUiState(it, key.card, key.place) }
+    val state by app.state.collectUiState { cardEditUiState(it, key.card) }
     val shown = state ?: return null
     val more = stringResource(R.string.room_more_name)
     val room = shown.rooms.find { it.id == shown.card.room }
@@ -68,8 +68,8 @@ internal fun cardEditPage(
     }
 }
 
-// What holds on the page the card was tapped on: a size has a look in a room and on Home alone, and a place only where
-// the page orders its cards. Music lists a card's player rather than the card.
+// What holds on the page the card was tapped on: a size has a look in a room and on Home alone. Music lists a card's
+// player rather than the card.
 @Composable
 private fun OnPage(app: App, shown: CardEditUiState, place: EditPlace, onDone: () -> Unit) {
     val card = shown.card
@@ -82,9 +82,6 @@ private fun OnPage(app: App, shown: CardEditUiState, place: EditPlace, onDone: (
             }
 
             EditPlace.Lights, EditPlace.Music, EditPlace.Remote -> Unit
-        }
-        shown.place?.let { at ->
-            PlaceKeys(place = at, towards = Towards.Sides) { by -> app.moveAt(place, subject, by) }
         }
         RemoveKey(onRemove = { app.takeOff(place, subject) }, onDone = onDone)
     }

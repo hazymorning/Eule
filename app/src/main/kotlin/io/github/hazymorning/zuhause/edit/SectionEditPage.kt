@@ -25,7 +25,6 @@ import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
 import io.github.hazymorning.zuhause.haclient.RoomId
 import io.github.hazymorning.zuhause.home.pageCards
-import io.github.hazymorning.zuhause.home.pageGroups
 import io.github.hazymorning.zuhause.home.homeRooms
 import io.github.hazymorning.zuhause.layout.GroupTopic
 import io.github.hazymorning.zuhause.layout.LayoutKey
@@ -42,10 +41,9 @@ import io.github.hazymorning.zuhause.sheet.Sheets
 
 /**
  * A section of a page in edit mode, from its heading, under its name and its page's: its name, the form it shows what
- * it holds in, a grid or a row that scrolls sideways, the keys that move it a place up or down among the page's
- * sections, what it holds with how many, which opens the list of what can stand in it, and taking it off the page.
- * Home's weather has its place and taking it off alone. Each change applies at once; taking it off ends with
- * [onDone]. Null once the section is gone.
+ * it holds in, a grid or a row that scrolls sideways, what it holds with how many, which opens the list of what can
+ * stand in it, and taking it off the page. Home's weather has taking it off alone. Each change applies at once; taking
+ * it off ends with [onDone]. Null once the section is gone.
  */
 @Composable
 internal fun sectionEditPage(app: App, sheets: Sheets, key: SheetKey.EditSection, onDone: () -> Unit): EditPage? {
@@ -64,9 +62,6 @@ internal fun sectionEditPage(app: App, sheets: Sheets, key: SheetKey.EditSection
                 Field(stringResource(R.string.edit_form)) { FormTabs(form = shown.form) { app.setForm(section, it) } }
             }
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.item)) {
-                shown.place?.let { at ->
-                    PlaceKeys(place = at, towards = Towards.Ends) { by -> app.moveSectionBy(shown, by) }
-                }
                 if (section != Section.Weather) {
                     val choose =
                         if (section == Section.Rooms) R.string.edit_choose_rooms else R.string.edit_choose_cards
@@ -98,8 +93,7 @@ internal fun sectionEditPage(app: App, sheets: Sheets, key: SheetKey.EditSection
 /**
  * A section of a page as its sheet shows it: the [name] the user gave it, else null, the [automatic] one it was made
  * with, if it was, else the one its kind ([topic]) or what it is gives it, the [page] it is on, a room's name where it
- * is a room's ([room]), its [form], its [place] among the page's sections and how many cards or rooms it holds
- * ([count]).
+ * is a room's ([room]), its [form] and how many cards or rooms it holds ([count]).
  */
 internal data class SectionEditUiState(
     val section: Section,
@@ -109,9 +103,7 @@ internal data class SectionEditUiState(
     val page: String?,
     val room: RoomId?,
     val form: SectionForm,
-    val place: PagePlace?,
     val count: Int,
-    val order: List<Section>,
 )
 
 /** [section] in [state] as its sheet shows it; null once it is gone. */
@@ -121,7 +113,6 @@ internal fun sectionEditUiState(state: AppState, section: Section): SectionEditU
         is Section.Group -> {
             val room = layout.rooms.find { room -> room.groups.any { it.id == section.group } } ?: return null
             val group = room.groups.first { it.id == section.group }
-            val order = room.pageGroups().map { Section.Group(it.id) }
             val onPage = room.pageCards().map { it.key }.toSet()
             SectionEditUiState(
                 section = section,
@@ -131,9 +122,7 @@ internal fun sectionEditUiState(state: AppState, section: Section): SectionEditU
                 page = room.name,
                 room = room.id,
                 form = layout.formOf(section),
-                place = order.indexOf(section).takeIf { it >= 0 }?.let { PagePlace(at = it, of = order.size) },
                 count = group.cards.count { it.key in onPage },
-                order = order,
             )
         }
 
@@ -143,7 +132,6 @@ internal fun sectionEditUiState(state: AppState, section: Section): SectionEditU
 
         else -> {
             val home = layout.sections.find { it.section == section } ?: return null
-            val order = layout.sections.filter { it.isShown }.map { it.section }
             SectionEditUiState(
                 section = section,
                 name = home.name.takeIf { it != home.generatedName },
@@ -152,14 +140,12 @@ internal fun sectionEditUiState(state: AppState, section: Section): SectionEditU
                 page = null,
                 room = null,
                 form = layout.formOf(section),
-                place = order.indexOf(section).takeIf { it >= 0 }?.let { PagePlace(at = it, of = order.size) },
                 count =
                 when (section) {
                     Section.Rooms -> layout.homeRooms().size
                     Section.Favourites -> layout.favourites.size
                     else -> home.cards.size
                 },
-                order = order,
             )
         }
     }
@@ -173,22 +159,6 @@ internal fun automaticName(section: Section, topic: GroupTopic?): Int =
         Section.Weather -> R.string.home_forecast
         else -> (topic ?: GroupTopic.Other).title
     }
-
-// Moves the section [shown] one place [by] among its page's sections.
-private fun App.moveSectionBy(shown: SectionEditUiState, by: Int) {
-    val order = shown.order
-    val to = order.indexOf(shown.section) + by
-    if (to !in order.indices) return
-    val moved = (order - shown.section).toMutableList().apply { add(to, shown.section) }
-    val before = moved.getOrNull(to + 1)
-    val room = shown.room
-    val section = shown.section
-    if (room != null && section is Section.Group) {
-        moveSection(room = room, group = section.group, before = (before as? Section.Group)?.group)
-    } else {
-        moveHomeSection(section = section, before = before)
-    }
-}
 
 // Takes the section [shown] off its page: a room's with its cards, Home's alone.
 private fun App.removeSectionOf(shown: SectionEditUiState) {
