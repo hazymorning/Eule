@@ -10,9 +10,11 @@ import kotlinx.serialization.Serializable
  *
  * Which members take each part for all of them, the user names, as the universal media player's commands and
  * attributes do. [roles] names the member for a part one member takes, such as the volume; a part no member is named
- * for goes to the one [memberFor] picks. [playback] names the members whose playback the bundle shows and controls, all
- * of them while it names none; the first of them that plays leads. [power] names the members that turn on and off with
- * the bundle, the one [memberFor] picks for [BundleRole.Power] while it names none.
+ * for goes to the one [memberFor] picks. While that member is off, the first of the others that can take the volume or
+ * the inputs and is on takes them, as another integration's player of the same speaker does while Music Assistant holds
+ * its own off. [playback] names the members whose playback the bundle shows and controls, all of them while it names
+ * none; the first of them that plays leads. [power] names the members that turn on and off with the bundle, the one
+ * [memberFor] picks for [BundleRole.Power] while it names none.
  */
 @Serializable
 public data class PlayerBundle(
@@ -49,16 +51,25 @@ public fun PlayerBundle.membersFor(role: BundleRole, controls: Map<ControlId, Co
     members.filter { controls[it]?.can(role) == true }
 
 /**
- * The member of this bundle among [controls] that takes [role]: the one named for it while it can, else the first that
- * can, a speaker or amplifier before a TV for the volume and a TV first for the rest; null when none can. The cover
+ * The member of this bundle among [controls] that takes [role]: the first of [ranked]; null when none can. The cover
  * has none but the one named, as it comes from the member that leads.
  */
-public fun PlayerBundle.memberFor(role: BundleRole, controls: Map<ControlId, Control>): ControlId? {
+public fun PlayerBundle.memberFor(role: BundleRole, controls: Map<ControlId, Control>): ControlId? =
+    if (role == BundleRole.Cover) {
+        roles[role]?.takeIf { it in membersFor(role, controls) }
+    } else {
+        ranked(role, controls).firstOrNull()
+    }
+
+/**
+ * The members of this bundle among [controls] that can take [role], in the order they take it in: the one named for
+ * it first, then a speaker or amplifier before a TV for the volume and a TV first for the rest.
+ */
+internal fun PlayerBundle.ranked(role: BundleRole, controls: Map<ControlId, Control>): List<ControlId> {
     val able = membersFor(role, controls)
     val named = roles[role]?.takeIf { it in able }
-    if (named != null || role == BundleRole.Cover) return named
     val isTvFirst = role != BundleRole.Volume
-    return able.sortedBy { controls.getValue(it).isTv != isTvFirst }.firstOrNull()
+    return listOfNotNull(named) + able.filter { it != named }.sortedBy { controls.getValue(it).isTv != isTvFirst }
 }
 
 /** The members whose playback this bundle shows and controls, in its order: those it names, else all of them. */

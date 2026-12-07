@@ -78,17 +78,21 @@ public fun Home.routed(command: Command): Command = bundling?.routed(command, ow
 /** The bundle [main] stands for, of the members that hold, with the parts named; null while it stands for none. */
 public fun Home.bundleOf(main: ControlId): PlayerBundle? = bundling?.bundles?.find { it.main == main }
 
-/** The members of [bundle] that could take [role], each as the server shows it. */
+/** The members of [bundle] that could take [role], as it sees them. */
 public fun Home.membersFor(bundle: PlayerBundle, role: BundleRole): List<ControlId> =
-    bundle.membersFor(role, (bundling?.raw ?: structure).controls)
+    bundle.membersFor(role, controlsOf(bundle))
 
-/** The member of [bundle] that takes [role], each as the server shows it; null when none can. */
+/** The member of [bundle] that takes [role], as it sees them; null when none can. */
 public fun Home.memberFor(bundle: PlayerBundle, role: BundleRole): ControlId? =
-    bundle.memberFor(role, (bundling?.raw ?: structure).controls)
+    bundle.memberFor(role, controlsOf(bundle))
 
-/** The members of [bundle] that turn on and off with it, each as the server shows it. */
-public fun Home.powerMembers(bundle: PlayerBundle): List<ControlId> =
-    bundle.powerMembers((bundling?.raw ?: structure).controls)
+/** The members of [bundle] that turn on and off with it, as it sees them. */
+public fun Home.powerMembers(bundle: PlayerBundle): List<ControlId> = bundle.powerMembers(controlsOf(bundle))
+
+// The players of [bundle] as it sees them: each as the server shows it, but one that stands for a bundle of its own as
+// that bundle's main player.
+private fun Home.controlsOf(bundle: PlayerBundle): Map<ControlId, Control> =
+    bundling?.controlsOf(bundle.main) ?: (bundling?.raw ?: structure).controls
 
 /** Whether the levels, rooms, devices, controls and weather control are the same as in [other]. */
 public fun Home.hasSameStructure(other: Home?): Boolean =

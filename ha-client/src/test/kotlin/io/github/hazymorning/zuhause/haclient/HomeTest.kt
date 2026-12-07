@@ -383,7 +383,7 @@ class HomeTest {
     }
 
     @Test
-    fun `a bundle is on as its member for on and off is, and sound passed through an input plays nothing of its own`() {
+    fun `a bundle with a TV is on as the TV is, and a sound passed through an input is the TV's`() {
         val bundles = listOf(PlayerBundle(main = TV, members = listOf(TV, KITCHEN_SPEAKER)))
         val input = """{"+": {"s": "playing", "a": {"source": "Optical In"}}}"""
         val off = """{"+": {"s": "off"}}"""
@@ -391,6 +391,52 @@ class HomeTest {
         val tvOff = on.apply(HomeInput.StatesChanged(changes("c", mapOf("living_room_tv" to off))))
         val phases = listOf(on, tvOff).map { (it.bundled(bundles).states.getValue(TV) as ControlState.Media).phase }
         assertEquals(listOf(MediaPhase.Idle, MediaPhase.Off), phases)
+    }
+
+    @Test
+    fun `a bundle without a TV plays what a member passes through, at the volume of one that is on`() {
+        // Music Assistant's player of an amplifier off, as it says while it plays nothing itself, without a volume;
+        // the amplifier's own player passing the TV's sound through from HDMI.
+        val bundles = listOf(PlayerBundle(main = KITCHEN_SPEAKER, members = listOf(KITCHEN_SPEAKER, OFFICE_SPEAKER)))
+        val home = loaded().apply(HomeInput.StatesChanged(changes("c", mapOf(KITCHEN to AMP_OFF, OFFICE to HDMI))))
+        val amp = home.bundled(bundles)
+        val state = amp.states.getValue(KITCHEN_SPEAKER) as ControlState.Media
+        val shown = listOf(state.phase, state.title, state.source, state.volume)
+        assertEquals(listOf(MediaPhase.Playing, null, "HDMI", 0.4), shown)
+        // The volume and the inputs go to the player that is on, and so does playback, as it leads.
+        val routed =
+            listOf(
+                Command.SetVolume(listOf(KITCHEN_SPEAKER), VOLUME),
+                Command.SelectSource(listOf(KITCHEN_SPEAKER), "Wi-Fi"),
+                Command.Pause(listOf(KITCHEN_SPEAKER)),
+            ).map(amp::routed)
+        assertEquals(listOf(listOf(OFFICE_SPEAKER)), routed.map { it.controls }.distinct())
+        // Idle, the amplifier's own player keeps the bundle on, whatever Music Assistant's says.
+        val idle = home.apply(HomeInput.StatesChanged(changes("c", mapOf(OFFICE to """{"+": {"s": "idle"}}"""))))
+        val phase = (idle.bundled(bundles).states.getValue(KITCHEN_SPEAKER) as ControlState.Media).phase
+        assertEquals(MediaPhase.Idle, phase)
+    }
+
+    @Test
+    fun `a member that is the main player of a bundle of its own stands for all of it in another`() {
+        // The amplifier of the last test in the TV's bundle, named for its volume by its Music Assistant player.
+        val amp = PlayerBundle(main = KITCHEN_SPEAKER, members = listOf(KITCHEN_SPEAKER, OFFICE_SPEAKER))
+        val tv = PlayerBundle(TV, listOf(TV, KITCHEN_SPEAKER), roles = mapOf(BundleRole.Volume to KITCHEN_SPEAKER))
+        val raw = loaded().apply(HomeInput.StatesChanged(changes("c", mapOf(KITCHEN to AMP_OFF, OFFICE to HDMI))))
+        val home = raw.bundled(listOf(amp, tv))
+        // The TV shows the amplifier's volume, is on as the TV is, and sends its volume to the amplifier's player that
+        // is on, which a command to shows on both bundles at once.
+        val state = home.states.getValue(TV) as ControlState.Media
+        assertEquals(listOf(MediaPhase.Idle, 0.4, "Live TV"), listOf(state.phase, state.volume, state.source))
+        val volume = Command.StepVolume(listOf(TV), isUp = true)
+        assertEquals(volume.copy(controls = listOf(OFFICE_SPEAKER)), home.routed(volume))
+        val set = Command.SetVolume(listOf(TV), VOLUME)
+        val sent = raw.sent(home.routed(set)).bundled(listOf(amp, tv))
+        assertEquals(setOf(OFFICE_SPEAKER, KITCHEN_SPEAKER, TV), sent.pending)
+        // Bundles made of each other do not go round: the volume still ends at the player that is on.
+        val circle = listOf(amp, PlayerBundle(main = OFFICE_SPEAKER, members = listOf(OFFICE_SPEAKER, KITCHEN_SPEAKER)))
+        val toAmp = set.copy(controls = listOf(KITCHEN_SPEAKER))
+        assertEquals(set.copy(controls = listOf(OFFICE_SPEAKER)), raw.bundled(circle).routed(toAmp))
     }
 
     @Test
@@ -551,6 +597,16 @@ private val VACUUM = ControlId("vacuum.robot_vacuum")
 private val LIVING_SPEAKER = ControlId("media_player.living_room_speaker")
 private val OFFICE_SPEAKER = ControlId("media_player.office_speaker")
 private val KITCHEN_SPEAKER = ControlId("media_player.kitchen_speaker")
+private const val KITCHEN = "kitchen_speaker"
+private const val OFFICE = "office_speaker"
+
+// A Music Assistant player that is off, which reports no volume then.
+private const val AMP_OFF = """{"+": {"s": "off"}, "-": {"a": ["volume_level", "is_volume_muted", "media_title"]}}"""
+
+// An amplifier that passes a TV's sound through from HDMI and can choose its input.
+private const val HDMI =
+    """{"+": {"s": "playing", "a": {"source": "HDMI", "source_list": ["Wi-Fi", "HDMI"], "supported_features": """ +
+        """548285}}, "-": {"a": ["media_title", "media_artist"]}}"""
 private const val GROUPING = 524_288
 private const val VOLUME = 0.3
 private const val KEY = 1L
