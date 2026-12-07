@@ -10,6 +10,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -50,9 +51,10 @@ internal class ConnectionLoop(private val state: ClientState, private val authen
     @Volatile var active: AddressCandidate? = null
         private set
 
-    /** The pass serving the socket in use, for a question of the client's own. */
-    @Volatile var serving: ConnectionPass? = null
-        private set
+    private val servingPass = MutableStateFlow<ConnectionPass?>(null)
+
+    /** The pass serving the socket in use, for a question or a subscription of the client's own. */
+    val serving: StateFlow<ConnectionPass?> = servingPass.asStateFlow()
 
     /** Whether the server has had its time to announce itself on the current local route. */
     val isDiscoveryWindowOver: Boolean get() = localSince.elapsedNow() >= DISCOVERY_WINDOW
@@ -174,7 +176,7 @@ internal class ConnectionLoop(private val state: ClientState, private val authen
     // Serves [running] until it ends, or until a home address has taken over; returns that one, or null.
     private suspend fun follow(scope: CoroutineScope, running: RunningPass): RunningPass? {
         active = running.candidate
-        serving = running.pass
+        servingPass.value = running.pass
         state.activeAddress.value = ActiveAddress(running.candidate.address, running.candidate.isInternal)
         state.homeOnlyAway.value = false
         var next: RunningPass? = null
@@ -200,7 +202,7 @@ internal class ConnectionLoop(private val state: ClientState, private val authen
                 }
         } finally {
             running.end(state)
-            serving = next?.pass
+            servingPass.value = next?.pass
             if (next == null) {
                 active = null
                 state.activeAddress.value = null

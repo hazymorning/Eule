@@ -14,6 +14,7 @@ import mockwebserver3.RecordedRequest
 import okhttp3.Response
 import okhttp3.WebSocket
 import okhttp3.WebSocketListener
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.CopyOnWriteArrayList
 
@@ -36,6 +37,22 @@ internal class FakeServer : Dispatcher() {
     /** The bodies of the image uploads, and the area changes the server took. */
     val uploads = CopyOnWriteArrayList<String>()
     val areaUpdates = CopyOnWriteArrayList<JsonObject>()
+
+    /** Every message the clients sent, in order. */
+    val received = CopyOnWriteArrayList<JsonObject>()
+
+    /** The notifications `persistent_notification/subscribe` sends first, by id, as JSON. */
+    @Volatile var notifications = "{}"
+
+    /** The issues `repairs/list_issues` answers with, as JSON. */
+    @Volatile var issues = "[]"
+
+    /** The texts `frontend/get_translations` answers with, by category, as JSON. */
+    val translations = ConcurrentHashMap<String, String>()
+
+    /** What the server keeps for every user, by key, as JSON; and who follows it, by socket and subscription. */
+    val systemData = ConcurrentHashMap<String, String>()
+    private val systemFollowers = CopyOnWriteArrayList<Triple<WebSocket, Int, String>>()
     var tokenAnswer: MockResponse =
         MockResponse.Builder().body("""{"access_token":"$FRESH","token_type":"Bearer","expires_in":1800}""").build()
 
@@ -100,6 +117,7 @@ internal class FakeServer : Dispatcher() {
 
         override fun onMessage(webSocket: WebSocket, text: String) {
             val message = Json.parseToJsonElement(text).jsonObject
+            received += message
             val id = (message["id"] as? JsonPrimitive)?.int ?: 0
             val type = message.getValue("type").jsonPrimitive.content
             val isFresh = (message["access_token"] as? JsonPrimitive)?.content == FRESH
@@ -109,6 +127,12 @@ internal class FakeServer : Dispatcher() {
                     "subscribe_entities" -> "[${result(id, "null")},${event(id)}]"
                     "auth/current_user" -> result(id, """{"id":"user","name":"Tester","is_admin":$isAdmin}""")
                     "config/area_registry/update" -> updateArea(id, message)
+                    "persistent_notification/subscribe" -> notificationsFirst(id)
+                    "repairs/list_issues" -> result(id, """{"issues":$issues}""")
+                    "frontend/get_translations" ->
+                        result(id, """{"resources":${translations[message.text("category")] ?: "{}"}}""")
+                    "frontend/subscribe_system_data" -> followSystemData(webSocket, id, message.text("key"))
+                    "frontend/set_system_data" -> setSystemData(id, message)
                     in fixtures -> result(id, fixture(fixtures.getValue(type)))
                     else -> result(id, "null")
                 }
@@ -116,10 +140,40 @@ internal class FakeServer : Dispatcher() {
         }
     }
 
+    /** Sends [event] as an event of the subscription the client made with the message [id], on the last socket. */
+    fun send(id: Int, event: String) {
+        sockets.last().send(eventMessage(id, event))
+    }
+
+    /** The id of the last message the clients sent that [matches]. */
+    fun idOf(matches: (JsonObject) -> Boolean): Int = received.last(matches).getValue("id").jsonPrimitive.int
+
+    // Home Assistant sends the result, then every notification as current.
+    private fun notificationsFirst(id: Int): String =
+        "[${result(id, "null")},${eventMessage(id, """{"type":"current","notifications":$notifications}""")}]"
+
+    // Home Assistant sends what it keeps before the result.
+    private fun followSystemData(webSocket: WebSocket, id: Int, key: String): String {
+        systemFollowers += Triple(webSocket, id, key)
+        return "[${eventMessage(id, """{"value":${systemData[key] ?: "null"}}""")},${result(id, "null")}]"
+    }
+
+    // Only an administrator may keep something for everyone; whoever follows it hears at once.
+    private fun setSystemData(id: Int, message: JsonObject): String {
+        if (!isAdmin) return refusal(id)
+        val key = message.text("key")
+        val value = message.getValue("value").toString()
+        systemData[key] = value
+        for ((socket, followed, followedKey) in systemFollowers) {
+            if (followedKey == key) socket.send(eventMessage(followed, """{"value":$value}"""))
+        }
+        return result(id, "null")
+    }
+
     // Home Assistant's require_admin: an administrator's change is taken and answered with the area, anyone else's
     // refused.
     private fun updateArea(id: Int, message: JsonObject): String {
-        if (!isAdmin) return """{"id":$id,"type":"result","success":false,"error":{"code":"unauthorized","message":"Unauthorized"}}"""
+        if (!isAdmin) return refusal(id)
         areaUpdates += message
         return result(id, """{"area_id":"${message.getValue("area_id").jsonPrimitive.content}"}""")
     }
@@ -137,10 +191,17 @@ internal const val GOING_AWAY = 1001
 
 private fun result(id: Int, result: String) = """{"id":$id,"type":"result","success":true,"result":$result}"""
 
+private fun eventMessage(id: Int, event: String) = """{"id":$id,"type":"event","event":$event}"""
+
+private fun refusal(id: Int) =
+    """{"id":$id,"type":"result","success":false,"error":{"code":"unauthorized","message":"Unauthorized"}}"""
+
+private fun JsonObject.text(key: String): String = getValue(key).jsonPrimitive.content
+
 // The recorded snapshot, sent as the event of this subscription.
 private fun event(id: Int): String {
     val recorded = Json.parseToJsonElement(fixture("subscribe_entities")) as JsonArray
-    return """{"id":$id,"type":"event","event":${recorded[1].jsonObject.getValue("event")}}"""
+    return eventMessage(id, recorded[1].jsonObject.getValue("event").toString())
 }
 
 private fun fixture(name: String): String =

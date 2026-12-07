@@ -1,8 +1,8 @@
 package io.github.hazymorning.zuhause.haclient
 
+import io.github.hazymorning.zuhause.haclient.protocol.StateJson
 import java.time.Instant
 import java.time.LocalDate
-import java.time.OffsetDateTime
 import java.time.ZoneId
 
 /**
@@ -37,6 +37,12 @@ public class Home internal constructor(
      * server has no prediction or the request failed, and after a cold start, because it is never asked for again.
      */
     public val prior: List<ControlId> by lazy { source.prior.map(::ControlId) }
+
+    /** The updates the server offers now, in its order; one skipped or installed is no longer among them. */
+    public val updates: List<PendingUpdate> by lazy { source.updates() }
+
+    /** The people of the home, each with the user they sign in as, in the server's order. */
+    public val people: List<Person> by lazy { source.people() }
 
     /** The states as the players report them or pending commands expect them, before bundles stand in for them. */
     internal val ownStates: Map<ControlId, ControlState> =
@@ -118,8 +124,19 @@ private fun CalendarEvent.startDay(zone: ZoneId): LocalDate = Instant.ofEpochMil
  * only what it reports with the state changed, such as its brightness. Null where the server has not told it, as
  * before the first connection.
  */
-public fun Home.changedAt(control: ControlId): Instant? =
-    source.states[control.value]?.changedAt?.let { Instant.ofEpochMilli((it * MILLIS_PER_SECOND).toLong()) }
+public fun Home.changedAt(control: ControlId): Instant? = source.states[control.value]?.changedInstant
+
+/**
+ * Whether the device of [battery] reports it charging, as Home Assistant's own pages read it: by a sensor of the device
+ * whose kind is `battery_charging`. False where the device reports none.
+ */
+public fun Home.isCharging(battery: ControlId): Boolean {
+    val device = controls[battery]?.device?.value ?: return false
+    return source.entities.any { entry ->
+        val state = source.states[entry.entityId]
+        entry.deviceId == device && state?.attributes?.string("device_class") == CHARGING && state.state == "on"
+    }
+}
 
 /**
  * When [control], a scene or a script, last ran, as Home Assistant keeps it across its restarts, unlike when its state
@@ -133,7 +150,12 @@ public fun Home.lastRun(control: ControlId): Instant? {
             "script" -> state.attributes.string("last_triggered")
             else -> null
         }
-    return at?.let { runCatching { OffsetDateTime.parse(it).toInstant() }.getOrNull() }
+    return at?.isoInstant()
 }
 
+/** When this state last changed, as the server tells it; null where it has not. */
+internal val StateJson.changedInstant: Instant?
+    get() = changedAt?.let { Instant.ofEpochMilli((it * MILLIS_PER_SECOND).toLong()) }
+
 private const val MILLIS_PER_SECOND = 1000
+private const val CHARGING = "battery_charging"
