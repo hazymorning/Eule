@@ -232,7 +232,7 @@ public fun NowChip(
     }
 
     val measurer = rememberTextMeasurer()
-    val title = Zuhause.type.title
+    val title = Zuhause.type.heading
     val label = Zuhause.type.label
     val all = if (slides.any { it.key == slide.key }) slides else slides + slide
     val room = remember(all, measurer, title, label) { wordsRoom(all, measurer, title, label) }
@@ -322,7 +322,7 @@ public fun NowChip(
 @Composable
 public fun NowChipPlaceholder(modifier: Modifier = Modifier) {
     val measurer = rememberTextMeasurer()
-    val title = Zuhause.type.title
+    val title = Zuhause.type.heading
     val label = Zuhause.type.label
     val density = LocalDensity.current
     val height =
@@ -435,7 +435,7 @@ private fun Words(slide: NowSlide, turn: Turn, cycle: Cycle, drag: () -> Float, 
 private fun Lines(slide: NowSlide, cycle: Cycle?, isShown: Boolean, isStill: Boolean, lengths: Lengths) {
     val colours = Zuhause.colours
     Column {
-        RunningLine(slide.title, Zuhause.type.title, colours.textPrimary, cycle, TITLE, isShown, isStill, lengths)
+        RunningLine(slide.title, Zuhause.type.heading, colours.textPrimary, cycle, TITLE, isShown, isStill, lengths)
         slide.text?.let { text ->
             RunningLine(text, Zuhause.type.label, colours.textSecondary, cycle, TEXT, isShown, isStill, lengths)
         }

@@ -42,7 +42,7 @@ internal fun QuietPlace(text: String, modifier: Modifier = Modifier, glyph: Glyp
             horizontalArrangement = Arrangement.spacedBy(Spacing.related),
         ) {
             if (glyph != null) GlyphIcon(glyph = glyph, tint = colours.textSecondary, size = Sizes.iconSmall)
-            Text(text = text, style = Zuhause.type.label, colour = colours.textSecondary)
+            Text(text = text, style = Zuhause.type.body, colour = colours.textSecondary)
         }
     }
 }

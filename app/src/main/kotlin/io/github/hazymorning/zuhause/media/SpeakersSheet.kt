@@ -11,9 +11,9 @@ import io.github.hazymorning.zuhause.R
 import io.github.hazymorning.zuhause.SendCommand
 import io.github.hazymorning.zuhause.card.errorText
 import io.github.hazymorning.zuhause.design.Formats
+import io.github.hazymorning.zuhause.design.control.Labelled
 import io.github.hazymorning.zuhause.design.media.PlayerRow
 import io.github.hazymorning.zuhause.design.media.SpeakerRow
-import io.github.hazymorning.zuhause.design.navigation.SectionHeader
 import io.github.hazymorning.zuhause.design.settings.SettingsGroup
 import io.github.hazymorning.zuhause.design.sheet.Sheet
 import io.github.hazymorning.zuhause.design.sheet.SheetAction
@@ -85,8 +85,7 @@ internal fun SpeakersContent(
         )
         Sources(player = leader, onSend = onSend)
         if (others.isNotEmpty()) {
-            Section {
-                SectionHeader(title = stringResource(R.string.music_also))
+            Labelled(label = stringResource(R.string.music_also)) {
                 SettingsGroup(
                     rows =
                     others.map { other ->
@@ -105,8 +104,7 @@ internal fun SpeakersContent(
             }
         }
         if (idle.isNotEmpty()) {
-            Section {
-                SectionHeader(title = stringResource(R.string.music_others))
+            Labelled(label = stringResource(R.string.music_others)) {
                 IdleSpeakers(speakers = idle, onSend = onSend, onOpen = onOpen)
             }
         }

@@ -144,6 +144,7 @@ private fun AppearanceList(
                                 title = stringResource(choice.title),
                                 mark = if (choice == language) RowMark.Selected else RowMark.Unselected,
                                 onTap = { onLanguage(choice) },
+                                isPlain = true,
                             )
                         }
                     },

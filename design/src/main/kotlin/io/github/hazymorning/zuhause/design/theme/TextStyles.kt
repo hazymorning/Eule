@@ -15,13 +15,22 @@ import androidx.compose.ui.unit.sp
 import io.github.hazymorning.zuhause.design.R
 
 /**
- * The type scale, all in Geologica, upright and with its soft ends (no sharpness): five sizes for what is read, and
- * one more for the figures of a badge, in two weights of its variable weight. What heads something is set at [STRONG],
- * a little short of bold, everything else at [REGULAR], a little over regular; size sets a text's level and colour what
- * is secondary in it, so no third weight is needed. The
- * large titles run a little tighter, their words a little further apart (see [wordSpacing]). Figures are tabular
- * throughout, so a value that moves under a finger, a temperature, a percentage, a slider's value, does not shift its
- * neighbours. Sizes are sp, so the phone's font scale applies.
+ * The type scale, all in Geologica, upright and with its soft ends (no sharpness): four sizes and two weights, nothing
+ * else, so that a screen reads as one. Size tells a text's level, weight what heads something, colour what is
+ * secondary:
+ *
+ * - [display], a screen's title;
+ * - [title], what heads a sheet or a section of a page;
+ * - [heading] and [body], everything else that is read or touched, a name strong, the rest regular: a row, a label
+ *   and its value, a key, a tab, a field, a subtitle, running text;
+ * - [label], only the line under a name, such as a card's state or a row's room, a time, a hint under a field, and the
+ *   figures along a graph.
+ *
+ * What heads something is set at [STRONG], a little short of bold, everything else at [REGULAR], a little over
+ * regular. The badge's figures ([small]) are part of its mark, not text to read. The large titles run a little
+ * tighter, their words a little further apart (see [wordSpacing]). Figures are tabular throughout, so a value that
+ * moves under a finger, a temperature, a percentage, a slider's value, does not shift its neighbours. Sizes are sp,
+ * so the phone's font scale applies.
  *
  * What heads something, a title or a name, breaks its lines as a heading does, into lines of about one length; running
  * text and labels break as paragraphs do. Every text breaks between whole words, a name in a list's row or a line of
@@ -29,32 +38,31 @@ import io.github.hazymorning.zuhause.design.R
  * hyphenated, where [Text] lays it out ("Wohnzimmer- / deckenleuchte"), rather than cut at any letter.
  */
 public object TextStyles {
-    /** A screen's title and a room's name on its picture. */
+    /** A screen's title, a room's name on its picture and Home's temperature. */
     public val display: TextStyle = style(size = 30f, weight = STRONG, tracking = TITLE_TRACKING, height = 1.1f)
 
     /**
-     * A sheet's title, the largest on it: a step under a screen's, as a sheet is a part of the screen, and a step over
-     * a section's. Also a page's title or a room's name in the bar it has gone up under, and the one value a sheet's
-     * control is set to, between its minus and its plus.
+     * What heads a sheet or a section of a page, a step under a screen's title: a sheet's title, a section's, a room's
+     * name on its card or in the bar it has gone up under, the title of what plays.
      */
-    public val headline: TextStyle = style(size = 24f, weight = STRONG, tracking = TITLE_TRACKING, height = 1.15f)
-
-    /** A section's title and a room's name on its card. */
-    public val title: TextStyle = style(size = 18f, weight = STRONG, tracking = TITLE_TRACKING, height = 1.2f)
+    public val title: TextStyle = style(size = 20f, weight = STRONG, tracking = TITLE_TRACKING, height = 1.2f)
 
     /** A name that heads its tile, card or row: a device, a room, what is playing. */
     public val heading: TextStyle = style(size = 15f, weight = STRONG, tracking = -0.01f, height = 1.25f)
 
-    /** Running text, a subtitle and a row of a list. */
+    /**
+     * Everything else that is read or touched: a row, what a control sets and its value, the words of a key, a tab or a
+     * field, a subtitle and running text.
+     */
     public val body: TextStyle = style(size = 15f, weight = REGULAR, height = 1.4f)
 
     /**
-     * A state line, a value, a key, a link or a note: "Off", "75 %", "All off"; and what labels a figure: a graph's
-     * axis, a reading's name, the remote's VOL and CH.
+     * Only the line under a name: a card's state, a row's room, a time, a hint or an error under a field; and the
+     * figures along a graph or a track's time.
      */
     public val label: TextStyle = style(size = 13f, weight = REGULAR, height = 1.3f)
 
-    /** The figures of a badge on a tab's icon, and nothing else: no text to read is set this small. */
+    /** The figures of a badge on a tab's icon, part of its mark: no text to read is set this small. */
     public val small: TextStyle = style(size = 11f, weight = REGULAR, tracking = 0.01f, height = 1.3f)
 }
 
@@ -71,7 +79,7 @@ private const val TITLE_TRACKING = -0.025f
 private const val WORD_SPACING = 0.04f
 
 // The smallest size of a large title, the title's.
-private const val LARGE_TITLE = 18f
+private const val LARGE_TITLE = 20f
 
 private val geologica: Map<Int, FontFamily> =
     listOf(REGULAR, STRONG).associateWith { weight ->

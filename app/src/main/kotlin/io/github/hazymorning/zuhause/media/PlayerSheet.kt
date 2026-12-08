@@ -10,14 +10,14 @@ import io.github.hazymorning.zuhause.R
 import io.github.hazymorning.zuhause.SendCommand
 import io.github.hazymorning.zuhause.design.Formats
 import io.github.hazymorning.zuhause.design.R as DesignR
+import io.github.hazymorning.zuhause.design.control.Labelled
 import io.github.hazymorning.zuhause.design.control.LabelledSlider
 import io.github.hazymorning.zuhause.design.icon.Glyph
 import io.github.hazymorning.zuhause.design.media.PlayerSteps
 import io.github.hazymorning.zuhause.design.media.SpeakerRow
-import io.github.hazymorning.zuhause.design.navigation.SectionHeader
 import io.github.hazymorning.zuhause.design.settings.SettingsGroup
-import io.github.hazymorning.zuhause.design.sheet.Sheet
 import io.github.hazymorning.zuhause.design.sheet.MainKeys
+import io.github.hazymorning.zuhause.design.sheet.Sheet
 import io.github.hazymorning.zuhause.design.sheet.SheetAction
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.endingOnWords
@@ -132,12 +132,11 @@ private fun skipAction(
         isEnabled = player.isActive,
     )
 
-// The music of others the speaker could group with, each where it plays over what it plays, with the mark of a
-// speaker row: a tap joins it, or leaves the one it plays along with, at once.
+// The music of others the speaker could group with, under their name as every group on a sheet, each where it plays
+// over what it plays, with the mark of a speaker row: a tap joins it, or leaves the one it plays along with, at once.
 @Composable
 private fun PlayAlong(player: PlayerUiState, streams: List<SpeakerGroupUiState>, onSend: SendCommand) {
-    Section {
-        SectionHeader(title = stringResource(R.string.music_play_along))
+    Labelled(label = stringResource(R.string.music_play_along)) {
         SettingsGroup(
             rows =
             streams.map { group ->

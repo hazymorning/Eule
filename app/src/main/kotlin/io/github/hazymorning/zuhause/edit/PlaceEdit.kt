@@ -7,9 +7,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import io.github.hazymorning.zuhause.App
 import io.github.hazymorning.zuhause.R
+import io.github.hazymorning.zuhause.design.control.Labelled
 import io.github.hazymorning.zuhause.design.settings.ListRow
 import io.github.hazymorning.zuhause.design.settings.SettingsGroup
-import io.github.hazymorning.zuhause.design.sheet.Field
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.layout.Container
 import io.github.hazymorning.zuhause.layout.LayoutKey
@@ -21,7 +21,7 @@ import io.github.hazymorning.zuhause.sheet.EditPlace
  */
 @Composable
 internal fun OnThisPage(content: @Composable ColumnScope.() -> Unit) {
-    Field(stringResource(R.string.edit_on_this_page)) {
+    Labelled(stringResource(R.string.edit_on_this_page)) {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.item), content = content)
     }
 }

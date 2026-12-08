@@ -123,7 +123,7 @@ private fun SheetHead(title: String, subtitle: String?) {
     ) {
         Text(
             text = title,
-            style = Zuhause.type.headline,
+            style = Zuhause.type.title,
             colour = colours.textPrimary,
             maxLines = Counts.nameLines,
             modifier = Modifier.semantics { heading() },

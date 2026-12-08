@@ -19,6 +19,7 @@ import io.github.hazymorning.zuhause.App
 import io.github.hazymorning.zuhause.AppState
 import io.github.hazymorning.zuhause.R
 import io.github.hazymorning.zuhause.design.R as DesignR
+import io.github.hazymorning.zuhause.design.control.Labelled
 import io.github.hazymorning.zuhause.design.control.RoundButton
 import io.github.hazymorning.zuhause.design.control.RoundTone
 import io.github.hazymorning.zuhause.design.control.SwitchBar
@@ -34,7 +35,6 @@ import io.github.hazymorning.zuhause.design.navigation.tabName
 import io.github.hazymorning.zuhause.design.settings.Hint
 import io.github.hazymorning.zuhause.design.settings.ListRow
 import io.github.hazymorning.zuhause.design.settings.SettingsGroup
-import io.github.hazymorning.zuhause.design.sheet.Field
 import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Zuhause
@@ -143,7 +143,7 @@ private fun Group(
                 }
             }
         }
-    Field(headingOf(group.heading)) {
+    Labelled(headingOf(group.heading)) {
         SettingsGroup(rows = rows)
         if (group.more > 0) Hint(pluralStringResource(id = R.plurals.edit_more_matches, count = group.more, group.more))
     }

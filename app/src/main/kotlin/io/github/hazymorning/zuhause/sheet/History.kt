@@ -1,8 +1,6 @@
 package io.github.hazymorning.zuhause.sheet
 
 import android.text.format.DateFormat
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -16,11 +14,9 @@ import androidx.compose.ui.res.stringResource
 import io.github.hazymorning.zuhause.R
 import io.github.hazymorning.zuhause.design.Formats
 import io.github.hazymorning.zuhause.design.Timing
+import io.github.hazymorning.zuhause.design.control.Labelled
 import io.github.hazymorning.zuhause.design.graph.GraphPoint
 import io.github.hazymorning.zuhause.design.graph.LineGraph
-import io.github.hazymorning.zuhause.design.theme.Spacing
-import io.github.hazymorning.zuhause.design.theme.Text
-import io.github.hazymorning.zuhause.design.theme.Zuhause
 import io.github.hazymorning.zuhause.haclient.ControlId
 import io.github.hazymorning.zuhause.haclient.Reading
 import kotlinx.coroutines.delay
@@ -54,9 +50,8 @@ internal fun History(control: ControlId, label: String, valueText: (Double) -> S
     val is24Hour = DateFormat.is24HourFormat(LocalContext.current)
     val values = readings.orEmpty().mapNotNull { it.value }
     val empty = stringResource(if (isMissing) R.string.sheet_history_unavailable else R.string.sheet_history_none)
-    // The label as quiet as a row's on a sheet, the graph's own lines in the ink under it.
-    Column(verticalArrangement = Arrangement.spacedBy(Spacing.related)) {
-        Text(text = label, style = Zuhause.type.body, colour = Zuhause.colours.textSecondary)
+    // Named as every control on a sheet is, the graph's own lines in the ink under its name.
+    Labelled(label = label) {
         LineGraph(
             points = readings?.map { GraphPoint(time = it.time, value = it.value) },
             start = since.toEpochMilli(),

@@ -62,7 +62,5 @@
     <string name="offline_home_only">Home Assistant can only be reached at home. You see the state as of %1$s.</string>
     <string name="offline_unreachable">Home Assistant does not answer. You see the state as of %1$s.</string>
     <string name="sheet_light_mood">Light mood</string>
-    <string name="sheet_kelvin_warm">Warm tone</string>
-    <string name="sheet_kelvin_neutral">Neutral</string>
-    <string name="sheet_kelvin_cool">Daylight</string>
+    <string name="sheet_light_colour">Light colour</string>
 </resources>

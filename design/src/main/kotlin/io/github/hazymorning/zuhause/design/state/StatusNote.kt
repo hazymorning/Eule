@@ -44,6 +44,6 @@ public fun StatusNote(
         horizontalArrangement = Arrangement.spacedBy(Spacing.related),
     ) {
         GlyphIcon(glyph = glyph, tint = colours.textSecondary, size = Sizes.iconSmall)
-        Text(text = text, style = Zuhause.type.label, colour = colours.textPrimary)
+        Text(text = text, style = Zuhause.type.body, colour = colours.textPrimary)
     }
 }

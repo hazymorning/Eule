@@ -57,7 +57,7 @@ public fun Tabs(
 ) {
     val haptics = rememberHaptics()
     val measurer = rememberTextMeasurer()
-    val style = Zuhause.type.label
+    val style = Zuhause.type.body
     val radius = Radii.control
     val perRow = columns.coerceIn(1, options.size.coerceAtLeast(1))
     BoxWithConstraints(
@@ -127,7 +127,7 @@ private fun Tab(option: String, isSelected: Boolean, isActive: Boolean, modifier
     ) {
         Text(
             text = option,
-            style = Zuhause.type.label,
+            style = Zuhause.type.body,
             colour = ink,
             align = TextAlign.Center,
         )

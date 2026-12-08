@@ -255,7 +255,7 @@ private fun Titles(leader: PlayerUiState, place: String) {
     Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.line)) {
         Text(
             text = title,
-            style = Zuhause.type.headline,
+            style = Zuhause.type.title,
             colour = colours.textPrimary,
             maxLines = Counts.nameLines,
             modifier = Modifier.semantics { heading() },

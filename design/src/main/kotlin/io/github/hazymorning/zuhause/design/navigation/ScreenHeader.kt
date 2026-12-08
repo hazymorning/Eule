@@ -202,7 +202,7 @@ private fun BarRow(
 private fun BarWords(title: String, modifier: Modifier = Modifier, line: String? = null) {
     val colours = Zuhause.colours
     Column(modifier = modifier.clearAndSetSemantics { testTag = TestTags.BAR_WORDS }) {
-        Text(text = title, style = Zuhause.type.headline, colour = colours.textPrimary, maxLines = 1)
+        Text(text = title, style = Zuhause.type.title, colour = colours.textPrimary, maxLines = 1)
         if (line != null) {
             Text(
                 text = line,

@@ -20,13 +20,13 @@ import androidx.compose.ui.res.stringResource
 import io.github.hazymorning.zuhause.App
 import io.github.hazymorning.zuhause.R
 import io.github.hazymorning.zuhause.card.cardGlyphChoices
+import io.github.hazymorning.zuhause.design.control.Labelled
 import io.github.hazymorning.zuhause.design.control.SwitchBar
 import io.github.hazymorning.zuhause.design.control.Tabs
 import io.github.hazymorning.zuhause.design.settings.GlyphChoice
 import io.github.hazymorning.zuhause.design.settings.ListRow
 import io.github.hazymorning.zuhause.design.settings.RowMark
 import io.github.hazymorning.zuhause.design.settings.SettingsGroup
-import io.github.hazymorning.zuhause.design.sheet.Field
 import io.github.hazymorning.zuhause.design.theme.Motion
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.feature.Pages
@@ -144,7 +144,7 @@ private fun Everywhere(
                 )
             }
         }
-    Field(stringResource(R.string.edit_everywhere)) { SettingsGroup(rows = rows) }
+    Labelled(stringResource(R.string.edit_everywhere)) { SettingsGroup(rows = rows) }
 }
 
 // The parts of what holds everywhere that unfold under their rows.

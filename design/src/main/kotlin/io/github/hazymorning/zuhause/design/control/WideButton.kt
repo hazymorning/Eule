@@ -56,7 +56,7 @@ public fun WideButton(
         horizontalArrangement = Arrangement.spacedBy(Spacing.related, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(text = text, style = Zuhause.type.label, colour = ink, align = TextAlign.Center)
+        Text(text = text, style = Zuhause.type.body, colour = ink, align = TextAlign.Center)
         if (isPending) {
             Box(Modifier.size(Sizes.iconSmall).pendingRing(isPending = true, colour = ink, corner = Radii.mark))
         }

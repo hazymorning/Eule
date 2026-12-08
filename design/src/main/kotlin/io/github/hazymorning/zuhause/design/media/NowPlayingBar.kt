@@ -7,8 +7,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
@@ -18,7 +18,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.unit.LayoutDirection
@@ -43,9 +42,9 @@ import kotlin.math.abs
  * across the screen's width. Its face is a shade off the navigation's, and what scrolls under it shows through it
  * blurred, so that it reads as a layer of its own. It holds one row ([NowPlayingRow]) for each music that plays, known
  * by its [keys], the one shown first first; [row] draws each. A sideways swipe on the row shows the next music, or the
- * one before, and music that starts shows at once. Where more than one plays, a fine strip along the bar's foot tells
- * which of them shows ([Strip]); it lies in the room the dock keeps under the row, so that the bar stays as tall
- * however many play.
+ * one before, and music that starts shows at once. Where more than one plays, a row of dots in the middle of the bar's
+ * top tells how many and which of them shows ([Dots]); they lie in the room the dock keeps above the row, so that the
+ * bar stays as tall however many play.
  */
 @Composable
 public fun NowPlayingBar(keys: List<Any>, modifier: Modifier = Modifier, row: @Composable (index: Int) -> Unit) {
@@ -69,10 +68,10 @@ public fun NowPlayingBar(keys: List<Any>, modifier: Modifier = Modifier, row: @C
         ) {
             HorizontalPager(state = pager, key = { keys[it] }, verticalAlignment = Alignment.Top) { page -> row(page) }
             if (keys.size > 1) {
-                Strip(
+                Dots(
                     count = keys.size,
                     shown = { pager.currentPage + pager.currentPageOffsetFraction },
-                    modifier = Modifier.align(Alignment.BottomCenter),
+                    modifier = Modifier.align(Alignment.TopCenter),
                 )
             }
         }
@@ -132,31 +131,33 @@ private fun Step(step: CardAction.Tap) {
     RoundButton(glyph = step.glyph, description = step.description, onTap = step.onTap, tone = RoundTone.Clear)
 }
 
-// The strip along the bar's foot: as wide as the bar and [Sizes.track] high, parted into a piece for each music, a
-// gap as wide as the strip is high between them, from the start of the line as the pages lie. The piece of the music
-// shown is lit, the others lie in the track's tone; [shown] is the page the bar stands on, with how far a swipe has
-// taken it towards the next, so that the light passes from piece to piece with the finger. It only tells, and takes
-// no touch: the row under it keeps its swipe.
+// The dots over the bar's row, in the middle of its width and of the room the dock keeps above the row: one for each
+// music, [Sizes.pageDot] across and [Spacing.related] apart, from the start of the line as the pages lie. The dot of the
+// music shown is lit, the others lie in the track's tone; [shown] is the page the bar stands on, with how far a swipe
+// has taken it towards the next, so that the light passes from dot to dot with the finger. They only tell, and take no
+// touch: the row under them keeps its swipe.
 @Composable
-private fun Strip(count: Int, shown: () -> Float, modifier: Modifier) {
+private fun Dots(count: Int, shown: () -> Float, modifier: Modifier) {
     val colours = Zuhause.colours
+    val dot = Sizes.pageDot
+    val gap = Spacing.related
     Spacer(
         modifier =
         modifier
-            .fillMaxWidth()
-            .height(Sizes.track)
+            .padding(top = (Sizes.navigationInset - dot) / 2)
+            .size(width = dot * count + gap * (count - 1), height = dot)
             .drawBehind {
-                val gap = size.height
-                val piece = (size.width - gap * (count - 1)) / count
+                val radius = size.height / 2
+                val step = size.height + gap.toPx()
                 val at = shown()
                 repeat(count) { index ->
-                    val start = index * (piece + gap)
-                    val left = if (layoutDirection == LayoutDirection.Rtl) size.width - start - piece else start
+                    val start = radius + index * step
+                    val x = if (layoutDirection == LayoutDirection.Rtl) size.width - start else start
                     val lit = (1f - abs(at - index)).coerceIn(0f, 1f)
-                    drawRect(
+                    drawCircle(
                         color = lerp(colours.track, colours.textSecondary, lit),
-                        topLeft = Offset(left, 0f),
-                        size = Size(piece, size.height),
+                        radius = radius,
+                        center = Offset(x, radius),
                     )
                 }
             },

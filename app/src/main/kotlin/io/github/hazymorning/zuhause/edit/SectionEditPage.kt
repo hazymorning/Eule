@@ -10,6 +10,7 @@ import androidx.compose.ui.res.stringResource
 import io.github.hazymorning.zuhause.App
 import io.github.hazymorning.zuhause.AppState
 import io.github.hazymorning.zuhause.R
+import io.github.hazymorning.zuhause.design.control.Labelled
 import io.github.hazymorning.zuhause.design.control.Tabs
 import io.github.hazymorning.zuhause.design.icon.Glyph
 import io.github.hazymorning.zuhause.design.icon.GlyphIcon
@@ -17,7 +18,6 @@ import io.github.hazymorning.zuhause.design.navigation.Tab
 import io.github.hazymorning.zuhause.design.navigation.tabName
 import io.github.hazymorning.zuhause.design.settings.ListRow
 import io.github.hazymorning.zuhause.design.settings.SettingsGroup
-import io.github.hazymorning.zuhause.design.sheet.Field
 import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Text
@@ -55,11 +55,11 @@ internal fun sectionEditPage(app: App, sheets: Sheets, key: SheetKey.EditSection
     val page = shown.room?.let { shown.page ?: stringResource(R.string.room_more_name) } ?: tabName(Tab.Home)
     return EditPage(title = name, subtitle = page) {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.group)) {
-            Field(stringResource(R.string.edit_name)) {
+            Labelled(stringResource(R.string.edit_name)) {
                 NameField(name = name, automatic = automatic) { app.rename(section.subject, it) }
             }
             if (section != Section.Weather) {
-                Field(stringResource(R.string.edit_form)) { FormTabs(form = shown.form) { app.setForm(section, it) } }
+                Labelled(stringResource(R.string.edit_form)) { FormTabs(form = shown.form) { app.setForm(section, it) } }
             }
             val rows =
                 buildList<@Composable () -> Unit> {

@@ -18,10 +18,10 @@ import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
 
 /**
- * A section's title, flush with the page's line and a step larger than the names of what it heads, with an optional
- * text [action] at the end: "All", "All off". On a sheet, whose own title is larger still, it is a step smaller, as a
- * part of the sheet. The row is as tall as the action's touch area, so the title and the action share one centre
- * line. A title that can be renamed ([isRenamable]), as a section's in edit mode, wears a pencil right after its
+ * A section's title on a page, flush with the page's line and a step larger than the names of what it heads, with an
+ * optional text [action] at the end: "All", "All off". A sheet has no sections: what it holds is named as a control is
+ * ([io.github.hazymorning.zuhause.design.control.Labelled]). The row is as tall as the action's touch area, so the
+ * title and the action share one centre line. A title that can be renamed ([isRenamable]), as a section's in edit mode, wears a pencil right after its
  * words. [end] is what stands last in the row, after the action, such as the grip of a section in edit mode.
  */
 @Composable
@@ -46,7 +46,7 @@ public fun SectionHeader(
         ) {
             Text(
                 text = title,
-                style = if (Zuhause.isOnSurface) Zuhause.type.heading else Zuhause.type.title,
+                style = Zuhause.type.title,
                 colour = colours.textPrimary,
                 modifier = Modifier.weight(1f, fill = false).semantics { heading() },
             )

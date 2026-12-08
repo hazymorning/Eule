@@ -36,7 +36,7 @@ public fun UndoNote(text: String, onUndo: () -> Unit, modifier: Modifier = Modif
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Spacing.item),
     ) {
-        Text(text = text, style = Zuhause.type.label, colour = colours.textPrimary)
+        Text(text = text, style = Zuhause.type.body, colour = colours.textPrimary)
         TextLink(text = stringResource(R.string.control_undo), onTap = onUndo)
     }
 }

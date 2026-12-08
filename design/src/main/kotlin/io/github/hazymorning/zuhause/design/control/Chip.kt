@@ -41,7 +41,7 @@ public fun Chip(text: String, onTap: () -> Unit, modifier: Modifier = Modifier, 
     val content by animateColorAsState(ink, Motion.state(), label = "chipInk")
     Text(
         text = text,
-        style = Zuhause.type.label,
+        style = Zuhause.type.body,
         colour = content,
         maxLines = 1,
         modifier =
@@ -65,7 +65,7 @@ public fun TextLink(text: String, onTap: () -> Unit, modifier: Modifier = Modifi
     val colours = Zuhause.colours
     Text(
         text = text,
-        style = Zuhause.type.label,
+        style = Zuhause.type.body,
         colour = if (isMuted) colours.textSecondary else colours.textPrimary,
         maxLines = 1,
         modifier =
@@ -97,7 +97,7 @@ public fun FoldLink(text: String, onTap: () -> Unit, modifier: Modifier = Modifi
     ) { words ->
         Text(
             text = words,
-            style = Zuhause.type.label,
+            style = Zuhause.type.body,
             colour = Zuhause.colours.textSecondary,
             maxLines = 1,
             modifier = Modifier.padding(horizontal = Spacing.page),

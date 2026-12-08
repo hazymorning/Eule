@@ -7,10 +7,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.res.stringResource
 import io.github.hazymorning.zuhause.App
 import io.github.hazymorning.zuhause.R
+import io.github.hazymorning.zuhause.design.control.Labelled
 import io.github.hazymorning.zuhause.design.navigation.Tab
 import io.github.hazymorning.zuhause.design.navigation.tabName
 import io.github.hazymorning.zuhause.design.settings.SettingsGroup
-import io.github.hazymorning.zuhause.design.sheet.Field
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.feature.Pages
 import io.github.hazymorning.zuhause.feature.collectUiState
@@ -37,7 +37,7 @@ internal fun playerEditPage(app: App, key: SheetKey.EditPlayer, onDone: () -> Un
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.group)) {
             OnThisPage { RemoveRow(onRemove = { app.takeOff(key.place, subject) }, onDone = onDone) }
             val rows = features.playerRows(app, pages, shown.id)
-            if (rows.isNotEmpty()) Field(stringResource(R.string.edit_everywhere)) { SettingsGroup(rows = rows) }
+            if (rows.isNotEmpty()) Labelled(stringResource(R.string.edit_everywhere)) { SettingsGroup(rows = rows) }
         }
     }
 }

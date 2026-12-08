@@ -45,7 +45,7 @@ public fun MediaKey(
         GlyphIcon(glyph = glyph, tint = colours.textSecondary, size = Sizes.iconSmall)
         Text(
             text = text,
-            style = Zuhause.type.label,
+            style = Zuhause.type.body,
             colour = colours.textSecondary,
             maxLines = 1,
             modifier = Modifier.weight(1f, fill = false).clearAndSetSemantics {},

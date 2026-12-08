@@ -15,10 +15,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import io.github.hazymorning.zuhause.App
 import io.github.hazymorning.zuhause.R
+import io.github.hazymorning.zuhause.design.control.Labelled
 import io.github.hazymorning.zuhause.design.settings.ListRow
 import io.github.hazymorning.zuhause.design.settings.RowMark
 import io.github.hazymorning.zuhause.design.settings.SettingsGroup
-import io.github.hazymorning.zuhause.design.sheet.Field
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
@@ -47,13 +47,13 @@ internal fun roomEditPage(app: App, sheets: Sheets, key: SheetKey.EditRoom): Edi
     val room = shown.room
     return EditPage(title = roomName(shown.summary), subtitle = shown.summary.floor) {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.group)) {
-            Field(stringResource(R.string.edit_name)) {
+            Labelled(stringResource(R.string.edit_name)) {
                 NameField(
                     name = roomName(shown.summary),
                     automatic = room.generatedName ?: stringResource(R.string.room_more_name),
                 ) { app.rename(LayoutKey.Room(room.id), it) }
             }
-            Field(stringResource(R.string.edit_picture)) {
+            Labelled(stringResource(R.string.edit_picture)) {
                 Picture(app = app, shown = shown, onPick = { pick.launch(request) })
             }
         }

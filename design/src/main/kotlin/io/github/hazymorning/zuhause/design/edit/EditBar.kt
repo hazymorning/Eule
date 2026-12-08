@@ -122,6 +122,6 @@ private fun SetDownHere(isOver: Boolean) {
         horizontalArrangement = Arrangement.spacedBy(Spacing.item, Alignment.CenterHorizontally),
     ) {
         GlyphIcon(glyph = Glyph.Minus, tint = ink, size = Sizes.iconSmall)
-        Text(text = stringResource(R.string.edit_remove_here), style = Zuhause.type.label, colour = ink, maxLines = 1)
+        Text(text = stringResource(R.string.edit_remove_here), style = Zuhause.type.body, colour = ink, maxLines = 1)
     }
 }

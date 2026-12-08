@@ -60,7 +60,7 @@ public fun SourceCard(name: String, isSelected: Boolean, onTap: () -> Unit, modi
     ) {
         Text(
             text = name,
-            style = Zuhause.type.label,
+            style = Zuhause.type.body,
             colour = ink,
             maxLines = 2,
             modifier = Modifier.weight(1f),
@@ -97,6 +97,6 @@ public fun SourceTile(name: String, isSelected: Boolean, onTap: () -> Unit, modi
             .padding(horizontal = Spacing.related, vertical = Spacing.line),
         contentAlignment = Alignment.Center,
     ) {
-        Text(text = name, style = Zuhause.type.label, colour = ink, maxLines = 2, align = TextAlign.Center)
+        Text(text = name, style = Zuhause.type.body, colour = ink, maxLines = 2, align = TextAlign.Center)
     }
 }

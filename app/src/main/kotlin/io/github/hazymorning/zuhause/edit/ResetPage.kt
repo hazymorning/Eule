@@ -52,7 +52,7 @@ internal fun resetPage(app: App, room: RoomId?, onDone: () -> Unit): EditPage {
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.group)) {
             Text(text = body, style = Zuhause.type.body, colour = Zuhause.colours.textPrimary)
-            Text(text = summary, style = Zuhause.type.label, colour = Zuhause.colours.textSecondary)
+            Text(text = summary, style = Zuhause.type.body, colour = Zuhause.colours.textSecondary)
         }
     }
 }

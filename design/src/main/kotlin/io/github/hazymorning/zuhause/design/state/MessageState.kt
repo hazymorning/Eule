@@ -57,7 +57,7 @@ public fun MessageState(
             verticalArrangement = Arrangement.spacedBy(Spacing.related),
         ) {
             if (title != null) {
-                Text(text = title, style = Zuhause.type.label, colour = colours.textPrimary, align = TextAlign.Center)
+                Text(text = title, style = Zuhause.type.heading, colour = colours.textPrimary, align = TextAlign.Center)
             }
             Text(text = message, style = Zuhause.type.body, colour = colours.textSecondary, align = TextAlign.Center)
         }

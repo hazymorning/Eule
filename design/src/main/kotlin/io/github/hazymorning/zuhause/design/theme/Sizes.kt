@@ -178,11 +178,11 @@ public object Sizes {
     public val coverTile: Dp = 32.dp
     public val coverLines: Dp = 40.dp
 
-    /**
-     * The fine rail of how far what plays has come, and the strip of which music the docked player shows, where several
-     * play: they only tell, and take no touch.
-     */
+    /** The fine rail of how far what plays has come: it only tells, and takes no touch. */
     public val track: Dp = 3.dp
+
+    /** The dots that tell which music the docked player shows, where several play: they only tell, and take no touch. */
+    public val pageDot: Dp = 6.dp
 
     /**
      * A slider's track, in which its thumb stands, wherever it lies: as tall as a sheet's button, tall enough to read

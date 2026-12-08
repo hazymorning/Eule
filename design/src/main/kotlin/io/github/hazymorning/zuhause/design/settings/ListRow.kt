@@ -27,9 +27,10 @@ import io.github.hazymorning.zuhause.design.theme.tappable
 
 /**
  * A row of a settings group with [title] over [detail] and a [mark] at its end: a server to choose, a proposed room, a
- * step of the first load, a page to open. Of a choice, the chosen title is bolder than the others. [onTap] makes the
- * whole row the target; [action], such as a text link, stands at its end instead of a mark. A row that [isPlain] has
- * its title in the weight of a setting's label, as the rows of a setting beside it have theirs, such as a switch.
+ * step of the first load, a page to open. Of a choice, the check alone tells the chosen one, as among a dropdown's
+ * options: its title keeps the weight of the others. [onTap] makes the whole row the target; [action], such as a text
+ * link, stands at its end instead of a mark. A row that [isPlain] has its title in the weight of running text, as an
+ * option that is only a word has, or the rows of a setting beside it, such as a switch; any other title is a name.
  */
 @Composable
 public fun ListRow(
@@ -67,8 +68,7 @@ public fun ListRow(
         horizontalArrangement = Arrangement.spacedBy(Spacing.item),
     ) {
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.line)) {
-            val isLight = isPlain || mark == RowMark.Unselected
-            Text(text = title, style = if (isLight) type.body else type.heading, colour = colours.textPrimary)
+            Text(text = title, style = if (isPlain) type.body else type.heading, colour = colours.textPrimary)
             if (detail != null) Text(text = detail, style = type.label, colour = colours.textSecondary)
         }
         action?.invoke()
