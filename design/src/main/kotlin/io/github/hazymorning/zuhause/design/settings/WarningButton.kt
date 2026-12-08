@@ -4,15 +4,16 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.wrapContentHeight
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
+import io.github.hazymorning.zuhause.design.theme.Radii
 import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
 import io.github.hazymorning.zuhause.design.theme.block
+import io.github.hazymorning.zuhause.design.theme.rounded
 import io.github.hazymorning.zuhause.design.theme.tappable
 
 /**
@@ -31,7 +32,7 @@ public fun WarningButton(text: String, onTap: () -> Unit, modifier: Modifier = M
             .fillMaxWidth()
             .heightIn(min = Sizes.touch)
             .tappable(onTap = onTap)
-            .block(RoundedCornerShape(Zuhause.blockCorner))
+            .block(rounded(Radii.card))
             .padding(horizontal = Spacing.inset, vertical = Spacing.row)
             .wrapContentHeight(),
     )

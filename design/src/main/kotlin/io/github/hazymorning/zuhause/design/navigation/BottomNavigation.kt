@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
@@ -67,6 +66,7 @@ import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Zuhause
 import io.github.hazymorning.zuhause.design.theme.lifted
+import io.github.hazymorning.zuhause.design.theme.rounded
 import io.github.hazymorning.zuhause.design.theme.tappable
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
@@ -402,7 +402,7 @@ private fun ArrangedTab(
 // holds it.
 @Composable
 private fun TabTile(size: Dp, isLifted: Boolean, content: @Composable () -> Unit) {
-    val shape = RoundedCornerShape(Radii.control)
+    val shape = rounded(Radii.control)
     Box(
         modifier =
         Modifier
@@ -450,7 +450,7 @@ private fun Badge(badge: TabBadge) {
     when (badge) {
         TabBadge.Dot ->
             Box(Modifier.badgeGround(colours.nav, corner = DotCorner)) {
-                Box(Modifier.size(Sizes.badgeDot).background(colours.accent, RoundedCornerShape(DotCorner)))
+                Box(Modifier.size(Sizes.badgeDot).background(colours.accent, rounded(DotCorner)))
             }
         is TabBadge.Count -> CountBadge(count = badge.count.toString(), ground = colours.nav)
     }

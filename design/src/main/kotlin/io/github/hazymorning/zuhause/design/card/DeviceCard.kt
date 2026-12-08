@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -51,6 +50,7 @@ import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
 import io.github.hazymorning.zuhause.design.theme.raisedBy
+import io.github.hazymorning.zuhause.design.theme.rounded
 import io.github.hazymorning.zuhause.design.theme.tappable
 
 /**
@@ -134,7 +134,7 @@ public fun DeviceCard(
         modifier
             .fillMaxWidth()
             .then(size)
-            .raisedBy(raise = raise, face = face, shape = RoundedCornerShape(Radii.card))
+            .raisedBy(raise = raise, face = face, shape = rounded(Radii.card))
             .tappable(onTap = onOpen, label = stringResource(R.string.control_details))
             .semantics {
                 if (quick != null) {
@@ -183,7 +183,7 @@ public fun IconBox(glyph: Glyph, isOn: Boolean, modifier: Modifier = Modifier, i
         modifier
             .size(Sizes.iconBox)
             .pendingRing(isPending = isPending, colour = colours.textSecondary, corner = Radii.control)
-            .background(box, RoundedCornerShape(Radii.control)),
+            .background(box, rounded(Radii.control)),
         contentAlignment = Alignment.Center,
     ) {
         Crossfade(targetState = glyph, animationSpec = Motion.fade(), label = "glyph") { shown ->
@@ -316,7 +316,7 @@ private fun Cover(cover: ImageBitmap) {
         bitmap = cover,
         contentDescription = null,
         contentScale = ContentScale.Crop,
-        modifier = Modifier.size(Sizes.iconBox).clip(RoundedCornerShape(Radii.control)),
+        modifier = Modifier.size(Sizes.iconBox).clip(rounded(Radii.control)),
     )
 }
 

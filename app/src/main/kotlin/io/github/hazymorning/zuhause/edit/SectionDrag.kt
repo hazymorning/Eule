@@ -5,7 +5,6 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.lazy.LazyListItemInfo
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -51,6 +50,8 @@ import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Zuhause
 import io.github.hazymorning.zuhause.design.theme.lifted
+import io.github.hazymorning.zuhause.design.theme.roundOf
+import io.github.hazymorning.zuhause.design.theme.rounded
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -304,7 +305,7 @@ internal fun <K : Any> Modifier.arrangedHeading(
     val face = Zuhause.colours.surfaceOff
     val isLifted = drag.isLifted(key)
     val radius = Radii.control
-    val shadow = Modifier.lifted(isLifted = isLifted, shape = RoundedCornerShape(radius))
+    val shadow = Modifier.lifted(isLifted = isLifted, shape = rounded(radius))
     val change = stringResource(R.string.edit_change_action)
     val moves = moveLabels()
     // Where the heading has its place, and where it is drawn.
@@ -328,7 +329,7 @@ internal fun <K : Any> Modifier.arrangedHeading(
             then(shadow).drawBehind {
                 drawRoundRect(
                     color = face.copy(alpha = face.alpha * drag.fold),
-                    cornerRadius = CornerRadius(radius.toPx()),
+                    cornerRadius = CornerRadius(roundOf(radius.toPx(), size.minDimension)),
                 )
             }
         }.onGloballyPositioned { places[1] = it }

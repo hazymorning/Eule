@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -20,6 +19,7 @@ import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
+import io.github.hazymorning.zuhause.design.theme.rounded
 
 /**
  * An empty or failed place, said calmly: the [glyph] in a tone-in-tone box, [title], [message] and an optional
@@ -47,7 +47,7 @@ public fun MessageState(
             modifier =
             Modifier
                 .size(Sizes.stepper)
-                .background(Zuhause.controlFace, RoundedCornerShape(Radii.control)),
+                .background(Zuhause.controlFace, rounded(Radii.control)),
             contentAlignment = Alignment.Center,
         ) {
             GlyphIcon(glyph = glyph, tint = if (isError) colours.warning else colours.textSecondary, size = Sizes.stateIcon)

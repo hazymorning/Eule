@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -18,6 +17,7 @@ import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
+import io.github.hazymorning.zuhause.design.theme.rounded
 import io.github.hazymorning.zuhause.design.theme.tappable
 
 /**
@@ -42,7 +42,7 @@ public fun WideButton(
             .fillMaxWidth()
             .heightIn(min = Sizes.touch)
             .tappable(onTap = onTap, isEnabled = !isPending)
-            .background(fill, RoundedCornerShape(Radii.control))
+            .background(fill, rounded(Radii.control))
             .padding(horizontal = Spacing.inset, vertical = Spacing.row),
         horizontalArrangement = Arrangement.spacedBy(Spacing.related, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,

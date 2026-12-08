@@ -29,7 +29,7 @@ import io.github.hazymorning.zuhause.design.TestTags
 import io.github.hazymorning.zuhause.design.control.RoundButton
 import io.github.hazymorning.zuhause.design.control.RoundTone
 import io.github.hazymorning.zuhause.design.icon.Glyph
-import io.github.hazymorning.zuhause.design.theme.InSheet
+import io.github.hazymorning.zuhause.design.theme.Enclosed
 import io.github.hazymorning.zuhause.design.theme.Radii
 import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
@@ -38,6 +38,7 @@ import io.github.hazymorning.zuhause.design.theme.Zuhause
 import io.github.hazymorning.zuhause.design.theme.endingOnWords
 import io.github.hazymorning.zuhause.design.theme.fadingEdges
 import io.github.hazymorning.zuhause.design.theme.fadingSides
+import io.github.hazymorning.zuhause.design.theme.rounded
 
 /**
  * The one frame of every sheet: its head, which tells what the sheet is about and how that is, once: its [title], the
@@ -45,10 +46,11 @@ import io.github.hazymorning.zuhause.design.theme.fadingSides
  * TalkBack reads out as it changes; at the head's end the close button, and before it the one [action] of what the
  * sheet is about, such as a light's switch. Nothing under the head says again what the head says. Under it [content] in
  * a column, a group's gap ([Spacing.group]) under the head and between its blocks, whatever the sheet: a block keeps no
- * gap of its own around it, and has a control's corners ([Zuhause.blockCorner]), parallel to the sheet's. One margin,
- * [SheetMargin], runs around all of it, the same on all four sides, so that no sheet stands taller at its foot than at
- * its sides. Content taller than the sheet may grow scrolls under the head, which stays where it is, and fades out
- * where it meets the head or the sheet's foot.
+ * gap of its own around it. One margin, [SheetMargin], runs around all of it, the same on all four sides, so that no
+ * sheet stands taller at its foot than at its sides. Every corner in the sheet is nested in the sheet's own, which
+ * stands that margin out from it ([Enclosed]): a block takes half the sheet's corner ([Radii.card]), a control a
+ * control's ([Radii.control]). Content taller than the sheet may grow scrolls under the head, which stays where it is,
+ * and fades out where it meets the head or the sheet's foot.
  */
 @Composable
 public fun SheetFrame(
@@ -64,7 +66,7 @@ public fun SheetFrame(
     val scroll = rememberScrollState()
     // What scrolls fades out under the head and at the foot, once it lies there.
     val fade = with(LocalDensity.current) { Sizes.scrollFade.toPx() }
-    InSheet {
+    Enclosed(corner = Radii.sheet, inset = SheetMargin) {
         Column(modifier = modifier.fillMaxWidth()) {
             Row(
                 modifier =
@@ -148,7 +150,7 @@ public val SheetMargin: Dp = Spacing.page
 /** The shape of a sheet: a sheet's corner ([Radii.sheet]) on every corner. */
 public val SheetShape: RoundedCornerShape
     @Composable @ReadOnlyComposable
-    get() = RoundedCornerShape(Radii.sheet)
+    get() = rounded(Radii.sheet)
 
 /**
  * Lays a row that scrolls sideways across the whole sheet, through its margin at either side, as such a row runs to the

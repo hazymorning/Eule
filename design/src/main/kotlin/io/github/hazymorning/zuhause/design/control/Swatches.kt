@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -38,6 +37,7 @@ import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
 import io.github.hazymorning.zuhause.design.theme.raisedBy
+import io.github.hazymorning.zuhause.design.theme.rounded
 import io.github.hazymorning.zuhause.design.theme.selectionRing
 import io.github.hazymorning.zuhause.design.theme.tappable
 import kotlin.math.abs
@@ -109,7 +109,7 @@ private fun Swatch(index: Int, name: String, isSelected: Boolean, onSelect: (Int
             .raisedBy(
                 raise = raise,
                 face = if (isSelected) colours.surfaceOn else Zuhause.controlFace,
-                shape = RoundedCornerShape(Radii.control),
+                shape = rounded(Radii.control),
             )
             .semantics { this.selected = isSelected }
             .padding(vertical = Spacing.row, horizontal = Spacing.related),
@@ -120,7 +120,7 @@ private fun Swatch(index: Int, name: String, isSelected: Boolean, onSelect: (Int
         Box(
             Modifier
                 .size(Sizes.moodDisc)
-                .background(colour, RoundedCornerShape(Radii.control))
+                .background(colour, rounded(Radii.control))
                 .then(if (isSelected) Modifier.selectionRing(colour, corner = Radii.control) else Modifier),
         )
         Text(

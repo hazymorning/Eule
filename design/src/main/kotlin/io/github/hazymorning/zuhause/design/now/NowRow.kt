@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -52,6 +51,7 @@ import io.github.hazymorning.zuhause.design.theme.WeatherTone
 import io.github.hazymorning.zuhause.design.theme.Zuhause
 import io.github.hazymorning.zuhause.design.theme.isMotionReduced
 import io.github.hazymorning.zuhause.design.theme.raisedBy
+import io.github.hazymorning.zuhause.design.theme.rounded
 import io.github.hazymorning.zuhause.design.theme.tappable
 import io.github.hazymorning.zuhause.design.weather.WeatherIcon
 import kotlinx.coroutines.launch
@@ -150,7 +150,7 @@ public fun NowRow(
                     .raisedBy(
                         raise = 1f,
                         face = colours.nowFace(tone, urgency),
-                        shape = RoundedCornerShape(Radii.control),
+                        shape = rounded(Radii.control),
                         lift = Lift.Control,
                     )
                     .then(onOpen?.let { Modifier.tappable(onTap = it, label = details) } ?: Modifier),

@@ -3,14 +3,15 @@ package io.github.hazymorning.zuhause.design.weather
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.semantics
+import io.github.hazymorning.zuhause.design.theme.Radii
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
 import io.github.hazymorning.zuhause.design.theme.block
+import io.github.hazymorning.zuhause.design.theme.rounded
 
 /**
  * A small measured value under its label, three to a row: Feels like, Wind, Humidity. It is a block as every other
@@ -19,7 +20,7 @@ import io.github.hazymorning.zuhause.design.theme.block
 @Composable
 public fun StatBox(label: String, value: String, modifier: Modifier = Modifier) {
     val colours = Zuhause.colours
-    val shape = RoundedCornerShape(Zuhause.blockCorner)
+    val shape = rounded(Radii.card)
     Column(
         modifier =
         modifier

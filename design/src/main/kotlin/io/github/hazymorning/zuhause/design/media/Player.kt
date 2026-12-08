@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -36,6 +35,7 @@ import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
 import io.github.hazymorning.zuhause.design.theme.coverWash
+import io.github.hazymorning.zuhause.design.theme.rounded
 
 /**
  * The page of a player that fills the screen: the canvas, tinted softly at its head by the colour its cover is about
@@ -56,9 +56,10 @@ public fun Modifier.playerWash(seed: Color?): Modifier {
 }
 
 /**
- * The cover of what plays, at the head of its player: square, as large as the room it is given, its corners a card's,
- * its edges the player's, playing or paused. A new cover fades in. Without one, a quiet face with [glyph], a note or a
- * TV, large enough to read as the face's own.
+ * The cover of what plays, at the head of its player: square, as large as the room it is given, its corners a
+ * surface's ([Radii.card]), a card's on the page and half a sheet's in a sheet, its edges the player's, playing or
+ * paused. A new cover fades in. Without one, a quiet face with [glyph], a note or a TV, large enough to read as the
+ * face's own.
  */
 @Composable
 public fun PlayerCover(cover: ImageBitmap?, modifier: Modifier = Modifier, glyph: Glyph = Glyph.Music) {
@@ -95,7 +96,7 @@ public fun PlayerProgress(
             Modifier
                 .fillMaxWidth()
                 .height(Sizes.track)
-                .clip(RoundedCornerShape(Sizes.hairline))
+                .clip(rounded(Sizes.hairline))
                 .background(colours.track)
                 .drawBehind {
                     drawRect(

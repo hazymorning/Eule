@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -30,6 +29,7 @@ import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
 import io.github.hazymorning.zuhause.design.theme.block
+import io.github.hazymorning.zuhause.design.theme.rounded
 
 /**
  * A setting that is on or off as a row: on the page a card of its own, on a sheet ([Zuhause.isOnSurface]) and in a
@@ -72,7 +72,7 @@ public fun SwitchBar(
                 if (Zuhause.isOnSurface || LocalIsInGroup.current) {
                     Modifier
                 } else {
-                    Modifier.block(RoundedCornerShape(Zuhause.blockCorner)).padding(horizontal = Spacing.inset)
+                    Modifier.block(rounded(Radii.card)).padding(horizontal = Spacing.inset)
                 },
             )
             .padding(vertical = Spacing.row),
@@ -85,7 +85,7 @@ public fun SwitchBar(
             if (detail != null) Text(text = detail, style = Zuhause.type.label, colour = colours.textSecondary)
         }
         Box(
-            modifier = Modifier.size(Sizes.switchMark).background(fill, RoundedCornerShape(Radii.control)),
+            modifier = Modifier.size(Sizes.switchMark).background(fill, rounded(Radii.control)),
             contentAlignment = Alignment.Center,
         ) {
             Crossfade(targetState = isOn, animationSpec = Motion.fade(), label = "mark") { shown ->

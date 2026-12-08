@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -30,6 +29,7 @@ import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Zuhause
 import io.github.hazymorning.zuhause.design.theme.raisedBy
+import io.github.hazymorning.zuhause.design.theme.rounded
 import io.github.hazymorning.zuhause.design.theme.tappable
 
 /**
@@ -82,7 +82,7 @@ private fun Choice(glyph: Glyph, isSelected: Boolean, modifier: Modifier, onTap:
         modifier =
         modifier
             .height(Sizes.choice)
-            .raisedBy(raise = raise, face = face, shape = RoundedCornerShape(Radii.control))
+            .raisedBy(raise = raise, face = face, shape = rounded(Radii.control))
             .tappable(onTap = onTap, role = Role.RadioButton)
             .semantics {
                 contentDescription = name

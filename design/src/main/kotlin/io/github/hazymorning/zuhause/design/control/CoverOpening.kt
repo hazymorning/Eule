@@ -6,7 +6,6 @@ import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -32,6 +31,7 @@ import io.github.hazymorning.zuhause.design.theme.Motion
 import io.github.hazymorning.zuhause.design.theme.Radii
 import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Zuhause
+import io.github.hazymorning.zuhause.design.theme.rounded
 
 /**
  * A cover's window and its blind, right on the sheet: the glass shows through the open [fraction] (0 closed, 1 open),
@@ -84,7 +84,7 @@ public fun CoverOpening(
             .height(Sizes.coverOpening)
             .then(meaning)
             .then(drag)
-            .clip(RoundedCornerShape(Radii.control))
+            .clip(rounded(Radii.control))
             .background(colours.surfaceOff)
             .drawBehind { drawBlind(colours, open = if (isDragging) fraction else animated.value) },
     )

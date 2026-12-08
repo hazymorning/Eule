@@ -13,7 +13,6 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
@@ -47,13 +46,16 @@ import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Zuhause
 import io.github.hazymorning.zuhause.design.theme.face
 import io.github.hazymorning.zuhause.design.theme.raisedShadow
+import io.github.hazymorning.zuhause.design.theme.roundOf
+import io.github.hazymorning.zuhause.design.theme.rounded
 import io.github.hazymorning.zuhause.design.theme.tappable
 
 /**
- * A button that holds one glyph: a square [size] wide with a control's corners ([Radii.control]), whatever its size,
- * never a disc; at least 48 dp to touch (Compose widens small targets). With [isPending] a thin ring turns around it,
- * its corners parallel to the button's, while the home has not confirmed the tap yet. Without [onTap] it only shows a
- * state in its [tone], such as a room's power while all in the room is off, and takes no tap.
+ * A button that holds one glyph: a square [size] wide with a control's corners ([Radii.control]), no more of them than
+ * a third of its side ([rounded]), so that it is never a disc; at least 48 dp to touch (Compose widens small targets).
+ * With [isPending] a thin ring turns around it, its corners parallel to the button's, while the home has not confirmed
+ * the tap yet. Without [onTap] it only shows a state in its [tone], such as a room's power while all in the room is
+ * off, and takes no tap.
  */
 @Composable
 public fun RoundButton(
@@ -146,7 +148,8 @@ internal fun raiseOf(tone: RoundTone?): Float {
 
 /**
  * A short arc that turns around the element while [isPending], along an outline a little outside it, whose corners are
- * as much rounder than the element's [corner] as it stands off it, so that the two run parallel.
+ * as much rounder than the element's [corner], as the element takes it ([roundOf]), as it stands off it, so that the
+ * two run parallel.
  */
 @Composable
 internal fun Modifier.pendingRing(isPending: Boolean, colour: Color, corner: Dp): Modifier {
@@ -160,7 +163,7 @@ internal fun Modifier.pendingRing(isPending: Boolean, colour: Color, corner: Dp)
     return drawWithCache {
         val inset = Sizes.pendingRingInset.toPx()
         val around = Rect(left = -inset, top = -inset, right = size.width + inset, bottom = size.height + inset)
-        val round = corner.toPx() + inset
+        val round = roundOf(corner.toPx(), size.minDimension) + inset
         val outline = Path().apply { addRoundRect(RoundRect(around, CornerRadius(round))) }
         val measure = PathMeasure().apply { setPath(outline, forceClosed = true) }
         val length = measure.length
@@ -181,6 +184,6 @@ internal fun Modifier.pendingRing(isPending: Boolean, colour: Color, corner: Dp)
 // The shape of every button that holds a glyph.
 private val ButtonShape: Shape
     @Composable @ReadOnlyComposable
-    get() = RoundedCornerShape(Radii.control)
+    get() = rounded(Radii.control)
 
 private const val PENDING_SHARE = 0.25f

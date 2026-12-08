@@ -4,7 +4,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -18,6 +17,7 @@ import io.github.hazymorning.zuhause.design.theme.Radii
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
+import io.github.hazymorning.zuhause.design.theme.rounded
 
 /**
  * The quiet note after something that can be taken back, such as "All off": what happened ([text]) and Undo, in the
@@ -26,7 +26,7 @@ import io.github.hazymorning.zuhause.design.theme.Zuhause
 @Composable
 public fun UndoNote(text: String, onUndo: () -> Unit, modifier: Modifier = Modifier) {
     val colours = Zuhause.colours
-    val shape = RoundedCornerShape(Radii.control)
+    val shape = rounded(Radii.control)
     Row(
         modifier =
         modifier

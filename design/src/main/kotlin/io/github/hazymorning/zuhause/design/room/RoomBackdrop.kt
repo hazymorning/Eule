@@ -6,7 +6,6 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -24,6 +23,7 @@ import io.github.hazymorning.zuhause.design.theme.Radii
 import io.github.hazymorning.zuhause.design.theme.Zuhause
 import io.github.hazymorning.zuhause.design.theme.calmPicture
 import io.github.hazymorning.zuhause.design.theme.face
+import io.github.hazymorning.zuhause.design.theme.rounded
 
 /**
  * A room's picture, calmed for the theme ([calmPicture]), under a scrim that darkens it from [scrimFrom] (a fraction
@@ -38,7 +38,7 @@ internal fun BoxScope.RoomBackdrop(picture: ImageBitmap?, scrimFrom: Float, isAc
     val colours = Zuhause.colours
     val face by
         animateColorAsState(if (isActive) activeFace() else colours.surfaceCard, Motion.state(), label = "face")
-    Spacer(Modifier.matchParentSize().face(face, RoundedCornerShape(Radii.card)))
+    Spacer(Modifier.matchParentSize().face(face, rounded(Radii.card)))
     Crossfade(
         targetState = picture,
         animationSpec = Motion.fade(),

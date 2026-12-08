@@ -14,7 +14,6 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.Dp
 
 /**
  * Provides the colours of the system theme with [accent], the type scale and the [corners]. The density follows
@@ -83,15 +82,6 @@ public object Zuhause {
         @Composable @ReadOnlyComposable
         get() = if (LocalIsOnSurface.current && !colours.isDark) colours.bg else colours.surfaceOn
 
-    /**
-     * The corner of a block where it lies, such as a group of rows, a button across the width or a camera's still: a
-     * card's on a page ([Radii.card]), and a control's in a sheet ([InSheet]), where it stands the sheet's margin in
-     * from its edge as the close button does, so that its corner runs parallel to the sheet's.
-     */
-    public val blockCorner: Dp
-        @Composable @ReadOnlyComposable
-        get() = if (LocalIsInSheet.current) Radii.control else Radii.card
-
     public val type: TextStyles = TextStyles
 }
 
@@ -104,16 +94,8 @@ public fun OnSurface(isOn: Boolean = true, content: @Composable () -> Unit) {
     CompositionLocalProvider(LocalIsOnSurface provides isOn, content = content)
 }
 
-/** Lays [content] in a sheet, where a block has a control's corners ([Zuhause.blockCorner]). */
-@Composable
-internal fun InSheet(content: @Composable () -> Unit) {
-    CompositionLocalProvider(LocalIsInSheet provides true, content = content)
-}
-
 private val LocalColours = staticCompositionLocalOf { Colours.forTheme(isDark = false, accent = Accent.Default) }
 
 private val LocalAccent = staticCompositionLocalOf { Accent.Default }
 
 private val LocalIsOnSurface = compositionLocalOf { false }
-
-private val LocalIsInSheet = staticCompositionLocalOf { false }

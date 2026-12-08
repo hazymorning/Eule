@@ -17,7 +17,6 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
@@ -113,6 +112,7 @@ import io.github.hazymorning.zuhause.design.theme.block
 import io.github.hazymorning.zuhause.design.theme.blockFace
 import io.github.hazymorning.zuhause.design.theme.isMotionReduced
 import io.github.hazymorning.zuhause.design.theme.raisedBy
+import io.github.hazymorning.zuhause.design.theme.rounded
 import io.github.hazymorning.zuhause.design.theme.setWords
 import io.github.hazymorning.zuhause.design.theme.tappable
 import io.github.hazymorning.zuhause.design.weather.WeatherIcon
@@ -944,11 +944,11 @@ private class LineRun {
 // The head as a card is, and its icon as a card's icon box is.
 private val HeadShape: Shape
     @Composable @ReadOnlyComposable
-    get() = RoundedCornerShape(Radii.card)
+    get() = rounded(Radii.card)
 
 private val IconShape: Shape
     @Composable @ReadOnlyComposable
-    get() = RoundedCornerShape(Radii.control)
+    get() = rounded(Radii.control)
 
 // How many of its heights wide the place is, and the least the chip asks: as wide as the chip with the weather now
 // alone.

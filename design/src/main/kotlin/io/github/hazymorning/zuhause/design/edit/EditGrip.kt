@@ -4,7 +4,6 @@ import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -22,6 +21,7 @@ import io.github.hazymorning.zuhause.design.theme.Radii
 import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Zuhause
 import io.github.hazymorning.zuhause.design.theme.raisedBy
+import io.github.hazymorning.zuhause.design.theme.rounded
 
 /**
  * The grip a card or room shows in edit mode where its action stands otherwise, as large as it ([size]: a tile's
@@ -59,7 +59,7 @@ private fun EditFace(glyph: Glyph, modifier: Modifier, tone: RoundTone, size: Dp
             .raisedBy(
                 raise = raiseOf(tone),
                 face = face,
-                shape = RoundedCornerShape(Radii.control),
+                shape = rounded(Radii.control),
                 lift = Lift.Control,
             ),
         contentAlignment = Alignment.Center,

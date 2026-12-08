@@ -3,7 +3,6 @@ package io.github.hazymorning.zuhause.media
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -13,6 +12,7 @@ import io.github.hazymorning.zuhause.design.edit.rememberDragScroll
 import io.github.hazymorning.zuhause.design.navigation.TitledList
 import io.github.hazymorning.zuhause.design.theme.Radii
 import io.github.hazymorning.zuhause.design.theme.Spacing
+import io.github.hazymorning.zuhause.design.theme.rounded
 import io.github.hazymorning.zuhause.edit.GridEdit
 import io.github.hazymorning.zuhause.edit.MusicEdit
 import io.github.hazymorning.zuhause.edit.ReorderGrid
@@ -48,7 +48,7 @@ internal fun MusicInEditMode(
                     label = { byId[it]?.name.orEmpty() },
                     scroll = scroll,
                 ),
-                shape = RoundedCornerShape(Radii.card),
+                shape = rounded(Radii.card),
                 modifier = Modifier.padding(horizontal = Spacing.page),
             ) { id -> byId[id]?.let { Speaker(player = it, onSend = onSend) } }
         }

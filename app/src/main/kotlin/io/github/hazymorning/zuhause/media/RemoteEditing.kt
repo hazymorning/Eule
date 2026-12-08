@@ -3,7 +3,6 @@ package io.github.hazymorning.zuhause.media
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
@@ -18,6 +17,7 @@ import io.github.hazymorning.zuhause.design.navigation.TitledList
 import io.github.hazymorning.zuhause.design.state.MessageState
 import io.github.hazymorning.zuhause.design.theme.Radii
 import io.github.hazymorning.zuhause.design.theme.Spacing
+import io.github.hazymorning.zuhause.design.theme.rounded
 import io.github.hazymorning.zuhause.edit.GridEdit
 import io.github.hazymorning.zuhause.edit.RemoteEdit
 import io.github.hazymorning.zuhause.edit.ReorderGrid
@@ -35,7 +35,7 @@ internal fun RemoteInEditMode(state: RemoteUiState, contentPadding: PaddingValue
     val byId = state.tvs.associateBy { it.id }
     val withSources = state.tvs.filter { it.capabilities.canSelectSource && it.shownSources(state).isNotEmpty() }
     val isNamed = withSources.size > 1
-    val shape = RoundedCornerShape(Radii.control)
+    val shape = rounded(Radii.control)
     val scroll = rememberDragScroll(rememberLazyListState())
     TitledList(
         title = stringResource(R.string.remote_title),

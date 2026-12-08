@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -26,6 +25,7 @@ import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
 import io.github.hazymorning.zuhause.design.theme.raisedBy
+import io.github.hazymorning.zuhause.design.theme.rounded
 import io.github.hazymorning.zuhause.design.theme.tappable
 
 /**
@@ -53,7 +53,7 @@ public fun SourceCard(name: String, isSelected: Boolean, onTap: () -> Unit, modi
             .heightIn(min = Sizes.key)
             .semantics { selected = isSelected }
             .tappable(onTap = onTap, role = Role.RadioButton)
-            .raisedBy(raise = raise, face = face, shape = RoundedCornerShape(Radii.control))
+            .raisedBy(raise = raise, face = face, shape = rounded(Radii.control))
             .padding(horizontal = Spacing.inset, vertical = Spacing.row),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Spacing.related),
@@ -93,7 +93,7 @@ public fun SourceTile(name: String, isSelected: Boolean, onTap: () -> Unit, modi
         modifier
             .semantics { selected = isSelected }
             .tappable(onTap = onTap, role = Role.RadioButton)
-            .raisedBy(raise = raise, face = face, shape = RoundedCornerShape(Radii.control))
+            .raisedBy(raise = raise, face = face, shape = rounded(Radii.control))
             .padding(horizontal = Spacing.related, vertical = Spacing.line),
         contentAlignment = Alignment.Center,
     ) {

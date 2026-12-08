@@ -11,7 +11,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.ProvidableCompositionLocal
@@ -42,6 +41,7 @@ import io.github.hazymorning.zuhause.design.theme.Motion
 import io.github.hazymorning.zuhause.design.theme.Radii
 import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
+import io.github.hazymorning.zuhause.design.theme.rounded
 import io.github.hazymorning.zuhause.layout.SectionForm
 import kotlinx.coroutines.launch
 
@@ -65,7 +65,7 @@ fun <K : Any> SectionCards(
     least: Dp = Sizes.tileColumn,
     item: @Composable (key: K, form: SectionForm) -> Unit,
 ) {
-    val shape = RoundedCornerShape(Radii.card)
+    val shape = rounded(Radii.card)
     // An empty section shows where to put cards across the page, whatever its form.
     val shownForm = if (items.isEmpty()) SectionForm.Grid else form
     Crossfade(targetState = shownForm, animationSpec = Motion.fade(), modifier = modifier, label = "form") { shown ->

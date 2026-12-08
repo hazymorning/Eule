@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -37,6 +36,7 @@ import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
+import io.github.hazymorning.zuhause.design.theme.rounded
 import io.github.hazymorning.zuhause.room.LocalOwnPictures
 import io.github.hazymorning.zuhause.sheet.SheetKey
 import kotlinx.coroutines.launch
@@ -89,7 +89,7 @@ private fun Crop(picked: Picked, aspect: Float, position: Offset, onPositionChan
                 Modifier
                     .fillMaxWidth()
                     .aspectRatio(aspect)
-                    .background(Zuhause.controlFace, RoundedCornerShape(Radii.card)),
+                    .background(Zuhause.controlFace, rounded(Radii.card)),
             )
         }
 

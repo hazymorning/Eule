@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -32,6 +31,7 @@ import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
 import io.github.hazymorning.zuhause.design.theme.endingOnWords
 import io.github.hazymorning.zuhause.design.theme.raisedShadow
+import io.github.hazymorning.zuhause.design.theme.rounded
 import io.github.hazymorning.zuhause.design.theme.tappable
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -135,7 +135,7 @@ private fun RoomFace(
     modifier: Modifier,
     content: @Composable () -> Unit,
 ) {
-    val shape = RoundedCornerShape(Radii.card)
+    val shape = rounded(Radii.card)
     val isRaised = isActive && picture == null && !Zuhause.isOnSurface
     val raise by animateFloatAsState(if (isRaised) 1f else 0f, Motion.state(), label = "raise")
     Box(

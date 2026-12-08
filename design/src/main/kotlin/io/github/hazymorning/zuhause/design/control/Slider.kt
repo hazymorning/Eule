@@ -36,6 +36,7 @@ import io.github.hazymorning.zuhause.design.theme.Radii
 import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Zuhause
 import io.github.hazymorning.zuhause.design.theme.endOfControl
+import io.github.hazymorning.zuhause.design.theme.roundOf
 import kotlin.math.roundToInt
 
 /**
@@ -120,7 +121,7 @@ public fun Slider(
             .then(input)
             .then(meaning),
     ) {
-        val corner = CornerRadius(radius.toPx())
+        val corner = CornerRadius(roundOf(radius.toPx(), size.minDimension))
         val end = Sizes.sliderEnd.toPx()
         val at = if (isDragging) value else shown.value
         val centre = end + (size.width - end * 2).coerceAtLeast(minimumValue = 0f) * at

@@ -5,11 +5,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
@@ -18,6 +19,8 @@ import io.github.hazymorning.zuhause.design.theme.Radii
 import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
+import io.github.hazymorning.zuhause.design.theme.roundOf
+import io.github.hazymorning.zuhause.design.theme.rounded
 
 /**
  * How many there are of something, such as the lights on in a tab or what asks for a look in Home's head: [count] in
@@ -36,7 +39,7 @@ public fun CountBadge(count: String, ground: Color, modifier: Modifier = Modifie
             Modifier
                 .heightIn(min = Sizes.badgeCount)
                 .widthIn(min = Sizes.badgeCount)
-                .background(colours.accent, RoundedCornerShape(Radii.mark))
+                .background(colours.accent, rounded(Radii.mark))
                 .padding(horizontal = Sizes.badgeCountSide),
             contentAlignment = Alignment.Center,
         ) {
@@ -49,10 +52,15 @@ public fun CountBadge(count: String, ground: Color, modifier: Modifier = Modifie
 
 /**
  * The gap of the [ground] a badge lies on, around the badge, so that it stands apart from what it marks: its corners as
- * much rounder than the badge's [corner] as the gap is wide, so that the two run parallel.
+ * much rounder than the badge's [corner], as the badge takes it ([roundOf]), as the gap is wide, so that the two run
+ * parallel.
  */
 internal fun Modifier.badgeGround(ground: Color, corner: Dp): Modifier =
-    background(ground, RoundedCornerShape(corner + Sizes.badgeGap)).padding(Sizes.badgeGap)
+    drawBehind {
+        val gap = Sizes.badgeGap.toPx()
+        val round = roundOf(corner.toPx(), size.minDimension - gap * 2) + gap
+        drawRoundRect(ground, cornerRadius = CornerRadius(round))
+    }.padding(Sizes.badgeGap)
 
 // How far a count's figures grow with the phone's font scale.
 private const val MOST_FONT_SCALE = 1.3f

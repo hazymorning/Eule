@@ -5,7 +5,6 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -18,6 +17,7 @@ import io.github.hazymorning.zuhause.design.icon.GlyphIcon
 import io.github.hazymorning.zuhause.design.theme.Motion
 import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Zuhause
+import io.github.hazymorning.zuhause.design.theme.rounded
 
 /**
  * A cover; without [cover], a quiet face with [glyph] in the third ink, a note or a TV, as large as [glyphSize]. A new
@@ -31,7 +31,7 @@ public fun Artwork(
     glyph: Glyph = Glyph.Music,
     glyphSize: Dp = Sizes.icon,
 ) {
-    val shape = RoundedCornerShape(radius)
+    val shape = rounded(radius)
     Box(
         modifier =
         Modifier

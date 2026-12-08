@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.TextFieldState
@@ -70,6 +69,7 @@ import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
 import io.github.hazymorning.zuhause.design.theme.colourOfHex
 import io.github.hazymorning.zuhause.design.theme.hex
+import io.github.hazymorning.zuhause.design.theme.rounded
 import io.github.hazymorning.zuhause.design.theme.selectionRing
 import io.github.hazymorning.zuhause.design.theme.tappable
 import java.util.Locale
@@ -328,4 +328,4 @@ private const val FULL_TURN = 360f
 // The shape of an accent to choose.
 private val SwatchShape: Shape
     @Composable @ReadOnlyComposable
-    get() = RoundedCornerShape(Radii.control)
+    get() = rounded(Radii.control)

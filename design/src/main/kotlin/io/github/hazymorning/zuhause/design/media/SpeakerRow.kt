@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -35,6 +34,7 @@ import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
+import io.github.hazymorning.zuhause.design.theme.rounded
 
 /**
  * A speaker in the list of where a piece of music plays: its [name] over where it is and what it does ([detail]:
@@ -115,7 +115,7 @@ private fun Mark(isGrouped: Boolean, isPending: Boolean) {
         Modifier
             .size(Sizes.groupMark)
             .pendingRing(isPending = isPending, colour = colours.textSecondary, corner = Radii.control)
-            .background(disc, RoundedCornerShape(Radii.control)),
+            .background(disc, rounded(Radii.control)),
         contentAlignment = Alignment.Center,
     ) {
         Crossfade(targetState = isGrouped, animationSpec = Motion.fade(), label = "mark") { grouped ->

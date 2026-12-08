@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -13,14 +12,16 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import io.github.hazymorning.zuhause.design.icon.Glyph
 import io.github.hazymorning.zuhause.design.icon.GlyphIcon
+import io.github.hazymorning.zuhause.design.theme.Radii
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
+import io.github.hazymorning.zuhause.design.theme.rounded
 
 /**
- * A wide button that runs [onHeld] after a hold of about a second, for locking and unlocking; on a control's face, the
- * accent sweeps across it while the finger stays, as a slider fills. Neither way is a warning: the red marks real
- * problems only.
+ * A wide button that runs [onHeld] after a hold of about a second, for locking and unlocking; on a control's face, with
+ * a control's corners ([Radii.control]) as every wide button, the accent sweeps across it while the finger stays, as a
+ * slider fills. Neither way is a warning: the red marks real problems only.
  */
 @Composable
 public fun HoldButton(
@@ -33,7 +34,7 @@ public fun HoldButton(
     val progress = rememberHoldProgress()
     val face = Zuhause.controlFace
     val sweep = colours.accent
-    val shape = RoundedCornerShape(Zuhause.blockCorner)
+    val shape = rounded(Radii.control)
     val inkNow = if (progress.value > HALF) colours.onAccent else colours.textPrimary
     Row(
         modifier =

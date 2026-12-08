@@ -23,11 +23,17 @@ val designCheck = tasks.register("designCheck") {
     val theme = fileTree("design/src/main/kotlin/io/github/hazymorning/zuhause/design/theme") { include("**/*.kt") }
     inputs.files(sources, kit)
     val root = rootDir
+    val designPath = "io/github/hazymorning/zuhause/design"
     doLast {
         val kotlin = Regex("""\bColor\s*\(|\bColor\.(?!Unspecified\b|Transparent\b)\w|\b0x[0-9A-Fa-f]{8}\b|""" +
             """\bTextStyle\s*\(|\bFontWeight\b|\bfontSize\s*=|\.sp\b""")
         val xml = Regex("""(?<!&)#[0-9A-Fa-f]{6,8}\b|@color/|\btextSize\b|\bfontFamily\b""")
         val outline = Regex("""\.border\s*\(|\bBorderStroke\b""")
+        // A shape rounded otherwise than by Radii's rule, which nests every corner in the one around it and keeps it at
+        // most a third of its face's side: a pill, a disc, or a corner of its own. Only Radii itself makes the shape,
+        // and the remote's D-pad alone is round, as it is by its nature.
+        val roundness = Regex("""\bRoundedCornerShape\s*\(|\bCircleShape\b|\bCutCornerShape\b""")
+        val shapers = setOf("theme/Radii.kt", "remote/DpadCard.kt").map { "design/src/main/kotlin/$designPath/$it" }
         // A number of dp or sp, but nothing: 0.dp is where no measure is.
         val measure = Regex("""(?<![\w.])(?!0\.dp\b)\d+(\.\d+)?f?\.(dp|sp)\b|\bDp\s*\(""")
         val headingGap = Regex("""padding\([^)]*Spacing\.heading\b""")
@@ -43,6 +49,7 @@ val designCheck = tasks.register("designCheck") {
         val outlines = findings(code) { outline }
         val measures = findings(code - theme.files) { measure }
         val headingGaps = findings(code) { headingGap }
+        val shapes = findings(code.filterNot { it.relativeTo(root).invariantSeparatorsPath in shapers }) { roundness }
         val problems =
             listOfNotNull(
                 styles.takeIf { it.isNotEmpty() }?.let { "Take colours and text styles from :design." to it },
@@ -52,6 +59,9 @@ val designCheck = tasks.register("designCheck") {
                 },
                 headingGaps.takeIf { it.isNotEmpty() }?.let {
                     "Leave a heading's gap to the column that holds it: Arrangement.spacedBy(Spacing.heading)." to it
+                },
+                shapes.takeIf { it.isNotEmpty() }?.let {
+                    "Round a face by rounded(Radii.…) alone: no corner of its own, no pill, no disc." to it
                 },
             )
         if (problems.isNotEmpty()) {

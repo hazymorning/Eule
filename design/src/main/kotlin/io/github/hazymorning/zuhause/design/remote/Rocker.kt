@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -47,6 +46,7 @@ import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
 import io.github.hazymorning.zuhause.design.theme.raisedBy
+import io.github.hazymorning.zuhause.design.theme.rounded
 import io.github.hazymorning.zuhause.design.theme.tappable
 
 /**
@@ -74,7 +74,7 @@ public fun Rocker(
         modifier =
         modifier
             .heightIn(min = Sizes.rocker)
-            .background(Zuhause.controlFace, RoundedCornerShape(Radii.control)),
+            .background(Zuhause.controlFace, rounded(Radii.control)),
     ) {
         Column(modifier = Modifier.matchParentSize()) {
             RockerKey(upGlyph, upDescription, onUp, Alignment.TopCenter, Modifier.weight(1f))
@@ -228,7 +228,7 @@ public fun RemoteKeyButton(
                 },
             )
             .semantics { contentDescription = description }
-            .raisedBy(raise = raise, face = face, shape = RoundedCornerShape(Radii.control)),
+            .raisedBy(raise = raise, face = face, shape = rounded(Radii.control)),
         contentAlignment = Alignment.Center,
     ) {
         Crossfade(targetState = glyph, animationSpec = Motion.fade(), label = "glyph") { shown ->

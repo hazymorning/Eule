@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicSecureTextField
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
@@ -31,6 +30,7 @@ import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
 import io.github.hazymorning.zuhause.design.theme.block
+import io.github.hazymorning.zuhause.design.theme.rounded
 
 /**
  * A one-line field on a block ([block]), as a key is shaped: [placeholder] while empty, [error] in the warning colour
@@ -56,7 +56,7 @@ public fun TextField(
     val type = Zuhause.type
     val focus = remember { FocusRequester() }
     if (isFocusedFirst) LaunchedEffect(focus) { focus.requestFocus() }
-    val shape = RoundedCornerShape(Radii.control)
+    val shape = rounded(Radii.control)
     val isFlat = isQuiet || Zuhause.isOnSurface
     val decorator =
         TextFieldDecorator { inner ->

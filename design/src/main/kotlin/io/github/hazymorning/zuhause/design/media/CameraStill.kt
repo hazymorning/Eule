@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -29,6 +28,7 @@ import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
 import io.github.hazymorning.zuhause.design.theme.endingOnWords
+import io.github.hazymorning.zuhause.design.theme.rounded
 
 /**
  * A camera's [still] across the sheet with [caption] under it, such as the time it was taken; a new still fades in
@@ -46,7 +46,7 @@ public fun CameraStill(
     isMissing: Boolean = false,
 ) {
     val colours = Zuhause.colours
-    val shape = RoundedCornerShape(Zuhause.blockCorner)
+    val shape = rounded(Radii.card)
     Column(
         modifier = modifier.fillMaxWidth().endingOnWords(),
         verticalArrangement = Arrangement.spacedBy(Spacing.related),

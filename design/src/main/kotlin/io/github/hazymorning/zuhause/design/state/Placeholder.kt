@@ -6,15 +6,16 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import io.github.hazymorning.zuhause.design.theme.Motion
+import io.github.hazymorning.zuhause.design.theme.Radii
 import io.github.hazymorning.zuhause.design.theme.Zuhause
 import io.github.hazymorning.zuhause.design.theme.face
+import io.github.hazymorning.zuhause.design.theme.rounded
 
 /**
  * The place kept for something that is still loading, such as a room's card before the home is read: the face of a
@@ -22,7 +23,7 @@ import io.github.hazymorning.zuhause.design.theme.face
  * jumps when it does. It says nothing to a screen reader; the page says that it loads.
  */
 @Composable
-public fun Placeholder(modifier: Modifier = Modifier, shape: Shape = RoundedCornerShape(Zuhause.blockCorner)) {
+public fun Placeholder(modifier: Modifier = Modifier, shape: Shape = rounded(Radii.card)) {
     val breath by rememberInfiniteTransition(label = "placeholder").animateFloat(
         initialValue = 1f,
         targetValue = Motion.placeholderRest,

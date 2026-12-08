@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -36,6 +35,7 @@ import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
+import io.github.hazymorning.zuhause.design.theme.rounded
 import io.github.hazymorning.zuhause.design.theme.tappable
 
 /**
@@ -63,7 +63,7 @@ public fun CameraCard(
             .fillMaxWidth()
             .height(tileHeight())
             .tappable(onTap = onTap, label = stringResource(R.string.control_details))
-            .clip(RoundedCornerShape(Radii.card))
+            .clip(rounded(Radii.card))
             .background(Zuhause.colours.surfaceOff)
             .semantics(mergeDescendants = true) { if (description != null) contentDescription = description },
     ) {
