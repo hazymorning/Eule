@@ -28,9 +28,12 @@ import androidx.compose.ui.layout.MeasureResult
 import androidx.compose.ui.layout.MeasureScope
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import io.github.hazymorning.zuhause.design.theme.Motion
 import io.github.hazymorning.zuhause.design.theme.isMotionReduced
 import kotlinx.coroutines.delay
+import kotlin.math.roundToInt
 
 /**
  * Which card of a screen shows its back: one at a time, as turning a card over turns the one before it back. Once its
@@ -130,8 +133,11 @@ internal fun Modifier.touchesOf(turn: CardTurn): Modifier =
  * A card of two faces, [front] and [back], each given the modifier that turns it. While [isTurned] it shows its back:
  * it turns about its upright middle as a card on a table turned over, the front going away edge-on and the back coming
  * round from behind it ([Motion.flip]), at once where motion is reduced. The card is as tall as its front, or as its
- * height is given, and so keeps its size as it turns: its back fits that room. The back is drawn only while the card
- * turns or shows it, and only the face in sight is placed, so only that one takes a touch and is read out.
+ * height is given, and so keeps its size as it turns: its back fits that room. Where its back needs more room than that
+ * ([backHeight]), as a compact card's, the card grows to it in the first half of the turn, while the front still shows,
+ * and shrinks again in the second half of the turn back, so that the back always shows whole. The back is drawn only
+ * while the card turns or shows it, and only the face in sight is placed, so only that one takes a touch and is read
+ * out.
  */
 @Composable
 internal fun FlipCard(
@@ -139,6 +145,7 @@ internal fun FlipCard(
     front: @Composable (Modifier) -> Unit,
     back: (@Composable (Modifier) -> Unit)?,
     modifier: Modifier = Modifier,
+    backHeight: Dp? = null,
 ) {
     val turn = remember { Animatable(if (isTurned && back != null) HALF_TURN else 0f) }
     val target = if (isTurned && back != null) HALF_TURN else 0f
@@ -147,7 +154,15 @@ internal fun FlipCard(
     }
     val showsBack by remember { derivedStateOf { turn.value > QUARTER_TURN } }
     val isBackDrawn = back != null && (target > 0f || turn.value > 0f)
-    val policy = remember { FlipPolicy { showsBack } }
+    val grown = backHeight.takeIf { back != null }
+    val policy =
+        remember(grown) {
+            FlipPolicy(
+                showsBack = { showsBack },
+                growth = { (turn.value / QUARTER_TURN).coerceIn(0f, 1f) },
+                backHeight = grown,
+            )
+        }
     Layout(
         content = {
             front(
@@ -168,9 +183,14 @@ internal fun FlipCard(
     )
 }
 
-// Both faces as large as the front, or as the card is given; only the one in sight placed. A card asked how tall it
-// would be answers for its front.
-private class FlipPolicy(private val showsBack: () -> Boolean) : MeasurePolicy {
+// Both faces as large as the front, or as the card is given, and grown towards the back's height by how far the turn
+// has come ([growth]) where it is taller; only the one in sight placed. A card asked how tall it would be answers for
+// its front, grown as far as it has turned, so that a grid that asks makes room for its back.
+private class FlipPolicy(
+    private val showsBack: () -> Boolean,
+    private val growth: () -> Float,
+    private val backHeight: Dp?,
+) : MeasurePolicy {
     override fun MeasureScope.measure(measurables: List<Measurable>, constraints: Constraints): MeasureResult {
         val front = measurables.first()
         val width =
@@ -179,7 +199,8 @@ private class FlipPolicy(private val showsBack: () -> Boolean) : MeasurePolicy {
             if (constraints.hasFixedHeight) {
                 constraints.maxHeight
             } else {
-                front.minIntrinsicHeight(width).coerceIn(constraints.minHeight, constraints.maxHeight)
+                val own = front.minIntrinsicHeight(width).coerceIn(constraints.minHeight, constraints.maxHeight)
+                grown(own).coerceAtMost(constraints.maxHeight)
             }
         val faces = measurables.map { it.measure(Constraints.fixed(width, height)) }
         return layout(width, height) {
@@ -189,10 +210,16 @@ private class FlipPolicy(private val showsBack: () -> Boolean) : MeasurePolicy {
     }
 
     override fun IntrinsicMeasureScope.minIntrinsicHeight(measurables: List<IntrinsicMeasurable>, width: Int): Int =
-        measurables.first().minIntrinsicHeight(width)
+        grown(measurables.first().minIntrinsicHeight(width))
 
     override fun IntrinsicMeasureScope.maxIntrinsicHeight(measurables: List<IntrinsicMeasurable>, width: Int): Int =
-        measurables.first().maxIntrinsicHeight(width)
+        grown(measurables.first().maxIntrinsicHeight(width))
+
+    // The front's height [own], grown towards the back's by how far the card has turned.
+    private fun Density.grown(own: Int): Int {
+        val more = ((backHeight?.roundToPx() ?: own) - own).coerceAtLeast(0)
+        return own + (more * growth()).roundToInt()
+    }
 
     override fun IntrinsicMeasureScope.minIntrinsicWidth(measurables: List<IntrinsicMeasurable>, height: Int): Int =
         measurables.first().minIntrinsicWidth(height)

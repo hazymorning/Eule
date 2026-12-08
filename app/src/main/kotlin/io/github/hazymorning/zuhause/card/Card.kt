@@ -43,7 +43,8 @@ import io.github.hazymorning.zuhause.sheet.SheetKey
  * opens its sheet. [onSend] takes a command and whether it is a use of its own; what a brightness drag shows on the
  * light meanwhile is none, and its end is one. The card follows the home's state, which already holds the expectation
  * of a tap, so it turns at once. A card lies across the row on one line ([isWide]), or in half of one where it is
- * [isCompact], as among the favourites; else it is a tile. A scene is a card like any device's, with a start button on
+ * [isCompact], as among the favourites, as tall as its icon with the inset around it and its name on one line; else
+ * it is a tile. A scene is a card like any device's, with a start button on
  * its back; where the cards of a grid are not all one size ([isWholeTile]), as in a room, it lies on one line. A
  * speaker or TV across the row is the player card, with its volume unless not [hasVolume]; in a grid it is a tile with
  * play and pause between the steps back and on on its back and its volume. The button on the back of either opens a
@@ -62,7 +63,12 @@ fun Card(
     isCompact: Boolean = false,
 ) {
     val opener = LocalPlayerOpener.current
-    val form = if (isWide || isCompact) CardForm.Line else CardForm.Tile
+    val form =
+        when {
+            isCompact -> CardForm.Compact
+            isWide -> CardForm.Line
+            else -> CardForm.Tile
+        }
     when {
         card.type == CardType.Media && isWide -> {
             PlayerCard(

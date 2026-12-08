@@ -150,6 +150,13 @@ public object Sizes {
     /** The narrowest column, at font scale 1, that keeps two tiles to a row. */
     public val tileColumn: Dp = 110.dp
 
+    /**
+     * The narrowest column, at font scale 1, that keeps two compact cards to a row, as Home's favourites: their names
+     * keep room for a few words beside the icon and the chevron. On a narrower page, or at a larger font scale, each
+     * takes the row.
+     */
+    public val compactColumn: Dp = 168.dp
+
     /** The narrowest column, at font scale 1, that keeps three stat boxes to a row. */
     public val statColumn: Dp = 80.dp
 

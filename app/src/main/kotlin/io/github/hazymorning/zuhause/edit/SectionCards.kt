@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.Dp
 import io.github.hazymorning.zuhause.R
 import io.github.hazymorning.zuhause.design.Counts
 import io.github.hazymorning.zuhause.design.card.Columns
+import io.github.hazymorning.zuhause.design.card.columnsIn
 import io.github.hazymorning.zuhause.design.control.FoldLink
 import io.github.hazymorning.zuhause.design.edit.DragScroll
 import io.github.hazymorning.zuhause.design.edit.HeadingGrip
@@ -46,10 +47,11 @@ import kotlinx.coroutines.launch
 
 /**
  * What a section holds, in its [form]: a grid inside the page's margins, as many to a row as the page's [columns] and
- * a wide one ([isWide]) across it, or one row that runs to the screen's edges and scrolls sideways, every item
- * [rowWidth] wide there and none across. Either way the items move, settle and open their sheets as [edit] says. The
- * one form fades into the other. Outside edit mode a grid that holds more than [Counts.sectionCards] shows those alone
- * at first, the rest a tap away. [item] draws an item for the form it lies in.
+ * a wide one ([isWide]) across it, but fewer where a column would be narrower than [least] at the font scale, or one
+ * row that runs to the screen's edges and scrolls sideways, every item [rowWidth] wide there and none across. Either
+ * way the items move, settle and open their sheets as [edit] says. The one form fades into the other. Outside edit
+ * mode a grid that holds more than [Counts.sectionCards] shows those alone at first, the rest a tap away. [item] draws
+ * an item for the form it lies in.
  */
 @Composable
 fun <K : Any> SectionCards(
@@ -60,6 +62,7 @@ fun <K : Any> SectionCards(
     edit: GridEdit<K>,
     modifier: Modifier = Modifier,
     isWide: (K) -> Boolean = { false },
+    least: Dp = Sizes.tileColumn,
     item: @Composable (key: K, form: SectionForm) -> Unit,
 ) {
     val shape = RoundedCornerShape(Radii.card)
@@ -68,7 +71,8 @@ fun <K : Any> SectionCards(
     Crossfade(targetState = shownForm, animationSpec = Motion.fade(), modifier = modifier, label = "form") { shown ->
         when (shown) {
             SectionForm.Grid -> {
-                CutGrid(items = items, columns = columns, isWide = isWide, edit = edit, shape = shape) {
+                val perRow = columnsIn(width = columns.width, fontScale = LocalDensity.current.fontScale, least = least)
+                CutGrid(items = items, columns = perRow, isWide = isWide, edit = edit, shape = shape, least = least) {
                     item(it, shown)
                 }
             }
@@ -107,6 +111,7 @@ private fun <K : Any> CutGrid(
     isWide: (K) -> Boolean,
     edit: GridEdit<K>,
     shape: Shape,
+    least: Dp,
     item: @Composable (K) -> Unit,
 ) {
     val shown = shownWhenCut(order = items, isWide = isWide, columns = columns.perRow, least = Counts.sectionCards)
@@ -143,6 +148,7 @@ private fun <K : Any> CutGrid(
             shape = shape,
             modifier = Modifier.padding(horizontal = Spacing.page),
             cut = cut.takeIf { rest > 0 },
+            least = least,
             item = item,
         )
         AnimatedVisibility(

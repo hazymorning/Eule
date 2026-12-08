@@ -87,6 +87,9 @@ private val backs =
         "media_player.living_room_tv",
     )
 
+// The favourite light turned over in "favouriteBack", its row grown to the room its back needs.
+private const val FAVOURITE_LIGHT = "light.living_room_ceiling"
+
 // Home, a room and Lights on the live home, through the same derivations the app runs, under what floats
 // at the bottom in the app. "offline" shows the note as after a lost connection, "loading" Home before its layout is
 // there, "update" a ready update, "forms" the rooms as tiles and, at its end, the favourites in a row, "favourites" more favourites
@@ -116,6 +119,7 @@ val screenSpecimens: List<Specimen> =
                 "scrolledFar" to { home: Home? -> Home(appState(checkNotNull(home))) },
                 "favourites" to { home: Home? -> Home(appState(checkNotNull(home)).moreFavourites()) },
                 "favouritesAll" to { home: Home? -> Favourites(appState(checkNotNull(home)).moreFavourites()) },
+                "favouriteBack" to { home: Home? -> Home(appState(checkNotNull(home))) },
                 "kinds" to { home: Home? -> Favourites(appState(checkNotNull(home)).everyKind()) },
                 "kindsScrolled" to { home: Home? -> Favourites(appState(checkNotNull(home)).everyKind()) },
                 "kindsEnd" to { home: Home? -> Favourites(appState(checkNotNull(home)).everyKind()) },
@@ -137,6 +141,7 @@ val screenSpecimens: List<Specimen> =
                 "sections" to END,
             ),
             pulls = mapOf("pulled" to PULL),
+            taps = mapOf("favouriteBack" to listOf(TestTags.card(FAVOURITE_LIGHT))),
         ),
         Specimen(
             name = "room",

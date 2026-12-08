@@ -56,31 +56,35 @@ import io.github.hazymorning.zuhause.design.theme.tappable
 
 /**
  * How a device card lies: a [Tile], two or more to a row, its icon over its words, as tall as every other tile
- * ([tileHeight]); or on one [Line], its icon beside its words, across a row or half of one, as tall as its back needs
- * ([lineHeight]) and its words.
+ * ([tileHeight]); on one [Line], its icon beside its words, across a row, as tall as its back needs ([lineHeight]) and
+ * its words; or [Compact], in half a row, as Home's favourites: its icon beside its name, on one line that ends in an
+ * ellipsis where it is longer, over its state, and only as tall as the icon with the card's inset above and under it
+ * ([compactHeight]), so that every such card is as tall as the others; while it shows its back, it grows to the room
+ * its back needs ([lineHeight]), and shrinks again once it turns back.
  */
 public enum class CardForm {
     Tile,
     Line,
+    Compact,
 }
 
 /**
  * A device's card, in [form]. Its front tells how the device is, and nothing else: the [glyph] in its box, or a
  * [cover], the box in the accent while the device is on; the [name] in bold over the [status], two lines for the name
- * where it needs them and they fit; and a chevron at its end. The card lies on the face that is off while the device is
- * off, and on the accent dimmed to a face while it is on, raised in the light theme ([activeFace]). A tap anywhere
- * turns it over ([FlipCard]). Its back says the status again at its top, with the button that opens the device's sheet
- * ([onOpen]) across from it, and holds the controls under it ([CardControls]): the round [action], such as a switch,
- * play or a lock's hold, after [previous] and before [next] where given; a thermostat's minus and plus or a blind's
- * Open and Close ([control]); and the control's level as a slider, a light's brightness, a speaker's volume or a
- * blind's position, grey while the device is off. One card of a screen shows its back at a time, and it turns back by
- * itself once left alone for a while ([CardTurns]). A device without a control, or one that cannot be reached, has no
- * back: a tap opens its sheet at once, which says what is known of it. A card that [leadsWithStatus], a speaker's while
- * it plays, shows the status in bold, what plays, with the name thin under it. [isPending] turns a ring around the icon
- * and around the action until the home confirms; an [error] takes the status line on either side, in the warning red;
- * a touch too short to move a protected slider says there for a moment that it moves after a brief hold. TalkBack
- * offers the action, the details and a light's brightness on the front as actions of the card. In edit mode
- * ([isEditing]) the card shows its front, with the grip where its chevron stands.
+ * where it needs them and they fit, one in the [CardForm.Compact] form; and a chevron at its end. The card lies on the
+ * face that is off while the device is off, and on the accent dimmed to a face while it is on, raised in the light
+ * theme ([activeFace]). A tap anywhere turns it over ([FlipCard]). Its back says the status again at its top, with the
+ * button that opens the device's sheet ([onOpen]) across from it, and holds the controls under it ([CardControls]):
+ * the round [action], such as a switch, play or a lock's hold, after [previous] and before [next] where given; a
+ * thermostat's minus and plus or a blind's Open and Close ([control]); and the control's level as a slider, a light's
+ * brightness, a speaker's volume or a blind's position, grey while the device is off. One card of a screen shows its
+ * back at a time, and it turns back by itself once left alone for a while ([CardTurns]). A device without a control,
+ * or one that cannot be reached, has no back: a tap opens its sheet at once, which says what is known of it. A card
+ * that [leadsWithStatus], a speaker's while it plays, shows the status in bold, what plays, with the name thin under
+ * it. [isPending] turns a ring around the icon and around the action until the home confirms; an [error] takes the
+ * status line on either side, in the warning red; a touch too short to move a protected slider says there for a moment
+ * that it moves after a brief hold. TalkBack offers the action, the details and a light's brightness on the front as
+ * actions of the card. In edit mode ([isEditing]) the card shows its front, with the grip where its chevron stands.
  */
 @Composable
 public fun DeviceCard(
@@ -148,7 +152,13 @@ public fun DeviceCard(
                 .padding(Spacing.inset)
         when (form) {
             CardForm.Tile -> TileFront(leading = leading, trailing = trailing, words = words, modifier = frontModifier)
-            CardForm.Line -> LineFront(leading = leading, trailing = trailing, words = words, modifier = frontModifier)
+            CardForm.Line -> {
+                LineFront(leading = leading, trailing = trailing, words = words, modifier = frontModifier, lines = 2)
+            }
+
+            CardForm.Compact -> {
+                LineFront(leading = leading, trailing = trailing, words = words, modifier = frontModifier, lines = 1)
+            }
         }
     }
     val back = @Composable { turning: Modifier ->
@@ -200,6 +210,7 @@ public fun DeviceCard(
         when (form) {
             CardForm.Tile -> Modifier.height(tileHeight())
             CardForm.Line -> Modifier.heightIn(min = lineHeight())
+            CardForm.Compact -> Modifier.heightIn(min = compactHeight())
         }
     OnSurface(isOn = isOn) {
         FlipCard(
@@ -207,6 +218,7 @@ public fun DeviceCard(
             front = front,
             back = back.takeIf { hasBack },
             modifier = modifier.fillMaxWidth().then(size),
+            backHeight = lineHeight().takeIf { form == CardForm.Compact },
         )
     }
 }
@@ -274,14 +286,15 @@ private fun TileFront(
     }
 }
 
-// A front on one line: the icon, the words beside it, the bold line on two lines where it needs them, and the chevron
-// at the end, all on one centre line in the middle of the card's height.
+// A front on one line: the icon, the words beside it, the bold line on as many [lines] as it needs, and the chevron at
+// the end, all on one centre line in the middle of the card's height.
 @Composable
 private fun LineFront(
     leading: @Composable () -> Unit,
     trailing: @Composable () -> Unit,
     words: CardWords,
     modifier: Modifier,
+    lines: Int,
 ) {
     Row(
         modifier = modifier.fillMaxSize(),
@@ -290,7 +303,7 @@ private fun LineFront(
     ) {
         leading()
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.line)) {
-            Primary(text = words.primary, colour = words.primaryColour, lines = 2)
+            Primary(text = words.primary, colour = words.primaryColour, lines = lines)
             Detail(text = words.detail, colour = words.detailColour)
         }
         trailing()

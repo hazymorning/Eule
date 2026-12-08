@@ -36,6 +36,16 @@ internal fun lineHeight(): Dp {
     return Spacing.inset * 2 + lines.heading + Spacing.item + max(Sizes.tileAction, Sizes.slider)
 }
 
+/**
+ * The height of a compact card's front at the phone's font scale: its icon's box, or, where the font has grown, its
+ * name's one line over its state's, with the card's inset above and under it.
+ */
+@Composable
+internal fun compactHeight(): Dp {
+    val lines = rememberLines()
+    return Spacing.inset * 2 + max(Sizes.iconBox, lines.heading + Spacing.line + lines.label)
+}
+
 /** A tile's width to its height in [columns]: the proportions a room's card takes from it, a tile and a half wide. */
 @Composable
 public fun tileAspect(columns: Columns): Float = columns.column / tileHeight()

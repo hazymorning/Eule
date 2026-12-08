@@ -14,6 +14,7 @@ import io.github.hazymorning.zuhause.design.card.Columns
 import io.github.hazymorning.zuhause.design.edit.DragScroll
 import io.github.hazymorning.zuhause.design.room.RoomCard
 import io.github.hazymorning.zuhause.design.room.RoomTile
+import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.edit.GridEdit
 import io.github.hazymorning.zuhause.edit.HomeEdit
 import io.github.hazymorning.zuhause.edit.SectionCards
@@ -29,8 +30,9 @@ import io.github.hazymorning.zuhause.room.roomName
 /**
  * Cards as Home shows them, each in the size it has there: in a grid of two to a row, a larger one across the row, or
  * in a row that scrolls sideways ([form]), every one a tile there. In a grid of [isCompact] cards, as the favourites
- * are, every card lies on one line in half the row, its icon beside its name and state. In edit mode a long press or
- * a grip moves one as [edit] says, and a tap opens its sheet.
+ * are, every card lies on one line in half the row, its icon beside its name and state, or across the row where half
+ * of it would leave the name too little room ([Sizes.compactColumn]). In edit mode a long press or a grip moves one as
+ * [edit] says, and a tap opens its sheet.
  */
 @Composable
 internal fun HomeCards(
@@ -51,6 +53,7 @@ internal fun HomeCards(
         edit = edit,
         modifier = modifier,
         isWide = { !isCompact && byKey[it]?.isWide == true },
+        least = if (isCompact) Sizes.compactColumn else Sizes.tileColumn,
     ) { key, shown ->
         byKey[key]?.let { card ->
             HomeCard(
