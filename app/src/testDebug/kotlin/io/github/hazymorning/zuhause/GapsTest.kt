@@ -110,25 +110,23 @@ class GapsTest {
     }
 
     @Test
-    fun aPagesTitleAndButtonStandWhereARoomsDo() = measure(
+    fun aPagesTitleStandsWhereARoomsNameDoes() = measure(
         content = {
             Column {
                 TitledList(
                     title = TITLE,
                     subtitle = SUBTITLE,
-                    action = { Box(Modifier.size(Sizes.headerButton).testTag(ACTION)) },
+                    action = { Box(Modifier.size(Sizes.headerButton)) },
                     contentPadding = PaddingValues(),
                     modifier = Modifier.height(PAGE),
                 ) {
                     item { Box(Modifier.fillMaxWidth().height(Sizes.tile)) }
                 }
-                RoomHero(name = ROOM, hasButton = true)
+                RoomHero(name = ROOM)
             }
         },
     ) {
-        // The button stands in the middle of a bar's least height, as a room's does.
-        val button = tagged(ACTION)
-        assertGap(expected = (Sizes.roomBar - Sizes.headerButton) / 2, from = 0f, to = button.top, what = "button")
+        // Where the button beside them stands, HeadLevelTest measures.
         assertGap(expected = PAGE, from = text(TITLE).top, to = text(ROOM).top, what = "page title to room name")
     }
 
@@ -513,7 +511,6 @@ private val none = 0.dp
 private const val TITLE = "Zuhause"
 private const val SUBTITLE = "Sonntag, 6. Dez."
 private const val FIRST = "first"
-private const val ACTION = "action"
 private const val ROOM = "Wohnzimmer"
 
 // The height of a page over a room's head in one test, which measures the two alike.
@@ -528,7 +525,7 @@ private const val THIRD = "Flur"
 private const val PICTURE = 64
 private const val NOW = "weather:now"
 private const val NOW_TITLE = "Draußen"
-private const val NOW_TEXT = "Regen · 5°"
+private const val NOW_TEXT = "5° · Regen"
 
 // The words of the list of what is going on now and of its page, as the fixtures and the app's words in English say.
 private const val OPEN = "Open"

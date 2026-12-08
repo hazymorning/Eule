@@ -51,8 +51,10 @@ import io.github.hazymorning.zuhause.design.edit.DragScroll
 import io.github.hazymorning.zuhause.design.edit.dragScrollArea
 import io.github.hazymorning.zuhause.design.edit.rememberDragScroll
 import io.github.hazymorning.zuhause.design.icon.Glyph
+import io.github.hazymorning.zuhause.design.navigation.HeadLevel
 import io.github.hazymorning.zuhause.design.navigation.HeadPower
 import io.github.hazymorning.zuhause.design.navigation.RoomBar
+import io.github.hazymorning.zuhause.design.navigation.rememberHeadLevel
 import io.github.hazymorning.zuhause.design.room.RoomChange
 import io.github.hazymorning.zuhause.design.room.RoomHero
 import io.github.hazymorning.zuhause.design.state.MessageState
@@ -133,6 +135,8 @@ fun RoomScreen(
     val byKey = state.sections.flatMap { it.cards }.associateBy { it.key }
     val shownCards = state.cards
     val off = roomOff(shownCards)
+    // The bar's button, the pencil in edit mode, keeps level with the room's name where that stands on the bar's line.
+    val level = rememberHeadLevel(list).takeIf { (isEditing || canTurnOff(shownCards)) && picture == null }
     val turnOff = stringResource(R.string.room_turn_off, name)
     val drag = rememberSectionDrag<GroupId>(scroll)
     val order = drag.shown(sections.map { it.group })
@@ -189,14 +193,7 @@ fun RoomScreen(
                 verticalArrangement = Arrangement.spacedBy(Spacing.section),
             ) {
                 item(key = HERO) {
-                    Hero(
-                        room = room,
-                        name = name,
-                        picture = picture,
-                        edit = edit,
-                        hasButton = isEditing || canTurnOff(shownCards),
-                        modifier = swipe,
-                    )
+                    Hero(room = room, name = name, picture = picture, edit = edit, level = level, modifier = swipe)
                 }
                 if (sections.isEmpty()) item(key = EMPTY) { Empty() }
                 order.forEach { group -> byGroup[group]?.let { section(section = it, room = parts) } }
@@ -230,20 +227,21 @@ fun RoomScreen(
             change =
             RoomChange(description = stringResource(R.string.edit_change_action), onChange = edit.onRoom)
                 .takeIf { isEditing },
+            level = level,
             modifier = Modifier.onSizeChanged { bar.intValue = it.height },
         )
     }
 }
 
-// The room's head, beside the bar's button where it [hasButton]; in edit mode a tap on it opens the room's sheet, its
-// name and picture, as the bar's pencil does.
+// The room's head, beside the bar's button where it has one, which keeps [level] with it; in edit mode a tap on it
+// opens the room's sheet, its name and picture, as the bar's pencil does.
 @Composable
 private fun Hero(
     room: RoomSummary,
     name: String,
     picture: ImageBitmap?,
     edit: RoomEdit,
-    hasButton: Boolean,
+    level: HeadLevel?,
     modifier: Modifier,
 ) {
     Box(modifier) {
@@ -251,7 +249,7 @@ private fun Hero(
             name = name,
             picture = picture,
             line = roomLine(room, withHumidity = true).ifEmpty { null },
-            hasButton = hasButton,
+            level = level,
         )
         if (edit.isEditing) {
             Box(

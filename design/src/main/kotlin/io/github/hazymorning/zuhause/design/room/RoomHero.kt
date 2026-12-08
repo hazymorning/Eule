@@ -20,8 +20,9 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import io.github.hazymorning.zuhause.design.navigation.HeadLevel
 import io.github.hazymorning.zuhause.design.navigation.headInset
-import io.github.hazymorning.zuhause.design.navigation.titleInset
+import io.github.hazymorning.zuhause.design.navigation.headWords
 import io.github.hazymorning.zuhause.design.theme.Alphas
 import io.github.hazymorning.zuhause.design.theme.FixedColours
 import io.github.hazymorning.zuhause.design.theme.PictureLook
@@ -35,9 +36,10 @@ import io.github.hazymorning.zuhause.design.theme.calmPicture
  * The head of a room. With a [picture], the picture, calmed as a room card's ([calmPicture]), spans the screen under
  * the status bar, darkened quietly behind the status bar alone so the clock and icons read white, and fades into the
  * canvas at its foot, where the room's [name] and [line] stand in ink: the picture becomes the page instead of ending
- * at an edge. Without a picture the head is one line with the bar, as a page's large title is: the name large from the
- * page's margin to, where the bar [hasButton], its power button or edit mode's pencil, the line under the name. Either
- * way it ends where its words end, as a page's title does: the gap under it is the list's.
+ * at an edge. Without a picture the head starts on the bar's line, as a page's large title does: the name large from
+ * the page's margin over the line under it, short of the bar's button where it has one, its power button or edit
+ * mode's pencil, which keeps [level] with the two. Either way it ends where its words end, as a page's title does: the
+ * gap under it is the list's.
  */
 @Composable
 public fun RoomHero(
@@ -45,20 +47,20 @@ public fun RoomHero(
     modifier: Modifier = Modifier,
     picture: ImageBitmap? = null,
     line: String? = null,
-    hasButton: Boolean = false,
+    level: HeadLevel? = null,
 ) {
     val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     if (picture == null) {
-        // The name's first line stands level with the bar's button.
         Title(
             name = name,
             line = line,
             modifier =
-            modifier.padding(
-                start = Spacing.page,
-                end = if (hasButton) Spacing.page + Sizes.headerButton + Spacing.item else Spacing.page,
-                top = top + headInset + titleInset(),
-            ),
+            modifier
+                .padding(
+                    start = Spacing.page,
+                    end = if (level != null) Spacing.page + Sizes.headerButton + Spacing.item else Spacing.page,
+                    top = top + headInset,
+                ).headWords(level),
         )
         return
     }

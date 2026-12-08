@@ -184,7 +184,9 @@ private fun Page(
  * favourites, as a [HeaderList]: its large [title] over its [subtitle] leads the sections, with what stands [below] it,
  * such as Search's field, and goes up with them under the page's [TitleBar], which then comes in with the title small
  * at its start, over one quiet [line] of the bar's own. The page's one [action], such as All off, stands at the bar's
- * end all the while, level with the large title's first line. Back is the phone's own; no page has a button for it.
+ * end all the while, in the middle of the words beside it: of the large title and its subtitle while they lie at the
+ * top, of the bar's own once they have gone up, going up with them on the way ([HeadLevel]). Back is the phone's own;
+ * no page has a button for it.
  */
 @Composable
 public fun TitledList(
@@ -203,8 +205,9 @@ public fun TitledList(
     // How far the large title reaches down from the header's room, in pixels: under the bar once scrolled that far.
     var reach by remember { mutableIntStateOf(Int.MAX_VALUE) }
     val isTitleUnder by remember(list) { derivedStateOf { list.headerScrolled() >= reach } }
+    val level = rememberHeadLevel(list).takeIf { action != null }
     HeaderList(
-        header = { TitleBar(title = title, isTitleShown = isTitleUnder, line = line, action = action) },
+        header = { TitleBar(title = title, isTitleShown = isTitleUnder, line = line, action = action, level = level) },
         contentPadding = contentPadding,
         modifier = modifier,
         scroll = scroll,
@@ -215,7 +218,7 @@ public fun TitledList(
                 LargeTitle(
                     title = title,
                     subtitle = subtitle,
-                    hasAction = action != null,
+                    level = level,
                     modifier = Modifier.onSizeChanged { reach = it.height },
                 )
                 below?.invoke()

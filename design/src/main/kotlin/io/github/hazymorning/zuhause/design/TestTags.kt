@@ -1,8 +1,9 @@
 package io.github.hazymorning.zuhause.design
 
 /**
- * Test tags of the controls the emulator scenarios drive, whatever their text, language or place. The app's root
- * exposes test tags as resource ids, so a scenario finds them with `By.res`.
+ * Test tags of the controls the emulator scenarios drive, whatever their text, language or place, and of what a test
+ * measures that TalkBack leaves out. The app's root exposes test tags as resource ids, so a scenario finds them with
+ * `By.res`.
  */
 public object TestTags {
     public const val CONNECT_ENTER_ADDRESS: String = "connect_enter_address"
@@ -26,6 +27,9 @@ public object TestTags {
     public const val TAB_SEARCH: String = "tab_search"
     public const val TAB_ROOM: String = "tab_room"
     public const val TAB_SETTINGS: String = "tab_settings"
+
+    /** The words at the start of a page's bar, which repeat its head once that has gone up under the bar. */
+    public const val BAR_WORDS: String = "bar_words"
 
     /** A robot vacuum's suction choice in its sheet. */
     public const val SUCTION: String = "suction"
