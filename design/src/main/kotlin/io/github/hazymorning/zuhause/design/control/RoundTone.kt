@@ -25,10 +25,7 @@ public enum class RoundTone {
      */
     Raised,
 
-    /**
-     * A control on a face that is on, its symbol in the primary ink: a stepper on a sheet, the grip of a tile that is
-     * on.
-     */
+    /** A control on a face that is on, its symbol in the primary ink: the grip of a tile that is on. */
     OnFace,
 
     /** A dark disc at the top of a room's picture or a room card's, where the picture shows bright, its symbol white. */

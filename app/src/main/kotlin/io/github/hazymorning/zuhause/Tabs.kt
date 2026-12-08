@@ -59,10 +59,10 @@ fun MutableList<NavKey>.select(tab: ShownTab) {
 }
 
 /**
- * Shows Music over whatever shows, as a speaker opens it, so that Back leads back there; Music lies on the stack once at
- * most.
+ * Shows a player's page, Music or the remote ([page]), over whatever shows, as a speaker or a TV opens it, so that Back
+ * leads back there; the page lies on the stack once at most.
  */
-fun MutableList<NavKey>.openMusic() {
-    remove(MusicKey)
-    add(MusicKey)
+fun MutableList<NavKey>.openOver(page: NavKey) {
+    remove(page)
+    add(page)
 }

@@ -55,7 +55,9 @@ import kotlin.math.roundToInt
  * under the status bar; once it is fixed again, it slides back to its place.
  *
  * A pull past the top or the end moves the whole page, header and all, and it springs back when let go ([PagePull]);
- * with [onRefresh], a pull down far enough loads the page afresh, its mark turning above the page until it has.
+ * with [onRefresh], a pull down far enough loads the page afresh, its mark turning above the page until it has. With
+ * [onClose] instead, a pull down follows the finger, and let go far enough or flung, the page closes, as a sheet
+ * does.
  *
  * The list keeps the one gap between all it holds, the gap above every section ([Spacing.section]), under the header
  * and what leads it too: a header ends where its words end ([tabHead]), and nothing in the list keeps room of its own
@@ -79,9 +81,10 @@ public fun HeaderList(
     lead: (@Composable () -> Unit)? = null,
     end: Dp = Spacing.pageEnd,
     onRefresh: (suspend () -> Unit)? = null,
+    onClose: (() -> Unit)? = null,
     content: LazyListScope.() -> Unit,
 ) {
-    val pull = rememberPagePull(onRefresh)
+    val pull = rememberPagePull(onRefresh = onRefresh, onClose = onClose)
     Box(modifier = modifier.fillMaxSize().background(Zuhause.colours.bg).nestedScroll(pull)) {
         Page(
             header = header,
@@ -186,7 +189,7 @@ private fun Page(
  * at its start, over one quiet [line] of the bar's own. The page's one [action], such as All off, stands at the bar's
  * end all the while, in the middle of the words beside it: of the large title and its subtitle while they lie at the
  * top, of the bar's own once they have gone up, going up with them on the way ([HeadLevel]). Back is the phone's own;
- * no page has a button for it.
+ * no page has a button for it. With [onClose], a pull down closes the page, as a sheet's does.
  */
 @Composable
 public fun TitledList(
@@ -200,6 +203,7 @@ public fun TitledList(
     list: LazyListState = scroll?.list ?: rememberLazyListState(),
     below: (@Composable () -> Unit)? = null,
     end: Dp = Spacing.pageEnd,
+    onClose: (() -> Unit)? = null,
     content: LazyListScope.() -> Unit,
 ) {
     // How far the large title reaches down from the header's room, in pixels: under the bar once scrolled that far.
@@ -225,8 +229,21 @@ public fun TitledList(
             }
         },
         end = end,
+        onClose = onClose,
         content = content,
     )
+}
+
+/**
+ * A page that is no [HeaderList], such as a player that fills the screen, pulled as one is: past its top or its end it
+ * moves and springs back, and with [onClose] a pull down closes it, as a sheet's does.
+ */
+@Composable
+public fun PulledPage(onClose: (() -> Unit)?, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    val pull = rememberPagePull(onRefresh = null, onClose = onClose)
+    Box(modifier = modifier.fillMaxSize().nestedScroll(pull)) {
+        Box(modifier = Modifier.fillMaxSize().graphicsLayer { translationY = pull.offset }) { content() }
+    }
 }
 
 // How far the list has scrolled its first item, the header's room, out of sight: all of it once another item leads.

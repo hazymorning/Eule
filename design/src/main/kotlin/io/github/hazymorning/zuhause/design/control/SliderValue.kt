@@ -13,7 +13,7 @@ import io.github.hazymorning.zuhause.design.Timing
 import kotlinx.coroutines.delay
 
 /**
- * What a slider or a stepper shows while it is the user's, as Home Assistant's control slider has it: [change] while
+ * What a slider or a set value shows while it is the user's, as Home Assistant's control slider has it: [change] while
  * the finger is down ("slider-moved"), [finish] once when it lifts ("value-changed"). [value] is the user's from the
  * first change until Home Assistant reports a new value or `Timing.settle` passes, else the reported one.
  * [isAdjusting] is true while the finger is down or a step waits to be sent.

@@ -1,28 +1,29 @@
 package io.github.hazymorning.zuhause.design.media
 
 import androidx.compose.animation.animateContentSize
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.unit.LayoutDirection
 import io.github.hazymorning.zuhause.design.card.CardAction
 import io.github.hazymorning.zuhause.design.card.IconOrCover
-import io.github.hazymorning.zuhause.design.control.Chip
-import io.github.hazymorning.zuhause.design.control.ChipTone
 import io.github.hazymorning.zuhause.design.control.RoundButton
 import io.github.hazymorning.zuhause.design.control.RoundTone
 import io.github.hazymorning.zuhause.design.icon.Glyph
@@ -35,27 +36,21 @@ import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
 import io.github.hazymorning.zuhause.design.theme.tappable
 import io.github.hazymorning.zuhause.design.theme.translucentFace
-import kotlinx.coroutines.launch
+import kotlin.math.abs
 
 /**
  * The player docked on top of the bottom navigation while something plays and the screen does not show it already,
  * across the screen's width. Its face is a shade off the navigation's, and what scrolls under it shows through it
  * blurred, so that it reads as a layer of its own. It holds one row ([NowPlayingRow]) for each music that plays, known
- * by its [keys], the one shown first first; [row] draws each. Where more than one plays, chips under the row name each
- * ([names]), from the bar's margin under the icon, the one shown solid: a tap on a chip shows its music, and so does a
- * sideways swipe on the row, to the next or the one before. Music that starts shows at once. The chips keep the dock's
- * room under the row, as the row keeps it above itself and the bar under the chips ([Sizes.navigationInset]).
+ * by its [keys], the one shown first first; [row] draws each. A sideways swipe on the row shows the next music, or the
+ * one before, and music that starts shows at once. Where more than one plays, a fine strip along the bar's foot tells
+ * which of them shows ([Strip]); it lies in the room the dock keeps under the row, so that the bar stays as tall
+ * however many play.
  */
 @Composable
-public fun NowPlayingBar(
-    keys: List<Any>,
-    names: List<String>,
-    modifier: Modifier = Modifier,
-    row: @Composable (index: Int) -> Unit,
-) {
+public fun NowPlayingBar(keys: List<Any>, modifier: Modifier = Modifier, row: @Composable (index: Int) -> Unit) {
     val colours = Zuhause.colours
     val pager = rememberPagerState { keys.size }
-    val scope = rememberCoroutineScope()
     // The music the bar showed last time; what plays now and was not among it has just started.
     val known = remember { keys.toMutableSet() }
     LaunchedEffect(keys) {
@@ -65,7 +60,7 @@ public fun NowPlayingBar(
         if (started >= 0) pager.animateScrollToPage(started)
     }
     OnSurface {
-        Column(
+        Box(
             modifier =
             modifier
                 .fillMaxWidth()
@@ -74,10 +69,10 @@ public fun NowPlayingBar(
         ) {
             HorizontalPager(state = pager, key = { keys[it] }, verticalAlignment = Alignment.Top) { page -> row(page) }
             if (keys.size > 1) {
-                Chips(
-                    names = names,
-                    shown = pager.targetPage,
-                    onShow = { page -> scope.launch { pager.animateScrollToPage(page) } },
+                Strip(
+                    count = keys.size,
+                    shown = { pager.currentPage + pager.currentPageOffsetFraction },
+                    modifier = Modifier.align(Alignment.BottomCenter),
                 )
             }
         }
@@ -137,26 +132,33 @@ private fun Step(step: CardAction.Tap) {
     RoundButton(glyph = step.glyph, description = step.description, onTap = step.onTap, tone = RoundTone.Clear)
 }
 
-// The chips that choose the music the bar shows, one for each, in a line that scrolls where they are more than its
-// width, from the page's margin; the chip of the music shown ([shown]) is solid.
+// The strip along the bar's foot: as wide as the bar and [Sizes.track] high, parted into a piece for each music, a
+// gap as wide as the strip is high between them, from the start of the line as the pages lie. The piece of the music
+// shown is lit, the others lie in the track's tone; [shown] is the page the bar stands on, with how far a swipe has
+// taken it towards the next, so that the light passes from piece to piece with the finger. It only tells, and takes
+// no touch: the row under it keeps its swipe.
 @Composable
-private fun Chips(names: List<String>, shown: Int, onShow: (Int) -> Unit) {
-    Row(
+private fun Strip(count: Int, shown: () -> Float, modifier: Modifier) {
+    val colours = Zuhause.colours
+    Spacer(
         modifier =
-        Modifier
+        modifier
             .fillMaxWidth()
-            .horizontalScroll(rememberScrollState())
-            .padding(start = Spacing.page, end = Spacing.page, bottom = Sizes.navigationInset),
-        horizontalArrangement = Arrangement.spacedBy(Spacing.related),
-    ) {
-        names.forEachIndexed { index, name ->
-            val isShown = index == shown
-            Chip(
-                text = name,
-                onTap = { onShow(index) },
-                tone = if (isShown) ChipTone.Solid else ChipTone.Quiet,
-                modifier = Modifier.semantics { selected = isShown },
-            )
-        }
-    }
+            .height(Sizes.track)
+            .drawBehind {
+                val gap = size.height
+                val piece = (size.width - gap * (count - 1)) / count
+                val at = shown()
+                repeat(count) { index ->
+                    val start = index * (piece + gap)
+                    val left = if (layoutDirection == LayoutDirection.Rtl) size.width - start - piece else start
+                    val lit = (1f - abs(at - index)).coerceIn(0f, 1f)
+                    drawRect(
+                        color = lerp(colours.track, colours.textSecondary, lit),
+                        topLeft = Offset(left, 0f),
+                        size = Size(piece, size.height),
+                    )
+                }
+            },
+    )
 }

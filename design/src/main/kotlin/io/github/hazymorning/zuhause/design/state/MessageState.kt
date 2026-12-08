@@ -46,7 +46,7 @@ public fun MessageState(
         Box(
             modifier =
             Modifier
-                .size(Sizes.stepper)
+                .size(Sizes.stateIconFace)
                 .background(Zuhause.controlFace, rounded(Radii.control)),
             contentAlignment = Alignment.Center,
         ) {

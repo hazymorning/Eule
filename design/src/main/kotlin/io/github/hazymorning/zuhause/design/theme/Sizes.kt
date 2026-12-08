@@ -122,8 +122,8 @@ public object Sizes {
      */
     public val headerButton: Dp = 42.dp
 
-    /** A sheet's stepper buttons, and previous and next beside a player's play. */
-    public val stepper: Dp = 48.dp
+    /** Previous and next beside a player's play. */
+    public val playerStep: Dp = 48.dp
 
     /** Play or pause in the middle of a player, on the music screen and on a player's sheet: the one large key. */
     public val playerPlay: Dp = 64.dp
@@ -178,7 +178,10 @@ public object Sizes {
     public val coverTile: Dp = 32.dp
     public val coverLines: Dp = 40.dp
 
-    /** The fine rail of how far what plays has come, which only tells and takes no touch. */
+    /**
+     * The fine rail of how far what plays has come, and the strip of which music the docked player shows, where several
+     * play: they only tell, and take no touch.
+     */
     public val track: Dp = 3.dp
 
     /**
@@ -253,13 +256,13 @@ public object Sizes {
     /** How far a sheet rises into place as it fades in, and sinks as it fades out. */
     public val sheetRise: Dp = 24.dp
 
-    /** How far a sheet is pulled down before letting go closes it. */
+    /** How far a sheet, or a page that closes as one, is pulled down before letting go closes it. */
     public val sheetPullToClose: Dp = 96.dp
 
-    /** How fast a sheet is flung down, per second, to close it whatever the distance. */
+    /** How fast a sheet, or such a page, is flung down, per second, to close it whatever the distance. */
     public val sheetFlingToClose: Dp = 1000.dp
 
-    /** How fast, per second, a sheet let go to close flies on down at least as it fades, however slow the finger was. */
+    /** How fast, per second, a sheet or page let go to close flies on down at least, however slow the finger was. */
     public val sheetThrow: Dp = 720.dp
 
     /**
@@ -314,8 +317,9 @@ public object Sizes {
     /** The app's name in the lettering of its logo, in the middle of that mandala, where its arcs end. */
     public val signOffName: Dp = 52.dp
 
-    /** The icon of an empty or failed screen. */
+    /** The icon of an empty or failed screen, and the face it stands on, a touch wide. */
     public val stateIcon: Dp = 28.dp
+    public val stateIconFace: Dp = 48.dp
 
     /** The note or TV on the quiet face of a player that fills the screen and has no cover: a mark of the face's size. */
     public val coverGlyph: Dp = 56.dp

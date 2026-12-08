@@ -19,7 +19,6 @@ import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -85,15 +84,17 @@ import io.github.hazymorning.zuhause.home.HomeScreen
 import io.github.hazymorning.zuhause.home.homeUiState
 import io.github.hazymorning.zuhause.home.pageCards
 import io.github.hazymorning.zuhause.home.updateNotice
+import io.github.hazymorning.zuhause.layout.LayoutKey
 import io.github.hazymorning.zuhause.layout.canUndo
 import io.github.hazymorning.zuhause.lights.LightsEntry
+import io.github.hazymorning.zuhause.media.ChosenPlayers
 import io.github.hazymorning.zuhause.media.LocalCovers
 import io.github.hazymorning.zuhause.media.LocalPlayerOpener
 import io.github.hazymorning.zuhause.media.MusicEntry
 import io.github.hazymorning.zuhause.media.PlayerBar
 import io.github.hazymorning.zuhause.media.PlayerOpener
 import io.github.hazymorning.zuhause.media.RemoteEntry
-import io.github.hazymorning.zuhause.media.rememberChosenSpeaker
+import io.github.hazymorning.zuhause.media.rememberChosenPlayers
 import io.github.hazymorning.zuhause.media.rememberStartOrder
 import io.github.hazymorning.zuhause.room.LocalOwnPictures
 import io.github.hazymorning.zuhause.room.LocalRoomPictures
@@ -170,8 +171,8 @@ private fun Screens(app: App) {
     val removeTarget = remember { RemoveTarget() }
     val held = rememberHeld()
     val tabs = rememberTabStates()
-    val chosen = rememberChosenSpeaker()
-    val opener = rememberPlayerOpener(backStack, sheets, tabs, chosen, rememberUpdatedState(players))
+    val chosen = rememberChosenPlayers()
+    val opener = rememberPlayerOpener(app, backStack, sheets, tabs, chosen, rememberUpdatedState(players))
     val backdrop = rememberBackdrop()
     // What lay on Home when Settings was chosen, which edit mode, started there, comes back to.
     val beforeSettings = remember { mutableStateOf<NavKey?>(null) }
@@ -179,8 +180,9 @@ private fun Screens(app: App) {
         val top = backStack.lastOrNull()
         val shown = top.shownTab
         if (tab.tab == shown && tab.tab != Tab.Room) tabs.toTop(tab.tab)
-        // Music chosen here shows what plays, not the speaker it was last opened on.
-        if (tab.tab == Tab.Music && shown != Tab.Music) chosen.value = null
+        // Music chosen here shows what plays, not the speaker it was last opened on, and the remote the TV that is on.
+        if (tab.tab == Tab.Music && shown != Tab.Music) chosen.speaker.value = null
+        if (tab.tab == Tab.Remote && shown != Tab.Remote) chosen.tv.value = null
         if (tab.tab == Tab.Settings && top != SettingsKey) {
             beforeSettings.value = top.takeIf { it != HomeKey && it.shownTab != null }
         }
@@ -311,21 +313,34 @@ private fun entries(
     tabs: TabStates,
     padding: State<PaddingValues>,
     players: State<List<PlayerUiState>>,
-    chosen: State<ControlId?>,
+    chosen: ChosenPlayers,
     onSelect: (ShownTab) -> Unit,
     onEdit: () -> Unit,
 ): (NavKey) -> NavEntry<NavKey> {
     val back: () -> Unit = { backStack.removeLastOrNull() }
     return entryProvider {
         entry<HomeKey> { tabs.Content(Tab.Home) { HomeEntry(app, backStack, padding.value, onSelect) } }
+        // Music and the remote, a player's pages, also close on a pull down, as its sheet does, wherever they lie.
         entry<MusicKey> {
             tabs.Content(Tab.Music) {
-                MusicEntry(app = app, players = players.value, chosen = chosen.value, contentPadding = padding.value)
+                MusicEntry(
+                    app = app,
+                    players = players.value,
+                    chosen = chosen.speaker.value,
+                    contentPadding = padding.value,
+                    onClose = back,
+                )
             }
         }
         entry<RemoteKey> {
             tabs.Content(Tab.Remote) {
-                RemoteEntry(app = app, players = players.value, contentPadding = padding.value)
+                RemoteEntry(
+                    app = app,
+                    players = players.value,
+                    picked = chosen.tv,
+                    contentPadding = padding.value,
+                    onClose = back,
+                )
             }
         }
         entry<LightsKey> {
@@ -531,26 +546,34 @@ private val push: Map<String, Any> =
         NavDisplay.predictivePopTransitionSpec { Motion.pushAway }
 
 /**
- * Opens players as [PlayerOpener] says: a speaker that plays in Music, which becomes [chosen] and goes back to its top,
- * over whatever shows, so Back leads back there; any other player in its sheet.
+ * Opens players as [PlayerOpener] says: a TV in the remote, which shows it ([ChosenPlayers.tv]), a speaker that plays
+ * in Music, which shows its music on top ([ChosenPlayers.speaker]), each going back to its top, over whatever shows, so
+ * Back leads back there; any other player, and a TV that the remote leaves out, in its sheet.
  */
 @Composable
 private fun rememberPlayerOpener(
+    app: App,
     backStack: NavBackStack<NavKey>,
     sheets: Sheets,
     tabs: TabStates,
-    chosen: MutableState<ControlId?>,
+    chosen: ChosenPlayers,
     players: State<List<PlayerUiState>>,
 ): PlayerOpener =
-    remember(backStack, sheets, tabs, chosen, players) {
+    remember(app, backStack, sheets, tabs, chosen, players) {
         PlayerOpener(
             players = { players.value },
             toMusic = { speaker ->
-                chosen.value = speaker
+                chosen.speaker.value = speaker
                 tabs.toTop(Tab.Music)
-                backStack.openMusic()
+                backStack.openOver(MusicKey)
             },
-            toSheet = { tv -> sheets.open(SheetKey.Player(tv)) },
+            toRemote = { tv ->
+                chosen.tv.value = tv
+                tabs.toTop(Tab.Remote)
+                backStack.openOver(RemoteKey)
+            },
+            toSheet = { player -> sheets.open(SheetKey.Player(player)) },
+            isOnRemote = { tv -> LayoutKey.Player(tv) !in app.state.value.layout?.remote?.hidden.orEmpty() },
         )
     }
 

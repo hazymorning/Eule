@@ -2,16 +2,16 @@ package io.github.hazymorning.zuhause.sheet
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import io.github.hazymorning.zuhause.R
 import io.github.hazymorning.zuhause.card.CardUiState
+import io.github.hazymorning.zuhause.card.ClimateSteps
 import io.github.hazymorning.zuhause.card.controlStatus
 import io.github.hazymorning.zuhause.card.errorText
 import io.github.hazymorning.zuhause.design.Formats
-import io.github.hazymorning.zuhause.design.control.WideButton
-import io.github.hazymorning.zuhause.design.control.rememberHaptics
 import io.github.hazymorning.zuhause.design.icon.Glyph
 import io.github.hazymorning.zuhause.design.settings.SettingsGroup
 import io.github.hazymorning.zuhause.design.settings.SettingsRow
@@ -25,9 +25,10 @@ import io.github.hazymorning.zuhause.haclient.ControlState
 
 /**
  * A device's controls on its sheet, by its type, or why it cannot be reached. Its state stands in the sheet's head,
- * not here; a control that a finger holds tells the head its value through [held]. Every control sends through [send]
- * with whether the command is a use of its own; [still] fetches a camera's still. A command that failed says why at the
- * top.
+ * not here, and what it does at the foot ([deviceActions]); a control that a finger holds tells the head its value
+ * through [held]. A thermostat shows the target its foot [steps]; a lock takes its [code] here. Every control sends
+ * through [send] with whether the command is a use of its own; [still] fetches a camera's still. A command that failed
+ * says why at the top.
  */
 @Composable
 internal fun DetailsSheet(
@@ -35,9 +36,10 @@ internal fun DetailsSheet(
     send: (Command, Boolean) -> Unit,
     still: suspend (ControlId) -> ByteArray?,
     held: HeldStatus,
+    steps: ClimateSteps,
+    code: TextFieldState,
 ) {
     val card = state.card
-    val haptics = rememberHaptics()
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.group)) {
         card.error?.let { StatusNote(text = errorText(it), glyph = Glyph.Warning) }
         when {
@@ -50,7 +52,7 @@ internal fun DetailsSheet(
             }
 
             card.type == CardType.Climate -> {
-                ClimateDetails(state, send)
+                ClimateDetails(state, send, steps)
                 ClimateHistory(card)
             }
 
@@ -59,7 +61,7 @@ internal fun DetailsSheet(
             }
 
             card.type == CardType.Lock -> {
-                LockDetails(state, send)
+                LockDetails(state, code)
             }
 
             card.type == CardType.Camera -> {
@@ -74,16 +76,8 @@ internal fun DetailsSheet(
                 Readings(state, isMainShown = false)
             }
 
-            card.type == CardType.Scene -> {
-                WideButton(
-                    text = stringResource(R.string.sheet_start),
-                    onTap = {
-                        haptics.confirm()
-                        send(Command.Run(card.controls), true)
-                    },
-                    isPending = card.isPending,
-                )
-            }
+            // A scene is all in its head, and its start at the foot.
+            card.type == CardType.Scene -> Unit
 
             else -> {
                 SensorHistory(card)

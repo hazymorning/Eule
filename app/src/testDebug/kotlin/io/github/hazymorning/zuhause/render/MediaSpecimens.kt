@@ -28,8 +28,10 @@ import io.github.hazymorning.zuhause.media.PlayerCard
 import io.github.hazymorning.zuhause.media.PlayerDetails
 import io.github.hazymorning.zuhause.media.RemoteScreen
 import io.github.hazymorning.zuhause.media.SpeakersContent
+import io.github.hazymorning.zuhause.media.allSpeakers
 import io.github.hazymorning.zuhause.media.musicUiState
 import io.github.hazymorning.zuhause.media.playAlongOf
+import io.github.hazymorning.zuhause.media.playerActions
 import io.github.hazymorning.zuhause.media.playerSubtitle
 import io.github.hazymorning.zuhause.media.remoteUiState
 import io.github.hazymorning.zuhause.media.startOrder
@@ -158,6 +160,7 @@ private fun Speakers(players: List<PlayerUiState>) {
                 title = stringResource(R.string.music_group),
                 subtitle = whatPlays(group.leader),
                 onClose = {},
+                actions = listOfNotNull(allSpeakers(group = group, onSend = { _, _, _ -> })),
             ) {
                 SpeakersContent(
                     group = group,
@@ -199,7 +202,7 @@ private fun Cards(players: List<PlayerUiState>) {
 }
 
 // The bar while the TV shows an app and the speakers play their music, the TV in front, as it started last, with the
-// chips that choose between them; under it the bar of the speakers' music alone, paused.
+// strip that tells which of them shows; under it the bar of the speakers' music alone, paused.
 @Composable
 private fun Bars(players: List<PlayerUiState>) {
     val tv = players.first { it.isTv && it.media != null }
@@ -245,6 +248,7 @@ private fun SpeakerSheet(players: List<PlayerUiState>) {
                 title = speaker.name,
                 subtitle = playerSubtitle(speaker),
                 onClose = {},
+                actions = playerActions(player = speaker, onSend = { _, _, _ -> }),
             ) {
                 PlayerDetails(player = speaker, onSend = { _, _, _ -> }, streams = playAlongOf(players, speaker.id))
             }
@@ -257,7 +261,12 @@ private fun Sheet(players: List<PlayerUiState>) {
     val tv = players.first { it.isTv }
     ZuhauseTheme {
         SheetOnCanvas {
-            SheetFrame(title = tv.name, subtitle = playerSubtitle(tv), onClose = {}) {
+            SheetFrame(
+                title = tv.name,
+                subtitle = playerSubtitle(tv),
+                onClose = {},
+                actions = playerActions(player = tv, onSend = { _, _, _ -> }),
+            ) {
                 PlayerDetails(player = tv, onSend = { _, _, _ -> })
             }
         }

@@ -44,7 +44,7 @@
     <string name="glyph_vacuum">Saugroboter</string>
     <string name="glyph_smoke">Rauch</string>
     <string name="glyph_dot">Punkt im Kreis</string>
-    <string name="control_close">Schließen</string>
+    <string name="control_back">Zurück</string>
     <string name="control_undo">Rückgängig</string>
     <string name="control_done">Fertig</string>
     <string name="edit_add">Hinzufügen</string>

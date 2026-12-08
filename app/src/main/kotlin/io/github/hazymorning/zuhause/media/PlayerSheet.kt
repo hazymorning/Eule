@@ -9,23 +9,26 @@ import androidx.compose.ui.res.stringResource
 import io.github.hazymorning.zuhause.R
 import io.github.hazymorning.zuhause.SendCommand
 import io.github.hazymorning.zuhause.design.Formats
+import io.github.hazymorning.zuhause.design.R as DesignR
 import io.github.hazymorning.zuhause.design.control.LabelledSlider
+import io.github.hazymorning.zuhause.design.control.WideTone
 import io.github.hazymorning.zuhause.design.icon.Glyph
+import io.github.hazymorning.zuhause.design.media.PlayerSteps
 import io.github.hazymorning.zuhause.design.media.SpeakerRow
 import io.github.hazymorning.zuhause.design.navigation.SectionHeader
 import io.github.hazymorning.zuhause.design.settings.SettingsGroup
 import io.github.hazymorning.zuhause.design.sheet.Sheet
+import io.github.hazymorning.zuhause.design.sheet.SheetAction
 import io.github.hazymorning.zuhause.design.theme.Spacing
-import io.github.hazymorning.zuhause.design.theme.Zuhause
 import io.github.hazymorning.zuhause.design.theme.endingOnWords
 import io.github.hazymorning.zuhause.feature.PlayerUiState
 import io.github.hazymorning.zuhause.haclient.Command
 
 /**
  * A player's sheet, one surface without tabs. Its head tells where the player is and what it plays, or that it plays
- * nothing; under it previous, play or pause and next, and its protected volume; for a speaker, the music of others it
- * could group with to play along ([streams]); then the sources to choose from. A TV opens here; a speaker opens here
- * while it plays nothing, else in Music.
+ * nothing; under it its protected volume; for a speaker, the music of others it could group with to play along
+ * ([streams]); then the sources to choose from. Play or pause stands at its foot ([playerActions]). A speaker opens
+ * here while it plays nothing, else in Music; a TV opens here only where it is not on the remote's page.
  */
 @Composable
 fun PlayerSheet(
@@ -34,7 +37,12 @@ fun PlayerSheet(
     onClose: () -> Unit,
     streams: List<SpeakerGroupUiState> = emptyList(),
 ) {
-    Sheet(title = player.name, subtitle = playerSubtitle(player), onDismiss = onClose) {
+    Sheet(
+        title = player.name,
+        subtitle = playerSubtitle(player),
+        onDismiss = onClose,
+        actions = playerActions(player = player, onSend = onSend),
+    ) {
         PlayerDetails(player = player, onSend = onSend, streams = streams)
     }
 }
@@ -61,7 +69,6 @@ internal fun PlayerDetails(
     val volume = rememberVolume(player, onSend).takeIf { canSetVolume }
     VolumeKeysTo(volumeKeysOf(player, onSend))
     Column(modifier = Modifier.endingOnWords(), verticalArrangement = Arrangement.spacedBy(Spacing.group)) {
-        Transport(player = player, onSend = onSend)
         if (volume != null) {
             LabelledSlider(label = stringResource(R.string.player_volume), level = volume, isActive = player.isPlaying)
         }
@@ -69,6 +76,61 @@ internal fun PlayerDetails(
         Sources(player = player, onSend = onSend)
     }
 }
+
+/**
+ * What a player's sheet does at its foot: play or pause, its main action, which turns on a player that is off where it
+ * switches, as its card's play does ([playPause]); beside it a track back and on where the player skips tracks, there
+ * while nothing is loaded too, faded, so that the foot keeps its keys. A TV's steps are its remote's arrows, which its
+ * pad has, not tracks; it has play alone.
+ */
+@Composable
+internal fun playerActions(player: PlayerUiState, onSend: SendCommand): List<SheetAction> {
+    val isTracks = stepsOf(player) == PlayerSteps.Tracks
+    val can = player.capabilities
+    val turnsOn = !player.isPlaying && player.isOff && can.canSwitch
+    val play =
+        SheetAction(
+            text =
+            when {
+                player.isPlaying -> stringResource(DesignR.string.control_pause)
+                turnsOn -> stringResource(R.string.turn_on)
+                else -> stringResource(DesignR.string.control_play)
+            },
+            onTap = { onSend(playPause(player), player.subjects, true) },
+            glyph =
+            when {
+                player.isPlaying -> Glyph.Pause
+                turnsOn -> Glyph.Power
+                else -> Glyph.Play
+            },
+            isPending = player.isPending,
+        )
+    val ids = listOf(player.id)
+    val back = skipAction(player, onSend, Command.SkipPrevious(ids), DesignR.string.control_previous, Glyph.Previous)
+    val on = skipAction(player, onSend, Command.SkipNext(ids), DesignR.string.control_next, Glyph.Next)
+    return listOfNotNull(
+        back.takeIf { isTracks && can.canSkipPrevious },
+        play,
+        on.takeIf { isTracks && can.canSkipNext },
+    )
+}
+
+// A track back or on beside play, faded while nothing is loaded.
+@Composable
+private fun skipAction(
+    player: PlayerUiState,
+    onSend: SendCommand,
+    command: Command,
+    text: Int,
+    glyph: Glyph,
+): SheetAction =
+    SheetAction(
+        text = stringResource(text),
+        onTap = { onSend(command, player.subjects, true) },
+        glyph = glyph,
+        tone = WideTone.Quiet,
+        isEnabled = player.isActive,
+    )
 
 // The music of others the speaker could group with, each where it plays over what it plays, with the mark of a
 // speaker row: a tap joins it, or leaves the one it plays along with, at once.

@@ -18,6 +18,12 @@ public object Counts {
     /** A device's name or what it plays wraps to two lines at most. */
     public val nameLines: Int = 2
 
+    /**
+     * The actions a sheet's foot holds at most, as glyphs side by side in its half: so many keep room around each on
+     * the smallest phone, such as a blind's Open, Stop and Shut.
+     */
+    public val sheetActions: Int = 3
+
     /** Cards to a row of a grid, where they fit. */
     public val gridColumns: Int = 2
 

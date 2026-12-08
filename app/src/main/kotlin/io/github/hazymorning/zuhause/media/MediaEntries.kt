@@ -5,8 +5,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -35,19 +37,32 @@ fun startOrder(previous: List<ControlId>, players: List<PlayerUiState>): List<Co
 }
 
 /**
- * The speaker Music was last opened on, whose music it shows on top; null when Music shows its music in its own order.
- * Kept across rotation and process death.
+ * The players a page was last opened on, kept across rotation and process death: the [speaker] whose music Music shows
+ * on top, null while it shows its music in its own order, and the [tv] the remote shows, null while it shows the first
+ * that is on.
  */
-@Composable
-fun rememberChosenSpeaker(): MutableState<ControlId?> = rememberSaveable(stateSaver = idSaver) { mutableStateOf(null) }
+@Stable
+class ChosenPlayers(val speaker: MutableState<ControlId?>, val tv: MutableState<ControlId?>)
 
-/** Music with the music of [chosen] on top, else in its own order; its keys and rows open their sheets. */
+/** The app's [ChosenPlayers], none chosen at first. */
+@Composable
+fun rememberChosenPlayers(): ChosenPlayers {
+    val speaker = rememberSaveable(stateSaver = idSaver) { mutableStateOf<ControlId?>(null) }
+    val tv = rememberSaveable(stateSaver = idSaver) { mutableStateOf<ControlId?>(null) }
+    return remember(speaker, tv) { ChosenPlayers(speaker = speaker, tv = tv) }
+}
+
+/**
+ * Music with the music of [chosen] on top, else in its own order; its keys and rows open their sheets. A pull down
+ * closes it ([onClose]).
+ */
 @Composable
 fun MusicEntry(
     app: App,
     players: List<PlayerUiState>,
     chosen: ControlId?,
     contentPadding: PaddingValues,
+    onClose: (() -> Unit)? = null,
 ) {
     val view by app.state.collectUiState { it.layout?.music ?: ViewLayout() }
     MusicScreen(
@@ -55,21 +70,32 @@ fun MusicEntry(
         onSend = app::send,
         contentPadding = contentPadding,
         edit = rememberMusicEdit(app, LocalSheets.current),
+        onClose = onClose,
     )
 }
 
+/**
+ * The remote, on the TV [picked] last, by its picker or its card, else on the first that is on. A pull down closes it
+ * ([onClose]).
+ */
 @Composable
-fun RemoteEntry(app: App, players: List<PlayerUiState>, contentPadding: PaddingValues) {
-    var picked by rememberSaveable(stateSaver = idSaver) { mutableStateOf<ControlId?>(null) }
+fun RemoteEntry(
+    app: App,
+    players: List<PlayerUiState>,
+    picked: MutableState<ControlId?>,
+    contentPadding: PaddingValues,
+    onClose: (() -> Unit)? = null,
+) {
     val removed by app.state.collectUiState { it.layout?.run { remote.hidden }.orEmpty() }
-    val state = remoteUiState(players, picked, removed)
+    val state = remoteUiState(players, picked.value, removed)
     VolumeKeysTo(state.tv?.let { tv -> volumeKeysOf(tv, app::send) })
     RemoteScreen(
         state = state,
-        onPick = { picked = it },
+        onPick = { picked.value = it },
         onSend = app::send,
         contentPadding = contentPadding,
         edit = rememberRemoteEdit(app, LocalSheets.current),
+        onClose = onClose,
     )
 }
 

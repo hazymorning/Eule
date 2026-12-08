@@ -116,8 +116,7 @@ public fun PlayerProgress(
  * A player's transport, in the middle under what plays: play or pause on a large key in the accent, which the player
  * takes from its cover, between the steps back and on, which stand without a face and only where the player can take
  * them ([onPrevious], [onNext]): a track back and on, or on a TV the arrows left and right ([steps]). With [isPending]
- * the ring turns around the key. With [isQuietWhilePaused] the key is in the accent only while it plays and on a
- * control's face while it does not, as on a player's sheet, where the accent is the user's own and marks what is on.
+ * the ring turns around the key.
  */
 @Composable
 public fun PlayerTransport(
@@ -128,7 +127,6 @@ public fun PlayerTransport(
     modifier: Modifier = Modifier,
     steps: PlayerSteps = PlayerSteps.Tracks,
     isPending: Boolean = false,
-    isQuietWhilePaused: Boolean = false,
 ) {
     val (previous, next) = stepActions(steps = steps, onPrevious = onPrevious, onNext = onNext)
     Row(
@@ -141,7 +139,7 @@ public fun PlayerTransport(
             glyph = if (isPlaying) Glyph.Pause else Glyph.Play,
             description = stringResource(if (isPlaying) R.string.control_pause else R.string.control_play),
             onTap = onPlayPause,
-            tone = if (isPlaying || !isQuietWhilePaused) RoundTone.On else RoundTone.Quiet,
+            tone = RoundTone.On,
             size = Sizes.playerPlay,
             isPending = isPending,
         )
@@ -157,7 +155,7 @@ private fun Step(step: CardAction.Tap) {
         description = step.description,
         onTap = step.onTap,
         tone = RoundTone.Clear,
-        size = Sizes.stepper,
+        size = Sizes.playerStep,
     )
 }
 

@@ -55,8 +55,9 @@ import io.github.hazymorning.zuhause.haclient.RemoteKey
  * with its room and input and, at the title's height, its power; the TVs to choose from when there are several; then
  * its keys, the volume's rocker at the start and the channel's at the end with mute, play, Back and Home between them,
  * two to a row; under them the D-pad in the middle; then the TV's inputs and apps, each on a tile, in a row that
- * scrolls sideways. A finger that holds an arrow, the volume or the channel repeats it. In edit mode ([edit]) the TVs
- * and their sources are listed, to take them off the remote.
+ * scrolls sideways. A finger that holds an arrow, the volume or the channel repeats it. A pull down past its top
+ * closes it, as Back does ([onClose]). In edit mode ([edit]) the TVs and their sources are listed, to take them off the
+ * remote.
  */
 @Composable
 fun RemoteScreen(
@@ -65,12 +66,13 @@ fun RemoteScreen(
     onSend: SendCommand,
     contentPadding: PaddingValues,
     edit: RemoteEdit = RemoteEdit(),
+    onClose: (() -> Unit)? = null,
 ) {
     Crossfade(targetState = edit.isEditing, animationSpec = Motion.fade(), label = "remote") { isEditing ->
         if (isEditing) {
             RemoteInEditMode(state = state, contentPadding = contentPadding, edit = edit)
         } else {
-            Driving(state = state, onPick = onPick, onSend = onSend, contentPadding = contentPadding)
+            Driving(state = state, onPick = onPick, onSend = onSend, contentPadding = contentPadding, onClose = onClose)
         }
     }
 }
@@ -81,6 +83,7 @@ private fun Driving(
     onPick: (ControlId) -> Unit,
     onSend: SendCommand,
     contentPadding: PaddingValues,
+    onClose: (() -> Unit)?,
 ) {
     val tv = state.tv
     val switchable = tv?.takeIf { it.capabilities.canSwitch && it.media != null }
@@ -91,6 +94,7 @@ private fun Driving(
             subtitle = tv?.let { subtitleOf(it) },
             action = switchable?.let { shown -> { Power(shown, onSend) } },
             contentPadding = contentPadding,
+            onClose = onClose,
         ) {
             if (tv == null) {
                 item {

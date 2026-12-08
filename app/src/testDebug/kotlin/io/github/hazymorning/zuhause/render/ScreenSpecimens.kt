@@ -329,7 +329,7 @@ internal fun Shell(
     ZuhauseTheme(accent = accent) {
         CompositionLocalProvider(
             LocalRoomPictures provides renderRoomPictures(state),
-            LocalPlayerOpener provides PlayerOpener(players = { players }, toMusic = {}, toSheet = {}),
+            LocalPlayerOpener provides PlayerOpener(players = { players }, toMusic = {}, toRemote = {}, toSheet = {}),
             LocalBackdrop provides backdrop,
             LocalRemoveTarget provides target,
             LocalHeld provides held,

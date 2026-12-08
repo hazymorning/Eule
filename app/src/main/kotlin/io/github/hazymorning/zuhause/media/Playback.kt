@@ -8,29 +8,10 @@ import androidx.compose.ui.res.stringResource
 import io.github.hazymorning.zuhause.R
 import io.github.hazymorning.zuhause.SendCommand
 import io.github.hazymorning.zuhause.design.control.Dropdown
-import io.github.hazymorning.zuhause.design.media.PlayerTransport
 import io.github.hazymorning.zuhause.design.navigation.SectionHeader
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.feature.PlayerUiState
 import io.github.hazymorning.zuhause.haclient.Command
-
-/**
- * Play or pause on the large key in the middle of a player's sheet, as on the music screen, between the steps back and
- * on ([stepsOf]): a track back and on only while something is loaded, as nothing else has a track to skip; on a TV the
- * arrows left and right while it is on. The key is in the accent only while the player plays.
- */
-@Composable
-internal fun Transport(player: PlayerUiState, onSend: SendCommand) {
-    PlayerTransport(
-        isPlaying = player.isPlaying,
-        onPlayPause = { onSend(playPause(player), player.subjects, true) },
-        onPrevious = previousOf(player, onSend),
-        onNext = nextOf(player, onSend),
-        steps = stepsOf(player),
-        isPending = player.isPending,
-        isQuietWhilePaused = true,
-    )
-}
 
 /** The inputs of a player under their title: the current one in a field that opens all of them in a menu. */
 @Composable

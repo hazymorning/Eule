@@ -56,17 +56,17 @@ import kotlinx.coroutines.launch
 /**
  * A sheet: the dialog in the middle of the screen in which a device, a player, the weather, the house's status or a
  * step of edit mode opens, drawn in the app's own window. Every sheet has the one frame of [SheetFrame]: its [title]
- * and [subtitle] in its head, its [actions] at its foot, and under it, on the card behind it, its way out, Close or,
- * where it asks something ([isAsking]), Cancel. It is as wide as the screen allows inside its margins up to
- * `Sizes.sheetWidth`, and as tall as what it shows, up to the room that its margin leaves clear of the system bars and
- * the keyboard ([sheetEnds]), beyond which its content scrolls between its head and its foot. It stands in the middle
- * of the screen, as far under its top as over its foot. It fades in over a dimming scrim as it grows and rises a little
- * into place, and the screens behind it blur as far as it is there (behindSheets); in the light theme a soft shadow
- * lifts it off them. It follows a pull down (by its head, or past the top of its content), the screens coming forward
- * again as it goes, and leaves on its way out, a tap on the scrim, Back or a pull past the threshold, or once [isOpen]
- * turns false, such as after its last step. A pull that lets it go throws it on down the way the finger went while it
- * fades ([SheetPull]). The back gesture plays its leaving as far as the gesture has come; a gesture let go springs it
- * back. [onDismiss] is called once, when it is gone. Place it last in a box that fills the screen.
+ * and [subtitle] in its head, and at its foot Back, which cancels where it asks something ([isAsking]), beside its
+ * [actions]. It is as wide as the screen allows inside its margins up to `Sizes.sheetWidth`, and as tall as what it
+ * shows, up to the room that its margin leaves clear of the system bars and the keyboard ([sheetEnds]), beyond which
+ * its content scrolls between its head and its foot. It stands in the middle of the screen, as far under its top as
+ * over its foot. It fades in over a dimming scrim as it grows and rises a little into place, and the screens behind it
+ * blur as far as it is there (behindSheets); in the light theme a soft shadow lifts it off them. It follows a pull down
+ * (by its head, or past the top of its content), the screens coming forward again as it goes, and leaves on Back at its
+ * foot, a tap on the scrim, the back gesture or a pull past the threshold, or once [isOpen] turns false, such as after
+ * its last step. A pull that lets it go throws it on down the way the finger went while it fades ([SheetPull]). The
+ * back gesture plays its leaving as far as the gesture has come; a gesture let go springs it back. [onDismiss] is
+ * called once, when it is gone. Place it last in a box that fills the screen.
  */
 @Composable
 public fun Sheet(

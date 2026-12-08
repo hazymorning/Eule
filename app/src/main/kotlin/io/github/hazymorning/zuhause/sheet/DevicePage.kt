@@ -1,20 +1,19 @@
 package io.github.hazymorning.zuhause.sheet
 
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.res.stringResource
-import io.github.hazymorning.zuhause.R
+import io.github.hazymorning.zuhause.card.rememberClimateSteps
 import io.github.hazymorning.zuhause.card.status
 import io.github.hazymorning.zuhause.design.Formats
-import io.github.hazymorning.zuhause.design.control.WideTone
-import io.github.hazymorning.zuhause.design.control.rememberHaptics
 import io.github.hazymorning.zuhause.design.sheet.SheetAction
 import io.github.hazymorning.zuhause.haclient.CardType
 import io.github.hazymorning.zuhause.haclient.Command
@@ -23,7 +22,7 @@ import io.github.hazymorning.zuhause.haclient.ControlState
 
 /**
  * What a device's sheet shows, as a sheet takes it: the device's name, the one line under it, its controls under the
- * head, and its switch at the foot where it has one.
+ * head, and its actions at the foot ([deviceActions]).
  */
 internal class DevicePage(
     val title: String,
@@ -35,8 +34,9 @@ internal class DevicePage(
 /**
  * The sheet of [state]'s device. Its head tells how the device is, once, as its tile does: its room, then its state
  * in the tile's words, or the value a finger is setting on the sheet while it holds a control ([HeldStatus]); a scene
- * and a camera, whose tile names only what they are, keep to their room. What switches has its switch at the foot.
- * Every control sends through [send] with whether the command is a use of its own; [still] fetches a camera's still.
+ * and a camera, whose tile names only what they are, keep to their room. Its foot holds what the device does, which
+ * shares with the controls above what both show: a thermostat's target as it steps, and a lock's code. Every control
+ * sends through [send] with whether the command is a use of its own; [still] fetches a camera's still.
  */
 @Composable
 internal fun devicePage(
@@ -46,12 +46,16 @@ internal fun devicePage(
 ): DevicePage {
     val card = state.card
     val held = remember(card.key) { HeldStatus() }
+    val steps = key(card.key) { rememberClimateSteps(card, send) }
+    val code = remember(card.key) { TextFieldState() }
     val told = held.text ?: status(card).takeIf { card.type !in unstated || card.state == ControlState.Unavailable }
     return DevicePage(
         title = card.name,
         subtitle = listOfNotNull(card.roomName, told).joinToString(Formats.SEPARATOR).ifEmpty { null },
-        actions = listOfNotNull(power(state, send)),
-        content = { DetailsSheet(state = state, send = send, still = still, held = held) },
+        actions = deviceActions(state = state, send = send, steps = steps, code = code),
+        content = {
+            DetailsSheet(state = state, send = send, still = still, held = held, steps = steps, code = code)
+        },
     )
 }
 
@@ -72,29 +76,4 @@ internal class HeldStatus {
         SideEffect { text = value }
         DisposableEffect(this) { onDispose { text = null } }
     }
-}
-
-// The switch of a light, or of what only switches, at its sheet's foot: what a tap does, Turn on or Turn off, as the
-// head tells how it is. Turn on is the sheet's main action; once on, the controls above lead, and Turn off stands
-// quietly under them. Nothing for a device that is out of reach.
-@Composable
-private fun power(state: DetailsSheetUiState, send: (Command, Boolean) -> Unit): SheetAction? {
-    val card = state.card
-    val isOn =
-        when (val now = card.state) {
-            is ControlState.Light -> now.isOn
-            is ControlState.Switch -> now.isOn
-            else -> return null
-        }
-    val haptics = rememberHaptics()
-    return SheetAction(
-        text = stringResource(if (isOn) R.string.turn_off else R.string.turn_on),
-        onTap = {
-            haptics.toggle(!isOn)
-            send(if (isOn) Command.TurnOff(card.controls) else Command.TurnOn(card.controls), true)
-        },
-        tone = if (isOn) WideTone.Quiet else WideTone.Main,
-        isPending = card.isPending,
-        isEnabled = !state.isDisabled,
-    )
 }

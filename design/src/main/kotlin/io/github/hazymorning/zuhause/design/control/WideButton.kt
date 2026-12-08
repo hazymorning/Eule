@@ -9,9 +9,11 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import io.github.hazymorning.zuhause.design.theme.Alphas
 import io.github.hazymorning.zuhause.design.theme.Radii
@@ -36,17 +38,7 @@ public fun WideButton(
     isPending: Boolean = false,
     isEnabled: Boolean = true,
 ) {
-    val colours = Zuhause.colours
-    val fill =
-        when (tone) {
-            WideTone.Main -> colours.textPrimary
-            WideTone.Quiet -> Zuhause.controlFace
-        }
-    val ink =
-        when (tone) {
-            WideTone.Main -> colours.bg
-            WideTone.Quiet -> colours.textPrimary
-        }
+    val ink = tone.ink
     Row(
         modifier =
         modifier
@@ -54,7 +46,7 @@ public fun WideButton(
             .heightIn(min = Sizes.touch)
             .alpha(if (isEnabled) 1f else Alphas.disabled)
             .tappable(onTap = onTap, isEnabled = isEnabled && !isPending)
-            .background(fill, rounded(Radii.control))
+            .background(tone.fill, rounded(Radii.control))
             .padding(horizontal = Spacing.inset, vertical = Spacing.row),
         horizontalArrangement = Arrangement.spacedBy(Spacing.related, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
@@ -74,3 +66,21 @@ public enum class WideTone {
     /** On a control's face: the muted way past the main action, such as "Skip". */
     Quiet,
 }
+
+/** The face of a button in this tone, where it lies. */
+internal val WideTone.fill: Color
+    @Composable @ReadOnlyComposable
+    get() =
+        when (this) {
+            WideTone.Main -> Zuhause.colours.textPrimary
+            WideTone.Quiet -> Zuhause.controlFace
+        }
+
+/** What is drawn on a button in this tone: its words, its glyph, its turning ring. */
+internal val WideTone.ink: Color
+    @Composable @ReadOnlyComposable
+    get() =
+        when (this) {
+            WideTone.Main -> Zuhause.colours.bg
+            WideTone.Quiet -> Zuhause.colours.textPrimary
+        }

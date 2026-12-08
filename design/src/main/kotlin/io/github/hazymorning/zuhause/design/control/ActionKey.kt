@@ -30,9 +30,9 @@ import io.github.hazymorning.zuhause.design.theme.rounded
 import io.github.hazymorning.zuhause.design.theme.tappable
 
 /**
- * A key that does something, its [glyph] and [label] side by side on a quiet face as wide as it is given: a blind's
- * Open, Stop and Close. Every key of a row looks alike, since each acts; a choice between options is [Tabs] instead.
- * The label wraps rather than shrinks.
+ * A key that does something, its [glyph] and [label] side by side on a quiet face as wide as it is given: a robot
+ * vacuum's Locate, where its sheet's foot has no room left. Every key of a row looks alike, since each acts; a choice
+ * between options is [Tabs] instead. The label wraps rather than shrinks.
  */
 @Composable
 public fun ActionKey(
@@ -63,8 +63,8 @@ public fun ActionKey(
 public data class KeyAction(public val glyph: Glyph, public val label: String, public val onTap: () -> Unit)
 
 /**
- * [actions] in rows of at most [columns] [ActionKey]s, the keys of a row sharing its width equally and as tall as
- * each other, such as a blind's Open, Stop and Close. When a word of a label would not fit its key, as at a large font
+ * [actions] in rows of at most [columns] [ActionKey]s, the keys of a row sharing its width equally and as tall as each
+ * other, such as a robot vacuum's Locate and Spot. When a word of a label would not fit its key, as at a large font
  * scale, the keys stand one under the other instead, each as wide as the row, so that no word breaks.
  */
 @Composable

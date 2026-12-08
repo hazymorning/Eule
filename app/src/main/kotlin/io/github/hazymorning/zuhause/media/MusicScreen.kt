@@ -47,6 +47,7 @@ import io.github.hazymorning.zuhause.design.media.PlayerProgress
 import io.github.hazymorning.zuhause.design.media.PlayerRow
 import io.github.hazymorning.zuhause.design.media.PlayerTransport
 import io.github.hazymorning.zuhause.design.media.playerWash
+import io.github.hazymorning.zuhause.design.navigation.PulledPage
 import io.github.hazymorning.zuhause.design.navigation.TitledList
 import io.github.hazymorning.zuhause.design.navigation.SectionHeader
 import io.github.hazymorning.zuhause.design.settings.SettingsGroup
@@ -73,8 +74,8 @@ import kotlin.math.roundToInt
  * too. The page is tinted softly by the colour the cover is about, and its accent, as of play, is that colour's.
  * Everything else is one key away, in one sheet: the speakers that play the music and those that could, its source,
  * the other music in the house and the speakers that are silent. While nothing plays, Music lists its speakers, each a
- * quiet row with play where it can start; a tap opens its sheet. In edit mode ([edit]) the speakers are listed one by
- * one, to move and to take out of Music.
+ * quiet row with play where it can start; a tap opens its sheet. A pull down past its top closes it, as Back does
+ * ([onClose]). In edit mode ([edit]) the speakers are listed one by one, to move and to take out of Music.
  */
 @Composable
 fun MusicScreen(
@@ -82,6 +83,7 @@ fun MusicScreen(
     onSend: SendCommand,
     contentPadding: PaddingValues,
     edit: MusicEdit = MusicEdit(),
+    onClose: (() -> Unit)? = null,
 ) {
     Crossfade(targetState = edit.isEditing, animationSpec = Motion.fade(), label = "music") { isEditing ->
         if (isEditing) {
@@ -92,21 +94,29 @@ fun MusicScreen(
                 edit = edit,
             )
         } else {
-            Playing(state = state, onSend = onSend, contentPadding = contentPadding)
+            Playing(state = state, onSend = onSend, contentPadding = contentPadding, onClose = onClose)
         }
     }
 }
 
 // The player of the music on top, or, while nothing plays, the speakers; the one fades into the other.
 @Composable
-private fun Playing(state: MusicUiState, onSend: SendCommand, contentPadding: PaddingValues) {
+private fun Playing(state: MusicUiState, onSend: SendCommand, contentPadding: PaddingValues, onClose: (() -> Unit)?) {
     val sheets = LocalSheets.current
     Crossfade(targetState = state.streams.isEmpty(), animationSpec = Motion.fade(), label = "playing") { isSilent ->
         val group = state.streams.firstOrNull()
         if (isSilent || group == null) {
-            Silent(state = state, onSend = onSend, contentPadding = contentPadding, onOpen = sheets::open)
+            Silent(
+                state = state,
+                onSend = onSend,
+                contentPadding = contentPadding,
+                onOpen = sheets::open,
+                onClose = onClose,
+            )
         } else {
-            Player(group = group, onSend = onSend, contentPadding = contentPadding, onOpen = sheets::open)
+            PulledPage(onClose = onClose) {
+                Player(group = group, onSend = onSend, contentPadding = contentPadding, onOpen = sheets::open)
+            }
         }
     }
 }
@@ -303,11 +313,13 @@ private fun Silent(
     onSend: SendCommand,
     contentPadding: PaddingValues,
     onOpen: (SheetKey) -> Unit,
+    onClose: (() -> Unit)?,
 ) {
     TitledList(
         title = stringResource(R.string.music_title),
         subtitle = stringResource(R.string.player_idle),
         contentPadding = contentPadding,
+        onClose = onClose,
     ) {
         if (state.isEmpty) {
             item {

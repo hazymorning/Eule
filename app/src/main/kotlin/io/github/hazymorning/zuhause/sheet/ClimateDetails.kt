@@ -6,10 +6,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import io.github.hazymorning.zuhause.R
-import io.github.hazymorning.zuhause.card.rememberClimateSteps
+import io.github.hazymorning.zuhause.card.ClimateSteps
 import io.github.hazymorning.zuhause.design.Formats
 import io.github.hazymorning.zuhause.design.control.DropdownRow
-import io.github.hazymorning.zuhause.design.control.Stepper
+import io.github.hazymorning.zuhause.design.control.SetValue
 import io.github.hazymorning.zuhause.design.control.Tabs
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.haclient.ClimateMode
@@ -17,24 +17,18 @@ import io.github.hazymorning.zuhause.haclient.Command
 import io.github.hazymorning.zuhause.haclient.ControlState
 
 /**
- * A thermostat's controls under its sheet's head, which tells what its room measures: the target between minus and
- * plus, named as what is set, then the modes the thermostat reports, Off last.
+ * A thermostat's controls under its sheet's head, which tells what its room measures: the target, named as what is
+ * set, which minus and plus at the sheet's foot step ([steps]), then the modes the thermostat reports, Off last.
  */
 @Composable
-internal fun ClimateDetails(state: DetailsSheetUiState, send: (Command, Boolean) -> Unit) {
+internal fun ClimateDetails(state: DetailsSheetUiState, send: (Command, Boolean) -> Unit, steps: ClimateSteps) {
     val card = state.card
     val climate = card.state as? ControlState.Climate
-    val steps = rememberClimateSteps(card, send)
-    val target = steps.target
     val locale = LocalConfiguration.current.locales[0]
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.group)) {
-        Stepper(
+        SetValue(
             label = stringResource(R.string.sheet_target),
-            value = target?.let { Formats.setTemperature(it, locale) } ?: Formats.UNKNOWN_NUMBER,
-            onDecrease = steps.onCooler,
-            onIncrease = steps.onWarmer,
-            canDecrease = steps.canCool && !state.isDisabled,
-            canIncrease = steps.canWarm && !state.isDisabled,
+            value = steps.target?.let { Formats.setTemperature(it, locale) } ?: Formats.UNKNOWN_NUMBER,
         )
         val modes = card.capabilities.climateModes.sortedBy { it == ClimateMode.Off }
         val names = modes.map { stringResource(modeText(it)) }

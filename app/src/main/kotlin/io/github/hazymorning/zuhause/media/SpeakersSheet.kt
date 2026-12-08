@@ -11,13 +11,13 @@ import io.github.hazymorning.zuhause.R
 import io.github.hazymorning.zuhause.SendCommand
 import io.github.hazymorning.zuhause.card.errorText
 import io.github.hazymorning.zuhause.design.Formats
-import io.github.hazymorning.zuhause.design.control.WideButton
 import io.github.hazymorning.zuhause.design.control.WideTone
 import io.github.hazymorning.zuhause.design.media.PlayerRow
 import io.github.hazymorning.zuhause.design.media.SpeakerRow
 import io.github.hazymorning.zuhause.design.navigation.SectionHeader
 import io.github.hazymorning.zuhause.design.settings.SettingsGroup
 import io.github.hazymorning.zuhause.design.sheet.Sheet
+import io.github.hazymorning.zuhause.design.sheet.SheetAction
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.endingOnWords
 import io.github.hazymorning.zuhause.feature.PlayerUiState
@@ -31,7 +31,8 @@ import io.github.hazymorning.zuhause.sheet.SheetKey
  * could, in the order they had when the sheet opened, so a row stays under the finger. A tap on a row adds it or takes
  * it out at once, its mark turning until the home confirms; there is nothing to apply. While more than one plays it,
  * each has its own protected volume, and the phone's volume keys turn all of them as the player's volume does. While
- * two or more could join, "Add all" adds them; else while two or more play along, "Remove all" takes them out. Then
+ * two or more could join, "Add all" at its foot adds them; else while two or more play along, "Remove all" takes them
+ * out ([allSpeakers]). Then
  * its source, where it has sources; the [others], the music that plays elsewhere in the house, each of which a tap
  * brings into the player ([onShow]); and the speakers that are [idle] and could not join, each opening its own sheet
  * ([onOpen]).
@@ -50,6 +51,7 @@ fun SpeakersSheet(
         title = stringResource(R.string.music_group),
         subtitle = whatPlays(group.leader),
         onDismiss = onClose,
+        actions = listOfNotNull(allSpeakers(group = group, onSend = onSend)),
     ) {
         SpeakersContent(group = group, onSend = onSend, others = others, idle = idle, onShow = onShow, onOpen = onOpen)
     }
@@ -71,16 +73,6 @@ internal fun SpeakersContent(
     val order = remember(leader.id) { listed.map { it.id } }
     val rows = order.mapNotNull { id -> listed.find { it.id == id } } + listed.filter { it.id !in order }
     val members = group.members.map { it.id }.toSet()
-    val joining = group.candidates.map { it.id }
-    val leaving = group.speakers.filter { it.id != leader.id && it.capabilities.canGroup }.map { it.id }
-    // Several at once, as before: all that could join, else all that play along; one alone has its own row. A group
-    // player is a lasting group: it is turned off, not taken apart.
-    val all =
-        when {
-            joining.size >= 2 -> R.string.music_speakers_all to Command.Join(leader.id, joining)
-            leaving.size >= 2 && !leader.capabilities.isGroup -> R.string.music_speakers_none to Command.Unjoin(leaving)
-            else -> null
-        }
     Column(modifier = Modifier.endingOnWords(), verticalArrangement = Arrangement.spacedBy(Spacing.group)) {
         SettingsGroup(
             rows =
@@ -92,13 +84,6 @@ internal fun SpeakersContent(
                 }
             },
         )
-        all?.let { (text, command) ->
-            WideButton(
-                text = stringResource(text),
-                onTap = { onSend(command, leader.subjects, true) },
-                tone = WideTone.Quiet,
-            )
-        }
         Sources(player = leader, onSend = onSend)
         if (others.isNotEmpty()) {
             Section {
@@ -127,6 +112,28 @@ internal fun SpeakersContent(
             }
         }
     }
+}
+
+/**
+ * Several speakers at once, at the foot of [SpeakersSheet]: all that could join, else all that play along, while they
+ * are two or more; one alone has its own row. A group player is a lasting group: it is turned off, not taken apart.
+ */
+@Composable
+internal fun allSpeakers(group: SpeakerGroupUiState, onSend: SendCommand): SheetAction? {
+    val leader = group.leader
+    val joining = group.candidates.map { it.id }
+    val leaving = group.speakers.filter { it.id != leader.id && it.capabilities.canGroup }.map { it.id }
+    val (text, command) =
+        when {
+            joining.size >= 2 -> R.string.music_speakers_all to Command.Join(leader.id, joining)
+            leaving.size >= 2 && !leader.capabilities.isGroup -> R.string.music_speakers_none to Command.Unjoin(leaving)
+            else -> return null
+        }
+    return SheetAction(
+        text = stringResource(text),
+        onTap = { onSend(command, leader.subjects, true) },
+        tone = WideTone.Quiet,
+    )
 }
 
 @Composable
