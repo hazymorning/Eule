@@ -18,7 +18,6 @@ import androidx.compose.ui.semantics.semantics
 import io.github.hazymorning.zuhause.design.control.pendingRing
 import io.github.hazymorning.zuhause.design.icon.Glyph
 import io.github.hazymorning.zuhause.design.icon.GlyphIcon
-import io.github.hazymorning.zuhause.design.icon.inkAtEnd
 import io.github.hazymorning.zuhause.design.theme.Radii
 import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
@@ -85,15 +84,10 @@ public fun ListRow(
     }
 }
 
-// A row's mark at its end, its ink as far in from the row's end as the words from its start.
+// A row's mark at its end, small, in its own box, as every icon stands: the box, not the ink, meets the row's end.
 @Composable
 private fun EndMark(glyph: Glyph, tint: Color) {
-    GlyphIcon(
-        glyph = glyph,
-        tint = tint,
-        size = Sizes.iconSmall,
-        modifier = Modifier.inkAtEnd(glyph, Sizes.iconSmall),
-    )
+    GlyphIcon(glyph = glyph, tint = tint, size = Sizes.iconSmall)
 }
 
 /** What stands at the end of a [ListRow]. */

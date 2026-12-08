@@ -39,7 +39,6 @@ import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.style.TextAlign
 import io.github.hazymorning.zuhause.design.icon.Glyph
 import io.github.hazymorning.zuhause.design.icon.GlyphIcon
-import io.github.hazymorning.zuhause.design.icon.inkAtEnd
 import io.github.hazymorning.zuhause.design.theme.Motion
 import io.github.hazymorning.zuhause.design.theme.Radii
 import io.github.hazymorning.zuhause.design.theme.Sizes
@@ -255,7 +254,7 @@ private fun Chevron(isOpen: Boolean) {
         glyph = Glyph.ChevronDown,
         tint = Zuhause.colours.textSecondary,
         size = Sizes.iconSmall,
-        modifier = Modifier.inkAtEnd(Glyph.ChevronDown, Sizes.iconSmall).rotate(turn),
+        modifier = Modifier.rotate(turn),
     )
 }
 

@@ -36,11 +36,11 @@ import io.github.hazymorning.zuhause.sheet.SheetKey
  * opens what sets the device, its sheet, such as a light's switch and brightness, or a speaker's or TV's player. The
  * card follows the home's state, which already holds the expectation of a command, so it changes at once. A card lies
  * across the row on one line ([isWide]), or in half of one where it is [isCompact], as among the favourites, as tall as
- * its icon with the inset around it and its name on one line; else it is a tile. A scene is a card like any device's,
- * whose sheet starts it; where the cards of a grid are not all one size ([isWholeTile]), as in a room, it lies on one
- * line. A speaker or TV across the row is the player card. TalkBack offers the device's one action on the card as well,
- * such as turning a light on or off, through [onSend], which takes a command and whether it is a use of its own. In
- * edit mode ([isEditing]) the grip stands where the card's chevron does.
+ * its icon with the inset around it; else it is a tile. A scene is a card like any device's, whose sheet starts it;
+ * where the cards of a grid are not all tiles ([isWholeTile]), as in a room's grid, it lies as a favourite does, in
+ * half the row without a chevron. A speaker or TV across the row is the player card. TalkBack offers the device's one
+ * action on the card as well, such as turning a light on or off, through [onSend], which takes a command and whether it
+ * is a use of its own. In edit mode ([isEditing]) the grip stands where the card's chevron does.
  */
 @Composable
 fun Card(
@@ -78,8 +78,8 @@ fun Card(
             val sheets = LocalSheets.current
             val isPlayer = card.type == CardType.Media
             val player = card.player().takeIf { isPlayer }
-            // A scene among cards of another size lies on one line.
-            val shape = if (card.type == CardType.Scene && !isWholeTile) CardForm.Line else form
+            // A scene among cards of another size lies as a favourite does.
+            val shape = if (card.type == CardType.Scene && !isWholeTile) CardForm.Compact else form
             DeviceCard(
                 glyph = cardGlyph(card),
                 name = card.name,

@@ -1,13 +1,11 @@
 package io.github.hazymorning.zuhause.design.control
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
@@ -86,33 +84,24 @@ public fun TextLink(text: String, onTap: () -> Unit, modifier: Modifier = Modifi
  * ("Show fewer"); the one fades into the other. Its words start where the page's cards and headings start, at its
  * margin ([Spacing.page]). It ends the list rather than being another row of it: its words stand twice the cards' own
  * gap under them ([Spacing.group]), and it ends where they end, so that the section's gap follows its words as it
- * follows the last row of any other section. Its touch reaches an inset past its words on both sides and, as tall as a
- * touch target, into the gaps over and under them, where nothing else takes a touch; it takes no room for that.
+ * follows the last row of any other section. It takes a touch across the page's whole width, and, as tall as a touch
+ * target, in the gaps over and under its words, where nothing else takes one; it takes no room for that.
  */
 @Composable
 public fun FoldLink(text: String, onTap: () -> Unit, modifier: Modifier = Modifier) {
-    Box(
-        // The words' own inset of touch before them lies in the page's margin.
-        modifier = modifier.fillMaxWidth().padding(top = Spacing.group, start = Spacing.page - Spacing.inset),
+    AnimatedContent(
+        targetState = text,
+        modifier = modifier.padding(top = Spacing.group).fillMaxWidth().tappable(onTap = onTap),
+        transitionSpec = { fadeIn(Motion.fade()) togetherWith fadeOut(Motion.fade()) },
         contentAlignment = Alignment.CenterStart,
-    ) {
-        AnimatedContent(
-            targetState = text,
-            modifier = Modifier.tappable(onTap = onTap),
-            transitionSpec = {
-                fadeIn(Motion.fade()) togetherWith fadeOut(Motion.fade()) using
-                    SizeTransform(clip = false) { _, _ -> Motion.fold }
-            },
-            contentAlignment = Alignment.CenterStart,
-            label = "fold",
-        ) { words ->
-            Text(
-                text = words,
-                style = Zuhause.type.label,
-                colour = Zuhause.colours.textSecondary,
-                maxLines = 1,
-                modifier = Modifier.padding(horizontal = Spacing.inset).wrapContentHeight(),
-            )
-        }
+        label = "fold",
+    ) { words ->
+        Text(
+            text = words,
+            style = Zuhause.type.label,
+            colour = Zuhause.colours.textSecondary,
+            maxLines = 1,
+            modifier = Modifier.padding(horizontal = Spacing.page),
+        )
     }
 }

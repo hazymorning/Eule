@@ -361,7 +361,7 @@ private fun Cards(section: RoomSection, room: RoomParts) {
     }
 }
 
-// A card of the room in its own size, or, in a row ([isTile]), as the tile every card of a row is.
+// A card of the room in its own size, or, in a row ([isTile]), as the tile every card of a row is, a scene's too.
 @Composable
 private fun RoomCard(card: CardUiState, onSend: SendCommand, isEditing: Boolean, isTile: Boolean = false) {
     Card(
@@ -369,6 +369,7 @@ private fun RoomCard(card: CardUiState, onSend: SendCommand, isEditing: Boolean,
         onSend = { command, isUse -> onSend(command, card.subjects, isUse) },
         isWide = card.isWide && !isTile,
         isEditing = isEditing,
+        isWholeTile = isTile,
     )
 }
 

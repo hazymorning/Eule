@@ -15,13 +15,11 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import io.github.hazymorning.zuhause.design.card.CardEnd
 import io.github.hazymorning.zuhause.design.card.tileHeight
 import io.github.hazymorning.zuhause.design.control.RoundTone
 import io.github.hazymorning.zuhause.design.edit.EditGrip
 import io.github.hazymorning.zuhause.design.edit.GripOr
-import io.github.hazymorning.zuhause.design.icon.Glyph
-import io.github.hazymorning.zuhause.design.icon.GlyphIcon
-import io.github.hazymorning.zuhause.design.icon.inkAtEnd
 import io.github.hazymorning.zuhause.design.theme.Lift
 import io.github.hazymorning.zuhause.design.theme.Motion
 import io.github.hazymorning.zuhause.design.theme.Radii
@@ -38,12 +36,11 @@ import kotlin.math.roundToInt
 
 /**
  * A room's card in Home's row of rooms, a little less than three quarters of a tile and a half wide and as tall as
- * [roomCardHeight]: its
- * picture, calmed and darkened towards its foot, or the face of a room without one, which while the room's lights are
- * on ([isActive]) is the accent dimmed to a face, raised in the light theme, as a device card's that is on; its [name]
- * and [summary] in the lower corner, the summary in a second ink as a tile's state is; and a chevron at its top end, as
- * on every card a tap opens. Its words and its chevron stand as far in from its edges as the card is large
- * ([roomInset]). A tap opens the room. In edit mode ([isEditing]) the grip stands where the chevron is.
+ * [roomCardHeight]: its picture, calmed and darkened towards its foot, or the face of a room without one, which while
+ * the room's lights are on ([isActive]) is the accent dimmed to a face, raised in the light theme, as a device card's
+ * that is on; and its [name] and [summary] in the lower corner, each on one line, the summary in a second ink as a
+ * tile's state is. Its words stand as far in from its edges as the card is large ([roomInset]). A tap opens the room.
+ * In edit mode ([isEditing]) the grip stands at its top end, where a device card's does.
  */
 @Composable
 public fun RoomCard(
@@ -87,8 +84,8 @@ public fun roomCardHeight(): Dp = tileHeight() + Sizes.roomCardRise
 /**
  * A room's tile in Home's rooms grid, as tall as a device's tile, so that a grid of rooms and the favourites under it
  * keep one line: its picture or the face of a room without one, the accent dimmed to a face while its lights are on
- * ([isActive]), its [name] and [summary] at the foot and a chevron at its top end. A tap opens the room. In edit mode
- * ([isEditing]) the grip stands where the chevron is.
+ * ([isActive]), and its [name] and [summary] at the foot, each on one line. A tap opens the room. In edit mode
+ * ([isEditing]) the grip stands at its top end, where a device tile's does.
  */
 @Composable
 public fun RoomTile(
@@ -151,7 +148,7 @@ private fun RoomFace(
 }
 
 // What a room's card holds, as far in from its edges as [roomInset] says for its size, measured as it is laid out: the
-// [end], the chevron or the grip, at its top end, and the [words] in its lower corner, as wide as the card leaves them.
+// [end], the grip in edit mode, at its top end, and the [words] in its lower corner, as wide as the card leaves them.
 @Composable
 private fun RoomInset(end: @Composable () -> Unit, words: @Composable () -> Unit) {
     Layout(contents = listOf(end, words), modifier = Modifier.fillMaxSize()) { (ends, texts), constraints ->
@@ -161,7 +158,7 @@ private fun RoomInset(end: @Composable () -> Unit, words: @Composable () -> Unit
         val room = (width - inset * 2).coerceAtLeast(0)
         val shownEnd = ends.firstOrNull()?.measure(Constraints(maxWidth = room))
         val gap = Spacing.related.roundToPx()
-        // The words keep under the line a device card's icon stands on, whether the chevron or the grip is there.
+        // The words keep under the line a device card's icon stands on, whether the grip is there or not.
         val band = Sizes.iconBox.roundToPx()
         val wordsRoom = (height - inset * 2 - band - gap).coerceAtLeast(0)
         val shownWords = texts.first().measure(Constraints(maxWidth = room, maxHeight = wordsRoom))
@@ -172,18 +169,15 @@ private fun RoomInset(end: @Composable () -> Unit, words: @Composable () -> Unit
     }
 }
 
-// The chevron in a room's top end corner, its ink as far from the card's top as from its end, or the grip in its place
-// in edit mode, as far from both.
+// The grip in a room's top end corner in edit mode, in the box a device card's stands in ([CardEnd]); outside edit mode
+// nothing, as the whole card opens the room.
 @Composable
 private fun RoomEnd(isEditing: Boolean, onPicture: Boolean) {
-    GripOr(isEditing = isEditing, grip = { EditGrip(tone = gripTone(onPicture), size = Sizes.tileAction) }) {
-        GlyphIcon(
-            glyph = Glyph.ChevronRight,
-            tint = roomInk(onPicture = onPicture).muted,
-            size = Sizes.iconSmall,
-            modifier = Modifier.inkAtEnd(Glyph.ChevronRight, Sizes.iconSmall, isAtTop = true),
-        )
-    }
+    GripOr(
+        isEditing = isEditing,
+        grip = { CardEnd { EditGrip(tone = gripTone(onPicture), size = Sizes.tileAction) } },
+        content = {},
+    )
 }
 
 @Composable
@@ -194,7 +188,7 @@ private fun RoomName(name: String, summary: String, onPicture: Boolean, isTile: 
             text = name,
             style = if (isTile) Zuhause.type.heading else Zuhause.type.title,
             colour = ink.strong,
-            maxLines = if (isTile) 2 else 1,
+            maxLines = 1,
         )
         Text(
             text = summary,

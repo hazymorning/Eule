@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
@@ -23,14 +22,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.Constraints
 import io.github.hazymorning.zuhause.design.R
 import io.github.hazymorning.zuhause.design.control.RoundTone
 import io.github.hazymorning.zuhause.design.control.pendingRing
@@ -39,7 +36,6 @@ import io.github.hazymorning.zuhause.design.edit.EditGrip
 import io.github.hazymorning.zuhause.design.edit.GripOr
 import io.github.hazymorning.zuhause.design.icon.Glyph
 import io.github.hazymorning.zuhause.design.icon.GlyphIcon
-import io.github.hazymorning.zuhause.design.icon.inkAtEnd
 import io.github.hazymorning.zuhause.design.theme.Colours
 import io.github.hazymorning.zuhause.design.theme.Motion
 import io.github.hazymorning.zuhause.design.theme.OnSurface
@@ -54,11 +50,11 @@ import io.github.hazymorning.zuhause.design.theme.tappable
 
 /**
  * How a device card lies: a [Tile], two or more to a row, its icon over its words, as tall as every other tile
- * ([tileHeight]); on one [Line], its icon beside its words, across a row, as tall as its icon with the card's inset
- * around it, or as its words where the name takes two lines; or [Compact], in half a row, as Home's favourites: its
- * icon beside its name, on one line that ends in an ellipsis where it is longer, over its state, and exactly as tall as
- * the icon with the card's inset above and under it ([compactHeight]), so that every such card is as tall as the
- * others. A compact card has no chevron, so that its name keeps the room.
+ * ([tileHeight]); on one [Line], its icon beside its words, across a row; or [Compact], in half a row, as Home's
+ * favourites and every scene among cards of other sizes. On a line and compact a card is exactly as tall as its icon
+ * with the card's inset above and under it ([compactHeight]), so that every such card is as tall as the others. In
+ * every form the name keeps to one line, which ends in an ellipsis where it is longer. A compact card has no chevron,
+ * so that its name keeps the room.
  */
 public enum class CardForm {
     Tile,
@@ -70,14 +66,14 @@ public enum class CardForm {
  * A device's card, in [form]. It tells how the device is, and nothing more: what sets the device lies in its sheet,
  * which a tap anywhere on the card opens ([onOpen]), so that a screen of cards stays calm and every control there has
  * the room it needs. The [glyph] in its box, or a [cover], the box in the accent while the device is on; the [name] in
- * bold over the [status], two lines for the name where it needs them and they fit, one in the [CardForm.Compact] form;
- * and a chevron at its end where the form has room for it, as the card opens something. The card lies on the face that
- * is off while the device is off, and on the accent dimmed to a face while it is on, raised in the light theme
- * ([activeFace]). A card that [leadsWithStatus], a speaker's while it plays, shows the status in bold, what plays, with
- * the name thin under it. [isPending] turns a ring around the icon until the home confirms; an [error] takes the status
- * line, in the warning red. TalkBack offers the device's one [action], such as turning a light on or off, as an action
- * of the card besides opening it, where the device can be reached. In edit mode ([isEditing]) the grip stands at the
- * card's end.
+ * bold on one line over the [status]; and a chevron at its end where the form has room for it, as the card opens
+ * something, in a box as large as the icon's at its start ([CardEnd]). The card lies on the face that is off while the
+ * device is off, and on the accent dimmed to a face while it is on, raised in the light theme ([activeFace]). A card
+ * that [leadsWithStatus], a speaker's while it plays, shows the status in bold, what plays, with the name thin under
+ * it. [isPending] turns a ring around the icon until the home confirms; an [error] takes the status line, in the
+ * warning red. TalkBack offers the device's one [action], such as turning a light on or off, as an action of the card
+ * besides opening it, where the device can be reached. In edit mode ([isEditing]) the grip stands where the chevron
+ * does, and on a compact card at its end.
  */
 @Composable
 public fun DeviceCard(
@@ -116,18 +112,20 @@ public fun DeviceCard(
     val trailing: (@Composable () -> Unit)? =
         when {
             form != CardForm.Compact -> {
-                { GripOr(isEditing = isEditing, grip = grip) { Chevron() } }
+                { CardEnd { GripOr(isEditing = isEditing, grip = grip) { Chevron() } } }
             }
 
-            isEditing -> grip
+            isEditing -> {
+                { CardEnd(grip) }
+            }
+
             else -> null
         }
     val quick = action?.takeIf { look != CardLook.Offline }
     val size =
         when (form) {
             CardForm.Tile -> Modifier.height(tileHeight())
-            CardForm.Line -> Modifier.heightIn(min = compactHeight())
-            CardForm.Compact -> Modifier.height(compactHeight())
+            CardForm.Line, CardForm.Compact -> Modifier.height(compactHeight())
         }
     val card =
         modifier
@@ -145,12 +143,8 @@ public fun DeviceCard(
     OnSurface(isOn = isOn) {
         when (form) {
             CardForm.Tile -> TileFront(leading = leading, trailing = trailing, words = words, modifier = card)
-            CardForm.Line -> {
-                LineFront(leading = leading, trailing = trailing, words = words, modifier = card, lines = 2)
-            }
-
-            CardForm.Compact -> {
-                LineFront(leading = leading, trailing = trailing, words = words, modifier = card, lines = 1)
+            CardForm.Line, CardForm.Compact -> {
+                LineFront(leading = leading, trailing = trailing, words = words, modifier = card)
             }
         }
     }
@@ -194,7 +188,8 @@ public fun IconBox(glyph: Glyph, isOn: Boolean, modifier: Modifier = Modifier, i
 // The words of a card's front: the bold line and the thin one under it, each in its colour.
 private class CardWords(val primary: String, val primaryColour: Color, val detail: String, val detailColour: Color)
 
-// A tile's front: the icon and the chevron on one centre line at the top, the words at the foot.
+// A tile's front: the icon and the chevron on one centre line at the top, the words at the foot, the bold line, a name
+// or what plays, over the thin one.
 @Composable
 private fun TileFront(
     leading: @Composable () -> Unit,
@@ -211,24 +206,24 @@ private fun TileFront(
             leading()
             trailing?.invoke()
         }
-        TileWords(
+        Column(
             modifier = Modifier.weight(1f).padding(top = Spacing.related),
-            primary = { Primary(text = words.primary, colour = words.primaryColour, lines = 2) },
-            detail = { Detail(text = words.detail, colour = words.detailColour) },
-        )
+            verticalArrangement = Arrangement.spacedBy(Spacing.line, Alignment.Bottom),
+        ) {
+            Primary(text = words.primary, colour = words.primaryColour)
+            Detail(text = words.detail, colour = words.detailColour)
+        }
     }
 }
 
-// A front on one line: the icon, the words beside it, the bold line on as many [lines] as it needs, and the chevron at
-// the end where there is one, all on one centre line in the middle of the card's height. It is as tall as its words
-// and its height ([CardForm]) make it, or as the row it stands in, where that sets it, never as all the room left.
+// A front on one line: the icon, the words beside it and the chevron at the end where there is one, all on one centre
+// line in the middle of the card's height.
 @Composable
 private fun LineFront(
     leading: @Composable () -> Unit,
     trailing: (@Composable () -> Unit)?,
     words: CardWords,
     modifier: Modifier,
-    lines: Int,
 ) {
     Row(
         modifier = modifier.fillMaxWidth(),
@@ -237,30 +232,10 @@ private fun LineFront(
     ) {
         leading()
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.line)) {
-            Primary(text = words.primary, colour = words.primaryColour, lines = lines)
+            Primary(text = words.primary, colour = words.primaryColour)
             Detail(text = words.detail, colour = words.detailColour)
         }
         trailing?.invoke()
-    }
-}
-
-/**
- * The words of a tile, at the foot of the room it is given: the [primary] line, a name or what plays, in two lines
- * where it needs them and they fit, else in one that ends in an ellipsis, and under it the thin [detail] line.
- */
-@Composable
-private fun TileWords(modifier: Modifier, primary: @Composable () -> Unit, detail: @Composable () -> Unit) {
-    Layout(contents = listOf(primary, detail), modifier = modifier) { (primaries, details), constraints ->
-        val width = constraints.maxWidth
-        val height = constraints.maxHeight
-        val second = details.firstOrNull()?.measure(Constraints(maxWidth = width))
-        val below = if (second == null) 0 else Spacing.line.roundToPx() + second.height
-        val room = (height - below).coerceAtLeast(0)
-        val shown = primaries.first().measure(Constraints(maxWidth = width, maxHeight = room))
-        layout(width, height) {
-            shown.place(0, height - below - shown.height)
-            second?.place(0, height - second.height)
-        }
     }
 }
 
@@ -288,15 +263,15 @@ internal fun ErrorHaptic(error: String?) {
     }
 }
 
-// The bold line, on at most [lines]; a new one, such as the next track, crossfades.
+// The bold line, on one line; a new one, such as the next track, crossfades.
 @Composable
-private fun Primary(text: String, colour: Color, lines: Int) {
+private fun Primary(text: String, colour: Color) {
     Crossfade(
         targetState = text,
         animationSpec = Motion.fade(),
         modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
         label = "primary",
-    ) { shown -> Text(text = shown, style = Zuhause.type.heading, colour = colour, maxLines = lines) }
+    ) { shown -> Text(text = shown, style = Zuhause.type.heading, colour = colour, maxLines = 1) }
 }
 
 // The thin line under the bold one: the state, a player's name, or what stands in their place for a moment.
@@ -320,16 +295,20 @@ private fun Cover(cover: ImageBitmap) {
     )
 }
 
-// The chevron at the end of a card, without a face of its own, its ink as far in as the icon at the card's start: the
-// card opens the device's sheet.
+/**
+ * The end of a card's first line: a box as large as the icon's at its start ([Sizes.iconBox]), in whose middle stands
+ * what it holds, the chevron or the grip, so that it stands as far in from the card's end as the icon from its start,
+ * and as far from its top. A room's card keeps its grip in one as well.
+ */
+@Composable
+internal fun CardEnd(content: @Composable () -> Unit) {
+    Box(modifier = Modifier.size(Sizes.iconBox), contentAlignment = Alignment.Center) { content() }
+}
+
+// The chevron of a card, without a face of its own: the card opens the device's sheet.
 @Composable
 private fun Chevron() {
-    GlyphIcon(
-        glyph = Glyph.ChevronRight,
-        tint = Zuhause.colours.textSecondary,
-        size = Sizes.iconSmall,
-        modifier = Modifier.inkAtEnd(Glyph.ChevronRight, Sizes.iconSmall),
-    )
+    GlyphIcon(glyph = Glyph.ChevronRight, tint = Zuhause.colours.textSecondary, size = Sizes.iconSmall)
 }
 
 // The grip's tone on a card: the face that is on, on a card that is on, else raised off the card as a small face.

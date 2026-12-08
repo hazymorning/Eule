@@ -23,6 +23,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import io.github.hazymorning.zuhause.design.R
+import io.github.hazymorning.zuhause.design.card.CardEnd
 import io.github.hazymorning.zuhause.design.card.tileHeight
 import io.github.hazymorning.zuhause.design.control.RoundTone
 import io.github.hazymorning.zuhause.design.edit.EditGrip
@@ -41,10 +42,10 @@ import io.github.hazymorning.zuhause.design.theme.tappable
 /**
  * A camera's card once it has a [still]: the still fills the card under the photo scrim, as a room's photo fills the
  * room's card, with the [name] and the [caption], such as the time the still was taken, at its foot; a new still fades
- * in over the last. It is exactly as tall as every tile ([tileHeight]): the name takes two lines where they fit and the
- * caption one, and what runs on ends in an ellipsis. A tap opens the camera's sheet; in edit mode ([isEditing]) the
- * grip stands at the end of its top line. [description], such as "Front Door Camera, still from 18:38", is what
- * TalkBack says.
+ * in over the last. It is exactly as tall as every tile ([tileHeight]): the name and the caption take a line each, and
+ * what runs on ends in an ellipsis. A tap opens the camera's sheet; in edit mode ([isEditing]) the grip stands at its
+ * top end, where a device tile's does ([CardEnd]). [description], such as "Front Door Camera, still from 18:38", is
+ * what TalkBack says.
  */
 @Composable
 public fun CameraCard(
@@ -68,11 +69,12 @@ public fun CameraCard(
             .semantics(mergeDescendants = true) { if (description != null) contentDescription = description },
     ) {
         Still(still)
-        Box(
-            modifier = Modifier.fillMaxWidth().padding(padding).height(Sizes.tileAction),
-            contentAlignment = Alignment.CenterEnd,
-        ) {
-            GripOr(isEditing = isEditing, grip = { EditGrip(tone = RoundTone.PhotoDark, size = Sizes.tileAction) }) {}
+        Box(modifier = Modifier.align(Alignment.TopEnd).padding(padding)) {
+            GripOr(
+                isEditing = isEditing,
+                grip = { CardEnd { EditGrip(tone = RoundTone.PhotoDark, size = Sizes.tileAction) } },
+                content = {},
+            )
         }
         Words(name = name, caption = caption, padding = padding)
     }
@@ -97,7 +99,8 @@ private fun BoxScope.Still(still: ImageBitmap) {
     Spacer(Modifier.matchParentSize().background(photoScrim))
 }
 
-// The name and caption at the foot, below the top line, white with a faint shadow as on a room's photo.
+// The name and caption at the foot, below the line a device tile's icon stands on, white with a faint shadow as on a
+// room's photo.
 @Composable
 private fun BoxScope.Words(name: String, caption: String, padding: Dp) {
     val ink = roomInk(onPicture = true)
@@ -106,7 +109,7 @@ private fun BoxScope.Words(name: String, caption: String, padding: Dp) {
         Modifier
             .align(Alignment.BottomStart)
             .padding(horizontal = padding)
-            .padding(top = padding + Sizes.tileAction + Spacing.related, bottom = padding),
+            .padding(top = padding + Sizes.iconBox + Spacing.related, bottom = padding),
         verticalArrangement = Arrangement.Bottom,
     ) {
         // The caption first: the name takes the room it leaves.
@@ -114,7 +117,7 @@ private fun BoxScope.Words(name: String, caption: String, padding: Dp) {
             text = name,
             style = Zuhause.type.heading,
             colour = ink.strong,
-            maxLines = 2,
+            maxLines = 1,
             modifier = Modifier.weight(1f, fill = false),
         )
         Text(

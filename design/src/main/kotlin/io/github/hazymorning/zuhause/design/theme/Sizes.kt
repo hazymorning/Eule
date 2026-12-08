@@ -156,9 +156,9 @@ public object Sizes {
 
     /**
      * How much taller than a tile a room's card in Home's row of rooms stands: the room its picture shows the room in,
-     * over a tile's room for its words and its switch at any font scale.
+     * over a tile's room for its words at any font scale. With a tile's 144 dp the card stands 217 dp tall.
      */
-    public val roomCardRise: Dp = 53.dp
+    public val roomCardRise: Dp = 73.dp
 
     /**
      * The line of the bar at the top of a room and of a page one step down, below the status bar, at the least: a

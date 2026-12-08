@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import io.github.hazymorning.zuhause.App
 import io.github.hazymorning.zuhause.AppState
@@ -16,7 +15,6 @@ import io.github.hazymorning.zuhause.design.control.WideButton
 import io.github.hazymorning.zuhause.design.control.WideTone
 import io.github.hazymorning.zuhause.design.icon.Glyph
 import io.github.hazymorning.zuhause.design.icon.GlyphIcon
-import io.github.hazymorning.zuhause.design.icon.inkAtEnd
 import io.github.hazymorning.zuhause.design.navigation.Tab
 import io.github.hazymorning.zuhause.design.navigation.tabName
 import io.github.hazymorning.zuhause.design.settings.ListRow
@@ -196,11 +194,6 @@ private fun FormTabs(form: SectionForm, onSelect: (SectionForm) -> Unit) {
 private fun Count(count: Int) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.related)) {
         Text(text = count.toString(), style = Zuhause.type.body, colour = Zuhause.colours.textSecondary)
-        GlyphIcon(
-            glyph = Glyph.ChevronRight,
-            tint = Zuhause.colours.textSecondary,
-            size = Sizes.iconSmall,
-            modifier = Modifier.inkAtEnd(Glyph.ChevronRight, Sizes.iconSmall),
-        )
+        GlyphIcon(glyph = Glyph.ChevronRight, tint = Zuhause.colours.textSecondary, size = Sizes.iconSmall)
     }
 }
