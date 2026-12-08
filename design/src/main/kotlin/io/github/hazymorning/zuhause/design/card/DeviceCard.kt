@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -221,7 +220,8 @@ private fun TileFront(
 }
 
 // A front on one line: the icon, the words beside it, the bold line on as many [lines] as it needs, and the chevron at
-// the end where there is one, all on one centre line in the middle of the card's height.
+// the end where there is one, all on one centre line in the middle of the card's height. It is as tall as its words
+// and its height ([CardForm]) make it, or as the row it stands in, where that sets it, never as all the room left.
 @Composable
 private fun LineFront(
     leading: @Composable () -> Unit,
@@ -231,7 +231,7 @@ private fun LineFront(
     lines: Int,
 ) {
     Row(
-        modifier = modifier.fillMaxSize(),
+        modifier = modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Spacing.item),
     ) {

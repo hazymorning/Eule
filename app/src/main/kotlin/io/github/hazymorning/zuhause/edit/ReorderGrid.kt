@@ -233,10 +233,11 @@ private fun <K : Any> Grid(
     )
 }
 
-// A card of the grid: it fades in when it comes after the first layout, and carries the shadow of a lifted card,
-// which is drawn over the screen until it has settled. In edit mode it takes no touch itself, so that nothing on it
-// acts; TalkBack offers its tap, its moves and taking it off instead. One set down on the edit bar fades away there.
-// One that a grid cut short hides shows as far as [fade] says, as the grid unfolds.
+// A card of the grid, as large as its place, so that the cards of a row are as tall as the tallest: it fades in when it
+// comes after the first layout, and carries the shadow of a lifted card, which is drawn over the screen until it has
+// settled. In edit mode it takes no touch itself, so that nothing on it acts; TalkBack offers its tap, its moves and
+// taking it off instead. One set down on the edit bar fades away there. One that a grid cut short hides shows as far
+// as [fade] says, as the grid unfolds.
 @Composable
 private fun <K : Any> GridItem(
     key: K,
@@ -258,6 +259,7 @@ private fun <K : Any> GridItem(
             .graphicsLayer { alpha = appear.value * state.shownOf(key) * (fade?.invoke() ?: 1f) }
             .lifted(isLifted = key == state.dragged, shape = shape)
             .then(semantics),
+        propagateMinConstraints = true,
     ) {
         content()
         if (edit.isEditing) Box(Modifier.matchParentSize().then(blockTouches))
