@@ -20,7 +20,6 @@ import io.github.hazymorning.zuhause.edit.HomeEdit
 import io.github.hazymorning.zuhause.edit.SectionCards
 import io.github.hazymorning.zuhause.haclient.RoomId
 import io.github.hazymorning.zuhause.layout.CardKey
-import io.github.hazymorning.zuhause.layout.CardSize
 import io.github.hazymorning.zuhause.layout.SectionForm
 import io.github.hazymorning.zuhause.room.RoomSummary
 import io.github.hazymorning.zuhause.room.rememberRoomPicture
@@ -121,7 +120,6 @@ private fun HomeCard(card: CardUiState, onSend: SendCommand, isEditing: Boolean,
         card = card,
         onSend = { command, isUse -> onSend(command, card.subjects, isUse) },
         isWide = isWide,
-        hasVolume = card.size == CardSize.Large && !isTile,
         isEditing = isEditing,
         isWholeTile = !isWide,
         isCompact = isCompact,

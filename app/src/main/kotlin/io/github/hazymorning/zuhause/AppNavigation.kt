@@ -43,8 +43,6 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.ui.NavDisplay
 import androidx.savedstate.serialization.SavedStateConfiguration
 import io.github.hazymorning.zuhause.design.TestTags
-import io.github.hazymorning.zuhause.design.card.CardTurns
-import io.github.hazymorning.zuhause.design.card.ProvideCardTurns
 import io.github.hazymorning.zuhause.design.edit.EditBar
 import io.github.hazymorning.zuhause.design.edit.HeldOverlay
 import io.github.hazymorning.zuhause.design.edit.LocalHeld
@@ -174,10 +172,6 @@ private fun Screens(app: App) {
     val chosen = rememberChosenSpeaker()
     val opener = rememberPlayerOpener(backStack, sheets, tabs, chosen, rememberUpdatedState(players))
     val backdrop = rememberBackdrop()
-    // One card of all the screens shows its back at a time; it turns back as the screen changes or edit mode comes.
-    val cardTurns = remember { CardTurns() }
-    val shownKey = backStack.lastOrNull()
-    LaunchedEffect(shownKey, editMode.isOn) { cardTurns.turnBack() }
     // What lay on Home when Settings was chosen, which edit mode, started there, comes back to.
     val beforeSettings = remember { mutableStateOf<NavKey?>(null) }
     val select = { tab: ShownTab ->
@@ -214,72 +208,70 @@ private fun Screens(app: App) {
             LocalPlayerOpener provides opener,
             LocalBackdrop provides backdrop,
         ) {
-            ProvideCardTurns(cardTurns) {
-                // The emulator scenarios find controls by their test tags (TestTags).
-                Box(Modifier.fillMaxSize().semantics { testTagsAsResourceId = true }) {
-                    BarOverlay(
-                        // Behind an open sheet the screens and their bars blur, and only the sheet is reached by
-                        // TalkBack.
-                        modifier =
-                        Modifier
-                            .behindSheets(backdrop)
-                            .then(if (sheets.shown != null) Modifier.clearAndSetSemantics {} else Modifier),
-                        bar = {
-                            val top = backStack.lastOrNull()
-                            Bottom(app = app, top = top, onSelect = select) {
-                                // Edit mode's bar stands where the player is docked, so the player rests meanwhile.
-                                PlayerBar(
-                                    players = players,
-                                    startOrder = startOrder,
-                                    onSend = app::send,
-                                    onOpen = opener::open,
-                                    isShown = { playing ->
-                                        !editMode.isOn && app.state.value.showsDockedPlayer(top, playing)
-                                    },
-                                )
-                            }
-                        },
-                        isTop = false,
-                    ) { padding ->
-                        // NavDisplay keeps each entry's content from when its key joined the back stack, so the entries
-                        // read the padding and the players when they show: values taken then would stay as they were,
-                        // such as a padding without the navigation that slides back in after a page a step down.
-                        val shownPadding = rememberUpdatedState(padding)
-                        val shownPlayers = rememberUpdatedState(players)
-                        // The screens are kept as they draw, for the docked player to show them blurred through its
-                        // face.
-                        NavDisplay(
-                            modifier = Modifier.backdropSource(backdrop),
+            // The emulator scenarios find controls by their test tags (TestTags).
+            Box(Modifier.fillMaxSize().semantics { testTagsAsResourceId = true }) {
+                BarOverlay(
+                    // Behind an open sheet the screens and their bars blur, and only the sheet is reached by
+                    // TalkBack.
+                    modifier =
+                    Modifier
+                        .behindSheets(backdrop)
+                        .then(if (sheets.shown != null) Modifier.clearAndSetSemantics {} else Modifier),
+                    bar = {
+                        val top = backStack.lastOrNull()
+                        Bottom(app = app, top = top, onSelect = select) {
+                            // Edit mode's bar stands where the player is docked, so the player rests meanwhile.
+                            PlayerBar(
+                                players = players,
+                                startOrder = startOrder,
+                                onSend = app::send,
+                                onOpen = opener::open,
+                                isShown = { playing ->
+                                    !editMode.isOn && app.state.value.showsDockedPlayer(top, playing)
+                                },
+                            )
+                        }
+                    },
+                    isTop = false,
+                ) { padding ->
+                    // NavDisplay keeps each entry's content from when its key joined the back stack, so the entries
+                    // read the padding and the players when they show: values taken then would stay as they were,
+                    // such as a padding without the navigation that slides back in after a page a step down.
+                    val shownPadding = rememberUpdatedState(padding)
+                    val shownPlayers = rememberUpdatedState(players)
+                    // The screens are kept as they draw, for the docked player to show them blurred through its
+                    // face.
+                    NavDisplay(
+                        modifier = Modifier.backdropSource(backdrop),
+                        backStack = backStack,
+                        onBack = { backStack.removeLastOrNull() },
+                        transitionSpec = { Motion.fadeThrough },
+                        popTransitionSpec = { Motion.fadeThrough },
+                        predictivePopTransitionSpec = { Motion.fadeAway },
+                        entryProvider =
+                        entries(
+                            app = app,
                             backStack = backStack,
-                            onBack = { backStack.removeLastOrNull() },
-                            transitionSpec = { Motion.fadeThrough },
-                            popTransitionSpec = { Motion.fadeThrough },
-                            predictivePopTransitionSpec = { Motion.fadeAway },
-                            entryProvider =
-                            entries(
-                                app = app,
-                                backStack = backStack,
-                                tabs = tabs,
-                                padding = shownPadding,
-                                players = shownPlayers,
-                                chosen = chosen,
-                                onEdit = startEdit,
-                            ),
-                        )
-                        // Back leads back a page as always; on a tab, where it would leave for Home or the app, it ends
-                        // edit mode first.
-                        val isOnTab = backStack.lastOrNull()?.tab != null
-                        BackHandler(enabled = editMode.isOn && isOnTab, onBack = editMode::leave)
-                    }
-                    // What edit mode holds is drawn over the screens and the dock, on its way to the edit bar.
-                    HeldOverlay(held)
-                    SheetHost(
-                        app = app,
-                        sheets = sheets,
-                        players = players,
-                        pages = rememberSheetPages(app, backStack, sheets),
+                            tabs = tabs,
+                            padding = shownPadding,
+                            players = shownPlayers,
+                            chosen = chosen,
+                            onEdit = startEdit,
+                        ),
                     )
+                    // Back leads back a page as always; on a tab, where it would leave for Home or the app, it ends
+                    // edit mode first.
+                    val isOnTab = backStack.lastOrNull()?.tab != null
+                    BackHandler(enabled = editMode.isOn && isOnTab, onBack = editMode::leave)
                 }
+                // What edit mode holds is drawn over the screens and the dock, on its way to the edit bar.
+                HeldOverlay(held)
+                SheetHost(
+                    app = app,
+                    sheets = sheets,
+                    players = players,
+                    pages = rememberSheetPages(app, backStack, sheets),
+                )
             }
         }
     }

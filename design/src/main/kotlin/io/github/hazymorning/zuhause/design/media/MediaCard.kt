@@ -8,9 +8,7 @@ import androidx.compose.ui.unit.Dp
 import io.github.hazymorning.zuhause.design.Formats
 import io.github.hazymorning.zuhause.design.R
 import io.github.hazymorning.zuhause.design.card.CardAction
-import io.github.hazymorning.zuhause.design.card.CardControl
 import io.github.hazymorning.zuhause.design.card.CardForm
-import io.github.hazymorning.zuhause.design.card.CardLevel
 import io.github.hazymorning.zuhause.design.card.CardLook
 import io.github.hazymorning.zuhause.design.card.DeviceCard
 import io.github.hazymorning.zuhause.design.control.RoundButton
@@ -19,14 +17,13 @@ import io.github.hazymorning.zuhause.design.icon.Glyph
 import io.github.hazymorning.zuhause.design.theme.Sizes
 
 /**
- * A speaker or TV as a device card ([DeviceCard]), in one line across the row unless another [form] is given. Its
- * front tells what it does: while it plays, what plays ([title]) in bold over the player's name ([source]) and the
- * artist ([detail]); while it is idle or off, its name in bold over its state, with the [cover] of what plays in the
- * icon's place where there is one, and else the player's [glyph] in the accent while it plays. Its back holds play or
- * pause between the steps back and on ([onPrevious], [onNext]) as [steps] says, a TV's arrows or a speaker's tracks,
- * and its protected [volume] beside them where there is room, which moves only after a short hold; the button at its
- * top opens the player ([onTap]). An [error] takes the status line, in the warning red. In edit mode ([isEditing]) the
- * card shows its front, with the grip where its chevron stands.
+ * A speaker or TV as a device card ([DeviceCard]), in one line across the row unless another [form] is given. It tells
+ * what the player does: while it plays, what plays ([title]) in bold over the player's name ([source]) and the artist
+ * ([detail]); while it is idle or off, its name in bold over its state, with the [cover] of what plays in the icon's
+ * place where there is one, and else the player's [glyph] in the accent while it plays. A tap opens the player
+ * ([onTap]), where play and pause, the steps and the volume are. TalkBack offers play or pause ([onPlayPause]) on the
+ * card as well. An [error] takes the status line, in the warning red. In edit mode ([isEditing]) the grip stands where
+ * its chevron does.
  */
 @Composable
 public fun MediaCard(
@@ -39,16 +36,11 @@ public fun MediaCard(
     detail: String? = null,
     cover: ImageBitmap? = null,
     glyph: Glyph = Glyph.Speaker,
-    onPrevious: (() -> Unit)? = null,
-    onNext: (() -> Unit)? = null,
-    steps: PlayerSteps = PlayerSteps.Tracks,
-    volume: CardLevel? = null,
     isPending: Boolean = false,
     error: String? = null,
     isEditing: Boolean = false,
     form: CardForm = CardForm.Line,
 ) {
-    val (previous, next) = stepActions(steps = steps, onPrevious = onPrevious, onNext = onNext)
     DeviceCard(
         glyph = glyph,
         name = if (isPlaying) listOfNotNull(source, detail).joinToString(Formats.SEPARATOR) else source,
@@ -64,11 +56,8 @@ public fun MediaCard(
         modifier = modifier,
         isPending = isPending,
         error = error,
-        control = volume?.let { CardControl.Volume(level = it, isShown = true) },
         cover = cover,
         leadsWithStatus = isPlaying,
-        previous = previous,
-        next = next,
         isEditing = isEditing,
         form = form,
     )

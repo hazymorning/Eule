@@ -75,7 +75,6 @@ import io.github.hazymorning.zuhause.edit.rememberArranging
 import io.github.hazymorning.zuhause.edit.rememberSectionDrag
 import io.github.hazymorning.zuhause.haclient.CardType
 import io.github.hazymorning.zuhause.layout.CardKey
-import io.github.hazymorning.zuhause.layout.CardSize
 import io.github.hazymorning.zuhause.layout.GroupId
 import io.github.hazymorning.zuhause.layout.LayoutKey
 import io.github.hazymorning.zuhause.layout.Section
@@ -370,7 +369,6 @@ private fun RoomCard(card: CardUiState, onSend: SendCommand, isEditing: Boolean,
         card = card,
         onSend = { command, isUse -> onSend(command, card.subjects, isUse) },
         isWide = card.isWide && !isTile,
-        hasVolume = card.size == CardSize.Large && !isTile,
         isEditing = isEditing,
     )
 }

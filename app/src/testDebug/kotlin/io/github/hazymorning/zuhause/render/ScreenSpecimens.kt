@@ -17,7 +17,6 @@ import io.github.hazymorning.zuhause.AppState
 import io.github.hazymorning.zuhause.ConnectionNote
 import io.github.hazymorning.zuhause.R
 import io.github.hazymorning.zuhause.connectionNotice
-import io.github.hazymorning.zuhause.design.TestTags
 import io.github.hazymorning.zuhause.design.edit.EditBar
 import io.github.hazymorning.zuhause.design.edit.HeldOverlay
 import io.github.hazymorning.zuhause.design.edit.LocalHeld
@@ -77,29 +76,16 @@ import io.github.hazymorning.zuhause.withSetupInput
 import kotlinx.coroutines.awaitCancellation
 import java.time.Instant
 
-// The cards of the first room turned over to their backs: a light, a blind, a thermostat, a speaker and a TV.
-private val backs =
-    listOf(
-        "light.living_room_ceiling",
-        "cover.living_room_blinds",
-        "climate.living_room_thermostat",
-        "media_player.living_room_speaker",
-        "media_player.living_room_tv",
-    )
-
-// The favourite light turned over in "favouriteBack", its row grown to the room its back needs.
-private const val FAVOURITE_LIGHT = "light.living_room_ceiling"
-
-// Home, a room and Lights on the live home, through the same derivations the app runs, under what floats
-// at the bottom in the app. "offline" shows the note as after a lost connection, "loading" Home before its layout is
-// there, "update" a ready update, "forms" the rooms as tiles and, at its end, the favourites in a row, "favourites" more favourites
+// Home, a room and Lights on the live home, through the same derivations the app runs, under what floats at the bottom
+// in the app. "offline" shows the note as after a lost connection, "loading" Home before its layout is there, "update"
+// a ready update, "forms" the rooms as tiles and, at its end, the favourites in a row, "favourites" more favourites
 // than show, and all of them on their page, "kinds" a favourite of each kind of tile on that page, its title gone up
 // under the bar in "kindsScrolled", to its end in "kindsEnd", "weather" Home's end with the days of the forecast,
 // "sections" Home's end with two sections of the user's own, the empty one not showing, "sheet" the vacuum's sheet open
-// over Home; a room is the first one in the
-// row, or the one with the most cards, or the first with its devices set wide, with its sections in rows ("forms") or
-// gone up until its name stands in the bar ("scrolled"); "longNames" shows Lights with the lights named as long as
-// homes name them; search shows its tab before anything is typed and with what the home holds of a word.
+// over Home; a room is the first one in the row, or the one with the most cards, or the first with its devices set
+// wide, with its sections in rows ("forms") or gone up until its name stands in the bar ("scrolled"); "longNames" shows
+// Lights with the lights named as long as homes name them; search shows its tab before anything is typed and with what
+// the home holds of a word.
 val screenSpecimens: List<Specimen> =
     listOf(
         Specimen(
@@ -119,7 +105,6 @@ val screenSpecimens: List<Specimen> =
                 "scrolledFar" to { home: Home? -> Home(appState(checkNotNull(home))) },
                 "favourites" to { home: Home? -> Home(appState(checkNotNull(home)).moreFavourites()) },
                 "favouritesAll" to { home: Home? -> Favourites(appState(checkNotNull(home)).moreFavourites()) },
-                "favouriteBack" to { home: Home? -> Home(appState(checkNotNull(home))) },
                 "kinds" to { home: Home? -> Favourites(appState(checkNotNull(home)).everyKind()) },
                 "kindsScrolled" to { home: Home? -> Favourites(appState(checkNotNull(home)).everyKind()) },
                 "kindsEnd" to { home: Home? -> Favourites(appState(checkNotNull(home)).everyKind()) },
@@ -141,7 +126,6 @@ val screenSpecimens: List<Specimen> =
                 "sections" to END,
             ),
             pulls = mapOf("pulled" to PULL),
-            taps = mapOf("favouriteBack" to listOf(TestTags.card(FAVOURITE_LIGHT))),
         ),
         Specimen(
             name = "room",
@@ -152,10 +136,8 @@ val screenSpecimens: List<Specimen> =
                 "wide" to { home: Home? -> Room(appState(checkNotNull(home)).wideCards(), isLargest = false) },
                 "forms" to { home: Home? -> Room(appState(checkNotNull(home)).otherForms(), isLargest = false) },
                 "scrolled" to { home: Home? -> Room(appState(checkNotNull(home)), isLargest = false) },
-                "backs" to { home: Home? -> Room(appState(checkNotNull(home)), isLargest = false) },
             ),
             scrolls = mapOf("scrolled" to FAR),
-            taps = mapOf("backs" to backs.map(TestTags::card)),
         ),
         Specimen(
             name = "lights",

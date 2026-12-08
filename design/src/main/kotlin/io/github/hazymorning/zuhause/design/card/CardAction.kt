@@ -2,16 +2,12 @@ package io.github.hazymorning.zuhause.design.card
 
 import io.github.hazymorning.zuhause.design.icon.Glyph
 
-/** What sits at the right end of a card's top row. */
+/**
+ * What a device does at once, besides what its card opens: the action TalkBack offers on a card, such as turning a
+ * light on, and a player's steps back and on beside its play.
+ */
 public sealed interface CardAction {
-    /** A round button that runs the card's main action at once: on and off, start a scene. */
+    /** An action that runs at a tap: on and off, start a scene, play, a step on; its [glyph] where it is a button. */
     public data class Tap(public val glyph: Glyph, public val description: String, public val onTap: () -> Unit) :
         CardAction
-
-    /** A round button that runs only after a hold of about a second: a lock. */
-    public data class Hold(public val glyph: Glyph, public val description: String, public val onHeld: () -> Unit) :
-        CardAction
-
-    /** A chevron: the card only opens its sheet. */
-    public data object Details : CardAction
 }

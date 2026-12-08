@@ -9,11 +9,9 @@ import io.github.hazymorning.zuhause.design.media.MediaCard
 import io.github.hazymorning.zuhause.feature.PlayerUiState
 
 /**
- * A player across the full width, on Music, in a room and among the favourites: [source] names it, and the button on
- * the back of its card opens it through [onOpen], a speaker in Music and a TV in its sheet. Play, pause, the steps back
- * and on, a TV's arrows, and the volume show their effect at once; [hasVolume] is false where the volume shows
- * elsewhere on the screen. On Music a group plays as one: its leader's card, with the [group]'s volume. In edit mode
- * ([isEditing]) the card shows its front, with the grip where its chevron stands.
+ * A player across the full width, in a room and among the favourites, and Music's speakers in edit mode: [source] names
+ * it, and a tap on its card opens it through [onOpen], a speaker in Music and a TV in its sheet, where play, pause, the
+ * steps and the volume are. In edit mode ([isEditing]) the grip stands where its chevron does.
  */
 @Composable
 fun PlayerCard(
@@ -22,8 +20,6 @@ fun PlayerCard(
     onOpen: () -> Unit,
     modifier: Modifier = Modifier,
     source: String = player.name,
-    hasVolume: Boolean = true,
-    group: SpeakerGroupUiState = SpeakerGroupUiState(listOf(player)),
     isEditing: Boolean = false,
 ) {
     MediaCard(
@@ -36,10 +32,6 @@ fun PlayerCard(
         detail = player.media?.artist?.takeIf { player.isActive },
         cover = rememberCover(player.media?.picture?.takeIf { player.isActive }),
         glyph = if (player.isTv) Glyph.Tv else Glyph.Speaker,
-        onPrevious = previousOf(player, onSend),
-        onNext = nextOf(player, onSend),
-        steps = stepsOf(player),
-        volume = rememberGroupVolume(group, onSend)?.takeIf { hasVolume },
         isPending = player.isPending,
         error = player.error?.let { errorText(it) },
         isEditing = isEditing,

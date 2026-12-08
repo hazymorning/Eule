@@ -12,33 +12,22 @@ import io.github.hazymorning.zuhause.design.theme.Zuhause
 
 /**
  * The height of every tile at the phone's font scale, so that the tiles of a grid are exactly as tall as each other,
- * whatever each shows on either face: [Sizes.tile], or, where the words have grown, the least height that holds the
- * front, the icon over a name of one line and the state under it, and the back, the status over a row of buttons and a
- * slider under them. The lines are measured as the tile's texts measure them, as at a large font scale a line grows
- * with its font's size rather than by its own height in sp. What a tile shows fits this height, never this height what
- * a tile shows: a name takes a second line where it fits.
+ * whatever each shows: [Sizes.tile], or, where the words have grown, the least height that holds the icon over a name
+ * of one line and the state under it. The lines are measured as the tile's texts measure them, as at a large font
+ * scale a line grows with its font's size rather than by its own height in sp. What a tile shows fits this height,
+ * never this height what a tile shows: a name takes a second line where it fits.
  */
 @Composable
 internal fun tileHeight(): Dp {
     val lines = rememberLines()
-    val front = Sizes.iconBox + Spacing.related + lines.heading + Spacing.line + lines.label
-    val back = lines.heading + Spacing.item + Sizes.tileAction + Spacing.item + Sizes.slider
-    return max(Sizes.tile, Spacing.inset * 2 + max(front, back))
+    val words = Sizes.iconBox + Spacing.related + lines.heading + Spacing.line + lines.label
+    return max(Sizes.tile, Spacing.inset * 2 + words)
 }
 
 /**
- * The least height of a card in one line at the phone's font scale: its back's, the status over the one row of
- * controls, so that every such card of a grid has the room to turn over; its front's words may ask more.
- */
-@Composable
-internal fun lineHeight(): Dp {
-    val lines = rememberLines()
-    return Spacing.inset * 2 + lines.heading + Spacing.item + max(Sizes.tileAction, Sizes.slider)
-}
-
-/**
- * The height of a compact card's front at the phone's font scale: its icon's box, or, where the font has grown, its
- * name's one line over its state's, with the card's inset above and under it.
+ * The height of a card on one line at the phone's font scale, as a compact card is, and the least of a card across the
+ * row: its icon's box, or, where the font has grown, its name's one line over its state's, with the card's inset above
+ * and under it.
  */
 @Composable
 internal fun compactHeight(): Dp {

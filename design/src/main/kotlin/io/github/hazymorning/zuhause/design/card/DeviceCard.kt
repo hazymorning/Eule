@@ -18,9 +18,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.currentCompositeKeyHash
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -29,16 +27,16 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Constraints
 import io.github.hazymorning.zuhause.design.R
-import io.github.hazymorning.zuhause.design.control.Slider
+import io.github.hazymorning.zuhause.design.control.RoundTone
 import io.github.hazymorning.zuhause.design.control.pendingRing
 import io.github.hazymorning.zuhause.design.control.rememberHaptics
-import io.github.hazymorning.zuhause.design.control.rememberHint
 import io.github.hazymorning.zuhause.design.edit.EditGrip
 import io.github.hazymorning.zuhause.design.edit.GripOr
 import io.github.hazymorning.zuhause.design.icon.Glyph
@@ -56,11 +54,11 @@ import io.github.hazymorning.zuhause.design.theme.tappable
 
 /**
  * How a device card lies: a [Tile], two or more to a row, its icon over its words, as tall as every other tile
- * ([tileHeight]); on one [Line], its icon beside its words, across a row, as tall as its back needs ([lineHeight]) and
- * its words; or [Compact], in half a row, as Home's favourites: its icon beside its name, on one line that ends in an
- * ellipsis where it is longer, over its state, and only as tall as the icon with the card's inset above and under it
- * ([compactHeight]), so that every such card is as tall as the others; while it shows its back, it grows to the room
- * its back needs ([lineHeight]), and shrinks again once it turns back.
+ * ([tileHeight]); on one [Line], its icon beside its words, across a row, as tall as its icon with the card's inset
+ * around it, or as its words where the name takes two lines; or [Compact], in half a row, as Home's favourites: its
+ * icon beside its name, on one line that ends in an ellipsis where it is longer, over its state, and exactly as tall as
+ * the icon with the card's inset above and under it ([compactHeight]), so that every such card is as tall as the
+ * others. A compact card has no chevron, so that its name keeps the room.
  */
 public enum class CardForm {
     Tile,
@@ -69,22 +67,17 @@ public enum class CardForm {
 }
 
 /**
- * A device's card, in [form]. Its front tells how the device is, and nothing else: the [glyph] in its box, or a
- * [cover], the box in the accent while the device is on; the [name] in bold over the [status], two lines for the name
- * where it needs them and they fit, one in the [CardForm.Compact] form; and a chevron at its end. The card lies on the
- * face that is off while the device is off, and on the accent dimmed to a face while it is on, raised in the light
- * theme ([activeFace]). A tap anywhere turns it over ([FlipCard]). Its back says the status again at its top, with the
- * button that opens the device's sheet ([onOpen]) across from it, and holds the controls under it ([CardControls]):
- * the round [action], such as a switch, play or a lock's hold, after [previous] and before [next] where given; a
- * thermostat's minus and plus or a blind's Open and Close ([control]); and the control's level as a slider, a light's
- * brightness, a speaker's volume or a blind's position, grey while the device is off. One card of a screen shows its
- * back at a time, and it turns back by itself once left alone for a while ([CardTurns]). A device without a control,
- * or one that cannot be reached, has no back: a tap opens its sheet at once, which says what is known of it. A card
- * that [leadsWithStatus], a speaker's while it plays, shows the status in bold, what plays, with the name thin under
- * it. [isPending] turns a ring around the icon and around the action until the home confirms; an [error] takes the
- * status line on either side, in the warning red; a touch too short to move a protected slider says there for a moment
- * that it moves after a brief hold. TalkBack offers the action, the details and a light's brightness on the front as
- * actions of the card. In edit mode ([isEditing]) the card shows its front, with the grip where its chevron stands.
+ * A device's card, in [form]. It tells how the device is, and nothing more: what sets the device lies in its sheet,
+ * which a tap anywhere on the card opens ([onOpen]), so that a screen of cards stays calm and every control there has
+ * the room it needs. The [glyph] in its box, or a [cover], the box in the accent while the device is on; the [name] in
+ * bold over the [status], two lines for the name where it needs them and they fit, one in the [CardForm.Compact] form;
+ * and a chevron at its end where the form has room for it, as the card opens something. The card lies on the face that
+ * is off while the device is off, and on the accent dimmed to a face while it is on, raised in the light theme
+ * ([activeFace]). A card that [leadsWithStatus], a speaker's while it plays, shows the status in bold, what plays, with
+ * the name thin under it. [isPending] turns a ring around the icon until the home confirms; an [error] takes the status
+ * line, in the warning red. TalkBack offers the device's one [action], such as turning a light on or off, as an action
+ * of the card besides opening it, where the device can be reached. In edit mode ([isEditing]) the grip stands at the
+ * card's end.
  */
 @Composable
 public fun DeviceCard(
@@ -92,16 +85,13 @@ public fun DeviceCard(
     name: String,
     status: String,
     look: CardLook,
-    action: CardAction,
     onOpen: () -> Unit,
     modifier: Modifier = Modifier,
+    action: CardAction.Tap? = null,
     isPending: Boolean = false,
     error: String? = null,
-    control: CardControl? = null,
     cover: ImageBitmap? = null,
     leadsWithStatus: Boolean = false,
-    previous: CardAction.Tap? = null,
-    next: CardAction.Tap? = null,
     isEditing: Boolean = false,
     form: CardForm = CardForm.Tile,
 ) {
@@ -111,115 +101,58 @@ public fun DeviceCard(
     val face by animateColorAsState(if (isOn) activeFace() else colours.surfaceOff, Motion.state(), label = "face")
     // On a sheet, already lifted itself, a card that is on stays flat.
     val raise by animateFloatAsState(if (isOn && !Zuhause.isOnSurface) 1f else 0f, Motion.state(), label = "raise")
-    val isOffline = look == CardLook.Offline
-    val level = control?.level
-    val hasBack = !isOffline && (hasButtons(action, control, previous, next) || level != null)
-    val turn = rememberCardTurn(currentCompositeKeyHash)
-    LaunchedEffect(isEditing) { if (isEditing) turn.turnBack() }
-    var isHintShown by rememberHint()
-    val hint =
-        level
-            ?.takeIf { isHintShown && it.isProtected }
-            ?.let { stringResource(R.string.control_hold_value, it.valueText) }
-    // What says something for a moment in place of the status: why a command failed, or how the slider moves.
-    val note = error ?: hint
-    val shownStatus = note ?: status
-    val statusColour = if (note != null) noteColour(error, colours) else statusTint(look, colours)
-    // On the back the status leads, in the primary ink, unless it says a problem.
-    val backColour = if (note != null || look == CardLook.Warning) statusColour else colours.textPrimary
-    val shape = RoundedCornerShape(Radii.card)
-    val faceModifier = Modifier.raisedBy(raise = raise, face = face, shape = shape)
+    val shownStatus = error ?: status
+    val statusColour = if (error != null) colours.warning else statusTint(look, colours)
     val words =
         CardWords(
             primary = if (leadsWithStatus) shownStatus else name,
-            primaryColour = if (leadsWithStatus && note != null) statusColour else colours.textPrimary,
+            primaryColour = if (leadsWithStatus && error != null) statusColour else colours.textPrimary,
             detail = if (leadsWithStatus) name else shownStatus,
             detailColour = if (leadsWithStatus) colours.textSecondary else statusColour,
         )
     val leading = @Composable { IconOrCover(glyph = glyph, cover = cover, isOn = isOn, isPending = isPending) }
-    val trailing = @Composable {
-        GripOr(isEditing = isEditing, grip = { EditGrip(tone = cardTone(isOn), size = Sizes.tileAction) }) { Chevron() }
-    }
-    val actions = cardActions(action = action, control = control, onOpen = onOpen, isOffline = isOffline, next = next)
-    val front = @Composable { turning: Modifier ->
-        val tap = if (hasBack) turn::turn else onOpen
-        val label = stringResource(if (hasBack) R.string.control_turn else R.string.control_details)
-        val frontModifier =
-            turning
-                .then(faceModifier)
-                .tappable(onTap = tap, label = label)
-                .semantics { customActions = actions }
-                .padding(Spacing.inset)
-        when (form) {
-            CardForm.Tile -> TileFront(leading = leading, trailing = trailing, words = words, modifier = frontModifier)
-            CardForm.Line -> {
-                LineFront(leading = leading, trailing = trailing, words = words, modifier = frontModifier, lines = 2)
+    val grip = @Composable { EditGrip(tone = gripTone(isOn), size = Sizes.tileAction) }
+    // A compact card keeps its end for its name, but for the grip in edit mode.
+    val trailing: (@Composable () -> Unit)? =
+        when {
+            form != CardForm.Compact -> {
+                { GripOr(isEditing = isEditing, grip = grip) { Chevron() } }
             }
 
-            CardForm.Compact -> {
-                LineFront(leading = leading, trailing = trailing, words = words, modifier = frontModifier, lines = 1)
-            }
+            isEditing -> grip
+            else -> null
         }
-    }
-    val back = @Composable { turning: Modifier ->
-        val slider =
-            level?.let {
-                @Composable {
-                    Slider(
-                        value = it.value,
-                        onValueChange = it.onChange,
-                        description = name,
-                        valueText = it.valueText,
-                        onValueChangeFinished = it.onChangeFinished,
-                        isProtected = it.isProtected,
-                        onShortTouch = { isHintShown = true },
-                        isActive = isOn && !isEditing,
-                    )
-                }
-            }
-        val buttons =
-            if (hasButtons(action, control, previous, next)) {
-                @Composable {
-                    CardButtons(
-                        action = action,
-                        control = control,
-                        previous = previous,
-                        next = next,
-                        isOn = isOn,
-                        isPending = isPending,
-                    )
-                }
-            } else {
-                null
-            }
-        CardBackFace(
-            status = shownStatus,
-            statusColour = backColour,
-            statusLines = if (form == CardForm.Tile) 2 else 1,
-            onOpen = onOpen,
-            controls = { CardControls(buttons = buttons, slider = slider, stacks = form == CardForm.Tile) },
-            modifier =
-            turning
-                .then(faceModifier)
-                .touchesOf(turn)
-                .tappable(onTap = turn::turnBack, label = stringResource(R.string.control_turn_back))
-                .padding(Spacing.inset),
-        )
-    }
+    val quick = action?.takeIf { look != CardLook.Offline }
     val size =
         when (form) {
             CardForm.Tile -> Modifier.height(tileHeight())
-            CardForm.Line -> Modifier.heightIn(min = lineHeight())
-            CardForm.Compact -> Modifier.heightIn(min = compactHeight())
+            CardForm.Line -> Modifier.heightIn(min = compactHeight())
+            CardForm.Compact -> Modifier.height(compactHeight())
         }
+    val card =
+        modifier
+            .fillMaxWidth()
+            .then(size)
+            .raisedBy(raise = raise, face = face, shape = RoundedCornerShape(Radii.card))
+            .tappable(onTap = onOpen, label = stringResource(R.string.control_details))
+            .semantics {
+                if (quick != null) {
+                    customActions =
+                        listOf(CustomAccessibilityAction(label = quick.description) { true.also { quick.onTap() } })
+                }
+            }
+            .padding(Spacing.inset)
     OnSurface(isOn = isOn) {
-        FlipCard(
-            isTurned = turn.isTurned && hasBack && !isEditing,
-            front = front,
-            back = back.takeIf { hasBack },
-            modifier = modifier.fillMaxWidth().then(size),
-            backHeight = lineHeight().takeIf { form == CardForm.Compact },
-        )
+        when (form) {
+            CardForm.Tile -> TileFront(leading = leading, trailing = trailing, words = words, modifier = card)
+            CardForm.Line -> {
+                LineFront(leading = leading, trailing = trailing, words = words, modifier = card, lines = 2)
+            }
+
+            CardForm.Compact -> {
+                LineFront(leading = leading, trailing = trailing, words = words, modifier = card, lines = 1)
+            }
+        }
     }
 }
 
@@ -265,7 +198,7 @@ private class CardWords(val primary: String, val primaryColour: Color, val detai
 @Composable
 private fun TileFront(
     leading: @Composable () -> Unit,
-    trailing: @Composable () -> Unit,
+    trailing: (@Composable () -> Unit)?,
     words: CardWords,
     modifier: Modifier,
 ) {
@@ -276,7 +209,7 @@ private fun TileFront(
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             leading()
-            trailing()
+            trailing?.invoke()
         }
         TileWords(
             modifier = Modifier.weight(1f).padding(top = Spacing.related),
@@ -287,11 +220,11 @@ private fun TileFront(
 }
 
 // A front on one line: the icon, the words beside it, the bold line on as many [lines] as it needs, and the chevron at
-// the end, all on one centre line in the middle of the card's height.
+// the end where there is one, all on one centre line in the middle of the card's height.
 @Composable
 private fun LineFront(
     leading: @Composable () -> Unit,
-    trailing: @Composable () -> Unit,
+    trailing: (@Composable () -> Unit)?,
     words: CardWords,
     modifier: Modifier,
     lines: Int,
@@ -306,7 +239,7 @@ private fun LineFront(
             Primary(text = words.primary, colour = words.primaryColour, lines = lines)
             Detail(text = words.detail, colour = words.detailColour)
         }
-        trailing()
+        trailing?.invoke()
     }
 }
 
@@ -386,17 +319,16 @@ private fun Cover(cover: ImageBitmap) {
     )
 }
 
-// The chevron at the end of a card's front, without a disc: the card turns over, or opens.
+// The chevron at the end of a card, without a face of its own: the card opens the device's sheet.
 @Composable
 private fun Chevron() {
     GlyphIcon(glyph = Glyph.ChevronRight, tint = Zuhause.colours.textSecondary, size = Sizes.iconSmall)
 }
 
+// The grip's tone on a card: the face that is on, on a card that is on, else raised off the card as a small face.
+private fun gripTone(isOn: Boolean): RoundTone = if (isOn) RoundTone.OnFace else RoundTone.Raised
+
 // The state says a real problem in the warning's red: a device that cannot be reached or that is in trouble, such as
 // smoke or a stuck vacuum. Else it is the secondary ink, a thermostat's too.
 private fun statusTint(look: CardLook, colours: Colours): Color =
     if (look == CardLook.Warning || look == CardLook.Offline) colours.warning else colours.textSecondary
-
-// What stands in the status's place for a moment: an error in the warning red, a hint in the primary ink.
-private fun noteColour(error: String?, colours: Colours): Color =
-    if (error != null) colours.warning else colours.textPrimary

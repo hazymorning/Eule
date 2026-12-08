@@ -30,8 +30,6 @@ import io.github.hazymorning.zuhause.card.CardUiState
 import io.github.hazymorning.zuhause.design.Counts
 import io.github.hazymorning.zuhause.design.TestTags
 import io.github.hazymorning.zuhause.design.card.CardAction
-import io.github.hazymorning.zuhause.design.card.CardControl
-import io.github.hazymorning.zuhause.design.card.CardLevel
 import io.github.hazymorning.zuhause.design.card.CardLook
 import io.github.hazymorning.zuhause.design.card.DeviceCard
 import io.github.hazymorning.zuhause.design.control.SwitchBar
@@ -86,12 +84,12 @@ import org.robolectric.annotation.GraphicsMode
  * section stands as far under what is going on now at the end of Home's head, which is as tall as its disc in its inset
  * whatever it says; a section cut short ends with its words to show the rest, which stand [Spacing.group] under its
  * cards and [Spacing.section] over the next section, on every page that holds sections of cards alike; in edit mode the
- * place of a new section stands a section under the last section and over Reset; and every tile keeps its foot
- * [Spacing.line] under its name, as a card its second line under its first, and [Spacing.inset] over its edge, whatever
- * the foot shows. A row of what is going on now is as tall as its words, with what it offers [Spacing.item] under them,
- * and its list ends with "Dismiss all" [Spacing.group] under its rows; a switch in a group lies on the group's face as
- * its other rows do, and a hint stands [Spacing.heading] under the group. Each gap has one owner, so that two of them
- * never add up to one too wide.
+ * place of a new section stands a section under the last section and over Reset; and every tile keeps its state
+ * [Spacing.line] under its name, as a card its second line under its first, and [Spacing.inset] over its edge, on or
+ * off, with no control of its own. A row of what is going on now is as tall as its words, with what it offers
+ * [Spacing.item] under them, and its list ends with "Dismiss all" [Spacing.group] under its rows; a switch in a group
+ * lies on the group's face as its other rows do, and a hint stands [Spacing.heading] under the group. Each gap has one
+ * owner, so that two of them never add up to one too wide.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -245,8 +243,8 @@ class GapsTest {
 
     @Test
     fun everyPageCutsASectionShortAlike() {
-        val one = listOf(card(n = 1, name = SLIDER_TILE))
-        val other = listOf(card(n = 2, name = SLIDER_TILE))
+        val one = listOf(card(n = 1, name = ON_TILE))
+        val other = listOf(card(n = 2, name = ON_TILE))
         val pages: Map<String, @Composable () -> Unit> =
             mapOf(
                 "Home" to {
@@ -339,25 +337,25 @@ class GapsTest {
         content = {
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.item)) {
                 Box(Modifier.width(Sizes.tile)) {
-                    Tile(name = SLIDER_TILE, status = level.level.valueText, look = CardLook.Active, control = level)
+                    Tile(name = ON_TILE, status = DIMMED, look = CardLook.Active)
                 }
                 Box(Modifier.width(Sizes.tile)) {
-                    Tile(name = WORDS_TILE, status = OFF, look = CardLook.Inactive, control = null)
+                    Tile(name = WORDS_TILE, status = OFF, look = CardLook.Inactive)
                 }
             }
         },
     ) {
-        val withSlider = text(SLIDER_TILE)
+        val withOn = text(ON_TILE)
         val withWords = text(WORDS_TILE)
-        assertGap(expected = none, from = withSlider.bottom, to = withWords.bottom, what = "names across tiles")
-        val on = text(level.level.valueText)
+        assertGap(expected = none, from = withOn.bottom, to = withWords.bottom, what = "names across tiles")
+        val on = text(DIMMED)
         val off = text(OFF)
-        assertGap(expected = Spacing.line, from = withSlider.bottom, to = on.top, what = "name to state")
+        assertGap(expected = Spacing.line, from = withOn.bottom, to = on.top, what = "name to state")
         assertGap(expected = Spacing.line, from = withWords.bottom, to = off.top, what = "name to state")
-        assertGap(expected = Spacing.inset, from = on.bottom, to = tagged(SLIDER_TILE).bottom, what = "state to edge")
+        assertGap(expected = Spacing.inset, from = on.bottom, to = tagged(ON_TILE).bottom, what = "state to edge")
         assertGap(expected = Spacing.inset, from = off.bottom, to = tagged(WORDS_TILE).bottom, what = "state to edge")
         val sliders = compose.onAllNodes(hasLevel, useUnmergedTree = true).fetchSemanticsNodes()
-        assertTrue("A tile's front holds no slider", sliders.isEmpty())
+        assertTrue("A card holds no slider: what sets the device lies in its sheet", sliders.isEmpty())
     }
 
     @Test
@@ -452,7 +450,7 @@ class GapsTest {
     }
 
     @Composable
-    private fun Tile(name: String, status: String, look: CardLook, control: CardControl?) {
+    private fun Tile(name: String, status: String, look: CardLook) {
         DeviceCard(
             glyph = Glyph.Lights,
             name = name,
@@ -460,7 +458,6 @@ class GapsTest {
             look = look,
             action = CardAction.Tap(glyph = Glyph.Power, description = name, onTap = {}),
             onOpen = {},
-            control = control,
             modifier = Modifier.testTag(name),
         )
     }
@@ -507,12 +504,6 @@ class GapsTest {
         )
     }
 
-    private val level =
-        CardControl.Brightness(
-            level = CardLevel(value = 0.7f, valueText = "70 %", onChange = {}, onChangeFinished = {}),
-            isShown = true,
-        )
-
     private val hasLevel = SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo)
 }
 
@@ -527,7 +518,8 @@ private const val ROOM = "Wohnzimmer"
 
 // The height of a page over a room's head in one test, which measures the two alike.
 private val PAGE = 400.dp
-private const val SLIDER_TILE = "Deckenlicht"
+private const val ON_TILE = "Deckenlicht"
+private const val DIMMED = "70 %"
 private const val WORDS_TILE = "Stehlampe"
 private const val OFF = "Aus"
 private const val OWN = "Abends"

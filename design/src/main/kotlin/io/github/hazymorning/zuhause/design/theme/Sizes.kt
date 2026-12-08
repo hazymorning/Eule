@@ -207,13 +207,6 @@ public object Sizes {
     public val sliderShade: Dp = 3.dp
     public val sliderShadeFall: Dp = 1.5.dp
 
-    /**
-     * The narrowest a slider on a card's back stands beside the card's buttons, such as a light's beside its switch:
-     * where the buttons leave it less, it takes the row under them on a tile, and stays with the sheet on a card in one
-     * line, which has the room for one row of controls.
-     */
-    public val sliderLeast: Dp = 72.dp
-
     /** How far from a slider thumb's centre a touch takes the thumb where it is, rather than the value under it. */
     public val thumbReach: Dp = 16.dp
 

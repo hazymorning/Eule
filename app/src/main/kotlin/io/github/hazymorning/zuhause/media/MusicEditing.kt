@@ -55,10 +55,10 @@ internal fun MusicInEditMode(
     }
 }
 
-// A speaker by itself, without its volume, which edit mode does not change.
+// A speaker by itself, as its card shows it.
 @Composable
 private fun Speaker(player: PlayerUiState, onSend: SendCommand) {
-    PlayerCard(player = player, onSend = onSend, onOpen = {}, hasVolume = false, isEditing = true)
+    PlayerCard(player = player, onSend = onSend, onOpen = {}, isEditing = true)
 }
 
 private const val SPEAKERS = "speakers"

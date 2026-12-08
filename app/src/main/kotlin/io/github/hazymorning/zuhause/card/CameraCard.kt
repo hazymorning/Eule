@@ -12,7 +12,6 @@ import io.github.hazymorning.zuhause.R
 import io.github.hazymorning.zuhause.design.Formats
 import io.github.hazymorning.zuhause.design.TestTags
 import io.github.hazymorning.zuhause.design.Timing
-import io.github.hazymorning.zuhause.design.card.CardAction
 import io.github.hazymorning.zuhause.design.card.CardForm
 import io.github.hazymorning.zuhause.design.card.CardLook
 import io.github.hazymorning.zuhause.design.card.DeviceCard
@@ -72,7 +71,6 @@ internal fun CameraCard(card: CardUiState, modifier: Modifier, isEditing: Boolea
                     isMissing -> CardLook.Warning
                     else -> CardLook.Inactive
                 },
-                action = CardAction.Details,
                 onOpen = open,
                 isEditing = isEditing,
                 form = form,
