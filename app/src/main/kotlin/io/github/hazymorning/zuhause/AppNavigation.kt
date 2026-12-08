@@ -165,6 +165,7 @@ private fun Screens(app: App) {
     val players by app.state.collectUiState(::players)
     val startOrder = rememberStartOrder(players)
     val accent by app.state.collectUiState { it.accent }
+    val corners by app.state.collectUiState { it.corners }
     val editMode = rememberEditMode()
     val removeTarget = remember { RemoveTarget() }
     val held = rememberHeld()
@@ -196,7 +197,7 @@ private fun Screens(app: App) {
     }
     FollowSignIn(app, backStack)
     LeaveEffect(isSafe = backStack.lastOrNull().isLeaveSafe(), onLeave = app.update::leave)
-    ZuhauseTheme(accent = accent) {
+    ZuhauseTheme(accent = accent, corners = corners) {
         CompositionLocalProvider(
             LocalRoomPictures provides app.roomPictures,
             LocalOwnPictures provides app.ownPictures,

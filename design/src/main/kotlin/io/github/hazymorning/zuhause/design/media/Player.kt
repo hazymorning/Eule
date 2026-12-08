@@ -9,7 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -95,7 +95,7 @@ public fun PlayerProgress(
             Modifier
                 .fillMaxWidth()
                 .height(Sizes.track)
-                .clip(CircleShape)
+                .clip(RoundedCornerShape(Sizes.hairline))
                 .background(colours.track)
                 .drawBehind {
                     drawRect(
@@ -112,10 +112,10 @@ public fun PlayerProgress(
 }
 
 /**
- * A player's transport, in the middle under what plays: play or pause on a large disc in the accent, which the player
- * takes from its cover, between the steps back and on, which stand without a disc and only where the player can take
+ * A player's transport, in the middle under what plays: play or pause on a large key in the accent, which the player
+ * takes from its cover, between the steps back and on, which stand without a face and only where the player can take
  * them ([onPrevious], [onNext]): a track back and on, or on a TV the arrows left and right ([steps]). With [isPending]
- * the ring turns around the disc.
+ * the ring turns around the key.
  */
 @Composable
 public fun PlayerTransport(
@@ -146,7 +146,7 @@ public fun PlayerTransport(
     }
 }
 
-// A step back or on beside the transport's play, without a disc.
+// A step back or on beside the transport's play, without a face.
 @Composable
 private fun Step(step: CardAction.Tap) {
     RoundButton(

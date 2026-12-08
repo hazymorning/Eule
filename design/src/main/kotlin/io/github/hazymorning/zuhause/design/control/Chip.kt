@@ -33,7 +33,7 @@ import io.github.hazymorning.zuhause.design.theme.tappable
 @Composable
 public fun Chip(text: String, onTap: () -> Unit, modifier: Modifier = Modifier, tone: ChipTone = ChipTone.Quiet) {
     val colours = Zuhause.colours
-    val shape = RoundedCornerShape(Radii.key)
+    val shape = RoundedCornerShape(Radii.control)
     val (face, ink) =
         when (tone) {
             ChipTone.Quiet -> Zuhause.controlFace to colours.textPrimary

@@ -59,6 +59,7 @@ private val LayoutChange.isHomeWide: Boolean
             is LayoutChange.Resize -> view == Container.HomeSections
             is LayoutChange.Rename -> subject is LayoutKey.Block
             is LayoutChange.Pin, is LayoutChange.Unpin, is LayoutChange.SetAccent, LayoutChange.KeepFavourites -> true
+            is LayoutChange.SetCorners -> true
             is LayoutChange.CreateSection -> true
             is LayoutChange.SetIcon, is LayoutChange.SetImage -> false
             is LayoutChange.CreateRoom, is LayoutChange.CreateGroup -> false
@@ -109,6 +110,7 @@ private fun LayoutChange.isIn(inRoom: Set<LayoutKey>): Boolean {
         is LayoutChange.AddCard, is LayoutChange.CreateRoom, is LayoutChange.CreateGroup -> isAbout
         is LayoutChange.CreateSection -> false
         is LayoutChange.SetBackdrop, is LayoutChange.SetAccent, is LayoutChange.SetForm -> isAbout
+        is LayoutChange.SetCorners -> isAbout
         is LayoutChange.Bundle, is LayoutChange.Unbundle -> false
         LayoutChange.KeepFavourites -> false
     }

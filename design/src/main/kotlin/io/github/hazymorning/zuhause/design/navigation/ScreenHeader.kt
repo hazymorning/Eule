@@ -132,7 +132,7 @@ public fun Modifier.tabHead(): Modifier =
 /**
  * The top of a room, over its head, laid out as every page's bar ([TitleBar]). It has no back button, as Back is the
  * phone's own: only the room's [power] button at its end, which stays in its place: in the accent while a light is on
- * or music plays, grey (or a dark disc on the picture, while that lies under it: [isOnPicture] and not [isRevealed])
+ * or music plays, grey (or a dark face on the picture, while that lies under it: [isOnPicture] and not [isRevealed])
  * while the room is at rest; a tap turns off all that is on, and while all is off it takes none. Once the head has
  * scrolled away ([isRevealed]) an opaque bar fades in behind it with the room's [name] at its start, on the page's
  * margin, and under the name one short [line], such as what the room measures: the two weigh against the button on

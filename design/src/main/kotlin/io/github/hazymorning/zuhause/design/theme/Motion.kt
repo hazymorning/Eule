@@ -175,7 +175,7 @@ public object Motion {
     public fun <T> state(): FiniteAnimationSpec<T> = tween(durationMillis = STATE, easing = FastOutSlowInEasing)
 
     /**
-     * A face that turns with what it stands for, as the disc of Home's head with what the head tells and a player's
+     * A face that turns with what it stands for, as the icon of Home's head with what the head tells and a player's
      * page with its cover: a slower crossfade.
      */
     public fun <T> weather(): FiniteAnimationSpec<T> = tween(durationMillis = WEATHER, easing = FastOutSlowInEasing)

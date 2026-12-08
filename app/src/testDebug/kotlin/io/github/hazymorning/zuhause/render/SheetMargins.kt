@@ -1,7 +1,7 @@
 package io.github.hazymorning.zuhause.render
 
 import android.graphics.Bitmap
-import io.github.hazymorning.zuhause.design.theme.Radii
+import io.github.hazymorning.zuhause.design.theme.Corners
 import kotlin.math.abs
 
 /**
@@ -39,7 +39,7 @@ internal fun Bitmap.sheetMargins(density: Float): SheetMargins {
     val left = columns.first()
     val right = columns.last()
     val face = at(middle, top + FACE_PROBE)
-    val corner = (Radii.sheet.value * density).toInt()
+    val corner = (Corners.Default.sheet.value * density).toInt()
     var inkLeft = right
     var inkRight = left
     var inkTop = bottom

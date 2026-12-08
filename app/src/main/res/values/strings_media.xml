@@ -34,7 +34,6 @@
     <string name="remote_sources">Sources</string>
     <string name="remote_standby">Standby</string>
     <string name="remote_channel">Channel</string>
-    <string name="remote_volume_short">VOL</string>
     <string name="remote_channel_short">CH</string>
     <string name="remote_volume_up">Volume up</string>
     <string name="remote_volume_down">Volume down</string>

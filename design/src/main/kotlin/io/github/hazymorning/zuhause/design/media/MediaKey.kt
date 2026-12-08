@@ -15,6 +15,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import io.github.hazymorning.zuhause.design.icon.Glyph
 import io.github.hazymorning.zuhause.design.icon.GlyphIcon
+import io.github.hazymorning.zuhause.design.icon.inkAtEnd
 import io.github.hazymorning.zuhause.design.theme.Radii
 import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
@@ -43,7 +44,7 @@ public fun MediaKey(
         } else {
             Modifier
                 .tappable(onTap = onTap)
-                .background(Zuhause.controlFace, RoundedCornerShape(Radii.key))
+                .background(Zuhause.controlFace, RoundedCornerShape(Radii.control))
                 .padding(horizontal = Spacing.inset)
         }
     Row(
@@ -64,6 +65,13 @@ public fun MediaKey(
             colour = if (onTap == null) colours.textSecondary else colours.textPrimary,
             modifier = Modifier.weight(1f).clearAndSetSemantics {},
         )
-        if (onTap != null) GlyphIcon(glyph = Glyph.ChevronRight, tint = colours.textSecondary, size = Sizes.iconSmall)
+        if (onTap != null) {
+            GlyphIcon(
+                glyph = Glyph.ChevronRight,
+                tint = colours.textSecondary,
+                size = Sizes.iconSmall,
+                modifier = Modifier.inkAtEnd(Glyph.ChevronRight, Sizes.iconSmall),
+            )
+        }
     }
 }

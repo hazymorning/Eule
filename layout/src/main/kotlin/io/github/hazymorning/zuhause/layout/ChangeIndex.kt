@@ -91,6 +91,7 @@ private val LayoutChange.slot: Pair<String, Any?>
             is LayoutChange.Unpin -> "pin" to LayoutKey.Card(card)
             is LayoutChange.SetBackdrop -> "backdrop" to room
             is LayoutChange.SetAccent -> "accent" to null
+            is LayoutChange.SetCorners -> "corners" to null
             is LayoutChange.SetForm -> "form" to section.current
             LayoutChange.KeepFavourites -> "favourites" to null
             is LayoutChange.Bundle -> "bundle" to bundle.main
@@ -157,6 +158,10 @@ private fun LayoutChange.merged(linkedKeys: Map<CardKey, CardKey>): LayoutChange
         }
 
         is LayoutChange.SetBackdrop, is LayoutChange.SetAccent, LayoutChange.KeepFavourites -> {
+            this
+        }
+
+        is LayoutChange.SetCorners -> {
             this
         }
 

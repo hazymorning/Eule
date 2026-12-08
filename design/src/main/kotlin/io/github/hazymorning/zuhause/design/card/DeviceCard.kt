@@ -41,6 +41,7 @@ import io.github.hazymorning.zuhause.design.edit.EditGrip
 import io.github.hazymorning.zuhause.design.edit.GripOr
 import io.github.hazymorning.zuhause.design.icon.Glyph
 import io.github.hazymorning.zuhause.design.icon.GlyphIcon
+import io.github.hazymorning.zuhause.design.icon.inkAtEnd
 import io.github.hazymorning.zuhause.design.theme.Colours
 import io.github.hazymorning.zuhause.design.theme.Motion
 import io.github.hazymorning.zuhause.design.theme.OnSurface
@@ -181,8 +182,8 @@ public fun IconBox(glyph: Glyph, isOn: Boolean, modifier: Modifier = Modifier, i
         modifier =
         modifier
             .size(Sizes.iconBox)
-            .pendingRing(isPending = isPending, colour = colours.textSecondary, corner = Radii.iconBox)
-            .background(box, RoundedCornerShape(Radii.iconBox)),
+            .pendingRing(isPending = isPending, colour = colours.textSecondary, corner = Radii.control)
+            .background(box, RoundedCornerShape(Radii.control)),
         contentAlignment = Alignment.Center,
     ) {
         Crossfade(targetState = glyph, animationSpec = Motion.fade(), label = "glyph") { shown ->
@@ -315,14 +316,20 @@ private fun Cover(cover: ImageBitmap) {
         bitmap = cover,
         contentDescription = null,
         contentScale = ContentScale.Crop,
-        modifier = Modifier.size(Sizes.iconBox).clip(RoundedCornerShape(Radii.cover)),
+        modifier = Modifier.size(Sizes.iconBox).clip(RoundedCornerShape(Radii.control)),
     )
 }
 
-// The chevron at the end of a card, without a face of its own: the card opens the device's sheet.
+// The chevron at the end of a card, without a face of its own, its ink as far in as the icon at the card's start: the
+// card opens the device's sheet.
 @Composable
 private fun Chevron() {
-    GlyphIcon(glyph = Glyph.ChevronRight, tint = Zuhause.colours.textSecondary, size = Sizes.iconSmall)
+    GlyphIcon(
+        glyph = Glyph.ChevronRight,
+        tint = Zuhause.colours.textSecondary,
+        size = Sizes.iconSmall,
+        modifier = Modifier.inkAtEnd(Glyph.ChevronRight, Sizes.iconSmall),
+    )
 }
 
 // The grip's tone on a card: the face that is on, on a card that is on, else raised off the card as a small face.

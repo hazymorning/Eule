@@ -87,8 +87,8 @@ public fun NowPlayingBar(
 /**
  * One music of the docked player ([NowPlayingBar]): its [cover], or else the player's [glyph] on a card's icon, in the
  * accent while it plays; [title] over [detail]; and play or pause, with the next track after it ([onNext]), or on a TV
- * ([steps]) between the arrows left ([onPrevious]) and right; the bar has no room for a track back. Play is a disc as
- * tall as the icon, and a step stands without a disc, its glyph in the middle of a touch as large as the disc, so it
+ * ([steps]) between the arrows left ([onPrevious]) and right; the bar has no room for a track back. Play is a key as
+ * tall as the icon, and a step stands without a face, its glyph in the middle of a touch as large as the key, so it
  * stands as close to play as play to the words. The row keeps the page's margin at its ends, past the touch of whatever
  * is last, and the dock's room above and under it. A tap opens the player ([onTap]).
  */
@@ -131,7 +131,7 @@ public fun NowPlayingRow(
     }
 }
 
-// A step beside the bar's play, without a disc.
+// A step beside the bar's play, without a face.
 @Composable
 private fun Step(step: CardAction.Tap) {
     RoundButton(glyph = step.glyph, description = step.description, onTap = step.onTap, tone = RoundTone.Clear)

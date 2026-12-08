@@ -56,7 +56,7 @@ public fun TextField(
     val type = Zuhause.type
     val focus = remember { FocusRequester() }
     if (isFocusedFirst) LaunchedEffect(focus) { focus.requestFocus() }
-    val shape = RoundedCornerShape(Radii.key)
+    val shape = RoundedCornerShape(Radii.control)
     val isFlat = isQuiet || Zuhause.isOnSurface
     val decorator =
         TextFieldDecorator { inner ->

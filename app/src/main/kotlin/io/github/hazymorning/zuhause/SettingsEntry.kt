@@ -71,11 +71,13 @@ fun SettingsEntry(app: App, backStack: NavBackStack<NavKey>, padding: PaddingVal
 
 /**
  * How the app looks, on its page from Settings. A language or a theme shows as chosen at once, and the activity
- * follows as soon as its configuration does; an accent colours the app as it is picked.
+ * follows as soon as its configuration does; an accent colours the app as it is picked, and corners shape it once
+ * they are let go of.
  */
 @Composable
 fun AppearanceEntry(app: App, padding: PaddingValues) {
     val accent by app.state.collectUiState { it.accent }
+    val corners by app.state.collectUiState { it.corners }
     val activity = checkNotNull(LocalActivity.current)
     val choices = remember(activity) { Choices(activity) }
     var language by remember(choices) { mutableStateOf(choices.language) }
@@ -83,6 +85,7 @@ fun AppearanceEntry(app: App, padding: PaddingValues) {
     AppearanceScreen(
         appearance = appearance,
         accent = accent,
+        corners = corners,
         language = language,
         onAppearance = { chosen ->
             if (chosen != appearance) {
@@ -91,6 +94,7 @@ fun AppearanceEntry(app: App, padding: PaddingValues) {
             }
         },
         onAccent = app::setAccent,
+        onCorners = app::setCorners,
         onLanguage = { chosen ->
             if (chosen != language) {
                 language = chosen

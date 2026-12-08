@@ -35,7 +35,7 @@ internal fun RemoteInEditMode(state: RemoteUiState, contentPadding: PaddingValue
     val byId = state.tvs.associateBy { it.id }
     val withSources = state.tvs.filter { it.capabilities.canSelectSource && it.shownSources(state).isNotEmpty() }
     val isNamed = withSources.size > 1
-    val shape = RoundedCornerShape(Radii.key)
+    val shape = RoundedCornerShape(Radii.control)
     val scroll = rememberDragScroll(rememberLazyListState())
     TitledList(
         title = stringResource(R.string.remote_title),

@@ -13,6 +13,8 @@
     <string name="settings_appearance_light">Light</string>
     <string name="settings_appearance_dark">Dark</string>
     <string name="settings_accent">Accent colour</string>
+    <string name="settings_corners">Corners</string>
+    <string name="settings_corners_roundness">Roundness</string>
     <string name="settings_about">About %1$s</string>
     <string name="settings_licences">Open-source licences</string>
     <string name="update_checking">Checking…</string>

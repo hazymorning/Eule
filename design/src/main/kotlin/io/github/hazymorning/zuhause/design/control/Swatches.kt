@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -44,10 +43,10 @@ import io.github.hazymorning.zuhause.design.theme.tappable
 import kotlin.math.abs
 
 /**
- * The light sheet's six light moods (`FixedColours.swatches`) as tiles, each its colour as a disc over its name; the
- * [selected] one is a raised tile whose disc wears a ring of its colour just outside it. They lie three to a row where
- * each name fits its tile on one line, else two, as with a large font, where a long name runs onto a second line and
- * the tiles of its row grow with it.
+ * The light sheet's six light moods (`FixedColours.swatches`) as tiles, each its colour as a swatch over its name; the
+ * [selected] one is a raised tile whose swatch wears a ring of its colour just outside it. They lie three to a row
+ * where each name fits its tile on one line, else two, as with a large font, where a long name runs onto a second line
+ * and the tiles of its row grow with it.
  */
 @Composable
 public fun ColourSwatches(selected: Int?, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
@@ -110,7 +109,7 @@ private fun Swatch(index: Int, name: String, isSelected: Boolean, onSelect: (Int
             .raisedBy(
                 raise = raise,
                 face = if (isSelected) colours.surfaceOn else Zuhause.controlFace,
-                shape = RoundedCornerShape(Radii.key),
+                shape = RoundedCornerShape(Radii.control),
             )
             .semantics { this.selected = isSelected }
             .padding(vertical = Spacing.row, horizontal = Spacing.related),
@@ -121,8 +120,8 @@ private fun Swatch(index: Int, name: String, isSelected: Boolean, onSelect: (Int
         Box(
             Modifier
                 .size(Sizes.moodDisc)
-                .background(colour, CircleShape)
-                .then(if (isSelected) Modifier.selectionRing(colour) else Modifier),
+                .background(colour, RoundedCornerShape(Radii.control))
+                .then(if (isSelected) Modifier.selectionRing(colour, corner = Radii.control) else Modifier),
         )
         Text(
             text = name,

@@ -36,7 +36,7 @@ public fun Modifier.raisedBy(raise: Float, face: Color, shape: Shape, lift: Lift
 
 /**
  * The shadow alone of a face that is [raise] of the way raised by its [lift], for a face drawn apart over it, such as
- * a round button's, which dims while it is pressed as its shadow stays whole. In the dark theme it casts none.
+ * a button's, which dims while it is pressed as its shadow stays whole. In the dark theme it casts none.
  */
 @Composable
 public fun Modifier.raisedShadow(raise: Float, shape: Shape, lift: Lift): Modifier {
@@ -77,7 +77,7 @@ public enum class Lift(
 
     /**
      * A control raised off a card as a small face of its own, such as the round action of a tile that is off or the
-     * weather's disc: close to it, as small as it is.
+     * weather's icon: close to it, as small as it is.
      */
     Control(wide = 6.dp, wideAlpha = 0.05f, wideFall = 2.dp, close = 1.5.dp, closeAlpha = 0.05f, closeFall = 0.5.dp),
 }

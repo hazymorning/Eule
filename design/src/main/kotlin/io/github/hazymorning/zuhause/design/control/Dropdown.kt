@@ -40,6 +40,7 @@ import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.style.TextAlign
 import io.github.hazymorning.zuhause.design.icon.Glyph
 import io.github.hazymorning.zuhause.design.icon.GlyphIcon
+import io.github.hazymorning.zuhause.design.icon.inkAtEnd
 import io.github.hazymorning.zuhause.design.theme.Motion
 import io.github.hazymorning.zuhause.design.theme.Radii
 import io.github.hazymorning.zuhause.design.theme.Sizes
@@ -66,7 +67,7 @@ public fun Dropdown(
     placeholder: String = "",
 ) {
     val colours = Zuhause.colours
-    val shape = RoundedCornerShape(Radii.key)
+    val shape = RoundedCornerShape(Radii.control)
     val chosen = selected?.let(options::getOrNull)
     Unfolding(options = options, chosen = setOfNotNull(selected), onChoose = onSelect) { isOpen, toggle, unfolded ->
         Column(modifier = modifier.fillMaxWidth().clip(shape).background(Zuhause.controlFace)) {
@@ -149,7 +150,7 @@ private fun UnfoldingRow(
     modifier: Modifier,
 ) {
     val colours = Zuhause.colours
-    val shape = RoundedCornerShape(Radii.key)
+    val shape = RoundedCornerShape(Radii.control)
     Column(modifier = modifier.fillMaxWidth()) {
         Row(
             modifier =
@@ -254,7 +255,7 @@ private fun Chevron(isOpen: Boolean) {
         glyph = Glyph.ChevronDown,
         tint = Zuhause.colours.textSecondary,
         size = Sizes.iconSmall,
-        modifier = Modifier.rotate(turn),
+        modifier = Modifier.inkAtEnd(Glyph.ChevronDown, Sizes.iconSmall).rotate(turn),
     )
 }
 

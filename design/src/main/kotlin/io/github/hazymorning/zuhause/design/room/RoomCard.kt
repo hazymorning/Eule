@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ImageBitmap
@@ -23,6 +22,7 @@ import io.github.hazymorning.zuhause.design.edit.EditGrip
 import io.github.hazymorning.zuhause.design.edit.GripOr
 import io.github.hazymorning.zuhause.design.icon.Glyph
 import io.github.hazymorning.zuhause.design.icon.GlyphIcon
+import io.github.hazymorning.zuhause.design.icon.inkAtEnd
 import io.github.hazymorning.zuhause.design.theme.Lift
 import io.github.hazymorning.zuhause.design.theme.Motion
 import io.github.hazymorning.zuhause.design.theme.Radii
@@ -37,7 +37,8 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 
 /**
- * A room's card in Home's row of rooms, four fifths of a tile and a half wide and as tall as [roomCardHeight]: its
+ * A room's card in Home's row of rooms, a little less than three quarters of a tile and a half wide and as tall as
+ * [roomCardHeight]: its
  * picture, calmed and darkened towards its foot, or the face of a room without one, which while the room's lights are
  * on ([isActive]) is the accent dimmed to a face, raised in the light theme, as a device card's that is on; its [name]
  * and [summary] in the lower corner, the summary in a second ink as a tile's state is; and a chevron at its top end, as
@@ -160,7 +161,9 @@ private fun RoomInset(end: @Composable () -> Unit, words: @Composable () -> Unit
         val room = (width - inset * 2).coerceAtLeast(0)
         val shownEnd = ends.firstOrNull()?.measure(Constraints(maxWidth = room))
         val gap = Spacing.related.roundToPx()
-        val wordsRoom = (height - inset * 2 - (shownEnd?.height ?: 0) - gap).coerceAtLeast(0)
+        // The words keep under the line a device card's icon stands on, whether the chevron or the grip is there.
+        val band = Sizes.iconBox.roundToPx()
+        val wordsRoom = (height - inset * 2 - band - gap).coerceAtLeast(0)
         val shownWords = texts.first().measure(Constraints(maxWidth = room, maxHeight = wordsRoom))
         layout(width, height) {
             shownEnd?.place(width - inset - shownEnd.width, inset)
@@ -169,13 +172,17 @@ private fun RoomInset(end: @Composable () -> Unit, words: @Composable () -> Unit
     }
 }
 
-// The chevron at a room's top end, on the line a device card's icon stands on, or the grip in its place in edit mode.
+// The chevron in a room's top end corner, its ink as far from the card's top as from its end, or the grip in its place
+// in edit mode, as far from both.
 @Composable
 private fun RoomEnd(isEditing: Boolean, onPicture: Boolean) {
-    Box(modifier = Modifier.height(Sizes.iconBox), contentAlignment = Alignment.CenterEnd) {
-        GripOr(isEditing = isEditing, grip = { EditGrip(tone = gripTone(onPicture), size = Sizes.tileAction) }) {
-            GlyphIcon(glyph = Glyph.ChevronRight, tint = roomInk(onPicture = onPicture).muted, size = Sizes.iconSmall)
-        }
+    GripOr(isEditing = isEditing, grip = { EditGrip(tone = gripTone(onPicture), size = Sizes.tileAction) }) {
+        GlyphIcon(
+            glyph = Glyph.ChevronRight,
+            tint = roomInk(onPicture = onPicture).muted,
+            size = Sizes.iconSmall,
+            modifier = Modifier.inkAtEnd(Glyph.ChevronRight, Sizes.iconSmall, isAtTop = true),
+        )
     }
 }
 

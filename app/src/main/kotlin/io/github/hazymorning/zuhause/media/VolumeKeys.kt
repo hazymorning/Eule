@@ -8,7 +8,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.staticCompositionLocalOf
 import io.github.hazymorning.zuhause.SendCommand
 import io.github.hazymorning.zuhause.design.Steps
-import io.github.hazymorning.zuhause.design.card.CardLevel
+import io.github.hazymorning.zuhause.design.control.SliderLevel
 import io.github.hazymorning.zuhause.feature.PlayerUiState
 import io.github.hazymorning.zuhause.haclient.Command
 
@@ -78,11 +78,11 @@ internal fun volumeKeysOf(player: PlayerUiState, onSend: SendCommand): VolumeKey
     }
 
 /** A [group]'s volume for the keys: its [level] while more than one speaker plays in it, else its speaker's own. */
-internal fun volumeKeysOf(group: SpeakerGroupUiState, level: CardLevel?, onSend: SendCommand): VolumeKeys.Target =
+internal fun volumeKeysOf(group: SpeakerGroupUiState, level: SliderLevel?, onSend: SendCommand): VolumeKeys.Target =
     level?.takeIf { group.isGroup }?.let { volumeKeysOf(it) } ?: volumeKeysOf(group.leader, onSend)
 
 /** A volume [level], such as a group's, moved by `Steps.volume` for the keys. */
-internal fun volumeKeysOf(level: CardLevel): VolumeKeys.Target =
+internal fun volumeKeysOf(level: SliderLevel): VolumeKeys.Target =
     VolumeKeys.Target { isUp, _ ->
         level.onChange(stepped(level.value.toDouble(), isUp).toFloat())
         level.onChangeFinished()

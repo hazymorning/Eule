@@ -21,6 +21,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.State
@@ -51,6 +52,7 @@ import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathMeasure
 import androidx.compose.ui.graphics.RenderEffect
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -86,6 +88,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.constrainWidth
@@ -148,8 +151,8 @@ public enum class NowTurn { Itself, Swipe, Step }
  * What is going on now, at the end of Home's head: a card set into the page as a block is ([block]), as wide as the
  * widest of its [slides] where the head has the room, or as its place is given, asking no more than the width of its
  * place ([NowChipPlaceholder]), so that the words beside it never wrap anew for what it tells: the [slide] it tells,
- * its glyph on an icon of the slide's colour, as round as a card's icon box ([Radii.iconBox]), raised off the block as
- * the round action of a tile that is off is ([Lift.Control]), and beside it, a little further than a card's words
+ * its glyph on an icon of the slide's colour, as round as a card's icon box ([Radii.control]), raised off the block as
+ * a control is ([Lift.Control]), and beside it, a little further than a card's words
  * ([Spacing.nowWords]), the slide's title over its text. Where more than one slide turns, a ring runs around the icon
  * for the time of each ([Timing.nowTurn]), and at its end the head turns to the next ([onTurn]): the words rise away as
  * the next rise in from below, and the glyph shrinks away as the next grows in. A swipe across the head turns it to
@@ -330,7 +333,7 @@ public fun NowChipPlaceholder(modifier: Modifier = Modifier) {
     Placeholder(modifier = modifier.size(width = height * PLACE_WIDTH, height = height))
 }
 
-// The icon of the slide that shows, a box as round as a card's icon box ([Radii.iconBox]), its glyph turning with the
+// The icon of the slide that shows, a box as round as a card's icon box ([Radii.control]), its glyph turning with the
 // slide, the ring of the time that runs around it while more than one slide turns, and the count of what asks for a
 // look on its top end corner.
 @Composable
@@ -348,7 +351,13 @@ private fun Disc(slide: NowSlide, turn: Turn, cycle: Cycle, isRingShown: Boolean
                 modifier =
                 Modifier
                     .size(Sizes.nowDisc)
-                    .cycleRing(cycle = cycle, isShown = isRingShown, ink = ink, lengths = lengths)
+                    .cycleRing(
+                        cycle = cycle,
+                        isShown = isRingShown,
+                        ink = ink,
+                        lengths = lengths,
+                        corner = Radii.control,
+                    )
                     .raisedBy(raise = 1f, face = face, shape = IconShape, lift = Lift.Control),
                 contentAlignment = Alignment.Center,
             ) {
@@ -380,7 +389,7 @@ private fun Disc(slide: NowSlide, turn: Turn, cycle: Cycle, isRingShown: Boolean
         val badge = measurables.getOrNull(1)?.measure(Constraints())
         layout(disc.width, disc.height) {
             disc.placeRelative(x = 0, y = 0)
-            // The badge's own disc a little above the disc and past its end; it is measured with its gap around it.
+            // The badge's own face a little above the icon and past its end; it is measured with its gap around it.
             badge?.placeRelative(
                 x = disc.width + (Sizes.nowBadgeOut + Sizes.badgeGap).roundToPx() - badge.width,
                 y = -(Sizes.nowBadgeRise + Sizes.badgeGap).roundToPx(),
@@ -526,11 +535,11 @@ private fun DrawScope.edgeFade(edge: Float, isAcross: Boolean): Brush {
 // The ring of the time of the slide that shows, around the icon, where a card icon's ring of waiting is, as round as
 // the icon and the gap around it: it runs around from the middle of its top as the time does, in the glyph's ink, and
 // fades over the last of it.
-private fun Modifier.cycleRing(cycle: Cycle, isShown: Boolean, ink: Color, lengths: Lengths): Modifier =
+private fun Modifier.cycleRing(cycle: Cycle, isShown: Boolean, ink: Color, lengths: Lengths, corner: Dp): Modifier =
     drawWithCache {
         val inset = Sizes.pendingRingInset.toPx()
         val around = Rect(left = -inset, top = -inset, right = size.width + inset, bottom = size.height + inset)
-        val measure = PathMeasure().apply { setPath(outlineFromTop(around, Radii.iconBox.toPx() + inset), true) }
+        val measure = PathMeasure().apply { setPath(outlineFromTop(around, corner.toPx() + inset), true) }
         val length = measure.length
         val ring = Path()
         val stroke = Stroke(width = Sizes.pendingRing.toPx())
@@ -573,6 +582,7 @@ private fun outlineFromTop(around: Rect, round: Float): Path =
 private fun Modifier.pulse(isOn: Boolean, isStill: Boolean): Modifier {
     if (!isOn) return this
     val colour = Zuhause.colours.warning
+    val head = HeadShape
     val strength: State<Float> =
         if (isStill) {
             remember { mutableFloatStateOf(Alphas.pulse) }
@@ -585,7 +595,7 @@ private fun Modifier.pulse(isOn: Boolean, isStill: Boolean): Modifier {
             )
         }
     return drawBehind {
-        drawOutline(HeadShape.createOutline(size, layoutDirection, this), colour, alpha = strength.value)
+        drawOutline(head.createOutline(size, layoutDirection, this), colour, alpha = strength.value)
     }
 }
 
@@ -771,7 +781,7 @@ private class Before {
 @Immutable
 private data class Pose(val x: Float = 0f, val y: Float = 0f, val alpha: Float = 1f, val blur: Float = 0f)
 
-// How a glyph stands on the disc: seen as far as [alpha], at [scale] of its size and blurred by [blur], in pixels.
+// How a glyph stands on the icon: seen as far as [alpha], at [scale] of its size and blurred by [blur], in pixels.
 @Immutable
 private data class GlyphPose(val alpha: Float, val scale: Float, val blur: Float)
 
@@ -932,8 +942,13 @@ private class LineRun {
 }
 
 // The head as a card is, and its icon as a card's icon box is.
-private val HeadShape = RoundedCornerShape(Radii.card)
-private val IconShape = RoundedCornerShape(Radii.iconBox)
+private val HeadShape: Shape
+    @Composable @ReadOnlyComposable
+    get() = RoundedCornerShape(Radii.card)
+
+private val IconShape: Shape
+    @Composable @ReadOnlyComposable
+    get() = RoundedCornerShape(Radii.control)
 
 // How many of its heights wide the place is, and the least the chip asks: as wide as the chip with the weather now
 // alone.

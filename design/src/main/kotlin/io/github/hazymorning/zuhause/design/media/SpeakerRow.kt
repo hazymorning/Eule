@@ -12,19 +12,25 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import io.github.hazymorning.zuhause.design.card.CardLevel
-import io.github.hazymorning.zuhause.design.control.SliderRow
+import io.github.hazymorning.zuhause.design.Formats
+import io.github.hazymorning.zuhause.design.R
+import io.github.hazymorning.zuhause.design.control.Slider
+import io.github.hazymorning.zuhause.design.control.SliderLevel
 import io.github.hazymorning.zuhause.design.control.pendingRing
 import io.github.hazymorning.zuhause.design.control.rememberHaptics
+import io.github.hazymorning.zuhause.design.control.rememberHint
 import io.github.hazymorning.zuhause.design.icon.Glyph
 import io.github.hazymorning.zuhause.design.icon.GlyphIcon
 import io.github.hazymorning.zuhause.design.theme.Motion
+import io.github.hazymorning.zuhause.design.theme.Radii
 import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Text
@@ -32,19 +38,20 @@ import io.github.hazymorning.zuhause.design.theme.Zuhause
 
 /**
  * A speaker in the list of where a piece of music plays: its [name] over where it is and what it does ([detail]:
- * "Kitchen · nothing playing"), so a tap never interrupts something unseen, and at its end a round mark that says
- * whether it plays the music too (the accent with a check) or could (a quiet plus). The whole row adds it or takes
- * it out ([onToggle]) at once; the speaker whose music it is has no mark and stays. While it plays along with others,
- * its own protected [volume] lies under it. [isPending] turns a ring around the mark until the home confirms; an
- * [error] says under the name why the last change did not take. Rows go in a `SettingsGroup`; the last of a group
- * right on a sheet ends on its words, or its volume, with no room of its own under them.
+ * "Kitchen · nothing playing"), so a tap never interrupts something unseen, and at its end a mark that says whether it
+ * plays the music too (the accent with a check) or could (a quiet plus). The whole row adds it or takes it out
+ * ([onToggle]) at once; the speaker whose music it is has no mark and stays. While it plays along with others, its own
+ * protected [volume] lies under it across the row, with its value at the end of the row's second line. [isPending]
+ * turns a ring around the mark until the home confirms; an [error] says under the name why the last change did not
+ * take. Rows go in a `SettingsGroup`; the last of a group right on a sheet ends on its words, or its volume, with no
+ * room of its own under them.
  */
 @Composable
 public fun SpeakerRow(
     name: String,
     isGrouped: Boolean,
     onToggle: (() -> Unit)?,
-    volume: CardLevel?,
+    volume: SliderLevel?,
     modifier: Modifier = Modifier,
     detail: String? = null,
     isPending: Boolean = false,
@@ -59,7 +66,7 @@ public fun SpeakerRow(
                 tap()
             }
         }
-    val hasVolume = isGrouped && volume != null
+    val ownVolume = volume?.takeIf { isGrouped }
     Column(modifier = modifier.fillMaxWidth()) {
         Row(
             modifier =
@@ -78,7 +85,9 @@ public fun SpeakerRow(
                     colour = colours.textPrimary,
                     maxLines = 2,
                 )
-                val line = error ?: detail
+                // The volume's value stands with the rest of the row's words, never beside its slider.
+                val value = ownVolume?.valueText
+                val line = error ?: listOfNotNull(detail, value).joinToString(Formats.SEPARATOR).ifEmpty { null }
                 if (line != null) {
                     Text(
                         text = line,
@@ -90,14 +99,7 @@ public fun SpeakerRow(
             }
             if (onToggle != null) Mark(isGrouped = isGrouped, isPending = isPending)
         }
-        if (hasVolume && volume != null) {
-            SliderRow(
-                level = volume,
-                description = name,
-                leadingGlyph = Glyph.Volume,
-                modifier = Modifier.padding(bottom = Spacing.row),
-            )
-        }
+        if (ownVolume != null) Volume(level = ownVolume, name = name)
     }
 }
 
@@ -112,12 +114,37 @@ private fun Mark(isGrouped: Boolean, isPending: Boolean) {
         modifier =
         Modifier
             .size(Sizes.groupMark)
-            .pendingRing(isPending = isPending, colour = colours.textSecondary)
-            .background(disc, CircleShape),
+            .pendingRing(isPending = isPending, colour = colours.textSecondary, corner = Radii.control)
+            .background(disc, RoundedCornerShape(Radii.control)),
         contentAlignment = Alignment.Center,
     ) {
         Crossfade(targetState = isGrouped, animationSpec = Motion.fade(), label = "mark") { grouped ->
             GlyphIcon(glyph = if (grouped) Glyph.Check else Glyph.Plus, tint = ink, size = Sizes.iconMark)
+        }
+    }
+}
+
+// A speaker's own volume across its row, under its words, and under it, after a short touch, how to move it.
+@Composable
+private fun Volume(level: SliderLevel, name: String) {
+    var isHintShown by rememberHint()
+    Column(modifier = Modifier.padding(bottom = Spacing.row)) {
+        Slider(
+            value = level.value,
+            onValueChange = level.onChange,
+            description = name,
+            valueText = level.valueText,
+            onValueChangeFinished = level.onChangeFinished,
+            isProtected = level.isProtected,
+            onShortTouch = { isHintShown = true },
+        )
+        if (isHintShown) {
+            Text(
+                text = stringResource(R.string.control_hold_volume),
+                style = Zuhause.type.label,
+                colour = Zuhause.colours.textPrimary,
+                modifier = Modifier.padding(top = Spacing.related),
+            )
         }
     }
 }

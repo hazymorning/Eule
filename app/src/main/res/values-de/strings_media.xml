@@ -34,7 +34,6 @@
     <string name="remote_sources">Quellen</string>
     <string name="remote_standby">Standby</string>
     <string name="remote_channel">Kanal</string>
-    <string name="remote_volume_short">VOL</string>
     <string name="remote_channel_short">CH</string>
     <string name="remote_volume_up">Lauter</string>
     <string name="remote_volume_down">Leiser</string>

@@ -4,7 +4,7 @@ import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -18,6 +18,7 @@ import io.github.hazymorning.zuhause.design.icon.GlyphIcon
 import io.github.hazymorning.zuhause.design.theme.FixedColours
 import io.github.hazymorning.zuhause.design.theme.Lift
 import io.github.hazymorning.zuhause.design.theme.Motion
+import io.github.hazymorning.zuhause.design.theme.Radii
 import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Zuhause
 import io.github.hazymorning.zuhause.design.theme.raisedBy
@@ -26,12 +27,12 @@ import io.github.hazymorning.zuhause.design.theme.raisedBy
  * The grip a card or room shows in edit mode where its action stands otherwise, as large as it ([size]: a tile's
  * smaller action, or a card's across the row) and in its [tone], so that only the glyph changes: it says the card can
  * be moved, and a touch on it picks the card up at once. It stands raised off a card that is off
- * ([RoundTone.Raised]), lies as a control's disc on the face of one that is on ([RoundTone.OnFace]), and on dark glass
+ * ([RoundTone.Raised]), lies as a control's face on the face of one that is on ([RoundTone.OnFace]), and on dark glass
  * on a picture ([RoundTone.PhotoDark]).
  */
 @Composable
 public fun EditGrip(tone: RoundTone, modifier: Modifier = Modifier, size: Dp = Sizes.action) {
-    EditDisc(glyph = Glyph.Grip, modifier = modifier, tone = tone, size = size)
+    EditFace(glyph = Glyph.Grip, modifier = modifier, tone = tone, size = size)
 }
 
 /**
@@ -41,12 +42,13 @@ public fun EditGrip(tone: RoundTone, modifier: Modifier = Modifier, size: Dp = S
  */
 @Composable
 public fun HeadingGrip(modifier: Modifier = Modifier) {
-    EditDisc(glyph = Glyph.Grip, modifier = modifier, tone = RoundTone.Quiet, size = Sizes.tileAction)
+    EditFace(glyph = Glyph.Grip, modifier = modifier, tone = RoundTone.Quiet, size = Sizes.tileAction)
 }
 
-// The disc of edit mode's signs, as large as the action it stands for ([size]) and in its [tone], its glyph receding.
+// The face of edit mode's signs, as large as the action it stands for ([size]) and in its [tone], with a control's
+// corners, its glyph receding.
 @Composable
-private fun EditDisc(glyph: Glyph, modifier: Modifier, tone: RoundTone, size: Dp) {
+private fun EditFace(glyph: Glyph, modifier: Modifier, tone: RoundTone, size: Dp) {
     val colours = Zuhause.colours
     val isOnPicture = tone == RoundTone.PhotoDark
     val face by animateColorAsState(disc(tone, colours, Zuhause.controlFace), Motion.state(), label = "face")
@@ -54,7 +56,12 @@ private fun EditDisc(glyph: Glyph, modifier: Modifier, tone: RoundTone, size: Dp
         modifier =
         modifier
             .size(size)
-            .raisedBy(raise = raiseOf(tone), face = face, shape = CircleShape, lift = Lift.Control),
+            .raisedBy(
+                raise = raiseOf(tone),
+                face = face,
+                shape = RoundedCornerShape(Radii.control),
+                lift = Lift.Control,
+            ),
         contentAlignment = Alignment.Center,
     ) {
         GlyphIcon(

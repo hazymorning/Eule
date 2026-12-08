@@ -13,7 +13,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import io.github.hazymorning.zuhause.design.icon.Glyph
 import io.github.hazymorning.zuhause.design.icon.GlyphIcon
-import io.github.hazymorning.zuhause.design.theme.Radii
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
@@ -34,7 +33,7 @@ public fun HoldButton(
     val progress = rememberHoldProgress()
     val face = Zuhause.controlFace
     val sweep = colours.accent
-    val shape = RoundedCornerShape(Radii.card)
+    val shape = RoundedCornerShape(Zuhause.blockCorner)
     val inkNow = if (progress.value > HALF) colours.onAccent else colours.textPrimary
     Row(
         modifier =

@@ -12,12 +12,10 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -30,6 +28,7 @@ import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathMeasure
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.contentDescription
@@ -43,17 +42,18 @@ import io.github.hazymorning.zuhause.design.theme.Colours
 import io.github.hazymorning.zuhause.design.theme.FixedColours
 import io.github.hazymorning.zuhause.design.theme.Lift
 import io.github.hazymorning.zuhause.design.theme.Motion
+import io.github.hazymorning.zuhause.design.theme.Radii
 import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Zuhause
 import io.github.hazymorning.zuhause.design.theme.face
-import io.github.hazymorning.zuhause.design.theme.raisedBy
 import io.github.hazymorning.zuhause.design.theme.raisedShadow
 import io.github.hazymorning.zuhause.design.theme.tappable
 
 /**
- * A round button: [size] visible, at least 48 dp to touch (Compose widens small targets). With
- * [isPending] a thin ring turns around it while the home has not confirmed the tap yet. Without [onTap] it only shows
- * a state in its [tone], such as a room's power while all in the room is off, and takes no tap.
+ * A button that holds one glyph: a square [size] wide with a control's corners ([Radii.control]), whatever its size,
+ * never a disc; at least 48 dp to touch (Compose widens small targets). With [isPending] a thin ring turns around it,
+ * its corners parallel to the button's, while the home has not confirmed the tap yet. Without [onTap] it only shows a
+ * state in its [tone], such as a room's power while all in the room is off, and takes no tap.
  */
 @Composable
 public fun RoundButton(
@@ -85,12 +85,12 @@ public fun RoundButton(
         modifier =
         modifier
             .size(size)
-            .pendingRing(isPending = isPending, colour = ring)
+            .pendingRing(isPending = isPending, colour = ring, corner = Radii.control)
             // The shadow lies outside the press, so that it stays whole while the face dims.
-            .raisedShadow(raise = raise, shape = CircleShape, lift = Lift.Control)
+            .raisedShadow(raise = raise, shape = ButtonShape, lift = Lift.Control)
             .then(tap ?: Modifier)
             .alpha(if (isEnabled) 1f else Alphas.disabled)
-            .face(disc, CircleShape)
+            .face(disc, ButtonShape)
             .semantics {
                 contentDescription = description
                 if (state != null) stateDescription = state
@@ -104,8 +104,8 @@ public fun RoundButton(
     }
 }
 
-// The glyph a disc of [size] holds: a player's large disc a tab's, a key's the icon of a tile, a head's button its own,
-// any smaller the small one.
+// The glyph a button of [size] holds: a player's large one a tab's, a key's the icon of a tile, a head's button its
+// own, any smaller the small one.
 private fun glyphSize(size: Dp): Dp =
     when {
         size >= Sizes.playerPlay -> Sizes.iconNavigation
@@ -114,7 +114,7 @@ private fun glyphSize(size: Dp): Dp =
         else -> Sizes.iconSmall
     }
 
-// The disc of [tone], where a control's disc lies on [control].
+// The face of [tone], where a control's face lies on [control].
 internal fun disc(tone: RoundTone, colours: Colours, control: Color): Color =
     when (tone) {
         RoundTone.On -> colours.accent
@@ -136,7 +136,7 @@ private fun content(tone: RoundTone, colours: Colours): Color =
         RoundTone.Inverted -> colours.bg
     }
 
-// How far a round control in [tone] stands raised, from flat (0) to raised off its card (1, [RoundTone.Raised]), as
+// How far a control in [tone] stands raised, from flat (0) to raised off its card (1, [RoundTone.Raised]), as
 // softly as its tone turns; one without a tone lies flat.
 @Composable
 internal fun raiseOf(tone: RoundTone?): Float {
@@ -145,11 +145,11 @@ internal fun raiseOf(tone: RoundTone?): Float {
 }
 
 /**
- * A short arc that turns around the element while [isPending], along its outline, such as around a disc, or around a
- * box whose corners are [corner] round, as a card's icon box.
+ * A short arc that turns around the element while [isPending], along an outline a little outside it, whose corners are
+ * as much rounder than the element's [corner] as it stands off it, so that the two run parallel.
  */
 @Composable
-internal fun Modifier.pendingRing(isPending: Boolean, colour: Color, corner: Dp? = null): Modifier {
+internal fun Modifier.pendingRing(isPending: Boolean, colour: Color, corner: Dp): Modifier {
     if (!isPending) return this
     val turn by rememberInfiniteTransition(label = "pending").animateFloat(
         initialValue = 0f,
@@ -160,7 +160,7 @@ internal fun Modifier.pendingRing(isPending: Boolean, colour: Color, corner: Dp?
     return drawWithCache {
         val inset = Sizes.pendingRingInset.toPx()
         val around = Rect(left = -inset, top = -inset, right = size.width + inset, bottom = size.height + inset)
-        val round = corner?.let { it.toPx() + inset } ?: (around.minDimension / 2)
+        val round = corner.toPx() + inset
         val outline = Path().apply { addRoundRect(RoundRect(around, CornerRadius(round))) }
         val measure = PathMeasure().apply { setPath(outline, forceClosed = true) }
         val length = measure.length
@@ -178,51 +178,9 @@ internal fun Modifier.pendingRing(isPending: Boolean, colour: Color, corner: Dp?
     }
 }
 
-/** One of two buttons that share a capsule ([ButtonPair]): its [glyph], what it does, and whether it does it now. */
-@Immutable
-public class PairedButton(
-    public val glyph: Glyph,
-    public val description: String,
-    public val isEnabled: Boolean = true,
-    public val onTap: () -> Unit,
-)
-
-/**
- * Two buttons that do the same kind of thing on one face, such as a thermostat's minus and plus or a blind's Open and
- * Close, where another card has its round action: a capsule as tall as that action ([size]) in [tone], each half a
- * button of its own, as wide as tall. One face for the two reads calmer than two discs side by side.
- */
-@Composable
-public fun ButtonPair(
-    start: PairedButton,
-    end: PairedButton,
-    modifier: Modifier = Modifier,
-    tone: RoundTone = RoundTone.Quiet,
-    size: Dp = Sizes.action,
-) {
-    val colours = Zuhause.colours
-    val face by animateColorAsState(disc(tone, colours, Zuhause.controlFace), Motion.state(), label = "face")
-    val content by animateColorAsState(content(tone, colours), Motion.state(), label = "content")
-    val raise = raiseOf(tone)
-    Row(
-        modifier = modifier.height(size).raisedBy(raise = raise, face = face, shape = CircleShape, lift = Lift.Control),
-    ) {
-        listOf(start, end).forEach { button ->
-            Box(
-                modifier =
-                Modifier
-                    .size(size)
-                    .tappable(onTap = button.onTap, isEnabled = button.isEnabled)
-                    .alpha(if (button.isEnabled) 1f else Alphas.disabled)
-                    .semantics { contentDescription = button.description },
-                contentAlignment = Alignment.Center,
-            ) {
-                Crossfade(targetState = button.glyph, animationSpec = Motion.fade(), label = "glyph") { shown ->
-                    GlyphIcon(glyph = shown, tint = content, size = glyphSize(size))
-                }
-            }
-        }
-    }
-}
+// The shape of every button that holds a glyph.
+private val ButtonShape: Shape
+    @Composable @ReadOnlyComposable
+    get() = RoundedCornerShape(Radii.control)
 
 private const val PENDING_SHARE = 0.25f

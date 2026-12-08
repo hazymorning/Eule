@@ -4,6 +4,7 @@ import android.graphics.Matrix
 import android.graphics.RectF
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -141,6 +142,18 @@ public fun GlyphIcon(
 internal fun glyphInk(glyph: Glyph, size: Dp): DpRect {
     val drawn = ImageVector.vectorResource(glyph.drawable)
     return remember(drawn, size) { drawn.ink(size) }
+}
+
+/**
+ * Moves [glyph], drawn [size] large, by the room its box leaves beside its ink at its end, and with [isAtTop] at its
+ * top as well, so that its ink, not its box, meets the line it stands on: a mark at the end of a row or a card then
+ * stands as far in from the edge as the words at its start, and a chevron in a card's corner as far from its top as
+ * from its end.
+ */
+@Composable
+public fun Modifier.inkAtEnd(glyph: Glyph, size: Dp, isAtTop: Boolean = false): Modifier {
+    val ink = glyphInk(glyph, size)
+    return offset(x = size - ink.right, y = if (isAtTop) -ink.top else 0.dp)
 }
 
 // The ink of the vector drawn at [size]: the bounds of its paths, as their groups move them, each stroke's half a pen's

@@ -94,7 +94,7 @@ public fun NowRow(
     BoxWithConstraints(modifier.fillMaxWidth().swipeAway(onDismiss)) {
         val gap = with(LocalDensity.current) { Spacing.item.roundToPx() }
         val disc = with(LocalDensity.current) { Sizes.nowDisc.roundToPx() }
-        // The words' width beside the disc. The time stands beside the title, which gives way to it, while the words
+        // The words' width beside the icon. The time stands beside the title, which gives way to it, while the words
         // are at least [TIME_ROOM] times as wide as the text's type is large; with a font so large that they are not,
         // it leads the text, so that the title keeps its room. The room alone decides, so that the rows stand alike.
         val room = constraints.maxWidth - disc - gap
@@ -146,11 +146,11 @@ public fun NowRow(
                 modifier =
                 Modifier
                     .size(Sizes.nowDisc)
-                    .pendingRing(isPending = isPending, colour = ink, corner = Radii.iconBox)
+                    .pendingRing(isPending = isPending, colour = ink, corner = Radii.control)
                     .raisedBy(
                         raise = 1f,
                         face = colours.nowFace(tone, urgency),
-                        shape = RoundedCornerShape(Radii.iconBox),
+                        shape = RoundedCornerShape(Radii.control),
                         lift = Lift.Control,
                     )
                     .then(onOpen?.let { Modifier.tappable(onTap = it, label = details) } ?: Modifier),
@@ -158,7 +158,7 @@ public fun NowRow(
             ) {
                 WeatherIcon(glyph = glyph, tint = ink, size = Sizes.nowGlyph)
             }
-            // The words stand in the middle of the disc while they are no taller, and from its top once they are.
+            // The words stand in the middle of the icon while they are no taller, and from its top once they are.
             Column(
                 modifier = Modifier.weight(1f).heightIn(min = Sizes.nowDisc).animateContentSize(Motion.fold),
                 verticalArrangement = Arrangement.spacedBy(Spacing.item, Alignment.CenterVertically),

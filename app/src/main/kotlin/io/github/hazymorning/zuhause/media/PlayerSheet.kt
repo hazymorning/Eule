@@ -9,7 +9,7 @@ import androidx.compose.ui.res.stringResource
 import io.github.hazymorning.zuhause.R
 import io.github.hazymorning.zuhause.SendCommand
 import io.github.hazymorning.zuhause.design.Formats
-import io.github.hazymorning.zuhause.design.control.SliderRow
+import io.github.hazymorning.zuhause.design.control.LabelledSlider
 import io.github.hazymorning.zuhause.design.icon.Glyph
 import io.github.hazymorning.zuhause.design.media.SpeakerRow
 import io.github.hazymorning.zuhause.design.navigation.SectionHeader
@@ -63,12 +63,7 @@ internal fun PlayerDetails(
     Column(modifier = Modifier.endingOnWords(), verticalArrangement = Arrangement.spacedBy(Spacing.group)) {
         Transport(player = player, onSend = onSend)
         if (volume != null) {
-            SliderRow(
-                level = volume,
-                description = stringResource(R.string.player_volume),
-                leadingGlyph = Glyph.Volume,
-                isActive = player.isPlaying,
-            )
+            LabelledSlider(label = stringResource(R.string.player_volume), level = volume, isActive = player.isPlaying)
         }
         if (streams.isNotEmpty()) PlayAlong(player = player, streams = streams, onSend = onSend)
         Sources(player = player, onSend = onSend)

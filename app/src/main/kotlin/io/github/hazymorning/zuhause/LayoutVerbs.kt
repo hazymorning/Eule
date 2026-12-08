@@ -3,6 +3,7 @@ package io.github.hazymorning.zuhause
 import io.github.hazymorning.zuhause.design.navigation.ShownTab
 import io.github.hazymorning.zuhause.design.navigation.shownTabs
 import io.github.hazymorning.zuhause.design.theme.Accent
+import io.github.hazymorning.zuhause.design.theme.Corners
 import io.github.hazymorning.zuhause.design.theme.key
 import io.github.hazymorning.zuhause.haclient.RoomId
 import io.github.hazymorning.zuhause.layout.LayoutChange
@@ -15,6 +16,7 @@ import io.github.hazymorning.zuhause.layout.TabChoice
 import io.github.hazymorning.zuhause.layout.counted
 import io.github.hazymorning.zuhause.layout.withTabs
 import java.time.Instant
+import kotlin.math.roundToInt
 
 /** A room transition finished opening [room]: one use of the room (layout §8.6). */
 fun App.countUse(room: RoomId) {
@@ -67,6 +69,18 @@ val AppState.accent: Accent
                 .lastOrNull()
                 ?.accent
         return Accent.fromKey(chosen)
+    }
+
+/** Settings' corners, kept with the layout's changes on this phone as the accent is. */
+fun App.setCorners(corners: Corners) {
+    change(LayoutChange.SetCorners(corners.card.value.roundToInt()))
+}
+
+/** The corners chosen in Settings, else the default. */
+val AppState.corners: Corners
+    get() {
+        val chosen = changes.changes.filterIsInstance<LayoutChange.SetCorners>().lastOrNull()
+        return chosen?.let { Corners.of(it.corner) } ?: Corners.Default
     }
 
 /** Applies [change] to the layout as an edit step of its own. */

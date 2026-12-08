@@ -46,7 +46,7 @@ public fun CameraStill(
     isMissing: Boolean = false,
 ) {
     val colours = Zuhause.colours
-    val shape = RoundedCornerShape(Radii.card)
+    val shape = RoundedCornerShape(Zuhause.blockCorner)
     Column(
         modifier = modifier.fillMaxWidth().endingOnWords(),
         verticalArrangement = Arrangement.spacedBy(Spacing.related),
@@ -72,7 +72,12 @@ public fun CameraStill(
                                 glyph = Glyph.Camera,
                                 tint = colours.textSecondary,
                                 size = Sizes.stateIcon,
-                                modifier = Modifier.pendingRing(isPending = isLoading, colour = colours.textSecondary),
+                                modifier =
+                                Modifier.pendingRing(
+                                    isPending = isLoading,
+                                    colour = colours.textSecondary,
+                                    corner = Radii.mark,
+                                ),
                             )
                             if (isMissing && caption != null) {
                                 Text(

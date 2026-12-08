@@ -7,7 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -15,16 +15,17 @@ import androidx.compose.ui.text.style.TextAlign
 import io.github.hazymorning.zuhause.design.control.Chip
 import io.github.hazymorning.zuhause.design.icon.Glyph
 import io.github.hazymorning.zuhause.design.icon.GlyphIcon
+import io.github.hazymorning.zuhause.design.theme.Radii
 import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
 
 /**
- * An empty or failed place, said calmly: the [glyph] in a tone-in-tone disc, [title], [message] and an optional
+ * An empty or failed place, said calmly: the [glyph] in a tone-in-tone box, [title], [message] and an optional
  * [action]; no title where what heads the place says it already, as a sheet's head does. [isError] tints the glyph in
- * the warning red. The disc, the words and the action stand a group's gap apart, the words on the page's lines. It
- * keeps no air above or below it: a page gives it the room it stands in, a sheet its margin.
+ * the warning red. The box, the words and the action stand a group's gap apart, the words on the page's lines. It keeps
+ * no air above or below it: a page gives it the room it stands in, a sheet its margin.
  */
 @Composable
 public fun MessageState(
@@ -46,7 +47,7 @@ public fun MessageState(
             modifier =
             Modifier
                 .size(Sizes.stepper)
-                .background(Zuhause.controlFace, CircleShape),
+                .background(Zuhause.controlFace, RoundedCornerShape(Radii.control)),
             contentAlignment = Alignment.Center,
         ) {
             GlyphIcon(glyph = glyph, tint = if (isError) colours.warning else colours.textSecondary, size = Sizes.stateIcon)

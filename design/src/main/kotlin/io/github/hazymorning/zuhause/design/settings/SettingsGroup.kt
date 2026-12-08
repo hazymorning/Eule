@@ -11,7 +11,6 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import io.github.hazymorning.zuhause.design.theme.OnSurface
-import io.github.hazymorning.zuhause.design.theme.Radii
 import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Zuhause
@@ -30,7 +29,7 @@ import io.github.hazymorning.zuhause.design.theme.block
 @Composable
 public fun SettingsGroup(rows: List<@Composable () -> Unit>, modifier: Modifier = Modifier, keys: List<Any>? = null) {
     val divider = Zuhause.colours.hairline
-    val shape = RoundedCornerShape(Radii.card)
+    val shape = RoundedCornerShape(Zuhause.blockCorner)
     Column(
         modifier =
         modifier

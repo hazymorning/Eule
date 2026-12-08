@@ -8,7 +8,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
-import io.github.hazymorning.zuhause.design.theme.Radii
 import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Text
@@ -32,7 +31,7 @@ public fun WarningButton(text: String, onTap: () -> Unit, modifier: Modifier = M
             .fillMaxWidth()
             .heightIn(min = Sizes.touch)
             .tappable(onTap = onTap)
-            .block(RoundedCornerShape(Radii.card))
+            .block(RoundedCornerShape(Zuhause.blockCorner))
             .padding(horizontal = Spacing.inset, vertical = Spacing.row)
             .wrapContentHeight(),
     )

@@ -92,7 +92,7 @@ public fun stepActions(
 
 /**
  * Play or pause as the button of the media card, the player bar and a player's sheet, a sheet's button unless a [size]
- * is given: pause in the accent while it plays, play in the primary ink while it does not, on a control's disc, or
+ * is given: pause in the accent while it plays, play in the primary ink while it does not, on a control's face, or
  * raised off a card that is idle ([isRaised]).
  */
 @Composable

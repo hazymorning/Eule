@@ -138,7 +138,7 @@ internal fun NowRows(
                     )
                 }
             }
-        // The rows lie on the quiet face Home's head lies on, which their discs stand raised off in either theme, as
+        // The rows lie on the quiet face Home's head lies on, which their icons stand raised off in either theme, as
         // they do there.
         OnSurface(isOn = false) {
             SettingsGroup(

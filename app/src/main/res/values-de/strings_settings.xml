@@ -11,6 +11,8 @@
     <string name="settings_appearance_light">Hell</string>
     <string name="settings_appearance_dark">Dunkel</string>
     <string name="settings_accent">Akzentfarbe</string>
+    <string name="settings_corners">Ecken</string>
+    <string name="settings_corners_roundness">Rundung</string>
     <string name="settings_about">Über %1$s</string>
     <string name="settings_licences">Open-Source-Lizenzen</string>
     <string name="update_checking">Wird geprüft …</string>

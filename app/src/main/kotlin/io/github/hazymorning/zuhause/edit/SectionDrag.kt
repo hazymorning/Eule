@@ -303,7 +303,8 @@ internal fun <K : Any> Modifier.arrangedHeading(
     val tap by rememberUpdatedState(onTap)
     val face = Zuhause.colours.surfaceOff
     val isLifted = drag.isLifted(key)
-    val shadow = Modifier.lifted(isLifted = isLifted, shape = RoundedCornerShape(Radii.key))
+    val radius = Radii.control
+    val shadow = Modifier.lifted(isLifted = isLifted, shape = RoundedCornerShape(radius))
     val change = stringResource(R.string.edit_change_action)
     val moves = moveLabels()
     // Where the heading has its place, and where it is drawn.
@@ -327,7 +328,7 @@ internal fun <K : Any> Modifier.arrangedHeading(
             then(shadow).drawBehind {
                 drawRoundRect(
                     color = face.copy(alpha = face.alpha * drag.fold),
-                    cornerRadius = CornerRadius(Radii.key.toPx()),
+                    cornerRadius = CornerRadius(radius.toPx()),
                 )
             }
         }.onGloballyPositioned { places[1] = it }

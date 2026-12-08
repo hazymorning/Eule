@@ -42,12 +42,14 @@ public fun WideButton(
             .fillMaxWidth()
             .heightIn(min = Sizes.touch)
             .tappable(onTap = onTap, isEnabled = !isPending)
-            .background(fill, RoundedCornerShape(Radii.key))
+            .background(fill, RoundedCornerShape(Radii.control))
             .padding(horizontal = Spacing.inset, vertical = Spacing.row),
         horizontalArrangement = Arrangement.spacedBy(Spacing.related, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(text = text, style = Zuhause.type.label, colour = ink, align = TextAlign.Center)
-        if (isPending) Box(Modifier.size(Sizes.iconSmall).pendingRing(isPending = true, colour = ink))
+        if (isPending) {
+            Box(Modifier.size(Sizes.iconSmall).pendingRing(isPending = true, colour = ink, corner = Radii.mark))
+        }
     }
 }

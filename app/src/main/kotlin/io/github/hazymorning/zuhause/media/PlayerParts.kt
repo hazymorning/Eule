@@ -21,7 +21,7 @@ import androidx.core.graphics.scale
 import io.github.hazymorning.zuhause.R
 import io.github.hazymorning.zuhause.SendCommand
 import io.github.hazymorning.zuhause.design.Formats
-import io.github.hazymorning.zuhause.design.card.CardLevel
+import io.github.hazymorning.zuhause.design.control.SliderLevel
 import io.github.hazymorning.zuhause.design.control.rememberSliderValue
 import io.github.hazymorning.zuhause.design.media.PlayerSteps
 import io.github.hazymorning.zuhause.design.share
@@ -46,7 +46,7 @@ val LocalPictures = staticCompositionLocalOf<suspend (String) -> ByteArray?> { {
  * reports the new volume, the slider stays where it was let go.
  */
 @Composable
-internal fun rememberVolume(player: PlayerUiState, onSend: SendCommand): CardLevel {
+internal fun rememberVolume(player: PlayerUiState, onSend: SendCommand): SliderLevel {
     val send = { level: Float, isUse: Boolean ->
         onSend(Command.SetVolume(listOf(player.id), level.toDouble()), player.subjects, isUse)
     }
@@ -58,7 +58,7 @@ internal fun rememberVolume(player: PlayerUiState, onSend: SendCommand): CardLev
                 preview = { send(it, false) },
             )
         }
-    return CardLevel(
+    return SliderLevel(
         value = volume.value,
         valueText = Formats.share(volume.value.toDouble(), LocalConfiguration.current.locales[0]),
         onChange = volume::change,
@@ -73,7 +73,7 @@ internal fun rememberVolume(player: PlayerUiState, onSend: SendCommand): CardLev
  * has a volume of its own, which it spreads over its members itself. Null when no volume can be set.
  */
 @Composable
-internal fun rememberGroupVolume(group: SpeakerGroupUiState, onSend: SendCommand): CardLevel? =
+internal fun rememberGroupVolume(group: SpeakerGroupUiState, onSend: SendCommand): SliderLevel? =
     if (group.leader.capabilities.isGroup || !group.isGroup) {
         val leader = group.leader
         val canSet = leader.capabilities.canSetVolume && leader.media?.volume != null
@@ -83,7 +83,7 @@ internal fun rememberGroupVolume(group: SpeakerGroupUiState, onSend: SendCommand
     }
 
 @Composable
-private fun rememberSpeakersVolume(speakers: List<PlayerUiState>, onSend: SendCommand): CardLevel? {
+private fun rememberSpeakersVolume(speakers: List<PlayerUiState>, onSend: SendCommand): SliderLevel? {
     val volumes =
         speakers
             .filter { it.capabilities.canSetVolume }
@@ -107,7 +107,7 @@ private fun rememberSpeakersVolume(speakers: List<PlayerUiState>, onSend: SendCo
         )
     val locale = LocalConfiguration.current.locales[0]
     return loudest?.let {
-        CardLevel(
+        SliderLevel(
             value = volume.value,
             valueText = Formats.share(volume.value.toDouble(), locale),
             onChange = { level ->

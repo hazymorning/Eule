@@ -67,5 +67,5 @@ private fun stepOf(change: LayoutChange): EditStep =
         is LayoutChange.SetBackdrop, is LayoutChange.SetImage -> EditStep.Picture
         is LayoutChange.CreateRoom -> EditStep.Room
         is LayoutChange.Bundle, is LayoutChange.Unbundle -> EditStep.Bundle
-        is LayoutChange.SetAccent -> EditStep.Changed
+        is LayoutChange.SetAccent, is LayoutChange.SetCorners -> EditStep.Changed
     }

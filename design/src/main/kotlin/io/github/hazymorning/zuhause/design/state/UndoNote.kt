@@ -26,7 +26,7 @@ import io.github.hazymorning.zuhause.design.theme.Zuhause
 @Composable
 public fun UndoNote(text: String, onUndo: () -> Unit, modifier: Modifier = Modifier) {
     val colours = Zuhause.colours
-    val shape = RoundedCornerShape(Radii.key)
+    val shape = RoundedCornerShape(Radii.control)
     Row(
         modifier =
         modifier

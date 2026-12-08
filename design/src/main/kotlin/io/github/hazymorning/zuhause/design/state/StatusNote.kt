@@ -32,7 +32,7 @@ public fun StatusNote(
     onTap: (() -> Unit)? = null,
 ) {
     val colours = Zuhause.colours
-    val shape = RoundedCornerShape(Radii.key)
+    val shape = RoundedCornerShape(Radii.control)
     Row(
         modifier =
         modifier

@@ -20,11 +20,11 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -76,7 +76,7 @@ public sealed interface TabBadge {
     /** Something is on there, such as music that plays: a small dot. */
     public data object Dot : TabBadge
 
-    /** How many are on there, such as lights: [count] in a disc a little larger than the dot. */
+    /** How many are on there, such as lights: [count] in a mark a little larger than the dot. */
     public data class Count(public val count: Int) : TabBadge
 }
 
@@ -99,7 +99,7 @@ public class NavigationEdit(
  * [selected] tab's icon is drawn in the primary ink, the others in the third: the open tab is only the stronger one,
  * with no shape behind it. While something is on in a tab's place, its badge ([badges], by the tab's key) sits in the
  * top end corner of its icon's box, at one place on every tab whatever its glyph draws, with a gap of the bar's tone
- * around it where it meets the icon: a dot of the accent, or how many in a disc a little larger, on the dot's line.
+ * around it where it meets the icon: a dot of the accent, or how many in a mark a little larger, on the dot's line.
  * It lies at the foot of the [Dock], which lifts it off what scrolls under it.
  *
  * In edit mode ([edit]) the bar is arranged where it lies: each tab stands on a tile, as something to take hold of,
@@ -402,7 +402,7 @@ private fun ArrangedTab(
 // holds it.
 @Composable
 private fun TabTile(size: Dp, isLifted: Boolean, content: @Composable () -> Unit) {
-    val shape = RoundedCornerShape(Radii.key)
+    val shape = RoundedCornerShape(Radii.control)
     Box(
         modifier =
         Modifier
@@ -449,9 +449,14 @@ private fun Badge(badge: TabBadge) {
     val colours = Zuhause.colours
     when (badge) {
         TabBadge.Dot ->
-            Box(Modifier.badgeGround(colours.nav)) {
-                Box(Modifier.size(Sizes.badgeDot).background(colours.accent, CircleShape))
+            Box(Modifier.badgeGround(colours.nav, corner = DotCorner)) {
+                Box(Modifier.size(Sizes.badgeDot).background(colours.accent, RoundedCornerShape(DotCorner)))
             }
         is TabBadge.Count -> CountBadge(count = badge.count.toString(), ground = colours.nav)
     }
 }
+
+// A tab's dot: half as round as a mark, as small as it is.
+private val DotCorner: Dp
+    @Composable @ReadOnlyComposable
+    get() = Radii.mark / 2

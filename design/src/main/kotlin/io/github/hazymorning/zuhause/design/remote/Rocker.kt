@@ -52,12 +52,12 @@ import io.github.hazymorning.zuhause.design.theme.tappable
 /**
  * A rocker as a remote has one for the volume or the channel, on the quiet face of the remote's keys and with their
  * corners, two keys tall on the remote's grid: its upper half goes up and its lower half down, and between them stand
- * its [label] ("VOL") and [value] ("18 %"), which a screen reader says as [name] ("Volume") and the value. Each half is
- * a key as wide as the rocker; a finger that holds it repeats it, as [onUp] and [onDown] are told.
+ * its [label] ("CH"), where its signs alone do not tell what it sets, and its [value] ("18 %"), which a screen reader
+ * says as [name] ("Volume") and the value. Each half is a key as wide as the rocker; a finger that holds it repeats it,
+ * as [onUp] and [onDown] are told.
  */
 @Composable
 public fun Rocker(
-    label: String,
     name: String,
     upGlyph: Glyph,
     downGlyph: Glyph,
@@ -66,6 +66,7 @@ public fun Rocker(
     onUp: (isRepeat: Boolean) -> Unit,
     onDown: (isRepeat: Boolean) -> Unit,
     modifier: Modifier = Modifier,
+    label: String? = null,
     value: String? = null,
 ) {
     val colours = Zuhause.colours
@@ -73,13 +74,13 @@ public fun Rocker(
         modifier =
         modifier
             .heightIn(min = Sizes.rocker)
-            .background(Zuhause.controlFace, RoundedCornerShape(Radii.key)),
+            .background(Zuhause.controlFace, RoundedCornerShape(Radii.control)),
     ) {
         Column(modifier = Modifier.matchParentSize()) {
             RockerKey(upGlyph, upDescription, onUp, Alignment.TopCenter, Modifier.weight(1f))
             RockerKey(downGlyph, downDescription, onDown, Alignment.BottomCenter, Modifier.weight(1f))
         }
-        // The label sets the rocker's height: the keys' signs stand above and below it, whatever the font's size.
+        // The words set the rocker's height: the keys' signs stand above and below them, whatever the font's size.
         Column(
             modifier =
             Modifier
@@ -91,7 +92,9 @@ public fun Rocker(
                 },
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Text(text = label, style = Zuhause.type.label, colour = colours.textTertiary, maxLines = 1)
+            if (label != null) {
+                Text(text = label, style = Zuhause.type.label, colour = colours.textTertiary, maxLines = 1)
+            }
             if (value != null) {
                 Text(text = value, style = Zuhause.type.label, colour = colours.textPrimary, maxLines = 1)
             }
@@ -191,7 +194,7 @@ private suspend fun AwaitPointerEventScope.holding(onRepeat: () -> Unit): End {
 // How a touch on a key ended: lifted on it, or, without [lift], taken by a scroll or slid off it.
 private class End(val lift: PointerInputChange?)
 
-// Above and below a rocker's label, the room for its keys' signs.
+// Above and below a rocker's words, the room for its keys' signs.
 private val SIGN_ROOM = Spacing.line + Sizes.button
 
 /**
@@ -225,7 +228,7 @@ public fun RemoteKeyButton(
                 },
             )
             .semantics { contentDescription = description }
-            .raisedBy(raise = raise, face = face, shape = RoundedCornerShape(Radii.key)),
+            .raisedBy(raise = raise, face = face, shape = RoundedCornerShape(Radii.control)),
         contentAlignment = Alignment.Center,
     ) {
         Crossfade(targetState = glyph, animationSpec = Motion.fade(), label = "glyph") { shown ->

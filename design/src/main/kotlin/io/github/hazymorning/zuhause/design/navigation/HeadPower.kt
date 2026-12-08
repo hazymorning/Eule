@@ -21,8 +21,8 @@ public data class HeadPower(
 )
 
 /**
- * A head's [power] button, a head's round button in its place at the end of the head: in the accent while something is
- * on, else grey, or a dark disc on a picture ([isOnPicture]); it takes no tap while all is off.
+ * A head's [power] button, a head's button in its place at the end of the head: in the accent while something is
+ * on, else grey, or a dark face on a picture ([isOnPicture]); it takes no tap while all is off.
  */
 @Composable
 public fun HeadPowerButton(power: HeadPower, isOnPicture: Boolean = false) {

@@ -45,7 +45,7 @@ internal fun Transport(player: PlayerUiState, onSend: SendCommand) {
     }
 }
 
-// A step back or on beside the sheet's play, without a disc.
+// A step back or on beside the sheet's play, without a face.
 @Composable
 private fun Step(step: CardAction.Tap) {
     RoundButton(

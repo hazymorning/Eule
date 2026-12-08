@@ -17,6 +17,7 @@ import io.github.hazymorning.zuhause.design.navigation.Tab
 import io.github.hazymorning.zuhause.design.navigation.added
 import io.github.hazymorning.zuhause.design.navigation.defaultTabs
 import io.github.hazymorning.zuhause.design.theme.Accent
+import io.github.hazymorning.zuhause.design.theme.Corners
 import io.github.hazymorning.zuhause.design.theme.ZuhauseTheme
 import io.github.hazymorning.zuhause.features
 import io.github.hazymorning.zuhause.haclient.ActiveAddress
@@ -66,6 +67,8 @@ val settingsSpecimens: List<Specimen> =
                 "neutral" to { _: Home? -> AppearancePage(Accent.Default) },
                 "given" to { _: Home? -> AppearancePage(Accent.fromKey(COPPER)) },
                 "own" to { _: Home? -> AppearancePage(Accent.fromKey(OWN_COLOUR)) },
+                "square" to { _: Home? -> AppearancePage(Accent.Default, Corners.of(SQUARE)) },
+                "round" to { _: Home? -> AppearancePage(Accent.Default, Corners.of(ROUND)) },
             ),
             needHome = false,
         ),
@@ -123,16 +126,18 @@ private fun Settings(state: AppState, phase: UpdatePhase) {
     }
 }
 
-// How the app looks, on its page, in [accent].
+// How the app looks, on its page, in [accent] and with [corners].
 @Composable
-private fun AppearancePage(accent: Accent) {
-    ZuhauseTheme(accent = accent) {
+private fun AppearancePage(accent: Accent, corners: Corners = Corners.Default) {
+    ZuhauseTheme(accent = accent, corners = corners) {
         AppearanceScreen(
             appearance = Appearance.System,
             accent = accent,
+            corners = corners,
             language = Language.System,
             onAppearance = {},
             onAccent = {},
+            onCorners = {},
             onLanguage = {},
             contentPadding = PaddingValues(),
         )
@@ -161,5 +166,9 @@ private fun AppState.atHome(): AppState {
 private const val CURRENT = "0.1.0"
 private const val COPPER = "#B45922"
 private const val OWN_COLOUR = "#3A6F8F"
+
+// The squarest and the roundest corners Settings offers, in dp of a card's corner.
+private const val SQUARE = 0
+private const val ROUND = 32
 private const val NEXT = "0.2.0"
 private const val LOCAL_ADDRESS = "http://homeassistant.local:8123"

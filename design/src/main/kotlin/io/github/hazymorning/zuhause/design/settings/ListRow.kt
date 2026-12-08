@@ -11,12 +11,15 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import io.github.hazymorning.zuhause.design.control.pendingRing
 import io.github.hazymorning.zuhause.design.icon.Glyph
 import io.github.hazymorning.zuhause.design.icon.GlyphIcon
+import io.github.hazymorning.zuhause.design.icon.inkAtEnd
+import io.github.hazymorning.zuhause.design.theme.Radii
 import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Text
@@ -46,7 +49,7 @@ public fun ListRow(
     val turning =
         Modifier
             .size(Sizes.iconSmall)
-            .pendingRing(isPending = mark == RowMark.Pending, colour = colours.textSecondary)
+            .pendingRing(isPending = mark == RowMark.Pending, colour = colours.textSecondary, corner = Radii.mark)
     val target =
         if (onTap != null) {
             Modifier.tappable(onTap = onTap, role = role)
@@ -71,17 +74,26 @@ public fun ListRow(
         }
         action?.invoke()
         when (mark) {
-            RowMark.Next -> GlyphIcon(glyph = Glyph.ChevronRight, tint = colours.textSecondary, size = Sizes.iconSmall)
-            RowMark.Unfolds ->
-                GlyphIcon(glyph = Glyph.ChevronDown, tint = colours.textSecondary, size = Sizes.iconSmall)
-
-            RowMark.Folds -> GlyphIcon(glyph = Glyph.ChevronUp, tint = colours.textSecondary, size = Sizes.iconSmall)
-            RowMark.Selected -> GlyphIcon(glyph = Glyph.Check, tint = colours.accent, size = Sizes.iconSmall)
-            RowMark.Done -> GlyphIcon(glyph = Glyph.Check, tint = colours.textSecondary, size = Sizes.iconSmall)
+            RowMark.Next -> EndMark(glyph = Glyph.ChevronRight, tint = colours.textSecondary)
+            RowMark.Unfolds -> EndMark(glyph = Glyph.ChevronDown, tint = colours.textSecondary)
+            RowMark.Folds -> EndMark(glyph = Glyph.ChevronUp, tint = colours.textSecondary)
+            RowMark.Selected -> EndMark(glyph = Glyph.Check, tint = colours.accent)
+            RowMark.Done -> EndMark(glyph = Glyph.Check, tint = colours.textSecondary)
             RowMark.Pending -> Box(turning)
             RowMark.Unselected, RowMark.None -> Unit
         }
     }
+}
+
+// A row's mark at its end, its ink as far in from the row's end as the words from its start.
+@Composable
+private fun EndMark(glyph: Glyph, tint: Color) {
+    GlyphIcon(
+        glyph = glyph,
+        tint = tint,
+        size = Sizes.iconSmall,
+        modifier = Modifier.inkAtEnd(glyph, Sizes.iconSmall),
+    )
 }
 
 /** What stands at the end of a [ListRow]. */

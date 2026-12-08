@@ -38,9 +38,8 @@ import io.github.hazymorning.zuhause.SendCommand
 import io.github.hazymorning.zuhause.card.errorText
 import io.github.hazymorning.zuhause.design.Counts
 import io.github.hazymorning.zuhause.design.Formats
-import io.github.hazymorning.zuhause.design.card.CardLevel
-import io.github.hazymorning.zuhause.design.control.SliderRow
-import io.github.hazymorning.zuhause.design.control.SliderSize
+import io.github.hazymorning.zuhause.design.control.LabelledSlider
+import io.github.hazymorning.zuhause.design.control.SliderLevel
 import io.github.hazymorning.zuhause.design.icon.Glyph
 import io.github.hazymorning.zuhause.design.media.MediaKey
 import io.github.hazymorning.zuhause.design.media.PlayerCover
@@ -209,16 +208,13 @@ private fun Keys(leader: PlayerUiState, onSend: SendCommand) {
 // The volume of all the music's speakers, and under it the key to everything else, which says where the music plays
 // ([place]), marked as a group, a TV or a speaker.
 @Composable
-private fun Sound(group: SpeakerGroupUiState, volume: CardLevel?, place: String, onOpen: (SheetKey) -> Unit) {
+private fun Sound(group: SpeakerGroupUiState, volume: SliderLevel?, place: String, onOpen: (SheetKey) -> Unit) {
     val leader = group.leader
     Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.group)) {
         if (volume != null) {
-            SliderRow(
+            LabelledSlider(
+                label = stringResource(if (group.isGroup) R.string.player_group_volume else R.string.player_volume),
                 level = volume,
-                description =
-                stringResource(if (group.isGroup) R.string.player_group_volume else R.string.player_volume),
-                leadingGlyph = Glyph.Volume,
-                size = SliderSize.Sheet,
                 isActive = leader.isPlaying,
             )
         }

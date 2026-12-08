@@ -24,9 +24,11 @@ import io.github.hazymorning.zuhause.design.theme.Zuhause
 import kotlinx.coroutines.delay
 
 /**
- * A slider under its [label] and [valueText], as a sheet has it, in the words of a sheet's rows: the label quiet, the
- * value in the ink. A colour-temperature track shows its range by its colours alone. A protected slider says "Hold
- * briefly" beside its value after a short touch. [resolution] is the steps it sets, whole percents unless given.
+ * A slider under what it sets ([label]) and its value ([valueText]), the two on one line over its start and its end, in
+ * the words of a sheet's rows: the label quiet, the value in the ink. Nothing stands beside the slider itself, so that
+ * it takes the whole width. A colour-temperature track shows its range by its colours alone. A protected slider says
+ * "Hold briefly" in its value's place after a short touch. While what it sets is idle (not [isActive]), such as a
+ * speaker that plays nothing, its fill is quiet. [resolution] is the steps it sets, whole percents unless given.
  */
 @Composable
 public fun LabelledSlider(
@@ -39,6 +41,7 @@ public fun LabelledSlider(
     track: SliderTrack = SliderTrack.Level,
     isProtected: Boolean = false,
     isEnabled: Boolean = true,
+    isActive: Boolean = true,
     resolution: Int = PERCENTS,
 ) {
     val colours = Zuhause.colours
@@ -65,13 +68,28 @@ public fun LabelledSlider(
             valueText = valueText,
             onValueChangeFinished = onValueChangeFinished,
             track = track,
-            proportions = SliderSize.Sheet,
             isProtected = isProtected,
             onShortTouch = { isHintShown = true },
             isEnabled = isEnabled,
+            isActive = isActive,
             resolution = resolution,
         )
     }
+}
+
+/** A [level], such as a speaker's volume, as a slider under what it sets ([label]) and its value. */
+@Composable
+public fun LabelledSlider(label: String, level: SliderLevel, modifier: Modifier = Modifier, isActive: Boolean = true) {
+    LabelledSlider(
+        label = label,
+        valueText = level.valueText,
+        value = level.value,
+        onValueChange = level.onChange,
+        onValueChangeFinished = level.onChangeFinished,
+        isProtected = level.isProtected,
+        isActive = isActive,
+        modifier = modifier,
+    )
 }
 
 /** Whether the "Hold briefly" hint of a protected slider shows; it goes by itself after a moment. */

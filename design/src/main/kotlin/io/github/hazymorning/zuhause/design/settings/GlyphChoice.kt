@@ -82,7 +82,7 @@ private fun Choice(glyph: Glyph, isSelected: Boolean, modifier: Modifier, onTap:
         modifier =
         modifier
             .height(Sizes.choice)
-            .raisedBy(raise = raise, face = face, shape = RoundedCornerShape(Radii.key))
+            .raisedBy(raise = raise, face = face, shape = RoundedCornerShape(Radii.control))
             .tappable(onTap = onTap, role = Role.RadioButton)
             .semantics {
                 contentDescription = name

@@ -41,7 +41,7 @@ fun vacuumKeys(phase: VacuumPhase, can: Set<VacuumAction>): List<VacuumAction> =
             }
     }
 
-/** The sign of [action], on a tile's round button and on a key of the sheet. */
+/** The sign of [action], on a key of the vacuum's sheet. */
 fun vacuumGlyph(action: VacuumAction): Glyph =
     when (action) {
         VacuumAction.Start -> Glyph.Play

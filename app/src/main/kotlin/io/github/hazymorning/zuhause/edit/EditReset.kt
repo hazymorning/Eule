@@ -37,8 +37,8 @@ fun AppState.resetCount(room: RoomId?): Int {
 
 private fun scopeOf(room: RoomId?): ResetScope = room?.let(ResetScope::Room) ?: ResetScope.Everything
 
-// A reset keeps the accent, a setting of its own, and the room it resets if the user made it.
+// A reset keeps the accent and the corners, settings of their own, and the room it resets if the user made it.
 private fun LayoutChange.isKeptBy(room: RoomId?): Boolean {
     val isOwnRoom = this is LayoutChange.CreateRoom && this.room == room
-    return this is LayoutChange.SetAccent || isOwnRoom
+    return this is LayoutChange.SetAccent || this is LayoutChange.SetCorners || isOwnRoom
 }

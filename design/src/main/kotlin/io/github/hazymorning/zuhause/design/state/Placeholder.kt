@@ -13,7 +13,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import io.github.hazymorning.zuhause.design.theme.Motion
-import io.github.hazymorning.zuhause.design.theme.Radii
 import io.github.hazymorning.zuhause.design.theme.Zuhause
 import io.github.hazymorning.zuhause.design.theme.face
 
@@ -23,7 +22,7 @@ import io.github.hazymorning.zuhause.design.theme.face
  * jumps when it does. It says nothing to a screen reader; the page says that it loads.
  */
 @Composable
-public fun Placeholder(modifier: Modifier = Modifier, shape: Shape = RoundedCornerShape(Radii.card)) {
+public fun Placeholder(modifier: Modifier = Modifier, shape: Shape = RoundedCornerShape(Zuhause.blockCorner)) {
     val breath by rememberInfiniteTransition(label = "placeholder").animateFloat(
         initialValue = 1f,
         targetValue = Motion.placeholderRest,

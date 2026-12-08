@@ -84,7 +84,7 @@ public fun CoverOpening(
             .height(Sizes.coverOpening)
             .then(meaning)
             .then(drag)
-            .clip(RoundedCornerShape(Radii.segment))
+            .clip(RoundedCornerShape(Radii.control))
             .background(colours.surfaceOff)
             .drawBehind { drawBlind(colours, open = if (isDragging) fraction else animated.value) },
     )

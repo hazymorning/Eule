@@ -113,6 +113,11 @@ public sealed interface LayoutChange {
     @SerialName("set_accent")
     public data class SetAccent(public val accent: String) : LayoutChange
 
+    /** [corner] is how round a card's corners are, in dp, as chosen in Settings; every other corner follows it. */
+    @Serializable
+    @SerialName("set_corners")
+    public data class SetCorners(public val corner: Int) : LayoutChange
+
     /**
      * The favourites are the user's own: the cards pinned, in their order, and no others. Use brings no card in, and
      * none takes the place of one taken out. The user's first change of the favourites writes it, after a pin for each
@@ -177,4 +182,5 @@ internal val LayoutChange.subjects: Set<LayoutKey>
             is LayoutChange.Bundle -> setOf(LayoutKey.Player(bundle.main))
             is LayoutChange.Unbundle -> setOf(LayoutKey.Player(main))
             is LayoutChange.Move, is LayoutChange.SetAccent, LayoutChange.KeepFavourites -> emptySet()
+            is LayoutChange.SetCorners -> emptySet()
         }

@@ -11,7 +11,7 @@ import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -25,6 +25,7 @@ import io.github.hazymorning.zuhause.design.card.Columns
 import io.github.hazymorning.zuhause.design.room.roomCardHeight
 import io.github.hazymorning.zuhause.design.state.Placeholder
 import io.github.hazymorning.zuhause.design.theme.Motion
+import io.github.hazymorning.zuhause.design.theme.Radii
 import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
 
@@ -75,7 +76,7 @@ private fun Part(isHeaded: Boolean, content: @Composable () -> Unit) {
             Box(Modifier.height(Sizes.titleRow), contentAlignment = Alignment.CenterStart) {
                 Placeholder(
                     modifier = Modifier.requiredWidth(Sizes.tileColumn).height(Sizes.placeholderWords),
-                    shape = CircleShape,
+                    shape = RoundedCornerShape(Radii.mark),
                 )
             }
         }

@@ -6,13 +6,13 @@ public enum class RoundTone {
     On,
 
     /**
-     * A control's disc where it lies ([io.github.hazymorning.zuhause.design.theme.Zuhause.controlFace]), its symbol
+     * A control's face where it lies ([io.github.hazymorning.zuhause.design.theme.Zuhause.controlFace]), its symbol
      * receding: the switch of what is off outside a card, such as on a sheet or in a room's head.
      */
     Off,
 
     /**
-     * A control's disc where it lies, its symbol in the primary ink: an action ready to run outside a card, such as
+     * A control's face where it lies, its symbol in the primary ink: an action ready to run outside a card, such as
      * play in the docked player, search or back.
      */
     Quiet,
@@ -26,7 +26,7 @@ public enum class RoundTone {
     Raised,
 
     /**
-     * A control's disc on a face that is on, its symbol in the primary ink: a stepper on a sheet, a thermostat's minus
+     * A control on a face that is on, its symbol in the primary ink: a stepper on a sheet, a thermostat's minus
      * and plus on a tile that is on.
      */
     OnFace,

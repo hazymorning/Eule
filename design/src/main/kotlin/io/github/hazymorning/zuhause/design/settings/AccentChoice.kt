@@ -15,7 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.TextFieldState
@@ -23,6 +23,7 @@ import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -38,6 +39,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalFocusManager
@@ -61,6 +63,7 @@ import io.github.hazymorning.zuhause.design.theme.Accent
 import io.github.hazymorning.zuhause.design.theme.Colours
 import io.github.hazymorning.zuhause.design.theme.Motion
 import io.github.hazymorning.zuhause.design.theme.Palette
+import io.github.hazymorning.zuhause.design.theme.Radii
 import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Text
@@ -72,13 +75,13 @@ import io.github.hazymorning.zuhause.design.theme.tappable
 import java.util.Locale
 
 /**
- * The accent, chosen with one tap: a row of discs, Neutral first, then four calm colours, and last a disc of every
- * hue, which stands for a colour of the user's own. Each disc shows the accent as the theme draws it, and the chosen
+ * The accent, chosen with one tap: a row of swatches, Neutral first, then four calm colours, and last a swatch of every
+ * hue, which stands for a colour of the user's own. Each swatch shows the accent as the theme draws it, and the chosen
  * one wears a ring of its colour. While the own colour is chosen, the ways to pick it unfold under the row: a wheel of
- * colours for its hue and how colourful it is, a slider for how light it is, and its hex code to type, such as
- * #3A7D5C, each showing what the others picked. A colour applies once the finger lifts or its code is whole; a line
- * under them says that the app shades a colour where it would not stand out. The own colour picked last comes back
- * when its disc is chosen again.
+ * colours for its hue and how colourful it is, a slider for how light it is, and its hex code to type, such as #3A7D5C,
+ * each showing what the others picked. A colour applies once the finger lifts or its code is whole; a line under them
+ * says that the app shades a colour where it would not stand out. The own colour picked last comes back when its swatch
+ * is chosen again.
  */
 @Composable
 public fun AccentChoice(selected: Accent, onSelect: (Accent) -> Unit, modifier: Modifier = Modifier) {
@@ -86,7 +89,7 @@ public fun AccentChoice(selected: Accent, onSelect: (Accent) -> Unit, modifier: 
     // An own accent chosen elsewhere, or kept from before, is what the ways to pick it show.
     LaunchedEffect(selected) { (selected as? Accent.Own)?.let { pick.follow(it.seed) } }
     val given = givenAccents.indexOf(selected)
-    // The own colour is picked while its disc is the chosen one, and for a colour that is none of the given ones.
+    // The own colour is picked while its swatch is the chosen one, and for a colour that is none of the given ones.
     var isOwn by rememberSaveable { mutableStateOf(given < 0) }
     LaunchedEffect(given) { if (given < 0) isOwn = true }
     val names =
@@ -98,11 +101,12 @@ public fun AccentChoice(selected: Accent, onSelect: (Accent) -> Unit, modifier: 
             stringResource(R.string.accent_plum),
         )
     val isDark = Zuhause.colours.isDark
+    val swatch = SwatchShape
     Column(modifier = modifier.fillMaxWidth()) {
         Row(modifier = Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.SpaceBetween) {
             givenAccents.forEachIndexed { index, accent ->
                 val colour = remember(accent, isDark) { Colours.forTheme(isDark, accent).accent }
-                AccentDisc(
+                AccentSwatch(
                     name = names[index],
                     isSelected = !isOwn && index == given,
                     ring = colour,
@@ -110,9 +114,9 @@ public fun AccentChoice(selected: Accent, onSelect: (Accent) -> Unit, modifier: 
                         isOwn = false
                         onSelect(accent)
                     },
-                ) { Modifier.background(colour, CircleShape) }
+                ) { Modifier.background(colour, swatch) }
             }
-            AccentDisc(
+            AccentSwatch(
                 name = stringResource(R.string.accent_own),
                 isSelected = isOwn,
                 ring = Zuhause.colours.accent,
@@ -120,7 +124,7 @@ public fun AccentChoice(selected: Accent, onSelect: (Accent) -> Unit, modifier: 
                     isOwn = true
                     onSelect(Accent.Own(pick.colour))
                 },
-            ) { Modifier.background(everyHue, CircleShape) }
+            ) { Modifier.background(everyHue, swatch) }
         }
         AnimatedVisibility(
             visible = isOwn,
@@ -132,9 +136,10 @@ public fun AccentChoice(selected: Accent, onSelect: (Accent) -> Unit, modifier: 
     }
 }
 
-// One accent to choose: a disc drawn by [face], which TalkBack reads by its [name], with the [ring] of the chosen one.
+// One accent to choose: a swatch with a control's corners drawn by [face], which TalkBack reads by its [name], with the
+// [ring] of the chosen one.
 @Composable
-private fun AccentDisc(
+private fun AccentSwatch(
     name: String,
     isSelected: Boolean,
     ring: Color,
@@ -159,7 +164,12 @@ private fun AccentDisc(
             },
         contentAlignment = Alignment.Center,
     ) {
-        Box(Modifier.size(Sizes.swatch).then(if (isSelected) Modifier.selectionRing(ring) else Modifier).then(face()))
+        Box(
+            Modifier
+                .size(Sizes.swatch)
+                .then(if (isSelected) Modifier.selectionRing(ring, corner = Radii.control) else Modifier)
+                .then(face()),
+        )
     }
 }
 
@@ -167,7 +177,7 @@ private fun AccentDisc(
 private val givenAccents: List<Accent> =
     listOf(Accent.Neutral) + listOf(Palette.emerald, Palette.sapphire, Palette.copper, Palette.plum).map(Accent::Own)
 
-// Every hue around a disc, calm as the given colours are: what stands for a colour of one's own.
+// Every hue around a swatch's middle, calm as the given colours are: what stands for a colour of one's own.
 private val everyHue: Brush =
     Brush.sweepGradient((0..HUE_STEPS).map { Color.hsv(it * FULL_TURN / HUE_STEPS, HUE_SATURATION, HUE_VALUE) })
 
@@ -314,3 +324,8 @@ private const val HASH = "#"
 private const val HEX = 16
 private const val HEX_DIGITS = 6
 private const val FULL_TURN = 360f
+
+// The shape of an accent to choose.
+private val SwatchShape: Shape
+    @Composable @ReadOnlyComposable
+    get() = RoundedCornerShape(Radii.control)

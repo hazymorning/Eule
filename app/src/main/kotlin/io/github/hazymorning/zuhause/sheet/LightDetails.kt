@@ -25,7 +25,6 @@ import io.github.hazymorning.zuhause.design.control.LabelledSlider
 import io.github.hazymorning.zuhause.design.control.RoundButton
 import io.github.hazymorning.zuhause.design.control.RoundTone
 import io.github.hazymorning.zuhause.design.control.Slider
-import io.github.hazymorning.zuhause.design.control.SliderSize
 import io.github.hazymorning.zuhause.design.control.SliderTrack
 import io.github.hazymorning.zuhause.design.control.SliderValue
 import io.github.hazymorning.zuhause.design.control.Tabs
@@ -69,7 +68,6 @@ internal fun LightDetails(state: DetailsSheetUiState, send: (Command, Boolean) -
             description = stringResource(R.string.sheet_brightness),
             valueText = percent,
             onValueChangeFinished = brightness::finish,
-            proportions = SliderSize.Sheet,
             isEnabled = !state.isDisabled,
             isActive = isOn,
         )

@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -35,9 +34,9 @@ import io.github.hazymorning.zuhause.design.theme.block
 /**
  * A setting that is on or off as a row: on the page a card of its own, on a sheet ([Zuhause.isOnSurface]) and in a
  * group ([SettingsGroup]) right on its face, as the rows there are; its [label], over one quiet [detail] where it has
- * one, and at the end a round mark, which holds a check on the accent while the setting is on and lies empty while it
- * is off. No word stands beside it that could be read as what a tap would do rather than what is. The whole row toggles
- * it; [lead] is what stands first in it, such as the glyph of a place, and takes its own taps. A row that is not
+ * one, and at the end a mark, which holds a check on the accent while the setting is on and lies empty while it is off.
+ * No word stands beside it that could be read as what a tap would do rather than what is. The whole row toggles it;
+ * [lead] is what stands first in it, such as the glyph of a place, and takes its own taps. A row that is not
  * [isEnabled] recedes and takes no tap, such as a place to add while the menu is full.
  */
 @Composable
@@ -73,7 +72,7 @@ public fun SwitchBar(
                 if (Zuhause.isOnSurface || LocalIsInGroup.current) {
                     Modifier
                 } else {
-                    Modifier.block(RoundedCornerShape(Radii.card)).padding(horizontal = Spacing.inset)
+                    Modifier.block(RoundedCornerShape(Zuhause.blockCorner)).padding(horizontal = Spacing.inset)
                 },
             )
             .padding(vertical = Spacing.row),
@@ -85,7 +84,10 @@ public fun SwitchBar(
             Text(text = label, style = Zuhause.type.body, colour = colours.textPrimary)
             if (detail != null) Text(text = detail, style = Zuhause.type.label, colour = colours.textSecondary)
         }
-        Box(modifier = Modifier.size(Sizes.switchMark).background(fill, CircleShape), contentAlignment = Alignment.Center) {
+        Box(
+            modifier = Modifier.size(Sizes.switchMark).background(fill, RoundedCornerShape(Radii.control)),
+            contentAlignment = Alignment.Center,
+        ) {
             Crossfade(targetState = isOn, animationSpec = Motion.fade(), label = "mark") { shown ->
                 if (shown) GlyphIcon(glyph = Glyph.Check, tint = colours.onAccent, size = Sizes.iconSmall)
             }

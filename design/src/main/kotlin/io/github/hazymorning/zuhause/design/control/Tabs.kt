@@ -54,7 +54,7 @@ public fun Tabs(
     val haptics = rememberHaptics()
     val measurer = rememberTextMeasurer()
     val style = Zuhause.type.label
-    val radius = Radii.key
+    val radius = Radii.control
     val perRow = columns.coerceIn(1, options.size.coerceAtLeast(1))
     BoxWithConstraints(
         modifier =
@@ -77,7 +77,7 @@ public fun Tabs(
                 }
             }
         }
-        // The chosen part reaches the box's edge and takes its corner, the key's.
+        // The chosen part reaches the box's edge and takes its corner, a control's.
         if (isStacked) {
             Column { options.indices.forEach { tab(it, Modifier.fillMaxWidth()) } }
         } else {
@@ -101,7 +101,7 @@ private fun Tab(option: String, isSelected: Boolean, modifier: Modifier, onTap: 
         Motion.state(),
         label = "ink",
     )
-    val shape = RoundedCornerShape(Radii.key)
+    val shape = RoundedCornerShape(Radii.control)
     Box(
         modifier =
         modifier

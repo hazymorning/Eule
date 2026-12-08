@@ -49,7 +49,7 @@ public fun ActionKey(
             .alpha(if (isEnabled) 1f else Alphas.disabled)
             .heightIn(min = Sizes.key)
             .tappable(onTap = onTap, isEnabled = isEnabled)
-            .background(Zuhause.controlFace, RoundedCornerShape(Radii.key))
+            .background(Zuhause.controlFace, RoundedCornerShape(Radii.control))
             .padding(horizontal = Spacing.related, vertical = Spacing.line),
         horizontalArrangement = Arrangement.spacedBy(Spacing.related, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,

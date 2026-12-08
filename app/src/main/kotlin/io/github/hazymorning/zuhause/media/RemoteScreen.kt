@@ -193,7 +193,6 @@ private fun Keys(tv: PlayerUiState, columns: Columns, onSend: SendCommand, modif
         if (tv.hasVolume) {
             Box(modifier = cell) {
                 Rocker(
-                    label = stringResource(R.string.remote_volume_short),
                     name = stringResource(R.string.player_volume),
                     value = tv.media?.volume?.let { Formats.percentage(percentOf(it.toFloat()), locale) },
                     upGlyph = Glyph.Plus,

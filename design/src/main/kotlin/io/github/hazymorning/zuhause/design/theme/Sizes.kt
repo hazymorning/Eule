@@ -18,13 +18,13 @@ public object Sizes {
     /** A device's icon on its tile, and an icon in a list row. */
     public val icon: Dp = 20.dp
 
-    /** The glyph inside a round button, and the mark at a row's end: a chevron, or the check of what is chosen. */
+    /** The glyph inside a button, and the mark at a row's end: a chevron, or the check of what is chosen. */
     public val iconSmall: Dp = 15.dp
 
-    /** The glyph inside a head's round button: as much larger than [iconSmall] as [headerButton] is than [button]. */
+    /** The glyph inside a head's button: as much larger than [iconSmall] as [headerButton] is than [button]. */
     public val iconHeader: Dp = 17.dp
 
-    /** A small mark inside a line of words or a small disc, such as the arrows of a low and a high. */
+    /** A small mark inside a line of words or a small face, such as the arrows of a low and a high. */
     public val iconMark: Dp = 13.dp
 
     /** A tab's icon in the bottom navigation, which stands alone: the glyphs' own 24 grid, a step above a tile's icon. */
@@ -46,9 +46,9 @@ public object Sizes {
     public val forecastHour: Dp = 40.dp
 
     /**
-     * The disc of what is going on now in Home's head, as tall as the two lines of words beside it, as a card's round
-     * action is ([action]); and the glyph on it, in the glyphs' own 24 grid, with as much room around it as a round
-     * button gives its glyph.
+     * The icon of what is going on now in Home's head, as tall as the two lines of words beside it, as a card's
+     * action is ([action]); and the glyph on it, in the glyphs' own 24 grid, with as much room around it as a button
+     * gives its glyph.
      */
     public val nowDisc: Dp = 40.dp
     public val nowGlyph: Dp = 24.dp
@@ -106,24 +106,18 @@ public object Sizes {
     /**
      * The box of a card's icon, on the front of every device card: as tall as the two lines of words beside it on a
      * card in one line, a name over a state, as a cover is there ([coverLines]). It holds the device's glyph, in the
-     * accent while the device is on, and is as round as the glyph stands in from its edge ([Radii.iconBox]).
+     * accent while the device is on, and has a control's corners ([Radii.control]).
      */
     public val iconBox: Dp = 40.dp
 
-    /** The round mark at the end of a switch's row, which holds its check. */
+    /** The mark at the end of a switch's row, which holds its check. */
     public val switchMark: Dp = 32.dp
-
-    /**
-     * How much wider than it is tall each glyph's part of a small capsule of glyphs is, such as a section's form in
-     * its title's row: enough for the glyphs to stand apart.
-     */
-    public val pairRoom: Dp = 2.dp
 
     /** The buttons of a sheet: its close, its switch, a player's transport there. */
     public val button: Dp = 36.dp
 
     /**
-     * The round buttons in the head of a screen, such as a room's power, Undo and a tab's action: 15 % over [button],
+     * The buttons in the head of a screen, such as a room's power, Undo and a tab's action: 15 % over [button],
      * as they stand alone at the top of the screen, where a sheet's or a card's sit among others.
      */
     public val headerButton: Dp = 42.dp
@@ -191,21 +185,19 @@ public object Sizes {
     public val track: Dp = 3.dp
 
     /**
-     * A slider's track, in which its thumb stands: on a card ([slider]) tall enough to read and take at a glance, in a
-     * sheet ([sliderSheet]) a step taller, as a sheet's controls are. The thumb is an upright bar [sliderThumb] wide
-     * and [SLIDER_THUMB_SHARE] of the track's height, so that it never stands past the track.
+     * A slider's track, in which its thumb stands, wherever it lies: as tall as a sheet's button, tall enough to read
+     * and take at a glance. The thumb is an upright bar [sliderThumb] wide and [SLIDER_THUMB_SHARE] of the track's
+     * height, so that it never stands past the track, and its centre keeps [sliderEnd] from either end of the track, so
+     * that the fill around it, as it stands in from the fill's end about as far as from its edges, is never narrower
+     * than it is round.
      */
-    public val slider: Dp = 28.dp
-    public val sliderSheet: Dp = 36.dp
+    public val slider: Dp = 36.dp
     public val sliderThumb: Dp = 4.dp
     public const val SLIDER_THUMB_SHARE: Float = 0.5f
+    public val sliderEnd: Dp = 12.dp
 
-    /**
-     * How a slider's track is set into its face: how soft the shade at its upper inside edge and the gleam at its lower
-     * one are, and how far in each falls.
-     */
-    public val sliderShade: Dp = 3.dp
-    public val sliderShadeFall: Dp = 1.5.dp
+    /** How soft the shadow is that lifts a slider's white thumb off a track of colours. */
+    public val thumbShadow: Dp = 3.dp
 
     /** How far from a slider thumb's centre a touch takes the thumb where it is, rather than the value under it. */
     public val thumbReach: Dp = 16.dp
@@ -281,14 +273,14 @@ public object Sizes {
     public val navigationInset: Dp = 18.dp
 
     /**
-     * A tab's badge in the top end corner of its icon's box: a dot while something is on there, a disc a little larger
+     * A tab's badge in the top end corner of its icon's box: a dot while something is on there, a mark a little larger
      * with how many, and the gap of the bar's tone around either where it meets the icon.
      */
     public val badgeDot: Dp = 6.dp
     public val badgeCount: Dp = 16.dp
     public val badgeGap: Dp = 2.dp
 
-    /** The room beside a count's figures, where two of them make its disc a capsule. */
+    /** The room beside a count's figures, where two of them make its mark wider. */
     public val badgeCountSide: Dp = 4.dp
 
     /**
