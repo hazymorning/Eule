@@ -2,7 +2,10 @@ package io.github.hazymorning.zuhause.haclient
 
 import kotlinx.serialization.Serializable
 
-/** A device; [linked] are the other devices the server knows as the same unit through another integration. */
+/**
+ * A device, by the name Home Assistant shows for it: the user's, else its integration's. [linked] are the other devices
+ * the server knows as the same unit through another integration.
+ */
 @Serializable
 public data class Device(
     public val id: DeviceId,

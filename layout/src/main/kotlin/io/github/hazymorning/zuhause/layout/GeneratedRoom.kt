@@ -13,5 +13,4 @@ internal data class GeneratedRoom(
 ) {
     val id: RoomId get() = room.id
     val name: String? get() = room.name
-    val words: WordSet get() = room.words
 }

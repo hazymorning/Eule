@@ -57,9 +57,10 @@ internal fun Source.toStructure(): Structure {
     val registered = entities.associateBy { it.entityId }
     val enabled = entities.filter { it.disabledBy == null && it.deviceId !in disabledDevices }
     val remotes = remotes(enabled)
+    val names = Names(entities, devices)
     val keyTargets = remotes.values.mapNotNullTo(mutableSetOf()) { it.control.takeIf { id -> id.domain == "remote" } }
     val mapped =
-        enabled.map { entity -> entity.toControl(states[entity.entityId]).withRemote(remotes, keyTargets) } +
+        enabled.map { entity -> entity.toControl(states[entity.entityId], names).withRemote(remotes, keyTargets) } +
             states.values.filter { it.entityId !in registered }.map { it.toControl() }
     val controls = mapped.withMusicAssistant(enabled, devices, states)
     val weather = controls.map { it.id }.filter { it.domain == "weather" && registered[it.value].hasNoCategory }
@@ -99,8 +100,8 @@ private fun DeviceJson.toDevice(devices: List<DeviceJson>, controls: List<Contro
     val parent = parentDeviceId?.let { id -> devices.find { it.id == id } }
     return Device(
         id = DeviceId(id),
-        name = (nameByUser ?: name).orEmpty().trim(),
-        isUserNamed = nameByUser != null,
+        name = shownName.orEmpty(),
+        isUserNamed = !nameByUser.isNullOrEmpty(),
         room = (areaId ?: parent?.areaId)?.let(::RoomId),
         parent = parentDeviceId?.let(::DeviceId),
         model = model,
@@ -122,7 +123,7 @@ private fun DeviceJson.linked(devices: List<DeviceJson>): List<DeviceId> {
         .map { DeviceId(it.id) }
 }
 
-private fun EntityJson.toControl(state: StateJson?): Control {
+private fun EntityJson.toControl(state: StateJson?, names: Names): Control {
     val id = ControlId(entityId)
     val attributes = state?.attributes ?: JsonObject(emptyMap())
     val kind = kind(id.domain, attributes)
@@ -137,7 +138,7 @@ private fun EntityJson.toControl(state: StateJson?): Control {
         includes = includes(id.domain, platform, attributes),
         isAuxiliary = isAuxiliary || id.domain.isAuxiliaryDomain,
         mainRank = if (deviceId != null && originalName.isNullOrEmpty()) 0 else mainRank(id.domain, kind),
-        name = name ?: originalName.orEmpty(),
+        name = names.of(this, state?.attributes),
         isUserNamed = name != null,
         unit = attributes.string("unit_of_measurement"),
         integration = platform,
@@ -244,7 +245,7 @@ private fun StateJson.toControl(): Control {
         includes = includes(id.domain, platform = "", attributes),
         isAuxiliary = id.domain.isAuxiliaryDomain,
         mainRank = mainRank(id.domain, kind),
-        name = attributes.string("friendly_name").orEmpty(),
+        name = stateName(entityId, attributes),
         isUserNamed = false,
         unit = attributes.string("unit_of_measurement"),
         isBattery = id.isBattery(attributes),

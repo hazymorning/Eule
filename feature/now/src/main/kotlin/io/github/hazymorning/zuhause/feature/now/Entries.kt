@@ -266,17 +266,9 @@ internal fun Home.isOpen(control: ControlId): Boolean =
         else -> false
     }
 
-// The name Home Assistant shows: the user's, else the device's followed by the control's own, where that does not
-// already begin with it.
-private fun NowInput.nameOf(control: Control): String {
-    val device = home.devices.find { it.id == control.device }?.name.orEmpty()
-    val name = control.name
-    return when {
-        control.isUserNamed || device.isEmpty() || name.startsWith(device) -> name.ifEmpty { device }
-        name.isEmpty() -> device
-        else -> "$device $name"
-    }
-}
+// The name Home Assistant shows for the control, as it is; its device's for a control it names nothing.
+private fun NowInput.nameOf(control: Control): String =
+    control.name.ifEmpty { home.devices.find { it.id == control.device }?.name.orEmpty() }
 
 // A battery tells of its device, not of itself.
 private fun NowInput.deviceNameOf(control: Control): String =

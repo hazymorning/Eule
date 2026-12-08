@@ -33,10 +33,10 @@ class NowWordsTest {
     }
 
     @Test
-    fun `an update tells its version, by its title or else its name without the word update`() {
+    fun `an update tells its version, by its title or else by its name, as it is`() {
         val firmware = update(title = null, name = "Flur Licht Firmware update", latest = "1.4")
         val named = entry("u", Subject.Update(firmware))
-        assertEquals(listOf("Flur Licht Firmware", "Update 1.4 verfügbar"), lines(named))
+        assertEquals(listOf("Flur Licht Firmware update", "Update 1.4 verfügbar"), lines(named))
         val core = entry("c", Subject.Update(update(title = "Home Assistant Core", name = "x", latest = null)))
         assertEquals(listOf("Home Assistant Core", "Update verfügbar"), lines(core))
     }

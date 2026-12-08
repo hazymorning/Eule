@@ -294,7 +294,7 @@ private fun ChangedLayout.cardLayout(key: CardKey): CardLayout {
     val rules = generated.input.sizeRules
     val allowed = rules.allowed[type].orEmpty()
     val generatedSize = rules.generated[type] ?: CardSize.Small
-    val generatedName = card.nameIn(rooms[room]?.words ?: WordSet.None)
+    val generatedName = card.unit.name.takeIf { it.isNotEmpty() }
     return CardLayout(
         key = key,
         cardType = type,

@@ -12,7 +12,7 @@ import java.util.Locale
  */
 internal fun groupsOf(room: SetupRoom, cards: List<GeneratedCard>, collator: Collator): List<GeneratedGroup> {
     val absorbed = cards.filter { it.unit.absorbedBy != null }.groupBy { it.unit.absorbedBy }
-    val sorted = cards.filter { it.unit.absorbedBy == null }.sortedWith(cardOrder(room.words, collator))
+    val sorted = cards.filter { it.unit.absorbedBy == null }.sortedWith(cardOrder(collator))
     return GroupTopic.entries
         .map { topic ->
             GeneratedGroup(
@@ -27,10 +27,10 @@ internal fun groupsOf(room: SetupRoom, cards: List<GeneratedCard>, collator: Col
         }.filter { it.cards.isNotEmpty() }
 }
 
-private fun cardOrder(words: WordSet, collator: Collator): Comparator<GeneratedCard> {
+private fun cardOrder(collator: Collator): Comparator<GeneratedCard> {
     val names = naturalOrder(collator)
     val byType = compareBy<GeneratedCard> { typeOrder.indexOf(it.unit.main.cardType) }
-    val byName = compareBy<GeneratedCard, String>(names) { it.nameIn(words).orEmpty() }
+    val byName = compareBy<GeneratedCard, String>(names) { it.unit.name }
     val groupCardsFirst = byType.thenBy { !it.isGroupCard }
     return groupCardsFirst.then(byName).thenBy { it.key.text }
 }

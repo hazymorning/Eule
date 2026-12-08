@@ -63,6 +63,35 @@ class MusicAssistantTest {
         assertEquals(DeviceId("ma_hall"), home.control("hall_ma").device)
     }
 
+    @Test
+    fun `a Music Assistant player goes by the name Home Assistant shows for it, on its speaker's device too`() {
+        // The speaker as Linkplay adds it, and the player Music Assistant adds for it, which the user named Wohnzimmer.
+        val devices =
+            listOf(
+                DeviceJson(id = "wiim", name = SPEAKER, areaId = "living_room", nextNamePart = "area"),
+                DeviceJson(id = "ma_wiim", name = "WiiM Amp Ultra", nameByUser = "Wohnzimmer"),
+            )
+        val entities =
+            listOf(
+                player("wiim_amp_ultra", "linkplay", "wiim_1a2b3c", "wiim").copy(nextNamePart = "device"),
+                player("wohnzimmer", MUSIC_ASSISTANT, "media_player.wiim_amp_ultra", "ma_wiim")
+                    .copy(nextNamePart = "device"),
+            )
+        val names = mapOf("wiim_amp_ultra" to SPEAKER, "wohnzimmer" to "Wohnzimmer")
+        val states =
+            names.entries.associate { (id, name) ->
+                val attributes = mapOf("friendly_name" to name, "mass_player_type" to "player")
+                val json = JsonObject(attributes.mapValues { JsonPrimitive(it.value) })
+                "media_player.$id" to StateJson("media_player.$id", state = "idle", attributes = json)
+            }
+        val source = Source(ConfigJson(state = RUNNING), devices = devices, entities = entities, states = states)
+        val home = Home().apply(HomeInput.Loaded(source))
+        val speaker = home.control("wohnzimmer")
+        assertEquals(DeviceId("wiim"), speaker.device)
+        assertEquals("Wohnzimmer", speaker.name)
+        assertEquals(SPEAKER, home.devices.single { it.id == DeviceId("wiim") }.name)
+    }
+
     private fun loaded(): Home = Home().apply(HomeInput.Loaded(source()))
 
     private fun Home.control(id: String): Control = controls.getValue(ControlId("media_player.$id"))
@@ -132,6 +161,7 @@ class MusicAssistantTest {
 }
 
 private const val MUSIC_ASSISTANT = "music_assistant"
+private const val SPEAKER = "WiiM Amp Ultra - Linkplay"
 private val ASSISTANT_DEVICES = listOf("kitchen", "bathroom", "office", "bedroom", "tv", "display", "group", "hall")
 private const val KITCHEN_MAC = "5c:aa:fd:12:34:56"
 private const val OFFICE_CAST = "4b6f2c1e-7a3d-4c55-9e21-0f3a8b7c6d5e"

@@ -135,11 +135,9 @@ internal class NowWords(private val resources: Resources, private val zone: Zone
             is Subject.Group -> nameList(subject.places).ifEmpty { null }
         }
 
-    // An update by its title, else by its name without the "update" Home Assistant names it with.
+    // An update by the title Home Assistant gives it, else by its name, as it is.
     private fun updateTitle(update: PendingUpdate): String =
-        update.title
-            ?: update.name.replace(TRAILING_UPDATE, "").ifEmpty { null }
-            ?: string(R.string.now_update)
+        update.title ?: update.name.ifEmpty { null } ?: string(R.string.now_update)
 
     private fun wetTitle(wet: Subject.Wet, at: Instant?): String =
         if (wet.isNow) {
@@ -195,6 +193,3 @@ private fun groupWords(alike: Alike): Int =
         Alike.Gas -> R.plurals.now_gas_alarms
         Alike.CarbonMonoxide -> R.plurals.now_co_alarms
     }
-
-// The word "update" at the end of an update's name, as Home Assistant names an update "Shelly Plug Firmware update".
-private val TRAILING_UPDATE = Regex("""\s*\bupdate$""", RegexOption.IGNORE_CASE)

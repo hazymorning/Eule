@@ -6,7 +6,7 @@ import io.github.hazymorning.zuhause.haclient.ControlKind
 
 /** S6, the reasons that depend on the unit alone: a junk name, or only metering or technical readings. */
 internal fun CardUnit.leftOutByName(junk: LeftOutWords): LeftOutReason? {
-    val words = foldedWords(sourceName)
+    val words = foldedWords(name)
     val text = " ${words.joinToString(" ")} "
     val isJunk =
         junk.words.any { folded(it) in words } ||

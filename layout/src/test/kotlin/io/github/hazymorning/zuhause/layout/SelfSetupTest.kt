@@ -61,11 +61,11 @@ class SelfSetupTest {
     }
 
     @Test
-    fun `user named main control keeps its name and room`() {
+    fun `a control the user named goes by its device's name and the user's, as Home Assistant shows it`() {
         val light = ControlId("light.shelly1_ab12cd")
         val groups = layoutOf(grown).rooms.flatMap { it.groups }
         val group = groups.single { group -> group.cards.any { it.mainControl == light } }
-        assertEquals("Licht Flur", group.cards.single { it.mainControl == light }.name)
+        assertEquals("Shelly1-AB12CD Licht Flur", group.cards.single { it.mainControl == light }.name)
         assertEquals(GroupId("${RoomId.More.value}/light"), group.id)
     }
 
@@ -73,7 +73,7 @@ class SelfSetupTest {
     fun `light group without a room absorbs its spots and lands in the kitchen`() {
         val layout = layoutOf(grown)
         val spots = layout.statusCards.single { it.mainControl == ControlId("light.kuche_spots") }
-        assertEquals(RoomId("kuche") to "Spots", spots.room to spots.name)
+        assertEquals(RoomId("kuche") to "Küche Spots", spots.room to spots.name)
         assertEquals(4, spots.includes.size)
         val shown = layout.rooms.flatMap { room -> room.groups.flatMap { it.cards } }.map { it.key }
         assertTrue(spots.includes.none { it in shown })
@@ -96,7 +96,7 @@ class SelfSetupTest {
         val generated = SelfSetup.generate(home, inputFor(home))
         val use = UseRecord().rerank(generated, unavailable, Instant.parse("2026-12-01T18:00:00Z"))
         val favourites = layoutOf(home, use).favourites
-        assertEquals(listOf("Alles aus", "Gute Nacht", "Lichter", "Spots"), favourites.map { it.name })
+        assertEquals(listOf("Alles aus", "Gute Nacht", "Wohnzimmer Lichter", "Küche Spots"), favourites.map { it.name })
     }
 
     @Test
@@ -107,18 +107,18 @@ class SelfSetupTest {
     }
 
     @Test
-    fun `a room word followed by a number stays in the name`() {
+    fun `a card in a room the setup proposed keeps its whole name, as Home Assistant shows it`() {
         val home = grownWithoutRooms
         val proposal = SelfSetup.generate(home, inputFor(home)).proposal.orEmpty()
         val confirmed = SelfSetup.generate(home, inputFor(home).copy(proposal = ProposalAnswer.Confirmed(proposal)))
         val bath = confirmed.with(emptyList()).rooms.single { it.id == RoomId("proposal/bath") }
         val lights = bath.groups.flatMap { it.cards }.filter { it.cardType == CardType.Light }
-        assertEquals(listOf("Spot Bad 1", "Spot Bad 2"), lights.map { it.name })
+        assertEquals(listOf("x_Spot Bad 1", "x_Spot Bad 2"), lights.map { it.name })
     }
 
     @Test
-    fun `a device its integration named by its address is named by its model, however long`() {
-        assertEquals("TRADFRI bulb E27 WS opal 980lm", layoutOf(grown).cardOf("light.0x84fd27fffe6d1a2e").name)
+    fun `a device its integration named by its address goes by that name, as Home Assistant shows it`() {
+        assertEquals("0x84fd27fffe6d1a2e", layoutOf(grown).cardOf("light.0x84fd27fffe6d1a2e").name)
     }
 
     @Test
