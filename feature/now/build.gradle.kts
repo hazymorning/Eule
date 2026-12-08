@@ -5,7 +5,7 @@ plugins {
 }
 
 // What is going on now in the home, at the end of Home's head: the weather now and ahead, and what asks for a look,
-// such as an open window before the rain, an alarm or an update; and who sees what of it.
+// such as an open window before the rain, an alarm or an update; and which of it each user sees.
 android {
     namespace = "io.github.hazymorning.zuhause.feature.now"
     compileSdk {
@@ -39,7 +39,7 @@ kotlin {
 
 dependencies {
     implementation(project(":feature:api"))
-    // What the home keeps for everyone and for each user comes as JSON.
+    // What the home keeps for each user comes as JSON.
     implementation(libs.kotlinx.serialization.json)
     testFixturesImplementation(project(":feature:api"))
     testImplementation(libs.junit)

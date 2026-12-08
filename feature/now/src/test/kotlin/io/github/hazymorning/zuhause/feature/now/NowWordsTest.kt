@@ -89,7 +89,7 @@ class NowWordsTest {
 
     @Test
     fun `the weather now reads its weather before its temperature, or that it is out of reach`() {
-        assertEquals("Jetzt", words.now())
+        assertEquals("Draußen", words.outside())
         assertEquals(listOf("Bewölkt", "5°"), words.weatherNow(WEATHER, isUnavailable = false))
         assertEquals(listOf("Nicht erreichbar"), words.weatherNow(WEATHER, isUnavailable = true))
     }
@@ -116,11 +116,11 @@ class NowWordsTest {
             NowState(listOf(window, door), isKnown = true, weather = WEATHER, outlook = listOf(tonight), now = NOW)
         val slides = headSlides(state, words, LocalDate.of(2026, 12, 7))
         val open = slides.getValue("a")
-        assertEquals("Bad, Offen, 2 Benachrichtigungen", open.description)
+        assertEquals("Bad, Offen, 2 Hinweise", open.description)
         assertEquals(Glyph.Window, open.glyph)
         assertEquals(listOf(Urgency.Warning, WeatherTone.Plain), listOf(open.urgency, open.tone))
         val weather = slides.getValue("weather:now")
-        assertEquals(listOf("Jetzt", "Bewölkt · 5°"), listOf(weather.title, weather.text))
+        assertEquals(listOf("Draußen", "Bewölkt · 5°"), listOf(weather.title, weather.text))
         val night = slides.getValue("weather:Tonight")
         assertEquals(listOf("Heute Nacht", "Teils bewölkt · 1 bis 3°"), listOf(night.title, night.text))
         assertEquals(Glyph.WeatherPartlyCloudyNight, night.glyph)

@@ -14,7 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -43,6 +43,7 @@ import io.github.hazymorning.zuhause.design.control.pendingRing
 import io.github.hazymorning.zuhause.design.icon.Glyph
 import io.github.hazymorning.zuhause.design.theme.Lift
 import io.github.hazymorning.zuhause.design.theme.Motion
+import io.github.hazymorning.zuhause.design.theme.Radii
 import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Text
@@ -58,15 +59,15 @@ import kotlin.math.abs
 import kotlin.math.sign
 
 /**
- * One thing going on now, in the list of all of them: its [glyph] on a disc of its colour, as Home's head shows it
- * ([NowChip]), the weather's ([tone]) or orange or red where it asks for a look ([urgency]); beside the disc its
- * [title] over what it says ([text]), the title on one line and the text on two, with when it happened ([time]) at the
- * end of the title's line, or ahead of the text where a large font leaves the title too little room beside it; and
- * under the words its [action], such as installing an update, while which ([isPending]) a short arc turns around the
- * disc, as around a round button that waits. A tap on a row whose words are cut shows them whole, and another cuts them
- * again; on any other row it opens what the row tells of ([onOpen]), as a tap on the disc always does. Swiped aside,
- * the row goes the way it was swiped and is dismissed ([onDismiss]), which a screen reader offers as an action of its
- * own.
+ * One thing going on now, in the list of all of them: its [glyph] on an icon of its colour, as round as a card's icon
+ * box and as Home's head shows it ([NowChip]), the weather's ([tone]) or orange or red where it asks for a look
+ * ([urgency]); beside the icon its [title] over what it says ([text]), the title on one line and the text on two, with
+ * when it happened ([time]) at the end of the title's line, or ahead of the text where a large font leaves the title
+ * too little room beside it; and under the words its [action], such as installing an update, while which ([isPending])
+ * a short arc turns around the icon, as around a card's icon that waits. A tap on a row whose words are cut shows them
+ * whole, and another cuts them again; on any other row it opens what the row tells of ([onOpen]), as a tap on the icon
+ * always does. Swiped aside, the row goes the way it was swiped and is dismissed ([onDismiss]), which a screen reader
+ * offers as an action of its own.
  */
 @Composable
 public fun NowRow(
@@ -145,11 +146,11 @@ public fun NowRow(
                 modifier =
                 Modifier
                     .size(Sizes.nowDisc)
-                    .pendingRing(isPending = isPending, colour = ink)
+                    .pendingRing(isPending = isPending, colour = ink, corner = Radii.iconBox)
                     .raisedBy(
                         raise = 1f,
                         face = colours.nowFace(tone, urgency),
-                        shape = CircleShape,
+                        shape = RoundedCornerShape(Radii.iconBox),
                         lift = Lift.Control,
                     )
                     .then(onOpen?.let { Modifier.tappable(onTap = it, label = details) } ?: Modifier),

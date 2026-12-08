@@ -32,6 +32,7 @@ import io.github.hazymorning.zuhause.design.card.CardControl
 import io.github.hazymorning.zuhause.design.card.CardLevel
 import io.github.hazymorning.zuhause.design.card.CardLook
 import io.github.hazymorning.zuhause.design.card.DeviceCard
+import io.github.hazymorning.zuhause.design.control.SwitchBar
 import io.github.hazymorning.zuhause.design.icon.Glyph
 import io.github.hazymorning.zuhause.design.navigation.HeaderList
 import io.github.hazymorning.zuhause.design.navigation.StepList
@@ -39,18 +40,20 @@ import io.github.hazymorning.zuhause.design.navigation.TabHeader
 import io.github.hazymorning.zuhause.design.now.NowChip
 import io.github.hazymorning.zuhause.design.now.NowSlide
 import io.github.hazymorning.zuhause.design.room.RoomHero
+import io.github.hazymorning.zuhause.design.settings.Hint
+import io.github.hazymorning.zuhause.design.settings.ListRow
+import io.github.hazymorning.zuhause.design.settings.SettingsGroup
+import io.github.hazymorning.zuhause.design.settings.SettingsSection
 import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.ZuhauseTheme
 import io.github.hazymorning.zuhause.edit.HomeEdit
 import io.github.hazymorning.zuhause.feature.now.NowListShown
 import io.github.hazymorning.zuhause.feature.now.NowListSpecimen
-import io.github.hazymorning.zuhause.feature.now.NowSettingsSpecimen
 import io.github.hazymorning.zuhause.haclient.Capabilities
 import io.github.hazymorning.zuhause.haclient.CardType
 import io.github.hazymorning.zuhause.haclient.ControlId
 import io.github.hazymorning.zuhause.haclient.ControlState
-import io.github.hazymorning.zuhause.haclient.Person
 import io.github.hazymorning.zuhause.haclient.RoomId
 import io.github.hazymorning.zuhause.home.HomeBlock
 import io.github.hazymorning.zuhause.home.HomeScreen
@@ -361,13 +364,28 @@ class GapsTest {
 
     @Test
     @Config(qualifiers = "w448dp-h1600dp-xxhdpi")
-    fun aSwitchInAGroupLiesOnItsFaceAsARowAndItsHintStandsAHeadingUnder() = measure(
-        content = { NowSettingsSpecimen(people = people, isAdmin = false) },
+    fun aSwitchInAGroupLiesOnItsFaceAsARowAndAHintStandsAHeadingUnderItsGroup() = measure(
+        content = {
+            StepList(title = TITLE, contentPadding = PaddingValues()) {
+                item {
+                    SettingsSection(title = null) {
+                        SettingsGroup(rows = listOf({ SwitchBar(label = WEATHER, isOn = true, onToggle = {}) }))
+                    }
+                }
+                item {
+                    SettingsSection(title = null) {
+                        SettingsGroup(rows = listOf({ ListRow(title = UPDATES, detail = EVERYONE, isPlain = true) }))
+                        Hint(HINT)
+                    }
+                }
+            }
+        },
     ) {
-        val (switch, row) = compose.onAllNodesWithText(WEATHER, useUnmergedTree = true).fetchSemanticsNodes()
+        val switch = compose.onAllNodesWithText(WEATHER, useUnmergedTree = true).fetchSemanticsNodes().first()
+        val row = compose.onAllNodesWithText(UPDATES, useUnmergedTree = true).fetchSemanticsNodes().first()
         assertGap(expected = none, from = switch.positionInRoot.x, to = row.positionInRoot.x, what = "switch to row")
-        val hint = text(ADMIN_ONLY).top
-        assertGap(expected = Spacing.row + Spacing.heading, from = text(NOBODY).bottom, to = hint, what = "hint")
+        val hint = text(HINT).top
+        assertGap(expected = Spacing.row + Spacing.heading, from = text(EVERYONE).bottom, to = hint, what = "hint")
     }
 
     // Shows [content] on a phone, in the theme, and measures it.
@@ -413,7 +431,7 @@ class GapsTest {
 
     private fun SemanticsNode.span(): Span = Span(top = positionInRoot.y, bottom = positionInRoot.y + size.height)
 
-    // What is going on now, as Home's head shows it at its end: a slide titled "Jetzt" that says [text], or nothing.
+    // What is going on now, as Home's head shows it at its end: a slide titled "Draußen" that says [text], or nothing.
     @Composable
     private fun Now(text: String?) {
         val slide =
@@ -450,13 +468,6 @@ class GapsTest {
         )
 
     // A room by its [name].
-    // Anna, who signs in, and Ben, who does not.
-    private val people =
-        listOf(
-            Person(id = ControlId("person.anna"), name = "Anna", userId = "anna", picture = null),
-            Person(id = ControlId("person.ben"), name = "Ben", userId = null, picture = null),
-        )
-
     private fun roomNamed(name: String): RoomSummary = room.copy(id = RoomId(name), name = name)
 
     // One card more than a row of cards more than a section shows at first: it shows the first rows, the rest a tap
@@ -507,7 +518,7 @@ private const val SECOND = "Küche"
 private const val THIRD = "Flur"
 private const val PICTURE = 64
 private const val NOW = "weather:now"
-private const val NOW_TITLE = "Jetzt"
+private const val NOW_TITLE = "Draußen"
 private const val NOW_TEXT = "Regen · 5°"
 
 // The words of the list of what is going on now and of its page, as the fixtures and the app's words in English say.
@@ -519,8 +530,9 @@ private const val HALL_MOTION = "Bewegungsmelder Flur"
 private const val LOW = "12%"
 private const val DISMISS_ALL = "Dismiss all"
 private const val WEATHER = "Weather"
-private const val NOBODY = "Nobody"
-private const val ADMIN_ONLY = "Only an administrator can change who sees what."
+private const val UPDATES = "Updates"
+private const val EVERYONE = "Everyone"
+private const val HINT = "Home Assistant tells the rest."
 
 // Half a pixel at the phone's density: what rounding to whole pixels can take from a gap, in dp.
 private const val TOLERANCE = 0.2f

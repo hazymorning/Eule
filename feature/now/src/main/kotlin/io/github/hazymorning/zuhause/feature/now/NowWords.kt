@@ -55,8 +55,11 @@ internal class NowWords(private val resources: Resources, private val zone: Zone
             ?: string(if (shown.isAfter(now)) R.string.now_soon else R.string.now_just_now)
     }
 
-    /** "Now", which heads the weather now. */
-    fun now(): String = Formats.now(locale)
+    /** What the card at the end of Home's head is called, which heads its list: "Notices". */
+    fun name(): String = string(R.string.now_name)
+
+    /** "Outside", which heads the weather now. */
+    fun outside(): String = string(R.string.now_outside)
 
     /** The day it is [now] where the phone is, from which the days ahead are named. */
     fun today(now: Instant): LocalDate = now.atZone(zone).toLocalDate()
@@ -106,7 +109,7 @@ internal class NowWords(private val resources: Resources, private val zone: Zone
         return listOfNotNull(weatherText(outlook.shownCondition)?.let(::string), range)
     }
 
-    /** How many entries there are: "3 notifications". */
+    /** How many entries there are: "3 notices". */
     fun count(count: Int): String = plural(R.plurals.now_count, count)
 
     /** What the entry says beyond its title, where it says anything, such as a notification's message. */

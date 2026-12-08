@@ -8,7 +8,6 @@ import io.github.hazymorning.zuhause.haclient.ControlId
 import io.github.hazymorning.zuhause.haclient.ControlKind
 import io.github.hazymorning.zuhause.haclient.Notification
 import io.github.hazymorning.zuhause.haclient.PendingUpdate
-import io.github.hazymorning.zuhause.haclient.Person
 import io.github.hazymorning.zuhause.haclient.Weather
 import java.time.Duration
 import java.time.Instant
@@ -43,7 +42,7 @@ public fun NowListSpecimen(weather: Weather?, shown: NowListShown) {
         }
     val state = NowState(entries = entries, isKnown = true, weather = weather, isAdmin = true, now = now)
     val words = rememberNowWords()
-    SheetFrame(title = words.now(), subtitle = words.listSubtitle(state), onClose = {}) {
+    SheetFrame(title = words.name(), subtitle = words.listSubtitle(state), onClose = {}) {
         NowRows(
             state = state,
             words = words,
@@ -57,49 +56,24 @@ public fun NowListSpecimen(weather: Weather?, shown: NowListShown) {
 }
 
 /**
- * The page of what Home's head tells to the first of [people] who signs in: as an administrator with the rules the
- * home starts with, or as someone else, for whom the home shows updates only to another person and who turned
- * notifications off.
+ * The page of what Home's head tells: as the user finds it at first ([hasChosen] false), or once they turned
+ * notifications off and weak batteries on.
  */
 @Composable
-public fun NowSettingsSpecimen(people: List<Person>, isAdmin: Boolean) {
+public fun NowSettingsSpecimen(hasChosen: Boolean) {
     val now = remember { Instant.now() }
-    val viewer = people.signingIn().firstOrNull()?.id
-    val state =
-        NowState(
-            isKnown = true,
-            people = people,
-            viewer = viewer,
-            rules = NowRules(),
-            choices = NowChoices(),
-            isAdmin = isAdmin,
-            now = now,
-        )
-    val shown =
-        if (isAdmin) {
-            state
+    val choices =
+        if (hasChosen) {
+            NowChoices().with(NowTopic.System, isOn = false).with(NowTopic.Batteries, isOn = true)
         } else {
-            val other = people.firstOrNull { it.id != viewer }
-            val rules = NowRules().with(NowTopic.Updates, Audience.Only(listOfNotNull(other?.id?.value)))
-            state.copy(rules = rules, choices = NowChoices(off = setOf(NowTopic.System)))
+            NowChoices()
         }
-    NowSettingsScreen(state = shown, onChoice = { _, _ -> }, onAudience = {}, contentPadding = PaddingValues())
-}
-
-/** The page of who sees updates, which only the first of [people] who signs in does. */
-@Composable
-public fun NowAudienceSpecimen(people: List<Person>) {
-    val signingIn = people.signingIn()
-    AudienceScreen(
-        topic = NowTopic.Updates,
-        audience = Audience.Only(signingIn.take(1).map { it.id.value }),
-        people = signingIn,
-        onAudience = {},
+    NowSettingsScreen(
+        state = NowState(isKnown = true, choices = choices, now = now),
+        onChoice = { _, _ -> },
         contentPadding = PaddingValues(),
     )
 }
-
-private fun List<Person>.signingIn() = filter { it.userId != null }
 
 private fun several(now: Instant, isInstalling: Boolean): List<NowEntry> =
     listOf(

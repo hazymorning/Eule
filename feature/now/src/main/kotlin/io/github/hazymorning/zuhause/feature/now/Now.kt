@@ -7,8 +7,8 @@ import io.github.hazymorning.zuhause.feature.Slot
 
 /**
  * What is going on now in the home, at the end of Home's head: the weather now and ahead, and what asks for a look,
- * such as a window open before the rain, an alarm or an update, each for those the home's rules show it to and who keep
- * it on for themselves. A tap on it opens the list of all of it; Settings sets up what it tells, and for whom.
+ * such as a window open before the rain, an alarm or an update, each for those who keep it on for themselves. A tap on
+ * it opens the list of all of it; Settings sets up what it tells.
  */
 public object Now : Feature {
     override val homeHead: Slot = { host, pages -> NowHead(host, pages) }
@@ -22,12 +22,7 @@ public object Now : Feature {
 
     override val pages: List<Page<*>> =
         listOf(
-            Page(NowSettingsKey::class, NowSettingsKey.serializer()) { _, host, pages ->
-                NowSettingsEntry(host, pages)
-            },
-            Page(NowAudienceKey::class, NowAudienceKey.serializer()) { key, host, pages ->
-                NowAudienceEntry(host, pages, key)
-            },
+            Page(NowSettingsKey::class, NowSettingsKey.serializer()) { _, host, _ -> NowSettingsEntry(host) },
         )
 
     override val setUp: Slot = { host, pages -> NowSetUpRow(host, pages) }

@@ -34,7 +34,7 @@ internal fun headSlides(state: NowState, words: NowWords, today: LocalDate): Map
         slides +=
             slide(
                 key = WEATHER_NOW,
-                title = words.now(),
+                title = words.outside(),
                 parts = words.weatherNow(weather, state.isWeatherUnavailable),
                 count = count,
                 glyph = weatherGlyph(weather.condition),

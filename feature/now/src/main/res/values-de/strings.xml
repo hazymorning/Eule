@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="now_name">Hinweise</string>
+    <string name="now_outside">Draußen</string>
     <string name="now_notification">Benachrichtigung</string>
     <string name="now_update">Update</string>
     <string name="now_update_version">Update %1$s verfügbar</string>
@@ -28,10 +30,6 @@
     <string name="now_install">Installieren</string>
     <string name="now_installing">Wird installiert</string>
     <string name="now_settings_subtitle">Was die Karte oben auf Home zeigt</string>
-    <string name="now_for_me">Für mich</string>
-    <string name="now_who_sees">Wer sieht was</string>
-    <string name="now_admin_only">Nur Administratoren können ändern, wer was sieht.</string>
-    <string name="now_not_for_you">Für dich ausgeblendet</string>
     <string name="now_topic_weather">Wetter</string>
     <string name="now_topic_weather_detail">Regen, Schnee, Gewitter oder Hagel in den nächsten 6 Stunden, Frost in den nächsten 18</string>
     <string name="now_topic_alarms">Alarme</string>
@@ -44,22 +42,13 @@
     <string name="now_topic_system_detail">Benachrichtigungen und Reparaturen von Home Assistant</string>
     <string name="now_topic_batteries">Schwache Batterien</string>
     <string name="now_topic_batteries_detail">Bei %1$s oder weniger, solange sie nicht laden</string>
-    <string name="now_everyone">Alle</string>
-    <string name="now_only">Nur diese Personen</string>
-    <string name="now_except">Alle außer diesen</string>
-    <string name="now_nobody">Niemand</string>
-    <string name="now_only_named">Nur %1$s</string>
-    <string name="now_except_named">Alle außer %1$s</string>
-    <string name="now_people">Personen</string>
-    <string name="now_audience_subtitle">Wer das auf Home sieht</string>
-    <string name="now_no_people">Home Assistant kennt noch keine Person mit Benutzerkonto.</string>
     <plurals name="now_topics_on">
         <item quantity="one">%1$d von %2$d Thema</item>
         <item quantity="other">%1$d von %2$d Themen</item>
     </plurals>
     <plurals name="now_count">
-        <item quantity="one">1 Benachrichtigung</item>
-        <item quantity="other">%d Benachrichtigungen</item>
+        <item quantity="one">1 Hinweis</item>
+        <item quantity="other">%d Hinweise</item>
     </plurals>
     <plurals name="now_windows">
         <item quantity="one">1 Fenster offen</item>

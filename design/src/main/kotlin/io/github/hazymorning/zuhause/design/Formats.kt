@@ -165,12 +165,6 @@ public object Formats {
             .replace(Regex("""^0(?=\d\D)"""), "")
     }
 
-    /** The word for now that heads what tells the present, as the language has it: "Now", German "Jetzt". */
-    public fun now(locale: Locale): String =
-        RelativeDateTimeFormatter.getInstance(ULocale.forLocale(locale))
-            .format(RelativeDateTimeFormatter.Direction.PLAIN, RelativeDateTimeFormatter.AbsoluteUnit.NOW)
-            .replaceFirstChar { it.titlecase(locale) }
-
     /**
      * How long ago [at] was, or how soon it comes, from [now], in short, by the nearest minute, hour or day, in words
      * where the language has them ("5 min ago", "in 2 hr", "yesterday", German "vor 5 Min.", "gestern"); null within

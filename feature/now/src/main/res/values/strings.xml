@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="now_name">Notices</string>
+    <string name="now_outside">Outside</string>
     <string name="now_notification">Notification</string>
     <string name="now_update">Update</string>
     <string name="now_update_version">Update %1$s available</string>
@@ -28,10 +30,6 @@
     <string name="now_install">Install</string>
     <string name="now_installing">Installing</string>
     <string name="now_settings_subtitle">What the card at the top of Home tells</string>
-    <string name="now_for_me">For me</string>
-    <string name="now_who_sees">Who sees what</string>
-    <string name="now_admin_only">Only an administrator can change who sees what.</string>
-    <string name="now_not_for_you">Not shown to you</string>
     <string name="now_topic_weather">Weather</string>
     <string name="now_topic_weather_detail">Rain, snow, thunder or hail in the next 6 hours, frost in the next 18</string>
     <string name="now_topic_alarms">Alarms</string>
@@ -44,22 +42,13 @@
     <string name="now_topic_system_detail">Notifications and repairs from Home Assistant</string>
     <string name="now_topic_batteries">Low batteries</string>
     <string name="now_topic_batteries_detail">At %1$s or less while not charging</string>
-    <string name="now_everyone">Everyone</string>
-    <string name="now_only">Only these people</string>
-    <string name="now_except">Everyone but these</string>
-    <string name="now_nobody">Nobody</string>
-    <string name="now_only_named">Only %1$s</string>
-    <string name="now_except_named">Everyone but %1$s</string>
-    <string name="now_people">People</string>
-    <string name="now_audience_subtitle">Who sees this on Home</string>
-    <string name="now_no_people">Home Assistant knows no person with a user account yet.</string>
     <plurals name="now_topics_on">
         <item quantity="one">%1$d of %2$d topic</item>
         <item quantity="other">%1$d of %2$d topics</item>
     </plurals>
     <plurals name="now_count">
-        <item quantity="one">1 notification</item>
-        <item quantity="other">%d notifications</item>
+        <item quantity="one">1 notice</item>
+        <item quantity="other">%d notices</item>
     </plurals>
     <plurals name="now_windows">
         <item quantity="one">1 window open</item>

@@ -24,6 +24,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import io.github.hazymorning.zuhause.HeadingAction
 import io.github.hazymorning.zuhause.PageSection
 import io.github.hazymorning.zuhause.R
@@ -130,8 +131,10 @@ fun HomeScreen(
         val columns = pageColumns(maxWidth)
         HeldSectionScroll(drag)
         CompositionLocalProvider(LocalCardTransfer provides transfer, LocalArranging provides isArranging) {
+            // What Home's head shows at its end stands over the last column of the cards, where there are two.
+            val endWidth = columns.column.takeIf { columns.perRow > 1 }
             HeaderList(
-                header = { Head(state = state, end = headEnd) },
+                header = { Head(state = state, endWidth = endWidth, end = headEnd) },
                 contentPadding = contentPadding,
                 scroll = scroll,
                 isHeaderFixed = false,
@@ -349,12 +352,14 @@ private fun blockKey(section: Section): String =
     }
 
 // The head, laid out as every tab's ([tabHead]): the home's name over the day, and at their [end] what the blocks show
-// there. A name too long for its line takes a second one.
+// there, as wide as [endWidth] where it is given, the last column of the cards under it. A name too long for its line
+// takes a second one.
 @Composable
-private fun Head(state: HomeUiState, end: @Composable () -> Unit) {
+private fun Head(state: HomeUiState, endWidth: Dp?, end: @Composable () -> Unit) {
     val colours = Zuhause.colours
     WordsFirst(
         modifier = Modifier.tabHead(),
+        endWidth = endWidth,
         start = {
             Column {
                 Text(
@@ -368,26 +373,43 @@ private fun Head(state: HomeUiState, end: @Composable () -> Unit) {
             }
         },
         end = {
-            // As far down as the name, so that what it shows centres on the words rather than on the room above them.
-            Box(Modifier.padding(top = titleInset()).testTag(TestTags.HOME_NOW)) { end() }
+            // As far down as the name, so that what it shows centres on the words rather than on the room above them;
+            // as wide as its place, which its own least does not hold back.
+            Box(
+                modifier = Modifier.padding(top = titleInset()).testTag(TestTags.HOME_NOW),
+                propagateMinConstraints = true,
+            ) {
+                end()
+            }
         },
     )
 }
 
-// [start] and, centred on it, [end] at the right, where it shows anything. [start]'s lines keep to their natural width
-// where the row holds them beside [end] at its least, and [end] takes the room they leave; where they do not, [end]
-// keeps to its least and [start] wraps beside it.
+// [start] and, centred on it, [end] at the right, where it shows anything. Where [endWidth] is given, [end] is as wide
+// and [start] wraps in the room it leaves. Else [start]'s lines keep to their natural width where the row holds them
+// beside [end] at its least, and [end] takes the room they leave; where they do not, [end] keeps to its least and
+// [start] wraps beside it.
 @Composable
-private fun WordsFirst(modifier: Modifier, start: @Composable () -> Unit, end: @Composable () -> Unit) {
+private fun WordsFirst(
+    modifier: Modifier,
+    endWidth: Dp?,
+    start: @Composable () -> Unit,
+    end: @Composable () -> Unit,
+) {
     Layout(contents = listOf(start, end), modifier = modifier) { (starts, ends), constraints ->
         val width = constraints.maxWidth
         val gap = Spacing.item.roundToPx()
         val words = starts.single()
+        val given = endWidth?.roundToPx()?.coerceAtMost(width)
         val last =
-            ends.singleOrNull()?.let { measurable ->
-                val least = measurable.minIntrinsicWidth(constraints.maxHeight)
-                val room = width - words.maxIntrinsicWidth(constraints.maxHeight) - gap
-                measurable.measure(Constraints(maxWidth = room.coerceAtLeast(least).coerceAtMost(width)))
+            ends.singleOrNull()?.takeIf { it.maxIntrinsicWidth(constraints.maxHeight) > 0 }?.let { measurable ->
+                if (given != null) {
+                    measurable.measure(Constraints.fixedWidth(given))
+                } else {
+                    val least = measurable.minIntrinsicWidth(constraints.maxHeight)
+                    val room = width - words.maxIntrinsicWidth(constraints.maxHeight) - gap
+                    measurable.measure(Constraints(maxWidth = room.coerceAtLeast(least).coerceAtMost(width)))
+                }
             }?.takeIf { it.width > 0 }
         val left = width - (last?.let { it.width + gap } ?: 0)
         val first = words.measure(Constraints(maxWidth = left.coerceAtLeast(0)))

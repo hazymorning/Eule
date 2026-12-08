@@ -56,7 +56,7 @@ internal fun NowList(host: Host, pages: Pages, onClose: () -> Unit) {
     // The installs asked for that the home has not begun yet.
     var asked by remember { mutableStateOf(emptySet<String>()) }
     Sheet(
-        title = words.now(),
+        title = words.name(),
         subtitle = words.listSubtitle(state),
         onDismiss = onClose,
         isOpen = !state.isKnown || state.entries.isNotEmpty(),

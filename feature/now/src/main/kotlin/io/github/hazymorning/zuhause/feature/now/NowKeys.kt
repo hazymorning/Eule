@@ -7,10 +7,6 @@ import kotlinx.serialization.Serializable
 @Serializable
 public data object NowListKey : NavKey
 
-/** The page of what Home's head tells, a step down from Settings: what the user sees, and who sees what. */
+/** The page of what Home's head tells, a step down from Settings: which topics the user sees. */
 @Serializable
 public data object NowSettingsKey : NavKey
-
-/** The page of who sees the topic under [topic], a step down from [NowSettingsKey]. */
-@Serializable
-public data class NowAudienceKey(public val topic: String) : NavKey

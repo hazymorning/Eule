@@ -14,7 +14,6 @@ import io.github.hazymorning.zuhause.design.theme.Urgency
 import io.github.hazymorning.zuhause.design.theme.WeatherTone
 import io.github.hazymorning.zuhause.design.theme.ZuhauseTheme
 import io.github.hazymorning.zuhause.feature.R as FeatureR
-import io.github.hazymorning.zuhause.feature.now.NowAudienceSpecimen
 import io.github.hazymorning.zuhause.feature.now.NowListShown
 import io.github.hazymorning.zuhause.feature.now.NowListSpecimen
 import io.github.hazymorning.zuhause.feature.now.NowSettingsSpecimen
@@ -26,8 +25,7 @@ import io.github.hazymorning.zuhause.haclient.Home
 import java.time.LocalTime
 
 // What is going on now beyond Home's head, on the live home: its list in its sheet with five entries, with the update
-// installing, and with one; the page in Settings for an administrator and for someone else, each also scrolled to its
-// end; and who sees updates.
+// installing, and with one; and the page in Settings as the user finds it at first and once they chose.
 val nowSpecimens: List<Specimen> =
     listOf(
         Specimen(
@@ -45,19 +43,15 @@ val nowSpecimens: List<Specimen> =
             name = "nowSettings",
             states =
             mapOf(
-                "admin" to { home: Home? -> NowSettingsPage(checkNotNull(home), isAdmin = true) },
-                "member" to { home: Home? -> NowSettingsPage(checkNotNull(home), isAdmin = false) },
-                "adminEnd" to { home: Home? -> NowSettingsPage(checkNotNull(home), isAdmin = true) },
-                "memberEnd" to { home: Home? -> NowSettingsPage(checkNotNull(home), isAdmin = false) },
-                "audience" to { home: Home? -> ZuhauseTheme { NowAudienceSpecimen(checkNotNull(home).people) } },
+                "atFirst" to { _: Home? -> NowSettingsPage(hasChosen = false) },
+                "chosen" to { _: Home? -> NowSettingsPage(hasChosen = true) },
             ),
-            scrolls = mapOf("adminEnd" to TO_THE_END, "memberEnd" to TO_THE_END),
         ),
     )
 
 @Composable
-private fun NowSettingsPage(home: Home, isAdmin: Boolean) {
-    ZuhauseTheme { NowSettingsSpecimen(home.people, isAdmin) }
+private fun NowSettingsPage(hasChosen: Boolean) {
+    ZuhauseTheme { NowSettingsSpecimen(hasChosen) }
 }
 
 @Composable
@@ -87,17 +81,18 @@ internal fun HeadNowSpecimen(state: AppState, now: HeadNow = HeadNow.AtRest) {
     }
     val locale = LocalConfiguration.current.locales[0]
     val condition = weather.condition
+    val outside = stringResource(NowR.string.now_outside)
     val weatherNow =
         NowSlide(
             key = "weather:now",
-            title = Formats.now(locale),
+            title = outside,
             text =
             listOfNotNull(
                 weatherText(condition)?.let { stringResource(it) },
                 weather.temperature?.let { Formats.weatherTemperature(it, locale) },
             ).joinToString(Formats.SEPARATOR),
             glyph = weatherGlyph(condition),
-            description = Formats.now(locale),
+            description = outside,
             tone = weatherTone(condition, isUnavailable = false, cloudCoverage = weather.cloudCoverage),
         )
     val evening =
@@ -150,9 +145,6 @@ internal fun HeadNowSpecimen(state: AppState, now: HeadNow = HeadNow.AtRest) {
     val count = if (now == HeadNow.Warning) 2 else 0
     NowChip(slide = slides.first(), slides = slides, count = count, onTurn = { _, _ -> }, onTap = {})
 }
-
-// Further than either page scrolls, so that it shows its end.
-private const val TO_THE_END = 2000f
 
 private val RAIN_HOUR = LocalTime.of(15, 0)
 private const val OPEN_WINDOWS = 2

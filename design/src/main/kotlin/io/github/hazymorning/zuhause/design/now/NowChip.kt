@@ -17,7 +17,7 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
@@ -39,15 +39,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.BlurEffect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.GraphicsLayerScope
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathMeasure
 import androidx.compose.ui.graphics.RenderEffect
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.drawOutline
@@ -97,6 +99,7 @@ import io.github.hazymorning.zuhause.design.theme.Alphas
 import io.github.hazymorning.zuhause.design.theme.Colours
 import io.github.hazymorning.zuhause.design.theme.Lift
 import io.github.hazymorning.zuhause.design.theme.Motion
+import io.github.hazymorning.zuhause.design.theme.Radii
 import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Text
@@ -120,9 +123,9 @@ import kotlin.math.roundToInt
 import kotlin.math.roundToLong
 
 /**
- * One of what Home's head tells ([NowChip]): a [title] over a [text], such as "Jetzt" over "Bewölkt · −1°" or a window
- * left open over its room, beside a [glyph] on a disc of the weather's [tone], or of its [urgency] where it asks for a
- * look. A screen reader reads it as [description] says. Its [key] tells it from the others as they change.
+ * One of what Home's head tells ([NowChip]): a [title] over a [text], such as "Draußen" over "Bewölkt · −1°" or a
+ * window left open over its room, beside a [glyph] on an icon of the weather's [tone], or of its [urgency] where it
+ * asks for a look. A screen reader reads it as [description] says. Its [key] tells it from the others as they change.
  */
 @Immutable
 public data class NowSlide(
@@ -142,23 +145,24 @@ public data class NowSlide(
 public enum class NowTurn { Itself, Swipe, Step }
 
 /**
- * What is going on now, at the end of Home's head, set into the page as a block is ([block]) and as wide as the widest
- * of its [slides] where the head has the room, asking no more than the width of its place ([NowChipPlaceholder]), so
- * that the words beside it never wrap anew for what it tells: the [slide] it tells, its glyph on a disc of the slide's
- * colour, raised off the block as the round action of a tile that is off is ([Lift.Control]), and beside it the slide's
- * title over its text. Where more than one slide turns, a ring runs around the disc for the time of each
- * ([Timing.nowTurn]), and at its end the head turns to the next ([onTurn]): the words rise away as the next rise in
- * from below, and the glyph shrinks away as the next grows in. A swipe across the head turns it to either side by hand,
- * and a key or a screen reader's action turns it a step up or down. Words too long for their line rest, run along it to
- * their end and rest again ([Timing.runningHold], [Sizes.runningSpeed]), and run back when the same slide begins its
- * time anew, which takes longer for them, up to [Timing.nowTurnLongest]; where the phone removes animations, they end
- * with an ellipsis instead. The disc is the weather's ([NowSlide.tone]) or, where the slide asks for a look, orange or
- * red ([Urgency]), and red breathes over the whole head while a critical slide shows. The [count] of what asks for a
- * look marks the disc from two, "9+" past nine. A tap opens what the head tells ([onTap]); while that is open
- * ([isPaused]), the head turns no further and a slide that comes takes the place of the last at once. [step] and
- * [isSideways] tell how [slide] came: a step onward (1) or back (−1), after a swipe or not. The first time Home shows
- * it ([isIntroduced]), the first slide comes in as if turned to ([onIntroduced]), where more than one will turn. [news]
- * is read out as it comes.
+ * What is going on now, at the end of Home's head: a card set into the page as a block is ([block]), as wide as the
+ * widest of its [slides] where the head has the room, or as its place is given, asking no more than the width of its
+ * place ([NowChipPlaceholder]), so that the words beside it never wrap anew for what it tells: the [slide] it tells,
+ * its glyph on an icon of the slide's colour, as round as a card's icon box ([Radii.iconBox]), raised off the block as
+ * the round action of a tile that is off is ([Lift.Control]), and beside it, a little further than a card's words
+ * ([Spacing.nowWords]), the slide's title over its text. Where more than one slide turns, a ring runs around the icon
+ * for the time of each ([Timing.nowTurn]), and at its end the head turns to the next ([onTurn]): the words rise away as
+ * the next rise in from below, and the glyph shrinks away as the next grows in. A swipe across the head turns it to
+ * either side by hand, and a key or a screen reader's action turns it a step up or down. Words too long for their line
+ * rest, run along it to their end and rest again ([Timing.runningHold], [Sizes.runningSpeed]), and run back when the
+ * same slide begins its time anew, which takes longer for them, up to [Timing.nowTurnLongest]; where the phone removes
+ * animations, they end with an ellipsis instead. The icon is the weather's ([NowSlide.tone]) or, where the slide asks
+ * for a look, orange or red ([Urgency]), and red breathes over the whole head while a critical slide shows. The [count]
+ * of what asks for a look marks the icon from two, "9+" past nine. A tap opens what the head tells ([onTap]); while
+ * that is open ([isPaused]), the head turns no further and a slide that comes takes the place of the last at once.
+ * [step] and [isSideways] tell how [slide] came: a step onward (1) or back (−1), after a swipe or not. The first time
+ * Home shows it ([isIntroduced]), the first slide comes in as if turned to ([onIntroduced]), where more than one will
+ * turn. [news] is read out as it comes.
  */
 @Composable
 public fun NowChip(
@@ -298,18 +302,19 @@ public fun NowChip(
                         }
                     },
                 )
-                .block(CircleShape)
+                .block(HeadShape)
                 .pulse(isOn = slide.urgency == Urgency.Critical && !isPaused, isStill = isStill)
                 .animateContentSize(Motion.turnIn()),
-            measurePolicy = remember(room) { CapsulePolicy(room) },
+            measurePolicy = remember(room) { HeadPolicy(room) },
         )
     }
 }
 
 /**
- * The place of what is going on now while the home loads: a capsule as tall as [NowChip] is, by its disc or by its two
+ * The place of what is going on now while the home loads: a card as tall as [NowChip] is, by its icon or by its two
  * lines at the phone's font size, and as wide as the least the chip asks, about its width with the weather now alone,
- * breathing as every placeholder does, so that the head keeps its height and its words as the home comes.
+ * or as its place is given, breathing as every placeholder does, so that the head keeps its height and its words as
+ * the home comes.
  */
 @Composable
 public fun NowChipPlaceholder(modifier: Modifier = Modifier) {
@@ -322,11 +327,12 @@ public fun NowChipPlaceholder(modifier: Modifier = Modifier) {
             val lines = measurer.lineHeight(title) + measurer.lineHeight(label)
             with(density) { Spacing.inset * 2 + maxOf(Sizes.nowDisc, lines.toDp()) }
         }
-    Placeholder(modifier = modifier.size(width = height * PLACE_WIDTH, height = height), shape = CircleShape)
+    Placeholder(modifier = modifier.size(width = height * PLACE_WIDTH, height = height))
 }
 
-// The disc of the slide that shows, its glyph turning with the slide, the ring of the time that runs around it while
-// more than one slide turns, and the count of what asks for a look on its top end corner.
+// The icon of the slide that shows, a box as round as a card's icon box ([Radii.iconBox]), its glyph turning with the
+// slide, the ring of the time that runs around it while more than one slide turns, and the count of what asks for a
+// look on its top end corner.
 @Composable
 private fun Disc(slide: NowSlide, turn: Turn, cycle: Cycle, isRingShown: Boolean, count: Int, lengths: Lengths) {
     val colours = Zuhause.colours
@@ -343,7 +349,7 @@ private fun Disc(slide: NowSlide, turn: Turn, cycle: Cycle, isRingShown: Boolean
                 Modifier
                     .size(Sizes.nowDisc)
                     .cycleRing(cycle = cycle, isShown = isRingShown, ink = ink, lengths = lengths)
-                    .raisedBy(raise = 1f, face = face, shape = CircleShape, lift = Lift.Control),
+                    .raisedBy(raise = 1f, face = face, shape = IconShape, lift = Lift.Control),
                 contentAlignment = Alignment.Center,
             ) {
                 key(slide.key) {
@@ -399,7 +405,7 @@ private fun Words(slide: NowSlide, turn: Turn, cycle: Cycle, drag: () -> Float, 
         },
         modifier = Modifier.turnFade(turn, lengths),
     ) { measurables, constraints ->
-        val gap = Spacing.item.roundToPx()
+        val gap = Spacing.nowWords.roundToPx()
         val line = Constraints(maxWidth = (constraints.maxWidth - gap * 2).coerceAtLeast(0))
         val slides = measurables.map { it.measure(line) }
         layout(constraints.maxWidth, constraints.maxHeight) {
@@ -517,26 +523,48 @@ private fun DrawScope.edgeFade(edge: Float, isAcross: Boolean): Brush {
     return if (isAcross) Brush.horizontalGradient(*stops) else Brush.verticalGradient(*stops)
 }
 
-// The ring of the time of the slide that shows, outside the disc, where a round button's ring of waiting is: it runs
-// around from the top as the time does, in the glyph's ink, and fades over the last of it.
+// The ring of the time of the slide that shows, around the icon, where a card icon's ring of waiting is, as round as
+// the icon and the gap around it: it runs around from the middle of its top as the time does, in the glyph's ink, and
+// fades over the last of it.
 private fun Modifier.cycleRing(cycle: Cycle, isShown: Boolean, ink: Color, lengths: Lengths): Modifier =
-    drawWithContent {
-        drawContent()
-        if (!isShown) return@drawWithContent
-        val done = (cycle.elapsed.toFloat() / cycle.length(lengths)).coerceIn(0f, 1f)
-        if (done <= 0f) return@drawWithContent
-        val fading = (1f - done) / Motion.cycleFade
-        val radius = size.minDimension / 2 + Sizes.pendingRingInset.toPx()
-        drawArc(
-            color = ink,
-            startAngle = TOP,
-            sweepAngle = WHOLE_TURN * done,
-            useCenter = false,
-            topLeft = center - Offset(radius, radius),
-            size = Size(radius * 2, radius * 2),
-            alpha = Alphas.cycleRing * fading.coerceAtMost(1f),
-            style = Stroke(width = Sizes.pendingRing.toPx()),
-        )
+    drawWithCache {
+        val inset = Sizes.pendingRingInset.toPx()
+        val around = Rect(left = -inset, top = -inset, right = size.width + inset, bottom = size.height + inset)
+        val measure = PathMeasure().apply { setPath(outlineFromTop(around, Radii.iconBox.toPx() + inset), true) }
+        val length = measure.length
+        val ring = Path()
+        val stroke = Stroke(width = Sizes.pendingRing.toPx())
+        onDrawWithContent {
+            drawContent()
+            if (!isShown) return@onDrawWithContent
+            val done = (cycle.elapsed.toFloat() / cycle.length(lengths)).coerceIn(0f, 1f)
+            if (done <= 0f) return@onDrawWithContent
+            val fading = (1f - done) / Motion.cycleFade
+            ring.rewind()
+            measure.getSegment(0f, length * done, ring, startWithMoveTo = true)
+            drawPath(path = ring, color = ink, alpha = Alphas.cycleRing * fading.coerceAtMost(1f), style = stroke)
+        }
+    }
+
+// The outline of [around] with its corners [round] round, from the middle of its top on around as a clock's hands go,
+// as the time of a slide runs.
+private fun outlineFromTop(around: Rect, round: Float): Path =
+    Path().apply {
+        val left = around.left
+        val top = around.top
+        val right = around.right
+        val bottom = around.bottom
+        val across = round * 2
+        moveTo(around.center.x, top)
+        lineTo(right - round, top)
+        arcTo(Rect(right - across, top, right, top + across), TOP, QUARTER_TURN, forceMoveTo = false)
+        lineTo(right, bottom - round)
+        arcTo(Rect(right - across, bottom - across, right, bottom), RIGHT, QUARTER_TURN, forceMoveTo = false)
+        lineTo(left + round, bottom)
+        arcTo(Rect(left, bottom - across, left + across, bottom), BOTTOM, QUARTER_TURN, forceMoveTo = false)
+        lineTo(left, top + round)
+        arcTo(Rect(left, top, left + across, top + across), LEFT, QUARTER_TURN, forceMoveTo = false)
+        close()
     }
 
 // The red of a critical slide breathing over the head's face, under what lies on it; where the phone removes
@@ -557,7 +585,7 @@ private fun Modifier.pulse(isOn: Boolean, isStill: Boolean): Modifier {
             )
         }
     return drawBehind {
-        drawOutline(CircleShape.createOutline(size, layoutDirection, this), colour, alpha = strength.value)
+        drawOutline(HeadShape.createOutline(size, layoutDirection, this), colour, alpha = strength.value)
     }
 }
 
@@ -635,12 +663,13 @@ private fun Key.step(isRtl: Boolean): Int {
     }
 }
 
-// The disc at its inset and, beside it after the gap, the words' box, as tall as the capsule. The words have as much of
-// the width as the chip is given, up to the widest slide's; the least it asks is its place's, whatever the slides.
-private class CapsulePolicy(private val room: WordsRoom) : MeasurePolicy {
+// The icon at its inset and, beside it after the gap, the words' box, as tall as the card. The words have as much of
+// the width as the chip is given, up to the widest slide's; the least it asks is its place's, whatever the slides. A
+// chip given more width than its words ask, as a column of Home's, keeps the rest after them.
+private class HeadPolicy(private val room: WordsRoom) : MeasurePolicy {
     override fun MeasureScope.measure(measurables: List<Measurable>, constraints: Constraints): MeasureResult {
         val inset = Spacing.inset.roundToPx()
-        val gap = Spacing.item.roundToPx()
+        val gap = Spacing.nowWords.roundToPx()
         val disc = measurables[0].measure(Constraints())
         val words = (constraints.maxWidth - ends()).coerceIn(0, room.most)
         val width = constraints.constrainWidth(ends() + words)
@@ -664,8 +693,8 @@ private class CapsulePolicy(private val room: WordsRoom) : MeasurePolicy {
     override fun IntrinsicMeasureScope.maxIntrinsicHeight(measurables: List<IntrinsicMeasurable>, width: Int): Int =
         tall()
 
-    // The inset at either end, the disc and the gap after it.
-    private fun Density.ends(): Int = (Spacing.inset * 2 + Sizes.nowDisc + Spacing.item).roundToPx()
+    // The inset at either end, the icon and the gap after it.
+    private fun Density.ends(): Int = (Spacing.inset * 2 + Sizes.nowDisc + Spacing.nowWords).roundToPx()
 
     private fun Density.tall(): Int = Spacing.inset.roundToPx() * 2 + max(Sizes.nowDisc.roundToPx(), room.height)
 }
@@ -712,7 +741,7 @@ private class Lengths(density: Density) {
             blur = Sizes.nowTurnBlur.toPx()
             glyphBlur = Sizes.nowTurnGlyphBlur.toPx()
             turnFade = Sizes.nowTurnFade.toPx()
-            gap = Spacing.item.toPx()
+            gap = Spacing.nowWords.toPx()
             swipe = Sizes.nowSwipe.toPx()
             fling = Sizes.nowSwipeFling.toPx() / MILLIS_A_SECOND
             swipeFade = Sizes.nowSwipeFade.toPx()
@@ -902,6 +931,10 @@ private class LineRun {
     var over = 0
 }
 
+// The head as a card is, and its icon as a card's icon box is.
+private val HeadShape = RoundedCornerShape(Radii.card)
+private val IconShape = RoundedCornerShape(Radii.iconBox)
+
 // How many of its heights wide the place is, and the least the chip asks: as wide as the chip with the weather now
 // alone.
 private const val PLACE_WIDTH = 2f
@@ -925,5 +958,11 @@ private const val LINES = 2
 private const val UNMEASURED = -1
 private const val HALF = 0.5f
 private const val MILLIS_A_SECOND = 1000f
+
+// Where the ring's corners begin, in degrees around their middle as a clock's hands go from three o'clock, and how far
+// each goes.
 private const val TOP = -90f
-private const val WHOLE_TURN = 360f
+private const val RIGHT = 0f
+private const val BOTTOM = 90f
+private const val LEFT = 180f
+private const val QUARTER_TURN = 90f
