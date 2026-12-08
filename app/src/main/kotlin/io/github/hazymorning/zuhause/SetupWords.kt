@@ -41,11 +41,13 @@ fun Context.setupWords(): SetupWords {
     val named = { localised: Resources ->
         classes.map { (nameAndWords, stems) ->
             val (name, words) = nameAndWords
+            val classId = resources.getResourceEntryName(name).removePrefix(PREFIX).removeSuffix(SUFFIX)
             RoomWord(
-                classId = resources.getResourceEntryName(name).removePrefix(PREFIX).removeSuffix(SUFFIX),
+                classId = classId,
                 name = localised.getString(name),
                 words = both(words),
                 stems = both(stems),
+                isOutdoors = classId in OUTDOORS,
             )
         }
     }
@@ -75,3 +77,6 @@ private fun Resources.resourceIds(@ArrayRes id: Int): List<Int> {
 
 private const val PREFIX = "room_word_"
 private const val SUFFIX = "_name"
+
+// The classes whose rooms lie outdoors: what they measure is the weather's, so Home's temperature inside leaves it out.
+private val OUTDOORS = setOf("garden", "terrace", "balcony")

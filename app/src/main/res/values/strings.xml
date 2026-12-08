@@ -51,6 +51,7 @@
     <string name="home_favourites">Favourites</string>
     <string name="home_forecast">Forecast</string>
     <string name="home_rooms">Rooms</string>
+    <string name="home_temperature">%1$s inside on average</string>
     <string name="card_target">Target %1$s</string>
     <string name="room_open_music">Open in Music</string>
     <string name="home_loading">Loading your home</string>

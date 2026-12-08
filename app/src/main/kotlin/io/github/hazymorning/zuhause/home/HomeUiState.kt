@@ -12,24 +12,30 @@ import io.github.hazymorning.zuhause.layout.GroupLayout
 import io.github.hazymorning.zuhause.layout.HomeLayout
 import io.github.hazymorning.zuhause.layout.LayoutChange
 import io.github.hazymorning.zuhause.layout.RoomLayout
+import io.github.hazymorning.zuhause.layout.RoomWord
 import io.github.hazymorning.zuhause.layout.Section
 import io.github.hazymorning.zuhause.layout.SectionForm
 import io.github.hazymorning.zuhause.layout.formOf
 import io.github.hazymorning.zuhause.layout.generatedForm
+import io.github.hazymorning.zuhause.layout.isOutdoors
 import io.github.hazymorning.zuhause.room.RoomSummary
 import io.github.hazymorning.zuhause.room.roomSummary
+import io.github.hazymorning.zuhause.room.temperatureIn
 
 /**
  * Home: the favourites and the rooms it shows, and its [sections] in their order, those left out of it not among them:
  * its rooms, its favourites, its weather and the sections of the user's own. Its cards have the size they have on
- * Home. The [weather] outside, where the home has one, [isWeatherUnavailable] while its control is out of reach. While
- * the home or its layout is not there yet ([isLoading]), Home keeps their places.
+ * Home. The [temperature] inside is the rooms' on average, of every room the app shows that measures one and lies
+ * inside: a garden, a terrace or a balcony does not count, nor a room the user hides; null where none does. The
+ * [weather] outside, where the home has one, [isWeatherUnavailable] while its control is out of reach. While the home
+ * or its layout is not there yet ([isLoading]), Home keeps their places.
  */
 data class HomeUiState(
     val name: String,
     val favourites: List<CardUiState>,
     val rooms: List<RoomSummary>,
     val sections: List<HomeBlock> = emptyList(),
+    val temperature: Double? = null,
     val weather: Weather? = null,
     val isWeatherUnavailable: Boolean = false,
     val isLoading: Boolean = false,
@@ -76,10 +82,20 @@ fun homeUiState(state: AppState): HomeUiState {
                 cards = shown.cards.map(homeCard),
             )
         },
+        temperature = insideTemperature(layout.shownRooms(), home, state.setupInput?.roomWords.orEmpty()),
         weather = home.weather,
         isWeatherUnavailable = home.weather?.let { home.states[it.control] == ControlState.Unavailable } == true,
     )
 }
+
+// The temperature of [rooms] on average, of those that measure one and lie inside: a garden, a terrace or a balcony
+// by its name ([classes]) measures the weather.
+private fun insideTemperature(rooms: List<RoomLayout>, home: Home, classes: List<RoomWord>): Double? =
+    rooms
+        .filterNot { classes.isOutdoors(listOfNotNull(it.generatedName, it.name)) }
+        .mapNotNull { it.temperatureIn(home) }
+        .takeIf { it.isNotEmpty() }
+        ?.average()
 
 /** The rooms Home shows: those the app shows that were not taken off Home alone. */
 fun HomeLayout.homeRooms(): List<RoomLayout> = shownRooms().filter { it.id !in removedRooms }

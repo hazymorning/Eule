@@ -59,11 +59,14 @@ fun roomSummary(room: RoomLayout, home: Home, ownPicture: String? = null): RoomS
             .associate { (id, light) -> id to light.brightness?.takeIf { id in dimmable } },
         isLightPending = lights.any { it in home.pending },
         lightError = lights.firstNotNullOfOrNull { home.errors[it] },
-        temperature = room.temperatureSources.firstNotNullOfOrNull { home.number(it) },
+        temperature = room.temperatureIn(home),
         humidity = room.humiditySources.firstNotNullOfOrNull { home.number(it) }?.toInt(),
         picture = home.rooms.find { it.id == room.id }?.let(::pictureKey),
         ownPicture = ownPicture,
     )
 }
+
+/** The temperature the room measures in [home]: that of the first of its sources that tells one. */
+fun RoomLayout.temperatureIn(home: Home): Double? = temperatureSources.firstNotNullOfOrNull { home.number(it) }
 
 private fun Home.number(control: ControlId): Double? = (states[control] as? ControlState.Value)?.number

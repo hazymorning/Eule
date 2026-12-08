@@ -82,16 +82,20 @@ public fun TextLink(text: String, onTap: () -> Unit, modifier: Modifier = Modifi
 }
 
 /**
- * A quiet text in the middle of the page under a list cut short, such as "Show 3 more", that unfolds the rest, and
- * once they show folds them back ("Show fewer"); the one fades into the other. It ends the list rather than being
- * another row of it: its words stand twice the cards' own gap under them ([Spacing.group]), and it ends where they
- * end, so that the section's gap follows its words as it follows the last row of any other section. Its touch reaches
- * past its words on both sides and, as tall as a touch target, into the gaps over and under them, where nothing else
- * takes a touch; it takes no room for that.
+ * A quiet text under a list cut short, such as "Show 3 more", that unfolds the rest, and once they show folds them back
+ * ("Show fewer"); the one fades into the other. Its words start where the page's cards and headings start, at its
+ * margin ([Spacing.page]). It ends the list rather than being another row of it: its words stand twice the cards' own
+ * gap under them ([Spacing.group]), and it ends where they end, so that the section's gap follows its words as it
+ * follows the last row of any other section. Its touch reaches an inset past its words on both sides and, as tall as a
+ * touch target, into the gaps over and under them, where nothing else takes a touch; it takes no room for that.
  */
 @Composable
 public fun FoldLink(text: String, onTap: () -> Unit, modifier: Modifier = Modifier) {
-    Box(modifier = modifier.fillMaxWidth().padding(top = Spacing.group), contentAlignment = Alignment.Center) {
+    Box(
+        // The words' own inset of touch before them lies in the page's margin.
+        modifier = modifier.fillMaxWidth().padding(top = Spacing.group, start = Spacing.page - Spacing.inset),
+        contentAlignment = Alignment.CenterStart,
+    ) {
         AnimatedContent(
             targetState = text,
             modifier = Modifier.tappable(onTap = onTap),
@@ -99,7 +103,7 @@ public fun FoldLink(text: String, onTap: () -> Unit, modifier: Modifier = Modifi
                 fadeIn(Motion.fade()) togetherWith fadeOut(Motion.fade()) using
                     SizeTransform(clip = false) { _, _ -> Motion.fold }
             },
-            contentAlignment = Alignment.Center,
+            contentAlignment = Alignment.CenterStart,
             label = "fold",
         ) { words ->
             Text(

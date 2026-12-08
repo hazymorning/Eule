@@ -49,6 +49,7 @@
     <string name="home_favourites">Favoriten</string>
     <string name="home_forecast">Vorhersage</string>
     <string name="home_rooms">Räume</string>
+    <string name="home_temperature">Drinnen im Schnitt %1$s</string>
     <string name="card_target">Ziel %1$s</string>
     <string name="room_open_music">Zur Musik</string>
     <string name="home_loading">Dein Zuhause wird geladen</string>

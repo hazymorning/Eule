@@ -21,6 +21,7 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Constraints
@@ -33,6 +34,7 @@ import io.github.hazymorning.zuhause.SendCommand
 import io.github.hazymorning.zuhause.card.CardUiState
 import io.github.hazymorning.zuhause.card.isWide
 import io.github.hazymorning.zuhause.design.Counts
+import io.github.hazymorning.zuhause.design.Formats
 import io.github.hazymorning.zuhause.design.TestTags
 import io.github.hazymorning.zuhause.design.card.Columns
 import io.github.hazymorning.zuhause.design.card.pageColumns
@@ -68,18 +70,19 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
 /**
- * Home, the owner's calm head of the house, a tab like the others: the home's name in bold, under it the day, and at
- * the end of the head what the blocks show there ([headEnd]), such as what is going on now. Then its sections in their
- * order, each in its form: the rooms, each on a card a tile and a half wide, the favourites, whose "Show all" opens all
- * of them ([onOpenFavourites]), the days ahead, each on a tile half as wide, turned on its side, and the sections of
- * the user's own; the rooms and the days ahead stand without a heading, as what they hold tells what they are, until
- * the user names them. The head goes up with them as they scroll, as the top of the page does. A pull down past the top
- * moves the whole page and loads the home afresh ([onRefresh]). In edit mode ([edit]), which Settings opens for the
- * whole app, Home stays as it is, its empty sections shown to be filled: the cards and the rooms wear grips and move,
- * the cards also from one section into another, a tap on a card opens its sheet and a tap on a room the room as
- * always; a heading wears a pencil after its words and a grip by which its section is moved, the rooms' and the
- * forecast's too, which have one in edit mode alone while unnamed, and a tap on it opens what changes the section, its
- * name first; all favourites show, and the place of a new section and Reset stand last.
+ * Home, the owner's calm head of the house, a tab like the others: how warm it is inside, the rooms' temperature on
+ * average, in bold, else the home's name, under it the day, and at the end of the head what the blocks show there
+ * ([headEnd]), such as what is going on now or the weather outside. Then its sections in their order, each in its form:
+ * the rooms, each on a card a tile and a half wide, the favourites, whose "Show all" opens all of them
+ * ([onOpenFavourites]), the days ahead, each on a tile half as wide, turned on its side, and the sections of the user's
+ * own; the rooms and the days ahead stand without a heading, as what they hold tells what they are, until the user
+ * names them. The head goes up with them as they scroll, as the top of the page does. A pull down past the top moves
+ * the whole page and loads the home afresh ([onRefresh]). In edit mode ([edit]), which Settings opens for the whole
+ * app, Home stays as it is, its empty sections shown to be filled: the cards and the rooms wear grips and move, the
+ * cards also from one section into another, a tap on a card opens its sheet and a tap on a room the room as always; a
+ * heading wears a pencil after its words and a grip by which its section is moved, the rooms' and the forecast's too,
+ * which have one in edit mode alone while unnamed, and a tap on it opens what changes the section, its name first; all
+ * favourites show, and the place of a new section and Reset stand last.
  */
 @Composable
 fun HomeScreen(
@@ -351,23 +354,31 @@ private fun blockKey(section: Section): String =
         is Section.InRoom -> "$OWN/${section.room.value}/${section.kind}"
     }
 
-// The head, laid out as every tab's ([tabHead]): the home's name over the day, and at their [end] what the blocks show
-// there, as wide as [endWidth] where it is given, the last column of the cards under it. A name too long for its line
-// takes a second one.
+// The head, laid out as every tab's ([tabHead]): the rooms' temperature on average over the day, and at their [end]
+// what the blocks show there, as wide as [endWidth] where it is given, the last column of the cards under it. Where no
+// room measures one, the home's name stands in its place, and takes a second line where it is too long for one; while
+// the home loads, the place stays empty, so that the name does not show only to give way.
 @Composable
 private fun Head(state: HomeUiState, endWidth: Dp?, end: @Composable () -> Unit) {
     val colours = Zuhause.colours
+    val locale = LocalConfiguration.current.locales[0]
+    val temperature = state.temperature?.let { Formats.measuredTemperature(it, locale) }
+    val spoken = temperature?.let { stringResource(R.string.home_temperature, it) }
     WordsFirst(
         modifier = Modifier.tabHead(),
         endWidth = endWidth,
         start = {
             Column {
                 Text(
-                    text = state.name,
+                    text = if (state.isLoading) "" else temperature ?: state.name,
                     style = Zuhause.type.display,
                     colour = colours.textPrimary,
                     maxLines = 2,
-                    modifier = Modifier.padding(top = titleInset()).semantics { heading() },
+                    modifier =
+                    Modifier.padding(top = titleInset()).semantics {
+                        heading()
+                        if (spoken != null) contentDescription = spoken
+                    },
                 )
                 Today()
             }
@@ -421,7 +432,7 @@ private fun WordsFirst(
     }
 }
 
-// The day under the home's name, as the phone tells it, the month in short so that the line stays short beside the
+// The day under the head's words, as the phone tells it, the month in short so that the line stays short beside the
 // weather: "Saturday, 5 Dec".
 @Composable
 private fun Today() {
