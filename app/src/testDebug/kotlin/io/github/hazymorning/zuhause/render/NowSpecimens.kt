@@ -88,8 +88,8 @@ internal fun HeadNowSpecimen(state: AppState, now: HeadNow = HeadNow.AtRest) {
             title = outside,
             text =
             listOfNotNull(
-                weatherText(condition)?.let { stringResource(it) },
                 weather.temperature?.let { Formats.weatherTemperature(it, locale) },
+                weatherText(condition)?.let { stringResource(it) },
             ).joinToString(Formats.SEPARATOR),
             glyph = weatherGlyph(condition),
             description = outside,
@@ -101,8 +101,8 @@ internal fun HeadNowSpecimen(state: AppState, now: HeadNow = HeadNow.AtRest) {
             title = stringResource(NowR.string.now_this_evening),
             text =
             listOf(
-                stringResource(FeatureR.string.weather_cloudy),
                 stringResource(NowR.string.now_range, "−1", "3"),
+                stringResource(FeatureR.string.weather_cloudy),
             ).joinToString(Formats.SEPARATOR),
             glyph = Glyph.WeatherCloudy,
             description = stringResource(NowR.string.now_this_evening),

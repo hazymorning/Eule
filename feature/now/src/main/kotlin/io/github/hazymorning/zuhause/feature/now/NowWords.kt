@@ -65,16 +65,16 @@ internal class NowWords(private val resources: Resources, private val zone: Zone
     fun today(now: Instant): LocalDate = now.atZone(zone).toLocalDate()
 
     /**
-     * The weather now in its parts, its weather in words before its temperature ("Cloudy", "5°"), as far as it tells
-     * them; out of reach ([isUnavailable]), that it is.
+     * The weather now in its parts, its temperature first, which is what a glance looks for, then its weather in words
+     * ("5°", "Cloudy"), as far as it tells them; out of reach ([isUnavailable]), that it is.
      */
     fun weatherNow(weather: Weather, isUnavailable: Boolean): List<String> =
         if (isUnavailable) {
             listOf(string(FeatureR.string.connection_unreachable))
         } else {
             listOfNotNull(
-                weatherText(weather.condition)?.let(::string),
                 weather.temperature?.let { Formats.weatherTemperature(it, locale) },
+                weatherText(weather.condition)?.let(::string),
             )
         }
 
@@ -90,7 +90,8 @@ internal class NowWords(private val resources: Resources, private val zone: Zone
         }
 
     /**
-     * The weather of a part ahead in its parts: its weather in words, then its temperatures ("Cloudy", "−1 to 3°").
+     * The weather of a part ahead in its parts, as the weather now: its temperatures first, then its weather in words
+     * ("−1 to 3°", "Cloudy").
      */
     fun outlook(outlook: Outlook): List<String> {
         val low = outlook.low
@@ -106,7 +107,7 @@ internal class NowWords(private val resources: Resources, private val zone: Zone
                         Formats.weatherDegrees(high.toDouble(), locale),
                     )
             }
-        return listOfNotNull(weatherText(outlook.shownCondition)?.let(::string), range)
+        return listOfNotNull(range, weatherText(outlook.shownCondition)?.let(::string))
     }
 
     /** How many entries there are: "3 notices". */

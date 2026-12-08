@@ -126,7 +126,7 @@ import kotlin.math.roundToInt
 import kotlin.math.roundToLong
 
 /**
- * One of what Home's head tells ([NowChip]): a [title] over a [text], such as "Draußen" over "Bewölkt · −1°" or a
+ * One of what Home's head tells ([NowChip]): a [title] over a [text], such as "Draußen" over "−1° · Bewölkt" or a
  * window left open over its room, beside a [glyph] on an icon of the weather's [tone], or of its [urgency] where it
  * asks for a look. A screen reader reads it as [description] says. Its [key] tells it from the others as they change.
  */

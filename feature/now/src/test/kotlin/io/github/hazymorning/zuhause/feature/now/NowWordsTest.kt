@@ -88,23 +88,23 @@ class NowWordsTest {
     }
 
     @Test
-    fun `the weather now reads its weather before its temperature, or that it is out of reach`() {
+    fun `the weather now reads its temperature before its weather, or that it is out of reach`() {
         assertEquals("Draußen", words.outside())
-        assertEquals(listOf("Bewölkt", "5°"), words.weatherNow(WEATHER, isUnavailable = false))
+        assertEquals(listOf("5°", "Bewölkt"), words.weatherNow(WEATHER, isUnavailable = false))
         assertEquals(listOf("Nicht erreichbar"), words.weatherNow(WEATHER, isUnavailable = true))
     }
 
     @Test
-    fun `the weather ahead reads its part of the day, its weather and its temperatures, clear by night`() {
+    fun `the weather ahead reads its part of the day, its temperatures and its weather, clear by night`() {
         val today = LocalDate.of(2026, 12, 7)
         assertEquals("Heute Abend", words.ahead(Ahead.ThisEvening, today))
         assertEquals("Morgen früh", words.ahead(Ahead.TomorrowMorning, today))
         assertEquals("Morgen", words.ahead(Ahead.Day(today.plusDays(1)), today))
         assertEquals("Heute", words.ahead(Ahead.Day(today), today))
         val evening = Outlook(Ahead.ThisEvening, WeatherCondition.Cloudy, low = -1, high = 3)
-        assertEquals(listOf("Bewölkt", "−1 bis 3°"), words.outlook(evening))
+        assertEquals(listOf("−1 bis 3°", "Bewölkt"), words.outlook(evening))
         val night = Outlook(Ahead.Tonight, WeatherCondition.Sunny, low = 2, high = 2, isNight = true)
-        assertEquals(listOf("Klar", "2°"), words.outlook(night))
+        assertEquals(listOf("2°", "Klar"), words.outlook(night))
     }
 
     @Test
@@ -120,9 +120,9 @@ class NowWordsTest {
         assertEquals(Glyph.Window, open.glyph)
         assertEquals(listOf(Urgency.Warning, WeatherTone.Plain), listOf(open.urgency, open.tone))
         val weather = slides.getValue("weather:now")
-        assertEquals(listOf("Draußen", "Bewölkt · 5°"), listOf(weather.title, weather.text))
+        assertEquals(listOf("Draußen", "5° · Bewölkt"), listOf(weather.title, weather.text))
         val night = slides.getValue("weather:Tonight")
-        assertEquals(listOf("Heute Nacht", "Teils bewölkt · 1 bis 3°"), listOf(night.title, night.text))
+        assertEquals(listOf("Heute Nacht", "1 bis 3° · Teils bewölkt"), listOf(night.title, night.text))
         assertEquals(Glyph.WeatherPartlyCloudyNight, night.glyph)
     }
 
@@ -134,7 +134,7 @@ class NowWordsTest {
         assertEquals(listOf("Rain from 2 PM", "70% chance"), listOf(english.title(rain), english.text(rain, NOW)))
         assertEquals("This evening", english.ahead(Ahead.ThisEvening, LocalDate.of(2026, 12, 7)))
         val evening = Outlook(Ahead.ThisEvening, WeatherCondition.Cloudy, low = -1, high = 3)
-        assertEquals(listOf("Cloudy", "−1 to 3°"), english.outlook(evening))
+        assertEquals(listOf("−1 to 3°", "Cloudy"), english.outlook(evening))
     }
 
     private fun lines(entry: NowEntry): List<String?> = listOf(words.title(entry), words.text(entry, NOW))
