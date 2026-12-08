@@ -96,6 +96,7 @@ private fun Rooms(rooms: List<RoomSummary>, parts: SearchParts) {
                 onTap = { parts.onOpenRoom(room.id) },
                 modifier = Modifier.testTag(TestTags.room(room.id.value)),
                 picture = rememberRoomPicture(room),
+                isActive = room.isLightOn,
             )
         }
     }

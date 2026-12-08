@@ -8,7 +8,6 @@ import io.github.hazymorning.zuhause.R
 import io.github.hazymorning.zuhause.SendCommand
 import io.github.hazymorning.zuhause.design.Formats
 import io.github.hazymorning.zuhause.design.control.rememberHaptics
-import io.github.hazymorning.zuhause.design.room.RoomLight
 
 @Composable
 fun roomName(room: RoomSummary): String = room.name ?: stringResource(R.string.room_more_name)
@@ -48,19 +47,3 @@ fun lightsLine(room: RoomSummary): String =
         stringResource(R.string.room_lights_off)
     }
 
-/** The switch of all the room's lights at once; null in a room without lights. */
-@Composable
-fun roomLight(room: RoomSummary, onSend: SendCommand): RoomLight? {
-    if (!room.hasLights) return null
-    val name = roomName(room)
-    val haptics = rememberHaptics()
-    return RoomLight(
-        isOn = room.isLightOn,
-        description = stringResource(R.string.room_light_switch, name),
-        onToggle = {
-            haptics.toggle(!room.isLightOn)
-            onSend(room.toggleLight, room.subjects, true)
-        },
-        isPending = room.isLightPending,
-    )
-}

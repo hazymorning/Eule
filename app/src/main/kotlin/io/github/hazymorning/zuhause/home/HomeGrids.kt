@@ -23,7 +23,6 @@ import io.github.hazymorning.zuhause.layout.CardSize
 import io.github.hazymorning.zuhause.layout.SectionForm
 import io.github.hazymorning.zuhause.room.RoomSummary
 import io.github.hazymorning.zuhause.room.rememberRoomPicture
-import io.github.hazymorning.zuhause.room.roomLight
 import io.github.hazymorning.zuhause.room.roomLine
 import io.github.hazymorning.zuhause.room.roomName
 
@@ -66,8 +65,8 @@ internal fun HomeCards(
 }
 
 /**
- * The rooms in the [form] edit mode gave them: a row of cards a tile and a half wide, which scrolls sideways, or tiles
- * two to a row. [byId] finds each.
+ * The rooms in the [form] edit mode gave them: a row of cards ([Columns.room] wide), which scrolls sideways, or tiles
+ * two to a row, each on the accent dimmed to a face while its lights are on. [byId] finds each.
  */
 @Composable
 internal fun RoomCards(
@@ -76,7 +75,6 @@ internal fun RoomCards(
     form: SectionForm,
     columns: Columns,
     onOpenRoom: (RoomId) -> Unit,
-    onSend: SendCommand,
     edit: HomeEdit,
     scroll: DragScroll,
 ) {
@@ -86,7 +84,7 @@ internal fun RoomCards(
         form = form,
         items = rooms.map { it.id },
         columns = columns,
-        rowWidth = columns.wide,
+        rowWidth = columns.room,
         edit =
         GridEdit(isEditing = isEditing, actions = edit.rooms, label = { byId[it]?.name ?: more }, scroll = scroll),
     ) { id, shown ->
@@ -103,7 +101,7 @@ internal fun RoomCards(
                     onTap = { onOpenRoom(room.id) },
                     modifier = Modifier.testTag(TestTags.room(room.id.value)),
                     picture = rememberRoomPicture(room),
-                    light = roomLight(room, onSend),
+                    isActive = room.isLightOn,
                     isEditing = isEditing,
                 )
             }
@@ -134,6 +132,7 @@ private fun HomeTile(room: RoomSummary, onOpenRoom: (RoomId) -> Unit, isEditing:
         summary = roomLine(room, false),
         onTap = { onOpenRoom(room.id) },
         picture = rememberRoomPicture(room),
+        isActive = room.isLightOn,
         isEditing = isEditing,
     )
 }

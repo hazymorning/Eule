@@ -71,13 +71,6 @@ public object Spacing {
     public val sheetSide: Dp = 32.dp
 
     /**
-     * Around the words in the lower corner of a room's card in Home's row of rooms, in place of [inset]: as far from
-     * the card's side as from its foot, under the letters of their last line, and more than [inset], so that the words
-     * stand in the picture, clear of the card's rounded corner.
-     */
-    public val roomCardWords: Dp = 28.dp
-
-    /**
      * Under the last thing of a page that scrolls, above what floats at the screen's foot: a tile's height and a
      * little, far more than between two sections, so that the page does not end at the dock and its last cards come
      * up to where they are easy to reach.

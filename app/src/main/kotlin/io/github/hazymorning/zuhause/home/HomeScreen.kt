@@ -255,7 +255,6 @@ private fun BlockContent(block: HomeBlock, parts: HomeParts) {
                 form = block.form,
                 columns = parts.columns,
                 onOpenRoom = parts.actions.onOpenRoom,
-                onSend = parts.actions.onSend,
                 edit = edit,
                 scroll = parts.scroll,
             )

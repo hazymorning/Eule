@@ -1,18 +1,21 @@
 package io.github.hazymorning.zuhause.design.room
 
 import androidx.compose.animation.Crossfade
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import io.github.hazymorning.zuhause.design.card.activeFace
 import io.github.hazymorning.zuhause.design.theme.Alphas
 import io.github.hazymorning.zuhause.design.theme.FixedColours
 import io.github.hazymorning.zuhause.design.theme.Motion
@@ -26,13 +29,16 @@ import io.github.hazymorning.zuhause.design.theme.face
  * A room's picture, calmed for the theme ([calmPicture]), under a scrim that darkens it from [scrimFrom] (a fraction
  * of its height) to its foot, enough for white text on a white picture, and in the dark theme under a faint veil of
  * the same tone all over; or the flat face of a room without one
- * ([io.github.hazymorning.zuhause.design.theme.Colours.surfaceCard]). A picture that comes after the card, as one
- * decoded while the app starts, fades in over that face rather than taking its place at a stroke.
+ * ([io.github.hazymorning.zuhause.design.theme.Colours.surfaceCard]), which while the room's lights are on
+ * ([isActive]) is the accent dimmed to a face, as a device card's that is on ([activeFace]). A picture that comes after
+ * the card, as one decoded while the app starts, fades in over that face rather than taking its place at a stroke.
  */
 @Composable
-internal fun BoxScope.RoomBackdrop(picture: ImageBitmap?, scrimFrom: Float) {
+internal fun BoxScope.RoomBackdrop(picture: ImageBitmap?, scrimFrom: Float, isActive: Boolean = false) {
     val colours = Zuhause.colours
-    Spacer(Modifier.matchParentSize().face(colours.surfaceCard, RoundedCornerShape(Radii.card)))
+    val face by
+        animateColorAsState(if (isActive) activeFace() else colours.surfaceCard, Motion.state(), label = "face")
+    Spacer(Modifier.matchParentSize().face(face, RoundedCornerShape(Radii.card)))
     Crossfade(
         targetState = picture,
         animationSpec = Motion.fade(),
