@@ -19,15 +19,15 @@ public enum class RoundTone {
 
     /**
      * The face of a tile that is on, raised off a card that is off as a small face of its own, its symbol in the
-     * primary ink: the one control of such a card, such as a switch, play or a thermostat's minus and plus, which
-     * stands there in quiet focus. A shadow as small as it is lifts it in the light theme
-     * ([io.github.hazymorning.zuhause.design.theme.Lift.Control]), its lighter tone alone in the dark one.
+     * primary ink: the grip of such a card in edit mode, which stands there in quiet focus. A shadow as small as it
+     * is lifts it in the light theme ([io.github.hazymorning.zuhause.design.theme.Lift.Control]), its lighter tone
+     * alone in the dark one.
      */
     Raised,
 
     /**
-     * A control on a face that is on, its symbol in the primary ink: a stepper on a sheet, a thermostat's minus
-     * and plus on a tile that is on.
+     * A control on a face that is on, its symbol in the primary ink: a stepper on a sheet, the grip of a tile that is
+     * on.
      */
     OnFace,
 

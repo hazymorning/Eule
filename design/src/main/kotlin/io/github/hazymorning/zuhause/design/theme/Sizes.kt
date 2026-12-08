@@ -113,7 +113,7 @@ public object Sizes {
     /** The mark at the end of a switch's row, which holds its check. */
     public val switchMark: Dp = 32.dp
 
-    /** The buttons of a sheet: its close, its switch, a player's transport there. */
+    /** The buttons of a sheet: its close and its switch. */
     public val button: Dp = 36.dp
 
     /**
@@ -125,7 +125,7 @@ public object Sizes {
     /** A sheet's stepper buttons, and previous and next beside a player's play. */
     public val stepper: Dp = 48.dp
 
-    /** Play or pause in the middle of a player that fills the screen: the one large disc of the app. */
+    /** Play or pause in the middle of a player, on the music screen and on a player's sheet: the one large key. */
     public val playerPlay: Dp = 64.dp
 
     /** A speaker's mark in a group list: in the group or not. */

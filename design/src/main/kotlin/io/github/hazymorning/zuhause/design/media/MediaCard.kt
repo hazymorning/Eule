@@ -91,9 +91,8 @@ public fun stepActions(
 }
 
 /**
- * Play or pause as the button of the media card, the player bar and a player's sheet, a sheet's button unless a [size]
- * is given: pause in the accent while it plays, play in the primary ink while it does not, on a control's face, or
- * raised off a card that is idle ([isRaised]).
+ * Play or pause as the button of the player bar and of a speaker's row, a sheet's button unless a [size] is given:
+ * pause in the accent while it plays, play in the primary ink on a control's face while it does not.
  */
 @Composable
 public fun PlayPause(
@@ -102,18 +101,12 @@ public fun PlayPause(
     modifier: Modifier = Modifier,
     size: Dp = Sizes.button,
     isPending: Boolean = false,
-    isRaised: Boolean = false,
 ) {
     RoundButton(
         glyph = if (isPlaying) Glyph.Pause else Glyph.Play,
         description = stringResource(if (isPlaying) R.string.control_pause else R.string.control_play),
         onTap = onPlayPause,
-        tone =
-        when {
-            isPlaying -> RoundTone.On
-            isRaised -> RoundTone.Raised
-            else -> RoundTone.Quiet
-        },
+        tone = if (isPlaying) RoundTone.On else RoundTone.Quiet,
         size = size,
         isPending = isPending,
         modifier = modifier,
