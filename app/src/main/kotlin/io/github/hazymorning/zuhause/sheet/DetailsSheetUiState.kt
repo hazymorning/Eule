@@ -9,14 +9,16 @@ import io.github.hazymorning.zuhause.haclient.Control
 import io.github.hazymorning.zuhause.haclient.ControlId
 import io.github.hazymorning.zuhause.haclient.ControlState
 import io.github.hazymorning.zuhause.haclient.Home
+import io.github.hazymorning.zuhause.haclient.nameUnderDevice
 import io.github.hazymorning.zuhause.layout.CardKey
 import io.github.hazymorning.zuhause.layout.CardLayout
 import io.github.hazymorning.zuhause.layout.HomeLayout
 import io.github.hazymorning.zuhause.layout.allCards
 
 /**
- * What a device's sheet shows: the card with its room's name, the controls it includes (a light group's lights), the
- * controls of its device (the main control first, then its other sensors and detectors).
+ * What a device's sheet shows: the card with its room's name, the controls it includes (a light group's lights), each
+ * by its whole name, and the controls of its device (the main control first, then its other sensors and detectors),
+ * each by the name it has under its device's ([nameUnderDevice]), as the sheet's head names the device.
  */
 data class DetailsSheetUiState(
     val card: CardUiState,
@@ -31,13 +33,13 @@ fun detailsSheetUiState(state: AppState, key: CardKey): DetailsSheetUiState? {
     val card = state.layout?.run { allCards().firstOrNull { it.key == key } }
     if (home == null || card == null) return null
     val main = home.controls[card.mainControl]
-    val deviceControls = home.controls.values.filter { it.id == card.mainControl || it.isOnDeviceOf(main) }
-    val included = main?.run { includes.mapNotNull { home.listedControl(it) }.sortedBy { it.name } }
+    val ofDevice = home.controls.values.filter { it.id == card.mainControl || it.isOnDeviceOf(main) }
+    val included = main?.includes?.mapNotNull { home.listed(it, Control::name) }?.sortedBy { it.name }
     val roomName = state.layout.roomName(card)
     return DetailsSheetUiState(
         card = cardUiState(card = card, home = home, roomName = roomName),
         included = included.orEmpty(),
-        deviceControls = deviceControls.sortedBy { it.mainRank }.mapNotNull { home.listedControl(it.id) },
+        deviceControls = ofDevice.sortedBy { it.mainRank }.mapNotNull { home.listed(it.id, home::nameUnderDevice) },
         isDisabled = state.areControlsDisabled,
     )
 }
@@ -48,10 +50,9 @@ private fun Control.isOnDeviceOf(main: Control?): Boolean =
 
 private val deviceControlTypes = setOf(CardType.Sensor, CardType.Detector)
 
-private fun Home.listedControl(id: ControlId): ListedControl? =
+private fun Home.listed(id: ControlId, name: (Control) -> String): ListedControl? =
     controls[id]?.let { control ->
-        val name = control.name.ifEmpty { devices.firstOrNull { it.id == control.device }?.name.orEmpty() }
-        ListedControl(id = id, name = name, control = control, state = states[id] ?: ControlState.Unknown)
+        ListedControl(id = id, name = name(control), control = control, state = states[id] ?: ControlState.Unknown)
     }
 
 private fun HomeLayout?.roomName(card: CardLayout): String? = this?.rooms?.firstOrNull { it.id == card.room }?.name

@@ -42,6 +42,20 @@ internal class Names(entities: List<EntityJson>, devices: List<DeviceJson>) {
 internal fun stateName(entityId: String, attributes: JsonObject): String =
     attributes.string("friendly_name") ?: objectName(entityId)
 
+/**
+ * The name Home Assistant shows for [control] where its device's name stands above it, as on the device's page: its
+ * name without the words that name its device in front, its device's own and those of the device that one is part of,
+ * as its frontend takes them off there (computeEntityEntryName), such as "Power" for "Smart plug 3 Power". A name that
+ * says no more than its device's, as a device's main control's, and one that does not start with its device's stay
+ * whole.
+ */
+public fun Home.nameUnderDevice(control: Control): String {
+    val device = devices.firstOrNull { it.id == control.device } ?: return control.name
+    val parent = devices.firstOrNull { it.id == device.parent }
+    val afterParent = parent?.let { withoutPrefix(control.name, it.name) }?.ifEmpty { null } ?: control.name
+    return withoutPrefix(afterParent, device.name)?.ifEmpty { null } ?: control.name.ifEmpty { device.name }
+}
+
 /** The name Home Assistant shows for a device: the user's, else its integration's. */
 internal val DeviceJson.shownName: String? get() = givenName?.trim()
 

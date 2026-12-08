@@ -89,6 +89,29 @@ class NamesTest {
     }
 
     @Test
+    fun `under its device's name a control goes by its own, a main control by its device's`() {
+        val plug = DeviceJson(id = "plug", name = "Smart plug 3")
+        val switch = entity("switch.smart_plug_3", device = "plug")
+        val power = entity("sensor.smart_plug_3_power", device = "plug", original = "Power")
+        val home = home(listOf(plug), listOf(switch, power))
+        assertEquals("Power", home.underDevice(power.entityId))
+        assertEquals("Smart plug 3", home.underDevice(switch.entityId))
+        // Named the old way, by its friendly name alone, and part of another device, the same comes off.
+        val trv = DeviceJson(id = "trv", name = "Thermostat Wohnzimmer")
+        val old = entity("sensor.trv_temperature", device = "trv", original = "Thermostat Wohnzimmer temperature")
+        val friendly = mapOf(old.entityId to "Thermostat Wohnzimmer temperature")
+        assertEquals("Temperature", home(listOf(trv), listOf(old), friendly).underDevice(old.entityId))
+        val strip = DeviceJson(id = "strip", name = "Power strip")
+        val outlet = DeviceJson(id = "outlet", name = "Outlet 1", parentDeviceId = "strip", nextNamePart = PARENT)
+        val outletPower = entity("sensor.outlet_1_power", device = "outlet", original = "Power")
+        assertEquals("Power", home(listOf(strip, outlet), listOf(outletPower)).underDevice(outletPower.entityId))
+        // A name of the user's own that does not start with its device's stays whole.
+        val coffee = entity("switch.smart_plug_3", device = "plug", name = "Coffee machine").copy(nextNamePart = null)
+        val renamed = home(listOf(plug), listOf(coffee), friendly = mapOf(coffee.entityId to "Coffee machine"))
+        assertEquals("Coffee machine", renamed.underDevice(coffee.entityId))
+    }
+
+    @Test
     fun `a device's name comes off a control's as Home Assistant takes it off`() {
         assertEquals("Light", withoutPrefix("Kitchen light", "kitchen"))
         assertEquals("Light", withoutPrefix("Kitchen - light", "Kitchen"))
@@ -122,6 +145,8 @@ class NamesTest {
     }
 
     private fun Home.nameOf(id: String): String = controls.getValue(ControlId(id)).name
+
+    private fun Home.underDevice(id: String): String = nameUnderDevice(controls.getValue(ControlId(id)))
 
     // A registry entry as Home Assistant lists it: its next name part is its area where it has one of its own, else
     // its device.
