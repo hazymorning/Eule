@@ -126,7 +126,7 @@ private fun Player(
     // The keys turn the music the player shows.
     VolumeKeysTo(volumeKeysOf(group, volume, onSend))
     val cover = rememberCover(leader.media?.picture)
-    val seed = rememberCoverColour(leader.media?.picture, cover)
+    val seed = cover?.colour
     ZuhauseTheme(accent = seed?.let(Accent::Own) ?: Zuhause.accent) {
         BoxWithConstraints(Modifier.fillMaxSize().playerWash(seed)) {
             val above = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + Spacing.page
@@ -142,7 +142,7 @@ private fun Player(
             ) {
                 val place = placeOf(group)
                 PlayerColumn(room = room) {
-                    PlayerCover(cover = cover, glyph = if (leader.isTv) Glyph.Tv else Glyph.Music)
+                    PlayerCover(cover = cover?.image, glyph = if (leader.isTv) Glyph.Tv else Glyph.Music)
                     NowPlaying(leader = leader, place = place)
                     Keys(leader = leader, onSend = onSend)
                     Sound(group = group, volume = volume, place = place, onOpen = onOpen)

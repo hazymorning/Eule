@@ -35,6 +35,7 @@ import io.github.hazymorning.zuhause.layout.SelfSetup
 import io.github.hazymorning.zuhause.layout.SetupInput
 import io.github.hazymorning.zuhause.layout.counted
 import io.github.hazymorning.zuhause.layout.with
+import io.github.hazymorning.zuhause.media.Covers
 import io.github.hazymorning.zuhause.room.OwnPictures
 import io.github.hazymorning.zuhause.room.RoomPictures
 import io.github.hazymorning.zuhause.room.preload
@@ -143,8 +144,8 @@ class App :
     /** What a control measured since a time, or null when its history does not load. */
     val history: suspend (ControlId, Instant) -> List<Reading>? = { control, since -> client.history(control, since) }
 
-    /** A picture the home serves, such as a cover, or null when it does not load. */
-    val picture: suspend (String) -> ByteArray? = { path -> client.image(path) }
+    /** The players' covers, as the home serves them. */
+    val covers: Covers = Covers(fetch = { path -> client.image(path) })
 
     /** Whether the signed-in user may change the home's rooms, such as their pictures; null when it cannot be asked. */
     suspend fun canChangeRooms(): Boolean? = client.canChangeRooms()

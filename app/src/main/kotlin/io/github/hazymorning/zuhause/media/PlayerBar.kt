@@ -61,7 +61,7 @@ private fun Bar(bar: PlayerUiState, place: String, onSend: SendCommand, onOpen: 
         isPlaying = bar.isPlaying,
         onPlayPause = { onSend(playPause(bar), bar.subjects, true) },
         onTap = { onOpen(bar.id) },
-        cover = rememberCover(media?.picture?.takeIf { bar.isActive }),
+        cover = rememberCover(media?.picture?.takeIf { bar.isActive })?.image,
         glyph = if (bar.isTv) Glyph.Tv else Glyph.Speaker,
         steps = stepsOf(bar),
         onPrevious = previousOf(bar, onSend),

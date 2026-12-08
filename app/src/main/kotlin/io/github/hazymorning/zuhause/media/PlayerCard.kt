@@ -30,7 +30,7 @@ fun PlayerCard(
         onTap = onOpen,
         modifier = modifier,
         detail = player.media?.artist?.takeIf { player.isActive },
-        cover = rememberCover(player.media?.picture?.takeIf { player.isActive }),
+        cover = rememberCover(player.media?.picture?.takeIf { player.isActive })?.image,
         glyph = if (player.isTv) Glyph.Tv else Glyph.Speaker,
         isPending = player.isPending,
         error = player.error?.let { errorText(it) },

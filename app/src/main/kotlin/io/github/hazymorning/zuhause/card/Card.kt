@@ -96,7 +96,7 @@ fun Card(
                 action = action(card, onSend),
                 isPending = card.isPending,
                 error = card.error?.let { errorText(it) },
-                cover = player?.let { rememberCover(it.media?.picture) },
+                cover = player?.let { rememberCover(it.media?.picture)?.image },
                 leadsWithStatus = player?.isPlaying == true,
                 isEditing = isEditing,
                 form = shape,

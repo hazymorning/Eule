@@ -21,7 +21,7 @@ import io.github.hazymorning.zuhause.feature.players
 import io.github.hazymorning.zuhause.haclient.ControlId
 import io.github.hazymorning.zuhause.haclient.Home
 import io.github.hazymorning.zuhause.haclient.MediaPhase
-import io.github.hazymorning.zuhause.media.LocalPictures
+import io.github.hazymorning.zuhause.media.LocalCovers
 import io.github.hazymorning.zuhause.media.MusicScreen
 import io.github.hazymorning.zuhause.media.PlayerBar
 import io.github.hazymorning.zuhause.media.PlayerCard
@@ -130,7 +130,7 @@ private fun TvApp(state: AppState) {
 @Composable
 private fun MusicOf(state: AppState, players: List<PlayerUiState>, chosen: ControlId?) {
     Shell(state, Tab.Music) { padding ->
-        CompositionLocalProvider(LocalPictures provides renderCovers()) {
+        CompositionLocalProvider(LocalCovers provides renderCovers()) {
             MusicScreen(
                 state = musicUiState(players, chosen = chosen),
                 onSend = { _, _, _ -> },
@@ -206,7 +206,7 @@ private fun Bars(players: List<PlayerUiState>) {
     val watching = players.map { if (it.id == tv.id) it.showingApp() else it }
     val paused = players.map { if (it.isPlaying) it.copy(media = it.media?.copy(phase = MediaPhase.Paused)) else it }
     ZuhauseTheme {
-        CompositionLocalProvider(LocalPictures provides renderCovers()) {
+        CompositionLocalProvider(LocalCovers provides renderCovers()) {
             Column(
                 modifier = Modifier.fillMaxWidth().background(Zuhause.colours.bg).padding(vertical = Spacing.page),
                 verticalArrangement = Arrangement.spacedBy(Spacing.section),

@@ -87,7 +87,7 @@ import io.github.hazymorning.zuhause.home.pageCards
 import io.github.hazymorning.zuhause.home.updateNotice
 import io.github.hazymorning.zuhause.layout.canUndo
 import io.github.hazymorning.zuhause.lights.LightsEntry
-import io.github.hazymorning.zuhause.media.LocalPictures
+import io.github.hazymorning.zuhause.media.LocalCovers
 import io.github.hazymorning.zuhause.media.LocalPlayerOpener
 import io.github.hazymorning.zuhause.media.MusicEntry
 import io.github.hazymorning.zuhause.media.PlayerBar
@@ -220,7 +220,7 @@ private fun Screens(app: App) {
             LocalRoomPictures provides app.roomPictures,
             LocalOwnPictures provides app.ownPictures,
             LocalSheets provides sheets,
-            LocalPictures provides app.picture,
+            LocalCovers provides app.covers,
             LocalEditMode provides editMode,
             LocalRemoveTarget provides removeTarget,
             LocalHeld provides held,
