@@ -219,7 +219,7 @@ class HomeTest {
         assertTrue(home.controls.getValue(remote).isAuxiliary)
         val sources = listOf("Apple TV", "Live TV", "HDMI 2")
         val tvState = ControlState.Media(phase = MediaPhase.Idle, title = null, volume = 0.18, isMuted = false)
-        assertEquals(tvState.copy(source = "Live TV", sources = sources), home.states[TV])
+        assertEquals(tvState.copy(source = "Live TV", sources = sources, app = "Live TV"), home.states[TV])
         val speaker = home.states.getValue(ControlId("media_player.office_speaker")) as ControlState.Media
         val group = listOf("media_player.living_room_speaker", "media_player.office_speaker").map(::ControlId)
         assertEquals(listOf("Weightless", "Marconi Union", group), listOf(speaker.title, speaker.artist, speaker.group))
@@ -434,6 +434,22 @@ class HomeTest {
         val tvOff = on.apply(HomeInput.StatesChanged(changes("c", mapOf("living_room_tv" to off))))
         val phases = listOf(on, tvOff).map { (it.bundled(bundles).states.getValue(TV) as ControlState.Media).phase }
         assertEquals(listOf(MediaPhase.Idle, MediaPhase.Off), phases)
+    }
+
+    @Test
+    fun `a TV's app is named where its integration knows the name, not by its id, and in a bundle by its cast`() {
+        val named = """{"+": {"s": "playing", "a": {"app_id": "com.netflix.ninja", "app_name": "Netflix"}}}"""
+        val bare = """{"+": {"s": "playing", "a": {"app_id": "de.exaring.waipu", "app_name": "de.exaring.waipu"}}}"""
+        val apps =
+            listOf(named, bare).map { change ->
+                val home = loaded().apply(HomeInput.StatesChanged(changes("c", mapOf("living_room_tv" to change))))
+                (home.states.getValue(TV) as ControlState.Media).app
+            }
+        assertEquals(listOf("Netflix", null), apps)
+        val bundles = listOf(PlayerBundle(main = TV, members = listOf(TV, KITCHEN_SPEAKER)))
+        val cast = """{"+": {"s": "playing", "a": {"app_name": "YouTube"}}}"""
+        val casting = loaded().apply(HomeInput.StatesChanged(changes("c", mapOf(KITCHEN to cast))))
+        assertEquals("YouTube", (casting.bundled(bundles).states.getValue(TV) as ControlState.Media).app)
     }
 
     @Test

@@ -151,7 +151,7 @@ private fun subtitleOf(tv: PlayerUiState): String {
         when {
             tv.error != null -> errorText(checkNotNull(tv.error))
             tv.isOff -> stringResource(R.string.remote_standby)
-            else -> tv.media?.source ?: titleOf(tv)
+            else -> tv.media?.showing ?: titleOf(tv)
         }
     return listOfNotNull(tv.room ?: tv.name, doing).joinToString(Formats.SEPARATOR)
 }

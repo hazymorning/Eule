@@ -433,7 +433,9 @@ private fun StateJson.toClimateState(domain: String): ControlState.Climate =
     )
 
 // A picture elsewhere than on the server is left out: the app talks to no one else. The player's own copy of such a
-// picture is entity_picture_local. The group comes from all players' reports together (regrouped).
+// picture is entity_picture_local. The group comes from all players' reports together (regrouped). What a TV shows
+// has a name only where it is more than its id: an integration that knows no name for an app gives its id, such as
+// "de.exaring.waipu", until the app is named in the integration's options.
 private fun StateJson.toMediaState(phase: MediaPhase): ControlState.Media =
     ControlState.Media(
         phase = phase,
@@ -447,6 +449,7 @@ private fun StateJson.toMediaState(phase: MediaPhase): ControlState.Media =
         duration = attributes.double("media_duration"),
         position = attributes.double("media_position"),
         positionAt = attributes.instant("media_position_updated_at"),
+        app = attributes.string("app_name")?.takeIf { it != attributes.string("app_id") },
     )
 
 /**

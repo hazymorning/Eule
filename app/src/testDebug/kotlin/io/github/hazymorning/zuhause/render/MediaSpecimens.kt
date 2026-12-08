@@ -72,6 +72,7 @@ val mediaSpecimens: List<Specimen> =
             states =
             mapOf(
                 "cards" to { home: Home? -> Cards(players(checkNotNull(home))) },
+                "bar" to { home: Home? -> Bars(players(checkNotNull(home))) },
                 "sheet" to { home: Home? -> Sheet(players(checkNotNull(home))) },
                 "speaker" to { home: Home? -> SpeakerSheet(players(checkNotNull(home))) },
             ),
@@ -114,6 +115,7 @@ private fun TvApp(state: AppState) {
                 artist = null,
                 picture = null,
                 source = APP,
+                app = APP,
                 volume = null,
                 duration = null,
                 position = null,
@@ -190,6 +192,43 @@ private fun Cards(players: List<PlayerUiState>) {
         }
     }
 }
+
+// The bar while the TV shows an app and the speakers play their music, the TV in front, as it started last, with the
+// chips that choose between them; under it the bar of the speakers' music alone, paused.
+@Composable
+private fun Bars(players: List<PlayerUiState>) {
+    val tv = players.first { it.isTv && it.media != null }
+    val watching = players.map { if (it.id == tv.id) it.showingApp() else it }
+    val paused = players.map { if (it.isPlaying) it.copy(media = it.media?.copy(phase = MediaPhase.Paused)) else it }
+    ZuhauseTheme {
+        CompositionLocalProvider(LocalPictures provides renderCovers()) {
+            Column(
+                modifier = Modifier.fillMaxWidth().background(Zuhause.colours.bg).padding(vertical = Spacing.page),
+                verticalArrangement = Arrangement.spacedBy(Spacing.section),
+            ) {
+                val order = listOf(tv.id) + watching.order().filter { it != tv.id }
+                PlayerBar(players = watching, startOrder = order, onSend = { _, _, _ -> }, onOpen = {})
+                PlayerBar(players = paused, startOrder = paused.order(), onSend = { _, _, _ -> }, onOpen = {})
+            }
+        }
+    }
+}
+
+// The TV as it shows an app that tells nothing but its name: no title, no cover and no one it is by.
+private fun PlayerUiState.showingApp(): PlayerUiState =
+    copy(
+        media =
+        media?.copy(
+            phase = MediaPhase.Playing,
+            title = null,
+            artist = null,
+            picture = null,
+            app = APP,
+            duration = null,
+            position = null,
+            group = emptyList(),
+        ),
+    )
 
 // The sheet of the first speaker that plays nothing, with the music it could play along with.
 @Composable

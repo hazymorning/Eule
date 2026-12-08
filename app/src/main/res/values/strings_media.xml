@@ -15,8 +15,6 @@
     <string name="music_empty_title">No speakers yet</string>
     <string name="music_empty_body">Speakers and media players from Home Assistant show here.</string>
     <string name="player_idle">Nothing playing</string>
-    <string name="player_previous">Previous track</string>
-    <string name="player_next">Next track</string>
     <string name="player_volume">Volume</string>
     <string name="player_group_volume">Group volume</string>
     <string name="remote_empty_title">No TV yet</string>

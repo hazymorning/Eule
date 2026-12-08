@@ -132,7 +132,7 @@ public fun DeviceCard(
             detail = if (leadsWithStatus) name else shownStatus,
             detailColour = if (leadsWithStatus) colours.textSecondary else statusColour,
         )
-    val leading = @Composable { Leading(glyph = glyph, cover = cover, isOn = isOn, isPending = isPending) }
+    val leading = @Composable { IconOrCover(glyph = glyph, cover = cover, isOn = isOn, isPending = isPending) }
     val trailing = @Composable {
         GripOr(isEditing = isEditing, grip = { EditGrip(tone = cardTone(isOn), size = Sizes.tileAction) }) { Chevron() }
     }
@@ -317,9 +317,12 @@ private fun TileWords(modifier: Modifier, primary: @Composable () -> Unit, detai
     }
 }
 
-// What a card starts with: its icon in its box, or a cover in the box's place.
+/**
+ * What a card or the docked player starts with: the icon in its box ([IconBox]), in the accent while the device is on
+ * ([isOn]), or a [cover] in the box's place, as large and a cover's round; the one fades into the other.
+ */
 @Composable
-private fun Leading(glyph: Glyph, cover: ImageBitmap?, isOn: Boolean, isPending: Boolean) {
+internal fun IconOrCover(glyph: Glyph, cover: ImageBitmap?, isOn: Boolean, isPending: Boolean = false) {
     Crossfade(targetState = cover, animationSpec = Motion.fade(), label = "cover") { shown ->
         if (shown != null) {
             Cover(shown)

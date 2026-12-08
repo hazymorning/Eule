@@ -1,8 +1,6 @@
 package io.github.hazymorning.zuhause.design.media
 
-import androidx.compose.foundation.layout.Row
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.res.stringResource
@@ -101,39 +99,6 @@ public fun stepActions(
     val previous = onPrevious?.let { CardAction.Tap(if (isArrows) Glyph.ChevronLeft else Glyph.Previous, back, it) }
     val next = onNext?.let { CardAction.Tap(if (isArrows) Glyph.ChevronRight else Glyph.Next, on, it) }
     return previous to next
-}
-
-/**
- * The media card's and the docked player's transport: play or pause on a card's round action, in the accent while it
- * plays, raised off a card that is idle ([isRaised]), and as tall as the cover it stands across from, and after it
- * next, where [onNext] is given, without a disc, its glyph in the middle of a touch as large as the disc. So next stands
- * as close to play as play to the words before it, and the margin past it is the container's.
- */
-@Composable
-internal fun PlayAndNext(
-    isPlaying: Boolean,
-    onPlayPause: () -> Unit,
-    onNext: (() -> Unit)?,
-    isPending: Boolean = false,
-    isRaised: Boolean = false,
-) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        PlayPause(
-            isPlaying = isPlaying,
-            onPlayPause = onPlayPause,
-            size = Sizes.action,
-            isPending = isPending,
-            isRaised = isRaised,
-        )
-        if (onNext != null) {
-            RoundButton(
-                glyph = Glyph.Next,
-                description = stringResource(R.string.control_next),
-                onTap = onNext,
-                tone = RoundTone.Clear,
-            )
-        }
-    }
 }
 
 /**

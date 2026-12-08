@@ -52,7 +52,8 @@ public sealed interface ControlState {
      * [group] holds the players that play together with this one, the leader first; it is empty while it plays alone.
      * Every member holds the same group, whichever of them its integration reports it on. [duration] and [position]
      * are in seconds: playback stood at [position] at [positionAt], in epoch milliseconds, and moves on from there
-     * while it plays ([elapsedAt]). A player that is off reports little more than its group.
+     * while it plays ([elapsedAt]). A player that is off reports little more than its group. [app] is the name of the
+     * app a TV or a cast shows, where its integration knows one; the bare id of an app, as a package name, is no name.
      */
     @Serializable
     @SerialName("media")
@@ -69,6 +70,7 @@ public sealed interface ControlState {
         public val duration: Double? = null,
         public val position: Double? = null,
         public val positionAt: Long? = null,
+        public val app: String? = null,
     ) : ControlState
 
     /** A robot vacuum: what it does ([phase]), and its suction ([fanSpeed]) as its integration names it, if any. */

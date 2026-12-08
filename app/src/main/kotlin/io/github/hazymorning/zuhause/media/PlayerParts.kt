@@ -30,6 +30,7 @@ import io.github.hazymorning.zuhause.design.theme.coverColour
 import io.github.hazymorning.zuhause.feature.PlayerUiState
 import io.github.hazymorning.zuhause.feature.R as FeatureR
 import io.github.hazymorning.zuhause.haclient.Command
+import io.github.hazymorning.zuhause.haclient.ControlState
 import io.github.hazymorning.zuhause.haclient.MediaPhase
 import io.github.hazymorning.zuhause.haclient.RemoteKey
 import kotlinx.coroutines.CoroutineDispatcher
@@ -209,12 +210,12 @@ private const val GREEN = 8
 private suspend fun decoded(bytes: ByteArray, dispatcher: CoroutineDispatcher = Dispatchers.Default): ImageBitmap? =
     withContext(dispatcher) { BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap() }
 
-/** What [player] plays, the source a TV shows, or why it shows nothing. */
+/** What [player] plays, the app or the input a TV shows ([showing]), or why it shows nothing. */
 @Composable
 internal fun titleOf(player: PlayerUiState): String {
     val media = player.media
     return media?.title?.takeIf { player.isActive }
-        ?: media?.source?.takeIf { !player.isOff }
+        ?: media?.showing?.takeIf { !player.isOff }
         ?: stringResource(
             when {
                 media == null -> FeatureR.string.connection_unreachable
@@ -223,6 +224,9 @@ internal fun titleOf(player: PlayerUiState): String {
             },
         )
 }
+
+/** What a TV or a cast shows: the app by its name, where its integration knows one ("Netflix"), else the input. */
+internal val ControlState.Media.showing: String? get() = app ?: source
 
 /**
  * What [player]'s buttons beside play step through: on a TV whose remote has the arrows, its screen, with the arrows

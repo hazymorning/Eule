@@ -60,7 +60,6 @@ import io.github.hazymorning.zuhause.design.theme.Zuhause
 import io.github.hazymorning.zuhause.design.theme.ZuhauseTheme
 import io.github.hazymorning.zuhause.edit.MusicEdit
 import io.github.hazymorning.zuhause.feature.PlayerUiState
-import io.github.hazymorning.zuhause.haclient.Command
 import io.github.hazymorning.zuhause.haclient.ControlState
 import io.github.hazymorning.zuhause.haclient.elapsedAt
 import io.github.hazymorning.zuhause.sheet.LocalSheets
@@ -191,17 +190,16 @@ private fun NowPlaying(leader: PlayerUiState, place: String) {
     }
 }
 
-// Play or pause in the cover's accent, between previous and next where the player can skip.
+// Play or pause in the cover's accent, between the steps back and on where the player takes them: a track back and on,
+// or a TV's arrows.
 @Composable
 private fun Keys(leader: PlayerUiState, onSend: SendCommand) {
-    val controls = listOf(leader.id)
     PlayerTransport(
         isPlaying = leader.isPlaying,
         onPlayPause = { onSend(playPause(leader), leader.subjects, true) },
-        onPrevious =
-        { onSend(Command.SkipPrevious(controls), leader.subjects, true) }
-            .takeIf { leader.capabilities.canSkipPrevious && leader.isActive },
+        onPrevious = previousOf(leader, onSend),
         onNext = nextOf(leader, onSend),
+        steps = stepsOf(leader),
         isPending = leader.isPending,
     )
 }

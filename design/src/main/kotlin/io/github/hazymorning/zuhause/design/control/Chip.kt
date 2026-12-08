@@ -2,6 +2,7 @@ package io.github.hazymorning.zuhause.design.control
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
@@ -14,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import io.github.hazymorning.zuhause.design.theme.Motion
@@ -24,17 +26,22 @@ import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
 import io.github.hazymorning.zuhause.design.theme.tappable
 
-/** A short action as a rounded label, such as "Check" for updates; made taller, its label stays in its middle. */
+/**
+ * A short action as a rounded label, such as "Check" for updates; made taller, its label stays in its middle. A new
+ * [tone], as a chip that is chosen now, comes on softly.
+ */
 @Composable
 public fun Chip(text: String, onTap: () -> Unit, modifier: Modifier = Modifier, tone: ChipTone = ChipTone.Quiet) {
     val colours = Zuhause.colours
     val shape = RoundedCornerShape(Radii.key)
-    val (background, content) =
+    val (face, ink) =
         when (tone) {
             ChipTone.Quiet -> Zuhause.controlFace to colours.textPrimary
             ChipTone.Solid -> colours.accent to colours.onAccent
             ChipTone.Inverted -> colours.textPrimary to colours.bg
         }
+    val background by animateColorAsState(face, Motion.state(), label = "chip")
+    val content by animateColorAsState(ink, Motion.state(), label = "chipInk")
     Text(
         text = text,
         style = Zuhause.type.label,

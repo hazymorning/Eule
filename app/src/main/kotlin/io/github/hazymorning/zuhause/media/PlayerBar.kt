@@ -8,15 +8,19 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import io.github.hazymorning.zuhause.SendCommand
 import io.github.hazymorning.zuhause.design.Formats
+import io.github.hazymorning.zuhause.design.icon.Glyph
 import io.github.hazymorning.zuhause.design.media.NowPlayingBar
+import io.github.hazymorning.zuhause.design.media.NowPlayingRow
 import io.github.hazymorning.zuhause.design.navigation.DockPart
 import io.github.hazymorning.zuhause.feature.PlayerUiState
 import io.github.hazymorning.zuhause.haclient.ControlId
 
 /**
- * The docked player while something plays or is paused: the player that started last, [startOrder]'s first, where
- * [isShown] says the screen does not show it already, with where it plays ("Living Room and Office"). It is the top
- * part of the dock; a tap opens it ([onOpen]): a speaker in Music, with its music on top, a TV in its sheet.
+ * The docked player while something plays or is paused: each music that plays where [isShown] says the screen does not
+ * show it already, the one that started last ([startOrder]'s first) in front, with where it plays ("Living Room and
+ * Office"). Where several play, chips under it name each, a speaker that plays alone by its name and a group by where
+ * it plays, and a tap on one or a sideways swipe shows another. It is the top part of the dock; a tap opens the music
+ * shown ([onOpen]): a speaker in Music, with its music on top, a TV in its sheet.
  */
 @Composable
 fun PlayerBar(
@@ -27,29 +31,40 @@ fun PlayerBar(
     modifier: Modifier = Modifier,
     isShown: (ControlId) -> Boolean = { true },
 ) {
-    val player = startOrder.firstNotNullOfOrNull { id -> players.find { it.id == id } }?.takeIf { isShown(it.id) }
-    var shown by remember { mutableStateOf(player) }
-    if (player != null) shown = player
-    DockPart(isShown = player != null, modifier = modifier) {
-        shown?.let { bar ->
-            val group = speakerGroups(players).find { it.leader.id == bar.id } ?: SpeakerGroupUiState(listOf(bar))
-            Bar(bar = bar, place = placeOf(group), onSend = onSend, onOpen = onOpen)
+    val groups = speakerGroups(players)
+    val playing =
+        startOrder
+            .filter(isShown)
+            .mapNotNull { id -> groups.find { it.leader.id == id } ?: players.find { it.id == id }?.let(::alone) }
+    // While the bar goes, it keeps the music it showed last.
+    var shown by remember { mutableStateOf(playing) }
+    if (playing.isNotEmpty()) shown = playing
+    DockPart(isShown = playing.isNotEmpty(), modifier = modifier) {
+        val music = shown
+        val names = music.map { group -> if (group.isGroup) placeOf(group) else group.leader.name }
+        NowPlayingBar(keys = music.map { it.leader.id.value }, names = names) { index ->
+            val group = music[index]
+            Bar(bar = group.leader, place = placeOf(group), onSend = onSend, onOpen = onOpen)
         }
     }
 }
 
+// A player that plays alone, as a group of one.
+private fun alone(player: PlayerUiState): SpeakerGroupUiState = SpeakerGroupUiState(listOf(player))
+
 @Composable
 private fun Bar(bar: PlayerUiState, place: String, onSend: SendCommand, onOpen: (ControlId) -> Unit) {
     val media = bar.media
-    NowPlayingBar(
+    NowPlayingRow(
         title = titleOf(bar),
-        detail =
-        listOfNotNull(place, media?.artist)
-            .joinToString(Formats.SEPARATOR),
+        detail = listOfNotNull(place, media?.artist?.takeIf { bar.isActive }).joinToString(Formats.SEPARATOR),
         isPlaying = bar.isPlaying,
         onPlayPause = { onSend(playPause(bar), bar.subjects, true) },
-        onNext = nextOf(bar, onSend),
         onTap = { onOpen(bar.id) },
-        cover = rememberCover(media?.picture),
+        cover = rememberCover(media?.picture?.takeIf { bar.isActive }),
+        glyph = if (bar.isTv) Glyph.Tv else Glyph.Speaker,
+        steps = stepsOf(bar),
+        onPrevious = previousOf(bar, onSend),
+        onNext = nextOf(bar, onSend),
     )
 }

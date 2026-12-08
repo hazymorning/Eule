@@ -25,6 +25,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.min
 import io.github.hazymorning.zuhause.design.R
+import io.github.hazymorning.zuhause.design.card.CardAction
 import io.github.hazymorning.zuhause.design.control.RoundButton
 import io.github.hazymorning.zuhause.design.control.RoundTone
 import io.github.hazymorning.zuhause.design.icon.Glyph
@@ -112,8 +113,9 @@ public fun PlayerProgress(
 
 /**
  * A player's transport, in the middle under what plays: play or pause on a large disc in the accent, which the player
- * takes from its cover, between previous and next, which stand without a disc and only where the player can skip
- * ([onPrevious], [onNext]). With [isPending] the ring turns around the disc.
+ * takes from its cover, between the steps back and on, which stand without a disc and only where the player can take
+ * them ([onPrevious], [onNext]): a track back and on, or on a TV the arrows left and right ([steps]). With [isPending]
+ * the ring turns around the disc.
  */
 @Composable
 public fun PlayerTransport(
@@ -122,22 +124,16 @@ public fun PlayerTransport(
     onPrevious: (() -> Unit)?,
     onNext: (() -> Unit)?,
     modifier: Modifier = Modifier,
+    steps: PlayerSteps = PlayerSteps.Tracks,
     isPending: Boolean = false,
 ) {
+    val (previous, next) = stepActions(steps = steps, onPrevious = onPrevious, onNext = onNext)
     Row(
         modifier = modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Spacing.group, Alignment.CenterHorizontally),
     ) {
-        if (onPrevious != null) {
-            RoundButton(
-                glyph = Glyph.Previous,
-                description = stringResource(R.string.control_previous),
-                onTap = onPrevious,
-                tone = RoundTone.Clear,
-                size = Sizes.stepper,
-            )
-        }
+        previous?.let { Step(it) }
         RoundButton(
             glyph = if (isPlaying) Glyph.Pause else Glyph.Play,
             description = stringResource(if (isPlaying) R.string.control_pause else R.string.control_play),
@@ -146,16 +142,20 @@ public fun PlayerTransport(
             size = Sizes.playerPlay,
             isPending = isPending,
         )
-        if (onNext != null) {
-            RoundButton(
-                glyph = Glyph.Next,
-                description = stringResource(R.string.control_next),
-                onTap = onNext,
-                tone = RoundTone.Clear,
-                size = Sizes.stepper,
-            )
-        }
+        next?.let { Step(it) }
     }
+}
+
+// A step back or on beside the transport's play, without a disc.
+@Composable
+private fun Step(step: CardAction.Tap) {
+    RoundButton(
+        glyph = step.glyph,
+        description = step.description,
+        onTap = step.onTap,
+        tone = RoundTone.Clear,
+        size = Sizes.stepper,
+    )
 }
 
 // How far down the page the tint of its head reaches before it has faded into the canvas.

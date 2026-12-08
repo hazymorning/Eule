@@ -235,8 +235,9 @@ private class Resolved(val bundle: PlayerBundle, val controls: Map<ControlId, Co
     // them while that one plays of its own; else on while one of its TVs is, or without a TV while any member is, as an
     // amplifier that waits for a TV's sound stays on without it, and Music Assistant holds its player of a speaker off
     // while the speaker is on for another; the volume and inputs of the members that take them now, and the group of
-    // the member that groups it, with the bundle in that member's place. [own] is the main player's own state, for a
-    // bundle none reports in.
+    // the member that groups it, with the bundle in that member's place; the name of the app shown, from the member
+    // shown or leading, else from any member that is on and knows it, as a cast to the TV does. [own] is the main
+    // player's own state, for a bundle none reports in.
     fun state(media: Media, own: ControlState?): ControlState {
         if (media.isEmpty()) return own ?: ControlState.Unknown
         val lead = lead(media)?.let(media::getValue)
@@ -258,6 +259,7 @@ private class Resolved(val bundle: PlayerBundle, val controls: Map<ControlId, Co
             duration = lead?.duration,
             position = lead?.position,
             positionAt = lead?.positionAt,
+            app = (listOfNotNull(shown, lead) + media.values.filter { it.isOn }).firstNotNullOfOrNull { it.app },
         )
     }
 

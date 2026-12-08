@@ -15,8 +15,6 @@
     <string name="music_empty_title">Noch keine Lautsprecher</string>
     <string name="music_empty_body">Lautsprecher und Mediaplayer aus Home Assistant erscheinen hier.</string>
     <string name="player_idle">Es läuft nichts</string>
-    <string name="player_previous">Vorheriger Titel</string>
-    <string name="player_next">Nächster Titel</string>
     <string name="player_volume">Lautstärke</string>
     <string name="player_group_volume">Gruppenlautstärke</string>
     <string name="remote_empty_title">Noch kein Fernseher</string>
