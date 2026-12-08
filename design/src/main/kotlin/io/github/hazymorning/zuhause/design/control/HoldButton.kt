@@ -24,10 +24,13 @@ import io.github.hazymorning.zuhause.design.theme.Zuhause
 import io.github.hazymorning.zuhause.design.theme.rounded
 
 /**
- * A wide button that runs [onHeld] after a hold of about a second, for locking and unlocking; on a control's face, with
- * a control's corners ([Radii.control]) and a touch's height as every wide button, the accent sweeps across it while
- * the finger stays, as a slider fills. Its [label] says what the hold does, beside its [glyph] where it has one. Neither
- * way is a warning: the red marks real problems only. While not [isEnabled] it stands faded and takes no hold.
+ * A wide button that runs [onHeld] after a hold of about a second, for what should not happen by a slip, such as
+ * unlocking a door or closing a garage; a touch's height and a control's corners ([Radii.control]) as every wide
+ * button. It wears the state of what it switches, as every key does ([keyFace]): in the accent while that is open or
+ * unlocked ([isOn]), else on a control's face. While the finger stays, the face it will have once the hold has run
+ * sweeps across it, as a slider fills, so that the hold shows where it leads. Its [label] says what the hold does
+ * ("Hold to unlock"), beside its [glyph] where it has one, so that no line beside it needs to. Neither way is a
+ * warning: the red marks real problems only. While not [isEnabled] it stands faded and takes no hold.
  */
 @Composable
 public fun HoldButton(
@@ -35,14 +38,14 @@ public fun HoldButton(
     onHeld: () -> Unit,
     modifier: Modifier = Modifier,
     glyph: Glyph? = null,
+    isOn: Boolean = false,
     isEnabled: Boolean = true,
 ) {
-    val colours = Zuhause.colours
     val progress = rememberHoldProgress()
-    val face = Zuhause.controlFace
-    val sweep = colours.accent
+    val face = keyFace(isOn)
+    val sweep = keyFace(!isOn)
     val shape = rounded(Radii.control)
-    val inkNow = if (progress.value > HALF) colours.onAccent else colours.textPrimary
+    val inkNow = keyInk(if (progress.value > HALF) !isOn else isOn)
     val hold = if (isEnabled) Modifier.holdToRun(progress = progress, description = label, onHeld = onHeld) else Modifier
     Row(
         modifier =

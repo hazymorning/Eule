@@ -24,9 +24,10 @@ import io.github.hazymorning.zuhause.layout.SectionForm
 
 /**
  * The favourites, all of them, as Home shows its first ones in a grid: two to a row, each on one line in half of it.
- * Opened from Home's "Show all", it is a page one step down; as a tab of the bottom navigation, a tab: either way its
- * title goes up under its bar. In edit mode ([edit]) it stays as it is: a card moves by its grip or a long press and,
- * set down on the edit bar, leaves the favourites, and a tap opens its sheet.
+ * Opened from Home's "Show all", it is a page one step down, which a pull down closes ([onClose]); as a tab of the
+ * bottom navigation, a tab: either way its title goes up with its cards. In edit mode ([edit]) it stays as it is: a
+ * card moves by its grip or a long press and, set down on the edit bar, leaves the favourites, and a tap opens its
+ * sheet.
  */
 @Composable
 fun FavouritesScreen(
@@ -34,6 +35,7 @@ fun FavouritesScreen(
     onSend: SendCommand,
     contentPadding: PaddingValues,
     edit: HomeEdit = HomeEdit(),
+    onClose: (() -> Unit)? = null,
 ) {
     val scroll = rememberDragScroll(rememberLazyListState())
     val title = stringResource(R.string.home_favourites)
@@ -75,6 +77,7 @@ fun FavouritesScreen(
         subtitle = subtitle,
         contentPadding = contentPadding,
         scroll = scroll,
+        onClose = onClose,
         content = sections,
     )
 }

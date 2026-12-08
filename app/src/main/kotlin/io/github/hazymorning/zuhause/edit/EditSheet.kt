@@ -24,9 +24,9 @@ import io.github.hazymorning.zuhause.sheet.Sheets
  * The sheet of edit mode for [key]: a card's page, a player's, a source's, a section's, a room's on Lights, a room's
  * own, the crop of a room picture, the list behind Add, a tab's glyphs, New room, New section, Reset, or whether to
  * keep what changed as edit mode ends without Done. Going from one page to the next, the sheet stays and the new page
- * fades in; after a page's last step, the sheet leaves as it does on its close button. A card or room that is gone
+ * fades in; after a page's last step, the sheet leaves as it does on a pull down. A card or room that is gone
  * closes it. What the blocks add to a player's page opens their [pages], such as its bundle's. A page opened from a
- * list leads back to that list, by its last step and by Back.
+ * list leads back to that list, by its last step and by the back gesture.
  */
 @Composable
 fun EditSheet(app: App, sheets: Sheets, key: SheetKey.Edit, pages: Pages) {
@@ -57,8 +57,7 @@ fun EditSheet(app: App, sheets: Sheets, key: SheetKey.Edit, pages: Pages) {
     Sheet(
         title = page.title,
         subtitle = page.subtitle,
-        actions = page.actions,
-        isAsking = page.isAsking,
+        foot = page.foot,
         onDismiss = sheets::close,
         isOpen = isOpen,
     ) {

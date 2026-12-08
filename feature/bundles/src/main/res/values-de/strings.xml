@@ -20,7 +20,6 @@
     <string name="edit_bundle_remote">Fernbedienung</string>
     <string name="edit_bundle_both">Beide</string>
     <string name="edit_bundle_all">Alle</string>
-    <string name="edit_bundle_title">Kombination</string>
     <string name="edit_bundle_open">Mit anderen Playern kombinieren</string>
     <plurals name="edit_bundle_with">
         <item quantity="one">Mit %1$d Player kombiniert</item>

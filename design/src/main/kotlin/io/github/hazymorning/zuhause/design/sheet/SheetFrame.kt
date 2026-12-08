@@ -37,21 +37,28 @@ import io.github.hazymorning.zuhause.design.theme.rounded
 import io.github.hazymorning.zuhause.design.theme.startingOnCapitals
 
 /**
- * The one frame of every sheet: a card that holds what the sheet is about, and at its foot the way back and what the
- * sheet does.
+ * The one frame of every sheet, and the rules every sheet keeps, whatever it holds.
  *
- * The card's head tells what the sheet is about and how that is, once: its [title], the largest words on the sheet,
- * and under it one quiet line ([subtitle]), such as a device's room and its state, which TalkBack reads out as it
- * changes. Nothing under the head says again what the head says, and nothing stands beside it.
+ * Its head tells what the sheet is about and how that is, once: its [title], the largest words on the sheet, and under
+ * it one quiet line ([subtitle]), such as a device's room and its state, which TalkBack reads out as it changes.
+ * Nothing under the head says again what the head says, and nothing stands beside it.
  *
- * Under it [content], a group's gap ([Spacing.group]) under the head and between its blocks, whatever the sheet: a
- * block keeps no gap of its own around it. Content taller than the sheet may grow scrolls between head and foot, which
- * stay where they are, and fades out where it meets them.
+ * Under the head, in the same order on every sheet ([content]): first what the sheet is for, across it ([MainKeys]),
+ * such as a lamp's switch, a robot vacuum's Start, a scene's Activate, a blind's or a player's keys, or a thermostat's
+ * target with its minus and plus; then what sets it finer, a slider; then the tabs or the menu of what to choose; then
+ * the rows of what it reads. A key stands beside what it changes, never across the sheet from it.
  *
- * The foot, a group's gap under what the sheet shows, is the same on every sheet ([SheetFoot]): Back in one half,
- * always, a chevron on no face, or Cancel where the sheet asks something ([isAsking]), such as whether to reset; the
- * sheet's [actions] in the other half, each on a face, one in its word, several as glyphs, such as a thermostat's
- * minus and plus. Which half is which follows the hand the phone is held in, the actions under its thumb.
+ * Colour tells state and nothing else: the accent marks what is on, open, running or chosen, as the card of it shows,
+ * and every other key lies on a control's face, the one the sheet is for too; red marks real problems only. How a key
+ * works stands in its own words ("Hold to unlock"), never in a line beside it.
+ *
+ * Its [foot] holds what belongs to no one control: a question's or a form's answers in their words, or a device's
+ * further actions as glyphs at its end ([SheetFoot]); else the sheet has none. No key only closes it: a pull down, a
+ * tap beside it and the back gesture do, as on the phone's own sheets.
+ *
+ * A group's gap ([Spacing.group]) lies under the head, between the blocks of [content] and over the foot, whatever the
+ * sheet: a block keeps no gap of its own around it. Content taller than the sheet may grow scrolls between head and
+ * foot, which stay where they are, and fades out where it meets them.
  *
  * One margin, [SheetMargin], runs around all that the card holds, the same on all four sides. Every corner in the card
  * is nested in its own, which stands that margin out from it ([Enclosed]): a block takes half the sheet's corner
@@ -61,11 +68,9 @@ import io.github.hazymorning.zuhause.design.theme.startingOnCapitals
 @Composable
 public fun SheetFrame(
     title: String,
-    onClose: () -> Unit,
     modifier: Modifier = Modifier,
     subtitle: String? = null,
-    actions: List<SheetAction> = emptyList(),
-    isAsking: Boolean = false,
+    foot: SheetFoot? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val scroll = rememberScrollState()
@@ -91,13 +96,13 @@ public fun SheetFrame(
                             bottomShown = { (scroll.maxValue - scroll.value) / fade },
                         )
                         .verticalScroll(scroll)
-                        .betweenHeadAndFoot()
+                        .underHead(hasFoot = foot != null)
                         .padding(horizontal = SheetMargin),
                     verticalArrangement = Arrangement.spacedBy(Spacing.group),
                 ) {
                     content()
                 }
-                SheetFoot(onClose = onClose, isAsking = isAsking, actions = actions)
+                if (foot != null) Foot(foot)
             }
         }
     }
@@ -137,17 +142,18 @@ private fun SheetHead(title: String, subtitle: String?) {
     }
 }
 
-// The room around what a sheet shows between its head and its foot: a group's gap over it and under it, inside what
-// scrolls, so that it goes up under the head and down under the foot with what it shows. A sheet that shows nothing
-// there, such as a switch's, which its head and its action say all of, keeps one gap between its head and its foot.
-private fun Modifier.betweenHeadAndFoot(): Modifier =
+// The room around what a sheet shows under its head, inside what scrolls, so that it goes up under the head and down
+// under the foot with what it shows: a group's gap over it, and under it a group's gap over the foot ([hasFoot]), else
+// the sheet's margin, where the sheet ends. A sheet that shows nothing there keeps the room under it alone.
+private fun Modifier.underHead(hasFoot: Boolean): Modifier =
     layout { measurable, constraints ->
-        val gap = Spacing.group.roundToPx()
-        val placeable = measurable.measure(constraints.offset(vertical = -2 * gap))
+        val over = Spacing.group.roundToPx()
+        val under = (if (hasFoot) Spacing.group else SheetMargin).roundToPx()
+        val placeable = measurable.measure(constraints.offset(vertical = -(over + under)))
         if (placeable.height == 0) {
-            layout(placeable.width, gap) {}
+            layout(placeable.width, under) {}
         } else {
-            layout(placeable.width, gap + placeable.height + gap) { placeable.place(x = 0, y = gap) }
+            layout(placeable.width, over + placeable.height + under) { placeable.place(x = 0, y = over) }
         }
     }
 

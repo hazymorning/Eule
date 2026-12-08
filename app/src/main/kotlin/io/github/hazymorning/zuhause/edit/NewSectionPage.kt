@@ -46,8 +46,7 @@ internal fun newSectionPage(app: App, sheets: Sheets, key: SheetKey.NewSection):
     return EditPage(
         title = stringResource(R.string.edit_new_section),
         subtitle = roomName ?: tabName(Tab.Home),
-        actions = listOf(SheetAction(stringResource(R.string.edit_create), onTap = create, isEnabled = canCreate)),
-        isAsking = true,
+        answers = listOf(SheetAction(stringResource(R.string.edit_create), onTap = create, isEnabled = canCreate)),
     ) {
         TextField(
             state = field,

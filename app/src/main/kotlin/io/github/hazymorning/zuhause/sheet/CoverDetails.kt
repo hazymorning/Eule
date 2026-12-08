@@ -10,17 +10,14 @@ import io.github.hazymorning.zuhause.design.card.fractionOf
 import io.github.hazymorning.zuhause.design.card.percentOf
 import io.github.hazymorning.zuhause.design.control.CoverOpening
 import io.github.hazymorning.zuhause.design.control.rememberSliderValue
-import io.github.hazymorning.zuhause.design.sheet.SheetMessage
 import io.github.hazymorning.zuhause.haclient.Command
-import io.github.hazymorning.zuhause.haclient.ControlKind
 import io.github.hazymorning.zuhause.haclient.ControlState
 import io.github.hazymorning.zuhause.haclient.CoverPhase
 
 /**
- * A blind's or a garage door's controls under its sheet's head, which tells how far it is open: the window shows it
- * and, where the cover takes a position, a drag across it sets one, which the head tells while the finger moves
- * ([held]) and which is sent once when the finger lifts. Open, Stop and Shut stand at the sheet's foot; a garage
- * door's one action there runs only after a hold, which a line here says.
+ * A blind's or a garage door's window, under the keys that move it ([mainKeys]), while its sheet's head tells how far it
+ * is open: the window shows it and, where the cover takes a position, a drag across it sets one, which the head tells
+ * while the finger moves ([held]) and which is sent once when the finger lifts.
  */
 @Composable
 internal fun CoverDetails(state: DetailsSheetUiState, send: (Command, Boolean) -> Unit, held: HeldStatus) {
@@ -43,7 +40,4 @@ internal fun CoverDetails(state: DetailsSheetUiState, send: (Command, Boolean) -
         onChange = { fraction: Float -> opening.change(fraction) }.takeIf { canSet },
         onChangeFinished = opening::finish,
     )
-    if (card.kind == ControlKind.GarageDoor) {
-        SheetMessage(stringResource(if (isClosed) R.string.sheet_hold_open else R.string.sheet_hold_close))
-    }
 }

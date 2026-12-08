@@ -19,6 +19,7 @@ import io.github.hazymorning.zuhause.design.settings.WarningButton
 import io.github.hazymorning.zuhause.design.sheet.Sheet
 import io.github.hazymorning.zuhause.design.sheet.SheetMessage
 import io.github.hazymorning.zuhause.design.sheet.SheetAction
+import io.github.hazymorning.zuhause.design.sheet.SheetFoot
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
@@ -26,7 +27,7 @@ import io.github.hazymorning.zuhause.design.theme.Zuhause
 /**
  * The home and its server, on a page of its own from Settings, under the home's name: how it is connected and at which
  * address, with a note under them while the connection is unencrypted; and, apart, signing out, behind a confirmation
- * that says what the phone forgets.
+ * that says what the phone forgets. A pull down closes the page ([onClose]).
  */
 @Composable
 fun ServerScreen(
@@ -34,9 +35,10 @@ fun ServerScreen(
     onSignOut: () -> Unit,
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
+    onClose: (() -> Unit)? = null,
 ) {
     var isSigningOut by rememberSaveable { mutableStateOf(false) }
-    TitledList(title = state.homeName, contentPadding = contentPadding, modifier = modifier) {
+    TitledList(title = state.homeName, contentPadding = contentPadding, modifier = modifier, onClose = onClose) {
         item {
             Column(
                 modifier = Modifier.padding(horizontal = Spacing.page),
@@ -64,8 +66,7 @@ fun ServerScreen(
         Sheet(
             title = stringResource(R.string.sign_out_title, state.homeName),
             onDismiss = { isSigningOut = false },
-            actions = listOf(SheetAction(text = stringResource(R.string.sign_out), onTap = onSignOut)),
-            isAsking = true,
+            foot = SheetFoot.Answers(listOf(SheetAction(text = stringResource(R.string.sign_out), onTap = onSignOut))),
         ) {
             SheetMessage(stringResource(R.string.sign_out_body))
         }

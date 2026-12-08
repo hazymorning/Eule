@@ -46,7 +46,7 @@ import io.github.hazymorning.zuhause.haclient.ControlState
 import kotlin.math.roundToInt
 
 /**
- * A light's controls under its sheet's head, which tells its state and holds its switch: its brightness, then, while
+ * A light's controls under its switch ([mainKeys]), while its sheet's head tells its state: its brightness, then, while
  * it is on, its colour temperature over the lamp's own range and its light moods, as two tabs where the lamp takes
  * both; then the lights of a group. The light follows the brightness while the finger moves, and the head tells it
  * ([held]); the value where the finger lifts is sent once, as are the others.

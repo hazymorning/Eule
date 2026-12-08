@@ -7,7 +7,4 @@ public enum class ChipTone {
 
     /** The accent: the chosen one of a row of chips, such as the room a device is in. */
     Solid,
-
-    /** The primary ink on the page: the one chip that ends a mode, such as "Done" in edit mode. */
-    Inverted,
 }

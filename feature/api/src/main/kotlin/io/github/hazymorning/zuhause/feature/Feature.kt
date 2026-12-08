@@ -33,8 +33,11 @@ public interface Feature {
      */
     public val homeHead: Slot? get() = null
 
-    /** What it shows last in a player's edit sheet, such as a row that opens its page for that player. */
-    public val playerEdit: PlayerSlot? get() = null
+    /**
+     * Its rows in a player's edit sheet, among those that hold everywhere, such as one that opens its page for that
+     * player; none where it has nothing to offer there.
+     */
+    public val playerRows: PlayerRows? get() = null
 }
 
 /**
@@ -48,5 +51,5 @@ public interface HomeView {
 /** A block's part in one of the app's places: it reads and changes the home through the [Host], and opens [Pages]. */
 public typealias Slot = @Composable (host: Host, pages: Pages) -> Unit
 
-/** A block's part in a player's edit sheet, for the [player] the sheet edits. */
-public typealias PlayerSlot = @Composable (host: Host, pages: Pages, player: ControlId) -> Unit
+/** A block's rows in a player's edit sheet, for the [player] the sheet edits, each a row of a settings group. */
+public typealias PlayerRows = @Composable (host: Host, pages: Pages, player: ControlId) -> List<@Composable () -> Unit>

@@ -22,7 +22,6 @@ import io.github.hazymorning.zuhause.design.settings.RowMark
 import io.github.hazymorning.zuhause.design.settings.SettingsGroup
 import io.github.hazymorning.zuhause.design.settings.SettingsSection
 import io.github.hazymorning.zuhause.design.settings.WarningButton
-import io.github.hazymorning.zuhause.design.sheet.Field
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
@@ -55,9 +54,9 @@ internal fun BundlesRow(host: Host, pages: Pages) {
     )
 }
 
-/** The bundles page on its key; a player's row opens that player's page. */
+/** The bundles page on its key; a player's row opens that player's page, and a pull down closes it ([onClose]). */
 @Composable
-internal fun BundlesEntry(host: Host, pages: Pages) {
+internal fun BundlesEntry(host: Host, pages: Pages, onClose: () -> Unit) {
     val state by host.state.collectUiState(::bundlesUiState)
     BundlesScreen(
         state = state,
@@ -65,12 +64,13 @@ internal fun BundlesEntry(host: Host, pages: Pages) {
         onBundleAll = { host.bundleAll(state.suggested.map { it.bundle }) },
         onOpen = { pages.open(BundleKey(it)) },
         contentPadding = WindowInsets.navigationBars.asPaddingValues(),
+        onClose = onClose,
     )
 }
 
 /** A player's bundle page on its key; it closes once the player is gone. */
 @Composable
-internal fun BundleEntry(host: Host, pages: Pages, key: BundleKey) {
+internal fun BundleEntry(host: Host, pages: Pages, key: BundleKey, onClose: () -> Unit) {
     val state by host.state.collectUiState { bundleEditUiState(it, key.main) }
     val shown = state
     if (shown == null) {
@@ -84,13 +84,14 @@ internal fun BundleEntry(host: Host, pages: Pages, key: BundleKey) {
         onTaking = { part, member -> host.toggleTaking(shown, part, member) },
         onDissolve = { host.dissolve(shown.main) },
         contentPadding = WindowInsets.navigationBars.asPaddingValues(),
+        onClose = onClose,
     )
 }
 
 /**
  * Bundle speakers: the players that look like one speaker or TV several integrations know, each to bundle with a tap
  * or all at once; the user's bundles; then every player in none. A bundle's or a player's row opens its page, where the
- * players it shows as one with are chosen.
+ * players it shows as one with are chosen. A pull down closes the page ([onClose]).
  */
 @Composable
 internal fun BundlesScreen(
@@ -99,11 +100,13 @@ internal fun BundlesScreen(
     onBundleAll: () -> Unit,
     onOpen: (ControlId) -> Unit,
     contentPadding: PaddingValues,
+    onClose: (() -> Unit)? = null,
 ) {
     TitledList(
         title = stringResource(R.string.bundles_heading),
         subtitle = stringResource(R.string.bundles_subtitle),
         contentPadding = contentPadding,
+        onClose = onClose,
     ) {
         if (state.suggested.isNotEmpty()) {
             item(key = SUGGESTED) {
@@ -184,7 +187,8 @@ internal fun BundlesScreen(
  * A player's bundle: the other players it shows as one with, such as a TV with the amplifier its sound plays through,
  * each as a row that a tap takes in or out at once; the last one out leaves it on its own again. Then who does what:
  * for each part more than one member could take, a row unfolds those that could, to choose the one that takes it, such
- * as the volume ([onRole]), or those that share it, playback and power ([onTaking]). Dissolve ends it.
+ * as the volume ([onRole]), or those that share it, playback and power ([onTaking]). Dissolve ends it. A pull down
+ * closes the page ([onClose]).
  */
 @Composable
 internal fun BundleScreen(
@@ -194,11 +198,13 @@ internal fun BundleScreen(
     onTaking: (BundlePart, ControlId) -> Unit,
     onDissolve: () -> Unit,
     contentPadding: PaddingValues,
+    onClose: (() -> Unit)? = null,
 ) {
     TitledList(
         title = state.player.name,
         subtitle = detail(state.player),
         contentPadding = contentPadding,
+        onClose = onClose,
     ) {
         item(key = MEMBERS) {
             SettingsSection(title = stringResource(R.string.edit_bundle)) {
@@ -251,31 +257,27 @@ internal fun BundleScreen(
 }
 
 /**
- * In a card's or player's sheet in edit mode, its bundle as one row: the players it shows as one with, or the offer to
- * bundle it; a tap opens its bundle page. Nothing for a player that bundles with none.
+ * In a card's or player's sheet in edit mode, its bundle as one row among those that hold everywhere: the players it
+ * shows as one with, or the offer to bundle it; a tap opens its bundle page. None for a player that bundles with none.
  */
 @Composable
-internal fun BundleLink(host: Host, pages: Pages, main: ControlId) {
+internal fun bundleRows(host: Host, pages: Pages, main: ControlId): List<@Composable () -> Unit> {
     val state by host.state.collectUiState { bundleEditUiState(it, main) }
-    val shown = state ?: return
-    if (shown.candidates.isEmpty()) return
+    val shown = state ?: return emptyList()
+    if (shown.candidates.isEmpty()) return emptyList()
     val others = shown.candidates.filter { it.id in shown.members }
-    Field(stringResource(R.string.edit_bundle_title)) {
-        SettingsGroup(
-            rows =
-            listOf {
-                ListRow(
-                    title =
-                    if (others.isEmpty()) {
-                        stringResource(R.string.edit_bundle_open)
-                    } else {
-                        pluralStringResource(R.plurals.edit_bundle_with, others.size, others.size)
-                    },
-                    detail = others.joinToString(Formats.SEPARATOR) { it.name }.ifEmpty { null },
-                    mark = RowMark.Next,
-                    onTap = { pages.open(BundleKey(main)) },
-                )
+    return listOf {
+        ListRow(
+            title =
+            if (others.isEmpty()) {
+                stringResource(R.string.edit_bundle_open)
+            } else {
+                pluralStringResource(R.plurals.edit_bundle_with, others.size, others.size)
             },
+            detail = others.joinToString(Formats.SEPARATOR) { it.name }.ifEmpty { null },
+            mark = RowMark.Next,
+            onTap = { pages.open(BundleKey(main)) },
+            isPlain = true,
         )
     }
 }

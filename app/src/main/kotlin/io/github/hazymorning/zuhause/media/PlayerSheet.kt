@@ -11,13 +11,13 @@ import io.github.hazymorning.zuhause.SendCommand
 import io.github.hazymorning.zuhause.design.Formats
 import io.github.hazymorning.zuhause.design.R as DesignR
 import io.github.hazymorning.zuhause.design.control.LabelledSlider
-import io.github.hazymorning.zuhause.design.control.WideTone
 import io.github.hazymorning.zuhause.design.icon.Glyph
 import io.github.hazymorning.zuhause.design.media.PlayerSteps
 import io.github.hazymorning.zuhause.design.media.SpeakerRow
 import io.github.hazymorning.zuhause.design.navigation.SectionHeader
 import io.github.hazymorning.zuhause.design.settings.SettingsGroup
 import io.github.hazymorning.zuhause.design.sheet.Sheet
+import io.github.hazymorning.zuhause.design.sheet.MainKeys
 import io.github.hazymorning.zuhause.design.sheet.SheetAction
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.endingOnWords
@@ -26,9 +26,9 @@ import io.github.hazymorning.zuhause.haclient.Command
 
 /**
  * A player's sheet, one surface without tabs. Its head tells where the player is and what it plays, or that it plays
- * nothing; under it its protected volume; for a speaker, the music of others it could group with to play along
- * ([streams]); then the sources to choose from. Play or pause stands at its foot ([playerActions]). A speaker opens
- * here while it plays nothing, else in Music; a TV opens here only where it is not on the remote's page.
+ * nothing; under it, as every sheet leads with what it is for, its keys ([playerKeys]); then its protected volume; for
+ * a speaker, the music of others it could group with to play along ([streams]); then the sources to choose from. A
+ * speaker opens here while it plays nothing, else in Music; a TV opens here only where it is not on the remote's page.
  */
 @Composable
 fun PlayerSheet(
@@ -41,7 +41,6 @@ fun PlayerSheet(
         title = player.name,
         subtitle = playerSubtitle(player),
         onDismiss = onClose,
-        actions = playerActions(player = player, onSend = onSend),
     ) {
         PlayerDetails(player = player, onSend = onSend, streams = streams)
     }
@@ -69,6 +68,7 @@ internal fun PlayerDetails(
     val volume = rememberVolume(player, onSend).takeIf { canSetVolume }
     VolumeKeysTo(volumeKeysOf(player, onSend))
     Column(modifier = Modifier.endingOnWords(), verticalArrangement = Arrangement.spacedBy(Spacing.group)) {
+        MainKeys(playerKeys(player = player, onSend = onSend))
         if (volume != null) {
             LabelledSlider(label = stringResource(R.string.player_volume), level = volume, isActive = player.isPlaying)
         }
@@ -78,13 +78,13 @@ internal fun PlayerDetails(
 }
 
 /**
- * What a player's sheet does at its foot: play or pause, its main action, which turns on a player that is off where it
- * switches, as its card's play does ([playPause]); beside it a track back and on where the player skips tracks, there
- * while nothing is loaded too, faded, so that the foot keeps its keys. A TV's steps are its remote's arrows, which its
- * pad has, not tracks; it has play alone.
+ * What a player's sheet is for, its keys right under its head: play or pause, which turns on a player that is off where
+ * it switches, as its card's play does ([playPause]), in the accent while it plays; beside it a track back and on where
+ * the player skips tracks, there while nothing is loaded too, faded, so that no key moves. A TV's steps are its
+ * remote's arrows, which its pad has, not tracks; it has play alone, in its words.
  */
 @Composable
-internal fun playerActions(player: PlayerUiState, onSend: SendCommand): List<SheetAction> {
+internal fun playerKeys(player: PlayerUiState, onSend: SendCommand): List<SheetAction> {
     val isTracks = stepsOf(player) == PlayerSteps.Tracks
     val can = player.capabilities
     val turnsOn = !player.isPlaying && player.isOff && can.canSwitch
@@ -103,6 +103,7 @@ internal fun playerActions(player: PlayerUiState, onSend: SendCommand): List<She
                 turnsOn -> Glyph.Power
                 else -> Glyph.Play
             },
+            isOn = player.isPlaying,
             isPending = player.isPending,
         )
     val ids = listOf(player.id)
@@ -128,7 +129,6 @@ private fun skipAction(
         text = stringResource(text),
         onTap = { onSend(command, player.subjects, true) },
         glyph = glyph,
-        tone = WideTone.Quiet,
         isEnabled = player.isActive,
     )
 

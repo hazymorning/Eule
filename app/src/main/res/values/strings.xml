@@ -150,12 +150,9 @@
     <string name="card_turn_on">Turn on %1$s</string>
     <string name="card_turn_off">Turn off %1$s</string>
     <string name="card_start">Start %1$s</string>
+    <string name="card_activate">Activate %1$s</string>
     <string name="card_dock">Send %1$s to its dock</string>
     <string name="card_stop">Stop %1$s</string>
-    <string name="card_hold_unlock">Hold to unlock %1$s</string>
-    <string name="card_hold_lock">Hold to lock %1$s</string>
-    <string name="card_hold_open">Hold to open %1$s</string>
-    <string name="card_hold_close">Hold to close %1$s</string>
     <string name="card_error_not_connected">Not connected, try again</string>
     <string name="card_error_connection_lost">Connection lost, try again</string>
     <string name="card_error_timed_out">No answer, try again</string>

@@ -42,7 +42,7 @@ import kotlin.math.roundToInt
 /**
  * The part of a picked photo a room shows: the photo fills a frame shaped as a room's head, and a drag chooses the
  * part. "Use picture" at the foot makes that part, scaled down, the room's picture, for everyone in the home where that
- * can be (useRoomPicture); then [onDone] lets the sheet go, as Cancel under it does at once.
+ * can be (useRoomPicture); then [onDone] lets the sheet go, as a pull down does at once.
  */
 @Composable
 internal fun cropPage(app: App, key: SheetKey.Crop, onDone: () -> Unit): EditPage {
@@ -73,8 +73,7 @@ internal fun cropPage(app: App, key: SheetKey.Crop, onDone: () -> Unit): EditPag
     return EditPage(
         title = stringResource(R.string.edit_crop_heading),
         subtitle = null,
-        actions = listOfNotNull(action),
-        isAsking = true,
+        answers = listOfNotNull(action),
     ) {
         Crop(picked = picked, aspect = aspect, position = position, onPositionChange = { position = it })
     }

@@ -11,14 +11,16 @@ import io.github.hazymorning.zuhause.design.Formats
 import io.github.hazymorning.zuhause.design.control.DropdownRow
 import io.github.hazymorning.zuhause.design.control.SetValue
 import io.github.hazymorning.zuhause.design.control.Tabs
+import io.github.hazymorning.zuhause.design.sheet.GlyphKeys
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.haclient.ClimateMode
 import io.github.hazymorning.zuhause.haclient.Command
 import io.github.hazymorning.zuhause.haclient.ControlState
 
 /**
- * A thermostat's controls under its sheet's head, which tells what its room measures: the target, named as what is
- * set, which minus and plus at the sheet's foot step ([steps]), then the modes the thermostat reports, Off last.
+ * A thermostat's controls under its sheet's head, which tells what its room measures: first the target, named as what
+ * is set, with the minus and plus that step it beside it ([steps]); then the modes the thermostat reports, Off last,
+ * whose mark stays quiet while Off is chosen, as nothing on the sheet of a device that is off stands in the accent.
  */
 @Composable
 internal fun ClimateDetails(state: DetailsSheetUiState, send: (Command, Boolean) -> Unit, steps: ClimateSteps) {
@@ -26,10 +28,13 @@ internal fun ClimateDetails(state: DetailsSheetUiState, send: (Command, Boolean)
     val climate = card.state as? ControlState.Climate
     val locale = LocalConfiguration.current.locales[0]
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.group)) {
+        val keys = climateKeys(steps = steps, isEnabled = !state.isDisabled)
         SetValue(
             label = stringResource(R.string.sheet_target),
             value = steps.target?.let { Formats.setTemperature(it, locale) } ?: Formats.UNKNOWN_NUMBER,
-        )
+        ) {
+            GlyphKeys(keys)
+        }
         val modes = card.capabilities.climateModes.sortedBy { it == ClimateMode.Off }
         val names = modes.map { stringResource(modeText(it)) }
         val chosen = modes.indexOf(climate?.mode).takeIf { it >= 0 }
@@ -37,7 +42,7 @@ internal fun ClimateDetails(state: DetailsSheetUiState, send: (Command, Boolean)
         if (modes.size > MOST_TABS) {
             DropdownRow(label = stringResource(R.string.sheet_mode), options = names, selected = chosen, onSelect = choose)
         } else if (modes.isNotEmpty()) {
-            Tabs(options = names, selected = chosen, onSelect = choose)
+            Tabs(options = names, selected = chosen, onSelect = choose, isActive = climate?.isOn == true)
         }
     }
 }

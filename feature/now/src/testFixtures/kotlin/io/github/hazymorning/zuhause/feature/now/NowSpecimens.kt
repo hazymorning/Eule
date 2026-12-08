@@ -45,8 +45,7 @@ public fun NowListSpecimen(weather: Weather?, shown: NowListShown) {
     SheetFrame(
         title = words.name(),
         subtitle = words.listSubtitle(state),
-        actions = dismissAll(state, onDismiss = {}),
-        onClose = {},
+        foot = dismissAll(state, onDismiss = {}),
     ) {
         NowRows(
             state = state,

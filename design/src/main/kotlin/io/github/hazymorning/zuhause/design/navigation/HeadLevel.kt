@@ -15,13 +15,13 @@ import androidx.compose.ui.unit.IntOffset
 import kotlin.math.roundToInt
 
 /**
- * How the button at the end of a page's bar keeps level with the words beside it, where the page's head starts on the
- * bar's line, as a page's large title ([LargeTitle]) and a room's name without a picture do: while the page lies at its
- * top, the button stands in the middle of the head's words, a title over its subtitle, however many lines they take at
- * whatever size of type; as the page scrolls, it goes up with them, until it stands in the middle of the bar's own
- * words, the bar's title over its line, where it stays, and where those come in once the head has gone under the bar.
- * So the button stands in the middle of the words beside it at rest, scrolled and on the way between, and moves only as
- * the words move.
+ * How the button at the end of a room's bar ([RoomBar]), the one bar that stays over a page, keeps level with the
+ * words beside it, where the room's name starts on the bar's line, as it does without a picture: while the page lies
+ * at its top, the button stands in the middle of the head's words, the name over its line, however many lines they
+ * take at whatever size of type; as the page scrolls, it goes up with them, until it stands in the middle of the bar's
+ * own words, the bar's title over its line, where it stays, and where those come in once the head has gone under the
+ * bar. So the button stands in the middle of the words beside it at rest, scrolled and on the way between, and moves
+ * only as the words move. Every other page's head goes up with it as a whole, its button too ([LargeTitle]).
  *
  * The button and the head lie in two layers, the bar over the page and the first item of the list under it ([list]),
  * neither of which knows the other's size: the head and the bar tell the level where the middles of their words stand
@@ -51,9 +51,9 @@ public class HeadLevel internal constructor(private val list: LazyListState) {
 public fun rememberHeadLevel(list: LazyListState): HeadLevel = remember(list) { HeadLevel(list) }
 
 /**
- * The words of a page's head, its title over what stands under it: as far under the line that a bar's button stands on
- * as every head's title stands ([titleInset]), and telling [level], where the bar has a button, where their middle
- * stands under the bar's top as they are laid out, the head starting on the bar's line ([headInset]).
+ * The words of a room's head, its name over its line: as far under the line that a bar's button stands on as every
+ * head's title stands ([titleInset]), and telling [level], where the bar has a button, where their middle stands under
+ * the bar's top as they are laid out, the head starting on the bar's line ([headInset]).
  */
 @Composable
 internal fun Modifier.headWords(level: HeadLevel?): Modifier {

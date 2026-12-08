@@ -7,8 +7,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import io.github.hazymorning.zuhause.App
 import io.github.hazymorning.zuhause.R
-import io.github.hazymorning.zuhause.design.control.WideButton
-import io.github.hazymorning.zuhause.design.control.WideTone
+import io.github.hazymorning.zuhause.design.settings.ListRow
+import io.github.hazymorning.zuhause.design.settings.SettingsGroup
 import io.github.hazymorning.zuhause.design.sheet.Field
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.layout.Container
@@ -27,18 +27,24 @@ internal fun OnThisPage(content: @Composable ColumnScope.() -> Unit) {
 }
 
 /**
- * The key that takes a sheet's subject off the page the sheet was opened from, and only off that page; the sheet then
- * leaves ([onDone]), so that what changed shows. The list behind Add brings the subject back.
+ * The row that takes a sheet's subject off the page the sheet was opened from, and only off that page, a row as every
+ * action of an edit sheet is; the sheet then leaves ([onDone]), so that what changed shows. The list behind Add brings
+ * the subject back.
  */
 @Composable
-internal fun RemoveKey(onRemove: () -> Unit, onDone: () -> Unit) {
-    WideButton(
-        text = stringResource(R.string.edit_remove_from_page),
-        onTap = {
-            onRemove()
-            onDone()
+internal fun RemoveRow(onRemove: () -> Unit, onDone: () -> Unit) {
+    SettingsGroup(
+        rows =
+        listOf {
+            ListRow(
+                title = stringResource(R.string.edit_remove_from_page),
+                isPlain = true,
+                onTap = {
+                    onRemove()
+                    onDone()
+                },
+            )
         },
-        tone = WideTone.Quiet,
     )
 }
 

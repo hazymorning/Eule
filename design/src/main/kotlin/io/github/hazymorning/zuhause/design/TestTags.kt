@@ -15,7 +15,6 @@ public object TestTags {
     public const val HOME_ALL_FAVOURITES: String = "home_all_favourites"
     public const val SETTINGS: String = "settings"
     public const val SHEET: String = "sheet"
-    public const val SHEET_CLOSE: String = "sheet_close"
     public const val EDIT_DONE: String = "edit_done"
     public const val EDIT_ADD: String = "edit_add"
     public const val BARS: String = "bars"

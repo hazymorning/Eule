@@ -39,7 +39,6 @@ import io.github.hazymorning.zuhause.design.card.Columns
 import io.github.hazymorning.zuhause.design.card.pageColumns
 import io.github.hazymorning.zuhause.design.control.Chip
 import io.github.hazymorning.zuhause.design.control.WideButton
-import io.github.hazymorning.zuhause.design.control.WideTone
 import io.github.hazymorning.zuhause.design.edit.DragScroll
 import io.github.hazymorning.zuhause.design.edit.rememberDragScroll
 import io.github.hazymorning.zuhause.design.navigation.HeaderList
@@ -140,7 +139,6 @@ fun HomeScreen(
                 header = { Head(state = state, endWidth = endWidth, end = headEnd) },
                 contentPadding = contentPadding,
                 scroll = scroll,
-                isHeaderFixed = false,
                 // A pull would take a card being moved along with the page.
                 onRefresh = onRefresh.takeIf { !isEditing },
             ) {
@@ -214,7 +212,6 @@ private fun LazyListScope.homeContent(
             WideButton(
                 text = stringResource(R.string.edit_reset_everything),
                 onTap = edit.onReset,
-                tone = WideTone.Quiet,
                 modifier = Modifier.padding(horizontal = Spacing.page),
             )
         }

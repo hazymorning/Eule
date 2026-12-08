@@ -163,9 +163,7 @@ private fun Page(state: AppState, page: @Composable (App) -> EditPage?) {
             SheetFrame(
                 title = shown.title,
                 subtitle = shown.subtitle,
-                actions = shown.actions,
-                isAsking = shown.isAsking,
-                onClose = {},
+                foot = shown.foot,
             ) { shown.content(this) }
         }
     }

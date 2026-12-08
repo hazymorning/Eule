@@ -18,28 +18,29 @@ fun vacuumTap(phase: VacuumPhase, can: Set<VacuumAction>): VacuumAction? =
     }.firstOrNull { it in can }
 
 /**
- * The main action of a robot vacuum's sheet, its wide button: a run pauses while it cleans, and starts, or resumes,
- * at any other time, on its way home too, where it then cleans on; null where it [can] do neither.
+ * The main action of a robot vacuum's sheet, its wide key under the head: a run pauses while it cleans, or ends where
+ * it cannot pause, and starts, or resumes, at any other time, on its way home too, where it then cleans on; null where
+ * it [can] do none of these.
  */
 fun vacuumMain(phase: VacuumPhase, can: Set<VacuumAction>): VacuumAction? =
-    (if (phase == VacuumPhase.Cleaning) VacuumAction.Pause else VacuumAction.Start).takeIf { it in can }
+    if (phase == VacuumPhase.Cleaning) {
+        listOf(VacuumAction.Pause, VacuumAction.Stop).firstOrNull { it in can }
+    } else {
+        VacuumAction.Start.takeIf { it in can }
+    }
 
 /**
- * The keys under the main action of a robot vacuum's sheet: those it [can] do that make sense now. It stops only while
- * it is out on a run or on its way home, and heads home only while it is neither home nor on its way there; it can be
- * found at any time. It cleans the spot it stands on only while it stands still away from its dock, set down there or
- * paused: in its dock the spot would be the dock's, and a run or its way home would end for it.
+ * The keys at the foot of a robot vacuum's sheet: home and find it, those it [can], always both, so that neither moves
+ * as it goes about; one that does nothing now stands faded ([vacuumKeyWorks]).
  */
-fun vacuumKeys(phase: VacuumPhase, can: Set<VacuumAction>): List<VacuumAction> =
-    keys.filter { action ->
-        action in can &&
-            when (action) {
-                VacuumAction.Stop -> phase !in atRest
-                VacuumAction.ReturnHome -> phase != VacuumPhase.Docked && phase != VacuumPhase.Returning
-                VacuumAction.CleanSpot -> phase in standingOut
-                else -> true
-            }
-    }
+fun vacuumKeys(can: Set<VacuumAction>): List<VacuumAction> = footKeys.filter { it in can }
+
+/**
+ * Whether a key at the foot of the sheet does anything for a robot vacuum in [phase]: it heads home only while it is
+ * neither home nor on its way there; it can be found at any time.
+ */
+fun vacuumKeyWorks(action: VacuumAction, phase: VacuumPhase): Boolean =
+    action != VacuumAction.ReturnHome || phase !in homeward
 
 /** The sign of [action], on a key of the vacuum's sheet. */
 fun vacuumGlyph(action: VacuumAction): Glyph =
@@ -61,9 +62,7 @@ fun suctionFallback(speed: String, locale: Locale): String =
 
 private val separators = Regex("[\\s_-]+")
 
-private val keys = listOf(VacuumAction.Stop, VacuumAction.ReturnHome, VacuumAction.Locate, VacuumAction.CleanSpot)
+private val footKeys = listOf(VacuumAction.ReturnHome, VacuumAction.Locate)
 
-private val atRest = setOf(VacuumPhase.Docked, VacuumPhase.Idle)
-
-// Where a robot stands still away from its dock: set down somewhere, or paused on a run.
-private val standingOut = setOf(VacuumPhase.Idle, VacuumPhase.Paused)
+// Where a robot is home, or on its way there.
+private val homeward = setOf(VacuumPhase.Docked, VacuumPhase.Returning)

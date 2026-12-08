@@ -21,6 +21,7 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
@@ -36,6 +37,7 @@ import io.github.hazymorning.zuhause.design.room.RoomHero
 import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.ZuhauseTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -46,11 +48,10 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * The button at the end of a page's bar stands in the middle of the words beside it, wherever the page has scrolled
- * to: in the middle of the large title and its subtitle while they lie at the top, however many lines they take, at
- * any size of type; on the way up in the middle of them still, as it goes up with them; and in the middle of the bar's
- * own words, its title over its line, once they have gone up that far, where those come in. A room's head without a
- * picture keeps it alike.
+ * The button beside a page's head stands in the middle of the words beside it, wherever the page has scrolled to: a
+ * page's action in the middle of its large title and subtitle, however many lines they take, at any size of type, and
+ * going up with them as they go, no bar coming in over the page; a room's button, on the one bar that stays, in the
+ * middle of the room's name and line at rest and of the bar's own words once those have come in.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -74,7 +75,7 @@ class HeadLevelTest {
     }
 
     @Test
-    fun asThePageScrollsTheButtonGoesUpWithItsWordsUntilItStandsInTheMiddleOfTheBarsOwn() {
+    fun asThePageScrollsTheButtonGoesUpWithItsWordsAndNoBarComesIn() {
         for (fontScale in listOf(1f, 2f)) {
             measure(fontScale, content = { Page(title = TITLE, subtitle = LONG_SUBTITLE) }) {
                 val rest = Span(top = text(TITLE).top, bottom = text(LONG_SUBTITLE).bottom)
@@ -83,7 +84,8 @@ class HeadLevelTest {
                 val shifted = Span(top = rest.top - gone, bottom = rest.bottom - gone)
                 assertLevel(shifted, "a little scrolled at $fontScale")
                 scroll(by = FAR)
-                assertInTheBarsWords("far scrolled at $fontScale")
+                val bar = compose.onAllNodesWithTag(TestTags.BAR_WORDS, useUnmergedTree = true).fetchSemanticsNodes()
+                assertTrue("A page far scrolled at $fontScale has no bar over it", bar.isEmpty())
             }
         }
     }
@@ -100,7 +102,7 @@ class HeadLevelTest {
         }
     }
 
-    // A page whose bar has an action, over sections enough to scroll far.
+    // A page whose head has an action, over sections enough to scroll far.
     @Composable
     private fun Page(title: String, subtitle: String?) {
         TitledList(

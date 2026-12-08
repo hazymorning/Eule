@@ -19,8 +19,8 @@ public object Counts {
     public val nameLines: Int = 2
 
     /**
-     * The actions a sheet's foot holds at most, as glyphs side by side in its half: so many keep room around each on
-     * the smallest phone, such as a blind's Open, Stop and Shut.
+     * The keys a row of a sheet holds at most, as glyphs side by side, under its head or at its foot: so many keep room
+     * around each on the smallest phone, such as a blind's Open, Stop and Shut.
      */
     public val sheetActions: Int = 3
 

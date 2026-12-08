@@ -3,7 +3,7 @@ package io.github.hazymorning.zuhause.feature.bundles
 import io.github.hazymorning.zuhause.feature.Feature
 import io.github.hazymorning.zuhause.feature.HomeView
 import io.github.hazymorning.zuhause.feature.Page
-import io.github.hazymorning.zuhause.feature.PlayerSlot
+import io.github.hazymorning.zuhause.feature.PlayerRows
 import io.github.hazymorning.zuhause.feature.Slot
 import io.github.hazymorning.zuhause.haclient.Home
 import io.github.hazymorning.zuhause.haclient.PlayerBundle
@@ -21,13 +21,17 @@ public object Bundles : Feature {
 
     override val pages: List<Page<*>> =
         listOf(
-            Page(BundlesKey::class, BundlesKey.serializer()) { _, host, pages -> BundlesEntry(host, pages) },
-            Page(BundleKey::class, BundleKey.serializer()) { key, host, pages -> BundleEntry(host, pages, key) },
+            Page(BundlesKey::class, BundlesKey.serializer()) { _, host, pages, onClose ->
+                BundlesEntry(host, pages, onClose)
+            },
+            Page(BundleKey::class, BundleKey.serializer()) { key, host, pages, onClose ->
+                BundleEntry(host, pages, key, onClose)
+            },
         )
 
     override val setUp: Slot = { host, pages -> BundlesRow(host, pages) }
 
-    override val playerEdit: PlayerSlot = { host, pages, player -> BundleLink(host, pages, player) }
+    override val playerRows: PlayerRows = { host, pages, player -> bundleRows(host, pages, player) }
 }
 
 // The user's bundles, each with its main player standing in for its members.

@@ -31,9 +31,6 @@ public enum class RoundTone {
     /** A dark disc at the top of a room's picture or a room card's, where the picture shows bright, its symbol white. */
     PhotoDark,
 
-    /** The primary ink on the page: the one button that ends a mode, such as closing search. */
-    Inverted,
-
     /** No disc, the symbol in the primary ink: a second transport button beside play. */
     Clear,
 

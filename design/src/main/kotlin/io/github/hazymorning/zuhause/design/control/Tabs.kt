@@ -27,6 +27,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
+import io.github.hazymorning.zuhause.design.theme.Alphas
 import io.github.hazymorning.zuhause.design.theme.Motion
 import io.github.hazymorning.zuhause.design.theme.Radii
 import io.github.hazymorning.zuhause.design.theme.Sizes
@@ -38,10 +39,12 @@ import io.github.hazymorning.zuhause.design.theme.tappable
 
 /**
  * One of a few [options] as tabs: one quiet box, a control's face, split into equal parts, at most [columns] to a row,
- * and the [selected] part in the accent, its words in the ink on it; the others' words recede. The box holds the
- * options together, so they read as tabs. Tapped, the accent moves to the chosen part as it leaves the one before, and
- * it ticks. When a word of an option would not fit its part, as at a large font scale, the options stand one under the
- * other in the box.
+ * each a touch tall, and the [selected] part marked, its words in the ink on it; the others' words recede. The mark is
+ * the accent where the choice is on, as every choice of a setting is; where it switches a device off, such as a
+ * thermostat's Off, the choice is not [isActive] and its mark is the quiet fill of a slider that is off, so that
+ * nothing on a sheet stands in the accent while its device is off. The box holds the options together, so they read
+ * as tabs. Tapped, the mark moves to the chosen part as it leaves the one before, and it ticks. When a word of an
+ * option would not fit its part, as at a large font scale, the options stand one under the other in the box.
  */
 @Composable
 public fun Tabs(
@@ -50,6 +53,7 @@ public fun Tabs(
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
     columns: Int = options.size,
+    isActive: Boolean = true,
 ) {
     val haptics = rememberHaptics()
     val measurer = rememberTextMeasurer()
@@ -70,7 +74,7 @@ public fun Tabs(
         val widest = options.flatMap { it.split(' ') }.maxOfOrNull { measurer.measure(it, style).size.width } ?: 0
         val isStacked = widest > with(LocalDensity.current) { share.roundToPx() }
         val tab = @Composable { index: Int, tabModifier: Modifier ->
-            Tab(option = options[index], isSelected = index == selected, modifier = tabModifier) {
+            Tab(option = options[index], isSelected = index == selected, isActive = isActive, modifier = tabModifier) {
                 if (index != selected) {
                     haptics.tick()
                     onSelect(index)
@@ -93,11 +97,20 @@ public fun Tabs(
 }
 
 @Composable
-private fun Tab(option: String, isSelected: Boolean, modifier: Modifier, onTap: () -> Unit) {
+private fun Tab(option: String, isSelected: Boolean, isActive: Boolean, modifier: Modifier, onTap: () -> Unit) {
     val colours = Zuhause.colours
     val press by animateFloatAsState(if (isSelected) 1f else 0f, Motion.state(), label = "press")
+    val mark by animateColorAsState(
+        if (isActive) colours.accent else colours.textTertiary.copy(alpha = Alphas.idleFill),
+        Motion.state(),
+        label = "mark",
+    )
     val ink by animateColorAsState(
-        if (isSelected) colours.onAccent else colours.textSecondary,
+        when {
+            !isSelected -> colours.textSecondary
+            isActive -> colours.onAccent
+            else -> colours.textPrimary
+        },
         Motion.state(),
         label = "ink",
     )
@@ -105,10 +118,10 @@ private fun Tab(option: String, isSelected: Boolean, modifier: Modifier, onTap: 
     Box(
         modifier =
         modifier
-            .heightIn(min = Sizes.key)
+            .heightIn(min = Sizes.touch)
             .semantics { this.selected = isSelected }
             .tappable(onTap = onTap, role = Role.Tab)
-            .background(colours.accent.copy(alpha = press), shape)
+            .background(mark.copy(alpha = mark.alpha * press), shape)
             .padding(Spacing.pill),
         contentAlignment = Alignment.Center,
     ) {

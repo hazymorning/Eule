@@ -128,7 +128,7 @@ private fun BundleEdit(state: AppState) {
     val shown = checkNotNull(cardEditPage(app, key, onDone = {}, pages = noPages))
     ZuhauseTheme {
         SheetOnCanvas {
-            SheetFrame(title = shown.title, subtitle = shown.subtitle, onClose = {}) { shown.content(this) }
+            SheetFrame(title = shown.title, subtitle = shown.subtitle) { shown.content(this) }
         }
     }
 }

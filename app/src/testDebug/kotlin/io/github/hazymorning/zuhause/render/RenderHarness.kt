@@ -24,7 +24,6 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
-import io.github.hazymorning.zuhause.design.TestTags
 import io.github.hazymorning.zuhause.design.theme.ZuhauseTheme
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -43,7 +42,8 @@ import kotlin.time.Duration.Companion.seconds
  * live from an instance. It makes images to look at; run it with `./gradlew :app:render`, which
  * passes the requested renders (see [Render.requested]). It asserts two things only: that a tall
  * specimen is not cut off, and that a sheet's margins are one on all four sides (in the dark
- * theme, where nothing casts a shadow past its edge).
+ * theme, where nothing casts a shadow past its edge), the one under it once what it holds has
+ * scrolled to its end.
  */
 @RunWith(ParameterizedRobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -59,7 +59,7 @@ class RenderHarness(private val render: Render) {
         var density = 1f
         // A sheet's margins are measured in the dark theme, where nothing casts a shadow past its edge.
         val isSheet = render.state in render.specimen.sheets && render.theme == Render.Theme.Dark
-        var footEnd = 0f
+        var end: Bitmap? = null
         val image =
             Robolectric.buildActivity(ComponentActivity::class.java).use { controller ->
                 val activity = controller.setup().get()
@@ -76,14 +76,18 @@ class RenderHarness(private val render: Render) {
                 check(shown.size.height < activity.resources.displayMetrics.heightPixels || !render.specimen.tall) {
                     "$render is as tall as the window and cut off: shorten it or split it into states"
                 }
-                if (isSheet) footEnd = compose.footEnd(shown.boundsInRoot.top)
-                node.captureToImage().asAndroidBitmap()
+                node.captureToImage().asAndroidBitmap().also {
+                    if (isSheet) {
+                        compose.scrollToEnd()
+                        end = node.captureToImage().asAndroidBitmap()
+                    }
+                }
             }
         val directory = File(checkNotNull(System.getProperty("render.dir")) { "Run ./gradlew :app:render" })
         directory.mkdirs()
         File(directory, "$render.png").outputStream().use { image.compress(Bitmap.CompressFormat.PNG, LOSSLESS, it) }
         if (isSheet) {
-            val margins = image.sheetMargins(density, footEnd)
+            val margins = image.sheetMargins(density, end = checkNotNull(end))
             check(margins.isEven(render.fontScale)) { "$render: the sheet's margins are not one: $margins" }
         }
     }
@@ -95,10 +99,14 @@ class RenderHarness(private val render: Render) {
     }
 }
 
-// Where the keys of the sheet's foot end, in pixels from [top], the top of what is captured: where Back ends, as tall
-// as the actions beside it.
-private fun SemanticsNodeInteractionsProvider.footEnd(top: Float): Float =
-    onNodeWithTag(TestTags.SHEET_CLOSE).fetchSemanticsNode().boundsInRoot.bottom - top
+// Scrolls what scrolls up and down in the render, the first such, to its end, where there is any.
+private fun SemanticsNodeInteractionsProvider.scrollToEnd() {
+    val vertical = SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange)
+    val scrolls = onAllNodes(vertical and hasScrollAction())
+    val range = scrolls.fetchSemanticsNodes().firstOrNull()?.config?.get(SemanticsProperties.VerticalScrollAxisRange)
+    val rest = range?.run { maxValue() - value() } ?: 0f
+    if (rest > 0) scrolls.onFirst().performSemanticsAction(SemanticsActions.ScrollBy) { scroll -> scroll(0f, rest) }
+}
 
 // Taps what the node tagged [tag] is, or holds, to be tapped: by its action rather than a touch, which misses what lies
 // scrolled out of the window.

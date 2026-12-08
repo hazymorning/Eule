@@ -317,10 +317,13 @@ private fun entries(
     onSelect: (ShownTab) -> Unit,
     onEdit: () -> Unit,
 ): (NavKey) -> NavEntry<NavKey> {
+    // Every page a step down closes on a pull down, as Back does and as a sheet closes: a room, all favourites, the pages
+    // from Settings and the blocks' pages; not a tab the bottom navigation shows, which is a place rather than a page,
+    // nor a page while edit mode arranges it.
     val back: () -> Unit = { backStack.removeLastOrNull() }
     return entryProvider {
         entry<HomeKey> { tabs.Content(Tab.Home) { HomeEntry(app, backStack, padding.value, onSelect) } }
-        // Music and the remote, a player's pages, also close on a pull down, as its sheet does, wherever they lie.
+        // Music and the remote, a player's pages, close on a pull down wherever they lie, as the player's sheet does.
         entry<MusicKey> {
             tabs.Content(Tab.Music) {
                 MusicEntry(
@@ -347,36 +350,40 @@ private fun entries(
             tabs.Content(Tab.Lights) { LightsEntry(app = app, contentPadding = padding.value) }
         }
         entry<RoomKey> { key ->
-            RoomEntry(app = app, backStack = backStack, key = key, padding = padding.value)
+            RoomEntry(app = app, backStack = backStack, key = key, padding = padding.value, onClose = back)
         }
         entry<SettingsKey> {
             tabs.Content(Tab.Settings) { SettingsEntry(app, backStack, padding.value, onEdit = onEdit) }
         }
         entry<AppearanceKey>(metadata = push) {
-            AppearanceEntry(app, WindowInsets.navigationBars.asPaddingValues())
+            AppearanceEntry(app, WindowInsets.navigationBars.asPaddingValues(), onClose = back)
         }
-        entry<ServerKey>(metadata = push) { ServerEntry(app, WindowInsets.navigationBars.asPaddingValues()) }
+        entry<ServerKey>(metadata = push) {
+            ServerEntry(app, WindowInsets.navigationBars.asPaddingValues(), onClose = back)
+        }
         entry<PrivacyKey>(metadata = push) {
-            PrivacyScreen(contentPadding = WindowInsets.navigationBars.asPaddingValues())
+            PrivacyScreen(contentPadding = WindowInsets.navigationBars.asPaddingValues(), onClose = back)
         }
         entry<LicencesKey>(metadata = push) {
             val add = rememberAdd(backStack)
             LicencesScreen(
                 onOpen = { notice -> add(LicenceKey(notice)) },
                 contentPadding = WindowInsets.navigationBars.asPaddingValues(),
+                onClose = back,
             )
         }
         entry<LicenceKey>(metadata = push) { key ->
             LicenceScreen(
                 notice = key.notice,
                 contentPadding = WindowInsets.navigationBars.asPaddingValues(),
+                onClose = back,
             )
         }
         entry<FavouritesKey> {
-            tabs.Content(Tab.Favourites) { FavouritesEntry(app = app, backStack = backStack, padding = padding.value) }
+            tabs.Content(Tab.Favourites) { FavouritesEntry(app = app, padding = padding.value, onClose = back) }
         }
         entry<SearchKey> { tabs.Content(Tab.Search) { SearchEntry(app, backStack, padding.value) } }
-        featurePages(app = app, backStack = backStack, metadata = push)
+        featurePages(app = app, backStack = backStack, metadata = push, onClose = back)
         entry<ConnectKey> { key -> ConnectEntry(app, key.server) }
         entry<RoomProposalKey> { RoomProposalEntry(app, onDone = { backStack.setAll(HomeKey) }) }
     }
@@ -414,16 +421,19 @@ private fun HomeEntry(
     )
 }
 
-// All favourites: a tab of their own where the bottom navigation has one, else a page over Home.
+// All favourites: a tab of their own where the bottom navigation has one, else a page over Home, which a pull down
+// closes ([onClose]) unless edit mode arranges it.
 @Composable
-private fun FavouritesEntry(app: App, backStack: NavBackStack<NavKey>, padding: PaddingValues) {
+private fun FavouritesEntry(app: App, padding: PaddingValues, onClose: () -> Unit) {
     val state by app.state.collectUiState(::homeUiState)
+    val isTab by app.state.collectUiState { shown -> shown.tabs.any { it.tab == Tab.Favourites } }
     FavouritesScreen(
         state = state,
         onSend = app::send,
         contentPadding = padding,
         // The favourites hold no room to open.
         edit = rememberHomeEdit(app, LocalSheets.current, onOpenRoom = {}),
+        onClose = onClose.takeUnless { isTab || LocalEditMode.current.isOn },
     )
 }
 

@@ -43,11 +43,10 @@ internal fun List<Feature>.HomeHead(host: Host, pages: Pages) {
     firstNotNullOfOrNull { it.homeHead }?.invoke(host, pages)
 }
 
-/** What the blocks show last in [player]'s edit sheet, in their order. */
+/** The blocks' rows in [player]'s edit sheet, among those that hold everywhere, in the blocks' order. */
 @Composable
-internal fun List<Feature>.PlayerEdit(host: Host, pages: Pages, player: ControlId) {
-    forEach { feature -> feature.playerEdit?.invoke(host, pages, player) }
-}
+internal fun List<Feature>.playerRows(host: Host, pages: Pages, player: ControlId): List<@Composable () -> Unit> =
+    flatMap { feature -> feature.playerRows?.invoke(host, pages, player).orEmpty() }
 
 /** Whether this is the key of one of the blocks' pages. */
 internal fun NavKey.isFeaturePage(): Boolean =
@@ -63,13 +62,17 @@ internal fun PolymorphicModuleBuilder<NavKey>.featureSheetKeys() {
     features.forEach { feature -> feature.sheets.forEach { subclass(it.type, it.serializer) } }
 }
 
-/** The blocks' pages a step down, each sliding in over its tab like the app's own ([metadata]). */
+/**
+ * The blocks' pages a step down, each sliding in over its tab like the app's own ([metadata]) and closing on a pull
+ * down as they do ([onClose]).
+ */
 internal fun EntryProviderScope<NavKey>.featurePages(
     app: App,
     backStack: NavBackStack<NavKey>,
     metadata: Map<String, Any>,
+    onClose: () -> Unit,
 ) {
-    features.forEach { feature -> feature.pages.forEach { entry(it, app, backStack, metadata) } }
+    features.forEach { feature -> feature.pages.forEach { entry(it, app, backStack, metadata, onClose) } }
 }
 
 /** The sheet of the block whose key [key] is, which [onClose] closes; one that no block knows any more closes. */
@@ -137,6 +140,9 @@ private fun <K : NavKey> EntryProviderScope<NavKey>.entry(
     app: App,
     backStack: NavBackStack<NavKey>,
     metadata: Map<String, Any>,
+    onClose: () -> Unit,
 ) {
-    addEntryProvider(page.type, metadata = metadata) { key -> page.content(key, app, rememberPages(app, backStack)) }
+    addEntryProvider(page.type, metadata = metadata) { key ->
+        page.content(key, app, rememberPages(app, backStack), onClose)
+    }
 }

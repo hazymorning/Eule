@@ -20,7 +20,6 @@
     <string name="edit_bundle_remote">Remote</string>
     <string name="edit_bundle_both">Both</string>
     <string name="edit_bundle_all">All</string>
-    <string name="edit_bundle_title">Bundle</string>
     <string name="edit_bundle_open">Bundle with other players</string>
     <plurals name="edit_bundle_with">
         <item quantity="one">Bundled with %1$d player</item>

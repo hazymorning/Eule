@@ -11,8 +11,6 @@ import io.github.hazymorning.zuhause.App
 import io.github.hazymorning.zuhause.AppState
 import io.github.hazymorning.zuhause.R
 import io.github.hazymorning.zuhause.design.control.Tabs
-import io.github.hazymorning.zuhause.design.control.WideButton
-import io.github.hazymorning.zuhause.design.control.WideTone
 import io.github.hazymorning.zuhause.design.icon.Glyph
 import io.github.hazymorning.zuhause.design.icon.GlyphIcon
 import io.github.hazymorning.zuhause.design.navigation.Tab
@@ -42,9 +40,10 @@ import io.github.hazymorning.zuhause.sheet.Sheets
 
 /**
  * A section of a page in edit mode, from its heading, under its name and its page's: its name, the form it shows what
- * it holds in, a grid or a row that scrolls sideways, what it holds with how many, which opens the list of what can
- * stand in it, and taking it off the page. Home's weather has its name and taking it off alone. Each change applies at
- * once; taking it off ends with [onDone]. Null once the section is gone.
+ * it holds in, a grid or a row that scrolls sideways, then its rows: what it holds with how many, which opens the list
+ * of what can stand in it, and taking it off the page, a row as every action of an edit sheet is. Home's weather has
+ * its name and taking it off alone. Each change applies at once; taking it off ends with [onDone]. Null once the
+ * section is gone.
  */
 @Composable
 internal fun sectionEditPage(app: App, sheets: Sheets, key: SheetKey.EditSection, onDone: () -> Unit): EditPage? {
@@ -62,31 +61,32 @@ internal fun sectionEditPage(app: App, sheets: Sheets, key: SheetKey.EditSection
             if (section != Section.Weather) {
                 Field(stringResource(R.string.edit_form)) { FormTabs(form = shown.form) { app.setForm(section, it) } }
             }
-            Column(verticalArrangement = Arrangement.spacedBy(Spacing.item)) {
-                if (section != Section.Weather) {
-                    val choose =
-                        if (section == Section.Rooms) R.string.edit_choose_rooms else R.string.edit_choose_cards
-                    SettingsGroup(
-                        rows =
-                        listOf {
+            val rows =
+                buildList<@Composable () -> Unit> {
+                    if (section != Section.Weather) {
+                        val choose =
+                            if (section == Section.Rooms) R.string.edit_choose_rooms else R.string.edit_choose_cards
+                        add {
                             ListRow(
                                 title = stringResource(choose),
                                 onTap = { sheets.open(SheetKey.Add(AddPlace.Of(section))) },
                                 isPlain = true,
                                 action = { Count(shown.count) },
                             )
-                        },
-                    )
+                        }
+                    }
+                    add {
+                        ListRow(
+                            title = stringResource(R.string.edit_remove_section),
+                            isPlain = true,
+                            onTap = {
+                                app.removeSectionOf(shown)
+                                onDone()
+                            },
+                        )
+                    }
                 }
-                WideButton(
-                    text = stringResource(R.string.edit_remove_section),
-                    onTap = {
-                        app.removeSectionOf(shown)
-                        onDone()
-                    },
-                    tone = WideTone.Quiet,
-                )
-            }
+            SettingsGroup(rows = rows)
         }
     }
 }

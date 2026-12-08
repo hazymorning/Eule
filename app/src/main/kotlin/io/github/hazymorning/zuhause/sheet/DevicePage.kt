@@ -14,28 +14,28 @@ import androidx.compose.runtime.setValue
 import io.github.hazymorning.zuhause.card.rememberClimateSteps
 import io.github.hazymorning.zuhause.card.status
 import io.github.hazymorning.zuhause.design.Formats
-import io.github.hazymorning.zuhause.design.sheet.SheetAction
+import io.github.hazymorning.zuhause.design.sheet.SheetFoot
 import io.github.hazymorning.zuhause.haclient.CardType
 import io.github.hazymorning.zuhause.haclient.Command
 import io.github.hazymorning.zuhause.haclient.ControlId
 import io.github.hazymorning.zuhause.haclient.ControlState
 
 /**
- * What a device's sheet shows, as a sheet takes it: the device's name, the one line under it, its controls under the
- * head, and its actions at the foot ([deviceActions]).
+ * What a device's sheet shows, as a sheet takes it: the device's name, the one line under it, its keys and controls
+ * under the head ([DetailsSheet]), and what goes with no one control at its foot, if anything ([deviceFoot]).
  */
 internal class DevicePage(
     val title: String,
     val subtitle: String?,
-    val actions: List<SheetAction>,
+    val foot: SheetFoot?,
     val content: @Composable ColumnScope.() -> Unit,
 )
 
 /**
  * The sheet of [state]'s device. Its head tells how the device is, once, as its tile does: its room, then its state
  * in the tile's words, or the value a finger is setting on the sheet while it holds a control ([HeldStatus]); a scene
- * and a camera, whose tile names only what they are, keep to their room. Its foot holds what the device does, which
- * shares with the controls above what both show: a thermostat's target as it steps, and a lock's code. Every control
+ * and a camera, whose tile names only what they are, keep to their room. A thermostat's target, which its keys step,
+ * and a lock's code, which its hold sends, live here, so that they outlast what the sheet shows of them. Every control
  * sends through [send] with whether the command is a use of its own; [still] fetches a camera's still.
  */
 @Composable
@@ -52,7 +52,7 @@ internal fun devicePage(
     return DevicePage(
         title = card.name,
         subtitle = listOfNotNull(card.roomName, told).joinToString(Formats.SEPARATOR).ifEmpty { null },
-        actions = deviceActions(state = state, send = send, steps = steps, code = code),
+        foot = deviceFoot(state = state, send = send),
         content = {
             DetailsSheet(state = state, send = send, still = still, held = held, steps = steps, code = code)
         },

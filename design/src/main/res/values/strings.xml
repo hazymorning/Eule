@@ -44,7 +44,7 @@
     <string name="glyph_vacuum">Robot vacuum</string>
     <string name="glyph_smoke">Smoke</string>
     <string name="glyph_dot">Dot in a circle</string>
-    <string name="control_back">Back</string>
+    <string name="control_close">Close</string>
     <string name="control_undo">Undo</string>
     <string name="control_done">Done</string>
     <string name="edit_add">Add</string>
@@ -53,7 +53,6 @@
     <string name="control_pause">Pause</string>
     <string name="control_next">Next track</string>
     <string name="control_previous">Previous track</string>
-    <string name="control_volume">Volume</string>
     <string name="control_hold_value">Hold briefly · %1$s</string>
     <string name="control_hold_volume">Hold briefly to adjust</string>
     <string name="control_decrease">Lower</string>
@@ -64,8 +63,6 @@
     <string name="now_dismiss">Dismiss</string>
     <string name="now_more">Show all</string>
     <string name="now_less">Show less</string>
-    <string name="control_brighter">Brighter</string>
-    <string name="control_dimmer">Dimmer</string>
     <string name="dpad_up">Up</string>
     <string name="dpad_down">Down</string>
     <string name="dpad_left">Left</string>

@@ -6,16 +6,17 @@ import io.github.hazymorning.zuhause.design.theme.Corners
 import kotlin.math.abs
 
 /**
- * What a rendered sheet shows between the edge of its card and what stands nearest to it, in dp: on the left, the right
- * and the top what is drawn, and at the bottom its foot, Back and the actions beside it, whose keys end there. A sheet
- * stands on the dimmed canvas; its card's face is the colour at the middle of its top edge, and whatever differs from
- * it, a word, a glyph, a key's face, is drawn. Read in the dark theme, where nothing casts a shadow past its own edge.
+ * What a rendered sheet shows between the edge of its card and what is drawn nearest to it, in dp, on all four sides:
+ * at the bottom its foot's keys, or the last block of what it holds where it has no foot. A sheet stands on the dimmed
+ * canvas; its card's face is the colour at the middle of its top edge, and whatever differs from it, a word, a glyph, a
+ * key's face, is drawn. Read in the dark theme, where nothing casts a shadow past its own edge.
  */
 internal data class SheetMargins(val left: Float, val right: Float, val top: Float, val bottom: Float) {
     /**
      * Whether the margins are the sheet's one margin ([SheetMargin]) at [fontScale]: at the start of every line, as far
      * as a letter stands off it; at the other side no less, though a line of words may end short of it; at the top,
-     * where the title's capitals start, or as far over them as an accent rises; and under the foot's keys.
+     * where the title's capitals start, or as far over them as an accent rises; and at the bottom, where the last keys
+     * end or the last line of words stands, or as far under it as a letter hangs.
      */
     fun isEven(fontScale: Float): Boolean {
         val margin = SheetMargin.value
@@ -23,14 +24,21 @@ internal data class SheetMargins(val left: Float, val right: Float, val top: Flo
         return left - margin in -SOFT..bearing &&
             right - margin >= -SOFT &&
             top - margin in -ACCENT * fontScale..bearing &&
-            abs(bottom - margin) <= SOFT
+            bottom - margin in -HANG * fontScale..SOFT
     }
 
     override fun toString(): String = "left $left, right $right, top $top, bottom $bottom dp"
 }
 
-/** The margins of the sheet in this render, whose foot's keys end [footEnd] pixels from the render's top. */
-internal fun Bitmap.sheetMargins(density: Float, footEnd: Float): SheetMargins {
+/**
+ * The margins of the sheet in this render, the one under it as [end] shows it: the same sheet with what it holds
+ * scrolled to its end, which runs on under its edge, faded out, until then.
+ */
+internal fun Bitmap.sheetMargins(density: Float, end: Bitmap): SheetMargins =
+    sheetMargins(density).copy(bottom = end.sheetMargins(density).bottom)
+
+// The margins of the sheet in this render.
+private fun Bitmap.sheetMargins(density: Float): SheetMargins {
     val pixels = IntArray(width * height).also { getPixels(it, 0, width, 0, 0, width, height) }
     val at = { x: Int, y: Int -> pixels[y * width + x] }
     val canvas = at(2, 2)
@@ -47,19 +55,21 @@ internal fun Bitmap.sheetMargins(density: Float, footEnd: Float): SheetMargins {
     var inkLeft = right
     var inkRight = left
     var inkTop = bottom
+    var inkBottom = top
     for (y in top + RIM until bottom - RIM) {
         for (x in left + RIM until right - RIM) {
             if (!differs(at(x, y), face, INK) || !isInside(x, y, left, top, right, bottom, corner)) continue
             if (x < inkLeft) inkLeft = x
             if (x > inkRight) inkRight = x
             if (y < inkTop) inkTop = y
+            if (y > inkBottom) inkBottom = y
         }
     }
     return SheetMargins(
         left = (inkLeft - left) / density,
         right = (right - inkRight) / density,
         top = (inkTop - top) / density,
-        bottom = (bottom + 1 - footEnd) / density,
+        bottom = (bottom - inkBottom) / density,
     )
 }
 
@@ -90,6 +100,10 @@ private const val SOFT = 1f
 // How far an accent rises over a title's capitals at font scale 1, in dp: Geologica's highest, the ring of an Å, a
 // third of an em over them (1.02 em against 0.7), in a title's 24 sp.
 private const val ACCENT = 8f
+
+// How far a letter hangs under the line it stands on at font scale 1, in dp: Geologica's lowest, the tail of a g, near
+// a quarter of an em under it (0.225 em), in the largest words that end a block, a value's 24 sp.
+private const val HANG = 6f
 
 // How much a pixel differs from the canvas to belong to the sheet, and from the sheet's face to be drawn on it, as
 // the sum of its channels' differences.

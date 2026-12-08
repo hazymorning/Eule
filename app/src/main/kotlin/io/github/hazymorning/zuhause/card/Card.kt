@@ -20,6 +20,7 @@ import io.github.hazymorning.zuhause.haclient.Command
 import io.github.hazymorning.zuhause.haclient.ControlKind
 import io.github.hazymorning.zuhause.haclient.ControlState
 import io.github.hazymorning.zuhause.haclient.CoverPhase
+import io.github.hazymorning.zuhause.haclient.LockPhase
 import io.github.hazymorning.zuhause.haclient.MediaPhase
 import io.github.hazymorning.zuhause.haclient.VacuumAction
 import io.github.hazymorning.zuhause.haclient.VacuumPhase
@@ -90,7 +91,7 @@ fun Card(
                     isCompact -> status(card)
                     else -> climateLine(card) ?: if (isWide) wideStatus(card) else status(card)
                 },
-                look = look(card),
+                look = lookOf(card),
                 onOpen = { if (isPlayer) opener.open(card.main) else sheets.open(SheetKey.Details(card.key)) },
                 modifier = modifier.testTag(TestTags.card(card.main.value)),
                 action = action(card, onSend),
@@ -117,7 +118,13 @@ private fun climateLine(card: CardUiState): String? {
         .ifEmpty { null }
 }
 
-private fun look(card: CardUiState): CardLook =
+/**
+ * The look of [card], from its device's real or optimistic state, as Home Assistant counts a state active: on, open,
+ * unlocked, playing, or out cleaning; what is off, closed, locked, idle, docked or paused is not. A real problem, such
+ * as smoke, a stuck robot or a jammed lock, warns instead. The keys on the device's sheet that switch it wear the same
+ * look, so that a card and its sheet never tell two states.
+ */
+internal fun lookOf(card: CardUiState): CardLook =
     when (val state = card.state) {
         ControlState.Unavailable -> CardLook.Offline
         is ControlState.Light -> onLook(state.isOn)
@@ -125,7 +132,7 @@ private fun look(card: CardUiState): CardLook =
         is ControlState.Climate -> onLook(state.isOn)
         is ControlState.Cover -> coverLook(state.phase)
         is ControlState.Media -> onLook(state.phase == MediaPhase.Playing)
-        is ControlState.Lock -> CardLook.Inactive
+        is ControlState.Lock -> lockLook(state.phase)
         is ControlState.Detector -> detectorLook(card.kind, state.isDetected)
         is ControlState.Vacuum -> vacuumLook(state.phase)
         ControlState.Unknown, is ControlState.Calendar, is ControlState.Value -> CardLook.Inactive
@@ -136,6 +143,14 @@ private fun onLook(isOn: Boolean): CardLook = if (isOn) CardLook.Active else Car
 // An open blind or garage door is a state, not a problem: red marks real problems only.
 private fun coverLook(phase: CoverPhase): CardLook =
     if (phase == CoverPhase.Closed) CardLook.Inactive else CardLook.Active
+
+// A lock that is not locked is open, as an open blind is; one that is jammed is a problem.
+private fun lockLook(phase: LockPhase): CardLook =
+    when (phase) {
+        LockPhase.Locked -> CardLook.Inactive
+        LockPhase.Jammed -> CardLook.Warning
+        else -> CardLook.Active
+    }
 
 // What a detector finds is a problem where it is a hazard, such as smoke or water; someone there or a door that is open
 // is a state.
@@ -158,8 +173,8 @@ private fun vacuumLook(phase: VacuumPhase): CardLook =
     }
 
 // What TalkBack offers on the card besides opening it, as a tap in its sheet does it: a light or switch on or off, a
-// scene started with a confirming tick, a robot vacuum started or paused, a player played or paused. A lock or a garage
-// door, which open only after a hold in their sheet, offers nothing of the kind.
+// scene activated with a confirming tick, a robot vacuum started or paused, a player played or paused. A lock or a
+// garage door, which open only after a hold in their sheet, offers nothing of the kind.
 @Composable
 private fun action(card: CardUiState, onSend: (Command, Boolean) -> Unit): CardAction.Tap? {
     val state = card.state
@@ -171,7 +186,7 @@ private fun action(card: CardUiState, onSend: (Command, Boolean) -> Unit): CardA
         }
 
         card.type == CardType.Scene -> {
-            CardAction.Tap(glyph = Glyph.Play, description = stringResource(R.string.card_start, card.name)) {
+            CardAction.Tap(glyph = Glyph.Play, description = stringResource(R.string.card_activate, card.name)) {
                 haptics.confirm()
                 onSend(Command.Run(card.controls), true)
             }

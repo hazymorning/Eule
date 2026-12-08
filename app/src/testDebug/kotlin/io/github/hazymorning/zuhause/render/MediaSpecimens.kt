@@ -31,7 +31,6 @@ import io.github.hazymorning.zuhause.media.SpeakersContent
 import io.github.hazymorning.zuhause.media.allSpeakers
 import io.github.hazymorning.zuhause.media.musicUiState
 import io.github.hazymorning.zuhause.media.playAlongOf
-import io.github.hazymorning.zuhause.media.playerActions
 import io.github.hazymorning.zuhause.media.playerSubtitle
 import io.github.hazymorning.zuhause.media.remoteUiState
 import io.github.hazymorning.zuhause.media.startOrder
@@ -159,8 +158,7 @@ private fun Speakers(players: List<PlayerUiState>) {
             SheetFrame(
                 title = stringResource(R.string.music_group),
                 subtitle = whatPlays(group.leader),
-                onClose = {},
-                actions = listOfNotNull(allSpeakers(group = group, onSend = { _, _, _ -> })),
+                foot = allSpeakers(group = group, onSend = { _, _, _ -> }),
             ) {
                 SpeakersContent(
                     group = group,
@@ -244,12 +242,7 @@ private fun SpeakerSheet(players: List<PlayerUiState>) {
     val speaker = checkNotNull(musicUiState(players).idle.firstOrNull())
     ZuhauseTheme {
         SheetOnCanvas {
-            SheetFrame(
-                title = speaker.name,
-                subtitle = playerSubtitle(speaker),
-                onClose = {},
-                actions = playerActions(player = speaker, onSend = { _, _, _ -> }),
-            ) {
+            SheetFrame(title = speaker.name, subtitle = playerSubtitle(speaker)) {
                 PlayerDetails(player = speaker, onSend = { _, _, _ -> }, streams = playAlongOf(players, speaker.id))
             }
         }
@@ -261,12 +254,7 @@ private fun Sheet(players: List<PlayerUiState>) {
     val tv = players.first { it.isTv }
     ZuhauseTheme {
         SheetOnCanvas {
-            SheetFrame(
-                title = tv.name,
-                subtitle = playerSubtitle(tv),
-                onClose = {},
-                actions = playerActions(player = tv, onSend = { _, _, _ -> }),
-            ) {
+            SheetFrame(title = tv.name, subtitle = playerSubtitle(tv)) {
                 PlayerDetails(player = tv, onSend = { _, _, _ -> })
             }
         }

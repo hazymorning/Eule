@@ -3,7 +3,9 @@ package io.github.hazymorning.zuhause.card
 import io.github.hazymorning.zuhause.haclient.VacuumAction
 import io.github.hazymorning.zuhause.haclient.VacuumPhase
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.util.Locale
 
@@ -32,32 +34,28 @@ class VacuumActionsTest {
     }
 
     @Test
-    fun `the sheet's main action pauses a run and starts at any other time`() {
+    fun `the sheet's main action pauses a run, or ends it, and starts at any other time`() {
         assertEquals(VacuumAction.Pause, vacuumMain(VacuumPhase.Cleaning, all))
+        assertEquals(VacuumAction.Stop, vacuumMain(VacuumPhase.Cleaning, all - VacuumAction.Pause))
         assertEquals(VacuumAction.Start, vacuumMain(VacuumPhase.Returning, all))
         assertEquals(VacuumAction.Start, vacuumMain(VacuumPhase.Paused, all))
-        assertNull(vacuumMain(VacuumPhase.Cleaning, all - VacuumAction.Pause))
+        assertNull(vacuumMain(VacuumPhase.Cleaning, all - VacuumAction.Pause - VacuumAction.Stop))
     }
 
     @Test
-    fun `the sheet's keys are those the vacuum has that make sense now`() {
-        val keys = listOf(VacuumAction.Stop, VacuumAction.ReturnHome, VacuumAction.Locate, VacuumAction.CleanSpot)
-        assertEquals(keys - VacuumAction.CleanSpot, vacuumKeys(VacuumPhase.Cleaning, all))
-        assertEquals(keys, vacuumKeys(VacuumPhase.Paused, all))
-        assertEquals(keys - VacuumAction.Stop, vacuumKeys(VacuumPhase.Idle, all))
-        assertEquals(listOf(VacuumAction.Locate), vacuumKeys(VacuumPhase.Docked, all))
-        assertEquals(listOf(VacuumAction.Stop, VacuumAction.Locate), vacuumKeys(VacuumPhase.Returning, all))
-        assertEquals(listOf(VacuumAction.Stop), vacuumKeys(VacuumPhase.Cleaning, setOf(VacuumAction.Stop)))
+    fun `the sheet's foot holds home and find, those the vacuum has, whatever it does`() {
+        assertEquals(listOf(VacuumAction.ReturnHome, VacuumAction.Locate), vacuumKeys(all))
+        assertEquals(listOf(VacuumAction.Locate), vacuumKeys(setOf(VacuumAction.Locate, VacuumAction.CleanSpot)))
     }
 
     @Test
-    fun `a spot is cleaned only where the vacuum stands still away from its dock`() {
-        val spot = setOf(VacuumAction.CleanSpot)
-        assertEquals(listOf(VacuumAction.CleanSpot), vacuumKeys(VacuumPhase.Idle, spot))
-        assertEquals(listOf(VacuumAction.CleanSpot), vacuumKeys(VacuumPhase.Paused, spot))
-        for (phase in listOf(VacuumPhase.Docked, VacuumPhase.Cleaning, VacuumPhase.Returning, VacuumPhase.Error)) {
-            assertEquals(emptyList<VacuumAction>(), vacuumKeys(phase, spot))
+    fun `home does nothing while the vacuum is home or on its way, and find works at any time`() {
+        assertFalse(vacuumKeyWorks(VacuumAction.ReturnHome, VacuumPhase.Docked))
+        assertFalse(vacuumKeyWorks(VacuumAction.ReturnHome, VacuumPhase.Returning))
+        for (phase in listOf(VacuumPhase.Cleaning, VacuumPhase.Paused, VacuumPhase.Idle, VacuumPhase.Error)) {
+            assertTrue(vacuumKeyWorks(VacuumAction.ReturnHome, phase))
         }
+        assertTrue(VacuumPhase.entries.all { vacuumKeyWorks(VacuumAction.Locate, it) })
     }
 
     @Test

@@ -36,7 +36,6 @@ public fun Chip(text: String, onTap: () -> Unit, modifier: Modifier = Modifier, 
         when (tone) {
             ChipTone.Quiet -> Zuhause.controlFace to colours.textPrimary
             ChipTone.Solid -> colours.accent to colours.onAccent
-            ChipTone.Inverted -> colours.textPrimary to colours.bg
         }
     val background by animateColorAsState(face, Motion.state(), label = "chip")
     val content by animateColorAsState(ink, Motion.state(), label = "chipInk")

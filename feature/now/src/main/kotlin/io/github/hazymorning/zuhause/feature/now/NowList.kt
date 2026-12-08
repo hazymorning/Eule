@@ -18,11 +18,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import io.github.hazymorning.zuhause.design.Formats
 import io.github.hazymorning.zuhause.design.control.Chip
-import io.github.hazymorning.zuhause.design.control.WideTone
 import io.github.hazymorning.zuhause.design.now.NowRow
 import io.github.hazymorning.zuhause.design.settings.SettingsGroup
 import io.github.hazymorning.zuhause.design.sheet.Sheet
 import io.github.hazymorning.zuhause.design.sheet.SheetAction
+import io.github.hazymorning.zuhause.design.sheet.SheetFoot
 import io.github.hazymorning.zuhause.design.theme.Motion
 import io.github.hazymorning.zuhause.design.theme.OnSurface
 import io.github.hazymorning.zuhause.design.theme.Text
@@ -57,7 +57,7 @@ internal fun NowList(host: Host, pages: Pages, onClose: () -> Unit) {
         title = words.name(),
         subtitle = words.listSubtitle(state),
         onDismiss = onClose,
-        actions = dismissAll(state, onDismiss = model::dismiss),
+        foot = dismissAll(state, onDismiss = model::dismiss),
         isOpen = !state.isKnown || state.entries.isNotEmpty(),
     ) {
         NowRows(
@@ -76,15 +76,15 @@ internal fun NowList(host: Host, pages: Pages, onClose: () -> Unit) {
 }
 
 /**
- * What the list of what is going on now does at its foot: from two entries, "Dismiss all", which dismisses each that
- * can be ([onDismiss]); nothing while it holds fewer, or none that can go.
+ * What the list of what is going on now does at its foot, as a whole: from two entries, "Dismiss all", which dismisses
+ * each that can be ([onDismiss]); nothing while it holds fewer, or none that can go.
  */
 @Composable
-internal fun dismissAll(state: NowState, onDismiss: (List<NowEntry>) -> Unit): List<SheetAction> {
+internal fun dismissAll(state: NowState, onDismiss: (List<NowEntry>) -> Unit): SheetFoot? {
     val dismissible = state.entries.filter { it.canDismiss }
-    if (state.entries.size < 2 || dismissible.isEmpty()) return emptyList()
+    if (state.entries.size < 2 || dismissible.isEmpty()) return null
     val text = stringResource(R.string.now_dismiss_all)
-    return listOf(SheetAction(text = text, onTap = { onDismiss(dismissible) }, tone = WideTone.Quiet))
+    return SheetFoot.Answers(listOf(SheetAction(text = text, onTap = { onDismiss(dismissible) })))
 }
 
 /** What the list of what is going on now says under its title: how many entries it holds, while it holds any. */

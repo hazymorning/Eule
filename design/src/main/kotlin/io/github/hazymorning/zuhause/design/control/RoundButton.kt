@@ -124,7 +124,6 @@ internal fun disc(tone: RoundTone, colours: Colours, control: Color): Color =
         RoundTone.Raised -> colours.surfaceOn
         RoundTone.OnFace -> colours.controlOnSurface
         RoundTone.PhotoDark -> FixedColours.photoControlDark
-        RoundTone.Inverted -> colours.textPrimary
         RoundTone.Clear, RoundTone.Faint -> Color.Transparent
     }
 
@@ -135,7 +134,6 @@ private fun content(tone: RoundTone, colours: Colours): Color =
         RoundTone.Quiet, RoundTone.Raised, RoundTone.OnFace, RoundTone.Clear -> colours.textPrimary
         RoundTone.PhotoDark -> FixedColours.onPhoto
         RoundTone.Faint -> colours.textTertiary
-        RoundTone.Inverted -> colours.bg
     }
 
 // How far a control in [tone] stands raised, from flat (0) to raised off its card (1, [RoundTone.Raised]), as

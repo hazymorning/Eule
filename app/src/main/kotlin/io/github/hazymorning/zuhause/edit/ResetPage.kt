@@ -17,8 +17,8 @@ import io.github.hazymorning.zuhause.haclient.RoomId
 
 /**
  * The confirmation of a reset to automatic, of [room] or, when it is null, of everything: what goes back, how many
- * changes that are, and that Undo brings them back, over Reset, where there is anything to reset, and Cancel. Home
- * Assistant is never touched. Reset ends with [onDone].
+ * changes that are, and that Undo brings them back, over Reset, where there is anything to reset. Home Assistant is
+ * never touched. Reset ends with [onDone]; a pull down cancels.
  */
 @Composable
 internal fun resetPage(app: App, room: RoomId?, onDone: () -> Unit): EditPage {
@@ -48,8 +48,7 @@ internal fun resetPage(app: App, room: RoomId?, onDone: () -> Unit): EditPage {
     return EditPage(
         title = stringResource(R.string.edit_reset_heading),
         subtitle = room?.let { name ?: more },
-        actions = listOfNotNull(reset.takeIf { count > 0 }),
-        isAsking = true,
+        answers = listOfNotNull(reset.takeIf { count > 0 }),
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.group)) {
             Text(text = body, style = Zuhause.type.body, colour = Zuhause.colours.textPrimary)

@@ -15,6 +15,7 @@ import io.github.hazymorning.zuhause.design.Formats
 import io.github.hazymorning.zuhause.design.icon.Glyph
 import io.github.hazymorning.zuhause.design.settings.SettingsGroup
 import io.github.hazymorning.zuhause.design.settings.SettingsRow
+import io.github.hazymorning.zuhause.design.sheet.MainKeys
 import io.github.hazymorning.zuhause.design.sheet.SheetMessage
 import io.github.hazymorning.zuhause.design.state.StatusNote
 import io.github.hazymorning.zuhause.design.theme.Spacing
@@ -24,11 +25,13 @@ import io.github.hazymorning.zuhause.haclient.ControlId
 import io.github.hazymorning.zuhause.haclient.ControlState
 
 /**
- * A device's controls on its sheet, by its type, or why it cannot be reached. Its state stands in the sheet's head,
- * not here, and what it does at the foot ([deviceActions]); a control that a finger holds tells the head its value
- * through [held]. A thermostat shows the target its foot [steps]; a lock takes its [code] here. Every control sends
- * through [send] with whether the command is a use of its own; [still] fetches a camera's still. A command that failed
- * says why at the top.
+ * A device's keys and controls on its sheet, by its type, or why it cannot be reached, in the order every sheet keeps
+ * ([io.github.hazymorning.zuhause.design.sheet.SheetFrame]): first what the sheet is for, across it ([mainKeys]), a
+ * lock's code just before the hold that sends it; then a slider, then what to choose, then the rows of what it reads.
+ * Its state stands in the sheet's head, not here; a control that a finger holds tells the head its value through
+ * [held]. A thermostat shows the target its keys [steps]; a lock takes its [code] here. Every control sends through
+ * [send] with whether the command is a use of its own; [still] fetches a camera's still. A command that failed says
+ * why at the top.
  */
 @Composable
 internal fun DetailsSheet(
@@ -40,6 +43,8 @@ internal fun DetailsSheet(
     code: TextFieldState,
 ) {
     val card = state.card
+    val keys = mainKeys(state = state, send = send, code = code)
+    val main = @Composable { if (keys.isNotEmpty()) MainKeys(keys) }
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.group)) {
         card.error?.let { StatusNote(text = errorText(it), glyph = Glyph.Warning) }
         when {
@@ -48,6 +53,7 @@ internal fun DetailsSheet(
             }
 
             card.type == CardType.Light -> {
+                main()
                 LightDetails(state, send, held)
             }
 
@@ -57,11 +63,13 @@ internal fun DetailsSheet(
             }
 
             card.type == CardType.Cover -> {
+                main()
                 CoverDetails(state, send, held)
             }
 
             card.type == CardType.Lock -> {
-                LockDetails(state, code)
+                LockCode(state, code)
+                main()
             }
 
             card.type == CardType.Camera -> {
@@ -69,17 +77,20 @@ internal fun DetailsSheet(
             }
 
             card.type == CardType.Vacuum -> {
+                main()
                 VacuumDetails(state, send)
             }
 
             card.type == CardType.Switch -> {
+                main()
                 Readings(state, isMainShown = false)
             }
 
-            // A scene is all in its head, and its start at the foot.
-            card.type == CardType.Scene -> Unit
+            // A scene is all in its head, and its Activate under it.
+            card.type == CardType.Scene -> main()
 
             else -> {
+                main()
                 SensorHistory(card)
                 // What only switches has its switch and its state in the head; a reading is named by its row.
                 Readings(state, isMainShown = card.state !is ControlState.Switch)

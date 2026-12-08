@@ -47,13 +47,13 @@ import io.github.hazymorning.zuhause.card.switchAll
 import io.github.hazymorning.zuhause.design.card.Columns
 import io.github.hazymorning.zuhause.design.card.pageColumns
 import io.github.hazymorning.zuhause.design.control.WideButton
-import io.github.hazymorning.zuhause.design.control.WideTone
 import io.github.hazymorning.zuhause.design.edit.DragScroll
 import io.github.hazymorning.zuhause.design.edit.dragScrollArea
 import io.github.hazymorning.zuhause.design.edit.rememberDragScroll
 import io.github.hazymorning.zuhause.design.icon.Glyph
 import io.github.hazymorning.zuhause.design.navigation.HeadLevel
 import io.github.hazymorning.zuhause.design.navigation.HeadPower
+import io.github.hazymorning.zuhause.design.navigation.PulledPage
 import io.github.hazymorning.zuhause.design.navigation.RoomBar
 import io.github.hazymorning.zuhause.design.navigation.rememberHeadLevel
 import io.github.hazymorning.zuhause.design.room.RoomChange
@@ -93,7 +93,8 @@ import io.github.hazymorning.zuhause.media.PlayerOpener
  * turns it all off and whose note can undo that; once the head has scrolled away, an opaque bar comes in behind it with
  * the room's name at its start. While the picture lies under the status bar, the clock and icons turn white.
  * [contentPadding] keeps the last cards clear of what is docked at the bottom; [swipe] is what a sideways swipe on the
- * head does, such as moving to the next room. In edit mode ([edit]) the room stays as it is, its empty sections shown
+ * head does, such as moving to the next room. A pull past its top or its end moves the whole room, bar and all, and it
+ * springs back; with [onClose], a pull down closes it instead, as a sheet's does. In edit mode ([edit]) the room stays as it is, its empty sections shown
  * to be filled: a pencil stands for the power button and opens what changes the room itself, its name and picture, as
  * a tap on the head does; a heading wears a pencil after its words and a grip by which its section is moved, and a tap
  * on it opens what changes the section, its name first; the cards wear grips and move within their sections and from
@@ -107,6 +108,21 @@ fun RoomScreen(
     modifier: Modifier = Modifier,
     swipe: Modifier = Modifier,
     edit: RoomEdit = RoomEdit(),
+    onClose: (() -> Unit)? = null,
+) {
+    PulledPage(onClose = onClose, modifier = modifier) {
+        RoomPage(state = state, onSend = onSend, contentPadding = contentPadding, swipe = swipe, edit = edit)
+    }
+}
+
+// The room itself, which a pull moves as a whole.
+@Composable
+private fun RoomPage(
+    state: RoomUiState,
+    onSend: SendCommand,
+    contentPadding: PaddingValues,
+    swipe: Modifier,
+    edit: RoomEdit,
 ) {
     val room = state.summary
     val name = roomName(room)
@@ -154,7 +170,7 @@ fun RoomScreen(
         }
     }
     BoxWithConstraints(
-        modifier
+        Modifier
             .fillMaxSize()
             .background(Zuhause.colours.bg)
             .semantics { paneTitle = name },
@@ -177,6 +193,8 @@ fun RoomScreen(
         CompositionLocalProvider(LocalCardTransfer provides transfer, LocalArranging provides isArranging) {
             LazyColumn(
                 state = list,
+                // The pull moves the whole room instead of stretching the list under the bar.
+                overscrollEffect = null,
                 // A card being moved scrolls the list once it nears the bar, which covers the list's top. What scrolls
                 // fades out under the bar once it is opaque, and above the dock, under whose docked player it stays in
                 // sight, blurred.
@@ -379,7 +397,6 @@ private fun Reset(edit: RoomEdit) {
     WideButton(
         text = stringResource(R.string.edit_reset_room),
         onTap = edit.onReset,
-        tone = WideTone.Quiet,
         modifier = Modifier.padding(horizontal = Spacing.page),
     )
 }

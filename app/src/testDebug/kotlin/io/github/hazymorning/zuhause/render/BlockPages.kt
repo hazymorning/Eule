@@ -31,5 +31,5 @@ internal fun BlockPage(key: NavKey, host: Host) {
 @Suppress("UNCHECKED_CAST") // The page was found by the type of the key.
 @Composable
 private fun <K : NavKey> Page<K>.Show(key: NavKey, host: Host) {
-    content(key as K, host, noPages)
+    content(key as K, host, noPages) {}
 }

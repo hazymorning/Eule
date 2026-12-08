@@ -48,7 +48,7 @@ class NestedCornersTest {
                         NoteCorners(PAGE, seen)
                         SettingsGroup(rows = listOf { NoteCorners(GROUP_ON_PAGE, seen) })
                         Box(Modifier.weight(1f)) {
-                            SheetFrame(title = SHEET, onClose = {}) {
+                            SheetFrame(title = SHEET) {
                                 NoteCorners(SHEET, seen)
                                 SettingsGroup(rows = listOf { NoteCorners(GROUP_IN_SHEET, seen) })
                             }

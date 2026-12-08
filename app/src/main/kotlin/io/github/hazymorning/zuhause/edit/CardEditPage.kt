@@ -18,7 +18,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import io.github.hazymorning.zuhause.App
-import io.github.hazymorning.zuhause.PlayerEdit
 import io.github.hazymorning.zuhause.R
 import io.github.hazymorning.zuhause.card.cardGlyphChoices
 import io.github.hazymorning.zuhause.design.control.SwitchBar
@@ -38,16 +37,17 @@ import io.github.hazymorning.zuhause.layout.CardLayout
 import io.github.hazymorning.zuhause.layout.CardSize
 import io.github.hazymorning.zuhause.layout.Container
 import io.github.hazymorning.zuhause.layout.LayoutKey
+import io.github.hazymorning.zuhause.playerRows
 import io.github.hazymorning.zuhause.sheet.EditPlace
 import io.github.hazymorning.zuhause.sheet.SheetKey
 
 /**
- * A card in edit mode, in two parts. First what holds on the page it was tapped on alone: its size there, in its room
- * or on Home, each page keeping its own (small, or across the row), the keys that move it a place among its
- * neighbours, and taking it off that page. Then what holds everywhere, as the rows of one block: its name, its symbol
- * and its room, each unfolding under its row, whether it is among the favourites, and hiding it everywhere; for a
- * player, last, the players it shows as one with. Each change applies at once; taking the card off or hiding it ends
- * with [onDone]. Null once the card is gone.
+ * A card in edit mode, in two parts, each under the words that say where it holds, and every action a row as every
+ * setting is. First what holds on the page it was tapped on alone: its size there, in its room or on Home, each page
+ * keeping its own (small, or across the row), and taking it off that page. Then what holds everywhere, as the rows of
+ * one block: its name, its symbol and its room, each unfolding under its row, whether it is among the favourites, for
+ * a player the players it shows as one with, and last hiding it everywhere. Each change applies at once; taking the
+ * card off or hiding it ends with [onDone]. Null once the card is gone.
  */
 @Composable
 internal fun cardEditPage(app: App, key: SheetKey.EditCard, onDone: () -> Unit, pages: Pages): EditPage? {
@@ -58,8 +58,7 @@ internal fun cardEditPage(app: App, key: SheetKey.EditCard, onDone: () -> Unit, 
     return EditPage(title = shown.name, subtitle = room?.let { it.name ?: more }) {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.group)) {
             OnPage(app = app, shown = shown, place = key.place, onDone = onDone)
-            Everywhere(app = app, shown = shown, place = key.place, more = more, onDone = onDone)
-            if (shown.card.cardType == CardType.Media) features.PlayerEdit(app, pages, shown.card.mainControl)
+            Everywhere(app = app, shown = shown, place = key.place, more = more, pages = pages, onDone = onDone)
         }
     }
 }
@@ -79,16 +78,25 @@ private fun OnPage(app: App, shown: CardEditUiState, place: EditPlace, onDone: (
 
             EditPlace.Lights, EditPlace.Music, EditPlace.Remote -> Unit
         }
-        RemoveKey(onRemove = { app.takeOff(place, subject) }, onDone = onDone)
+        RemoveRow(onRemove = { app.takeOff(place, subject) }, onDone = onDone)
     }
 }
 
 // What holds everywhere, as rows of one block: the name, the symbol and the room each unfold what changes them under
-// their row, one at a time; among the favourites the card is one already, and taking it off that page ends that. The
-// last row hides the card everywhere, which ends with [onDone].
+// their row, one at a time; among the favourites the card is one already, and taking it off that page ends that. A
+// player's card adds what the blocks offer for it ([playerRows]). The last row hides the card everywhere, which ends
+// with [onDone].
 @Composable
-private fun Everywhere(app: App, shown: CardEditUiState, place: EditPlace, more: String, onDone: () -> Unit) {
+private fun Everywhere(
+    app: App,
+    shown: CardEditUiState,
+    place: EditPlace,
+    more: String,
+    pages: Pages,
+    onDone: () -> Unit,
+) {
     val card = shown.card
+    val blocks = if (card.cardType == CardType.Media) features.playerRows(app, pages, card.mainControl) else emptyList()
     var open by rememberSaveable { mutableStateOf<Part?>(null) }
     val toggle = { part: Part -> open = part.takeIf { it != open } }
     val rows =
@@ -124,6 +132,7 @@ private fun Everywhere(app: App, shown: CardEditUiState, place: EditPlace, more:
                     )
                 }
             }
+            addAll(blocks)
             add {
                 ListRow(
                     title = stringResource(R.string.edit_hide_everywhere),

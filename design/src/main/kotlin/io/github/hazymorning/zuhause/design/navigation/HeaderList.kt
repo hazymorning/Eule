@@ -1,6 +1,5 @@
 package io.github.hazymorning.zuhause.design.navigation
 
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -13,17 +12,13 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.derivedStateOf
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -31,28 +26,25 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.layout
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.hazymorning.zuhause.design.control.RefreshMark
-import io.github.hazymorning.zuhause.design.theme.Motion
+import io.github.hazymorning.zuhause.design.edit.DragScroll
+import io.github.hazymorning.zuhause.design.edit.dragScrollArea
 import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Zuhause
 import io.github.hazymorning.zuhause.design.theme.fadingEdges
 import io.github.hazymorning.zuhause.design.theme.seeThroughHeight
-import io.github.hazymorning.zuhause.design.edit.DragScroll
-import io.github.hazymorning.zuhause.design.edit.dragScrollArea
 import kotlin.math.roundToInt
 
 /**
- * A sub view: its sections scroll under the opaque [header], which stays at the top, and fade out where they meet it
- * and where they meet what floats at the bottom, which [contentPadding] keeps the last section clear of. On a tab, a
- * tap on the tab takes it back to the top. With [scroll], the list scrolls under a card being moved near its edges.
- *
- * Unless [isHeaderFixed], the header goes up with the sections as if it were the first of them, and they all fade out
- * under the status bar; once it is fixed again, it slides back to its place.
+ * A page as a list: its [header] goes up with its sections as if it were the first of them, and they all fade out
+ * under the status bar and where they meet what floats at the bottom, which [contentPadding] keeps the last section
+ * clear of. Nothing stays over what scrolls or comes in over it as the page scrolls, so nothing at its top moves on
+ * its own: only a room keeps a bar over what it shows ([RoomBar]). On a tab, a tap on the tab takes it back to the
+ * top. With [scroll], the list scrolls under a card being moved near its edges.
  *
  * A pull past the top or the end moves the whole page, header and all, and it springs back when let go ([PagePull]);
  * with [onRefresh], a pull down far enough loads the page afresh, its mark turning above the page until it has. With
@@ -77,7 +69,6 @@ public fun HeaderList(
     modifier: Modifier = Modifier,
     scroll: DragScroll? = null,
     list: LazyListState = scroll?.list ?: rememberLazyListState(),
-    isHeaderFixed: Boolean = true,
     lead: (@Composable () -> Unit)? = null,
     end: Dp = Spacing.pageEnd,
     onRefresh: (suspend () -> Unit)? = null,
@@ -91,7 +82,6 @@ public fun HeaderList(
             contentPadding = contentPadding,
             scroll = scroll,
             list = list,
-            isHeaderFixed = isHeaderFixed,
             lead = lead,
             end = end,
             modifier = Modifier.graphicsLayer { translationY = pull.offset },
@@ -123,16 +113,14 @@ private fun Page(
     contentPadding: PaddingValues,
     scroll: DragScroll?,
     list: LazyListState,
-    isHeaderFixed: Boolean,
     lead: (@Composable () -> Unit)?,
     end: Dp,
     modifier: Modifier,
     content: LazyListScope.() -> Unit,
 ) {
     ScrollsToTop(list)
-    val fixed by animateFloatAsState(if (isHeaderFixed) 1f else 0f, Motion.state(), label = "header")
-    // How far the sections have taken the header up with them, in pixels: none while it is fixed.
-    val gone = { list.headerScrolled() * (1f - fixed) }
+    // How far the sections have taken the header up with them, in pixels.
+    val gone = { list.headerScrolled() }
     val fade = with(LocalDensity.current) { Sizes.scrollFade.toPx() }
     BarOverlay(
         bar = {
@@ -146,12 +134,10 @@ private fun Page(
         val head = padding.calculateTopPadding()
         val statusBar = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
         val bottom = contentPadding.calculateBottomPadding()
-        val covered = PaddingValues(top = if (isHeaderFixed) head else statusBar, bottom = bottom)
+        val covered = PaddingValues(top = statusBar, bottom = bottom)
         val area = if (scroll == null) Modifier else Modifier.dragScrollArea(scroll, covered)
-        // What scrolls fades out under a fixed header as it begins to go under it, and stays in sight under the docked
-        // player, which shows it blurred, fading out above the rest.
+        // What scrolls stays in sight under the docked player, which shows it blurred, fading out above the rest.
         val faded = (bottom - seeThroughHeight()).coerceAtLeast(0.dp)
-        val headFade = with(LocalDensity.current) { Sizes.headFade.toPx() }
         LazyColumn(
             state = list,
             // The pull moves the whole page instead of stretching the list under the header.
@@ -160,12 +146,7 @@ private fun Page(
             Modifier
                 .fillMaxSize()
                 .then(area)
-                .fadingEdges(
-                    top = head,
-                    bottom = faded,
-                    topShown = { fixed * (list.headerScrolled() / headFade).coerceAtMost(1f) },
-                    topFade = Sizes.headFade,
-                ),
+                .fadingEdges(bottom = faded),
             contentPadding = PaddingValues(bottom = bottom + end),
             verticalArrangement = Arrangement.spacedBy(Spacing.section),
         ) {
@@ -185,11 +166,9 @@ private fun Page(
 /**
  * A page with a large title, as every tab and every page one step down from one, such as the licences or all
  * favourites, as a [HeaderList]: its large [title] over its [subtitle] leads the sections, with what stands [below] it,
- * such as Search's field, and goes up with them under the page's [TitleBar], which then comes in with the title small
- * at its start, over one quiet [line] of the bar's own. The page's one [action], such as All off, stands at the bar's
- * end all the while, in the middle of the words beside it: of the large title and its subtitle while they lie at the
- * top, of the bar's own once they have gone up, going up with them on the way ([HeadLevel]). Back is the phone's own;
- * no page has a button for it. With [onClose], a pull down closes the page, as a sheet's does.
+ * such as Search's field, and goes up with them, the page's one [action], such as All off, at its end in the middle of
+ * the title and its subtitle ([LargeTitle]). Back is the phone's own; no page has a button for it. With [onClose], a
+ * pull down closes the page, as a sheet's does.
  */
 @Composable
 public fun TitledList(
@@ -197,7 +176,6 @@ public fun TitledList(
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
     subtitle: String? = null,
-    line: String? = subtitle,
     action: (@Composable () -> Unit)? = null,
     scroll: DragScroll? = null,
     list: LazyListState = scroll?.list ?: rememberLazyListState(),
@@ -206,12 +184,8 @@ public fun TitledList(
     onClose: (() -> Unit)? = null,
     content: LazyListScope.() -> Unit,
 ) {
-    // How far the large title reaches down from the header's room, in pixels: under the bar once scrolled that far.
-    var reach by remember { mutableIntStateOf(Int.MAX_VALUE) }
-    val isTitleUnder by remember(list) { derivedStateOf { list.headerScrolled() >= reach } }
-    val level = rememberHeadLevel(list).takeIf { action != null }
     HeaderList(
-        header = { TitleBar(title = title, isTitleShown = isTitleUnder, line = line, action = action, level = level) },
+        header = { HeadRoom() },
         contentPadding = contentPadding,
         modifier = modifier,
         scroll = scroll,
@@ -219,12 +193,7 @@ public fun TitledList(
         lead = {
             // What stands under the title belongs to it, a heading's gap under it.
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.heading)) {
-                LargeTitle(
-                    title = title,
-                    subtitle = subtitle,
-                    level = level,
-                    modifier = Modifier.onSizeChanged { reach = it.height },
-                )
+                LargeTitle(title = title, subtitle = subtitle, action = action)
                 below?.invoke()
             }
         },
@@ -234,14 +203,20 @@ public fun TitledList(
     )
 }
 
+// The room over a page's large title: the status bar's, and under it as far as every head's line ([headInset]).
+@Composable
+private fun HeadRoom() {
+    Spacer(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars).height(headInset))
+}
+
 /**
- * A page that is no [HeaderList], such as a player that fills the screen, pulled as one is: past its top or its end it
- * moves and springs back, and with [onClose] a pull down closes it, as a sheet's does.
+ * A page that is no [HeaderList], such as a room or a player that fills the screen, pulled as one is: past its top or
+ * its end it moves on the page's ground and springs back, and with [onClose] a pull down closes it, as a sheet's does.
  */
 @Composable
 public fun PulledPage(onClose: (() -> Unit)?, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     val pull = rememberPagePull(onRefresh = null, onClose = onClose)
-    Box(modifier = modifier.fillMaxSize().nestedScroll(pull)) {
+    Box(modifier = modifier.fillMaxSize().background(Zuhause.colours.bg).nestedScroll(pull)) {
         Box(modifier = Modifier.fillMaxSize().graphicsLayer { translationY = pull.offset }) { content() }
     }
 }

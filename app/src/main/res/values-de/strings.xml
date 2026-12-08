@@ -148,12 +148,9 @@
     <string name="card_turn_on">%1$s einschalten</string>
     <string name="card_turn_off">%1$s ausschalten</string>
     <string name="card_start">%1$s starten</string>
+    <string name="card_activate">%1$s aktivieren</string>
     <string name="card_dock">%1$s zur Station schicken</string>
     <string name="card_stop">%1$s anhalten</string>
-    <string name="card_hold_unlock">Gedrückt halten, um %1$s zu entriegeln</string>
-    <string name="card_hold_lock">Gedrückt halten, um %1$s zu verriegeln</string>
-    <string name="card_hold_open">Gedrückt halten, um %1$s zu öffnen</string>
-    <string name="card_hold_close">Gedrückt halten, um %1$s zu schließen</string>
     <string name="card_error_not_connected">Keine Verbindung, bitte erneut versuchen</string>
     <string name="card_error_connection_lost">Verbindung unterbrochen, bitte erneut versuchen</string>
     <string name="card_error_timed_out">Keine Antwort, bitte erneut versuchen</string>

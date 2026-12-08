@@ -130,7 +130,7 @@ internal fun SheetOverScreen(state: AppState) {
     val sheets = checkNotNull(state.layout).statusCards.mapNotNull { detailsSheetUiState(state, it.key) }
     val sheet = sheets.firstOf(CardType.Vacuum) ?: sheets.first()
     val page = devicePage(state = sheet, send = { _, _ -> }, still = { null })
-    Sheet(title = page.title, subtitle = page.subtitle, actions = page.actions, onDismiss = {}, content = page.content)
+    Sheet(title = page.title, subtitle = page.subtitle, foot = page.foot, onDismiss = {}, content = page.content)
 }
 
 private fun List<DetailsSheetUiState>.firstOf(type: CardType): DetailsSheetUiState? =
@@ -175,8 +175,7 @@ private fun Device(state: AppState, pick: (List<DetailsSheetUiState>) -> Details
             SheetFrame(
                 title = page.title,
                 subtitle = page.subtitle,
-                actions = page.actions,
-                onClose = {},
+                foot = page.foot,
                 content = page.content,
             )
         }
@@ -212,7 +211,6 @@ private fun Weather(state: AppState) {
         SheetFrame(
             title = stringResource(R.string.weather_title),
             subtitle = weatherSubtitle(shown.homeName, weather, shown.isWeatherUnavailable),
-            onClose = {},
         ) {
             WeatherContent(weather = weather)
         }
@@ -223,14 +221,14 @@ private fun Weather(state: AppState) {
 private fun Connection() {
     val (title, message) = connectionTexts(ConnectionNotice.Unreachable(LocalTime.now()))
     Frame {
-        SheetFrame(title = title, onClose = {}) { SheetMessage(message) }
+        SheetFrame(title = title) { SheetMessage(message) }
     }
 }
 
 @Composable
 private fun Glyphs() {
     Frame {
-        SheetFrame(title = tabName(Tab.Music), subtitle = stringResource(R.string.edit_glyph), onClose = {}) {
+        SheetFrame(title = tabName(Tab.Music), subtitle = stringResource(R.string.edit_glyph)) {
             val music = defaultTabs.first { it.tab == Tab.Music }
             GlyphChoice(glyphs = defaultTabs.glyphsFor(Tab.Music.name), selected = music.glyph, onSelect = {})
         }

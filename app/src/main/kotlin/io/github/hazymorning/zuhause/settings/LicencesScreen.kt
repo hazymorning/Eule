@@ -21,17 +21,22 @@ import io.github.hazymorning.zuhause.design.theme.Zuhause
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/** The open-source works the app ships with, each under its licence; a tap shows the licence's text ([onOpen]). */
+/**
+ * The open-source works the app ships with, each under its licence; a tap shows the licence's text ([onOpen]). A pull
+ * down closes the page ([onClose]).
+ */
 @Composable
 fun LicencesScreen(
     onOpen: (Notice) -> Unit,
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
+    onClose: (() -> Unit)? = null,
 ) {
     TitledList(
         title = stringResource(R.string.settings_licences),
         contentPadding = contentPadding,
         modifier = modifier,
+        onClose = onClose,
     ) {
         item {
             SettingsGroup(
@@ -47,10 +52,18 @@ fun LicencesScreen(
     }
 }
 
-/** The text of [notice]'s licence under the work's name, read from the app's assets. */
+/**
+ * The text of [notice]'s licence under the work's name, read from the app's assets. A pull down closes the page
+ * ([onClose]).
+ */
 @Composable
 @Suppress("InjectDispatcher") // The assets are files, read where files are read.
-fun LicenceScreen(notice: Notice, contentPadding: PaddingValues, modifier: Modifier = Modifier) {
+fun LicenceScreen(
+    notice: Notice,
+    contentPadding: PaddingValues,
+    modifier: Modifier = Modifier,
+    onClose: (() -> Unit)? = null,
+) {
     val assets = LocalContext.current.assets
     val paragraphs by produceState(initialValue = emptyList<String>(), notice) {
         value =
@@ -64,6 +77,7 @@ fun LicenceScreen(notice: Notice, contentPadding: PaddingValues, modifier: Modif
         subtitle = notice.licence,
         contentPadding = contentPadding,
         modifier = modifier,
+        onClose = onClose,
     ) {
         item {
             Column(

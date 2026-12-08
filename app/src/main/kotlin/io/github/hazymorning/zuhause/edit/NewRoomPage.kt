@@ -32,8 +32,7 @@ internal fun newRoomPage(app: App, sheets: Sheets): EditPage {
     return EditPage(
         title = stringResource(R.string.edit_new_room),
         subtitle = null,
-        actions = listOf(SheetAction(stringResource(R.string.edit_create), onTap = create, isEnabled = canCreate)),
-        isAsking = true,
+        answers = listOf(SheetAction(stringResource(R.string.edit_create), onTap = create, isEnabled = canCreate)),
     ) {
         TextField(
             state = field,

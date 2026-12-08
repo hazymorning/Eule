@@ -51,8 +51,6 @@ fun SearchScreen(
         val typed = query.text.toString()
         TitledList(
             title = stringResource(R.string.search_title),
-            // Once the field has gone up with the title, the bar keeps what was typed in sight.
-            line = typed.takeIf { it.isNotBlank() },
             contentPadding = contentPadding,
             scroll = scroll,
             // The field under the title as what it heads; the gap under the field is the list's, as under any head.
