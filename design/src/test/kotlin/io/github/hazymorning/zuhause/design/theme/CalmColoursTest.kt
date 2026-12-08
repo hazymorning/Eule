@@ -16,8 +16,9 @@ import kotlin.math.pow
  * The calm guarantee of the owner's colour concept, measured in OKLCH, where chroma is how colourful a colour looks.
  * Every face and ink is a grey of one faint cool tint, and the dark theme's text is never pure white. An own accent
  * keeps its hue in both themes and is calm in the dark one, where bright colours flicker, and in the light theme it is
- * the colour picked wherever that stands out; the neutral accent is the primary ink. The weather card's faces are one
- * lightness in every weather, faintly tinted, and never warm.
+ * the colour picked wherever white reads on it and it stands out; the symbol on it is white in the light theme and its
+ * own hue, deep, in the dark one. The neutral accent is the primary ink. The weather card's faces are one lightness in
+ * every weather, faintly tinted, and never warm.
  */
 class CalmColoursTest {
     @Test
@@ -44,7 +45,7 @@ class CalmColoursTest {
                 val turn = hueTurn(light.hue, dark.hue)
                 when {
                     // A hue barely shows in a grey, and a hex code's steps turn it there.
-                    dark.chroma >= HUED && turn > MOST_HUE_TURN ->
+                    dark.chroma >= HUED && turn > mostTurn(minOf(light.chroma, dark.chroma)) ->
                         "${accent.key}: hue ${light.hue.rounded()}, in dark ${dark.hue.rounded()}"
                     dark.chroma > light.chroma + CHROMA_STEP ->
                         "${accent.key}: chroma ${dark.chroma.rounded()} in dark over light's ${light.chroma.rounded()}"
@@ -60,13 +61,34 @@ class CalmColoursTest {
     }
 
     @Test
-    fun `an own colour that stands out is the light theme's accent as it is, else it is darkened, its hue kept`() {
+    fun `an own colour that white reads on is the light theme's accent as it is, else it is darkened, its hue kept`() {
         val emerald = checkNotNull(colourOfHex("#017C59"))
         assertEquals(emerald, Colours.forTheme(isDark = false, accent = Accent.Own(emerald)).accent)
         val yellow = checkNotNull(colourOfHex("#FFFF00"))
         val shaded = oklch(Colours.forTheme(isDark = false, accent = Accent.Own(yellow)).accent)
         assertTrue("lightness ${shaded.lightness.rounded()}", shaded.lightness < oklch(yellow).lightness)
-        assertTrue("hue ${shaded.hue.rounded()}", hueTurn(shaded.hue, oklch(yellow).hue) <= MOST_HUE_TURN)
+        assertTrue("hue ${shaded.hue.rounded()}", hueTurn(shaded.hue, oklch(yellow).hue) <= mostTurn(shaded.chroma))
+    }
+
+    @Test
+    fun `the symbol on an own accent is white in the light theme and its own hue, deep, in the dark one`() {
+        val off =
+            sampleAccents.filterIsInstance<Accent.Own>().flatMap { accent ->
+                val light = Colours.forTheme(isDark = false, accent = accent)
+                val dark = Colours.forTheme(isDark = true, accent = accent)
+                val shade = oklch(dark.accent)
+                val symbol = oklch(dark.onAccent)
+                listOfNotNull(
+                    "${accent.key}: ${light.onAccent} on the light accent".takeIf { light.onAccent != Color.White },
+                    "${accent.key}: symbol lightness ${symbol.lightness.rounded()} in dark"
+                        .takeIf { abs(symbol.lightness - DEEP) > LIGHTNESS_SPREAD },
+                    "${accent.key}: symbol hue ${symbol.hue.rounded()} on ${shade.hue.rounded()} in dark"
+                        .takeIf {
+                            shade.chroma >= HUED && hueTurn(symbol.hue, shade.hue) > mostTurn(minOf(symbol.chroma, shade.chroma))
+                        },
+                )
+            }
+        assertTrue(off.joinToString(separator = "\n"), off.isEmpty())
     }
 
     @Test
@@ -138,14 +160,20 @@ private fun Double.rounded(): String = String.format(Locale.ROOT, "%.4f", this)
 // The concept's 0.008, give or take what a value in hex rounds to.
 private const val MOST_GREY_CHROMA = 0.009
 
-// How far an accent's hue may turn between its two shades: what a value in hex rounds to. Under this chroma a colour
-// is near enough a grey that its hue does not count, and a hex code's steps may change chroma by this much.
-private const val MOST_HUE_TURN = 2.0
+// How far an accent's hue may turn between two of its shades, the lesser of their chromas [chroma]: as far as rounding
+// both to a hex code turns it. That moves them apart by up to [ROUNDING] in OKLab's a and b at the lightnesses an accent
+// and the symbol on it take, which turns the hue the further, the greyer they are. Under [HUED] a colour is near enough
+// a grey that its hue does not count, and a hex code's steps may change chroma by [CHROMA_STEP].
+private fun mostTurn(chroma: Double): Double = Math.toDegrees(ROUNDING / chroma)
+
+private const val ROUNDING = 0.003
 private const val HUED = 0.03
 private const val CHROMA_STEP = 0.002
 
-// The most colour an accent has in the dark theme, as the concept's accents have there.
+// The most colour an accent has in the dark theme, as the concept's accents have there, and the lightness of the symbol
+// on it there, Material's tone 20.
 private const val MOST_DARK_CHROMA = 0.101
+private const val DEEP = 0.31
 
 // The weather card's lightness in each theme, a face's that is on, raised off the block it lies in, its chroma at
 // most, and the hues of a sky.

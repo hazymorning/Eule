@@ -53,7 +53,8 @@ class ColourContrastTest {
                 // it must not fall under the concept's red on the face that is off.
                 pair("warning on surfaceActive", warning, surfaceActive, WARNING_ON_OFF_LIGHT),
                 pair("accent on nav", accent, nav, NON_TEXT),
-                pair("onAccent on accent", onAccent, accent, NON_TEXT),
+                // A count on the accent is text, and so the symbol on it reads as text does.
+                pair("onAccent on accent", onAccent, accent, TEXT),
                 pair("accent beside track", accent, track, NON_TEXT),
                 pair("warning on surfaceOn", warning, surfaceOn, TEXT),
                 // The concept's red measures 4.2:1 on the light theme's face that is off, short of the 4.5:1 it asks

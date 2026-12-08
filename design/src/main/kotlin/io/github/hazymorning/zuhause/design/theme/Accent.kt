@@ -16,11 +16,13 @@ public sealed interface Accent {
     public data object Neutral : Accent
 
     /**
-     * A colour of the user's own, [seed]. In the light theme the accent is the seed itself where it stands out from
-     * every face a control lies on by 3:1, else the seed darkened just that far, its hue kept. In the dark theme it is
-     * the seed's hue, light and calm as the concept's accents are there, since bright colours flicker on a dark ground,
-     * and never more colourful than in the light theme. Pressed, either is a step darker, or a step lighter where it is
-     * nearly black; the symbol on it is white or the primary ink, whichever stands out more.
+     * A colour of the user's own, [seed], such as the colour a cover is about. The symbol on it is white in the light
+     * theme, and in the dark theme its own hue, deep, as in Material's tonal colour schemes, never one ink on one colour
+     * and the other on the next. In the light theme the accent is the seed itself where white reads on it as text does
+     * (4.5:1) and it stands out from every face a control lies on (3:1), else the seed darkened just that far, its hue
+     * kept. In the dark theme it is the seed's hue, light and calm as the concept's accents are there, since bright
+     * colours flicker on a dark ground, and never more colourful than in the light theme. Pressed, either is a step
+     * darker, or a step lighter where it is nearly black.
      */
     public data class Own(public val seed: Color) : Accent
 
@@ -101,7 +103,7 @@ private val neutralShades =
 
 private fun ownShades(seed: Color): AccentShades {
     val own = seed.toOklch()
-    val light = if (standsOut(seed)) seed else darkenedToStandOut(own)
+    val light = if (servesLight(seed)) seed else darkenedToServe(own)
     val lit = light.toOklch()
     // Calm in the dark theme: a little colour at most, and no more than the light theme's shade has.
     val chroma = minOf(own.chroma, DARK_CHROMA, lit.chroma)
@@ -112,38 +114,34 @@ private fun ownShades(seed: Color): AccentShades {
     return AccentShades(
         light = light,
         lightPressed = oklch(pressed(lit.lightness), lit.chroma, lit.hue),
-        onLight = symbolOn(light),
+        onLight = Palette.onAccentLight,
         lightFace = oklch(FACE_LIGHTNESS, faceChroma, own.hue),
         dark = dark,
         darkPressed = oklch(pressed(DARK_LIGHTNESS), chroma, own.hue),
-        onDark = symbolOn(dark),
+        onDark = oklch(DEEP_LIGHTNESS, chroma, own.hue),
         darkFace = oklch(DARK_FACE_LIGHTNESS, faceChroma, own.hue),
     )
 }
 
-// Whether [colour] stands out from every face of the light theme that a control in the accent lies on.
-private fun standsOut(colour: Color): Boolean = lightGrounds.all { contrast(colour, it) >= LEAST_CONTRAST }
+// Whether [colour] serves as the light theme's accent: white, the symbol on it, reads on it as text does, and it stands
+// out from every face of the light theme that a control in the accent lies on.
+private fun servesLight(colour: Color): Boolean =
+    contrast(Palette.onAccentLight, colour) >= TEXT_CONTRAST &&
+        lightGrounds.all { contrast(colour, it) >= LEAST_CONTRAST }
 
-// The lightest shade of [colour]'s hue and chroma, as far as sRGB holds it, that stands out.
-private fun darkenedToStandOut(colour: Oklch): Color {
+// The lightest shade of [colour]'s hue and chroma, as far as sRGB holds it, that serves as the light theme's accent.
+private fun darkenedToServe(colour: Oklch): Color {
     var low = 0.0
     var high = colour.lightness
     repeat(SEARCH_STEPS) {
         val middle = (low + high) / 2
-        if (standsOut(oklch(middle, colour.chroma, colour.hue))) low = middle else high = middle
+        if (servesLight(oklch(middle, colour.chroma, colour.hue))) low = middle else high = middle
     }
     return oklch(low, colour.chroma, colour.hue)
 }
 
 private fun pressed(lightness: Double): Double =
     if (lightness < LIGHTER_PRESSED_BELOW) lightness + PRESSED_STEP else lightness - PRESSED_STEP
-
-private fun symbolOn(colour: Color): Color =
-    if (contrast(Palette.onAccentLight, colour) >= contrast(Palette.onAccentDark, colour)) {
-        Palette.onAccentLight
-    } else {
-        Palette.onAccentDark
-    }
 
 // The faces of the light theme a control in the accent lies on, the darkest of them the control's own.
 private val lightGrounds =
@@ -166,13 +164,19 @@ private val formerAccents =
 
 private const val NEUTRAL = "Neutral"
 
-// WCAG's least contrast for a control against what lies around it.
+// WCAG's least contrast for text, which the symbol on the accent keeps, as a count on it is text, and for a control
+// against what lies around it.
+private const val TEXT_CONTRAST = 4.5
 private const val LEAST_CONTRAST = 3.0
 
 // The lightness and most chroma of an own accent in the dark theme, as the concept's accents have there, and how much
 // darker a pressed shade is, or lighter where the shade is nearly black.
 private const val DARK_LIGHTNESS = 0.785
 private const val DARK_CHROMA = 0.095
+
+// The lightness of the symbol on an own accent in the dark theme: Material's tone 20, which its tonal colour schemes
+// set under an accent of tone 80; under ours, about tone 75, it keeps 6.5:1 and more.
+private const val DEEP_LIGHTNESS = 0.31
 private const val PRESSED_STEP = 0.06
 private const val LIGHTER_PRESSED_BELOW = 0.3
 
