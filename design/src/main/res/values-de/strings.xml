@@ -16,6 +16,7 @@
     <string name="navigation_badge_count">%1$s, %2$d an</string>
     <string name="glyph_house">Haus</string>
     <string name="glyph_star">Stern</string>
+    <string name="glyph_sofa">Sofa</string>
     <string name="glyph_person">Person</string>
     <string name="glyph_note">Musiknote</string>
     <string name="glyph_speaker">Lautsprecher</string>

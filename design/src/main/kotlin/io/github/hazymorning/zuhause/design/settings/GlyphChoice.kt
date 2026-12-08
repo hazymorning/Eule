@@ -101,6 +101,7 @@ public fun glyphName(glyph: Glyph): String =
         when (glyph) {
             Glyph.Home -> R.string.glyph_house
             Glyph.Star -> R.string.glyph_star
+            Glyph.Room -> R.string.glyph_sofa
             Glyph.Presence -> R.string.glyph_person
             Glyph.Music -> R.string.glyph_note
             Glyph.Speaker -> R.string.glyph_speaker

@@ -38,6 +38,7 @@ GLYPHS = {
     "offline": "wifi-off",
     "retry": "rotate-cw",
     "home": "house",
+    "room": "sofa",
     "music": "music",
     "lights": "lightbulb",
     "link": "link",
