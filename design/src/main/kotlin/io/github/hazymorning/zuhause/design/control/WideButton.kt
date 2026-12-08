@@ -11,7 +11,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.text.style.TextAlign
+import io.github.hazymorning.zuhause.design.theme.Alphas
 import io.github.hazymorning.zuhause.design.theme.Radii
 import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
@@ -21,27 +23,37 @@ import io.github.hazymorning.zuhause.design.theme.rounded
 import io.github.hazymorning.zuhause.design.theme.tappable
 
 /**
- * The one main action of a screen across its width, filled with the primary ink, as the accent marks only a control
- * that is on or chosen; [isQuiet] makes it the muted way past it, such as "Skip", on a control's face. While
- * [isPending] a ring turns beside its text and further taps do nothing.
+ * An action across the width of a screen or a sheet, its [text] short and saying just what happens, in the way its
+ * [tone] gives it: the one main action, or a muted way past it. While [isPending] a ring turns beside its text and
+ * further taps do nothing; while not [isEnabled] it stands faded and takes none.
  */
 @Composable
 public fun WideButton(
     text: String,
     onTap: () -> Unit,
     modifier: Modifier = Modifier,
+    tone: WideTone = WideTone.Main,
     isPending: Boolean = false,
-    isQuiet: Boolean = false,
+    isEnabled: Boolean = true,
 ) {
     val colours = Zuhause.colours
-    val fill = if (isQuiet) Zuhause.controlFace else colours.textPrimary
-    val ink = if (isQuiet) colours.textPrimary else colours.bg
+    val fill =
+        when (tone) {
+            WideTone.Main -> colours.textPrimary
+            WideTone.Quiet -> Zuhause.controlFace
+        }
+    val ink =
+        when (tone) {
+            WideTone.Main -> colours.bg
+            WideTone.Quiet -> colours.textPrimary
+        }
     Row(
         modifier =
         modifier
             .fillMaxWidth()
             .heightIn(min = Sizes.touch)
-            .tappable(onTap = onTap, isEnabled = !isPending)
+            .alpha(if (isEnabled) 1f else Alphas.disabled)
+            .tappable(onTap = onTap, isEnabled = isEnabled && !isPending)
             .background(fill, rounded(Radii.control))
             .padding(horizontal = Spacing.inset, vertical = Spacing.row),
         horizontalArrangement = Arrangement.spacedBy(Spacing.related, Alignment.CenterHorizontally),
@@ -52,4 +64,13 @@ public fun WideButton(
             Box(Modifier.size(Sizes.iconSmall).pendingRing(isPending = true, colour = ink, corner = Radii.mark))
         }
     }
+}
+
+/** How a [WideButton] stands out. */
+public enum class WideTone {
+    /** Filled with the primary ink, as the accent marks only a control that is on or chosen: the one main action. */
+    Main,
+
+    /** On a control's face: the muted way past the main action, such as "Skip". */
+    Quiet,
 }

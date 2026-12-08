@@ -11,15 +11,21 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.dropShadow
+import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.addOutline
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.inset
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalGraphicsContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
@@ -154,16 +160,21 @@ public fun Modifier.face(face: Color, shape: Shape): Modifier = background(face,
 
 /**
  * The lift of a sheet over the screens in the light theme: a soft shadow, wide and low, as under something held above
- * them. In the dark theme the sheet's face alone sets it off.
+ * them, cast by the whole of its [shape] and falling only around it, on the screens. It never darkens what lies inside
+ * that shape, so a face there that is all but clear, as the card behind a sheet is, shows the screens through it, not
+ * the shadow. In the dark theme the sheet's tone alone sets it off.
  */
 @Composable
 public fun Modifier.held(shape: Shape): Modifier {
     val colours = Zuhause.colours
     if (colours.isDark) return this
-    return dropShadow(
-        shape,
-        Shadow(radius = 32.dp, color = colours.shadow.copy(alpha = HELD), offset = DpOffset(0.dp, 12.dp)),
-    )
+    val shadows = LocalGraphicsContext.current.shadowContext
+    val shadow = Shadow(radius = 32.dp, color = colours.shadow.copy(alpha = HELD), offset = DpOffset(0.dp, 12.dp))
+    val painter = remember(shadows, shape, shadow) { shadows.createDropShadowPainter(shape, shadow) }
+    return drawWithCache {
+        val outline = Path().apply { addOutline(shape.createOutline(size, layoutDirection, this@drawWithCache)) }
+        onDrawBehind { clipPath(outline, ClipOp.Difference) { with(painter) { draw(size) } } }
+    }
 }
 
 private const val HELD = 0.14f

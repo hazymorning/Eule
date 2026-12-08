@@ -8,6 +8,7 @@ import androidx.compose.ui.res.stringResource
 import io.github.hazymorning.zuhause.App
 import io.github.hazymorning.zuhause.R
 import io.github.hazymorning.zuhause.design.control.WideButton
+import io.github.hazymorning.zuhause.design.control.WideTone
 import io.github.hazymorning.zuhause.design.sheet.Field
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.layout.Container
@@ -37,7 +38,7 @@ internal fun RemoveKey(onRemove: () -> Unit, onDone: () -> Unit) {
             onRemove()
             onDone()
         },
-        isQuiet = true,
+        tone = WideTone.Quiet,
     )
 }
 

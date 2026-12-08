@@ -2,11 +2,14 @@ package io.github.hazymorning.zuhause.design.theme
 
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.AlignmentLine
+import androidx.compose.ui.layout.FirstBaseline
 import androidx.compose.ui.layout.HorizontalAlignmentLine
 import androidx.compose.ui.layout.LastBaseline
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.unit.TextUnit
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.roundToInt
 
 /**
  * Where words end: the foot of a text, under the air its last line keeps below its letters. A layout has it where the
@@ -15,13 +18,39 @@ import kotlin.math.min
 internal val WordsEnd: HorizontalAlignmentLine = HorizontalAlignmentLine(::max)
 
 /**
+ * Where words start: the top of their first line's capitals, under the air that line keeps over them, as their foot
+ * lies over the air under their last ([WordsEnd]). A layout has it where the highest of its texts' capitals start.
+ */
+internal val CapitalsTop: HorizontalAlignmentLine = HorizontalAlignmentLine(::min)
+
+// The top of a text, from which the air over its capitals is measured: a layout has it where its highest text starts.
+private val WordsTop: HorizontalAlignmentLine = HorizontalAlignmentLine(::min)
+
+/**
  * Where a control that stands beside words ends: the foot of a slider. A layout has it where the lowest of them ends;
  * [endingOnWords] ends no higher, so such a control beside a last line of words keeps its whole height.
  */
 internal val ControlEnd: HorizontalAlignmentLine = HorizontalAlignmentLine(::max)
 
-/** Gives the element, a text, [WordsEnd] at its foot. */
-internal fun Modifier.endOfWords(): Modifier = endingLine(WordsEnd)
+/**
+ * Marks the element, a text set in [size], as words: [WordsEnd] at its foot and, where [isSized], its capitals' top
+ * ([CapitalsTop]), Geologica's capitals ([CAPITALS]) over its first baseline. A text that shrinks to fit its line is
+ * not, as its capitals are smaller than its size says.
+ */
+internal fun Modifier.ofWords(size: TextUnit, isSized: Boolean): Modifier =
+    layout { measurable, constraints ->
+        val placeable = measurable.measure(constraints)
+        val baseline = placeable[FirstBaseline]
+        val lines =
+            buildMap<AlignmentLine, Int> {
+                put(WordsEnd, placeable.height)
+                if (isSized && baseline != AlignmentLine.Unspecified) {
+                    put(WordsTop, 0)
+                    put(CapitalsTop, (baseline - size.toPx() * CAPITALS).roundToInt().coerceAtLeast(0))
+                }
+            }
+        layout(placeable.width, placeable.height, lines) { placeable.place(0, 0) }
+    }
 
 /** Gives the element, a control that may stand beside words, [ControlEnd] at its foot. */
 internal fun Modifier.endOfControl(): Modifier = endingLine(ControlEnd)
@@ -50,3 +79,20 @@ public fun Modifier.endingOnWords(): Modifier =
         val height = if (isWords) min(max(baseline, placeable[ControlEnd]), placeable.height) else placeable.height
         layout(placeable.width, height) { placeable.place(0, 0) }
     }
+
+/**
+ * Starts the element, where words start it, at the top of their first line's capitals, without the air that line
+ * keeps over them, so that what lies over it, such as a sheet's margin, is measured from the letters, as it is beside
+ * them and under them ([endingOnWords]). Accents over a capital rise into that room, as letters under the line hang
+ * into the room under them. An element that starts with anything else, a block's fill or a button, starts where it
+ * would. For the start of a sheet's head, where nothing but words stands beside its first line.
+ */
+public fun Modifier.startingOnCapitals(): Modifier =
+    layout { measurable, constraints ->
+        val placeable = measurable.measure(constraints)
+        val air = if (placeable[WordsTop] == 0) placeable[CapitalsTop] else 0
+        layout(placeable.width, placeable.height - air) { placeable.place(0, -air) }
+    }
+
+// How high Geologica's capitals stand over their baseline, in em: 1400 of the 2000 units of its em (OS/2 sCapHeight).
+private const val CAPITALS = 0.7f

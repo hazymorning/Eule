@@ -45,10 +45,21 @@ public data class Colours(
     /** What a face that is on casts in the light theme. */
     public val shadow: Color,
     /**
-     * Behind an open sheet: it dims the screens below the sheet, which blur behind it as well, so a light veil is
-     * enough. In the dark theme the screens' faces lie close to the sheet's, so it dims them further, near to black.
+     * Behind an open sheet: it dims the screens below the sheet, which blur behind it as well, so dimming them a
+     * little is enough. In the dark theme the screens' faces lie close to the sheet's, so it dims them further, near
+     * to black.
      */
     public val scrim: Color,
+    /**
+     * The card behind a sheet, whose foot alone shows under it, with the sheet's way out on it: the sheet's own tone,
+     * all but clear, a veil over the dimmed screens, which show through it.
+     */
+    public val veil: Color,
+    /**
+     * The words on the [veil]: the primary ink in the light theme, as the screens under it are dimmed to a middle grey
+     * there, on which the secondary would read faint; the secondary in the dark theme, where they lie near to black.
+     */
+    public val onVeil: Color,
 ) {
     /** The face of the weather's icon in Home's head in [tone]. */
     public fun weather(tone: WeatherTone): Color = if (isDark) tone.dark else tone.light
@@ -91,6 +102,8 @@ public data class Colours(
                 hairline = Palette.textPrimaryLight.copy(alpha = HAIRLINE),
                 shadow = Palette.textPrimaryLight,
                 scrim = Palette.bgDark.copy(alpha = SCRIM_LIGHT),
+                veil = Palette.navLight.copy(alpha = VEIL_LIGHT),
+                onVeil = Palette.textPrimaryLight,
             )
         }
 
@@ -119,11 +132,15 @@ public data class Colours(
                 hairline = Palette.textPrimaryDark.copy(alpha = HAIRLINE),
                 shadow = Color.Black,
                 scrim = Color.Black.copy(alpha = SCRIM_DARK),
+                veil = Palette.navDark.copy(alpha = VEIL_DARK),
+                onVeil = Palette.textSecondaryDark,
             )
         }
 
         private const val HAIRLINE = 0.08f
         private const val SCRIM_LIGHT = 0.48f
         private const val SCRIM_DARK = 0.74f
+        private const val VEIL_LIGHT = 0.32f
+        private const val VEIL_DARK = 0.5f
     }
 }

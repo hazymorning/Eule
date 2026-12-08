@@ -160,7 +160,13 @@ private fun Page(state: AppState, page: @Composable (App) -> EditPage?) {
     val shown = checkNotNull(page(app)) { "No such sheet in this home" }
     ZuhauseTheme {
         SheetOnCanvas {
-            SheetFrame(title = shown.title, subtitle = shown.subtitle, onClose = {}) { shown.content(this) }
+            SheetFrame(
+                title = shown.title,
+                subtitle = shown.subtitle,
+                actions = shown.actions,
+                isAsking = shown.isAsking,
+                onClose = {},
+            ) { shown.content(this) }
         }
     }
 }

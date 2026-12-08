@@ -22,9 +22,8 @@ import io.github.hazymorning.zuhause.design.navigation.tabName
 import io.github.hazymorning.zuhause.design.settings.GlyphChoice
 import io.github.hazymorning.zuhause.design.sheet.Sheet
 import io.github.hazymorning.zuhause.design.sheet.SheetFrame
-import io.github.hazymorning.zuhause.design.sheet.SheetShape
+import io.github.hazymorning.zuhause.design.sheet.SheetMessage
 import io.github.hazymorning.zuhause.design.sheet.sheetSide
-import io.github.hazymorning.zuhause.design.theme.OnSurface
 import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Zuhause
@@ -35,7 +34,6 @@ import io.github.hazymorning.zuhause.haclient.Home
 import io.github.hazymorning.zuhause.haclient.Reading
 import io.github.hazymorning.zuhause.haclient.VacuumAction
 import io.github.hazymorning.zuhause.haclient.VacuumPhase
-import io.github.hazymorning.zuhause.sheet.ConnectionMessage
 import io.github.hazymorning.zuhause.sheet.DetailsSheetUiState
 import io.github.hazymorning.zuhause.sheet.LocalHistory
 import io.github.hazymorning.zuhause.sheet.WeatherContent
@@ -103,7 +101,8 @@ private fun Frame(content: @Composable () -> Unit) {
     ZuhauseTheme { SheetOnCanvas(content) }
 }
 
-// A sheet as the app shows it: its face, the elevated step without a rim, inside its margins on the dimmed canvas.
+// A sheet as the app shows it, inside its margins on the dimmed canvas, its frame drawing its cards and their shadow,
+// with room over and under it for that shadow.
 @Composable
 internal fun SheetOnCanvas(content: @Composable () -> Unit) {
     val colours = Zuhause.colours
@@ -113,16 +112,15 @@ internal fun SheetOnCanvas(content: @Composable () -> Unit) {
             .fillMaxWidth()
             .background(colours.bg)
             .background(colours.scrim)
-            .padding(vertical = Spacing.page),
+            .padding(vertical = Spacing.sheetSide),
         contentAlignment = Alignment.Center,
     ) {
-        val face =
+        val room =
             Modifier
                 .padding(horizontal = sheetSide(maxWidth))
                 .widthIn(max = Sizes.sheetWidth)
                 .fillMaxWidth()
-                .background(colours.nav, SheetShape)
-        Column(face) { OnSurface { content() } }
+        Column(room) { content() }
     }
 }
 
@@ -132,7 +130,7 @@ internal fun SheetOverScreen(state: AppState) {
     val sheets = checkNotNull(state.layout).statusCards.mapNotNull { detailsSheetUiState(state, it.key) }
     val sheet = sheets.firstOf(CardType.Vacuum) ?: sheets.first()
     val page = devicePage(state = sheet, send = { _, _ -> }, still = { null })
-    Sheet(title = page.title, subtitle = page.subtitle, action = page.action, onDismiss = {}, content = page.content)
+    Sheet(title = page.title, subtitle = page.subtitle, actions = page.actions, onDismiss = {}, content = page.content)
 }
 
 private fun List<DetailsSheetUiState>.firstOf(type: CardType): DetailsSheetUiState? =
@@ -177,7 +175,7 @@ private fun Device(state: AppState, pick: (List<DetailsSheetUiState>) -> Details
             SheetFrame(
                 title = page.title,
                 subtitle = page.subtitle,
-                action = page.action,
+                actions = page.actions,
                 onClose = {},
                 content = page.content,
             )
@@ -225,7 +223,7 @@ private fun Weather(state: AppState) {
 private fun Connection() {
     val (title, message) = connectionTexts(ConnectionNotice.Unreachable(LocalTime.now()))
     Frame {
-        SheetFrame(title = title, onClose = {}) { ConnectionMessage(message) }
+        SheetFrame(title = title, onClose = {}) { SheetMessage(message) }
     }
 }
 

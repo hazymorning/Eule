@@ -42,7 +42,12 @@ public fun NowListSpecimen(weather: Weather?, shown: NowListShown) {
         }
     val state = NowState(entries = entries, isKnown = true, weather = weather, isAdmin = true, now = now)
     val words = rememberNowWords()
-    SheetFrame(title = words.name(), subtitle = words.listSubtitle(state), onClose = {}) {
+    SheetFrame(
+        title = words.name(),
+        subtitle = words.listSubtitle(state),
+        actions = dismissAll(state, onDismiss = {}),
+        onClose = {},
+    ) {
         NowRows(
             state = state,
             words = words,

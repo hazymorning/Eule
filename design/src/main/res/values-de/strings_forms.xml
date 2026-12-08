@@ -10,7 +10,6 @@
     <string name="accent_brightness">Helligkeit</string>
     <string name="accent_code">Farbcode</string>
     <string name="accent_shaded">Wird bei Bedarf angepasst, damit alles gut lesbar bleibt.</string>
-    <string name="control_open">Öffnen</string>
     <string name="control_stop">Stopp</string>
     <string name="control_cancel">Abbrechen</string>
 </resources>

@@ -24,6 +24,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
+import io.github.hazymorning.zuhause.design.TestTags
 import io.github.hazymorning.zuhause.design.theme.ZuhauseTheme
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -56,6 +57,9 @@ class RenderHarness(private val render: Render) {
         RuntimeEnvironment.setQualifiers(render.qualifiers)
         RuntimeEnvironment.setFontScale(render.fontScale)
         var density = 1f
+        // A sheet's margins are measured in the dark theme, where nothing casts a shadow past its edge.
+        val isSheet = render.state in render.specimen.sheets && render.theme == Render.Theme.Dark
+        var cardEnd = 0f
         val image =
             Robolectric.buildActivity(ComponentActivity::class.java).use { controller ->
                 val activity = controller.setup().get()
@@ -68,17 +72,18 @@ class RenderHarness(private val render: Render) {
                 render.specimen.scrolls[render.state]?.let { dp -> compose.scrollList(by = dp * density) }
                 render.specimen.pulls[render.state]?.let { dp -> compose.pullList(by = dp * density) }
                 val node = if (render.specimen.tall) compose.onNodeWithTag(SPECIMEN) else compose.onRoot()
-                val height = node.fetchSemanticsNode().size.height
-                check(height < activity.resources.displayMetrics.heightPixels || !render.specimen.tall) {
+                val shown = node.fetchSemanticsNode()
+                check(shown.size.height < activity.resources.displayMetrics.heightPixels || !render.specimen.tall) {
                     "$render is as tall as the window and cut off: shorten it or split it into states"
                 }
+                if (isSheet) cardEnd = compose.cardEnd(shown.boundsInRoot.top)
                 node.captureToImage().asAndroidBitmap()
             }
         val directory = File(checkNotNull(System.getProperty("render.dir")) { "Run ./gradlew :app:render" })
         directory.mkdirs()
         File(directory, "$render.png").outputStream().use { image.compress(Bitmap.CompressFormat.PNG, LOSSLESS, it) }
-        if (render.state in render.specimen.sheets && render.theme == Render.Theme.Dark) {
-            val margins = image.sheetMargins(density)
+        if (isSheet) {
+            val margins = image.sheetMargins(density, cardEnd)
             check(margins.isEven(render.fontScale)) { "$render: the sheet's margins are not one: $margins" }
         }
     }
@@ -89,6 +94,11 @@ class RenderHarness(private val render: Render) {
         fun renders(): List<Array<Any>> = Render.requested().map { arrayOf(it) }
     }
 }
+
+// Where the sheet's card ends, in pixels from [top], the top of what is captured: where the foot of the card behind it
+// starts, which the way out takes up.
+private fun SemanticsNodeInteractionsProvider.cardEnd(top: Float): Float =
+    onNodeWithTag(TestTags.SHEET_CLOSE).fetchSemanticsNode().boundsInRoot.top - top
 
 // Taps what the node tagged [tag] is, or holds, to be tapped: by its action rather than a touch, which misses what lies
 // scrolled out of the window.

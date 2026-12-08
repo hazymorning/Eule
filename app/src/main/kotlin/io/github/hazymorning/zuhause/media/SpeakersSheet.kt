@@ -12,6 +12,7 @@ import io.github.hazymorning.zuhause.SendCommand
 import io.github.hazymorning.zuhause.card.errorText
 import io.github.hazymorning.zuhause.design.Formats
 import io.github.hazymorning.zuhause.design.control.WideButton
+import io.github.hazymorning.zuhause.design.control.WideTone
 import io.github.hazymorning.zuhause.design.media.PlayerRow
 import io.github.hazymorning.zuhause.design.media.SpeakerRow
 import io.github.hazymorning.zuhause.design.navigation.SectionHeader
@@ -92,7 +93,11 @@ internal fun SpeakersContent(
             },
         )
         all?.let { (text, command) ->
-            WideButton(text = stringResource(text), onTap = { onSend(command, leader.subjects, true) }, isQuiet = true)
+            WideButton(
+                text = stringResource(text),
+                onTap = { onSend(command, leader.subjects, true) },
+                tone = WideTone.Quiet,
+            )
         }
         Sources(player = leader, onSend = onSend)
         if (others.isNotEmpty()) {

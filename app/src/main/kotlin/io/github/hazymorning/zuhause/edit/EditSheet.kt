@@ -54,7 +54,14 @@ fun EditSheet(app: App, sheets: Sheets, key: SheetKey.Edit, pages: Pages) {
         LaunchedEffect(key) { sheets.close() }
         return
     }
-    Sheet(title = page.title, subtitle = page.subtitle, onDismiss = sheets::close, isOpen = isOpen) {
+    Sheet(
+        title = page.title,
+        subtitle = page.subtitle,
+        actions = page.actions,
+        isAsking = page.isAsking,
+        onDismiss = sheets::close,
+        isOpen = isOpen,
+    ) {
         key(key) {
             if (list != null) BackHandler { sheets.open(list) }
             val appear = remember { Animatable(if (key == first) 1f else 0f) }

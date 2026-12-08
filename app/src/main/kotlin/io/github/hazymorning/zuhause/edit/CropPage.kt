@@ -3,9 +3,7 @@ package io.github.hazymorning.zuhause.edit
 import android.graphics.Bitmap
 import android.graphics.Rect
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
@@ -26,14 +24,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.core.net.toUri
 import io.github.hazymorning.zuhause.App
 import io.github.hazymorning.zuhause.R
-import io.github.hazymorning.zuhause.design.control.WideButton
 import io.github.hazymorning.zuhause.design.edit.PictureCrop
 import io.github.hazymorning.zuhause.design.icon.Glyph
+import io.github.hazymorning.zuhause.design.sheet.SheetAction
 import io.github.hazymorning.zuhause.design.state.StatusNote
 import io.github.hazymorning.zuhause.design.theme.Pictures
 import io.github.hazymorning.zuhause.design.theme.Radii
 import io.github.hazymorning.zuhause.design.theme.Sizes
-import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
 import io.github.hazymorning.zuhause.design.theme.rounded
@@ -41,12 +38,11 @@ import io.github.hazymorning.zuhause.room.LocalOwnPictures
 import io.github.hazymorning.zuhause.sheet.SheetKey
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
-import io.github.hazymorning.zuhause.design.R as DesignR
 
 /**
  * The part of a picked photo a room shows: the photo fills a frame shaped as a room's head, and a drag chooses the
- * part. "Use picture" makes that part, scaled down, the room's picture, for everyone in the home where that can be
- * (useRoomPicture); then, as after Cancel, [onDone] lets the sheet go.
+ * part. "Use picture" at the foot makes that part, scaled down, the room's picture, for everyone in the home where that
+ * can be (useRoomPicture); then [onDone] lets the sheet go, as Cancel under it does at once.
  */
 @Composable
 internal fun cropPage(app: App, key: SheetKey.Crop, onDone: () -> Unit): EditPage {
@@ -69,14 +65,18 @@ internal fun cropPage(app: App, key: SheetKey.Crop, onDone: () -> Unit): EditPag
             onDone()
         }
     }
-    return EditPage(title = stringResource(R.string.edit_crop_heading), subtitle = null) {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.group)) {
-            Crop(picked = picked, aspect = aspect, position = position, onPositionChange = { position = it })
-            (picked as? Picked.Open)?.let { open ->
-                WideButton(text = stringResource(R.string.edit_crop_use), isPending = isStoring, onTap = { use(open) })
-            }
-            WideButton(text = stringResource(DesignR.string.control_cancel), onTap = onDone, isQuiet = true)
+    val useText = stringResource(R.string.edit_crop_use)
+    val action =
+        (picked as? Picked.Open)?.let { open ->
+            SheetAction(text = useText, onTap = { use(open) }, isPending = isStoring)
         }
+    return EditPage(
+        title = stringResource(R.string.edit_crop_heading),
+        subtitle = null,
+        actions = listOfNotNull(action),
+        isAsking = true,
+    ) {
+        Crop(picked = picked, aspect = aspect, position = position, onPositionChange = { position = it })
     }
 }
 

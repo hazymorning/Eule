@@ -22,6 +22,7 @@ import androidx.compose.ui.semantics.semantics
 import io.github.hazymorning.zuhause.R
 import io.github.hazymorning.zuhause.design.TestTags
 import io.github.hazymorning.zuhause.design.control.WideButton
+import io.github.hazymorning.zuhause.design.control.WideTone
 import io.github.hazymorning.zuhause.design.navigation.BarOverlay
 import io.github.hazymorning.zuhause.design.settings.ListRow
 import io.github.hazymorning.zuhause.design.settings.SettingsGroup
@@ -108,7 +109,7 @@ private fun Answers(onUse: () -> Unit, onSkip: () -> Unit) {
             onTap = onUse,
             modifier = Modifier.testTag(TestTags.PROPOSAL_USE),
         )
-        WideButton(text = stringResource(R.string.proposal_skip), onTap = onSkip, isQuiet = true)
+        WideButton(text = stringResource(R.string.proposal_skip), onTap = onSkip, tone = WideTone.Quiet)
     }
 }
 

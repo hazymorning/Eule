@@ -17,6 +17,8 @@ import io.github.hazymorning.zuhause.design.settings.SettingsGroup
 import io.github.hazymorning.zuhause.design.settings.SettingsRow
 import io.github.hazymorning.zuhause.design.settings.WarningButton
 import io.github.hazymorning.zuhause.design.sheet.Sheet
+import io.github.hazymorning.zuhause.design.sheet.SheetMessage
+import io.github.hazymorning.zuhause.design.sheet.SheetAction
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
@@ -62,15 +64,10 @@ fun ServerScreen(
         Sheet(
             title = stringResource(R.string.sign_out_title, state.homeName),
             onDismiss = { isSigningOut = false },
+            actions = listOf(SheetAction(text = stringResource(R.string.sign_out), onTap = onSignOut)),
+            isAsking = true,
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(Spacing.group)) {
-                Text(
-                    text = stringResource(R.string.sign_out_body),
-                    style = Zuhause.type.body,
-                    colour = Zuhause.colours.textSecondary,
-                )
-                WarningButton(text = stringResource(R.string.sign_out), onTap = onSignOut)
-            }
+            SheetMessage(stringResource(R.string.sign_out_body))
         }
     }
 }

@@ -25,8 +25,8 @@ import io.github.hazymorning.zuhause.haclient.CoverPhase
 /**
  * A blind's or a garage door's controls under its sheet's head, which tells how far it is open: the window shows it
  * and, where the cover takes a position, a drag across it sets one, which the head tells while the finger moves
- * ([held]) and which is sent once when the finger lifts. A blind has Open, Stop and Close; a garage door moves only
- * after a hold.
+ * ([held]) and which is sent once when the finger lifts. A blind has Open, Stop and Shut, side by side where their
+ * words fit, words that never meet the sheet's own Close; a garage door moves only after a hold.
  */
 @Composable
 internal fun CoverDetails(state: DetailsSheetUiState, send: (Command, Boolean) -> Unit, held: HeldStatus) {
@@ -60,15 +60,16 @@ internal fun CoverDetails(state: DetailsSheetUiState, send: (Command, Boolean) -
     }
 }
 
-// Open, Stop and Close: actions, so keys alike side by side, each with its sign, not a choice between them.
+// Open, Stop and Shut: actions, so keys alike side by side, each with its sign, not a choice between them. Shut, not
+// Close, so that it never reads as the sheet's way out under it.
 @Composable
 private fun CoverKeys(onSend: ((List<ControlId>) -> Command) -> Unit, isEnabled: Boolean) {
     val haptics = rememberHaptics()
     val keys =
         listOf(
-            Triple(Glyph.ChevronUp, DesignR.string.control_open, Command::Open),
+            Triple(Glyph.ChevronUp, R.string.sheet_cover_open, Command::Open),
             Triple(Glyph.Stop, DesignR.string.control_stop, Command::Stop),
-            Triple(Glyph.ChevronDown, DesignR.string.control_close, Command::Close),
+            Triple(Glyph.ChevronDown, R.string.sheet_cover_shut, Command::Close),
         )
     ActionKeys(
         actions =

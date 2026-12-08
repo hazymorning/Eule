@@ -20,8 +20,6 @@
     <string name="remote_empty_title">No TV yet</string>
     <string name="remote_empty_body">TVs from Home Assistant show here.</string>
     <string name="remote_mute">Mute</string>
-    <string name="remote_turn_on">Turn on</string>
-    <string name="remote_turn_off">Turn off</string>
     <string name="remote_channel_up">Next channel</string>
     <string name="remote_channel_down">Previous channel</string>
     <string name="speaker_plays">plays %1$s</string>

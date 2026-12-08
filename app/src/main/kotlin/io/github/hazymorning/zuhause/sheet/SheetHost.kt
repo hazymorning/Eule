@@ -53,7 +53,7 @@ private fun DeviceSheet(app: App, sheets: Sheets, key: SheetKey.Details) {
     Sheet(
         title = page.title,
         subtitle = page.subtitle,
-        action = page.action,
+        actions = page.actions,
         onDismiss = sheets::close,
         content = page.content,
     )

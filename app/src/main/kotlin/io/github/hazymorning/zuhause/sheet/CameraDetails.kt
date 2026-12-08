@@ -29,6 +29,5 @@ internal fun CameraDetails(card: CardUiState, still: suspend (ControlId) -> Byte
         description = card.name,
         caption = caption,
         isLoading = shown == null && !state.isMissing,
-        isMissing = shown == null && state.isMissing,
     )
 }

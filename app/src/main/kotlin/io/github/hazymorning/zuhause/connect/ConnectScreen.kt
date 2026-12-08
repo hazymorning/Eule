@@ -37,6 +37,7 @@ import io.github.hazymorning.zuhause.design.Timing
 import io.github.hazymorning.zuhause.design.control.TextField
 import io.github.hazymorning.zuhause.design.control.TextLink
 import io.github.hazymorning.zuhause.design.control.WideButton
+import io.github.hazymorning.zuhause.design.control.WideTone
 import io.github.hazymorning.zuhause.design.navigation.SectionHeader
 import io.github.hazymorning.zuhause.design.settings.ListRow
 import io.github.hazymorning.zuhause.design.settings.RowMark
@@ -148,12 +149,12 @@ private fun DiscoveryBlock(
     when {
         state.discovery == ConnectDiscovery.NeedsPermission -> {
             WideButton(text = stringResource(R.string.connect_search), onTap = onAskLocalNetwork)
-            EnterAddress(onTap = enterAddress, isQuiet = true)
+            EnterAddress(onTap = enterAddress, tone = WideTone.Quiet)
         }
 
         state.discovery == ConnectDiscovery.Found -> {
             Found(state = state, onChoose = onChoose)
-            EnterAddress(onTap = enterAddress, isQuiet = true)
+            EnterAddress(onTap = enterAddress, tone = WideTone.Quiet)
         }
 
         state.discovery == ConnectDiscovery.NoNetwork -> {
@@ -161,18 +162,18 @@ private fun DiscoveryBlock(
                 title = stringResource(R.string.connect_no_network),
                 body = stringResource(R.string.connect_no_network_body),
             )
-            EnterAddress(onTap = enterAddress, isQuiet = false)
+            EnterAddress(onTap = enterAddress, tone = WideTone.Main)
         }
 
         isWaitOver -> {
             Said(title = stringResource(R.string.connect_found_none), body = null)
-            EnterAddress(onTap = enterAddress, isQuiet = false)
+            EnterAddress(onTap = enterAddress, tone = WideTone.Main)
         }
 
         else -> {
             val looking = stringResource(R.string.connect_looking)
             SettingsGroup(rows = listOf { ListRow(title = looking, mark = RowMark.Pending) })
-            EnterAddress(onTap = enterAddress, isQuiet = true)
+            EnterAddress(onTap = enterAddress, tone = WideTone.Quiet)
         }
     }
 }
@@ -224,11 +225,11 @@ private fun Found(state: ConnectUiState, onChoose: (Server) -> Unit) {
 }
 
 @Composable
-private fun EnterAddress(onTap: () -> Unit, isQuiet: Boolean) {
+private fun EnterAddress(onTap: () -> Unit, tone: WideTone) {
     WideButton(
         text = stringResource(R.string.connect_enter_address),
         onTap = onTap,
-        isQuiet = isQuiet,
+        tone = tone,
         modifier = Modifier.testTag(TestTags.CONNECT_ENTER_ADDRESS),
     )
 }
@@ -265,7 +266,7 @@ private fun AddressBlock(state: ConnectUiState, onShow: (ConnectStep) -> Unit, o
         WideButton(
             text = stringResource(R.string.connect_back_to_search),
             onTap = { onShow(ConnectStep.Discovery) },
-            isQuiet = true,
+            tone = WideTone.Quiet,
         )
     }
 }

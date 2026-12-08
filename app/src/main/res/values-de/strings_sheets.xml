@@ -12,6 +12,8 @@
     <string name="sheet_mode_dry">Entfeuchten</string>
     <string name="sheet_mode_fan_only">Lüften</string>
     <string name="sheet_opening">Position</string>
+    <string name="sheet_cover_open">Auf</string>
+    <string name="sheet_cover_shut">Zu</string>
     <string name="sheet_hold_open">Zum Öffnen gedrückt halten</string>
     <string name="sheet_hold_close">Zum Schließen gedrückt halten</string>
     <string name="sheet_hold_unlock">Zum Entriegeln gedrückt halten</string>

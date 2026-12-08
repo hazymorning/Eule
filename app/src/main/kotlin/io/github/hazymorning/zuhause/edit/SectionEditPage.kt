@@ -13,6 +13,7 @@ import io.github.hazymorning.zuhause.AppState
 import io.github.hazymorning.zuhause.R
 import io.github.hazymorning.zuhause.design.control.Tabs
 import io.github.hazymorning.zuhause.design.control.WideButton
+import io.github.hazymorning.zuhause.design.control.WideTone
 import io.github.hazymorning.zuhause.design.icon.Glyph
 import io.github.hazymorning.zuhause.design.icon.GlyphIcon
 import io.github.hazymorning.zuhause.design.icon.inkAtEnd
@@ -30,7 +31,6 @@ import io.github.hazymorning.zuhause.haclient.RoomId
 import io.github.hazymorning.zuhause.home.homeRooms
 import io.github.hazymorning.zuhause.home.pageCards
 import io.github.hazymorning.zuhause.layout.GroupTopic
-import io.github.hazymorning.zuhause.layout.LayoutKey
 import io.github.hazymorning.zuhause.layout.Section
 import io.github.hazymorning.zuhause.layout.SectionForm
 import io.github.hazymorning.zuhause.layout.formOf
@@ -86,7 +86,7 @@ internal fun sectionEditPage(app: App, sheets: Sheets, key: SheetKey.EditSection
                         app.removeSectionOf(shown)
                         onDone()
                     },
-                    isQuiet = true,
+                    tone = WideTone.Quiet,
                 )
             }
         }

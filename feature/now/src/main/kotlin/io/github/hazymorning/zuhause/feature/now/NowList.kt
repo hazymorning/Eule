@@ -6,9 +6,7 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -17,17 +15,16 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import io.github.hazymorning.zuhause.design.Formats
 import io.github.hazymorning.zuhause.design.control.Chip
-import io.github.hazymorning.zuhause.design.control.WideButton
+import io.github.hazymorning.zuhause.design.control.WideTone
 import io.github.hazymorning.zuhause.design.now.NowRow
 import io.github.hazymorning.zuhause.design.settings.SettingsGroup
 import io.github.hazymorning.zuhause.design.sheet.Sheet
+import io.github.hazymorning.zuhause.design.sheet.SheetAction
 import io.github.hazymorning.zuhause.design.theme.Motion
 import io.github.hazymorning.zuhause.design.theme.OnSurface
-import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
 import io.github.hazymorning.zuhause.feature.Host
@@ -40,8 +37,9 @@ import io.github.hazymorning.zuhause.layout.cardShowing
 import java.util.Locale
 
 /**
- * The list of what is going on now, which Home's head opens while anything is ([NowRows]). While the list is open, the
- * head turns no further; once nothing is left, it closes.
+ * The list of what is going on now, which Home's head opens while anything is ([NowRows]), and at its foot "Dismiss
+ * all" where it holds more than one entry ([dismissAll]). While the list is open, the head turns no further; once
+ * nothing is left, it closes.
  */
 @Composable
 internal fun NowList(host: Host, pages: Pages, onClose: () -> Unit) {
@@ -59,6 +57,7 @@ internal fun NowList(host: Host, pages: Pages, onClose: () -> Unit) {
         title = words.name(),
         subtitle = words.listSubtitle(state),
         onDismiss = onClose,
+        actions = dismissAll(state, onDismiss = model::dismiss),
         isOpen = !state.isKnown || state.entries.isNotEmpty(),
     ) {
         NowRows(
@@ -76,6 +75,18 @@ internal fun NowList(host: Host, pages: Pages, onClose: () -> Unit) {
     }
 }
 
+/**
+ * What the list of what is going on now does at its foot: from two entries, "Dismiss all", which dismisses each that
+ * can be ([onDismiss]); nothing while it holds fewer, or none that can go.
+ */
+@Composable
+internal fun dismissAll(state: NowState, onDismiss: (List<NowEntry>) -> Unit): List<SheetAction> {
+    val dismissible = state.entries.filter { it.canDismiss }
+    if (state.entries.size < 2 || dismissible.isEmpty()) return emptyList()
+    val text = stringResource(R.string.now_dismiss_all)
+    return listOf(SheetAction(text = text, onTap = { onDismiss(dismissible) }, tone = WideTone.Quiet))
+}
+
 /** What the list of what is going on now says under its title: how many entries it holds, while it holds any. */
 internal fun NowWords.listSubtitle(state: NowState): String? = state.entries.size.takeIf { it > 0 }?.let(::count)
 
@@ -85,7 +96,7 @@ internal fun NowWords.listSubtitle(state: NowState): String? = state.entries.siz
  * entry: the card of what it tells of, or the weather it warns of. Swiped aside, a row is dismissed ([onDismiss]): on
  * Home Assistant for everyone where it goes away there, else on this phone until it changes. An update an
  * administrator may install offers to ([onInstall]), and shows how far it has come, from as soon as it is [asked] for.
- * From two entries, "Dismiss all" dismisses each that can be. Rows grow in and shrink away as entries come and go.
+ * Rows grow in and shrink away as entries come and go.
  */
 @Composable
 internal fun NowRows(
@@ -101,7 +112,6 @@ internal fun NowRows(
     val rows = remember { ComingAndGoing(entries) }
     LaunchedEffect(entries) { rows.show(entries) }
     val weather = remember(state, words) { headSlides(state, words, words.today(state.now))[WEATHER_NOW] }
-    val dismissible = entries.filter { it.canDismiss }
     Column {
         val entryRows =
             rows.shown.map { row ->
@@ -145,20 +155,6 @@ internal fun NowRows(
                 rows = entryRows + listOfNotNull(weatherRow),
                 keys = rows.shown.map { it.presence } + listOfNotNull(weatherRow?.let { WEATHER_NOW }),
             )
-        }
-        AnimatedVisibility(
-            visible = entries.size > 1 && dismissible.isNotEmpty(),
-            enter = expandVertically(Motion.fold) + fadeIn(Motion.fade()),
-            exit = shrinkVertically(Motion.fold) + fadeOut(Motion.fade()),
-        ) {
-            // The button's gap over it comes and goes with it.
-            Box(Modifier.padding(top = Spacing.group)) {
-                WideButton(
-                    text = stringResource(R.string.now_dismiss_all),
-                    onTap = { onDismiss(dismissible) },
-                    isQuiet = true,
-                )
-            }
         }
     }
 }

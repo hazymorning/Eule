@@ -32,7 +32,6 @@ import io.github.hazymorning.zuhause.R
 import io.github.hazymorning.zuhause.SectionHeading
 import io.github.hazymorning.zuhause.SendCommand
 import io.github.hazymorning.zuhause.card.CardUiState
-import io.github.hazymorning.zuhause.card.isWide
 import io.github.hazymorning.zuhause.design.Counts
 import io.github.hazymorning.zuhause.design.Formats
 import io.github.hazymorning.zuhause.design.TestTags
@@ -40,6 +39,7 @@ import io.github.hazymorning.zuhause.design.card.Columns
 import io.github.hazymorning.zuhause.design.card.pageColumns
 import io.github.hazymorning.zuhause.design.control.Chip
 import io.github.hazymorning.zuhause.design.control.WideButton
+import io.github.hazymorning.zuhause.design.control.WideTone
 import io.github.hazymorning.zuhause.design.edit.DragScroll
 import io.github.hazymorning.zuhause.design.edit.rememberDragScroll
 import io.github.hazymorning.zuhause.design.navigation.HeaderList
@@ -214,7 +214,7 @@ private fun LazyListScope.homeContent(
             WideButton(
                 text = stringResource(R.string.edit_reset_everything),
                 onTap = edit.onReset,
-                isQuiet = true,
+                tone = WideTone.Quiet,
                 modifier = Modifier.padding(horizontal = Spacing.page),
             )
         }

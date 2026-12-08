@@ -20,8 +20,6 @@
     <string name="remote_empty_title">Noch kein Fernseher</string>
     <string name="remote_empty_body">Fernseher aus Home Assistant erscheinen hier.</string>
     <string name="remote_mute">Stummschalten</string>
-    <string name="remote_turn_on">Einschalten</string>
-    <string name="remote_turn_off">Ausschalten</string>
     <string name="remote_channel_up">Nächster Kanal</string>
     <string name="remote_channel_down">Vorheriger Kanal</string>
     <string name="speaker_plays">%1$s läuft</string>

@@ -33,7 +33,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
@@ -47,29 +46,27 @@ import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.offset
 import io.github.hazymorning.zuhause.design.TestTags
 import io.github.hazymorning.zuhause.design.theme.Motion
-import io.github.hazymorning.zuhause.design.theme.OnSurface
 import io.github.hazymorning.zuhause.design.theme.SheetDepth
 import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Zuhause
-import io.github.hazymorning.zuhause.design.theme.face
-import io.github.hazymorning.zuhause.design.theme.held
 import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.launch
 
 /**
  * A sheet: the dialog in the middle of the screen in which a device, a player, the weather, the house's status or a
- * step of edit mode opens, drawn in the app's own window. Every sheet has the one frame of [SheetFrame], with its
- * [title], its [subtitle] and the [action] of what it is about in its head, as wide as the screen allows inside its
- * margins up to `Sizes.sheetWidth`, and as tall as what it shows, up to the room that its margin leaves clear of the
- * system bars and the keyboard ([sheetEnds]), beyond which its content scrolls under its head. It stands in the middle
- * of the screen, as far under its top as over its foot. It fades in over a dimming scrim as it grows and rises a
- * little into place, and the screens behind it blur as far as it is there (behindSheets); in the light theme a soft
- * shadow lifts it off them. It follows a pull down (by its head, or past the top of its content), the screens coming
- * forward again as it goes, and leaves on the close button, a tap on the scrim, Back or a pull past the threshold, or
- * once [isOpen] turns false, such as after its last step. A pull that lets it go throws it on down the way the finger
- * went while it fades ([SheetPull]). The back gesture plays its leaving as far as the gesture has come; a gesture let
- * go springs it back. [onDismiss] is called once, when it is gone. Place it last in a box that fills the screen.
+ * step of edit mode opens, drawn in the app's own window. Every sheet has the one frame of [SheetFrame]: its [title]
+ * and [subtitle] in its head, its [actions] at its foot, and under it, on the card behind it, its way out, Close or,
+ * where it asks something ([isAsking]), Cancel. It is as wide as the screen allows inside its margins up to
+ * `Sizes.sheetWidth`, and as tall as what it shows, up to the room that its margin leaves clear of the system bars and
+ * the keyboard ([sheetEnds]), beyond which its content scrolls between its head and its foot. It stands in the middle
+ * of the screen, as far under its top as over its foot. It fades in over a dimming scrim as it grows and rises a little
+ * into place, and the screens behind it blur as far as it is there (behindSheets); in the light theme a soft shadow
+ * lifts it off them. It follows a pull down (by its head, or past the top of its content), the screens coming forward
+ * again as it goes, and leaves on its way out, a tap on the scrim, Back or a pull past the threshold, or once [isOpen]
+ * turns false, such as after its last step. A pull that lets it go throws it on down the way the finger went while it
+ * fades ([SheetPull]). The back gesture plays its leaving as far as the gesture has come; a gesture let go springs it
+ * back. [onDismiss] is called once, when it is gone. Place it last in a box that fills the screen.
  */
 @Composable
 public fun Sheet(
@@ -77,7 +74,8 @@ public fun Sheet(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
     subtitle: String? = null,
-    action: (@Composable () -> Unit)? = null,
+    actions: List<SheetAction> = emptyList(),
+    isAsking: Boolean = false,
     isOpen: Boolean = true,
     content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -141,9 +139,6 @@ public fun Sheet(
                         scaleX = scale
                         scaleY = scale
                     }
-                    .held(SheetShape)
-                    .clip(SheetShape)
-                    .face(colours.nav, SheetShape)
                     .semantics { paneTitle = title }
                     .testTag(TestTags.SHEET)
                     .nestedScroll(pull.connection)
@@ -154,9 +149,14 @@ public fun Sheet(
                         onDragStopped = { velocity -> pull.release(velocity) },
                     ),
             ) {
-                OnSurface {
-                    SheetFrame(title = title, subtitle = subtitle, action = action, onClose = leave, content = content)
-                }
+                SheetFrame(
+                    title = title,
+                    subtitle = subtitle,
+                    actions = actions,
+                    isAsking = isAsking,
+                    onClose = leave,
+                    content = content,
+                )
             }
         }
     }

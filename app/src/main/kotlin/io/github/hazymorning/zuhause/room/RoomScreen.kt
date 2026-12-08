@@ -47,6 +47,7 @@ import io.github.hazymorning.zuhause.card.switchAll
 import io.github.hazymorning.zuhause.design.card.Columns
 import io.github.hazymorning.zuhause.design.card.pageColumns
 import io.github.hazymorning.zuhause.design.control.WideButton
+import io.github.hazymorning.zuhause.design.control.WideTone
 import io.github.hazymorning.zuhause.design.edit.DragScroll
 import io.github.hazymorning.zuhause.design.edit.dragScrollArea
 import io.github.hazymorning.zuhause.design.edit.rememberDragScroll
@@ -377,7 +378,7 @@ private fun Reset(edit: RoomEdit) {
     WideButton(
         text = stringResource(R.string.edit_reset_room),
         onTap = edit.onReset,
-        isQuiet = true,
+        tone = WideTone.Quiet,
         modifier = Modifier.padding(horizontal = Spacing.page),
     )
 }

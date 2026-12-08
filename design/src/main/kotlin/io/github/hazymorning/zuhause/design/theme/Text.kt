@@ -37,7 +37,8 @@ import io.github.hazymorning.zuhause.design.Formats
  * line, and only such a word ([WholeWords]). A text that [fits], a value such as a temperature, which must not be cut,
  * stays whole on one line: where the line is too narrow for it, it shrinks, by as little as it needs and as far as
  * three quarters of its size, and ends in an ellipsis only past that. Its foot is marked as where its words end
- * ([WordsEnd]), so that a block it ends can end on its last baseline ([endingOnWords]).
+ * ([WordsEnd]), so that a block it ends can end on its last baseline ([endingOnWords]), and its capitals' top as where
+ * they start ([CapitalsTop]), so that a block it starts can start on them ([startingOnCapitals]).
  */
 @Composable
 public fun Text(
@@ -55,7 +56,7 @@ public fun Text(
     val spaced = remember(text, extra, tracking, size) { spaced(text, extra, tracking, size) }
     val merged = style.merge(color = colour, textAlign = align)
     val overflow = TextOverflow.Ellipsis
-    val ended = modifier.endOfWords()
+    val ended = modifier.ofWords(size = size, isSized = !fits)
     when {
         fits -> {
             val fit = remember(size) { TextAutoSize.StepBased(minFontSize = size * FIT_FLOOR, maxFontSize = size) }

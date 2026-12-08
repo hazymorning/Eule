@@ -143,6 +143,8 @@
     <string name="card_docked">Angedockt</string>
     <string name="card_returning">Fährt zur Station</string>
     <string name="card_fault">Fehler</string>
+    <string name="turn_on">Einschalten</string>
+    <string name="turn_off">Ausschalten</string>
     <string name="card_turn_on">%1$s einschalten</string>
     <string name="card_turn_off">%1$s ausschalten</string>
     <string name="card_start">%1$s starten</string>

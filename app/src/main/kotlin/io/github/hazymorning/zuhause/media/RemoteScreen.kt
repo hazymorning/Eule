@@ -156,7 +156,7 @@ private fun Power(tv: PlayerUiState, onSend: SendCommand) {
     val controls = listOf(tv.id)
     RoundButton(
         glyph = Glyph.Power,
-        description = stringResource(if (tv.isOff) R.string.remote_turn_on else R.string.remote_turn_off),
+        description = stringResource(if (tv.isOff) R.string.turn_on else R.string.turn_off),
         onTap = { onSend(if (tv.isOff) Command.TurnOn(controls) else Command.TurnOff(controls), tv.subjects, true) },
         tone = if (tv.isOff) RoundTone.Off else RoundTone.On,
         size = Sizes.headerButton,
