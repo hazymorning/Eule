@@ -144,9 +144,12 @@ internal fun raiseOf(tone: RoundTone?): Float {
     return raise
 }
 
-/** A short arc that turns around the element while [isPending], along its outline, such as around a disc. */
+/**
+ * A short arc that turns around the element while [isPending], along its outline, such as around a disc, or around a
+ * box whose corners are [corner] round, as a card's icon box.
+ */
 @Composable
-internal fun Modifier.pendingRing(isPending: Boolean, colour: Color): Modifier {
+internal fun Modifier.pendingRing(isPending: Boolean, colour: Color, corner: Dp? = null): Modifier {
     if (!isPending) return this
     val turn by rememberInfiniteTransition(label = "pending").animateFloat(
         initialValue = 0f,
@@ -157,7 +160,8 @@ internal fun Modifier.pendingRing(isPending: Boolean, colour: Color): Modifier {
     return drawWithCache {
         val inset = Sizes.pendingRingInset.toPx()
         val around = Rect(left = -inset, top = -inset, right = size.width + inset, bottom = size.height + inset)
-        val outline = Path().apply { addRoundRect(RoundRect(around, CornerRadius(around.minDimension / 2))) }
+        val round = corner?.let { it.toPx() + inset } ?: (around.minDimension / 2)
+        val outline = Path().apply { addRoundRect(RoundRect(around, CornerRadius(round))) }
         val measure = PathMeasure().apply { setPath(outline, forceClosed = true) }
         val length = measure.length
         val arc = Path()

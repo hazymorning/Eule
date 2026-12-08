@@ -219,7 +219,6 @@ private fun Sound(group: SpeakerGroupUiState, volume: CardLevel?, place: String,
                 stringResource(if (group.isGroup) R.string.player_group_volume else R.string.player_volume),
                 leadingGlyph = Glyph.Volume,
                 size = SliderSize.Sheet,
-                face = Zuhause.colours.bg,
                 isActive = leader.isPlaying,
             )
         }

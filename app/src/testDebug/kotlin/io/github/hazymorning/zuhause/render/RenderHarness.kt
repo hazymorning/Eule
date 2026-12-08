@@ -64,7 +64,7 @@ class RenderHarness(private val render: Render) {
                 activity.setContent {
                     ZuhauseTheme(accent = Render.accent) { Box(Modifier.testTag(SPECIMEN)) { render.content(home) } }
                 }
-                render.specimen.taps[render.state]?.let { tag -> compose.tap(tag) }
+                render.specimen.taps[render.state]?.forEach { tag -> compose.tap(tag) }
                 render.specimen.scrolls[render.state]?.let { dp -> compose.scrollList(by = dp * density) }
                 render.specimen.pulls[render.state]?.let { dp -> compose.pullList(by = dp * density) }
                 val node = if (render.specimen.tall) compose.onNodeWithTag(SPECIMEN) else compose.onRoot()

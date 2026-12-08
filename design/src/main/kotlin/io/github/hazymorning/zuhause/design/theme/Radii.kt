@@ -28,4 +28,7 @@ public object Radii {
 
     /** A cover, a small picture that holds nothing: on a tile, on a player's card and in the docked player. */
     public val cover: Dp = 7.dp
+
+    /** A card's icon box ([Sizes.iconBox]): its glyph ([Sizes.icon]) stands in the middle, this far from its edge. */
+    public val iconBox: Dp = (Sizes.iconBox - Sizes.icon) / 2
 }

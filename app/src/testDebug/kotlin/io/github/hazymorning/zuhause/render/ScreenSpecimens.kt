@@ -17,6 +17,7 @@ import io.github.hazymorning.zuhause.AppState
 import io.github.hazymorning.zuhause.ConnectionNote
 import io.github.hazymorning.zuhause.R
 import io.github.hazymorning.zuhause.connectionNotice
+import io.github.hazymorning.zuhause.design.TestTags
 import io.github.hazymorning.zuhause.design.edit.EditBar
 import io.github.hazymorning.zuhause.design.edit.HeldOverlay
 import io.github.hazymorning.zuhause.design.edit.LocalHeld
@@ -75,6 +76,16 @@ import io.github.hazymorning.zuhause.tabBadges
 import io.github.hazymorning.zuhause.withSetupInput
 import kotlinx.coroutines.awaitCancellation
 import java.time.Instant
+
+// The cards of the first room turned over to their backs: a light, a blind, a thermostat, a speaker and a TV.
+private val backs =
+    listOf(
+        "light.living_room_ceiling",
+        "cover.living_room_blinds",
+        "climate.living_room_thermostat",
+        "media_player.living_room_speaker",
+        "media_player.living_room_tv",
+    )
 
 // Home, a room and Lights on the live home, through the same derivations the app runs, under what floats
 // at the bottom in the app. "offline" shows the note as after a lost connection, "loading" Home before its layout is
@@ -136,8 +147,10 @@ val screenSpecimens: List<Specimen> =
                 "wide" to { home: Home? -> Room(appState(checkNotNull(home)).wideCards(), isLargest = false) },
                 "forms" to { home: Home? -> Room(appState(checkNotNull(home)).otherForms(), isLargest = false) },
                 "scrolled" to { home: Home? -> Room(appState(checkNotNull(home)), isLargest = false) },
+                "backs" to { home: Home? -> Room(appState(checkNotNull(home)), isLargest = false) },
             ),
             scrolls = mapOf("scrolled" to FAR),
+            taps = mapOf("backs" to backs.map(TestTags::card)),
         ),
         Specimen(
             name = "lights",
@@ -317,7 +330,7 @@ internal fun Shell(
     state: AppState,
     tab: Tab?,
     overlay: @Composable () -> Unit = {},
-    accent: Accent = Accent.Default,
+    accent: Accent = Render.accent,
     editing: Editing? = null,
     screen: @Composable (PaddingValues) -> Unit,
 ) {

@@ -63,14 +63,19 @@ public fun colourOfHex(text: String): Color? {
     return Color(digits.toLong(HEX) or OPAQUE)
 }
 
-/** An accent's shades: in the light theme, pressed there and the symbol on it, then the same in the dark theme. */
+/**
+ * An accent's shades: in the light theme, pressed there, the symbol on it and the face of a card that is on, the accent
+ * dimmed; then the same in the dark theme.
+ */
 internal class AccentShades(
     val light: Color,
     val lightPressed: Color,
     val onLight: Color,
+    val lightFace: Color,
     val dark: Color,
     val darkPressed: Color,
     val onDark: Color,
+    val darkFace: Color,
 )
 
 /** This accent's shades, as [Accent.Neutral] and [Accent.Own] say. */
@@ -80,14 +85,18 @@ internal fun Accent.shades(): AccentShades =
         is Accent.Own -> ownShades(seed)
     }
 
+// The primary ink has no hue to dim: a card that is on takes the face that is on, white in the light theme and lit up
+// in the dark one.
 private val neutralShades =
     AccentShades(
         light = Palette.neutral,
         lightPressed = Palette.neutralPressed,
         onLight = Palette.onAccentLight,
+        lightFace = Palette.surfaceOnLight,
         dark = Palette.neutralDark,
         darkPressed = Palette.neutralDarkPressed,
         onDark = Palette.onAccentDark,
+        darkFace = Palette.surfaceOnDark,
     )
 
 private fun ownShades(seed: Color): AccentShades {
@@ -97,13 +106,18 @@ private fun ownShades(seed: Color): AccentShades {
     // Calm in the dark theme: a little colour at most, and no more than the light theme's shade has.
     val chroma = minOf(own.chroma, DARK_CHROMA, lit.chroma)
     val dark = oklch(DARK_LIGHTNESS, chroma, own.hue)
+    // A card that is on: the accent dimmed to a face, pale in the light theme and deep in the dark one, with as little
+    // of its colour as still tells it at a glance.
+    val faceChroma = minOf(own.chroma * FACE_SHARE, FACE_CHROMA)
     return AccentShades(
         light = light,
         lightPressed = oklch(pressed(lit.lightness), lit.chroma, lit.hue),
         onLight = symbolOn(light),
+        lightFace = oklch(FACE_LIGHTNESS, faceChroma, own.hue),
         dark = dark,
         darkPressed = oklch(pressed(DARK_LIGHTNESS), chroma, own.hue),
         onDark = symbolOn(dark),
+        darkFace = oklch(DARK_FACE_LIGHTNESS, faceChroma, own.hue),
     )
 }
 
@@ -161,6 +175,13 @@ private const val DARK_LIGHTNESS = 0.785
 private const val DARK_CHROMA = 0.095
 private const val PRESSED_STEP = 0.06
 private const val LIGHTER_PRESSED_BELOW = 0.3
+
+// The face of a card that is on: as light as the light theme's faces, a little above the dark theme's face that is on,
+// and with at most this share of the accent's chroma, and no more than this.
+private const val FACE_LIGHTNESS = 0.95
+private const val DARK_FACE_LIGHTNESS = 0.33
+private const val FACE_SHARE = 0.35
+private const val FACE_CHROMA = 0.05
 
 private const val SEARCH_STEPS = 24
 private const val HEX = 16

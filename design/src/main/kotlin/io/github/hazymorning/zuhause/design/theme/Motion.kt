@@ -53,6 +53,7 @@ public object Motion {
     private const val TURN_DELAY = 122
     private const val TURN_BACK = 250
     private const val PULSE = 1000
+    private const val FLIP = 460
 
     // Material's emphasized curves. Declared before the transitions, which read them as the object is set up.
     private val Decelerate = CubicBezierEasing(a = 0.05f, b = 0.7f, c = 0.1f, d = 1f)
@@ -102,6 +103,15 @@ public object Motion {
 
     /** How long the hint of a protected slider stays after a short touch. */
     public val hintDuration: Duration = 1600.milliseconds
+
+    /**
+     * A card turning over to its back, or to its front again, about its upright middle: as long as a hand takes to turn
+     * a card on a table, slowing as it comes to rest.
+     */
+    public fun <T> flip(): FiniteAnimationSpec<T> = tween(durationMillis = FLIP, easing = FastOutSlowInEasing)
+
+    /** How long a card's back stays untouched before the card turns to its front again by itself. */
+    public val flipRest: Duration = 10_000.milliseconds
 
     /** One turn of the pending ring. */
     public val pendingTurn: Int = 900

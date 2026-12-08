@@ -103,6 +103,13 @@ public object Sizes {
      */
     public val tileAction: Dp = 32.dp
 
+    /**
+     * The box of a card's icon, on the front of every device card: as tall as the two lines of words beside it on a
+     * card in one line, a name over a state, as a cover is there ([coverLines]). It holds the device's glyph, in the
+     * accent while the device is on, and is as round as the glyph stands in from its edge ([Radii.iconBox]).
+     */
+    public val iconBox: Dp = 40.dp
+
     /** The round mark at the end of a switch's row, which holds its check. */
     public val switchMark: Dp = 32.dp
 
@@ -173,12 +180,32 @@ public object Sizes {
     public val coverTile: Dp = 32.dp
     public val coverLines: Dp = 40.dp
 
-    /** A slider: its rail and thumb on a tile, and in a sheet. */
+    /** The fine rail of how far what plays has come, which only tells and takes no touch. */
     public val track: Dp = 3.dp
-    public val trackSheet: Dp = 3.5.dp
-    public val trackKelvin: Dp = 5.dp
-    public val thumb: Dp = 9.dp
-    public val thumbSheet: Dp = 16.dp
+
+    /**
+     * A slider's track, in which its thumb stands: on a card ([slider]) tall enough to read and take at a glance, in a
+     * sheet ([sliderSheet]) a step taller, as a sheet's controls are. The thumb is an upright bar [sliderThumb] wide
+     * and [SLIDER_THUMB_SHARE] of the track's height, so that it never stands past the track.
+     */
+    public val slider: Dp = 28.dp
+    public val sliderSheet: Dp = 36.dp
+    public val sliderThumb: Dp = 4.dp
+    public const val SLIDER_THUMB_SHARE: Float = 0.5f
+
+    /**
+     * How a slider's track is set into its face: how soft the shade at its upper inside edge and the gleam at its lower
+     * one are, and how far in each falls.
+     */
+    public val sliderShade: Dp = 3.dp
+    public val sliderShadeFall: Dp = 1.5.dp
+
+    /**
+     * The narrowest a slider on a card's back stands beside the card's buttons, such as a light's beside its switch:
+     * where the buttons leave it less, it takes the row under them on a tile, and stays with the sheet on a card in one
+     * line, which has the room for one row of controls.
+     */
+    public val sliderLeast: Dp = 72.dp
 
     /** How far from a slider thumb's centre a touch takes the thumb where it is, rather than the value under it. */
     public val thumbReach: Dp = 16.dp

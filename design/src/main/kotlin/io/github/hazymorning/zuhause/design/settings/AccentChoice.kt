@@ -201,7 +201,6 @@ private fun OwnColour(pick: Pick, onPicked: () -> Unit) {
             onValueChange = { pick.value = it },
             onValueChangeFinished = onPicked,
             track = SliderTrack.Shade(full = Color.hsv(pick.hue, pick.saturation, 1f)),
-            face = colours.surfaceOn,
         )
         HexField(pick = pick, onPicked = onPicked)
         Text(text = stringResource(R.string.accent_shaded), style = Zuhause.type.label, colour = colours.textSecondary)

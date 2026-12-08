@@ -15,7 +15,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import io.github.hazymorning.zuhause.design.R
 import io.github.hazymorning.zuhause.design.theme.Motion
@@ -27,8 +26,7 @@ import kotlinx.coroutines.delay
 /**
  * A slider under its [label] and [valueText], as a sheet has it, in the words of a sheet's rows: the label quiet, the
  * value in the ink. A colour-temperature track shows its range by its colours alone. A protected slider says "Hold
- * briefly" beside its value after a short touch. [face] is the surface it lies on; [resolution] the steps it sets,
- * whole percents unless given.
+ * briefly" beside its value after a short touch. [resolution] is the steps it sets, whole percents unless given.
  */
 @Composable
 public fun LabelledSlider(
@@ -41,7 +39,6 @@ public fun LabelledSlider(
     track: SliderTrack = SliderTrack.Level,
     isProtected: Boolean = false,
     isEnabled: Boolean = true,
-    face: Color = Zuhause.colours.nav,
     resolution: Int = PERCENTS,
 ) {
     val colours = Zuhause.colours
@@ -69,7 +66,6 @@ public fun LabelledSlider(
             onValueChangeFinished = onValueChangeFinished,
             track = track,
             proportions = SliderSize.Sheet,
-            face = face,
             isProtected = isProtected,
             onShortTouch = { isHintShown = true },
             isEnabled = isEnabled,

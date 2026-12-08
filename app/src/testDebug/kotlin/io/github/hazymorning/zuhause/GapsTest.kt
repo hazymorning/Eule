@@ -320,25 +320,29 @@ class GapsTest {
     }
 
     @Test
-    fun everyTileKeepsItsFootAsFarFromItsNameAndItsEdge() = measure(
+    fun everyTileShowsItsStateAloneAndKeepsItsWordsAsFarFromItsEdge() = measure(
         content = {
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.item)) {
-                Box(Modifier.width(Sizes.tile)) { Tile(name = SLIDER_TILE, look = CardLook.Active, control = level) }
-                Box(Modifier.width(Sizes.tile)) { Tile(name = WORDS_TILE, look = CardLook.Inactive, control = null) }
+                Box(Modifier.width(Sizes.tile)) {
+                    Tile(name = SLIDER_TILE, status = level.level.valueText, look = CardLook.Active, control = level)
+                }
+                Box(Modifier.width(Sizes.tile)) {
+                    Tile(name = WORDS_TILE, status = OFF, look = CardLook.Inactive, control = null)
+                }
             }
         },
     ) {
         val withSlider = text(SLIDER_TILE)
         val withWords = text(WORDS_TILE)
         assertGap(expected = none, from = withSlider.bottom, to = withWords.bottom, what = "names across tiles")
-        val value = text(level.level.valueText)
-        val state = text(OFF)
-        assertGap(expected = Spacing.line, from = withSlider.bottom, to = value.top, what = "name to slider")
-        assertGap(expected = Spacing.line, from = withWords.bottom, to = state.top, what = "name to state")
-        assertGap(expected = Spacing.inset, from = value.bottom, to = tagged(SLIDER_TILE).bottom, what = "slider to edge")
-        assertGap(expected = Spacing.inset, from = state.bottom, to = tagged(WORDS_TILE).bottom, what = "state to edge")
-        val slider = compose.onNode(hasLevel, useUnmergedTree = true).fetchSemanticsNode().span()
-        assertGap(expected = none, from = value.middle, to = slider.middle, what = "slider on its line")
+        val on = text(level.level.valueText)
+        val off = text(OFF)
+        assertGap(expected = Spacing.line, from = withSlider.bottom, to = on.top, what = "name to state")
+        assertGap(expected = Spacing.line, from = withWords.bottom, to = off.top, what = "name to state")
+        assertGap(expected = Spacing.inset, from = on.bottom, to = tagged(SLIDER_TILE).bottom, what = "state to edge")
+        assertGap(expected = Spacing.inset, from = off.bottom, to = tagged(WORDS_TILE).bottom, what = "state to edge")
+        val sliders = compose.onAllNodes(hasLevel, useUnmergedTree = true).fetchSemanticsNodes()
+        assertTrue("A tile's front holds no slider", sliders.isEmpty())
     }
 
     @Test
@@ -418,14 +422,14 @@ class GapsTest {
     }
 
     @Composable
-    private fun Tile(name: String, look: CardLook, control: CardControl?) {
+    private fun Tile(name: String, status: String, look: CardLook, control: CardControl?) {
         DeviceCard(
             glyph = Glyph.Lights,
             name = name,
-            status = OFF,
+            status = status,
             look = look,
             action = CardAction.Tap(glyph = Glyph.Power, description = name, onTap = {}),
-            onTap = {},
+            onOpen = {},
             control = control,
             modifier = Modifier.testTag(name),
         )

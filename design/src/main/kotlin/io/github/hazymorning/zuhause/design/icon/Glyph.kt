@@ -54,6 +54,7 @@ public enum class Glyph(@param:DrawableRes internal val drawable: Int) {
     Music(R.drawable.glyph_music),
     Lights(R.drawable.glyph_lights),
     Link(R.drawable.glyph_link),
+    Details(R.drawable.glyph_details),
     Edit(R.drawable.glyph_edit),
     Undo(R.drawable.glyph_undo),
     Grip(R.drawable.glyph_grip),

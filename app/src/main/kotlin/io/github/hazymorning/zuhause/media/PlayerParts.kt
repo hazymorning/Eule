@@ -23,6 +23,7 @@ import io.github.hazymorning.zuhause.SendCommand
 import io.github.hazymorning.zuhause.design.Formats
 import io.github.hazymorning.zuhause.design.card.CardLevel
 import io.github.hazymorning.zuhause.design.control.rememberSliderValue
+import io.github.hazymorning.zuhause.design.media.PlayerSteps
 import io.github.hazymorning.zuhause.design.share
 import io.github.hazymorning.zuhause.design.theme.Pictures
 import io.github.hazymorning.zuhause.design.theme.coverColour
@@ -30,6 +31,7 @@ import io.github.hazymorning.zuhause.feature.PlayerUiState
 import io.github.hazymorning.zuhause.feature.R as FeatureR
 import io.github.hazymorning.zuhause.haclient.Command
 import io.github.hazymorning.zuhause.haclient.MediaPhase
+import io.github.hazymorning.zuhause.haclient.RemoteKey
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -222,10 +224,41 @@ internal fun titleOf(player: PlayerUiState): String {
         )
 }
 
-/** Skips [player] to the next track; null where it cannot or is off. */
+/**
+ * What [player]'s buttons beside play step through: on a TV whose remote has the arrows, its screen, with the arrows
+ * left and right, as the app on it takes them; else the tracks of what plays.
+ */
+internal fun stepsOf(player: PlayerUiState): PlayerSteps =
+    if (player.isTv && player.remote?.keys?.containsAll(arrows) == true) PlayerSteps.Arrows else PlayerSteps.Tracks
+
+/**
+ * Steps [player] on ([stepsOf]): to the next track, null where it cannot or nothing is loaded; on a TV, the remote's
+ * right arrow, null while it is off.
+ */
 internal fun nextOf(player: PlayerUiState, onSend: SendCommand): (() -> Unit)? =
-    { onSend(Command.SkipNext(listOf(player.id)), player.subjects, true) }
-        .takeIf { player.capabilities.canSkipNext && player.isActive }
+    if (stepsOf(player) == PlayerSteps.Arrows) {
+        arrowOf(player, RemoteKey.Right, onSend)
+    } else {
+        { onSend(Command.SkipNext(listOf(player.id)), player.subjects, true) }
+            .takeIf { player.capabilities.canSkipNext && player.isActive }
+    }
+
+/** Steps [player] back, as [nextOf] steps it on: a track back, or a TV's left arrow. */
+internal fun previousOf(player: PlayerUiState, onSend: SendCommand): (() -> Unit)? =
+    if (stepsOf(player) == PlayerSteps.Arrows) {
+        arrowOf(player, RemoteKey.Left, onSend)
+    } else {
+        { onSend(Command.SkipPrevious(listOf(player.id)), player.subjects, true) }
+            .takeIf { player.capabilities.canSkipPrevious && player.isActive }
+    }
+
+// The press of [key] on [player]'s remote, while the TV is on.
+private fun arrowOf(player: PlayerUiState, key: RemoteKey, onSend: SendCommand): (() -> Unit)? {
+    val remote = player.remote?.takeIf { key in it.keys && !player.isOff } ?: return null
+    return { onSend(Command.PressKey(remote, key), player.subjects, true) }
+}
+
+private val arrows = setOf(RemoteKey.Left, RemoteKey.Right)
 
 /** Play or pause, on the leader for a member that takes neither itself; a player that is off is turned on. */
 internal fun playPause(player: PlayerUiState): Command {

@@ -67,7 +67,6 @@ internal fun PlayerDetails(
                 level = volume,
                 description = stringResource(R.string.player_volume),
                 leadingGlyph = Glyph.Volume,
-                face = Zuhause.colours.nav,
                 isActive = player.isPlaying,
             )
         }

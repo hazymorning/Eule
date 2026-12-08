@@ -94,7 +94,7 @@ val sheetSpecimens: List<Specimen> =
             tall = true,
             sheets = setOf("light", "lightOff", "switch", "climate", "cover", "lock", "camera", "sensor", "generic",
                 "vacuum", "vacuumOut", "vacuumSuction", "offline", "weather", "connection", "glyphs"),
-            taps = mapOf("vacuumSuction" to TestTags.SUCTION),
+            taps = mapOf("vacuumSuction" to listOf(TestTags.SUCTION)),
         ),
     )
 

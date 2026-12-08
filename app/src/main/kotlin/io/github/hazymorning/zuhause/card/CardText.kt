@@ -40,19 +40,13 @@ fun status(card: CardUiState): String =
     }
 
 /**
- * The second line of a card across the row, which it always has, so that its two lines weigh against the larger action
- * beside them: the state in words, without the brightness or the position a slider under them shows; and for a state
- * that lasts, such as a light that is on or a door that is closed, since when it is so ("On since 18:20"). A reading,
- * such as a temperature, is its value alone, as it changes all the time.
+ * The second line of a card across the whole row, which has room for more: its state in words, and for a state that
+ * lasts, such as a light that is on or a door that is closed, since when it is so ("On since 18:20"). A reading, such
+ * as a temperature, is its value alone, as it changes all the time.
  */
 @Composable
 fun wideStatus(card: CardUiState): String {
-    val words =
-        when (val state = card.state) {
-            is ControlState.Light -> onOff(state.isOn)
-            is ControlState.Cover -> coverWords(state.phase)
-            else -> status(card)
-        }
+    val words = status(card)
     val since = card.changedAt?.takeIf { card.type in lasting && !card.isPending }?.let { since(it) }
     return if (since == null) words else stringResource(R.string.card_since, words, since)
 }
@@ -87,18 +81,6 @@ private fun since(at: Instant): String {
         }
     }
 }
-
-// A blind's or a door's state in words, without its position.
-@Composable
-private fun coverWords(phase: CoverPhase): String =
-    stringResource(
-        when (phase) {
-            CoverPhase.Opening -> R.string.card_opening
-            CoverPhase.Closing -> R.string.card_closing
-            CoverPhase.Closed -> FeatureR.string.card_closed
-            CoverPhase.Open -> FeatureR.string.card_open
-        },
-    )
 
 private const val WEEK = 7L
 

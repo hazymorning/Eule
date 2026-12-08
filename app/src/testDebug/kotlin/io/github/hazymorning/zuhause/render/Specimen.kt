@@ -8,9 +8,9 @@ import io.github.hazymorning.zuhause.haclient.Home
  * specimen that does not [needHome] gets none and renders once, not once per instance. A specimen
  * that is [tall] is rendered as tall as its content, at the phone's width. The states in [sheets]
  * show a sheet on the dimmed canvas, whose margins the harness measures. The states in [scrolls]
- * show the screen's list scrolled down by so many dp, those in [taps] the screen after a tap on the
- * node with that test tag, before any scroll, and those in [pulls] the screen while a finger pulls
- * its list down by so many dp and holds it there.
+ * show the screen's list scrolled down by so many dp, those in [taps] the screen after a tap on each
+ * node with those test tags in turn, before any scroll, and those in [pulls] the screen while a
+ * finger pulls its list down by so many dp and holds it there.
  */
 data class Specimen(
     val name: String,
@@ -19,6 +19,6 @@ data class Specimen(
     val tall: Boolean = false,
     val sheets: Set<String> = emptySet(),
     val scrolls: Map<String, Float> = emptyMap(),
-    val taps: Map<String, String> = emptyMap(),
+    val taps: Map<String, List<String>> = emptyMap(),
     val pulls: Map<String, Float> = emptyMap(),
 )

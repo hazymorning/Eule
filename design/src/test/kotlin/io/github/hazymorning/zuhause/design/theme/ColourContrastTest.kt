@@ -46,6 +46,12 @@ class ColourContrastTest {
                 pair("textTertiary on nav", textTertiary, nav, NON_TEXT),
                 pair("textTertiary on surfaceOff", textTertiary, surfaceOff, NON_TEXT),
                 pair("accent on surfaceOn", accent, surfaceOn, NON_TEXT),
+                pair("textPrimary on surfaceActive", textPrimary, surfaceActive, TEXT),
+                pair("textSecondary on surfaceActive", textSecondary, surfaceActive, TEXT),
+                pair("accent on surfaceActive", accent, surfaceActive, NON_TEXT),
+                // An error shows for a moment on a card that is on, on the accent dimmed to a face, at about 4.3:1;
+                // it must not fall under the concept's red on the face that is off.
+                pair("warning on surfaceActive", warning, surfaceActive, WARNING_ON_OFF_LIGHT),
                 pair("accent on nav", accent, nav, NON_TEXT),
                 pair("onAccent on accent", onAccent, accent, NON_TEXT),
                 pair("accent beside track", accent, track, NON_TEXT),

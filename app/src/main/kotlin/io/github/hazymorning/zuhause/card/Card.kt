@@ -5,14 +5,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import io.github.hazymorning.zuhause.R
+import io.github.hazymorning.zuhause.SendCommand
 import io.github.hazymorning.zuhause.design.TestTags
 import io.github.hazymorning.zuhause.design.card.CardAction
 import io.github.hazymorning.zuhause.design.card.CardControl
+import io.github.hazymorning.zuhause.design.card.CardForm
 import io.github.hazymorning.zuhause.design.card.CardLook
 import io.github.hazymorning.zuhause.design.card.DeviceCard
-import io.github.hazymorning.zuhause.design.card.SceneTile
 import io.github.hazymorning.zuhause.design.control.rememberHaptics
 import io.github.hazymorning.zuhause.design.icon.Glyph
+import io.github.hazymorning.zuhause.design.media.stepActions
 import io.github.hazymorning.zuhause.feature.PlayerUiState
 import io.github.hazymorning.zuhause.haclient.CardType
 import io.github.hazymorning.zuhause.haclient.Command
@@ -27,23 +29,26 @@ import io.github.hazymorning.zuhause.media.LocalPlayerOpener
 import io.github.hazymorning.zuhause.media.PlayerCard
 import io.github.hazymorning.zuhause.media.nextOf
 import io.github.hazymorning.zuhause.media.playPause
+import io.github.hazymorning.zuhause.media.previousOf
 import io.github.hazymorning.zuhause.media.rememberCover
 import io.github.hazymorning.zuhause.media.rememberVolume
+import io.github.hazymorning.zuhause.media.stepsOf
 import io.github.hazymorning.zuhause.media.titleOf
 import io.github.hazymorning.zuhause.sheet.LocalSheets
 import io.github.hazymorning.zuhause.sheet.SheetKey
 
 /**
- * A card of Home's favourites, a room or Lights, every type through the one tile: a tap opens its sheet, the round
- * button runs its main action and its control, such as a light's brightness, sets it. [onSend] takes a command and
- * whether it is a use of its own; what a brightness drag shows on the light meanwhile is none, and its end is one. The
- * tile follows the home's state, which already holds the expectation of a tap, so it turns at once. A scene is a low
- * tile that runs it, or, where every card of a grid has the one size ([isWholeTile]), as among the favourites, a tile
- * like any device's with a start button, which a tap anywhere presses. A speaker or TV across the row ([isWide]) is the
- * player card, with its volume unless not [hasVolume]; in a grid it is a tile with its cover, play and pause and, while
- * it plays, its volume. Any other device across the row is its tile on one line. A tap on either opens a speaker in
- * Music, with its group in front, and a TV in its sheet. In edit mode ([isEditing]) the grip stands for the card's
- * action.
+ * A card of Home's favourites, a room or Lights, every type through the one device card: its front tells the state, a
+ * tap turns it over, and its back holds what sets it, such as a light's switch and brightness, and the button that
+ * opens its sheet. [onSend] takes a command and whether it is a use of its own; what a brightness drag shows on the
+ * light meanwhile is none, and its end is one. The card follows the home's state, which already holds the expectation
+ * of a tap, so it turns at once. A card lies across the row on one line ([isWide]), or in half of one where it is
+ * [isCompact], as among the favourites; else it is a tile. A scene is a card like any device's, with a start button on
+ * its back; where the cards of a grid are not all one size ([isWholeTile]), as in a room, it lies on one line. A
+ * speaker or TV across the row is the player card, with its volume unless not [hasVolume]; in a grid it is a tile with
+ * play and pause between the steps back and on on its back and its volume. The button on the back of either opens a
+ * speaker in Music, with its group in front, and a TV in its sheet. In edit mode ([isEditing]) the card shows its
+ * front, with the grip where its chevron stands.
  */
 @Composable
 fun Card(
@@ -54,49 +59,57 @@ fun Card(
     hasVolume: Boolean = true,
     isEditing: Boolean = false,
     isWholeTile: Boolean = false,
+    isCompact: Boolean = false,
 ) {
     val opener = LocalPlayerOpener.current
+    val form = if (isWide || isCompact) CardForm.Line else CardForm.Tile
     when {
         card.type == CardType.Media && isWide -> {
             PlayerCard(
                 player = card.player(),
                 onSend = { command, _, isUse -> onSend(command, isUse) },
                 onOpen = { opener.open(card.main) },
-                modifier = modifier,
+                modifier = modifier.testTag(TestTags.card(card.main.value)),
                 hasVolume = hasVolume,
                 isEditing = isEditing,
             )
         }
 
         card.type == CardType.Camera -> {
-            CameraCard(card = card, modifier = modifier, isEditing = isEditing)
-        }
-
-        card.type == CardType.Scene && isWholeTile -> {
-            WholeScene(card = card, onSend = onSend, modifier = modifier, isEditing = isEditing)
+            CameraCard(card = card, modifier = modifier, isEditing = isEditing, form = form)
         }
 
         card.type == CardType.Scene -> {
-            Scene(card = card, onSend = onSend, modifier = modifier, isEditing = isEditing)
+            val shape = if (isWholeTile) form else CardForm.Line
+            Scene(card = card, onSend = onSend, modifier = modifier, isEditing = isEditing, form = shape)
         }
 
         card.type == CardType.Media -> {
-            MediaTile(card = card, onSend = onSend, modifier = modifier, isEditing = isEditing)
+            MediaTile(card = card, onSend = onSend, modifier = modifier, isEditing = isEditing, form = form)
         }
 
         else -> {
-            Device(card = card, onSend = onSend, modifier = modifier, isEditing = isEditing, isWide = isWide)
+            Device(
+                card = card,
+                onSend = onSend,
+                modifier = modifier,
+                isEditing = isEditing,
+                form = form,
+                isWhole = isWide && !isCompact,
+            )
         }
     }
 }
 
+// A device of any other type; across the whole row ([isWhole]) its status also tells since when a lasting state holds.
 @Composable
 private fun Device(
     card: CardUiState,
     onSend: (Command, Boolean) -> Unit,
     modifier: Modifier,
     isEditing: Boolean,
-    isWide: Boolean,
+    form: CardForm,
+    isWhole: Boolean,
 ) {
     val sheets = LocalSheets.current
     val open = { sheets.open(SheetKey.Details(card.key)) }
@@ -104,44 +117,31 @@ private fun Device(
     DeviceCard(
         glyph = cardGlyph(card),
         name = card.name,
-        status = controlled.status ?: if (isWide) wideStatus(controlled.shown) else status(controlled.shown),
+        status = controlled.status ?: if (isWhole) wideStatus(controlled.shown) else status(controlled.shown),
         look = look(card),
         action = action(card, onSend, onHold = open),
-        onTap = open,
+        onOpen = open,
         modifier = modifier.testTag(TestTags.card(card.main.value)),
         isPending = card.isPending,
         error = card.error?.let { errorText(it) },
         control = controlled.control,
         isEditing = isEditing,
-        isWide = isWide,
+        form = form,
     )
 }
 
-// A scene or script runs from a tap anywhere on its tile, with a confirming tick.
+// A scene or script, which its back's start button runs, with a confirming tick; the ring of a start the home has not
+// confirmed yet turns around the button.
 @Composable
-private fun Scene(card: CardUiState, onSend: (Command, Boolean) -> Unit, modifier: Modifier, isEditing: Boolean) {
+private fun Scene(
+    card: CardUiState,
+    onSend: (Command, Boolean) -> Unit,
+    modifier: Modifier,
+    isEditing: Boolean,
+    form: CardForm,
+) {
     val haptics = rememberHaptics()
-    SceneTile(
-        glyph = cardGlyph(card),
-        name = card.name,
-        onRun = {
-            haptics.confirm()
-            onSend(Command.Run(card.controls), true)
-        },
-        modifier = modifier.testTag(TestTags.card(card.main.value)),
-        description = stringResource(R.string.card_start, card.name),
-        isPending = card.isPending,
-        error = card.error?.let { errorText(it) },
-        isEditing = isEditing,
-    )
-}
-
-// A scene or script as a whole tile, as a device has one: its start button where a device's switch stands, which a tap
-// anywhere on the tile presses too, with a confirming tick; the ring of a start the home has not confirmed yet turns
-// around the button.
-@Composable
-private fun WholeScene(card: CardUiState, onSend: (Command, Boolean) -> Unit, modifier: Modifier, isEditing: Boolean) {
-    val haptics = rememberHaptics()
+    val sheets = LocalSheets.current
     val run = {
         haptics.confirm()
         onSend(Command.Run(card.controls), true)
@@ -153,39 +153,50 @@ private fun WholeScene(card: CardUiState, onSend: (Command, Boolean) -> Unit, mo
         look = look(card),
         action =
         CardAction.Tap(glyph = Glyph.Play, description = stringResource(R.string.card_start, card.name), onTap = run),
-        onTap = run,
+        onOpen = { sheets.open(SheetKey.Details(card.key)) },
         modifier = modifier.testTag(TestTags.card(card.main.value)),
         isPending = card.isPending,
         error = card.error?.let { errorText(it) },
         isEditing = isEditing,
-        tapLabel = stringResource(R.string.sheet_start),
+        form = form,
     )
 }
 
-// A speaker or TV in a grid: its cover, play and pause, what it plays, and its volume while it plays. While it plays,
-// what plays leads in bold, its name thin under it; while it is idle, its name leads and its state follows thin.
+// A speaker or TV in a grid: its cover, or its glyph in the accent while it plays, what it plays, and on its back play
+// and pause between the steps back and on, a TV's arrows, and its volume. While it plays, what plays leads in bold, its
+// name thin under it; while it is idle, its name leads and its state follows thin.
 @Composable
-private fun MediaTile(card: CardUiState, onSend: (Command, Boolean) -> Unit, modifier: Modifier, isEditing: Boolean) {
+private fun MediaTile(
+    card: CardUiState,
+    onSend: (Command, Boolean) -> Unit,
+    modifier: Modifier,
+    isEditing: Boolean,
+    form: CardForm,
+) {
     val opener = LocalPlayerOpener.current
     val player = card.player()
     val canSetVolume = player.capabilities.canSetVolume && player.media?.volume != null
-    val volume = rememberVolume(player) { command, _, isUse -> onSend(command, isUse) }
-    val leads = player.isPlaying
+    val send: SendCommand = { command, _, isUse -> onSend(command, isUse) }
+    val volume = rememberVolume(player, send)
+    val (previous, next) =
+        stepActions(steps = stepsOf(player), onPrevious = previousOf(player, send), onNext = nextOf(player, send))
     DeviceCard(
         glyph = cardGlyph(card),
         name = card.name,
         status = titleOf(player),
         look = look(card),
         action = mediaAction(card, onSend),
-        onTap = { opener.open(card.main) },
+        onOpen = { opener.open(card.main) },
         modifier = modifier.testTag(TestTags.card(card.main.value)),
         isPending = card.isPending,
         error = card.error?.let { errorText(it) },
-        control = CardControl.Volume(volume, isShown = leads).takeIf { canSetVolume },
+        control = CardControl.Volume(volume, isShown = player.isPlaying).takeIf { canSetVolume },
         cover = rememberCover(player.media?.picture),
-        leadsWithStatus = leads,
-        next = mediaNext(card, onSend),
+        leadsWithStatus = player.isPlaying,
+        previous = previous,
+        next = next,
         isEditing = isEditing,
+        form = form,
     )
 }
 
@@ -328,15 +339,6 @@ private fun mediaAction(card: CardUiState, onSend: (Command, Boolean) -> Unit): 
         haptics.toggle(!player.isPlaying)
         onSend(playPause(player), true)
     }
-}
-
-// A speaker or TV in a grid skips to the next track from the button after its own, which has no disc, while it plays.
-@Composable
-private fun mediaNext(card: CardUiState, onSend: (Command, Boolean) -> Unit): CardAction.Tap? {
-    val player = card.player()
-    if (!player.isPlaying) return null
-    val next = nextOf(player) { command, _, isUse -> onSend(command, isUse) } ?: return null
-    return CardAction.Tap(glyph = Glyph.Next, description = stringResource(R.string.card_next, card.name), onTap = next)
 }
 
 // A speaker or TV is the full-width media card of Music, named and placed as its card is.

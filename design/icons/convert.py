@@ -41,6 +41,7 @@ GLYPHS = {
     "music": "music",
     "lights": "lightbulb",
     "link": "link",
+    "details": "maximize-2",
     # Edit mode
     "edit": "pencil",
     "undo": "undo-2",

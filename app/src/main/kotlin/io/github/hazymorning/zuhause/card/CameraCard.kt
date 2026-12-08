@@ -13,6 +13,7 @@ import io.github.hazymorning.zuhause.design.Formats
 import io.github.hazymorning.zuhause.design.TestTags
 import io.github.hazymorning.zuhause.design.Timing
 import io.github.hazymorning.zuhause.design.card.CardAction
+import io.github.hazymorning.zuhause.design.card.CardForm
 import io.github.hazymorning.zuhause.design.card.CardLook
 import io.github.hazymorning.zuhause.design.card.DeviceCard
 import io.github.hazymorning.zuhause.design.media.CameraCard
@@ -26,22 +27,24 @@ import java.time.ZoneId
 /**
  * A camera's card: the device card until a still has come, then the still, fetched at once and again whenever it is
  * `Timing.stillRefresh` old while the card is on screen, with the time it was taken; a tap opens the camera's sheet
- * with a larger one. While the camera cannot be reached it is the device card again. [isEditing] is as on any card.
+ * with a larger one. While the camera cannot be reached it is the device card again, and so it is on one line ([form]),
+ * too narrow for a still. [isEditing] is as on any card.
  */
 @Composable
-internal fun CameraCard(card: CardUiState, modifier: Modifier, isEditing: Boolean) {
+internal fun CameraCard(card: CardUiState, modifier: Modifier, isEditing: Boolean, form: CardForm = CardForm.Tile) {
     val sheets = LocalSheets.current
     val open = { sheets.open(SheetKey.Details(card.key)) }
     val isOffline = card.state == ControlState.Unavailable
+    val showsStill = !isOffline && form == CardForm.Tile
     val state =
         rememberStill(
             control = card.main,
             every = Timing.stillRefresh,
             fetch = LocalStills.current,
-            isActive = !isOffline,
+            isActive = showsStill,
         )
     Crossfade(
-        targetState = state.still != null && !isOffline,
+        targetState = state.still != null && showsStill,
         animationSpec = Motion.fade(),
         modifier = modifier.testTag(TestTags.card(card.main.value)),
         label = "still",
@@ -70,8 +73,9 @@ internal fun CameraCard(card: CardUiState, modifier: Modifier, isEditing: Boolea
                     else -> CardLook.Inactive
                 },
                 action = CardAction.Details,
-                onTap = open,
+                onOpen = open,
                 isEditing = isEditing,
+                form = form,
             )
         }
     }

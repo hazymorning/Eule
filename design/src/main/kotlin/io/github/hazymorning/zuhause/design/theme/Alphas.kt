@@ -23,6 +23,9 @@ public object Alphas {
     /** A control that does nothing right now. */
     public val disabled: Float = 0.38f
 
+    /** A slider's fill while what it sets is off or idle, in the third ink: there, but quiet. */
+    public val idleFill: Float = 0.45f
+
     /** The red of an alarm breathing over Home's head, at its strongest; where the phone removes animations, always. */
     public val pulse: Float = 0.3f
 
