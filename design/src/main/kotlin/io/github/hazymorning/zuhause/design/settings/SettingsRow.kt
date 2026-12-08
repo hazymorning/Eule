@@ -2,15 +2,13 @@ package io.github.hazymorning.zuhause.design.settings
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.Constraints
+import io.github.hazymorning.zuhause.design.control.SideOrStacked
 import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Text
@@ -51,34 +49,3 @@ public fun SettingsRow(
         end = end,
     )
 }
-
-// [start] and [end] centred on one line, [end] at the right, when both fit at their natural width or [end] is narrow,
-// such as a switch, so [start] wraps beside it; else [end] under [start] at the left.
-@Composable
-private fun SideOrStacked(modifier: Modifier, start: @Composable () -> Unit, end: @Composable () -> Unit) {
-    Layout(contents = listOf(start, { Row { end() } }), modifier = modifier) { (starts, ends), constraints ->
-        val width = constraints.maxWidth
-        val gap = Spacing.item.roundToPx()
-        val endWidth = ends.single().maxIntrinsicWidth(constraints.maxHeight)
-        val isNarrow = endWidth * NARROW_SHARE <= width
-        val isSide = isNarrow || starts.single().maxIntrinsicWidth(constraints.maxHeight) + gap + endWidth <= width
-        val startWidth = if (isSide) width - endWidth - gap else width
-        val first = starts.single().measure(Constraints(maxWidth = startWidth))
-        val second = ends.single().measure(Constraints(maxWidth = width))
-        val stacked = first.height + Spacing.line.roundToPx() + second.height
-        val side = maxOf(a = first.height, b = second.height)
-        val height = maxOf(a = if (isSide) side else stacked, b = constraints.minHeight)
-        layout(width, height) {
-            if (isSide) {
-                first.place(x = 0, y = (height - first.height) / 2)
-                second.place(x = width - second.width, y = (height - second.height) / 2)
-            } else {
-                first.place(x = 0, y = 0)
-                second.place(x = 0, y = height - second.height)
-            }
-        }
-    }
-}
-
-// An end at most a third of the row's width stays beside the start, which wraps.
-private const val NARROW_SHARE = 3

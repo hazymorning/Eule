@@ -36,7 +36,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
-import androidx.compose.ui.text.style.TextAlign
 import io.github.hazymorning.zuhause.design.icon.Glyph
 import io.github.hazymorning.zuhause.design.icon.GlyphIcon
 import io.github.hazymorning.zuhause.design.theme.Motion
@@ -96,9 +95,11 @@ public fun Dropdown(
 
 /**
  * A settings row that chooses one of several [options]: the muted [label] at the start, the [selected] option in ink
- * and a chevron at the end, or the muted [placeholder] while none is chosen. A tap unfolds the options right under the
- * row in a quiet box, which pushes down what lies under it and grows the sheet or the page around it, as Dropdown's
- * field does; the chosen option has a check, and a tap on one chooses it and folds them away.
+ * and a chevron at the end, or the muted [placeholder] while none is chosen; where the label and the option do not fit
+ * on one line, as at a large font scale, the option stands under the label, as a settings row's value does. A tap
+ * unfolds the options right under the row in a quiet box, which pushes down what lies under it and grows the sheet or
+ * the page around it, as Dropdown's field does; the chosen option has a check, and a tap on one chooses it and folds
+ * them away.
  */
 @Composable
 public fun DropdownRow(
@@ -136,8 +137,8 @@ public fun DropdownRow(
 }
 
 // A settings row's face and its options under it: the muted [label] at the start, then the [chosen] option in ink, or
-// the muted [placeholder] without one, which the label leaves the rest of the row to and which ends in an ellipsis
-// where that is too narrow, and the chevron at the end.
+// the muted [placeholder] without one, beside the label where both fit and else under it ([SideOrStacked]), and the
+// chevron at the end.
 @Composable
 private fun UnfoldingRow(
     label: String,
@@ -161,14 +162,16 @@ private fun UnfoldingRow(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Spacing.item),
         ) {
-            Text(text = label, style = Zuhause.type.body, colour = colours.textSecondary, maxLines = 1)
-            Text(
-                text = chosen ?: placeholder,
-                style = Zuhause.type.body,
-                colour = if (chosen != null) colours.textPrimary else colours.textSecondary,
-                maxLines = 1,
-                align = TextAlign.End,
+            SideOrStacked(
                 modifier = Modifier.weight(1f),
+                start = { Text(text = label, style = Zuhause.type.body, colour = colours.textSecondary) },
+                end = {
+                    Text(
+                        text = chosen ?: placeholder,
+                        style = Zuhause.type.body,
+                        colour = if (chosen != null) colours.textPrimary else colours.textSecondary,
+                    )
+                },
             )
             Chevron(isOpen = isOpen)
         }
@@ -284,7 +287,12 @@ private fun Options(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(Spacing.related),
             ) {
-                Text(text = option, style = Zuhause.type.body, colour = colours.textPrimary, modifier = Modifier.weight(1f))
+                Text(
+                    text = option,
+                    style = Zuhause.type.body,
+                    colour = colours.textPrimary,
+                    modifier = Modifier.weight(1f),
+                )
                 if (isChosen) GlyphIcon(glyph = Glyph.Check, tint = colours.accent, size = Sizes.iconSmall)
             }
         }
