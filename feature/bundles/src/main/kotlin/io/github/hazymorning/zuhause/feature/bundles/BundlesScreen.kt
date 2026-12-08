@@ -16,7 +16,7 @@ import io.github.hazymorning.zuhause.design.Formats
 import io.github.hazymorning.zuhause.design.control.DropdownRow
 import io.github.hazymorning.zuhause.design.control.TextLink
 import io.github.hazymorning.zuhause.design.media.SpeakerRow
-import io.github.hazymorning.zuhause.design.navigation.StepList
+import io.github.hazymorning.zuhause.design.navigation.TitledList
 import io.github.hazymorning.zuhause.design.settings.ListRow
 import io.github.hazymorning.zuhause.design.settings.RowMark
 import io.github.hazymorning.zuhause.design.settings.SettingsGroup
@@ -100,7 +100,7 @@ internal fun BundlesScreen(
     onOpen: (ControlId) -> Unit,
     contentPadding: PaddingValues,
 ) {
-    StepList(
+    TitledList(
         title = stringResource(R.string.bundles_heading),
         subtitle = stringResource(R.string.bundles_subtitle),
         contentPadding = contentPadding,
@@ -195,7 +195,7 @@ internal fun BundleScreen(
     onDissolve: () -> Unit,
     contentPadding: PaddingValues,
 ) {
-    StepList(
+    TitledList(
         title = state.player.name,
         subtitle = detail(state.player),
         contentPadding = contentPadding,

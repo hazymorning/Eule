@@ -163,7 +163,9 @@ val screenSpecimens: List<Specimen> =
             mapOf(
                 CONNECTED to { home: Home? -> Lights(appState(checkNotNull(home))) },
                 "longNames" to { home: Home? -> Lights(appState(checkNotNull(home)).longNames()) },
+                "scrolled" to { home: Home? -> Lights(appState(checkNotNull(home))) },
             ),
+            scrolls = mapOf("scrolled" to UNDER_HEAD),
         ),
         Specimen(
             name = "search",
@@ -204,7 +206,6 @@ private fun Favourites(state: AppState) {
             state = homeUiState(state),
             onSend = { _, _, _ -> },
             contentPadding = padding,
-            isTab = false,
         )
     }
 }
@@ -421,11 +422,12 @@ private fun AppState.offline(): AppState =
 
 private const val UPDATE = "0.2.0"
 
-// How far the scrolled states scroll Home, in dp: its head halfway out of sight, and well past it; and all favourites,
-// their large title just gone up under the bar.
+// How far the scrolled states scroll Home, in dp: its head halfway out of sight, and well past it; all favourites,
+// their large title just gone up under the bar; and Lights, its first room some way under its head.
 private const val SOME_WAY = 64f
 private const val FAR = 420f
 private const val PAST_TITLE = 140f
+private const val UNDER_HEAD = 120f
 internal const val END = 4000f
 
 // How far a finger pulls Home down past its top, far enough to refresh.

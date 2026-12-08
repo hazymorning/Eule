@@ -10,7 +10,7 @@ import androidx.compose.ui.res.integerResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import io.github.hazymorning.zuhause.R
-import io.github.hazymorning.zuhause.design.navigation.StepList
+import io.github.hazymorning.zuhause.design.navigation.TitledList
 import io.github.hazymorning.zuhause.design.settings.ListRow
 import io.github.hazymorning.zuhause.design.settings.SettingsGroup
 import io.github.hazymorning.zuhause.design.settings.SettingsSection
@@ -25,7 +25,7 @@ import io.github.hazymorning.zuhause.design.theme.Zuhause
  */
 @Composable
 fun PrivacyScreen(contentPadding: PaddingValues, modifier: Modifier = Modifier) {
-    StepList(
+    TitledList(
         title = stringResource(R.string.settings_privacy),
         subtitle = stringResource(R.string.privacy_promise),
         contentPadding = contentPadding,

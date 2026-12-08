@@ -12,7 +12,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import io.github.hazymorning.zuhause.R
-import io.github.hazymorning.zuhause.design.navigation.StepList
+import io.github.hazymorning.zuhause.design.navigation.TitledList
 import io.github.hazymorning.zuhause.design.settings.SettingsGroup
 import io.github.hazymorning.zuhause.design.settings.SettingsRow
 import io.github.hazymorning.zuhause.design.settings.WarningButton
@@ -34,7 +34,7 @@ fun ServerScreen(
     modifier: Modifier = Modifier,
 ) {
     var isSigningOut by rememberSaveable { mutableStateOf(false) }
-    StepList(title = state.homeName, contentPadding = contentPadding, modifier = modifier) {
+    TitledList(title = state.homeName, contentPadding = contentPadding, modifier = modifier) {
         item {
             Column(
                 modifier = Modifier.padding(horizontal = Spacing.page),

@@ -8,7 +8,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import io.github.hazymorning.zuhause.R
 import io.github.hazymorning.zuhause.design.control.Tabs
-import io.github.hazymorning.zuhause.design.navigation.StepList
+import io.github.hazymorning.zuhause.design.navigation.TitledList
 import io.github.hazymorning.zuhause.design.settings.AccentChoice
 import io.github.hazymorning.zuhause.design.settings.ListRow
 import io.github.hazymorning.zuhause.design.settings.RowMark
@@ -33,7 +33,7 @@ fun AppearanceScreen(
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
 ) {
-    StepList(
+    TitledList(
         title = stringResource(R.string.settings_appearance),
         contentPadding = contentPadding,
         modifier = modifier,

@@ -11,7 +11,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import io.github.hazymorning.zuhause.R
-import io.github.hazymorning.zuhause.design.navigation.StepList
+import io.github.hazymorning.zuhause.design.navigation.TitledList
 import io.github.hazymorning.zuhause.design.settings.ListRow
 import io.github.hazymorning.zuhause.design.settings.SettingsGroup
 import io.github.hazymorning.zuhause.design.settings.licenceParagraphs
@@ -28,7 +28,7 @@ fun LicencesScreen(
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
 ) {
-    StepList(
+    TitledList(
         title = stringResource(R.string.settings_licences),
         contentPadding = contentPadding,
         modifier = modifier,
@@ -59,7 +59,7 @@ fun LicenceScreen(notice: Notice, contentPadding: PaddingValues, modifier: Modif
                     licenceParagraphs(assets.open(notice.file).use { it.readBytes().decodeToString() })
             }
     }
-    StepList(
+    TitledList(
         title = notice.title,
         subtitle = notice.licence,
         contentPadding = contentPadding,

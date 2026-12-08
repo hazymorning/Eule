@@ -248,7 +248,7 @@ public object Sizes {
     public val scrollFade: Dp = 16.dp
 
     /**
-     * How far what scrolls fades out under the head of a page that stays, such as a room's bar or a tab's head: far
+     * How far what scrolls fades out under the head of a page that stays, such as a room's bar or a page's: far
      * enough that it dissolves on its way under, rather than being cut off at the head's foot.
      */
     public val headFade: Dp = 48.dp

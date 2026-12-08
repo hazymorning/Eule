@@ -34,9 +34,8 @@ import io.github.hazymorning.zuhause.design.control.RoundButton
 import io.github.hazymorning.zuhause.design.control.RoundTone
 import io.github.hazymorning.zuhause.design.control.Tabs
 import io.github.hazymorning.zuhause.design.icon.Glyph
-import io.github.hazymorning.zuhause.design.navigation.HeaderList
 import io.github.hazymorning.zuhause.design.navigation.SectionHeader
-import io.github.hazymorning.zuhause.design.navigation.TabHeader
+import io.github.hazymorning.zuhause.design.navigation.TitledList
 import io.github.hazymorning.zuhause.design.remote.DpadCard
 import io.github.hazymorning.zuhause.design.remote.DpadKey
 import io.github.hazymorning.zuhause.design.remote.RemoteKeyButton
@@ -87,14 +86,10 @@ private fun Driving(
     val switchable = tv?.takeIf { it.capabilities.canSwitch && it.media != null }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val columns = pageColumns(maxWidth)
-        HeaderList(
-            header = {
-                TabHeader(
-                    title = stringResource(R.string.remote_title),
-                    subtitle = tv?.let { subtitleOf(it) },
-                    action = switchable?.let { shown -> { Power(shown, onSend) } },
-                )
-            },
+        TitledList(
+            title = stringResource(R.string.remote_title),
+            subtitle = tv?.let { subtitleOf(it) },
+            action = switchable?.let { shown -> { Power(shown, onSend) } },
             contentPadding = contentPadding,
         ) {
             if (tv == null) {
@@ -106,7 +101,7 @@ private fun Driving(
                         modifier = Modifier.padding(vertical = Spacing.section),
                     )
                 }
-                return@HeaderList
+                return@TitledList
             }
             val page = Modifier.padding(horizontal = Spacing.page)
             if (state.tvs.size > 1) {

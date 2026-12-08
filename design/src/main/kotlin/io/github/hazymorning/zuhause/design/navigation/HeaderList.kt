@@ -58,8 +58,8 @@ import kotlin.math.roundToInt
  * with [onRefresh], a pull down far enough loads the page afresh, its mark turning above the page until it has.
  *
  * The list keeps the one gap between all it holds, the gap above every section ([Spacing.section]), under the header
- * and what leads it too: a header ends where its words end ([tabHead]),
- * and nothing in the list keeps room of its own above or below it, which would add to that gap.
+ * and what leads it too: a header ends where its words end ([tabHead]), and nothing in the list keeps room of its own
+ * above or below it, which would add to that gap. A page with a large title, as every tab but Home, is a [TitledList].
  *
  * [lead] is what scrolls first, right under the header's room, such as a page's large title; [list] the list's state,
  * where the caller needs to know how far it has scrolled; [end] the room under the last section, above what floats at
@@ -180,32 +180,48 @@ private fun Page(
 }
 
 /**
- * A page one step down from a tab, such as the licences or all favourites, as a [HeaderList]: its large [title] over
- * its [subtitle] leads the sections, where a tab's title stands, and goes up with them under its [TitleBar], which
- * then comes in with the title small at its start. Back is the phone's own; the page has no button for it.
+ * A page with a large title, as every tab and every page one step down from one, such as the licences or all
+ * favourites, as a [HeaderList]: its large [title] over its [subtitle] leads the sections, with what stands [below] it,
+ * such as Search's field, and goes up with them under the page's [TitleBar], which then comes in with the title small
+ * at its start, over one quiet [line] of the bar's own. The page's one [action], such as All off, stands at the bar's
+ * end all the while, level with the large title's first line. Back is the phone's own; no page has a button for it.
  */
 @Composable
-public fun StepList(
+public fun TitledList(
     title: String,
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
     subtitle: String? = null,
+    line: String? = subtitle,
+    action: (@Composable () -> Unit)? = null,
     scroll: DragScroll? = null,
+    list: LazyListState = scroll?.list ?: rememberLazyListState(),
+    below: (@Composable () -> Unit)? = null,
+    end: Dp = Spacing.pageEnd,
     content: LazyListScope.() -> Unit,
 ) {
-    val list = scroll?.list ?: rememberLazyListState()
     // How far the large title reaches down from the header's room, in pixels: under the bar once scrolled that far.
     var reach by remember { mutableIntStateOf(Int.MAX_VALUE) }
     val isTitleUnder by remember(list) { derivedStateOf { list.headerScrolled() >= reach } }
     HeaderList(
-        header = { TitleBar(title = title, isTitleShown = isTitleUnder) },
+        header = { TitleBar(title = title, isTitleShown = isTitleUnder, line = line, action = action) },
         contentPadding = contentPadding,
         modifier = modifier,
         scroll = scroll,
         list = list,
         lead = {
-            LargeTitle(title = title, subtitle = subtitle, modifier = Modifier.onSizeChanged { reach = it.height })
+            // What stands under the title belongs to it, a heading's gap under it.
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.heading)) {
+                LargeTitle(
+                    title = title,
+                    subtitle = subtitle,
+                    hasAction = action != null,
+                    modifier = Modifier.onSizeChanged { reach = it.height },
+                )
+                below?.invoke()
+            }
         },
+        end = end,
         content = content,
     )
 }
@@ -224,11 +240,20 @@ private fun Modifier.goneUp(gone: () -> Float): Modifier =
     }
 
 // The ground of the status bar, the canvas, which what scrolls goes under, and under it a soft edge where it fades out
-// on its way, as strong as [edge] says: none while the header lies in its place.
+// on its way, as strong as [edge] says: none while the header lies in its place. It takes up none of the header's room,
+// which is the header's own, however little that is, as a bar's at rest: else every page's title would stand under
+// it, lower than a room's.
 @Composable
 private fun StatusBarGround(edge: () -> Float) {
     val canvas = Zuhause.colours.bg
-    Column(Modifier.fillMaxWidth()) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .layout { measurable, constraints ->
+                val ground = measurable.measure(constraints.copy(minHeight = 0))
+                layout(ground.width, 0) { ground.place(x = 0, y = 0) }
+            },
+    ) {
         Spacer(Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars).background(canvas))
         Spacer(
             Modifier

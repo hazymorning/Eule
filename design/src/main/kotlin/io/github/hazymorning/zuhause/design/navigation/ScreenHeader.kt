@@ -38,14 +38,23 @@ import io.github.hazymorning.zuhause.design.theme.Zuhause
 import io.github.hazymorning.zuhause.design.theme.softEdge
 
 /**
- * The bar of a page one step down, such as the licences or all favourites. It has no button: Back is the phone's own.
- * At rest it is only the room above the page's large title ([LargeTitle]), which starts where a tab's title does; once
- * that title has gone up ([isTitleShown]), the bar comes in over what scrolls, under the status bar and on the page's
- * own ground, with the page's [title] at its start ([BarWords]), room under it before what scrolls
- * ([Spacing.item]), and a soft edge where that goes under. It takes up only its room at rest, whatever it draws.
+ * The bar over a page with a large title ([LargeTitle]): a tab, or a page one step down, such as the licences or all
+ * favourites, where Back is the phone's own. At rest it is only the room above the large title and, at its end, the
+ * page's one [action] where it has one, such as All off, level with the title's first line. Once the title has gone up
+ * under it ([isTitleShown]), the bar comes in over what scrolls, under the status bar and on the page's own ground: the
+ * page's [title] at its start, a step under the large one, over one quiet [line] where given ([BarWords]), the two
+ * with the action on one middle line, room under them before what scrolls ([Spacing.item]), and a soft edge where that
+ * goes under. A room's bar ([RoomBar]) is laid out alike, so that every page's head behaves as one. It takes up only
+ * the room above the large title, whatever it draws.
  */
 @Composable
-public fun TitleBar(title: String, isTitleShown: Boolean, modifier: Modifier = Modifier) {
+public fun TitleBar(
+    title: String,
+    isTitleShown: Boolean,
+    modifier: Modifier = Modifier,
+    line: String? = null,
+    action: (@Composable () -> Unit)? = null,
+) {
     val colours = Zuhause.colours
     val shown by animateFloatAsState(if (isTitleShown) 1f else 0f, Motion.state(), label = "title")
     val statusBar = WindowInsets.statusBars
@@ -55,41 +64,39 @@ public fun TitleBar(title: String, isTitleShown: Boolean, modifier: Modifier = M
             .fillMaxWidth()
             .layout { measurable, constraints ->
                 val bar = measurable.measure(constraints.copy(minHeight = 0, maxHeight = Constraints.Infinity))
-                val room = statusBar.getTop(this) + Spacing.item.roundToPx()
+                val room = statusBar.getTop(this) + headInset.roundToPx()
                 layout(bar.width, room) { bar.place(x = 0, y = 0) }
-            }
-            .graphicsLayer { alpha = shown },
+            },
     ) {
-        Box(
-            modifier =
-            Modifier
-                .fillMaxWidth()
-                .background(colours.bg)
-                .windowInsetsPadding(WindowInsets.statusBars)
-                .padding(start = Spacing.page, end = Spacing.page, bottom = Spacing.item)
-                .heightIn(min = Sizes.roomBar),
-            contentAlignment = Alignment.CenterStart,
-        ) {
-            BarWords(title = title)
+        BarRow(ground = { shown }, end = action) {
+            BarWords(title = title, line = line, modifier = Modifier.graphicsLayer { alpha = shown })
         }
         Spacer(
             Modifier
                 .fillMaxWidth()
                 .height(Sizes.headFade)
+                .graphicsLayer { alpha = shown }
                 .background(softEdge(colours.bg)),
         )
     }
 }
 
 /**
- * The large title of a page one step down, the first thing that scrolls under its [TitleBar]: [title] large and bold
- * over its [subtitle], both on the page's margin, where every block under them starts, and as far under the status bar
- * as a tab's title. It ends where its words end, as a tab's head does ([tabHead]).
+ * The large title of a page under a [TitleBar], the first thing that scrolls under it: [title] large and bold over its
+ * [subtitle], both on the page's margin, where every block under them starts, and as far under the status bar as every
+ * head's title ([headInset]), its first line level with the bar's action where the page has one ([hasAction]), short
+ * of which it ends. It ends where its words end, as Home's head does ([tabHead]).
  */
 @Composable
-public fun LargeTitle(title: String, modifier: Modifier = Modifier, subtitle: String? = null) {
+public fun LargeTitle(
+    title: String,
+    modifier: Modifier = Modifier,
+    subtitle: String? = null,
+    hasAction: Boolean = false,
+) {
     val colours = Zuhause.colours
-    Column(modifier = modifier.fillMaxWidth().padding(start = Spacing.page, end = Spacing.page, top = titleInset())) {
+    val end = if (hasAction) Spacing.page + Sizes.headerButton + Spacing.item else Spacing.page
+    Column(modifier = modifier.fillMaxWidth().padding(start = Spacing.page, end = end, top = titleInset())) {
         Text(
             text = title,
             style = Zuhause.type.display,
@@ -110,64 +117,25 @@ public fun LargeTitle(title: String, modifier: Modifier = Modifier, subtitle: St
 }
 
 /**
- * The ground and margins of a tab's head around what it holds: the canvas, under the status bar, the page's margins at
- * its sides and [Spacing.item] over its title's line. It ends where what it holds ends: the gap under a head is the
- * list's under it, the one gap above every section ([Spacing.section]), so a head keeps no room of its own under its
- * words, which would add to that gap.
+ * The ground and margins of a head that stays on the page, as Home's, around what it holds: the canvas, under the
+ * status bar, the page's margins at its sides and room over its title's line as every head's ([headInset]). It ends
+ * where what it holds ends: the gap under a head is the list's under it, the one gap above every section
+ * ([Spacing.section]), so a head keeps no room of its own under its words, which would add to that gap.
  */
 @Composable
 public fun Modifier.tabHead(): Modifier =
     fillMaxWidth()
         .background(Zuhause.colours.bg)
         .windowInsetsPadding(WindowInsets.statusBars)
-        .padding(start = Spacing.page, end = Spacing.page, top = Spacing.item)
+        .padding(start = Spacing.page, end = Spacing.page, top = headInset)
 
 /**
- * The opaque head of a tab ([tabHead]): its [title] large and bold, a [subtitle] that counts what matters ("22 of 37
- * on"), and its one [action] at the end, at the title's height, such as All off.
- */
-@Composable
-public fun TabHeader(
-    title: String,
-    modifier: Modifier = Modifier,
-    subtitle: String? = null,
-    action: (@Composable () -> Unit)? = null,
-) {
-    val colours = Zuhause.colours
-    Row(
-        modifier = modifier.tabHead(),
-        verticalAlignment = Alignment.Top,
-        horizontalArrangement = Arrangement.spacedBy(Spacing.item),
-    ) {
-        Column(modifier = Modifier.weight(1f).padding(top = titleInset())) {
-            Text(
-                text = title,
-                style = Zuhause.type.display,
-                colour = colours.textPrimary,
-                maxLines = 1,
-                modifier = Modifier.semantics { heading() },
-            )
-            if (subtitle != null) {
-                Text(
-                    text = subtitle,
-                    style = Zuhause.type.body,
-                    colour = colours.textSecondary,
-                    maxLines = 2,
-                    modifier = Modifier.padding(top = Spacing.line),
-                )
-            }
-        }
-        if (action != null) OnTitleLine(content = action)
-    }
-}
-
-/**
- * The top of a room, over its head. It has no back button, as Back is the phone's own: only the room's [power] button
- * at its end, which stays in its place: in the accent while a light is on or music plays, grey (or a dark disc on the
- * picture, while that lies under it: [isOnPicture] and not [isRevealed]) while the room is at rest; a tap turns off
- * all that is on, and while all is off it takes none. Once the head has scrolled away ([isRevealed]) an opaque bar
- * fades in behind it with the room's [name] at its start, on the page's margin, as a [TitleBar] shows its page's
- * title, and under the name one short [line], such as what the room measures: the two weigh against the button on
+ * The top of a room, over its head, laid out as every page's bar ([TitleBar]). It has no back button, as Back is the
+ * phone's own: only the room's [power] button at its end, which stays in its place: in the accent while a light is on
+ * or music plays, grey (or a dark disc on the picture, while that lies under it: [isOnPicture] and not [isRevealed])
+ * while the room is at rest; a tap turns off all that is on, and while all is off it takes none. Once the head has
+ * scrolled away ([isRevealed]) an opaque bar fades in behind it with the room's [name] at its start, on the page's
+ * margin, and under the name one short [line], such as what the room measures: the two weigh against the button on
  * its centre line. Under them the bar keeps room before what scrolls ([Spacing.item]). In edit mode a pencil stands in
  * the button's place ([change]), which opens what changes the room itself.
  */
@@ -181,13 +149,50 @@ public fun RoomBar(
     power: HeadPower? = null,
     change: RoomChange? = null,
 ) {
-    val colours = Zuhause.colours
     val reveal by animateFloatAsState(if (isRevealed) 1f else 0f, Motion.state(), label = "reveal")
+    val onPicture = isOnPicture && !isRevealed
+    val button: (@Composable () -> Unit)? =
+        when {
+            change != null -> {
+                {
+                    RoundButton(
+                        glyph = Glyph.Edit,
+                        description = change.description,
+                        onTap = change.onChange,
+                        tone = if (onPicture) RoundTone.PhotoDark else RoundTone.Quiet,
+                        size = Sizes.headerButton,
+                    )
+                }
+            }
+
+            power != null -> {
+                { HeadPowerButton(power = power, isOnPicture = onPicture) }
+            }
+
+            else -> null
+        }
+    BarRow(ground = { reveal }, modifier = modifier, end = button) {
+        BarWords(title = name, line = line, modifier = Modifier.graphicsLayer { alpha = reveal })
+    }
+}
+
+// A bar's row under the status bar, on the page's ground as far as [ground] says: [words] at its start and [end] at
+// its end, both in the middle of the bar's least height ([Sizes.roomBar]), where a large title's first line stands
+// too ([headInset]), and room under them ([Spacing.item]). Words that grow taller at a large font size grow down from
+// there; the button keeps its place.
+@Composable
+private fun BarRow(
+    ground: () -> Float,
+    end: (@Composable () -> Unit)?,
+    modifier: Modifier = Modifier,
+    words: @Composable () -> Unit,
+) {
+    val colours = Zuhause.colours
     Box(modifier = modifier.fillMaxWidth()) {
         Box(
             Modifier
                 .matchParentSize()
-                .graphicsLayer { alpha = reveal }
+                .graphicsLayer { alpha = ground() }
                 .background(colours.bg),
         )
         Row(
@@ -195,23 +200,15 @@ public fun RoomBar(
             Modifier
                 .fillMaxWidth()
                 .windowInsetsPadding(WindowInsets.statusBars)
-                .padding(start = Spacing.page, end = Spacing.page, bottom = Spacing.item)
-                .heightIn(min = Sizes.roomBar),
-            verticalAlignment = Alignment.CenterVertically,
+                .padding(start = Spacing.page, end = Spacing.page, bottom = Spacing.item),
             horizontalArrangement = Arrangement.spacedBy(Spacing.item),
         ) {
-            BarWords(title = name, line = line, modifier = Modifier.weight(1f).graphicsLayer { alpha = reveal })
-            val onPicture = isOnPicture && !isRevealed
-            if (change != null) {
-                RoundButton(
-                    glyph = Glyph.Edit,
-                    description = change.description,
-                    onTap = change.onChange,
-                    tone = if (onPicture) RoundTone.PhotoDark else RoundTone.Quiet,
-                    size = Sizes.headerButton,
-                )
-            } else if (power != null) {
-                HeadPowerButton(power = power, isOnPicture = onPicture)
+            Box(
+                modifier = Modifier.weight(1f).heightIn(min = Sizes.roomBar),
+                contentAlignment = Alignment.CenterStart,
+            ) { words() }
+            if (end != null) {
+                Box(modifier = Modifier.height(Sizes.roomBar), contentAlignment = Alignment.Center) { end() }
             }
         }
     }
@@ -238,18 +235,17 @@ private fun BarWords(title: String, modifier: Modifier = Modifier, line: String?
 }
 
 /**
- * [content], a head's buttons, in the middle of its large title's first line, so that a button beside the title stands
- * at its height, whatever lies under the title.
+ * How far every head's title line stands under the status bar: as far as a [Sizes.headerButton] stands in the middle
+ * of a bar's least height ([Sizes.roomBar]), so that a page's large title, a room's name and the buttons of every bar
+ * share one line, wherever the page scrolls to.
  */
-@Composable
-public fun OnTitleLine(content: @Composable () -> Unit) {
-    Box(modifier = Modifier.heightIn(min = titleLine()), contentAlignment = Alignment.Center) { content() }
-}
+public val headInset: Dp
+    get() = (Sizes.roomBar - Sizes.headerButton) / 2
 
 /**
- * How far a head's large title stands below the top of its line, the line a head's buttons stand on: as tall as the
- * title's first line or a [Sizes.headerButton], whichever is taller, so that the two meet in their middles. Every head
- * keeps it, with buttons or without, so that a title stands at one height on every screen.
+ * How far a head's large title stands below the top of its line, the line a bar's buttons stand on ([headInset]): as
+ * tall as the title's first line or a [Sizes.headerButton], whichever is taller, so that the two meet in their middles.
+ * Every head keeps it, with buttons or without, so that a title stands at one height on every screen.
  */
 @Composable
 public fun titleInset(): Dp = (titleLine() - displayLine()) / 2

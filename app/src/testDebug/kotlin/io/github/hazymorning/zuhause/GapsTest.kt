@@ -4,10 +4,12 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Composable
@@ -34,9 +36,7 @@ import io.github.hazymorning.zuhause.design.card.CardLook
 import io.github.hazymorning.zuhause.design.card.DeviceCard
 import io.github.hazymorning.zuhause.design.control.SwitchBar
 import io.github.hazymorning.zuhause.design.icon.Glyph
-import io.github.hazymorning.zuhause.design.navigation.HeaderList
-import io.github.hazymorning.zuhause.design.navigation.StepList
-import io.github.hazymorning.zuhause.design.navigation.TabHeader
+import io.github.hazymorning.zuhause.design.navigation.TitledList
 import io.github.hazymorning.zuhause.design.now.NowChip
 import io.github.hazymorning.zuhause.design.now.NowSlide
 import io.github.hazymorning.zuhause.design.room.RoomHero
@@ -101,25 +101,37 @@ class GapsTest {
     val compose = createEmptyComposeRule()
 
     @Test
-    fun aTabsFirstSectionStandsASectionUnderItsHead() = measure(
+    fun aPagesFirstSectionStandsASectionUnderItsTitle() = measure(
         content = {
-            HeaderList(header = { TabHeader(title = TITLE, subtitle = SUBTITLE) }, contentPadding = PaddingValues()) {
-                item { Box(Modifier.fillMaxWidth().height(Sizes.tile).testTag(FIRST)) }
-            }
-        },
-    ) {
-        assertGap(expected = Spacing.section, from = text(SUBTITLE).bottom, to = tagged(FIRST).top, what = "tab head")
-    }
-
-    @Test
-    fun aStepPagesFirstSectionStandsASectionUnderItsTitle() = measure(
-        content = {
-            StepList(title = TITLE, subtitle = SUBTITLE, contentPadding = PaddingValues()) {
+            TitledList(title = TITLE, subtitle = SUBTITLE, contentPadding = PaddingValues()) {
                 item { Box(Modifier.fillMaxWidth().height(Sizes.tile).testTag(FIRST)) }
             }
         },
     ) {
         assertGap(expected = Spacing.section, from = text(SUBTITLE).bottom, to = tagged(FIRST).top, what = "large title")
+    }
+
+    @Test
+    fun aPagesTitleAndButtonStandWhereARoomsDo() = measure(
+        content = {
+            Column {
+                TitledList(
+                    title = TITLE,
+                    subtitle = SUBTITLE,
+                    action = { Box(Modifier.size(Sizes.headerButton).testTag(ACTION)) },
+                    contentPadding = PaddingValues(),
+                    modifier = Modifier.height(PAGE),
+                ) {
+                    item { Box(Modifier.fillMaxWidth().height(Sizes.tile)) }
+                }
+                RoomHero(name = ROOM, hasButton = true)
+            }
+        },
+    ) {
+        // The button stands in the middle of a bar's least height, as a room's does.
+        val button = tagged(ACTION)
+        assertGap(expected = (Sizes.roomBar - Sizes.headerButton) / 2, from = 0f, to = button.top, what = "button")
+        assertGap(expected = PAGE, from = text(TITLE).top, to = text(ROOM).top, what = "page title to room name")
     }
 
     @Test
@@ -366,7 +378,7 @@ class GapsTest {
     @Config(qualifiers = "w448dp-h1600dp-xxhdpi")
     fun aSwitchInAGroupLiesOnItsFaceAsARowAndAHintStandsAHeadingUnderItsGroup() = measure(
         content = {
-            StepList(title = TITLE, contentPadding = PaddingValues()) {
+            TitledList(title = TITLE, contentPadding = PaddingValues()) {
                 item {
                     SettingsSection(title = null) {
                         SettingsGroup(rows = listOf({ SwitchBar(label = WEATHER, isOn = true, onToggle = {}) }))
@@ -510,6 +522,11 @@ private val none = 0.dp
 private const val TITLE = "Zuhause"
 private const val SUBTITLE = "Sonntag, 6. Dez."
 private const val FIRST = "first"
+private const val ACTION = "action"
+private const val ROOM = "Wohnzimmer"
+
+// The height of a page over a room's head in one test, which measures the two alike.
+private val PAGE = 400.dp
 private const val SLIDER_TILE = "Deckenlicht"
 private const val WORDS_TILE = "Stehlampe"
 private const val OFF = "Aus"

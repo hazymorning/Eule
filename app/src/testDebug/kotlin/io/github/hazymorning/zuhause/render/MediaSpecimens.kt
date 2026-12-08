@@ -65,7 +65,9 @@ val mediaSpecimens: List<Specimen> =
             mapOf(
                 "first" to { home: Home? -> Remote(appState(checkNotNull(home)), index = 0) },
                 "second" to { home: Home? -> Remote(appState(checkNotNull(home)), index = 1) },
+                "scrolled" to { home: Home? -> Remote(appState(checkNotNull(home)), index = 0) },
             ),
+            scrolls = mapOf("scrolled" to UNDER_HEAD),
         ),
         Specimen(
             name = "player",
@@ -140,6 +142,9 @@ private fun MusicOf(state: AppState, players: List<PlayerUiState>, chosen: Contr
 
 // What the TV plays in "tv": an app that tells nothing but its name.
 private const val APP = "Prime Video"
+
+// How far "scrolled" scrolls the remote, in dp: its keys some way under its head.
+private const val UNDER_HEAD = 120f
 
 // The sheet of the first music Music shows: its speakers, then the other music and the speakers that play nothing.
 @Composable

@@ -35,8 +35,7 @@ import io.github.hazymorning.zuhause.design.edit.rememberDragScroll
 import io.github.hazymorning.zuhause.design.icon.Glyph
 import io.github.hazymorning.zuhause.design.navigation.HeadPower
 import io.github.hazymorning.zuhause.design.navigation.HeadPowerButton
-import io.github.hazymorning.zuhause.design.navigation.HeaderList
-import io.github.hazymorning.zuhause.design.navigation.TabHeader
+import io.github.hazymorning.zuhause.design.navigation.TitledList
 import io.github.hazymorning.zuhause.design.state.MessageState
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.edit.GridEdit
@@ -123,8 +122,17 @@ private fun Lights(
             )
         HeldSectionScroll(drag)
         CompositionLocalProvider(LocalArranging provides isArranging) {
-            HeaderList(
-                header = { Header(state = state, onSend = onSend, allOff = allOff, isEditing = edit.isEditing) },
+            TitledList(
+                title = stringResource(R.string.lights_title),
+                subtitle =
+                pluralStringResource(
+                    id = R.plurals.lights_count,
+                    count = state.lights.size,
+                    state.lightsOn.size,
+                    state.lights.size,
+                ),
+                // In edit mode nothing switches, so the head keeps its switch to itself.
+                action = AllOffButton(state, onSend, allOff).takeIf { state.lights.isNotEmpty() && !edit.isEditing },
                 contentPadding = contentPadding,
                 scroll = scroll,
             ) {
@@ -146,29 +154,22 @@ private fun Lights(
     }
 }
 
-@Composable
-private fun Header(state: LightsUiState, onSend: SendCommand, allOff: AllOff, isEditing: Boolean) {
-    val on = state.lightsOn
-    val power =
-        HeadPower(
-            description = stringResource(R.string.lights_turn_all_off),
-            state = stringResource(if (on.isEmpty()) R.string.card_off else R.string.card_on),
-            onTurnOff = { allOff.turnOff(litLights(on), on.flatMap { it.subjects }, onSend) }.takeIf { on.isNotEmpty() },
-            isActive = on.isNotEmpty(),
-            isPending = state.lights.any { it.isPending },
+// The head's switch of every light: on while any is, a tap turns all off.
+private fun AllOffButton(state: LightsUiState, onSend: SendCommand, allOff: AllOff): @Composable () -> Unit =
+    {
+        val on = state.lightsOn
+        HeadPowerButton(
+            power =
+            HeadPower(
+                description = stringResource(R.string.lights_turn_all_off),
+                state = stringResource(if (on.isEmpty()) R.string.card_off else R.string.card_on),
+                onTurnOff =
+                { allOff.turnOff(litLights(on), on.flatMap { it.subjects }, onSend) }.takeIf { on.isNotEmpty() },
+                isActive = on.isNotEmpty(),
+                isPending = state.lights.any { it.isPending },
+            ),
         )
-    TabHeader(
-        title = stringResource(R.string.lights_title),
-        subtitle = pluralStringResource(id = R.plurals.lights_count, count = state.lights.size, on.size, state.lights.size),
-        // In edit mode nothing switches, so the header keeps its switch to itself.
-        action =
-        if (state.lights.isEmpty() || isEditing) {
-            null
-        } else {
-            { HeadPowerButton(power = power) }
-        },
-    )
-}
+    }
 
 // What Lights' rooms are drawn from: every light by its key, the columns their rows share, edit mode with the way the
 // rooms are moved, and what the rooms' switches reach.

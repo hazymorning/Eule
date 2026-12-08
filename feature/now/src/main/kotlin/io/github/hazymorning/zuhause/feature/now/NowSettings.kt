@@ -13,7 +13,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import io.github.hazymorning.zuhause.design.Formats
 import io.github.hazymorning.zuhause.design.control.SwitchBar
-import io.github.hazymorning.zuhause.design.navigation.StepList
+import io.github.hazymorning.zuhause.design.navigation.TitledList
 import io.github.hazymorning.zuhause.design.settings.ListRow
 import io.github.hazymorning.zuhause.design.settings.RowMark
 import io.github.hazymorning.zuhause.design.settings.SettingsGroup
@@ -62,7 +62,7 @@ internal fun NowSettingsScreen(
     contentPadding: PaddingValues,
 ) {
     val choices = state.choices
-    StepList(
+    TitledList(
         title = stringResource(R.string.now_name),
         subtitle = stringResource(R.string.now_settings_subtitle),
         contentPadding = contentPadding,

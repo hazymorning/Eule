@@ -19,8 +19,7 @@ import androidx.compose.ui.res.stringResource
 import io.github.hazymorning.zuhause.R
 import io.github.hazymorning.zuhause.design.TestTags
 import io.github.hazymorning.zuhause.design.control.WideButton
-import io.github.hazymorning.zuhause.design.navigation.HeaderList
-import io.github.hazymorning.zuhause.design.navigation.TabHeader
+import io.github.hazymorning.zuhause.design.navigation.TitledList
 import io.github.hazymorning.zuhause.design.settings.ListRow
 import io.github.hazymorning.zuhause.design.settings.RowMark
 import io.github.hazymorning.zuhause.design.settings.SettingsGroup
@@ -69,8 +68,8 @@ fun SettingsScreen(
         snapshotFlow { list.layoutInfo.totalItemsCount > 0 && !list.canScrollForward }.first { it }
         isEndReached = true
     }
-    HeaderList(
-        header = { TabHeader(title = stringResource(R.string.settings_heading)) },
+    TitledList(
+        title = stringResource(R.string.settings_heading),
         contentPadding = contentPadding,
         modifier = modifier.testTag(TestTags.SETTINGS),
         list = list,

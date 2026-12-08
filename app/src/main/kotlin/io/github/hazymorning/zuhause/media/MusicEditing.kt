@@ -10,8 +10,7 @@ import androidx.compose.ui.res.stringResource
 import io.github.hazymorning.zuhause.R
 import io.github.hazymorning.zuhause.SendCommand
 import io.github.hazymorning.zuhause.design.edit.rememberDragScroll
-import io.github.hazymorning.zuhause.design.navigation.HeaderList
-import io.github.hazymorning.zuhause.design.navigation.TabHeader
+import io.github.hazymorning.zuhause.design.navigation.TitledList
 import io.github.hazymorning.zuhause.design.theme.Radii
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.edit.GridEdit
@@ -32,13 +31,9 @@ internal fun MusicInEditMode(
 ) {
     val scroll = rememberDragScroll(rememberLazyListState())
     val byId = state.speakers.associateBy { it.id }
-    HeaderList(
-        header = {
-            TabHeader(
-                title = stringResource(R.string.music_title),
-                subtitle = stringResource(R.string.edit_music_speakers),
-            )
-        },
+    TitledList(
+        title = stringResource(R.string.music_title),
+        subtitle = stringResource(R.string.edit_music_speakers),
         contentPadding = contentPadding,
         scroll = scroll,
     ) {

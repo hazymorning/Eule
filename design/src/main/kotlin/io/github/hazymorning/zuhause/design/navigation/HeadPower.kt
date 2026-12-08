@@ -8,7 +8,7 @@ import io.github.hazymorning.zuhause.design.theme.Sizes
 
 /**
  * The power button of a head, which turns off all that is on under it at once: a room's in its bar, there in every
- * room with lights or players, and Lights' at the end of its tab's head, there while the home has lights.
+ * room with lights or players, and Lights' at the end of its bar, there while the home has lights.
  * [onTurnOff] is null while all is off already. It is in the accent only while something under it [isActive], a light
  * on or music playing, and grey while all is at rest, as an idle player leaves it. [state] says which, for TalkBack.
  */

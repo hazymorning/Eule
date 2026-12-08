@@ -13,9 +13,8 @@ import io.github.hazymorning.zuhause.R
 import io.github.hazymorning.zuhause.design.card.SourceCard
 import io.github.hazymorning.zuhause.design.edit.rememberDragScroll
 import io.github.hazymorning.zuhause.design.icon.Glyph
-import io.github.hazymorning.zuhause.design.navigation.HeaderList
 import io.github.hazymorning.zuhause.design.navigation.SectionHeader
-import io.github.hazymorning.zuhause.design.navigation.TabHeader
+import io.github.hazymorning.zuhause.design.navigation.TitledList
 import io.github.hazymorning.zuhause.design.state.MessageState
 import io.github.hazymorning.zuhause.design.theme.Radii
 import io.github.hazymorning.zuhause.design.theme.Spacing
@@ -38,8 +37,8 @@ internal fun RemoteInEditMode(state: RemoteUiState, contentPadding: PaddingValue
     val isNamed = withSources.size > 1
     val shape = RoundedCornerShape(Radii.key)
     val scroll = rememberDragScroll(rememberLazyListState())
-    HeaderList(
-        header = { TabHeader(title = stringResource(R.string.remote_title)) },
+    TitledList(
+        title = stringResource(R.string.remote_title),
         contentPadding = contentPadding,
         scroll = scroll,
     ) {

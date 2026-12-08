@@ -15,9 +15,7 @@ import io.github.hazymorning.zuhause.SendCommand
 import io.github.hazymorning.zuhause.design.card.pageColumns
 import io.github.hazymorning.zuhause.design.edit.rememberDragScroll
 import io.github.hazymorning.zuhause.design.icon.Glyph
-import io.github.hazymorning.zuhause.design.navigation.HeaderList
-import io.github.hazymorning.zuhause.design.navigation.StepList
-import io.github.hazymorning.zuhause.design.navigation.TabHeader
+import io.github.hazymorning.zuhause.design.navigation.TitledList
 import io.github.hazymorning.zuhause.design.state.MessageState
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.edit.GridEdit
@@ -26,16 +24,15 @@ import io.github.hazymorning.zuhause.layout.SectionForm
 
 /**
  * The favourites, all of them, as Home shows its first ones in a grid: two to a row, each on one line in half of it.
- * Opened from Home's "Show all", it is a page one step down, whose title goes up under its bar; as a tab of the bottom
- * navigation ([isTab]), it has a tab's head. In edit mode ([edit]) it stays as it is: a card moves by its grip or a
- * long press and, set down on the edit bar, leaves the favourites, and a tap opens its sheet.
+ * Opened from Home's "Show all", it is a page one step down; as a tab of the bottom navigation, a tab: either way its
+ * title goes up under its bar. In edit mode ([edit]) it stays as it is: a card moves by its grip or a long press and,
+ * set down on the edit bar, leaves the favourites, and a tap opens its sheet.
  */
 @Composable
 fun FavouritesScreen(
     state: HomeUiState,
     onSend: SendCommand,
     contentPadding: PaddingValues,
-    isTab: Boolean,
     edit: HomeEdit = HomeEdit(),
 ) {
     val scroll = rememberDragScroll(rememberLazyListState())
@@ -73,23 +70,13 @@ fun FavouritesScreen(
             }
         }
     }
-    if (isTab) {
-        HeaderList(
-            header = { TabHeader(title = title, subtitle = subtitle) },
-            contentPadding = contentPadding,
-            scroll = scroll,
-            isHeaderFixed = true,
-            content = sections,
-        )
-    } else {
-        StepList(
-            title = title,
-            subtitle = subtitle,
-            contentPadding = contentPadding,
-            scroll = scroll,
-            content = sections,
-        )
-    }
+    TitledList(
+        title = title,
+        subtitle = subtitle,
+        contentPadding = contentPadding,
+        scroll = scroll,
+        content = sections,
+    )
 }
 
 private const val EMPTY = "empty"

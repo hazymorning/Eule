@@ -377,12 +377,10 @@ private fun HomeEntry(app: App, backStack: NavBackStack<NavKey>, padding: Paddin
 @Composable
 private fun FavouritesEntry(app: App, backStack: NavBackStack<NavKey>, padding: PaddingValues) {
     val state by app.state.collectUiState(::homeUiState)
-    val isTab by app.state.collectUiState { shown -> shown.tabs.any { it.tab == Tab.Favourites } }
     FavouritesScreen(
         state = state,
         onSend = app::send,
         contentPadding = padding,
-        isTab = isTab,
         // The favourites hold no room to open.
         edit = rememberHomeEdit(app, LocalSheets.current, onOpenRoom = {}),
     )

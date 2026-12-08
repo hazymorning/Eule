@@ -2,6 +2,7 @@ package io.github.hazymorning.zuhause.media
 
 import android.icu.text.ListFormatter
 import androidx.compose.animation.Crossfade
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -14,12 +15,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalConfiguration
@@ -47,9 +48,8 @@ import io.github.hazymorning.zuhause.design.media.PlayerProgress
 import io.github.hazymorning.zuhause.design.media.PlayerRow
 import io.github.hazymorning.zuhause.design.media.PlayerTransport
 import io.github.hazymorning.zuhause.design.media.playerWash
-import io.github.hazymorning.zuhause.design.navigation.HeaderList
+import io.github.hazymorning.zuhause.design.navigation.TitledList
 import io.github.hazymorning.zuhause.design.navigation.SectionHeader
-import io.github.hazymorning.zuhause.design.navigation.TabHeader
 import io.github.hazymorning.zuhause.design.settings.SettingsGroup
 import io.github.hazymorning.zuhause.design.state.MessageState
 import io.github.hazymorning.zuhause.design.theme.Accent
@@ -133,10 +133,12 @@ private fun Player(
             val above = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + Spacing.page
             val below = contentPadding.calculateBottomPadding() + Spacing.page
             val room = maxHeight - above - below
+            // Unsaved, so that the player starts at its top each time the tab shows, as every tab does.
+            val scroll = remember { ScrollState(initial = 0) }
             Box(
                 Modifier
                     .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
+                    .verticalScroll(scroll)
                     .padding(top = above, bottom = below),
             ) {
                 val place = placeOf(group)
@@ -306,10 +308,9 @@ private fun Silent(
     contentPadding: PaddingValues,
     onOpen: (SheetKey) -> Unit,
 ) {
-    HeaderList(
-        header = {
-            TabHeader(title = stringResource(R.string.music_title), subtitle = stringResource(R.string.player_idle))
-        },
+    TitledList(
+        title = stringResource(R.string.music_title),
+        subtitle = stringResource(R.string.player_idle),
         contentPadding = contentPadding,
     ) {
         if (state.isEmpty) {
