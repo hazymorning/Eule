@@ -205,12 +205,12 @@ private fun Keys(leader: PlayerUiState, onSend: SendCommand) {
     )
 }
 
-// The volume of all the music's speakers, and under it the key to everything else, which says where the music plays
-// ([place]), marked as a group, a TV or a speaker.
+// The volume of all the music's speakers, and centred under it, a part's distance apart, the key to everything else,
+// which says where the music plays ([place]), marked as a group, a TV or a speaker.
 @Composable
 private fun Sound(group: SpeakerGroupUiState, volume: SliderLevel?, place: String, onOpen: (SheetKey) -> Unit) {
     val leader = group.leader
-    Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.group)) {
+    Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.section)) {
         if (volume != null) {
             LabelledSlider(
                 label = stringResource(if (group.isGroup) R.string.player_group_volume else R.string.player_volume),
