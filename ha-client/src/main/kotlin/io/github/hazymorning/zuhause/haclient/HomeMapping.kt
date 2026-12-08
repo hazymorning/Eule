@@ -597,7 +597,6 @@ internal fun Source.toWeather(control: ControlId?, previous: Weather?): Weather?
         temperatureUnit = state.attributes.string("temperature_unit"),
         daily = forecasts[DAILY]?.mapNotNull { it.toForecast() } ?: old?.daily.orEmpty(),
         hourly = forecasts[HOURLY]?.mapNotNull { it.toForecast() } ?: old?.hourly.orEmpty(),
-        apparentTemperature = state.attributes.double("apparent_temperature"),
         humidity = state.attributes.double("humidity"),
         windSpeed = state.attributes.double("wind_speed"),
         windSpeedUnit = state.attributes.string("wind_speed_unit"),

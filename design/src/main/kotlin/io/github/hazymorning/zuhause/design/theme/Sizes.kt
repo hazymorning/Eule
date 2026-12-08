@@ -151,9 +151,6 @@ public object Sizes {
      */
     public val compactColumn: Dp = 168.dp
 
-    /** The narrowest column, at font scale 1, that keeps three stat boxes to a row. */
-    public val statColumn: Dp = 80.dp
-
     /** The picture at the top of a room, below the status bar: low enough to leave the room's first cards in sight. */
     public val roomHero: Dp = 152.dp
 

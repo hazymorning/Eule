@@ -51,7 +51,6 @@
     <string name="sheet_history_none">Keine Werte in den letzten 24 Stunden</string>
     <string name="sheet_history_unavailable">Der Verlauf lässt sich gerade nicht laden</string>
     <string name="sheet_offline_message">Home Assistant erreicht %1$s gerade nicht. Prüfe Strom und Empfang.</string>
-    <string name="weather_feels">Gefühlt</string>
     <string name="weather_wind">Wind</string>
     <string name="weather_humidity">Luftfeuchte</string>
     <string name="offline_starting">Home Assistant startet neu. Bis es wieder läuft, siehst du den letzten Stand.</string>

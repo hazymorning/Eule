@@ -10,15 +10,13 @@ import androidx.compose.ui.res.stringResource
 import io.github.hazymorning.zuhause.R
 import io.github.hazymorning.zuhause.design.Counts
 import io.github.hazymorning.zuhause.design.Formats
-import io.github.hazymorning.zuhause.design.card.CardGrid
 import io.github.hazymorning.zuhause.design.hour
-import io.github.hazymorning.zuhause.design.theme.Sizes
+import io.github.hazymorning.zuhause.design.settings.SettingsGroup
+import io.github.hazymorning.zuhause.design.settings.SettingsRow
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.weather.ForecastHour
-import io.github.hazymorning.zuhause.design.settings.SettingsGroup
 import io.github.hazymorning.zuhause.design.weather.ForecastRow
 import io.github.hazymorning.zuhause.design.weather.HourlyForecast
-import io.github.hazymorning.zuhause.design.weather.StatBox
 import io.github.hazymorning.zuhause.feature.weatherGlyph
 import io.github.hazymorning.zuhause.feature.weatherText
 import io.github.hazymorning.zuhause.haclient.Weather
@@ -32,9 +30,10 @@ import java.time.temporal.ChronoUnit
 import kotlin.math.roundToInt
 
 /**
- * The [weather] outside, under a head that tells it now ([weatherLine]): how it feels, the wind and the humidity, the
- * hours ahead, then the days ahead from today on as the rows of a group, by their dates, as Home shows them, so that a
- * forecast made yesterday does not call yesterday today.
+ * The [weather] outside, under a head that tells it now ([weatherLine]): the wind and the humidity as the rows of a
+ * group, each its name and its value as a device's readings stand, so that no value breaks however narrow the screen
+ * or large the type; the hours ahead; then the days ahead from today on as the rows of a group, by their dates, as
+ * Home shows them, so that a forecast made yesterday does not call yesterday today.
  */
 @Composable
 fun WeatherContent(weather: Weather) {
@@ -43,9 +42,14 @@ fun WeatherContent(weather: Weather) {
     val today = LocalDate.now()
     val days = weatherDays(weather, today, ZoneId.systemDefault()).take(Counts.forecastDays)
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.group)) {
-        val stats = stats(weather)
-        CardGrid(count = stats.size, columns = stats.size, minColumn = Sizes.statColumn) { index, modifier ->
-            StatBox(label = stats[index].first, value = stats[index].second, modifier = modifier)
+        val readings = readings(weather)
+        if (readings.isNotEmpty()) {
+            SettingsGroup(
+                rows =
+                readings.map { (label, value) ->
+                    @Composable { SettingsRow(label = label, value = value) }
+                },
+            )
         }
         val hours = hours(weather)
         if (hours.isNotEmpty()) HourlyForecast(hours = hours)
@@ -94,21 +98,19 @@ private fun hours(weather: Weather): List<ForecastHour> {
     }
 }
 
+// The wind and the humidity, each by its name, where the weather gives them, as most weather integrations do; nothing
+// stands for a value it does not give.
 @Composable
-private fun stats(weather: Weather): List<Pair<String, String>> {
+private fun readings(weather: Weather): List<Pair<String, String>> {
     val locale = LocalConfiguration.current.locales[0]
-    val unknown = Formats.UNKNOWN_NUMBER
-    return listOf(
-        stringResource(R.string.weather_feels) to
-            (weather.apparentTemperature?.let { Formats.weatherTemperature(it, locale) } ?: unknown),
-        stringResource(R.string.weather_wind) to
-            (
-                weather.windSpeed?.let {
-                    Formats.valueWithUnit(value = it, unit = weather.windSpeedUnit, precision = 0, locale = locale)
-                } ?: unknown
-                ),
-        stringResource(R.string.weather_humidity) to
-            (weather.humidity?.let { Formats.percentage(it.roundToInt(), locale) } ?: unknown),
+    return listOfNotNull(
+        weather.windSpeed?.let { speed ->
+            val wind = Formats.valueWithUnit(value = speed, unit = weather.windSpeedUnit, precision = 0, locale = locale)
+            stringResource(R.string.weather_wind) to wind
+        },
+        weather.humidity?.let { humidity ->
+            stringResource(R.string.weather_humidity) to Formats.percentage(humidity.roundToInt(), locale)
+        },
     )
 }
 

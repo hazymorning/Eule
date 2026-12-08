@@ -234,7 +234,7 @@ class HomeTest {
         val light = home.capabilities(CEILING)
         assertEquals(2200 to 6500, light.minColourTemperature to light.maxColourTemperature)
         val weather = checkNotNull(home.weather)
-        assertEquals(listOf(2.1, 82.0, 13.0), listOf(weather.apparentTemperature, weather.humidity, weather.windSpeed))
+        assertEquals(listOf(82.0, 13.0), listOf(weather.humidity, weather.windSpeed))
         val start = Instant.parse("2026-12-02T01:26:00Z")
         val end = start.plusSeconds(TWO_HOURS).toEpochMilli()
         val dinner = CalendarEvent(title = "Dinner with Sam", start = start.toEpochMilli(), end = end, isAllDay = false)
