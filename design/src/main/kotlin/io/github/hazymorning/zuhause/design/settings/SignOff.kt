@@ -56,13 +56,14 @@ import kotlin.math.sqrt
  * each over the next, which together make as many petals, a dot in each; round the crown, a ring of points, every sixth
  * larger, and a last ring that holds it all.
  *
- * It comes once [isShown]: its ring draws itself round from the top, its arcs leave it one after another, the arches
- * of its crown rise one after another round it, a dot showing in each petal as its arch closes over it, the points
- * show as a sweep passes them and its outer ring draws itself round; once most of it is drawn, the name rises a little
- * into its place as it fades in. Meanwhile the whole of it turns the last of its way into its place. Then, for as long
- * as it is in sight, it lives on as slowly as a tide: it turns on, the way its arcs wind, ripples widen from its
- * middle, and a light goes round it, catching its lines as it passes. Where it is shown from the start, it has simply
- * come; where the phone plays no animations, it rests.
+ * It comes each time it is shown ([isShown]), and goes once it is not, to come anew: its ring draws itself round from
+ * the top, its arcs leave it one after another, the arches of its crown rise one after another round it, a dot showing
+ * in each petal as its arch closes over it, the points show as a sweep passes them and its outer ring draws itself
+ * round, every line starting as softly as it ends; from halfway on, the name rises a little into its place as it fades
+ * in, slowly enough that it never springs into sight. Meanwhile the whole of it turns the last of its way into its
+ * place, and turns on from there without a stop. Then, for as long as it is in sight, it lives on as slowly as a tide:
+ * it turns on, the way its arcs wind, ripples widen from its middle, and a light goes round it, catching its lines as
+ * it passes. Where the phone plays no animations, it rests, whole.
  */
 @Composable
 public fun SignOff(name: String, isShown: Boolean, modifier: Modifier = Modifier) {
@@ -95,13 +96,16 @@ public fun SignOff(name: String, isShown: Boolean, modifier: Modifier = Modifier
 }
 
 // How long the mandala has been coming, in milliseconds: none until it is shown, then ticking with the frames, as
-// slowly as the phone plays its animations; already come where it is shown from the start, and held there where the
-// phone plays none. Its coming is a finite animation; its life after, an endless one, which a test holds still.
+// slowly as the phone plays its animations, and none again once it is not shown; at once come, and held there, where
+// the phone plays none. Its coming is a finite animation; its life after, an endless one, which a test holds still.
 @Composable
 private fun rememberMandalaTime(isShown: Boolean): LongState {
-    val time = remember { mutableLongStateOf(if (isShown) COME else 0L) }
+    val time = remember { mutableLongStateOf(0L) }
     LaunchedEffect(isShown) {
-        if (!isShown) return@LaunchedEffect
+        if (!isShown) {
+            time.longValue = 0L
+            return@LaunchedEffect
+        }
         val scale = coroutineContext[MotionDurationScale]?.scaleFactor ?: 1f
         if (scale == 0f) {
             time.longValue = maxOf(time.longValue, COME)
@@ -238,11 +242,11 @@ private fun DrawScope.drawRipples(mandala: Mandala, now: Long, colour: Color, st
     }
 }
 
-// How far the mandala has turned on at [now], in degrees, once it has come: once round in the drift's time, gathering
-// its pace as the light comes, so that it starts as softly as it moves.
+// How far the mandala has turned on at [now], in degrees, once its turn into place has ended: once round in the
+// drift's time, gathering its pace from a stand until the light has come, so that its turn flows on without a stop.
 private fun drift(now: Long): Float {
-    val from = LIGHT_FROM * COME
-    val gathering = (LIGHT_TO - LIGHT_FROM) * COME
+    val from = TURN_TO * COME
+    val gathering = (LIGHT_TO - TURN_TO) * COME
     val since = (now - from).coerceAtLeast(0f)
     val moved = if (since < gathering) since * since / (2 * gathering) else since - gathering / 2
     return moved * FULL_TURN / Motion.signOffDrift
@@ -391,7 +395,7 @@ private const val RIPPLES = 3
 private const val RIPPLE_SMALLEST = 0.06f
 private const val RIPPLE_LARGEST = 0.38f
 private const val RIPPLE_FADING = 0.4f
-private const val RIPPLE_WEIGHT = 0.6f
+private const val RIPPLE_WEIGHT = 1f
 
 // The light: how wide it is, in degrees; the steps it is laid in; and how far out it reaches, past the outer ring.
 private const val LIGHT_WIDTH = 22f
@@ -416,8 +420,8 @@ private const val POINTS_SWEEP = 0.35f
 private const val DOT_FADE = 0.08f
 private const val RIPPLES_FROM = 0.58f
 private const val RIPPLES_TO = 0.96f
-private const val NAME_FROM = 0.5f
-private const val NAME_TO = 0.81f
+private const val NAME_FROM = 0.42f
+private const val NAME_TO = 1f
 private const val LIGHT_FROM = 1f
 private const val LIGHT_TO = 1.38f
 
@@ -425,8 +429,8 @@ private const val LIGHT_TO = 1.38f
 private val COME: Long = Motion.signOffComing.toLong()
 private val LIVING: Long = (LIGHT_TO * COME).toLong()
 
-// A step along a curve, in degrees: fine enough that it stays round.
-private const val STEP = 0.5f
+// A step along a curve, in degrees: fine enough that it stays round, a line's width long at most.
+private const val STEP = 1f
 
 private const val QUARTER_TURN = 90f
 private const val HALF_TURN = 180f

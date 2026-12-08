@@ -111,17 +111,17 @@ public object Motion {
 
     /**
      * The mandala in the app's mark's shapes at the foot of Settings: how long it takes to come, its lines drawing
-     * themselves one after another, each on [signOffEasing]'s curve, as it turns the last [signOffTurn] degrees into
-     * its place; and then, while it is in sight, how long a light takes to go round it once ([signOffSheen]), a
-     * ripple to widen from its middle ([signOffRipple]) and the mandala to turn round once ([signOffDrift]): slow
-     * enough that it seems at rest at a glance.
+     * themselves one after another, each on [signOffEasing]'s curve, which starts as softly as it ends, so that no
+     * line springs into sight, as it turns the last [signOffTurn] degrees into its place; and then, while it is in
+     * sight, how long a light takes to go round it once ([signOffSheen]), a ripple to widen from its middle
+     * ([signOffRipple]) and the mandala to turn round once ([signOffDrift]): slow, as a tide, but never still.
      */
     public val signOffComing: Int = 2600
     public val signOffTurn: Float = 40f
-    public val signOffSheen: Int = 9000
+    public val signOffSheen: Int = 8000
     public val signOffRipple: Int = 4200
-    public val signOffDrift: Int = 150_000
-    public val signOffEasing: Easing = Decelerate
+    public val signOffDrift: Int = 80_000
+    public val signOffEasing: Easing = CubicBezierEasing(a = 0.37f, b = 0f, c = 0.63f, d = 1f)
 
     /** One breath of a placeholder, out or in, and how far it fades as it breathes out. */
     public val placeholderBreath: Int = 1100

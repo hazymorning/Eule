@@ -1,7 +1,6 @@
 package io.github.hazymorning.zuhause.render
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import io.github.hazymorning.zuhause.App
 import io.github.hazymorning.zuhause.AppState
 import io.github.hazymorning.zuhause.design.sheet.SheetFrame
@@ -157,7 +156,7 @@ private fun AppState.fullestRoom() = checkNotNull(layout).shownRooms().maxBy { i
 
 @Composable
 private fun Page(state: AppState, page: @Composable (App) -> EditPage?) {
-    val app = remember(state) { App().apply { reduce { state } } }
+    val app = rememberBareApp(state)
     val shown = checkNotNull(page(app)) { "No such sheet in this home" }
     ZuhauseTheme {
         SheetOnCanvas {

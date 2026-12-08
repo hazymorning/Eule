@@ -2,7 +2,6 @@ package io.github.hazymorning.zuhause.render
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import io.github.hazymorning.zuhause.App
 import io.github.hazymorning.zuhause.AppState
 import io.github.hazymorning.zuhause.design.navigation.Tab
 import io.github.hazymorning.zuhause.design.sheet.SheetFrame
@@ -124,7 +123,7 @@ private fun BundleEdit(state: AppState) {
     val tv = checkNotNull(state.home).pair().first.id
     val cards = checkNotNull(state.layout).rooms.flatMap { room -> room.groups.flatMap { it.cards } }
     val card = cards.first { it.mainControl == tv }
-    val app = remember(state) { App().apply { reduce { state } } }
+    val app = rememberBareApp(state)
     val key = SheetKey.EditCard(card.key, EditPlace.Room)
     val shown = checkNotNull(cardEditPage(app, key, onDone = {}, pages = noPages))
     ZuhauseTheme {
@@ -136,13 +135,13 @@ private fun BundleEdit(state: AppState) {
 
 @Composable
 private fun BundlesList(state: AppState) {
-    val app = remember(state) { App().apply { reduce { state } } }
+    val app = rememberBareApp(state)
     ZuhauseTheme { BlockPage(BundlesKey, app) }
 }
 
 @Composable
 private fun BundlePage(state: AppState) {
     val tv = checkNotNull(state.home).pair().first.id
-    val app = remember(state) { App().apply { reduce { state } } }
+    val app = rememberBareApp(state)
     ZuhauseTheme { BlockPage(BundleKey(tv), app) }
 }

@@ -55,6 +55,12 @@ public fun NowListSpecimen(weather: Weather?, shown: NowListShown) {
     }
 }
 
+/** The row of what Home's head tells in Settings, as the user finds it at first: every topic on. */
+@Composable
+public fun NowSetUpRowSpecimen() {
+    NowSetUpRow(seen = shownTopics(NowChoices()).size, onOpen = {})
+}
+
 /**
  * The page of what Home's head tells: as the user finds it at first ([hasChosen] false), or once they turned
  * notifications off and weak batteries on.

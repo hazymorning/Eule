@@ -5,13 +5,15 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyListLayoutInfo
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -30,7 +32,6 @@ import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
 import io.github.hazymorning.zuhause.feature.R as FeatureR
 import io.github.hazymorning.zuhause.update.UpdateState
-import kotlinx.coroutines.flow.first
 
 /** The pages Settings opens: how the app looks, the home and its server, privacy, and the open-source licences. */
 data class SettingsPages(
@@ -47,8 +48,8 @@ data class SettingsPages(
  * with: how it looks, with the theme chosen now, and the rows of the blocks that set it up ([setUp]), such as the
  * bundles of speakers. Then the home, by its name and how it is connected, which opens the page of its server, where
  * signing out is. Last the app itself: its version with what its update does, what it keeps and sends, and the
- * licences. The page ends on the app's mark and name ([SignOff]), which come once it has been scrolled to its end, or
- * at once where it is too short to scroll, and stay while Settings is open.
+ * licences. The page ends on the app's mark and name ([SignOff]), which come once half of them is in sight, and come
+ * anew each time the page is scrolled down to them again after they went out of sight.
  */
 @Composable
 fun SettingsScreen(
@@ -63,11 +64,7 @@ fun SettingsScreen(
     pages: SettingsPages = SettingsPages(),
 ) {
     val list = rememberLazyListState()
-    var isEndReached by remember { mutableStateOf(false) }
-    LaunchedEffect(list) {
-        snapshotFlow { list.layoutInfo.totalItemsCount > 0 && !list.canScrollForward }.first { it }
-        isEndReached = true
-    }
+    val isSignOffShown by rememberIsShown(list, key = SIGN_OFF)
     TitledList(
         title = stringResource(R.string.settings_heading),
         contentPadding = contentPadding,
@@ -92,11 +89,38 @@ fun SettingsScreen(
                 SettingsGroup(rows = aboutRows(update = update, actions = actions, pages = pages))
             }
         }
-        item {
-            SignOff(name = stringResource(R.string.app_name), isShown = isEndReached)
+        item(key = SIGN_OFF) {
+            SignOff(name = stringResource(R.string.app_name), isShown = isSignOffShown)
         }
     }
 }
+
+// Whether the item of [list] with [key] is shown: from when at least half of it is in sight until none of it is, so that
+// it never goes while it can be seen, and only comes again once it has been out of sight.
+@Composable
+private fun rememberIsShown(list: LazyListState, key: Any): State<Boolean> {
+    val isShown = remember { mutableStateOf(false) }
+    LaunchedEffect(list, key) {
+        snapshotFlow { list.layoutInfo.shareInSight(key) }.collect { share ->
+            if (share >= SHOWN_SHARE) isShown.value = true else if (share <= 0f) isShown.value = false
+        }
+    }
+    return isShown
+}
+
+// How much of the item with [key] is in sight, from none to all of it: what lies between the list's paddings, which
+// the bars over it cover.
+private fun LazyListLayoutInfo.shareInSight(key: Any): Float {
+    val item = visibleItemsInfo.find { it.key == key }
+    if (item == null || item.size <= 0) return 0f
+    val top = maxOf(item.offset, 0)
+    val bottom = minOf(item.offset + item.size, viewportEndOffset - afterContentPadding)
+    return ((bottom - top).toFloat() / item.size).coerceIn(0f, 1f)
+}
+
+// The key of the page's last item, the app's mark and name, and how much of it must be in sight for it to come.
+private const val SIGN_OFF = "sign_off"
+private const val SHOWN_SHARE = 0.5f
 
 // Edit mode, the screen's one button, and under it what it arranges, in a few words.
 @Composable

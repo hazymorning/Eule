@@ -30,12 +30,18 @@ import io.github.hazymorning.zuhause.feature.collectUiState
 internal fun NowSetUpRow(host: Host, pages: Pages) {
     val model = remember(host) { NowModel.of(host) }
     val seen by model.state.collectUiState { state -> state.choices?.let { shownTopics(it).size } }
+    NowSetUpRow(seen = seen, onOpen = { pages.open(NowSettingsKey) })
+}
+
+/** That row, with how many of the topics the user sees ([seen]), none while that is not known. */
+@Composable
+internal fun NowSetUpRow(seen: Int?, onOpen: () -> Unit) {
     val total = NowTopic.entries.size
     ListRow(
         title = stringResource(R.string.now_name),
         detail = seen?.let { pluralStringResource(R.plurals.now_topics_on, total, it, total) },
         mark = RowMark.Next,
-        onTap = { pages.open(NowSettingsKey) },
+        onTap = onOpen,
     )
 }
 

@@ -306,9 +306,10 @@ public object Sizes {
 
     /**
      * The mandala in the app's mark's shapes at the foot of Settings, across its outer ring: small, a mark under the
-     * page rather than a sign of its own, as the ground of the app's name in its middle.
+     * page rather than a sign of its own, as the ground of the app's name in its middle, but wide enough round the name
+     * that its arcs, ripples and light have room to move.
      */
-    public val signOffArt: Dp = 108.dp
+    public val signOffArt: Dp = 119.dp
 
     /** A line of that mandala: half a hairline, so that many of them make it and none stands out. */
     public val signOffLine: Dp = 0.5.dp
