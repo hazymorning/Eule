@@ -1,8 +1,6 @@
 package io.github.hazymorning.zuhause.settings
 
 import androidx.annotation.StringRes
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListLayoutInfo
@@ -28,8 +26,6 @@ import io.github.hazymorning.zuhause.design.settings.SettingsGroup
 import io.github.hazymorning.zuhause.design.settings.SettingsSection
 import io.github.hazymorning.zuhause.design.settings.SignOff
 import io.github.hazymorning.zuhause.design.theme.Spacing
-import io.github.hazymorning.zuhause.design.theme.Text
-import io.github.hazymorning.zuhause.design.theme.Zuhause
 import io.github.hazymorning.zuhause.feature.R as FeatureR
 import io.github.hazymorning.zuhause.update.UpdateState
 
@@ -44,7 +40,7 @@ data class SettingsPages(
 /**
  * Settings (light-phone6), the last tab, short enough to take in at once: every row either opens a page, which its
  * chevron says, or tells one thing. First edit mode for the whole app ([onEdit]), in which the bottom menu is arranged
- * where it lies, as the one button of the screen, with a line that says what it arranges. Then what the app is set up
+ * where it lies, as the one button of the screen. Then what the app is set up
  * with: how it looks, with the theme chosen now, and the rows of the blocks that set it up ([setUp]), such as the
  * bundles of speakers. Then the home, by its name and how it is connected, which opens the page of its server, where
  * signing out is. Last the app itself: its version with what its update does, what it keeps and sends, and the
@@ -122,24 +118,14 @@ private fun LazyListLayoutInfo.shareInSight(key: Any): Float {
 private const val SIGN_OFF = "sign_off"
 private const val SHOWN_SHARE = 0.5f
 
-// Edit mode, the screen's one button, and under it what it arranges, in a few words.
+// Edit mode, the screen's one button, which says all it needs to.
 @Composable
 private fun EditStart(onEdit: () -> Unit) {
-    Column(
-        modifier = Modifier.padding(horizontal = Spacing.page),
-        verticalArrangement = Arrangement.spacedBy(Spacing.related),
-    ) {
-        WideButton(
-            text = stringResource(R.string.settings_edit),
-            onTap = onEdit,
-            modifier = Modifier.testTag(TestTags.SETTINGS_EDIT),
-        )
-        Text(
-            text = stringResource(R.string.settings_edit_hint),
-            style = Zuhause.type.label,
-            colour = Zuhause.colours.textSecondary,
-        )
-    }
+    WideButton(
+        text = stringResource(R.string.settings_edit),
+        onTap = onEdit,
+        modifier = Modifier.padding(horizontal = Spacing.page).testTag(TestTags.SETTINGS_EDIT),
+    )
 }
 
 // How the app looks, with the theme chosen now; it opens its page.

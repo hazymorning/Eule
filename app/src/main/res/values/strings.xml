@@ -91,7 +91,7 @@
     <string name="room_turned_off">%1$s turned off</string>
     <string name="room_section_lighting">Lighting</string>
     <string name="room_section_media">Media</string>
-    <string name="room_section_climate">Climate and shading</string>
+    <string name="room_section_climate">Climate</string>
     <string name="room_section_scenes">Scenes and routines</string>
     <string name="room_section_security">Security and sensors</string>
     <string name="room_section_other">Other devices</string>

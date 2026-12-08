@@ -23,7 +23,6 @@
     <string name="sign_out_title">Sign out of %1$s?</string>
     <string name="sign_out_body">This phone forgets your layout and favourites. Home Assistant keeps everything.</string>
     <string name="settings_edit">Edit</string>
-    <string name="settings_edit_hint">Arrange cards, rooms and the bottom menu.</string>
     <string name="settings_connection">Connection</string>
     <string name="settings_address">Address</string>
     <string name="settings_theme">Theme</string>

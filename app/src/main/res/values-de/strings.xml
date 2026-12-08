@@ -89,7 +89,7 @@
     <string name="room_turned_off">%1$s ausgeschaltet</string>
     <string name="room_section_lighting">Beleuchtung</string>
     <string name="room_section_media">Medien</string>
-    <string name="room_section_climate">Klima und Beschattung</string>
+    <string name="room_section_climate">Raumklima</string>
     <string name="room_section_scenes">Szenen</string>
     <string name="room_section_security">Sicherheit und Sensoren</string>
     <string name="room_section_other">Weitere Geräte</string>
