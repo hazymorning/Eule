@@ -25,7 +25,7 @@ import io.github.hazymorning.zuhause.edit.HomeEdit
 import io.github.hazymorning.zuhause.layout.SectionForm
 
 /**
- * The favourites, all of them, as Home shows its first ones in a grid: two to a row, each in the size it has on Home.
+ * The favourites, all of them, as Home shows its first ones in a grid: two to a row, each on one line in half of it.
  * Opened from Home's "Show all", it is a page one step down, whose title goes up under its bar; as a tab of the bottom
  * navigation ([isTab]), it has a tab's head. In edit mode ([edit]) it stays as it is: a card moves by its grip or a
  * long press and, set down on the edit bar, leaves the favourites, and a tap opens its sheet.
@@ -68,6 +68,7 @@ fun FavouritesScreen(
                         label = { byKey[it]?.name.orEmpty() },
                         scroll = scroll,
                     ),
+                    isCompact = true,
                 )
             }
         }

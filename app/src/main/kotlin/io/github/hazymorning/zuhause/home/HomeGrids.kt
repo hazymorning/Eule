@@ -29,8 +29,9 @@ import io.github.hazymorning.zuhause.room.roomName
 
 /**
  * Cards as Home shows them, each in the size it has there: in a grid of two to a row, a larger one across the row, or
- * in a row that scrolls sideways ([form]), every one a tile; in edit mode a long press or a grip moves one as [edit]
- * says, and a tap opens its sheet.
+ * in a row that scrolls sideways ([form]), every one a tile there. In a grid of [isCompact] cards, as the favourites
+ * are, every card lies on one line in half the row, its icon beside its name and state. In edit mode a long press or
+ * a grip moves one as [edit] says, and a tap opens its sheet.
  */
 @Composable
 internal fun HomeCards(
@@ -40,6 +41,7 @@ internal fun HomeCards(
     onSend: SendCommand,
     edit: GridEdit<CardKey>,
     modifier: Modifier = Modifier,
+    isCompact: Boolean = false,
 ) {
     val byKey = cards.associateBy { it.key }
     SectionCards(
@@ -49,10 +51,16 @@ internal fun HomeCards(
         rowWidth = columns.column,
         edit = edit,
         modifier = modifier,
-        isWide = { byKey[it]?.isWide == true },
+        isWide = { !isCompact && byKey[it]?.isWide == true },
     ) { key, shown ->
         byKey[key]?.let { card ->
-            HomeCard(card = card, onSend = onSend, isEditing = edit.isEditing, isTile = shown == SectionForm.Row)
+            HomeCard(
+                card = card,
+                onSend = onSend,
+                isEditing = edit.isEditing,
+                isTile = shown == SectionForm.Row,
+                isCompact = isCompact && shown == SectionForm.Grid,
+            )
         }
     }
 }
@@ -103,10 +111,11 @@ internal fun RoomCards(
     }
 }
 
-// A card on Home in its size there, a tile's scene as whole as a device's; in a row ([isTile]) every card is a tile.
+// A card on Home in its size there, a tile's scene as whole as a device's; in a row ([isTile]) every card is a tile,
+// and a [isCompact] one lies on one line in half the row.
 @Composable
-private fun HomeCard(card: CardUiState, onSend: SendCommand, isEditing: Boolean, isTile: Boolean) {
-    val isWide = card.isWide && !isTile
+private fun HomeCard(card: CardUiState, onSend: SendCommand, isEditing: Boolean, isTile: Boolean, isCompact: Boolean) {
+    val isWide = card.isWide && !isTile && !isCompact
     Card(
         card = card,
         onSend = { command, isUse -> onSend(command, card.subjects, isUse) },
@@ -114,6 +123,7 @@ private fun HomeCard(card: CardUiState, onSend: SendCommand, isEditing: Boolean,
         hasVolume = card.size == CardSize.Large && !isTile,
         isEditing = isEditing,
         isWholeTile = !isWide,
+        isCompact = isCompact,
     )
 }
 

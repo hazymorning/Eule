@@ -269,6 +269,7 @@ private fun BlockContent(block: HomeBlock, parts: HomeParts) {
                 columns = parts.columns,
                 onSend = parts.actions.onSend,
                 edit = cardsEdit(actions = edit.favourites, section = section, parts = parts),
+                isCompact = true,
             )
         }
 
@@ -333,19 +334,9 @@ private fun HomeBlock.holdsAnything(state: HomeUiState, hasForecast: Boolean): B
         else -> cards.isNotEmpty()
     }
 
-// The favourites Home shows outside edit mode: as many as fill its places, a larger card taking a row of the grid.
-private fun firstFavourites(cards: List<CardUiState>, form: SectionForm): List<CardUiState> {
-    if (form == SectionForm.Row) return cards.take(Counts.favouriteRowSlots)
-    var taken = 0
-    val shown = mutableListOf<CardUiState>()
-    for (card in cards) {
-        val places = if (card.isWide) TILES_PER_ROW + taken % TILES_PER_ROW else 1
-        if (taken + places > Counts.favouriteSlots) break
-        taken += places
-        shown += card
-    }
-    return shown
-}
+// The favourites Home shows outside edit mode: as many as fill its places, each on one line in half a row.
+private fun firstFavourites(cards: List<CardUiState>, form: SectionForm): List<CardUiState> =
+    cards.take(if (form == SectionForm.Row) Counts.favouriteRowSlots else Counts.favouriteSlots)
 
 // The key of a section of Home among the list's items.
 private fun blockKey(section: Section): String =
@@ -433,7 +424,6 @@ private const val UPDATE = "update"
 private const val WEATHER = "weather"
 
 // Tiles to a row of Home's grid: what a larger card takes, with what it leaves empty of the row before it.
-private const val TILES_PER_ROW = 2
 
 // The day as the phone's language writes it: its weekday in full, its day of the month and its month in short.
 private const val DAY = "EEEEdMMM"
