@@ -71,7 +71,7 @@ import io.github.hazymorning.zuhause.design.theme.rememberBackdrop
 import io.github.hazymorning.zuhause.edit.LocalEditMode
 import io.github.hazymorning.zuhause.edit.Undone
 import io.github.hazymorning.zuhause.edit.UndoneNote
-import io.github.hazymorning.zuhause.edit.rememberEditMode
+import io.github.hazymorning.zuhause.edit.keepEdits
 import io.github.hazymorning.zuhause.edit.rememberHomeEdit
 import io.github.hazymorning.zuhause.edit.undo
 import io.github.hazymorning.zuhause.feature.PlayerUiState
@@ -166,7 +166,7 @@ private fun Screens(app: App) {
     val startOrder = rememberStartOrder(players)
     val accent by app.state.collectUiState { it.accent }
     val corners by app.state.collectUiState { it.corners }
-    val editMode = rememberEditMode()
+    val editMode = app.editMode
     val removeTarget = remember { RemoveTarget() }
     val held = rememberHeld()
     val tabs = rememberTabStates()
@@ -175,7 +175,7 @@ private fun Screens(app: App) {
     val backdrop = rememberBackdrop()
     // What lay on Home when Settings was chosen, which edit mode, started there, comes back to.
     val beforeSettings = remember { mutableStateOf<NavKey?>(null) }
-    val select = { tab: ShownTab ->
+    val show = { tab: ShownTab ->
         val top = backStack.lastOrNull()
         val shown = top.shownTab
         if (tab.tab == shown && tab.tab != Tab.Room) tabs.toTop(tab.tab)
@@ -186,11 +186,29 @@ private fun Screens(app: App) {
         }
         backStack.select(tab)
     }
-    // Settings and search arrange nothing: once either shows, however it was reached, edit mode is over.
-    val arrangesNothing = backStack.lastOrNull().let { it == SettingsKey || it == SearchKey }
-    LaunchedEffect(arrangesNothing) { if (arrangesNothing) editMode.leave() }
+    // Settings and search arrange nothing, so edit mode ends before either shows: at once where nothing changed in it,
+    // else once the user has said whether to keep what changed, and the tab shows after.
+    val select = { tab: ShownTab ->
+        when {
+            !editMode.isOn || !tab.tab.arrangesNothing -> show(tab)
+            editMode.hasChanged(app.state.value.changes) -> sheets.open(SheetKey.LeaveEdit(tab.key))
+            else -> {
+                editMode.leave()
+                show(tab)
+            }
+        }
+    }
+    LaunchedEffect(editMode.next) {
+        val next = editMode.next ?: return@LaunchedEffect
+        editMode.next = null
+        val tab = app.state.value.tabs.find { it.key == next } ?: Tab.entries.find { it.name == next }?.let(::ShownTab)
+        tab?.let(show)
+    }
+    // However else Settings or search came to show, edit mode ends there, keeping what changed.
+    val showsNoArrangement = backStack.lastOrNull()?.tab?.arrangesNothing == true
+    LaunchedEffect(showsNoArrangement) { if (showsNoArrangement && editMode.isOn) app.keepEdits(editMode) }
     val startEdit = {
-        editMode.enter()
+        editMode.enter(app.state.value.changes)
         backStack.remove(SettingsKey)
         val before = beforeSettings.value
         if (before != null) backStack += before
@@ -257,13 +275,21 @@ private fun Screens(app: App) {
                             padding = shownPadding,
                             players = shownPlayers,
                             chosen = chosen,
+                            onSelect = select,
                             onEdit = startEdit,
                         ),
                     )
                     // Back leads back a page as always; on a tab, where it would leave for Home or the app, it ends
-                    // edit mode first.
+                    // edit mode instead: at once where nothing changed in it, else once the user has said whether to
+                    // keep what changed.
                     val isOnTab = backStack.lastOrNull()?.tab != null
-                    BackHandler(enabled = editMode.isOn && isOnTab, onBack = editMode::leave)
+                    BackHandler(enabled = editMode.isOn && isOnTab) {
+                        if (editMode.hasChanged(app.state.value.changes)) {
+                            sheets.open(SheetKey.LeaveEdit())
+                        } else {
+                            editMode.leave()
+                        }
+                    }
                 }
                 // What edit mode holds is drawn over the screens and the dock, on its way to the edit bar.
                 HeldOverlay(held)
@@ -286,11 +312,12 @@ private fun entries(
     padding: State<PaddingValues>,
     players: State<List<PlayerUiState>>,
     chosen: State<ControlId?>,
+    onSelect: (ShownTab) -> Unit,
     onEdit: () -> Unit,
 ): (NavKey) -> NavEntry<NavKey> {
     val back: () -> Unit = { backStack.removeLastOrNull() }
     return entryProvider {
-        entry<HomeKey> { tabs.Content(Tab.Home) { HomeEntry(app, backStack, padding.value) } }
+        entry<HomeKey> { tabs.Content(Tab.Home) { HomeEntry(app, backStack, padding.value, onSelect) } }
         entry<MusicKey> {
             tabs.Content(Tab.Music) {
                 MusicEntry(app = app, players = players.value, chosen = chosen.value, contentPadding = padding.value)
@@ -340,8 +367,14 @@ private fun entries(
     }
 }
 
+// Home, whose update notice leads to Settings as the bottom navigation does ([onSelect]).
 @Composable
-private fun HomeEntry(app: App, backStack: NavBackStack<NavKey>, padding: PaddingValues) {
+private fun HomeEntry(
+    app: App,
+    backStack: NavBackStack<NavKey>,
+    padding: PaddingValues,
+    onSelect: (ShownTab) -> Unit,
+) {
     val state by app.state.collectUiState(::homeUiState)
     val updateVersion by app.update.state.collectUiState(::updateNotice)
     val add = rememberAdd(backStack)
@@ -359,7 +392,7 @@ private fun HomeEntry(app: App, backStack: NavBackStack<NavKey>, padding: Paddin
         headEnd = { features.HomeHead(host = app, pages = pages) },
         onOpenWeather = { sheets.open(SheetKey.Weather) },
         updateVersion = updateVersion,
-        onOpenUpdate = { backStack.select(settingsTab) },
+        onOpenUpdate = { onSelect(settingsTab) },
         onOpenFavourites = { add(FavouritesKey) },
         onRefresh = app::refresh,
         edit = rememberHomeEdit(app, sheets, onOpenRoom = openRoom),
@@ -462,7 +495,7 @@ private fun Bottom(
                 EditBar(
                     canUndo = canUndo,
                     onUndo = { undone.value = app.undo()?.let { Undone(it, turn = (undone.value?.turn ?: 0) + 1) } },
-                    onDone = editMode::leave,
+                    onDone = { app.keepEdits(editMode) },
                     onAdd = top.addPlace()?.let { place -> { sheets.open(SheetKey.Add(place)) } },
                 )
             }
@@ -474,6 +507,9 @@ private fun Bottom(
         if (!showsHome) Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
     }
 }
+
+// Whether this tab's place shows nothing that edit mode arranges, as Settings and search do not.
+private val Tab.arrangesNothing: Boolean get() = this == Tab.Settings || this == Tab.Search
 
 // The page that the list behind edit mode's Add fills while [this] is on top; null where nothing is to add.
 private fun NavKey?.addPlace(): AddPlace? =

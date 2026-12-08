@@ -10,6 +10,7 @@ import io.github.hazymorning.zuhause.layout.CardKey
 import io.github.hazymorning.zuhause.layout.CardSize
 import io.github.hazymorning.zuhause.layout.Container
 import io.github.hazymorning.zuhause.layout.LayoutChange
+import io.github.hazymorning.zuhause.layout.LayoutChangeRecord
 import io.github.hazymorning.zuhause.layout.LayoutKey
 import io.github.hazymorning.zuhause.layout.canUndo
 import io.github.hazymorning.zuhause.layout.setFavourite
@@ -26,6 +27,31 @@ fun App.undo(): EditStep? {
     reduce { it.copy(changes = it.changes.undone()) }
     return editStep(before = state.value.changes, after = undone)
 }
+
+/** Ends [editMode] keeping what changed in it, as Done does. */
+fun App.keepEdits(editMode: EditMode) {
+    editMode.leave()
+}
+
+/**
+ * Ends [editMode] bringing back the changes as they were when it began, the bottom navigation's tabs and what Undo
+ * takes back included: what was moved, changed, added or taken off in it is as it was.
+ */
+fun App.discardEdits(editMode: EditMode) {
+    val start = editMode.leave() ?: return
+    reduce { it.copy(changes = it.changes.restoring(start)) }
+}
+
+/**
+ * These changes with what [start] held brought back: its changes, the bottom navigation's tabs and what Undo takes
+ * back. Changes for another server than [start]'s stay as they are, as what it held was not theirs.
+ */
+internal fun LayoutChangeRecord.restoring(start: LayoutChangeRecord): LayoutChangeRecord =
+    if (serverId != start.serverId) {
+        this
+    } else {
+        copy(changes = start.changes, undo = start.undo, tabs = start.tabs, undoTabs = start.undoTabs)
+    }
 
 /** A name of the user's own for a card or a room; an empty one, or the automatic one, brings the automatic one back. */
 fun App.rename(subject: LayoutKey, name: String) {

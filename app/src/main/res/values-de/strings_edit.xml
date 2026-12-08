@@ -49,6 +49,10 @@
     </plurals>
     <string name="edit_reset_none">Hier hast du noch nichts geändert.</string>
     <string name="edit_reset_button">Zurücksetzen</string>
+    <string name="edit_leave_heading">Änderungen behalten?</string>
+    <string name="edit_leave_body">Beim Verwerfen ist alles wieder wie vor dem Bearbeiten.</string>
+    <string name="edit_leave_keep">Behalten</string>
+    <string name="edit_leave_discard">Verwerfen</string>
     <string name="card_play">Auf %1$s abspielen</string>
     <string name="card_pause">%1$s pausieren</string>
     <string name="card_next">Nächster Titel auf %1$s</string>

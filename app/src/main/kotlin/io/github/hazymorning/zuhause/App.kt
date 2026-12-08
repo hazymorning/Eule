@@ -7,6 +7,7 @@ import io.github.hazymorning.zuhause.connect.announcements
 import io.github.hazymorning.zuhause.connect.isLocalNetworkAllowed
 import io.github.hazymorning.zuhause.connect.routes
 import io.github.hazymorning.zuhause.design.Timing
+import io.github.hazymorning.zuhause.edit.EditMode
 import io.github.hazymorning.zuhause.feature.Host
 import io.github.hazymorning.zuhause.feature.Stored
 import io.github.hazymorning.zuhause.haclient.Announcement
@@ -118,6 +119,12 @@ class App :
 
     /** The room pictures the user chose on the phone. */
     val ownPictures: OwnPictures by lazy { OwnPictures(File(filesDir, "own-pictures")) }
+
+    /**
+     * Edit mode, kept for as long as the app runs, with what it began with; a restart ends it, and what changed in it
+     * stays.
+     */
+    val editMode: EditMode = EditMode()
 
     /** A camera's current still, or null when it does not load. */
     val still: suspend (ControlId) -> ByteArray? = { control -> client.still(control) }

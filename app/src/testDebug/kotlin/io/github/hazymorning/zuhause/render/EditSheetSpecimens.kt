@@ -9,6 +9,7 @@ import io.github.hazymorning.zuhause.design.theme.ZuhauseTheme
 import io.github.hazymorning.zuhause.edit.EditPage
 import io.github.hazymorning.zuhause.edit.addPage
 import io.github.hazymorning.zuhause.edit.cardEditPage
+import io.github.hazymorning.zuhause.edit.leaveEditPage
 import io.github.hazymorning.zuhause.edit.lightsRoomEditPage
 import io.github.hazymorning.zuhause.edit.newSectionPage
 import io.github.hazymorning.zuhause.edit.playerEditPage
@@ -33,8 +34,8 @@ import io.github.hazymorning.zuhause.sheet.rememberSheets
 // first card's of the room with the most cards, the last speaker's in Music, a section's, Home's forecast's, the one
 // that makes a section in that room and a room's on Lights; then
 // the lists behind Add: Home's, with a favourite and a room taken off, a room's, with a card taken off
-// its page, Lights', Music's, the remote's and the bottom menu's. A bare app, never started, holds the state and sends
-// nothing.
+// its page, Lights', Music's, the remote's and the bottom menu's; last the question whether to keep what changed, as
+// edit mode ends without Done. A bare app, never started, holds the state and sends nothing.
 val editSheetSpecimens: List<Specimen> =
     listOf(
         Specimen(
@@ -54,12 +55,13 @@ val editSheetSpecimens: List<Specimen> =
                 "addMusic" to { home: Home? -> AddPage(appState(checkNotNull(home)), AddPlace.Music) },
                 "addRemote" to { home: Home? -> AddPage(appState(checkNotNull(home)), AddPlace.Remote) },
                 "menu" to { home: Home? -> AddPage(appState(checkNotNull(home)), AddPlace.Menu) },
+                "leave" to { home: Home? -> Page(appState(checkNotNull(home))) { app -> leavePage(app) } },
             ),
             tall = true,
             sheets =
             setOf(
                 "favourite", "card", "speaker", "section", "forecast", "newSection", "lightsRoom", "addHome",
-                "addRoom", "addLights", "addMusic", "addRemote", "menu",
+                "addRoom", "addLights", "addMusic", "addRemote", "menu", "leave",
             ),
         ),
     )
@@ -147,6 +149,9 @@ private fun AddPage(state: AppState, place: AddPlace) {
     val sheets = rememberSheets()
     Page(state) { app -> addPage(app, sheets, SheetKey.Add(place)) }
 }
+
+@Composable
+private fun leavePage(app: App): EditPage = leaveEditPage(app, SheetKey.LeaveEdit(), onDone = {})
 
 private fun AppState.fullestRoom() = checkNotNull(layout).shownRooms().maxBy { it.shownCards().size }
 

@@ -121,6 +121,14 @@ sealed interface SheetKey {
     @Serializable
     @SerialName("reset")
     data class Reset(val room: RoomId?) : Edit
+
+    /**
+     * Whether to keep what changed in edit mode, asked as it ends any other way than by Done: by Back on a tab, or for
+     * the tab whose key is [tab], such as Settings, which the app goes on to once the question is answered.
+     */
+    @Serializable
+    @SerialName("leave_edit")
+    data class LeaveEdit(val tab: String? = null) : Edit
 }
 
 /**

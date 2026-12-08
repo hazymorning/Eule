@@ -22,10 +22,11 @@ import io.github.hazymorning.zuhause.sheet.Sheets
 
 /**
  * The sheet of edit mode for [key]: a card's page, a player's, a source's, a section's, a room's on Lights, a room's
- * own, the crop of a room picture, the list behind Add, a tab's glyphs, New room, New section or Reset. Going from one
- * page to the next, the sheet stays and the new page fades in; after a page's last step, the sheet leaves as it does on
- * its close button. A card or room that is gone closes it. What the blocks add to a player's page opens their
- * [pages], such as its bundle's. A page opened from a list leads back to that list, by its last step and by Back.
+ * own, the crop of a room picture, the list behind Add, a tab's glyphs, New room, New section, Reset, or whether to
+ * keep what changed as edit mode ends without Done. Going from one page to the next, the sheet stays and the new page
+ * fades in; after a page's last step, the sheet leaves as it does on its close button. A card or room that is gone
+ * closes it. What the blocks add to a player's page opens their [pages], such as its bundle's. A page opened from a
+ * list leads back to that list, by its last step and by Back.
  */
 @Composable
 fun EditSheet(app: App, sheets: Sheets, key: SheetKey.Edit, pages: Pages) {
@@ -47,6 +48,7 @@ fun EditSheet(app: App, sheets: Sheets, key: SheetKey.Edit, pages: Pages) {
             SheetKey.NewRoom -> newRoomPage(app, sheets)
             is SheetKey.NewSection -> newSectionPage(app, sheets, key)
             is SheetKey.Reset -> resetPage(app = app, room = key.room, onDone = close)
+            is SheetKey.LeaveEdit -> leaveEditPage(app = app, key = key, onDone = close)
         }
     if (page == null) {
         LaunchedEffect(key) { sheets.close() }

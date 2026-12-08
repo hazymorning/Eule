@@ -5,7 +5,6 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -20,11 +19,9 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import io.github.hazymorning.zuhause.design.R
 import io.github.hazymorning.zuhause.design.TestTags
-import io.github.hazymorning.zuhause.design.control.ActionKey
-import io.github.hazymorning.zuhause.design.control.Chip
-import io.github.hazymorning.zuhause.design.control.ChipTone
 import io.github.hazymorning.zuhause.design.control.RoundButton
 import io.github.hazymorning.zuhause.design.control.RoundTone
+import io.github.hazymorning.zuhause.design.control.WideButton
 import io.github.hazymorning.zuhause.design.icon.Glyph
 import io.github.hazymorning.zuhause.design.icon.GlyphIcon
 import io.github.hazymorning.zuhause.design.theme.Alphas
@@ -37,10 +34,11 @@ import io.github.hazymorning.zuhause.design.theme.Zuhause
 import io.github.hazymorning.zuhause.design.theme.translucentFace
 
 /**
- * The bar of edit mode, docked where the player is otherwise: what adds to the page ([onAdd], none on a page that
- * takes nothing), Undo, which rests while there is nothing to undo, and Done, the way out. While something is held
- * that can be taken off its page ([target]), the whole bar is the place to set it down, and says so; it takes the
- * primary ink once what is held is over it. Its face is the docked player's.
+ * The bar of edit mode, docked where the player is otherwise, at the foot of the screen: what adds to the page
+ * ([onAdd], none on a page that takes nothing) and Undo, which rests while there is nothing to undo, as keys of one
+ * glyph, then Done across the rest of the bar, the one large key, which keeps what changed and ends edit mode. While
+ * something is held that can be taken off its page ([target]), the whole bar is the place to set it down, and says so;
+ * it takes the primary ink once what is held is over it, and stays as tall. Its face is the docked player's.
  */
 @Composable
 public fun EditBar(
@@ -65,7 +63,7 @@ public fun EditBar(
             .translucentFace(tone = colours.dock, opacity = Alphas.dock)
             .drawBehind { drawRect(over) }
             .padding(horizontal = Spacing.page, vertical = Sizes.navigationInset)
-            .heightIn(min = Sizes.headerButton),
+            .heightIn(min = Sizes.touch),
         contentAlignment = Alignment.Center,
     ) {
         Crossfade(targetState = target.isOffered, animationSpec = Motion.fade(), label = "bar") { isTarget ->
@@ -86,28 +84,28 @@ private fun Actions(canUndo: Boolean, onUndo: () -> Unit, onDone: () -> Unit, on
         horizontalArrangement = Arrangement.spacedBy(Spacing.item),
     ) {
         if (onAdd != null) {
-            ActionKey(
+            RoundButton(
                 glyph = Glyph.Plus,
-                label = stringResource(R.string.edit_add),
+                description = stringResource(R.string.edit_add),
                 onTap = onAdd,
+                tone = RoundTone.Quiet,
+                size = Sizes.touch,
                 modifier = Modifier.testTag(TestTags.EDIT_ADD),
             )
         }
-        Spacer(Modifier.weight(1f))
         RoundButton(
             glyph = Glyph.Undo,
             description = stringResource(R.string.control_undo),
             onTap = onUndo,
             tone = RoundTone.Quiet,
-            size = Sizes.headerButton,
+            size = Sizes.touch,
             isEnabled = canUndo,
         )
-        // Done as tall as Undo beside it, so that the two read as one row.
-        Chip(
+        // Done takes the rest of the row, as tall as the keys beside it.
+        WideButton(
             text = stringResource(R.string.control_done),
             onTap = onDone,
-            tone = ChipTone.Inverted,
-            modifier = Modifier.testTag(TestTags.EDIT_DONE).heightIn(min = Sizes.headerButton),
+            modifier = Modifier.weight(1f).testTag(TestTags.EDIT_DONE),
         )
     }
 }
@@ -119,7 +117,7 @@ private fun SetDownHere(isOver: Boolean) {
     val colours = Zuhause.colours
     val ink by animateColorAsState(if (isOver) colours.bg else colours.textPrimary, Motion.state(), label = "ink")
     Row(
-        modifier = Modifier.fillMaxWidth().heightIn(min = Sizes.headerButton),
+        modifier = Modifier.fillMaxWidth().heightIn(min = Sizes.touch),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Spacing.item, Alignment.CenterHorizontally),
     ) {

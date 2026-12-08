@@ -49,6 +49,10 @@
     </plurals>
     <string name="edit_reset_none">Nothing is changed here yet.</string>
     <string name="edit_reset_button">Reset</string>
+    <string name="edit_leave_heading">Keep your changes?</string>
+    <string name="edit_leave_body">Discard puts everything back as it was before editing.</string>
+    <string name="edit_leave_keep">Keep</string>
+    <string name="edit_leave_discard">Discard</string>
     <string name="card_play">Play %1$s</string>
     <string name="card_pause">Pause %1$s</string>
     <string name="card_next">Next track on %1$s</string>
