@@ -21,17 +21,17 @@ import io.github.hazymorning.zuhause.design.theme.Zuhause
 /**
  * What the app sends and keeps, on a page of its own from Settings, under the promise it keeps: no account, no ads, no
  * tracking. First whom it talks to, the user's own server and, for its updates, GitHub; then what stays on the phone,
- * and whether a backup of the phone takes it along; last what signing out and uninstalling delete. A pull down closes
- * the page ([onClose]).
+ * and whether a backup of the phone takes it along; last what signing out and uninstalling delete. Where it [closes],
+ * a pull down goes back from the page.
  */
 @Composable
-fun PrivacyScreen(contentPadding: PaddingValues, modifier: Modifier = Modifier, onClose: (() -> Unit)? = null) {
+fun PrivacyScreen(contentPadding: PaddingValues, modifier: Modifier = Modifier, closes: Boolean = false) {
     TitledList(
         title = stringResource(R.string.settings_privacy),
         subtitle = stringResource(R.string.privacy_promise),
         contentPadding = contentPadding,
         modifier = modifier,
-        onClose = onClose,
+        closes = closes,
     ) {
         item {
             SettingsSection(title = stringResource(R.string.privacy_connections)) {

@@ -45,6 +45,8 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
+    // The tests show the real pages on the homes recorded for :layout's tests.
+    sourceSets.getByName("test").resources.directories += rootProject.file("layout/src/test/resources").path
     testOptions {
         unitTests {
             isIncludeAndroidResources = true
@@ -110,7 +112,7 @@ dependencies {
     implementation(libs.activity.compose)
     implementation(libs.navigation3.runtime)
     implementation(libs.navigation3.ui)
-    // The room's own back handler, which drives the room transition from the back gesture.
+    // A back without an edge, a page's pull down, tells NavDisplay's transition apart from the back gesture.
     implementation(libs.navigationevent.compose)
     implementation(libs.lifecycle.runtime.compose)
     implementation(libs.profileinstaller)

@@ -41,6 +41,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -50,6 +51,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Dp
 import io.github.hazymorning.zuhause.design.Formats
 import io.github.hazymorning.zuhause.design.R
 import io.github.hazymorning.zuhause.design.card.percentOf
@@ -252,7 +255,7 @@ private fun HexField(pick: Pick, onPicked: () -> Unit) {
             state = field,
             placeholder = stringResource(R.string.accent_code_example),
             modifier =
-            Modifier.width(Sizes.hexField).onFocusChanged { state ->
+            Modifier.width(hexFieldWidth()).onFocusChanged { state ->
                 if (!state.isFocused && field.code() == null) field.setTextAndPlaceCursorAtEnd(pick.colour.hex)
             },
             keyboardOptions =
@@ -266,6 +269,20 @@ private fun HexField(pick: Pick, onPicked: () -> Unit) {
             inputTransformation = hexOnly,
             isQuiet = true,
         )
+    }
+}
+
+// The width of the field for a hex code: [Sizes.hexField], or, where the font has grown, the widest code at the phone's
+// font scale with the field's insets, so that no digit of it is ever cut off.
+@Composable
+private fun hexFieldWidth(): Dp {
+    val style = Zuhause.type.body
+    val density = LocalDensity.current
+    val measurer = rememberTextMeasurer(cacheSize = 0)
+    return remember(style, density, measurer) {
+        val widest = HEX_CHARS.maxBy { digit -> measurer.measure(digit.toString(), style).size.width }
+        val code = measurer.measure(HASH + widest.toString().repeat(HEX_DIGITS), style, maxLines = 1).size.width
+        with(density) { maxOf(Sizes.hexField, code.toDp() + Spacing.inset * 2) }
     }
 }
 
@@ -323,6 +340,7 @@ private const val HUE_VALUE = 0.85f
 private const val HASH = "#"
 private const val HEX = 16
 private const val HEX_DIGITS = 6
+private const val HEX_CHARS = "0123456789ABCDEF"
 private const val FULL_TURN = 360f
 
 // The shape of an accent to choose.

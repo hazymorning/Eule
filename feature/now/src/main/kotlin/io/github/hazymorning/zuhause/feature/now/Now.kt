@@ -22,9 +22,7 @@ public object Now : Feature {
 
     override val pages: List<Page<*>> =
         listOf(
-            Page(NowSettingsKey::class, NowSettingsKey.serializer()) { _, host, _, onClose ->
-                NowSettingsEntry(host, onClose)
-            },
+            Page(NowSettingsKey::class, NowSettingsKey.serializer()) { _, host, _ -> NowSettingsEntry(host) },
         )
 
     override val setUp: Slot = { host, pages -> NowSetUpRow(host, pages) }

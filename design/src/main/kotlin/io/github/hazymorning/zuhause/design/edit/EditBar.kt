@@ -111,7 +111,7 @@ private fun Actions(canUndo: Boolean, onUndo: () -> Unit, onDone: () -> Unit, on
 }
 
 // What the bar says while it is the place to set something down: in the page's ink once what is held is over it, as
-// the bar then is the primary ink.
+// the bar then is the primary ink. It stays whole on its one line, so that the bar keeps its height and says all of it.
 @Composable
 private fun SetDownHere(isOver: Boolean) {
     val colours = Zuhause.colours
@@ -122,6 +122,12 @@ private fun SetDownHere(isOver: Boolean) {
         horizontalArrangement = Arrangement.spacedBy(Spacing.item, Alignment.CenterHorizontally),
     ) {
         GlyphIcon(glyph = Glyph.Minus, tint = ink, size = Sizes.iconSmall)
-        Text(text = stringResource(R.string.edit_remove_here), style = Zuhause.type.body, colour = ink, maxLines = 1)
+        Text(
+            text = stringResource(R.string.edit_remove_here),
+            style = Zuhause.type.body,
+            colour = ink,
+            maxLines = 1,
+            fits = true,
+        )
     }
 }

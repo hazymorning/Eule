@@ -22,6 +22,7 @@ import io.github.hazymorning.zuhause.R
 import io.github.hazymorning.zuhause.design.card.CardGrid
 import io.github.hazymorning.zuhause.design.card.Columns
 import io.github.hazymorning.zuhause.design.room.roomCardHeight
+import io.github.hazymorning.zuhause.design.room.roomCardWidth
 import io.github.hazymorning.zuhause.design.state.Placeholder
 import io.github.hazymorning.zuhause.design.theme.Motion
 import io.github.hazymorning.zuhause.design.theme.Radii
@@ -54,7 +55,7 @@ internal fun LazyListScope.homeSkeleton(columns: Columns) {
                     modifier = Modifier.fillMaxWidth().wrapContentWidth(align = Alignment.Start, unbounded = true),
                     horizontalArrangement = Arrangement.spacedBy(Spacing.item),
                 ) {
-                    repeat(ROOMS) { Placeholder(Modifier.width(columns.room).height(roomCardHeight())) }
+                    repeat(ROOMS) { Placeholder(Modifier.width(roomCardWidth(columns)).height(roomCardHeight())) }
                 }
             }
             Part(isHeaded = true) {

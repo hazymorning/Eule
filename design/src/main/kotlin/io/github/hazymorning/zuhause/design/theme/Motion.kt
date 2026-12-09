@@ -21,6 +21,7 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
+import androidx.navigationevent.NavigationEvent
 import kotlin.math.cos
 import kotlin.math.exp
 import kotlin.math.sin
@@ -35,7 +36,8 @@ import kotlin.time.Duration.Companion.milliseconds
  *   what lies around it follows where it is laid out, frame by frame, rather than chasing it with a motion of its own.
  * - What comes or goes, or changes its face, fades ([fade], [state]), in 200 ms; a glyph or a word crossfades.
  * - A whole screen or a sheet: a pushed screen or a sheet arrives on a decelerating curve and leaves a little faster on
- *   an accelerating one; tabs and rooms fade through one another ([fadeThrough]), the one at a time.
+ *   an accelerating one; tabs and rooms fade through one another ([fadeThrough]), the one at a time; a page pulled down
+ *   to close goes down with the finger over the screen beneath, which waits under it ([pullAway]).
  * - What turns in place, the slides of what is going on now in Home's head ([turnAway], [turnIn]).
  * Nothing zooms or bounces; only a glyph that turns grows the last fifth of its size as it comes ([turnGlyph]).
  */
@@ -144,6 +146,28 @@ public object Motion {
             targetContentZIndex = -1f,
             sizeTransform = null,
         )
+
+    /**
+     * Back by a pull down, which comes from no edge ([NavigationEvent.EDGE_NONE]): the screen beneath waits under the
+     * page as it is, and the page stays over it until back is done or the pull is over. The page goes down by itself,
+     * with the finger and on as the pull lets it go, so that it keeps to the finger to the pixel and lifts off the
+     * screen beneath within its own room, as no motion of the screens could move it.
+     */
+    public val pullAway: ContentTransform =
+        ContentTransform(
+            targetContentEnter = EnterTransition.None,
+            // An exit that changes nothing: it only keeps the page while the transition runs.
+            initialContentExit = fadeOut(tween(durationMillis = LEAVE), targetAlpha = 1f),
+            targetContentZIndex = -1f,
+            sizeTransform = null,
+        )
+
+    /**
+     * Back by a gesture that comes from the edge at [swipeEdge]: by the back gesture from either side as [byGesture]
+     * says, and by a pull down, which comes from none, as [pullAway].
+     */
+    public fun back(swipeEdge: Int, byGesture: ContentTransform): ContentTransform =
+        if (swipeEdge == NavigationEvent.EDGE_NONE) pullAway else byGesture
 
     /** Back from a pushed screen: it slides away above the screen beneath. */
     public val pushAway: ContentTransform =

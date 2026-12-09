@@ -54,9 +54,9 @@ internal fun BundlesRow(host: Host, pages: Pages) {
     )
 }
 
-/** The bundles page on its key; a player's row opens that player's page, and a pull down closes it ([onClose]). */
+/** The bundles page on its key; a player's row opens that player's page, and a pull down goes back from it. */
 @Composable
-internal fun BundlesEntry(host: Host, pages: Pages, onClose: () -> Unit) {
+internal fun BundlesEntry(host: Host, pages: Pages) {
     val state by host.state.collectUiState(::bundlesUiState)
     BundlesScreen(
         state = state,
@@ -64,13 +64,13 @@ internal fun BundlesEntry(host: Host, pages: Pages, onClose: () -> Unit) {
         onBundleAll = { host.bundleAll(state.suggested.map { it.bundle }) },
         onOpen = { pages.open(BundleKey(it)) },
         contentPadding = WindowInsets.navigationBars.asPaddingValues(),
-        onClose = onClose,
+        closes = true,
     )
 }
 
-/** A player's bundle page on its key; it closes once the player is gone. */
+/** A player's bundle page on its key, which a pull down goes back from; it closes once the player is gone. */
 @Composable
-internal fun BundleEntry(host: Host, pages: Pages, key: BundleKey, onClose: () -> Unit) {
+internal fun BundleEntry(host: Host, pages: Pages, key: BundleKey) {
     val state by host.state.collectUiState { bundleEditUiState(it, key.main) }
     val shown = state
     if (shown == null) {
@@ -84,14 +84,14 @@ internal fun BundleEntry(host: Host, pages: Pages, key: BundleKey, onClose: () -
         onTaking = { part, member -> host.toggleTaking(shown, part, member) },
         onDissolve = { host.dissolve(shown.main) },
         contentPadding = WindowInsets.navigationBars.asPaddingValues(),
-        onClose = onClose,
+        closes = true,
     )
 }
 
 /**
  * Bundle speakers: the players that look like one speaker or TV several integrations know, each to bundle with a tap
  * or all at once; the user's bundles; then every player in none. A bundle's or a player's row opens its page, where the
- * players it shows as one with are chosen. A pull down closes the page ([onClose]).
+ * players it shows as one with are chosen. Where it [closes], a pull down goes back from the page.
  */
 @Composable
 internal fun BundlesScreen(
@@ -100,13 +100,13 @@ internal fun BundlesScreen(
     onBundleAll: () -> Unit,
     onOpen: (ControlId) -> Unit,
     contentPadding: PaddingValues,
-    onClose: (() -> Unit)? = null,
+    closes: Boolean = false,
 ) {
     TitledList(
         title = stringResource(R.string.bundles_heading),
         subtitle = stringResource(R.string.bundles_subtitle),
         contentPadding = contentPadding,
-        onClose = onClose,
+        closes = closes,
     ) {
         if (state.suggested.isNotEmpty()) {
             item(key = SUGGESTED) {
@@ -187,8 +187,8 @@ internal fun BundlesScreen(
  * A player's bundle: the other players it shows as one with, such as a TV with the amplifier its sound plays through,
  * each as a row that a tap takes in or out at once; the last one out leaves it on its own again. Then who does what:
  * for each part more than one member could take, a row unfolds those that could, to choose the one that takes it, such
- * as the volume ([onRole]), or those that share it, playback and power ([onTaking]). Dissolve ends it. A pull down
- * closes the page ([onClose]).
+ * as the volume ([onRole]), or those that share it, playback and power ([onTaking]). Dissolve ends it. Where it
+ * [closes], a pull down goes back from the page.
  */
 @Composable
 internal fun BundleScreen(
@@ -198,13 +198,13 @@ internal fun BundleScreen(
     onTaking: (BundlePart, ControlId) -> Unit,
     onDissolve: () -> Unit,
     contentPadding: PaddingValues,
-    onClose: (() -> Unit)? = null,
+    closes: Boolean = false,
 ) {
     TitledList(
         title = state.player.name,
         subtitle = detail(state.player),
         contentPadding = contentPadding,
-        onClose = onClose,
+        closes = closes,
     ) {
         item(key = MEMBERS) {
             SettingsSection(title = stringResource(R.string.edit_bundle)) {

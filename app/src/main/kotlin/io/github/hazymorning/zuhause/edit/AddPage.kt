@@ -149,8 +149,8 @@ private fun Group(
     }
 }
 
-// A row, ticked while what it stands for is on the page. A tab that the menu has leads with its glyph, a tap on which
-// opens the glyphs it can wear.
+// A row, ticked while what it stands for is on the page. A tab leads with its glyph on the same face in every row, a
+// tap on which opens the glyphs it can wear while the menu has it; faded while it does not.
 @Composable
 private fun Row(row: AddRow, onToggle: (Boolean) -> Unit, onGlyph: (ShownTab) -> Unit) {
     val tab = (row.item as? AddItem.Tab)?.tab
@@ -167,19 +167,13 @@ private fun Row(row: AddRow, onToggle: (Boolean) -> Unit, onGlyph: (ShownTab) ->
         lead =
         tab?.let { shown ->
             {
-                if (row.isOn) {
-                    RoundButton(
-                        glyph = shown.glyph,
-                        description = stringResource(R.string.edit_glyph),
-                        onTap = { onGlyph(shown) },
-                        tone = RoundTone.Quiet,
-                    )
-                } else {
-                    Box(Modifier.size(Sizes.action), contentAlignment = Alignment.Center) {
-                        val tint = Zuhause.colours.textSecondary
-                        GlyphIcon(glyph = shown.glyph, tint = tint, size = Sizes.iconNavigation)
-                    }
-                }
+                RoundButton(
+                    glyph = shown.glyph,
+                    description = stringResource(R.string.edit_glyph),
+                    onTap = { onGlyph(shown) }.takeIf { row.isOn },
+                    tone = RoundTone.Quiet,
+                    isEnabled = row.isOn,
+                )
             }
         },
     )

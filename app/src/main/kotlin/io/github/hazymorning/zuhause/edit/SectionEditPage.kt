@@ -59,7 +59,7 @@ internal fun sectionEditPage(app: App, sheets: Sheets, key: SheetKey.EditSection
                 NameField(name = name, automatic = automatic) { app.rename(section.subject, it) }
             }
             if (section != Section.Weather) {
-                Labelled(stringResource(R.string.edit_form)) { FormTabs(form = shown.form) { app.setForm(section, it) } }
+                FormTabs(form = shown.form) { app.setForm(section, it) }
             }
             val rows =
                 buildList<@Composable () -> Unit> {

@@ -33,7 +33,7 @@ import io.github.hazymorning.zuhause.design.theme.WithCorners
  * tabs, the accent as a row of swatches with a colour of one's own behind the last, how round the [corners] are as a
  * slider from square to round, and the language as a list, each named in its own language as Android's lists name
  * them, the chosen one with a check. The corners show on this page while the slider moves, and the whole app takes them
- * once the finger lifts. A pull down closes the page ([onClose]).
+ * once the finger lifts. Where it [closes], a pull down goes back from the page.
  */
 @Composable
 fun AppearanceScreen(
@@ -47,7 +47,7 @@ fun AppearanceScreen(
     onLanguage: (Language) -> Unit,
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
-    onClose: (() -> Unit)? = null,
+    closes: Boolean = false,
 ) {
     // The corners the slider is on while they are not kept yet; once they are, the kept ones show.
     var moving by remember { mutableStateOf<Corners?>(null) }
@@ -66,7 +66,7 @@ fun AppearanceScreen(
             onLanguage = onLanguage,
             contentPadding = contentPadding,
             modifier = modifier,
-            onClose = onClose,
+            closes = closes,
         )
     }
 }
@@ -84,13 +84,13 @@ private fun AppearanceList(
     onLanguage: (Language) -> Unit,
     contentPadding: PaddingValues,
     modifier: Modifier,
-    onClose: (() -> Unit)?,
+    closes: Boolean,
 ) {
     TitledList(
         title = stringResource(R.string.settings_appearance),
         contentPadding = contentPadding,
         modifier = modifier,
-        onClose = onClose,
+        closes = closes,
     ) {
         item {
             SettingsSection(title = stringResource(R.string.settings_theme)) {

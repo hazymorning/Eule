@@ -21,12 +21,8 @@ public object Bundles : Feature {
 
     override val pages: List<Page<*>> =
         listOf(
-            Page(BundlesKey::class, BundlesKey.serializer()) { _, host, pages, onClose ->
-                BundlesEntry(host, pages, onClose)
-            },
-            Page(BundleKey::class, BundleKey.serializer()) { key, host, pages, onClose ->
-                BundleEntry(host, pages, key, onClose)
-            },
+            Page(BundlesKey::class, BundlesKey.serializer()) { _, host, pages -> BundlesEntry(host, pages) },
+            Page(BundleKey::class, BundleKey.serializer()) { key, host, pages -> BundleEntry(host, pages, key) },
         )
 
     override val setUp: Slot = { host, pages -> BundlesRow(host, pages) }

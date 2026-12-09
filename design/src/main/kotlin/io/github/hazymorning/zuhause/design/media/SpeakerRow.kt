@@ -14,18 +14,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import io.github.hazymorning.zuhause.design.Formats
-import io.github.hazymorning.zuhause.design.R
 import io.github.hazymorning.zuhause.design.control.Slider
 import io.github.hazymorning.zuhause.design.control.SliderLevel
 import io.github.hazymorning.zuhause.design.control.pendingRing
 import io.github.hazymorning.zuhause.design.control.rememberHaptics
-import io.github.hazymorning.zuhause.design.control.rememberHint
 import io.github.hazymorning.zuhause.design.icon.Glyph
 import io.github.hazymorning.zuhause.design.icon.GlyphIcon
 import io.github.hazymorning.zuhause.design.theme.Motion
@@ -41,7 +36,7 @@ import io.github.hazymorning.zuhause.design.theme.rounded
  * "Kitchen · nothing playing"), so a tap never interrupts something unseen, and at its end a mark that says whether it
  * plays the music too (the accent with a check) or could (a quiet plus). The whole row adds it or takes it out
  * ([onToggle]) at once; the speaker whose music it is has no mark and stays. While it plays along with others, its own
- * protected [volume] lies under it across the row, with its value at the end of the row's second line. [isPending]
+ * protected [volume] lies under it across the row, its slider telling its value. [isPending]
  * turns a ring around the mark until the home confirms; an [error] says under the name why the last change did not
  * take. Rows go in a `SettingsGroup`; the last of a group right on a sheet ends on its words, or its volume, with no
  * room of its own under them.
@@ -85,9 +80,7 @@ public fun SpeakerRow(
                     colour = colours.textPrimary,
                     maxLines = 2,
                 )
-                // The volume's value stands with the rest of the row's words, never beside its slider.
-                val value = ownVolume?.valueText
-                val line = error ?: listOfNotNull(detail, value).joinToString(Formats.SEPARATOR).ifEmpty { null }
+                val line = error ?: detail
                 if (line != null) {
                     Text(
                         text = line,
@@ -124,27 +117,9 @@ private fun Mark(isGrouped: Boolean, isPending: Boolean) {
     }
 }
 
-// A speaker's own volume across its row, under its words, and under it, after a short touch, how to move it.
+// A speaker's own volume across its row, under its words, which tells its value and, after a short touch, how to move
+// it.
 @Composable
 private fun Volume(level: SliderLevel, name: String) {
-    var isHintShown by rememberHint()
-    Column(modifier = Modifier.padding(bottom = Spacing.row)) {
-        Slider(
-            value = level.value,
-            onValueChange = level.onChange,
-            description = name,
-            valueText = level.valueText,
-            onValueChangeFinished = level.onChangeFinished,
-            isProtected = level.isProtected,
-            onShortTouch = { isHintShown = true },
-        )
-        if (isHintShown) {
-            Text(
-                text = stringResource(R.string.control_hold_volume),
-                style = Zuhause.type.label,
-                colour = Zuhause.colours.textPrimary,
-                modifier = Modifier.padding(top = Spacing.related),
-            )
-        }
-    }
+    Slider(level = level, description = name, modifier = Modifier.padding(bottom = Spacing.row))
 }

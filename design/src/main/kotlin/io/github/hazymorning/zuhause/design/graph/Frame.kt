@@ -6,16 +6,21 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.temporal.ChronoUnit
 
-/** Where a [LineGraph] draws: its [plot], the hours from [start] to [end] across it and the [range] of values up it. */
+/**
+ * Where a [LineGraph] draws: its [plot], the hours from [start] to [end] across it and the [range] of values up it. The
+ * hours keep [reach] inside the plot's sides, as far as the line's round ends reach past its first and last point, so
+ * that the line starts and ends where the hairlines do.
+ */
 internal class Frame(
     val plot: Rect,
     private val start: Long,
     private val end: Long,
     private val range: ClosedFloatingPointRange<Double>?,
+    private val reach: Float = 0f,
 ) {
     fun across(time: Long): Float {
         val share = (time - start).toFloat() / (end - start).coerceAtLeast(minimumValue = 1)
-        return plot.left + plot.width * share.coerceIn(minimumValue = 0f, maximumValue = 1f)
+        return plot.left + reach + (plot.width - reach * 2) * share.coerceIn(minimumValue = 0f, maximumValue = 1f)
     }
 
     // The middle while all values are one.

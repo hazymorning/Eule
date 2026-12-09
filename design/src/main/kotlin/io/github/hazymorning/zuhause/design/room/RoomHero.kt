@@ -133,7 +133,7 @@ private fun Title(name: String, line: String?, modifier: Modifier) {
                 text = line,
                 style = Zuhause.type.body,
                 colour = colours.textSecondary,
-                maxLines = 1,
+                maxLines = 2,
                 modifier = Modifier.padding(top = Spacing.line),
             )
         }

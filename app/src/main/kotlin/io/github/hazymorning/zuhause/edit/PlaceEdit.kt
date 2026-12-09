@@ -37,7 +37,7 @@ internal fun RemoveRow(onRemove: () -> Unit, onDone: () -> Unit) {
         rows =
         listOf {
             ListRow(
-                title = stringResource(R.string.edit_remove_from_page),
+                title = stringResource(R.string.edit_remove),
                 isPlain = true,
                 onTap = {
                     onRemove()

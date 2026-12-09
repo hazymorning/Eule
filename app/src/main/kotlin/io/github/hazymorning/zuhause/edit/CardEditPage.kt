@@ -135,7 +135,7 @@ private fun Everywhere(
             addAll(blocks)
             add {
                 ListRow(
-                    title = stringResource(R.string.edit_hide_everywhere),
+                    title = stringResource(R.string.edit_hide),
                     isPlain = true,
                     onTap = {
                         app.setShown(LayoutKey.Card(card.key), isShown = false)

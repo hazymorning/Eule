@@ -81,10 +81,10 @@
     <string name="weather_card_chance">Regenwahrscheinlichkeit %1$s</string>
     <string name="weather_card_amount">Niederschlag %1$s</string>
     <plurals name="room_lights_on">
-        <item quantity="one">%d Licht an</item>
-        <item quantity="other">%d Lichter an</item>
+        <item quantity="one">%d\u00A0Licht\u00A0an</item>
+        <item quantity="other">%d\u00A0Lichter\u00A0an</item>
     </plurals>
-    <string name="room_lights_off">Lichter aus</string>
+    <string name="room_lights_off">Lichter\u00A0aus</string>
     <string name="room_turn_off">%1$s ausschalten</string>
     <string name="room_turned_off">%1$s ausgeschaltet</string>
     <string name="room_section_lighting">Beleuchtung</string>

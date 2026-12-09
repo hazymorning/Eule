@@ -32,7 +32,8 @@ import io.github.hazymorning.zuhause.design.Formats
 
 /**
  * A text in one of the kit's [TextStyles]; a large title's spaces stand a little wider, as its style says, and the dot
- * of each [Formats.SEPARATOR] stands [SEPARATOR_GAP] sp off the words on either side. What runs past its last line ends
+ * of each [Formats.SEPARATOR] stands [SEPARATOR_GAP] sp off the words on either side and keeps to the words before it,
+ * so that a line that wraps there ends on the dot rather than starting with it. What runs past its last line ends
  * in an ellipsis. A text of more than one line keeps its words whole and hyphenates a word that is wider than its
  * line, and only such a word ([WholeWords]). A text that [fits], a value such as a temperature, which must not be cut,
  * stays whole on one line: where the line is too narrow for it, it shrinks, by as little as it needs and as far as
@@ -164,13 +165,14 @@ private const val HYPHENATED = 1
 private const val FILLED = 2
 
 // [text] with its spaces set apart, or null where none is: each space of a large title tracked by [extra] over the
-// letters' [tracking], and the two spaces around each separator's dot widened to part it evenly from its words.
+// letters' [tracking], and the two spaces around each separator's dot widened to part it evenly from its words, the
+// first of them one that does not break, so that the dot stays with the words before it.
 private fun spaced(text: String, extra: TextUnit, tracking: TextUnit, size: TextUnit): AnnotatedString? {
     val widens = extra.isSpecified && ' ' in text
     val separates = size.isSp && Formats.SEPARATOR in text
     if (!widens && !separates) return null
     return buildAnnotatedString {
-        append(text)
+        append(if (separates) text.replace(Formats.SEPARATOR, GLUED_SEPARATOR) else text)
         if (widens) {
             val spacing = (tracking.value + extra.value).em
             text.forEachIndexed { index, character ->
@@ -198,6 +200,9 @@ internal fun setWords(text: String, style: TextStyle): AnnotatedString =
 
 // How far a separator's dot stands off the words on either side, in sp.
 private const val SEPARATOR_GAP = 6f
+
+// The separator as a text sets it: the space before its dot one that does not break.
+private val GLUED_SEPARATOR = Formats.SEPARATOR.replaceFirst(' ', '\u00A0')
 
 // What parts a dot from a word without help, in em: Geologica's space and the side bearing of its middle dot.
 private const val SPACE_AND_BEARING = 0.3f

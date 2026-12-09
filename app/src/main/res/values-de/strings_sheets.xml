@@ -62,5 +62,4 @@
     <string name="offline_home_only">Home Assistant ist nur in deinem Heimnetz erreichbar. Du siehst den Stand von %1$s.</string>
     <string name="offline_unreachable">Home Assistant antwortet nicht. Du siehst den Stand von %1$s.</string>
     <string name="sheet_light_mood">Lichtstimmung</string>
-    <string name="sheet_light_colour">Lichtfarbe</string>
 </resources>

@@ -29,8 +29,9 @@ dependencies {
     api(libs.compose.ui.graphics)
     api(libs.compose.ui.text)
     api(libs.compose.foundation)
-    // Material 3 runs underneath the theme only; feature code never sees it.
-    // A back gesture cancels a move in edit mode (Move.kt).
+    // The back gesture takes a sheet away as far as it goes (Sheet.kt).
     implementation(libs.activity.compose)
+    // A pull down that closes a page goes back as the back gesture does, the screen beneath showing (PullBack.kt).
+    implementation(libs.navigationevent.compose)
     testImplementation(libs.junit)
 }

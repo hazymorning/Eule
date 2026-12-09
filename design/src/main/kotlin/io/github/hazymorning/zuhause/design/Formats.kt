@@ -55,6 +55,7 @@ public object Formats {
     private const val MILLIS_A_SECOND = 1000.0
     private const val NARROW_NO_BREAK_SPACE = "\u202F"
     private val HOUR_FIELDS = setOf('H', 'h', 'k', 'K')
+    private val DEGREES = setOf("°C", "°F")
     private val hours24: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm", Locale.ROOT)
     private val hours12: DateTimeFormatter = DateTimeFormatter.ofPattern("h:mm", Locale.ROOT)
 
@@ -96,10 +97,12 @@ public object Formats {
     /**
      * A value with the unit as Home Assistant sends it ("62.5 W", "640 ppm"). [precision] is Home
      * Assistant's display precision for the control, if it has one. Power from 10 000 W shows in kW;
-     * a value in "%" is a whole percentage ("87%", German "87 %").
+     * a value in "%" is a whole percentage ("87%", German "87 %"); a temperature in degrees is a
+     * measured temperature, as every temperature the app reads ("21.3°").
      */
     public fun valueWithUnit(value: Double, unit: String?, precision: Int?, locale: Locale): String {
         if (unit == PERCENT) return percentage(value = value, locale = locale)
+        if (unit in DEGREES) return measuredTemperature(value = value, locale = locale)
         val decimals =
             precision ?: when {
                 abs(value) >= HUNDRED -> 0

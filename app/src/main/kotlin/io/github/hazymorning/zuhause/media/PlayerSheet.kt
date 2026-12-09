@@ -11,7 +11,7 @@ import io.github.hazymorning.zuhause.SendCommand
 import io.github.hazymorning.zuhause.design.Formats
 import io.github.hazymorning.zuhause.design.R as DesignR
 import io.github.hazymorning.zuhause.design.control.Labelled
-import io.github.hazymorning.zuhause.design.control.LabelledSlider
+import io.github.hazymorning.zuhause.design.control.Slider
 import io.github.hazymorning.zuhause.design.icon.Glyph
 import io.github.hazymorning.zuhause.design.media.PlayerSteps
 import io.github.hazymorning.zuhause.design.media.SpeakerRow
@@ -55,8 +55,9 @@ internal fun playerSubtitle(player: PlayerUiState): String =
     listOfNotNull(player.room, whatPlays(player)).joinToString(Formats.SEPARATOR)
 
 /**
- * What [PlayerSheet] holds under its head. While it shows, the phone's volume keys turn the player's volume. Where
- * words end it, such as the volume's value at a large font scale, it ends on their baseline.
+ * What [PlayerSheet] holds under its head: its keys, then its volume, which its slider tells, unnamed, as a player's
+ * slider is its volume. While it shows, the phone's volume keys turn the player's volume. Where words end it, it ends
+ * on their baseline.
  */
 @Composable
 internal fun PlayerDetails(
@@ -70,7 +71,7 @@ internal fun PlayerDetails(
     Column(modifier = Modifier.endingOnWords(), verticalArrangement = Arrangement.spacedBy(Spacing.group)) {
         MainKeys(playerKeys(player = player, onSend = onSend))
         if (volume != null) {
-            LabelledSlider(label = stringResource(R.string.player_volume), level = volume, isActive = player.isPlaying)
+            Slider(level = volume, description = stringResource(R.string.player_volume), isActive = player.isPlaying)
         }
         if (streams.isNotEmpty()) PlayAlong(player = player, streams = streams, onSend = onSend)
         Sources(player = player, onSend = onSend)

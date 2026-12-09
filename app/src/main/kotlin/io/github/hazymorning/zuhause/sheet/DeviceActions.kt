@@ -4,7 +4,6 @@ import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import io.github.hazymorning.zuhause.R
-import io.github.hazymorning.zuhause.card.ClimateSteps
 import io.github.hazymorning.zuhause.card.lookOf
 import io.github.hazymorning.zuhause.card.vacuumGlyph
 import io.github.hazymorning.zuhause.card.vacuumKeyWorks
@@ -29,10 +28,10 @@ import io.github.hazymorning.zuhause.haclient.VacuumPhase
 /**
  * What a device's sheet is for, its keys right under its head, by the device's type: what switches has its switch, a
  * blind Open, Stop and Shut, a garage door and a lock what a hold does, the lock with the [code] typed above it, a
- * robot vacuum what its run does now, and a scene its Activate; a thermostat's minus and plus stand at the target they
- * step instead ([climateKeys]). A key that switches something wears its state as the device's card does ([lookOf]):
- * Turn off stands in the accent while the lamp is on, Turn on on a control's face while it is off. A device that is out
- * of reach has none. Every action sends through [send] as a use of its own.
+ * robot vacuum what its run does now, and a scene its Activate; a thermostat has none, its target standing between the
+ * minus and plus that step it instead ([ClimateDetails]). A key that switches something wears its state as the
+ * device's card does ([lookOf]): Turn off stands in the accent while the lamp is on, Turn on on a control's face while
+ * it is off. A device that is out of reach has none. Every action sends through [send] as a use of its own.
  */
 @Composable
 internal fun mainKeys(
@@ -79,35 +78,6 @@ internal fun deviceFoot(state: DetailsSheetUiState, send: (Command, Boolean) -> 
             )
         }
     return keys.takeIf { it.isNotEmpty() }?.let(SheetFoot::Keys)
-}
-
-/**
- * A thermostat's minus and plus, at the target they step ([steps]), each a step as far as the thermostat's range has
- * room; they tick. They only step, so they lie on a control's face whatever the thermostat does.
- */
-@Composable
-internal fun climateKeys(steps: ClimateSteps, isEnabled: Boolean): List<SheetAction> {
-    val haptics = rememberHaptics()
-    return listOf(
-        SheetAction(
-            text = stringResource(DesignR.string.control_decrease),
-            glyph = Glyph.Minus,
-            onTap = {
-                haptics.tick()
-                steps.onCooler()
-            },
-            isEnabled = isEnabled && steps.canCool,
-        ),
-        SheetAction(
-            text = stringResource(DesignR.string.control_increase),
-            glyph = Glyph.Plus,
-            onTap = {
-                haptics.tick()
-                steps.onWarmer()
-            },
-            isEnabled = isEnabled && steps.canWarm,
-        ),
-    )
 }
 
 // The switch of a light, or of what only switches: what a tap does, Turn on or Turn off, in the accent while it is on.

@@ -14,6 +14,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.size
@@ -235,10 +236,12 @@ public fun NowChip(
     val title = Zuhause.type.heading
     val label = Zuhause.type.label
     val all = if (slides.any { it.key == slide.key }) slides else slides + slide
-    val room = remember(all, measurer, title, label) { wordsRoom(all, measurer, title, label) }
+    val line = with(LocalDensity.current) { Spacing.line.roundToPx() }
+    val room = remember(all, measurer, title, label, line) { wordsRoom(all, measurer, title, label, line) }
     val next = stringResource(R.string.now_next)
     val previous = stringResource(R.string.now_previous)
-    Box(modifier) {
+    // The width its place gives it reaches the chip itself, which keeps what its words do not take after them.
+    Box(modifier, propagateMinConstraints = true) {
         // What comes is read out on its own, politely, whatever the head shows meanwhile.
         Box(
             Modifier.matchParentSize().semantics {
@@ -328,7 +331,7 @@ public fun NowChipPlaceholder(modifier: Modifier = Modifier) {
     val height =
         remember(measurer, title, label, density) {
             val lines = measurer.lineHeight(title) + measurer.lineHeight(label)
-            with(density) { Spacing.inset * 2 + maxOf(Sizes.nowDisc, lines.toDp()) }
+            with(density) { Spacing.inset * 2 + maxOf(Sizes.nowDisc, lines.toDp() + Spacing.line) }
         }
     Placeholder(modifier = modifier.size(width = height * PLACE_WIDTH, height = height))
 }
@@ -430,11 +433,11 @@ private fun Words(slide: NowSlide, turn: Turn, cycle: Cycle, drag: () -> Float, 
     }
 }
 
-// A slide's title over its text, each on one line.
+// A slide's title over its text, each on one line, a line's gap apart as a card's name and state are.
 @Composable
 private fun Lines(slide: NowSlide, cycle: Cycle?, isShown: Boolean, isStill: Boolean, lengths: Lengths) {
     val colours = Zuhause.colours
-    Column {
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.line)) {
         RunningLine(slide.title, Zuhause.type.heading, colours.textPrimary, cycle, TITLE, isShown, isStill, lengths)
         slide.text?.let { text ->
             RunningLine(text, Zuhause.type.label, colours.textSecondary, cycle, TEXT, isShown, isStill, lengths)
@@ -710,15 +713,21 @@ private class HeadPolicy(private val room: WordsRoom) : MeasurePolicy {
 }
 
 // The room the slides' words ask for, in pixels: the width of the widest ([most]), as wide as its longer line, and the
-// height of a title over a text.
+// height of a title over a text, a [line]'s gap apart.
 @Immutable
 private class WordsRoom(val most: Int, val height: Int)
 
-private fun wordsRoom(slides: List<NowSlide>, measurer: TextMeasurer, title: TextStyle, label: TextStyle): WordsRoom {
+private fun wordsRoom(
+    slides: List<NowSlide>,
+    measurer: TextMeasurer,
+    title: TextStyle,
+    label: TextStyle,
+    line: Int,
+): WordsRoom {
     fun width(words: String, style: TextStyle): Int =
         measurer.measure(setWords(words, style), style, maxLines = 1, softWrap = false).size.width
     val widths = slides.map { slide -> max(width(slide.title, title), slide.text?.let { width(it, label) } ?: 0) }
-    return WordsRoom(most = widths.max(), height = measurer.lineHeight(title) + measurer.lineHeight(label))
+    return WordsRoom(most = widths.max(), height = measurer.lineHeight(title) + line + measurer.lineHeight(label))
 }
 
 // The height of a line in [style].

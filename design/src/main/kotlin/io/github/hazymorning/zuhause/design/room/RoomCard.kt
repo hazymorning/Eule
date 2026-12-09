@@ -16,6 +16,8 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import io.github.hazymorning.zuhause.design.card.CardEnd
+import io.github.hazymorning.zuhause.design.card.Columns
+import io.github.hazymorning.zuhause.design.card.grownWidth
 import io.github.hazymorning.zuhause.design.card.tileHeight
 import io.github.hazymorning.zuhause.design.control.RoundTone
 import io.github.hazymorning.zuhause.design.edit.EditGrip
@@ -35,12 +37,12 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 
 /**
- * A room's card in Home's row of rooms, a little less than three quarters of a tile and a half wide and as tall as
- * [roomCardHeight]: its picture, calmed and darkened towards its foot, or the face of a room without one, which while
- * the room's lights are on ([isActive]) is the accent dimmed to a face, raised in the light theme, as a device card's
- * that is on; and its [name] and [summary] in the lower corner, each on one line, the summary in a second ink as a
- * tile's state is. Its words stand as far in from its edges as the card is large ([roomInset]). A tap opens the room.
- * In edit mode ([isEditing]) the grip stands at its top end, where a device card's does.
+ * A room's card in Home's row of rooms, as wide as [roomCardWidth] and as tall as [roomCardHeight]: its picture,
+ * calmed and darkened towards its foot, or the face of a room without one, which while the room's lights are on
+ * ([isActive]) is the accent dimmed to a face, raised in the light theme, as a device card's that is on; and its [name]
+ * and [summary] in the lower corner, each on one line, the summary in a second ink as a tile's state is. Its words
+ * stand as far in from its edges as the card is large ([roomInset]). A tap opens the room. In edit mode ([isEditing])
+ * the grip stands at its top end, where a device card's does.
  */
 @Composable
 public fun RoomCard(
@@ -80,6 +82,13 @@ public fun RoomCard(
  */
 @Composable
 public fun roomCardHeight(): Dp = tileHeight() + Sizes.roomCardRise
+
+/**
+ * The width of a room's card in Home's row of rooms on a page of [columns]: [Columns.room] at font scale 1, and wider
+ * as its words grow at a larger one ([grownWidth]), as its height grows with them ([roomCardHeight]).
+ */
+@Composable
+public fun roomCardWidth(columns: Columns): Dp = columns.grownWidth(columns.room)
 
 /**
  * A room's tile in Home's rooms grid, as tall as a device's tile, so that a grid of rooms and the favourites under it

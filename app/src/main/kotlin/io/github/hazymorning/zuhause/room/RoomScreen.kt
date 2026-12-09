@@ -94,11 +94,12 @@ import io.github.hazymorning.zuhause.media.PlayerOpener
  * the room's name at its start. While the picture lies under the status bar, the clock and icons turn white.
  * [contentPadding] keeps the last cards clear of what is docked at the bottom; [swipe] is what a sideways swipe on the
  * head does, such as moving to the next room. A pull past its top or its end moves the whole room, bar and all, and it
- * springs back; with [onClose], a pull down closes it instead, as a sheet's does. In edit mode ([edit]) the room stays as it is, its empty sections shown
- * to be filled: a pencil stands for the power button and opens what changes the room itself, its name and picture, as
- * a tap on the head does; a heading wears a pencil after its words and a grip by which its section is moved, and a tap
- * on it opens what changes the section, its name first; the cards wear grips and move within their sections and from
- * one into another, a tap opens a card's sheet, and the place of a new section and Reset stand last.
+ * springs back; where it [closes], a pull down goes back instead, as the back gesture does. In edit mode ([edit]) the
+ * room stays as it is, its empty sections shown to be filled: a pencil stands for the power button and opens what
+ * changes the room itself, its name and picture, as a tap on the head does; a heading wears a pencil after its words
+ * and a grip by which its section is moved, and a tap on it opens what changes the section, its name first; the cards
+ * wear grips and move within their sections and from one into another, a tap opens a card's sheet, and the place of a
+ * new section and Reset stand last.
  */
 @Composable
 fun RoomScreen(
@@ -108,9 +109,9 @@ fun RoomScreen(
     modifier: Modifier = Modifier,
     swipe: Modifier = Modifier,
     edit: RoomEdit = RoomEdit(),
-    onClose: (() -> Unit)? = null,
+    closes: Boolean = false,
 ) {
-    PulledPage(onClose = onClose, modifier = modifier) {
+    PulledPage(closes = closes, modifier = modifier) {
         RoomPage(state = state, onSend = onSend, contentPadding = contentPadding, swipe = swipe, edit = edit)
     }
 }

@@ -14,6 +14,7 @@ import io.github.hazymorning.zuhause.design.card.Columns
 import io.github.hazymorning.zuhause.design.edit.DragScroll
 import io.github.hazymorning.zuhause.design.room.RoomCard
 import io.github.hazymorning.zuhause.design.room.RoomTile
+import io.github.hazymorning.zuhause.design.room.roomCardWidth
 import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.edit.GridEdit
 import io.github.hazymorning.zuhause.edit.HomeEdit
@@ -67,7 +68,7 @@ internal fun HomeCards(
 }
 
 /**
- * The rooms in the [form] edit mode gave them: a row of cards ([Columns.room] wide), which scrolls sideways, or tiles
+ * The rooms in the [form] edit mode gave them: a row of cards ([roomCardWidth] wide), which scrolls sideways, or tiles
  * two to a row, each on the accent dimmed to a face while its lights are on. [byId] finds each.
  */
 @Composable
@@ -86,7 +87,7 @@ internal fun RoomCards(
         form = form,
         items = rooms.map { it.id },
         columns = columns,
-        rowWidth = columns.room,
+        rowWidth = roomCardWidth(columns),
         edit =
         GridEdit(isEditing = isEditing, actions = edit.rooms, label = { byId[it]?.name ?: more }, scroll = scroll),
     ) { id, shown ->

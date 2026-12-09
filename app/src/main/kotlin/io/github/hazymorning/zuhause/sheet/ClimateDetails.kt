@@ -9,20 +9,19 @@ import io.github.hazymorning.zuhause.R
 import io.github.hazymorning.zuhause.card.ClimateSteps
 import io.github.hazymorning.zuhause.design.Formats
 import io.github.hazymorning.zuhause.design.control.DropdownRow
-import io.github.hazymorning.zuhause.design.control.Labelled
+import io.github.hazymorning.zuhause.design.control.Stepper
 import io.github.hazymorning.zuhause.design.control.Tabs
 import io.github.hazymorning.zuhause.design.settings.SettingsGroup
-import io.github.hazymorning.zuhause.design.sheet.MainKeys
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.haclient.ClimateMode
 import io.github.hazymorning.zuhause.haclient.Command
 import io.github.hazymorning.zuhause.haclient.ControlState
 
 /**
- * A thermostat's controls under its sheet's head, which tells what its room measures, each named as every control on a
- * sheet is ([Labelled]): first the target, its value at the end of its name, with the minus and plus that step it
- * across the sheet under them ([steps]); then the modes the thermostat reports, Off last, whose mark stays quiet while
- * Off is chosen, as nothing on the sheet of a device that is off stands in the accent.
+ * A thermostat's controls under its sheet's head, which tells what its room measures: first the target between the
+ * minus and the plus that step it ([steps]), on one face across the sheet ([Stepper]); then the modes the thermostat
+ * reports, Off last, whose mark stays quiet while Off is chosen, as nothing on the sheet of a device that is off stands
+ * in the accent. Neither is named: the target tells itself by its degrees and its signs, and the modes by their words.
  */
 @Composable
 internal fun ClimateDetails(state: DetailsSheetUiState, send: (Command, Boolean) -> Unit, steps: ClimateSteps) {
@@ -30,13 +29,15 @@ internal fun ClimateDetails(state: DetailsSheetUiState, send: (Command, Boolean)
     val climate = card.state as? ControlState.Climate
     val locale = LocalConfiguration.current.locales[0]
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.group)) {
-        Labelled(
-            label = stringResource(R.string.sheet_target),
+        Stepper(
+            name = stringResource(R.string.sheet_target),
             value = steps.target?.let { Formats.setTemperature(it, locale) } ?: Formats.UNKNOWN_NUMBER,
-            isLive = true,
-        ) {
-            MainKeys(climateKeys(steps = steps, isEnabled = !state.isDisabled))
-        }
+            onDown = steps.onCooler,
+            onUp = steps.onWarmer,
+            canDown = steps.canCool,
+            canUp = steps.canWarm,
+            isEnabled = !state.isDisabled,
+        )
         val modes = card.capabilities.climateModes.sortedBy { it == ClimateMode.Off }
         val names = modes.map { stringResource(modeText(it)) }
         val chosen = modes.indexOf(climate?.mode).takeIf { it >= 0 }
@@ -46,9 +47,7 @@ internal fun ClimateDetails(state: DetailsSheetUiState, send: (Command, Boolean)
             val row = @Composable { DropdownRow(label = label, options = names, selected = chosen, onSelect = choose) }
             SettingsGroup(rows = listOf(row))
         } else if (modes.isNotEmpty()) {
-            Labelled(label = stringResource(R.string.sheet_mode)) {
-                Tabs(options = names, selected = chosen, onSelect = choose, isActive = climate?.isOn == true)
-            }
+            Tabs(options = names, selected = chosen, onSelect = choose, isActive = climate?.isOn == true)
         }
     }
 }

@@ -39,11 +39,11 @@ import kotlinx.coroutines.launch
  * next or the previous room, and each room's header follows with it. The key stays the room that was opened, and Back
  * from any of them leads to where it was opened. Settling on another room is a use of it; in edit mode the room stays.
  * A room opened that Home does not show, such as one taken off it, stands alone. A room that is gone closes its key.
- * A pull down closes the room as Back does ([onClose]), unless it is a tab of the bottom navigation, a place rather than
- * a page over Home, or edit mode arranges it.
+ * A pull down goes back from the room as the back gesture does, unless it is a tab of the bottom navigation, a place
+ * rather than a page over Home, or edit mode arranges it.
  */
 @Composable
-fun RoomEntry(app: App, backStack: NavBackStack<NavKey>, key: RoomKey, padding: PaddingValues, onClose: () -> Unit) {
+fun RoomEntry(app: App, backStack: NavBackStack<NavKey>, key: RoomKey, padding: PaddingValues) {
     val order by app.state.collectUiState { state ->
         state.layout?.run { homeRooms().map { it.id to it.name } }.orEmpty()
     }
@@ -101,7 +101,7 @@ fun RoomEntry(app: App, backStack: NavBackStack<NavKey>, key: RoomKey, padding: 
                     Modifier.swipeRooms(pager = pager, fling = fling, isReversed = isReversed, actions = actions)
                 },
                 edit = rememberRoomEdit(app, LocalSheets.current, room),
-                onClose = onClose.takeUnless { isEditing || isTab },
+                closes = !isEditing && !isTab,
             )
         }
     }

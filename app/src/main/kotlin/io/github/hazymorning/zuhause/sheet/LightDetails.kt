@@ -5,6 +5,8 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -34,6 +36,7 @@ import io.github.hazymorning.zuhause.design.icon.Glyph
 import io.github.hazymorning.zuhause.design.settings.SettingsGroup
 import io.github.hazymorning.zuhause.design.settings.SettingsRow
 import io.github.hazymorning.zuhause.design.theme.Motion
+import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.haclient.Colour
 import io.github.hazymorning.zuhause.haclient.Command
 import io.github.hazymorning.zuhause.haclient.ControlId
@@ -41,30 +44,28 @@ import io.github.hazymorning.zuhause.haclient.ControlState
 import kotlin.math.roundToInt
 
 /**
- * A light's controls under its switch ([mainKeys]), while its sheet's head tells its state: its brightness, then, while
- * it is on, its colour, named as every control on a sheet is ([Labelled]); then the lights of a group under their name.
- * The light follows the brightness while the finger moves, and the head tells it ([held]); the value where the finger
- * lifts is sent once, as are the others.
+ * A light's controls under its switch ([mainKeys]), while its sheet's head tells whether it is on: its brightness, which
+ * its slider tells while the lamp is on, then, while it is on, its colour; then the lights of a group under their
+ * name. The light follows the brightness while the finger moves; the value where the finger lifts is sent once, as are
+ * the others.
  */
 @Composable
-internal fun LightDetails(state: DetailsSheetUiState, send: (Command, Boolean) -> Unit, held: HeldStatus) {
+internal fun LightDetails(state: DetailsSheetUiState, send: (Command, Boolean) -> Unit) {
     val card = state.card
-    val light = card.state as? ControlState.Light
-    val isOn = light?.isOn == true
+    val isOn = (card.state as? ControlState.Light)?.isOn == true
     val locale = LocalConfiguration.current.locales[0]
     val brightness = rememberBrightness(card, send)
-    val percent = Formats.percentage(percentOf(brightness.value), locale)
-    // The head tells the brightness the slider shows, which is the lamp's own but for the moment after a finger set it.
-    held.Tell(percent.takeIf { brightness.isHeld || (isOn && light.brightness != null) })
     if (card.capabilities.canSetBrightness) {
         Slider(
             value = brightness.value,
             onValueChange = brightness::change,
             description = stringResource(R.string.sheet_brightness),
-            valueText = percent,
+            valueText = Formats.percentage(percentOf(brightness.value), locale),
             onValueChangeFinished = brightness::finish,
             isEnabled = !state.isDisabled,
             isActive = isOn,
+            // A lamp that is off has no brightness to tell, but the one a finger sets on it.
+            isValueShown = isOn || brightness.isHeld,
         )
     }
     // A light that is off has no colour, so its colour temperature and moods unfold once it is on, never with a made-up
@@ -74,14 +75,14 @@ internal fun LightDetails(state: DetailsSheetUiState, send: (Command, Boolean) -
         enter = expandVertically(Motion.fold) + fadeIn(Motion.fade()),
         exit = shrinkVertically(Motion.fold) + fadeOut(Motion.fade()),
     ) {
-        LightColour(state, send)
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.group)) { LightColour(state, send) }
     }
     if (state.included.isNotEmpty()) IncludedLights(state.included, send)
 }
 
 // The light's colour: its colour temperature over the lamp's own range, its light moods, or, where the lamp takes both,
-// the two as tabs under the one name, the moods first while the lamp shows a colour. The temperature, where it shows,
-// stands at the end of the name, as a slider's value does.
+// the two as tabs over them, the moods first while the lamp shows a colour. Neither is named: the tabs say what they
+// switch between, the temperature's track shows its colours and its value, and the moods are colours.
 @Composable
 private fun LightColour(state: DetailsSheetUiState, send: (Command, Boolean) -> Unit) {
     val card = state.card
@@ -92,27 +93,18 @@ private fun LightColour(state: DetailsSheetUiState, send: (Command, Boolean) -> 
             val light = card.state as? ControlState.Light
             val showsColour = light?.colour != null && light.colourTemperature == null
             var mode by rememberSaveable(card.key) { mutableIntStateOf(if (showsColour) MOODS else KELVIN) }
-            Labelled(
-                label = stringResource(R.string.sheet_light_colour),
-                value = kelvin.text.takeIf { mode == KELVIN },
-            ) {
-                Tabs(
-                    options =
-                    listOf(stringResource(R.string.sheet_colour_temperature), stringResource(R.string.sheet_light_mood)),
-                    selected = mode,
-                    onSelect = { mode = it },
-                )
-                if (mode == KELVIN) KelvinSlider(kelvin) else Colours(card, send)
-            }
+            Tabs(
+                options =
+                listOf(stringResource(R.string.sheet_colour_temperature), stringResource(R.string.sheet_light_mood)),
+                selected = mode,
+                onSelect = { mode = it },
+            )
+            if (mode == KELVIN) KelvinSlider(kelvin) else Colours(card, send)
         }
 
-        kelvin != null -> {
-            Labelled(label = stringResource(R.string.sheet_colour_temperature), value = kelvin.text) {
-                KelvinSlider(kelvin)
-            }
-        }
+        kelvin != null -> KelvinSlider(kelvin)
 
-        hasColour -> Labelled(label = stringResource(R.string.sheet_light_mood)) { Colours(card, send) }
+        hasColour -> Colours(card, send)
     }
 }
 
@@ -136,9 +128,9 @@ private fun rememberBrightness(card: CardUiState, send: (Command, Boolean) -> Un
     }
 }
 
-// A colour temperature on its way to the lamp: where the slider stands, its words, which are none while the lamp shows
-// a colour and has none, and whether a finger can move it.
-private class Kelvin(val chosen: SliderValue<Float>, val text: String, val isEnabled: Boolean)
+// A colour temperature on its way to the lamp: where the slider stands, its words, whether there is one to tell, which
+// there is not while the lamp shows a colour, and whether a finger can move it.
+private class Kelvin(val chosen: SliderValue<Float>, val text: String, val isKnown: Boolean, val isEnabled: Boolean)
 
 // The colour temperature over the lamp's own kelvin range, where it reports one; null where it has none.
 @Composable
@@ -158,10 +150,10 @@ private fun rememberKelvin(state: DetailsSheetUiState, send: (Command, Boolean) 
                 commit = { send(Command.SetColourTemperature(card.controls, kelvinAt(it)), true) },
             )
         }
-    // A lamp showing a colour has no temperature: its words then say so, never a tone it is not in.
+    // A lamp showing a colour has no temperature: its slider then tells none, never a tone it is not in.
     val isKnown = kelvin != null || chosen.isHeld
-    val text = if (isKnown) stringResource(R.string.sheet_kelvin, kelvinAt(chosen.value)) else Formats.UNKNOWN_NUMBER
-    return Kelvin(chosen = chosen, text = text, isEnabled = !state.isDisabled)
+    val text = stringResource(R.string.sheet_kelvin, kelvinAt(chosen.value))
+    return Kelvin(chosen = chosen, text = text, isKnown = isKnown, isEnabled = !state.isDisabled)
 }
 
 // The colour temperature's slider, its track the colours it spans.
@@ -175,6 +167,7 @@ private fun KelvinSlider(kelvin: Kelvin) {
         onValueChangeFinished = kelvin.chosen::finish,
         track = SliderTrack.Kelvin,
         isEnabled = kelvin.isEnabled,
+        isValueShown = kelvin.isKnown,
     )
 }
 

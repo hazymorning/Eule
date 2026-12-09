@@ -64,11 +64,11 @@ public data class ForecastDay(
  * page's margins ([columns]) as [Counts.forecastDays] says, the rest a swipe away ([Carousel]). A day is its name,
  * today's in ink, over the glyph of its weather, alive, and its rain where any day tells rain. Under them one line
  * joins the days by their highs, rising and falling with them: each day a point on it, its high over the point. At the
- * foot stand the lows, in one row. Every part keeps one line across the days; only the line of the highs moves. A day
- * that tells no high has no point, and the line runs on past it unbroken, its words standing where the line does. Past
- * the first point and the last the line runs on level to the screen's edges, so that it crosses the whole page. The
- * row fades out towards the screen's edges ([fadingSides]), where the line runs on to the days out of sight. A tap on a
- * day opens the weather ([onTap]).
+ * foot stand the lows, in one row. Every part keeps one line across the days, whole, a little smaller at a large font
+ * where a day is too narrow for it; only the line of the highs moves. A day that tells no high has no point, and the
+ * line runs on past it unbroken, its words standing where the line does. Past the first point and the last the line
+ * runs on level to the screen's edges, so that it crosses the whole page. The row fades out towards the screen's edges
+ * ([fadingSides]), where the line runs on to the days out of sight. A tap on a day opens the weather ([onTap]).
  */
 @Composable
 public fun ForecastDays(days: List<ForecastDay>, columns: Columns, onTap: () -> Unit, modifier: Modifier = Modifier) {
@@ -158,6 +158,7 @@ private fun Day(
             style = type.label,
             colour = if (isToday) colours.textPrimary else colours.textSecondary,
             maxLines = 1,
+            fits = true,
         )
         WeatherIcon(glyph = day.glyph, tint = colours.textPrimary, modifier = Modifier.padding(top = Spacing.related))
         if (hasRain) {
@@ -166,6 +167,7 @@ private fun Day(
                 style = type.label,
                 colour = colours.textSecondary,
                 maxLines = 1,
+                fits = true,
                 modifier = Modifier.padding(top = Spacing.line),
             )
         }
@@ -175,6 +177,7 @@ private fun Day(
                 style = type.heading,
                 colour = colours.textPrimary,
                 maxLines = 1,
+                fits = true,
                 modifier = Modifier.align(Alignment.TopCenter).offset(y = graph.words(level ?: MIDDLE)),
             )
             Text(
@@ -182,6 +185,7 @@ private fun Day(
                 style = type.label,
                 colour = colours.textSecondary,
                 maxLines = 1,
+                fits = true,
                 modifier = Modifier.align(Alignment.BottomCenter),
             )
         }

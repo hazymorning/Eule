@@ -9,13 +9,13 @@ import kotlin.reflect.KClass
 
 /**
  * A page a step down that a block adds ([Feature.pages]), under keys of [type], which [serializer] keeps across the
- * process's death. It slides in over its tab as the app's own pages a step down do, and as they do it closes on a pull
- * down, by `onClose`; [content] shows it for its key.
+ * process's death. It slides in over its tab as the app's own pages a step down do, and as they do it goes back on a
+ * pull down, a list of the design's that closes; [content] shows it for its key.
  */
 public class Page<K : NavKey>(
     public val type: KClass<K>,
     public val serializer: KSerializer<K>,
-    public val content: @Composable (key: K, host: Host, pages: Pages, onClose: () -> Unit) -> Unit,
+    public val content: @Composable (key: K, host: Host, pages: Pages) -> Unit,
 )
 
 /**

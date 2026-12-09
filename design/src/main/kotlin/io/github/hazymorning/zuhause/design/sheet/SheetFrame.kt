@@ -40,13 +40,21 @@ import io.github.hazymorning.zuhause.design.theme.startingOnCapitals
  * The one frame of every sheet, and the rules every sheet keeps, whatever it holds.
  *
  * Its head tells what the sheet is about and how that is, once: its [title], the largest words on the sheet, and under
- * it one quiet line ([subtitle]), such as a device's room and its state, which TalkBack reads out as it changes.
- * Nothing under the head says again what the head says, and nothing stands beside it.
+ * it one quiet line ([subtitle]), such as a device's room and its state, which TalkBack reads out as it changes: on or
+ * off, open or shut, locked, cleaning, or what it measures, never a value that a control under it shows, such as a
+ * lamp's brightness. Nothing under the head says again what the head says, and nothing stands beside it.
  *
  * Under the head, in the same order on every sheet ([content]): first what the sheet is for, across it ([MainKeys]),
  * such as a lamp's switch, a robot vacuum's Start, a scene's Activate, a blind's or a player's keys, or a thermostat's
- * target with its minus and plus; then what sets it finer, a slider; then the tabs or the menu of what to choose; then
- * the rows of what it reads. A key stands beside what it changes, never across the sheet from it.
+ * target between its minus and plus ([io.github.hazymorning.zuhause.design.control.Stepper]); then what sets it finer,
+ * a slider; then the tabs or the menu of what to choose; then the rows of what it reads. A key stands beside what it
+ * changes, never across the sheet from it.
+ *
+ * Every control shows the value it sets itself, and only it: a slider in its track, a stepper between its signs, tabs
+ * and a menu by what is chosen; a finger on it changes the control alone, never the head. A control that tells what it
+ * is by its value, its signs or its choices stands without a name, as does a graph, whose times and values tell what it
+ * shows; a name heads a group only where it says what the group is for, such as the lights of a group or what holds on
+ * this page alone, and the rows under it do not say it again.
  *
  * Colour tells state and nothing else: the accent marks what is on, open, running or chosen, as the card of it shows,
  * and every other key lies on a control's face, the one the sheet is for too; red marks real problems only. How a key

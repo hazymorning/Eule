@@ -268,7 +268,7 @@ private fun Screens(app: App) {
                         onBack = { backStack.removeLastOrNull() },
                         transitionSpec = { Motion.fadeThrough },
                         popTransitionSpec = { Motion.fadeThrough },
-                        predictivePopTransitionSpec = { Motion.fadeAway },
+                        predictivePopTransitionSpec = { edge -> Motion.back(edge, byGesture = Motion.fadeAway) },
                         entryProvider =
                         entries(
                             app = app,
@@ -317,13 +317,12 @@ private fun entries(
     onSelect: (ShownTab) -> Unit,
     onEdit: () -> Unit,
 ): (NavKey) -> NavEntry<NavKey> {
-    // Every page a step down closes on a pull down, as Back does and as a sheet closes: a room, all favourites, the pages
-    // from Settings and the blocks' pages; not a tab the bottom navigation shows, which is a place rather than a page,
-    // nor a page while edit mode arranges it.
-    val back: () -> Unit = { backStack.removeLastOrNull() }
+    // Every page a step down goes back on a pull down, as on the back gesture, and as a sheet closes: a room, all
+    // favourites, the pages from Settings and the blocks' pages; not a tab the bottom navigation shows, which is a
+    // place rather than a page, nor a page while edit mode arranges it.
     return entryProvider {
         entry<HomeKey> { tabs.Content(Tab.Home) { HomeEntry(app, backStack, padding.value, onSelect) } }
-        // Music and the remote, a player's pages, close on a pull down wherever they lie, as the player's sheet does.
+        // Music and the remote, a player's pages, go back on a pull down wherever they lie, as a player's sheet closes.
         entry<MusicKey> {
             tabs.Content(Tab.Music) {
                 MusicEntry(
@@ -331,59 +330,52 @@ private fun entries(
                     players = players.value,
                     chosen = chosen.speaker.value,
                     contentPadding = padding.value,
-                    onClose = back,
                 )
             }
         }
         entry<RemoteKey> {
             tabs.Content(Tab.Remote) {
-                RemoteEntry(
-                    app = app,
-                    players = players.value,
-                    picked = chosen.tv,
-                    contentPadding = padding.value,
-                    onClose = back,
-                )
+                RemoteEntry(app = app, players = players.value, picked = chosen.tv, contentPadding = padding.value)
             }
         }
         entry<LightsKey> {
             tabs.Content(Tab.Lights) { LightsEntry(app = app, contentPadding = padding.value) }
         }
         entry<RoomKey> { key ->
-            RoomEntry(app = app, backStack = backStack, key = key, padding = padding.value, onClose = back)
+            RoomEntry(app = app, backStack = backStack, key = key, padding = padding.value)
         }
         entry<SettingsKey> {
             tabs.Content(Tab.Settings) { SettingsEntry(app, backStack, padding.value, onEdit = onEdit) }
         }
         entry<AppearanceKey>(metadata = push) {
-            AppearanceEntry(app, WindowInsets.navigationBars.asPaddingValues(), onClose = back)
+            AppearanceEntry(app, WindowInsets.navigationBars.asPaddingValues())
         }
         entry<ServerKey>(metadata = push) {
-            ServerEntry(app, WindowInsets.navigationBars.asPaddingValues(), onClose = back)
+            ServerEntry(app, WindowInsets.navigationBars.asPaddingValues())
         }
         entry<PrivacyKey>(metadata = push) {
-            PrivacyScreen(contentPadding = WindowInsets.navigationBars.asPaddingValues(), onClose = back)
+            PrivacyScreen(contentPadding = WindowInsets.navigationBars.asPaddingValues(), closes = true)
         }
         entry<LicencesKey>(metadata = push) {
             val add = rememberAdd(backStack)
             LicencesScreen(
                 onOpen = { notice -> add(LicenceKey(notice)) },
                 contentPadding = WindowInsets.navigationBars.asPaddingValues(),
-                onClose = back,
+                closes = true,
             )
         }
         entry<LicenceKey>(metadata = push) { key ->
             LicenceScreen(
                 notice = key.notice,
                 contentPadding = WindowInsets.navigationBars.asPaddingValues(),
-                onClose = back,
+                closes = true,
             )
         }
         entry<FavouritesKey> {
-            tabs.Content(Tab.Favourites) { FavouritesEntry(app = app, padding = padding.value, onClose = back) }
+            tabs.Content(Tab.Favourites) { FavouritesEntry(app = app, padding = padding.value) }
         }
         entry<SearchKey> { tabs.Content(Tab.Search) { SearchEntry(app, backStack, padding.value) } }
-        featurePages(app = app, backStack = backStack, metadata = push, onClose = back)
+        featurePages(app = app, backStack = backStack, metadata = push)
         entry<ConnectKey> { key -> ConnectEntry(app, key.server) }
         entry<RoomProposalKey> { RoomProposalEntry(app, onDone = { backStack.setAll(HomeKey) }) }
     }
@@ -422,9 +414,9 @@ private fun HomeEntry(
 }
 
 // All favourites: a tab of their own where the bottom navigation has one, else a page over Home, which a pull down
-// closes ([onClose]) unless edit mode arranges it.
+// goes back from unless edit mode arranges it.
 @Composable
-private fun FavouritesEntry(app: App, padding: PaddingValues, onClose: () -> Unit) {
+private fun FavouritesEntry(app: App, padding: PaddingValues) {
     val state by app.state.collectUiState(::homeUiState)
     val isTab by app.state.collectUiState { shown -> shown.tabs.any { it.tab == Tab.Favourites } }
     FavouritesScreen(
@@ -433,7 +425,7 @@ private fun FavouritesEntry(app: App, padding: PaddingValues, onClose: () -> Uni
         contentPadding = padding,
         // The favourites hold no room to open.
         edit = rememberHomeEdit(app, LocalSheets.current, onOpenRoom = {}),
-        onClose = onClose.takeUnless { isTab || LocalEditMode.current.isOn },
+        closes = !isTab && !LocalEditMode.current.isOn,
     )
 }
 
@@ -548,12 +540,13 @@ private fun NavKey?.addPlace(): AddPlace? =
         else -> null
     }
 
-// A page a step down, such as the licences or a bundle's page, slides in from the end edge over its tab and back out.
+// A page a step down, such as the licences or a bundle's page, slides in from the end edge over its tab and back out,
+// and goes down with a pull down as any page does.
 @Suppress("MemberExtensionConflict")
 private val push: Map<String, Any> =
     NavDisplay.transitionSpec { Motion.pushIn togetherWith ExitTransition.KeepUntilTransitionsFinished } +
         NavDisplay.popTransitionSpec { Motion.pushAway } +
-        NavDisplay.predictivePopTransitionSpec { Motion.pushAway }
+        NavDisplay.predictivePopTransitionSpec { edge -> Motion.back(edge, byGesture = Motion.pushAway) }
 
 /**
  * Opens players as [PlayerOpener] says: a TV in the remote, which shows it ([ChosenPlayers.tv]), a speaker that plays

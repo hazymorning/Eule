@@ -22,21 +22,21 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
- * The open-source works the app ships with, each under its licence; a tap shows the licence's text ([onOpen]). A pull
- * down closes the page ([onClose]).
+ * The open-source works the app ships with, each under its licence; a tap shows the licence's text ([onOpen]). Where
+ * it [closes], a pull down goes back from the page.
  */
 @Composable
 fun LicencesScreen(
     onOpen: (Notice) -> Unit,
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
-    onClose: (() -> Unit)? = null,
+    closes: Boolean = false,
 ) {
     TitledList(
         title = stringResource(R.string.settings_licences),
         contentPadding = contentPadding,
         modifier = modifier,
-        onClose = onClose,
+        closes = closes,
     ) {
         item {
             SettingsGroup(
@@ -53,8 +53,8 @@ fun LicencesScreen(
 }
 
 /**
- * The text of [notice]'s licence under the work's name, read from the app's assets. A pull down closes the page
- * ([onClose]).
+ * The text of [notice]'s licence under the work's name, read from the app's assets. Where it [closes], a pull down
+ * goes back from the page.
  */
 @Composable
 @Suppress("InjectDispatcher") // The assets are files, read where files are read.
@@ -62,7 +62,7 @@ fun LicenceScreen(
     notice: Notice,
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
-    onClose: (() -> Unit)? = null,
+    closes: Boolean = false,
 ) {
     val assets = LocalContext.current.assets
     val paragraphs by produceState(initialValue = emptyList<String>(), notice) {
@@ -77,7 +77,7 @@ fun LicenceScreen(
         subtitle = notice.licence,
         contentPadding = contentPadding,
         modifier = modifier,
-        onClose = onClose,
+        closes = closes,
     ) {
         item {
             Column(

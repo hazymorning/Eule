@@ -38,7 +38,7 @@ import io.github.hazymorning.zuhause.SendCommand
 import io.github.hazymorning.zuhause.card.errorText
 import io.github.hazymorning.zuhause.design.Counts
 import io.github.hazymorning.zuhause.design.Formats
-import io.github.hazymorning.zuhause.design.control.LabelledSlider
+import io.github.hazymorning.zuhause.design.control.Slider
 import io.github.hazymorning.zuhause.design.control.SliderLevel
 import io.github.hazymorning.zuhause.design.icon.Glyph
 import io.github.hazymorning.zuhause.design.media.MediaKey
@@ -48,8 +48,8 @@ import io.github.hazymorning.zuhause.design.media.PlayerRow
 import io.github.hazymorning.zuhause.design.media.PlayerTransport
 import io.github.hazymorning.zuhause.design.media.playerWash
 import io.github.hazymorning.zuhause.design.navigation.PulledPage
-import io.github.hazymorning.zuhause.design.navigation.TitledList
 import io.github.hazymorning.zuhause.design.navigation.SectionHeader
+import io.github.hazymorning.zuhause.design.navigation.TitledList
 import io.github.hazymorning.zuhause.design.settings.SettingsGroup
 import io.github.hazymorning.zuhause.design.state.MessageState
 import io.github.hazymorning.zuhause.design.theme.Accent
@@ -74,8 +74,9 @@ import kotlin.math.roundToInt
  * too. The page is tinted softly by the colour the cover is about, and its accent, as of play, is that colour's.
  * Everything else is one key away, in one sheet: the speakers that play the music and those that could, its source,
  * the other music in the house and the speakers that are silent. While nothing plays, Music lists its speakers, each a
- * quiet row with play where it can start; a tap opens its sheet. A pull down past its top closes it, as Back does
- * ([onClose]). In edit mode ([edit]) the speakers are listed one by one, to move and to take out of Music.
+ * quiet row with play where it can start; a tap opens its sheet. Where it [closes], a pull down past its top goes
+ * back, as the back gesture does. In edit mode ([edit]) the speakers are listed one by one, to move and to take out of
+ * Music.
  */
 @Composable
 fun MusicScreen(
@@ -83,7 +84,7 @@ fun MusicScreen(
     onSend: SendCommand,
     contentPadding: PaddingValues,
     edit: MusicEdit = MusicEdit(),
-    onClose: (() -> Unit)? = null,
+    closes: Boolean = false,
 ) {
     Crossfade(targetState = edit.isEditing, animationSpec = Motion.fade(), label = "music") { isEditing ->
         if (isEditing) {
@@ -94,14 +95,14 @@ fun MusicScreen(
                 edit = edit,
             )
         } else {
-            Playing(state = state, onSend = onSend, contentPadding = contentPadding, onClose = onClose)
+            Playing(state = state, onSend = onSend, contentPadding = contentPadding, closes = closes)
         }
     }
 }
 
 // The player of the music on top, or, while nothing plays, the speakers; the one fades into the other.
 @Composable
-private fun Playing(state: MusicUiState, onSend: SendCommand, contentPadding: PaddingValues, onClose: (() -> Unit)?) {
+private fun Playing(state: MusicUiState, onSend: SendCommand, contentPadding: PaddingValues, closes: Boolean) {
     val sheets = LocalSheets.current
     Crossfade(targetState = state.streams.isEmpty(), animationSpec = Motion.fade(), label = "playing") { isSilent ->
         val group = state.streams.firstOrNull()
@@ -111,10 +112,10 @@ private fun Playing(state: MusicUiState, onSend: SendCommand, contentPadding: Pa
                 onSend = onSend,
                 contentPadding = contentPadding,
                 onOpen = sheets::open,
-                onClose = onClose,
+                closes = closes,
             )
         } else {
-            PulledPage(onClose = onClose) {
+            PulledPage(closes = closes) {
                 Player(group = group, onSend = onSend, contentPadding = contentPadding, onOpen = sheets::open)
             }
         }
@@ -222,9 +223,9 @@ private fun Sound(group: SpeakerGroupUiState, volume: SliderLevel?, place: Strin
     val leader = group.leader
     Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.section)) {
         if (volume != null) {
-            LabelledSlider(
-                label = stringResource(if (group.isGroup) R.string.player_group_volume else R.string.player_volume),
+            Slider(
                 level = volume,
+                description = stringResource(if (group.isGroup) R.string.player_group_volume else R.string.player_volume),
                 isActive = leader.isPlaying,
             )
         }
@@ -313,13 +314,13 @@ private fun Silent(
     onSend: SendCommand,
     contentPadding: PaddingValues,
     onOpen: (SheetKey) -> Unit,
-    onClose: (() -> Unit)?,
+    closes: Boolean,
 ) {
     TitledList(
         title = stringResource(R.string.music_title),
         subtitle = stringResource(R.string.player_idle),
         contentPadding = contentPadding,
-        onClose = onClose,
+        closes = closes,
     ) {
         if (state.isEmpty) {
             item {

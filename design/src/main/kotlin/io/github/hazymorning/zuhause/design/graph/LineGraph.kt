@@ -79,7 +79,8 @@ public fun LineGraph(
                     right = size.width - gutter,
                     bottom = hoursTop - lineHeight - Spacing.related.toPx(),
                 )
-            val frame = Frame(plot = plot, start = start, end = end, range = range)
+            val reach = Sizes.pendingRing.toPx() / 2
+            val frame = Frame(plot = plot, start = start, end = end, range = range, reach = reach)
             drawHours(frame = frame, hours = hours, measurer = measurer, style = style)
             drawLevels(frame = frame, labels = measured, colours = colours, presence = presence)
             val segments = points?.let { frame.segments(it) }.orEmpty()
@@ -139,7 +140,8 @@ private fun DrawScope.drawLevels(frame: Frame, labels: List<TextLayoutResult>, c
     }
 }
 
-// The line, segment by segment, in the primary ink as wide as a pending ring.
+// The line, segment by segment, in the primary ink as wide as a pending ring; its round ends reach half that past its
+// first and last point, which the frame keeps inside the plot.
 private fun DrawScope.drawReadings(segments: List<List<Offset>>, colours: Colours, presence: Float) {
     val stroke = Stroke(width = Sizes.pendingRing.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
     for (segment in segments) {

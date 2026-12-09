@@ -14,6 +14,12 @@ public object Alphas {
      */
     public val forecastLine: Float = 0.5f
 
+    /**
+     * How much of the sheets' scrim dims the screen beneath a page that a pull down takes back, while the page has
+     * barely moved: enough that the page reads as lifted off it, and it clears as the page goes.
+     */
+    public val beneath: Float = 0.5f
+
     /** A device that cannot be reached: its tile recedes. */
     public val offline: Float = 0.55f
 

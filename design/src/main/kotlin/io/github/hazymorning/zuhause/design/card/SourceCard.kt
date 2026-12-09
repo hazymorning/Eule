@@ -10,12 +10,17 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import io.github.hazymorning.zuhause.design.icon.Glyph
 import io.github.hazymorning.zuhause.design.icon.GlyphIcon
 import io.github.hazymorning.zuhause.design.theme.Motion
@@ -71,8 +76,8 @@ public fun SourceCard(name: String, isSelected: Boolean, onTap: () -> Unit, modi
 
 /**
  * An input or an app of a TV on a tile of the remote's grid, in the row of them that scrolls sideways: its [name] in
- * the middle, on two lines at most; flat and grey while it is not chosen, raised and in ink while it is, as everything
- * that is on.
+ * the middle, on two lines at most, which the tile is always tall enough for at the phone's font scale; flat and grey
+ * while it is not chosen, raised and in ink while it is, as everything that is on.
  */
 @Composable
 public fun SourceTile(name: String, isSelected: Boolean, onTap: () -> Unit, modifier: Modifier = Modifier) {
@@ -91,6 +96,7 @@ public fun SourceTile(name: String, isSelected: Boolean, onTap: () -> Unit, modi
     Box(
         modifier =
         modifier
+            .heightIn(min = twoLines(Zuhause.type.body) + Spacing.line * 2)
             .semantics { selected = isSelected }
             .tappable(onTap = onTap, role = Role.RadioButton)
             .raisedBy(raise = raise, face = face, shape = rounded(Radii.control))
@@ -100,3 +106,16 @@ public fun SourceTile(name: String, isSelected: Boolean, onTap: () -> Unit, modi
         Text(text = name, style = Zuhause.type.body, colour = ink, maxLines = 2, align = TextAlign.Center)
     }
 }
+
+// The height of two lines in [style] at the phone's font scale.
+@Composable
+private fun twoLines(style: TextStyle): Dp {
+    val density = LocalDensity.current
+    val measurer = rememberTextMeasurer(cacheSize = 0)
+    return remember(style, density, measurer) {
+        with(density) { measurer.measure(text = TWO_LINES, style = style, maxLines = 2).size.height.toDp() }
+    }
+}
+
+// Two lines to measure: their height is their style's, whatever they say.
+private const val TWO_LINES = "A\nA"

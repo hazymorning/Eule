@@ -145,6 +145,12 @@ public object Sizes {
     public val tileColumn: Dp = 110.dp
 
     /**
+     * How much of the next item a row that scrolls sideways keeps in sight at the least, where a large font has made
+     * its items wider, so that the row still shows that it goes on.
+     */
+    public val rowPeek: Dp = 48.dp
+
+    /**
      * The narrowest column, at font scale 1, that keeps two compact cards to a row, as Home's favourites: their names
      * keep room for a few words beside the icon and the chevron. On a narrower page, or at a larger font scale, each
      * takes the row.
@@ -221,7 +227,10 @@ public object Sizes {
     public val selection: Dp = 2.dp
     public val swatch: Dp = 40.dp
 
-    /** The wheel an own accent is picked on, at most, and the thumb on it; the field for its hex code. */
+    /**
+     * The wheel an own accent is picked on, at most, and the thumb on it; the field for its hex code, at the least, as
+     * a larger font widens it to the code.
+     */
     public val colourWheel: Dp = 232.dp
     public val wheelThumb: Dp = 24.dp
     public val hexField: Dp = 136.dp
@@ -256,11 +265,15 @@ public object Sizes {
     /** How far a sheet rises into place as it fades in, and sinks as it fades out. */
     public val sheetRise: Dp = 24.dp
 
-    /** How far a sheet, or a page that closes as one, is pulled down before letting go closes it. */
+    /** How far a sheet, or a page that closes on a pull, is pulled down before letting go of it still closes it. */
     public val sheetPullToClose: Dp = 96.dp
 
-    /** How fast a sheet, or such a page, is flung down, per second, to close it whatever the distance. */
-    public val sheetFlingToClose: Dp = 1000.dp
+    /**
+     * How fast, per second, a sheet or such a page moves as the finger lets go for that to say where it goes, whatever
+     * the distance: on down to close, or back up to stay. As slow as Material's sheets take for a fling, so that a
+     * finger that lets go on its way is followed rather than taken for one at rest.
+     */
+    public val sheetFlingToClose: Dp = 125.dp
 
     /** How fast, per second, a sheet or page let go to close flies on down at least, however slow the finger was. */
     public val sheetThrow: Dp = 720.dp
@@ -323,11 +336,6 @@ public object Sizes {
 
     /** The note or TV on the quiet face of a player that fills the screen and has no cover: a mark of the face's size. */
     public val coverGlyph: Dp = 56.dp
-
-    /** The window of a blind's sheet and the gap between its slats. */
-    public val coverOpening: Dp = 132.dp
-    public val coverSlat: Dp = 10.dp
-    public val coverRail: Dp = 3.dp
 
     /** A camera still's width to its height. */
     public const val STILL_ASPECT: Float = 16f / 9f

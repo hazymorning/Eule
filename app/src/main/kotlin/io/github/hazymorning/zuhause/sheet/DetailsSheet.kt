@@ -28,8 +28,8 @@ import io.github.hazymorning.zuhause.haclient.ControlState
  * A device's keys and controls on its sheet, by its type, or why it cannot be reached, in the order every sheet keeps
  * ([io.github.hazymorning.zuhause.design.sheet.SheetFrame]): first what the sheet is for, across it ([mainKeys]), a
  * lock's code just before the hold that sends it; then a slider, then what to choose, then the rows of what it reads.
- * Its state stands in the sheet's head, not here; a control that a finger holds tells the head its value through
- * [held]. A thermostat shows the target its keys [steps]; a lock takes its [code] here. Every control sends through
+ * Its state stands in the sheet's head, not here, and a control tells its own value, so that nothing is said twice.
+ * A thermostat shows the target its keys [steps]; a lock takes its [code] here. Every control sends through
  * [send] with whether the command is a use of its own; [still] fetches a camera's still. A command that failed says
  * why at the top.
  */
@@ -38,7 +38,6 @@ internal fun DetailsSheet(
     state: DetailsSheetUiState,
     send: (Command, Boolean) -> Unit,
     still: suspend (ControlId) -> ByteArray?,
-    held: HeldStatus,
     steps: ClimateSteps,
     code: TextFieldState,
 ) {
@@ -54,7 +53,7 @@ internal fun DetailsSheet(
 
             card.type == CardType.Light -> {
                 main()
-                LightDetails(state, send, held)
+                LightDetails(state, send)
             }
 
             card.type == CardType.Climate -> {
@@ -64,7 +63,7 @@ internal fun DetailsSheet(
 
             card.type == CardType.Cover -> {
                 main()
-                CoverDetails(state, send, held)
+                CoverDetails(state, send)
             }
 
             card.type == CardType.Lock -> {
@@ -83,7 +82,7 @@ internal fun DetailsSheet(
 
             card.type == CardType.Switch -> {
                 main()
-                Readings(state, isMainShown = false)
+                Readings(state)
             }
 
             // A scene is all in its head, and its Activate under it.
@@ -92,17 +91,16 @@ internal fun DetailsSheet(
             else -> {
                 main()
                 SensorHistory(card)
-                // What only switches has its switch and its state in the head; a reading is named by its row.
-                Readings(state, isMainShown = card.state !is ControlState.Switch)
+                Readings(state)
             }
         }
     }
 }
 
-// The device's controls as rows, its main one first unless the sheet shows that above.
+// The device's other controls as rows: its main one's state stands in the head already.
 @Composable
-private fun Readings(state: DetailsSheetUiState, isMainShown: Boolean) {
-    ReadingRows(state.deviceControls.filter { isMainShown || it.id !in state.card.controls })
+private fun Readings(state: DetailsSheetUiState) {
+    ReadingRows(state.deviceControls.filter { it.id !in state.card.controls })
 }
 
 /** [rows] of a device's controls, each its name and its state in a few words; nothing where there are none. */

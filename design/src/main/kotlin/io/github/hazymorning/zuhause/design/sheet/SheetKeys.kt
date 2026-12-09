@@ -58,8 +58,7 @@ public fun MainKeys(actions: List<SheetAction>, modifier: Modifier = Modifier) {
 
 /**
  * Keys side by side, each its glyph alone on a face a touch wide and tall, a related gap apart: a device's further
- * actions at the end of its sheet's foot ([SheetFoot.Keys]), or minus and plus at the end of the value they step
- * ([io.github.hazymorning.zuhause.design.control.SetValue]).
+ * actions at the end of its sheet's foot ([SheetFoot.Keys]).
  */
 @Composable
 public fun GlyphKeys(actions: List<SheetAction>, modifier: Modifier = Modifier) {

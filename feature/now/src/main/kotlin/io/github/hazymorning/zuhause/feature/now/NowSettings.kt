@@ -45,37 +45,37 @@ internal fun NowSetUpRow(seen: Int?, onOpen: () -> Unit) {
     )
 }
 
-/** The page of what Home's head tells, on its key, which a pull down closes ([onClose]). */
+/** The page of what Home's head tells, on its key, which a pull down goes back from. */
 @Composable
-internal fun NowSettingsEntry(host: Host, onClose: () -> Unit) {
+internal fun NowSettingsEntry(host: Host) {
     val model = remember(host) { NowModel.of(host) }
     val state by model.state.collectUiState { it }
     NowSettingsScreen(
         state = state,
         onChoice = { topic, isOn -> state.choices?.let { model.change(it.with(topic, isOn)) } },
         contentPadding = WindowInsets.navigationBars.asPaddingValues(),
-        onClose = onClose,
+        closes = true,
     )
 }
 
 /**
  * What Home's head tells: each topic as a switch, which the user turns on or off for themselves on every device they
- * sign in on ([onChoice]). Nothing changes until the home has told the user's choices. A pull down closes the page
- * ([onClose]).
+ * sign in on ([onChoice]). Nothing changes until the home has told the user's choices. Where it [closes], a pull
+ * down goes back from the page.
  */
 @Composable
 internal fun NowSettingsScreen(
     state: NowState,
     onChoice: (NowTopic, Boolean) -> Unit,
     contentPadding: PaddingValues,
-    onClose: (() -> Unit)? = null,
+    closes: Boolean = false,
 ) {
     val choices = state.choices
     TitledList(
         title = stringResource(R.string.now_name),
         subtitle = stringResource(R.string.now_settings_subtitle),
         contentPadding = contentPadding,
-        onClose = onClose,
+        closes = closes,
     ) {
         item(key = TOPICS) {
             SettingsSection(title = null) {

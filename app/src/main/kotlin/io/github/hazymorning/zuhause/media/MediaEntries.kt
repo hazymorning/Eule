@@ -54,29 +54,23 @@ fun rememberChosenPlayers(): ChosenPlayers {
 
 /**
  * Music with the music of [chosen] on top, else in its own order; its keys and rows open their sheets. A pull down
- * closes it ([onClose]).
+ * goes back from it wherever it lies, as from a player's sheet.
  */
 @Composable
-fun MusicEntry(
-    app: App,
-    players: List<PlayerUiState>,
-    chosen: ControlId?,
-    contentPadding: PaddingValues,
-    onClose: (() -> Unit)? = null,
-) {
+fun MusicEntry(app: App, players: List<PlayerUiState>, chosen: ControlId?, contentPadding: PaddingValues) {
     val view by app.state.collectUiState { it.layout?.music ?: ViewLayout() }
     MusicScreen(
         state = musicUiState(players, view, chosen),
         onSend = app::send,
         contentPadding = contentPadding,
         edit = rememberMusicEdit(app, LocalSheets.current),
-        onClose = onClose,
+        closes = true,
     )
 }
 
 /**
- * The remote, on the TV [picked] last, by its picker or its card, else on the first that is on. A pull down closes it
- * ([onClose]).
+ * The remote, on the TV [picked] last, by its picker or its card, else on the first that is on. A pull down goes back
+ * from it wherever it lies, as from a player's sheet.
  */
 @Composable
 fun RemoteEntry(
@@ -84,7 +78,6 @@ fun RemoteEntry(
     players: List<PlayerUiState>,
     picked: MutableState<ControlId?>,
     contentPadding: PaddingValues,
-    onClose: (() -> Unit)? = null,
 ) {
     val removed by app.state.collectUiState { it.layout?.run { remote.hidden }.orEmpty() }
     val state = remoteUiState(players, picked.value, removed)
@@ -95,7 +88,7 @@ fun RemoteEntry(
         onSend = app::send,
         contentPadding = contentPadding,
         edit = rememberRemoteEdit(app, LocalSheets.current),
-        onClose = onClose,
+        closes = true,
     )
 }
 

@@ -72,10 +72,10 @@ fun SettingsEntry(app: App, backStack: NavBackStack<NavKey>, padding: PaddingVal
 /**
  * How the app looks, on its page from Settings. A language or a theme shows as chosen at once, and the activity
  * follows as soon as its configuration does; an accent colours the app as it is picked, and corners shape it once
- * they are let go of. A pull down closes it ([onClose]).
+ * they are let go of. A pull down goes back from it.
  */
 @Composable
-fun AppearanceEntry(app: App, padding: PaddingValues, onClose: () -> Unit) {
+fun AppearanceEntry(app: App, padding: PaddingValues) {
     val accent by app.state.collectUiState { it.accent }
     val corners by app.state.collectUiState { it.corners }
     val activity = checkNotNull(LocalActivity.current)
@@ -102,13 +102,13 @@ fun AppearanceEntry(app: App, padding: PaddingValues, onClose: () -> Unit) {
             }
         },
         contentPadding = padding,
-        onClose = onClose,
+        closes = true,
     )
 }
 
-/** The home and its server, on their page from Settings, where signing out is; a pull down closes it ([onClose]). */
+/** The home and its server, on their page from Settings, where signing out is; a pull down goes back from it. */
 @Composable
-fun ServerEntry(app: App, padding: PaddingValues, onClose: () -> Unit) {
+fun ServerEntry(app: App, padding: PaddingValues) {
     val state by app.state.collectUiState(::settingsUiState)
-    ServerScreen(state = state, onSignOut = app::signOut, contentPadding = padding, onClose = onClose)
+    ServerScreen(state = state, onSignOut = app::signOut, contentPadding = padding, closes = true)
 }

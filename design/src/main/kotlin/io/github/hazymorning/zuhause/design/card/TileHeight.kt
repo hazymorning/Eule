@@ -6,6 +6,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.max
+import io.github.hazymorning.zuhause.design.Counts
 import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Zuhause
@@ -33,9 +34,13 @@ internal fun compactHeight(): Dp {
     return Spacing.inset * 2 + max(Sizes.iconBox, lines.heading + Spacing.line + lines.label)
 }
 
-/** A tile's width to its height in [columns]: the proportions a room's card takes from it, a tile and a half wide. */
+/**
+ * A tile's width to its height in the page's grid of [Counts.gridColumns] columns, as wide as [columns] are, at the
+ * phone's font scale: the one shape of what stands on the grid's lines, as the keys of the remote, even where a large
+ * font leaves the cards one to a row, which would make it far flatter.
+ */
 @Composable
-public fun tileAspect(columns: Columns): Float = columns.column / tileHeight()
+public fun tileAspect(columns: Columns): Float = columns.copy(perRow = Counts.gridColumns).column / tileHeight()
 
 // The height of a line of a card's bold words and of its thin ones at the phone's font scale.
 private class Lines(val heading: Dp, val label: Dp)

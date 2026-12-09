@@ -1,7 +1,7 @@
 package io.github.hazymorning.zuhause.design.settings
 
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -28,14 +28,14 @@ import io.github.hazymorning.zuhause.design.theme.Radii
 import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Zuhause
-import io.github.hazymorning.zuhause.design.theme.raisedBy
 import io.github.hazymorning.zuhause.design.theme.rounded
 import io.github.hazymorning.zuhause.design.theme.tappable
 
 /**
  * The [glyphs] to choose one from, four to a row, as for a tab of the bottom navigation or for a card. Each lies flat
- * on the quiet fill in the second ink; the [selected] one stands raised, its glyph in the accent, as everything that
- * is on. TalkBack reads each by its name and whether it is chosen.
+ * on a control's face in the second ink; the [selected] one is filled with the accent, its glyph in the accent's ink,
+ * as the chosen one of tabs is, so that it stands out on the sheet in either theme. TalkBack reads each by its name and
+ * whether it is chosen.
  */
 @Composable
 public fun GlyphChoice(
@@ -66,14 +66,13 @@ public fun GlyphChoice(
 @Composable
 private fun Choice(glyph: Glyph, isSelected: Boolean, modifier: Modifier, onTap: () -> Unit) {
     val colours = Zuhause.colours
-    val raise by animateFloatAsState(if (isSelected) 1f else 0f, Motion.state(), label = "raise")
     val face by animateColorAsState(
-        if (isSelected) colours.surfaceOn else Zuhause.controlFace,
+        if (isSelected) colours.accent else Zuhause.controlFace,
         Motion.state(),
         label = "face",
     )
     val tint by animateColorAsState(
-        if (isSelected) colours.accent else colours.textSecondary,
+        if (isSelected) colours.onAccent else colours.textSecondary,
         Motion.state(),
         label = "tint",
     )
@@ -82,8 +81,8 @@ private fun Choice(glyph: Glyph, isSelected: Boolean, modifier: Modifier, onTap:
         modifier =
         modifier
             .height(Sizes.choice)
-            .raisedBy(raise = raise, face = face, shape = rounded(Radii.control))
             .tappable(onTap = onTap, role = Role.RadioButton)
+            .background(face, rounded(Radii.control))
             .semantics {
                 contentDescription = name
                 this.selected = isSelected

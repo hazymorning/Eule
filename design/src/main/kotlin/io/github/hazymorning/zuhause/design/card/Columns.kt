@@ -37,6 +37,18 @@ public fun columnsIn(
     return Columns(width = width, perRow = fitting)
 }
 
+/**
+ * The width of an item of a row that scrolls sideways ([Carousel]) on a page of these columns, [usual] wide at font
+ * scale 1: as much wider as its words grow at a larger one, so that they keep their room, but never so wide that the
+ * next item leaves the row's sight ([Sizes.rowPeek]).
+ */
+@Composable
+@ReadOnlyComposable
+public fun Columns.grownWidth(usual: Dp): Dp {
+    val grown = usual * LocalDensity.current.fontScale.coerceAtLeast(1f)
+    return grown.coerceAtMost(width - Spacing.item - Sizes.rowPeek).coerceAtLeast(usual)
+}
+
 /** The columns of a page [pageWidth] wide, inside its margins. */
 @Composable
 @ReadOnlyComposable

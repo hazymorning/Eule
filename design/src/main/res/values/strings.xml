@@ -53,8 +53,7 @@
     <string name="control_pause">Pause</string>
     <string name="control_next">Next track</string>
     <string name="control_previous">Previous track</string>
-    <string name="control_hold_value">Hold briefly · %1$s</string>
-    <string name="control_hold_volume">Hold briefly to adjust</string>
+    <string name="control_hold">Hold briefly</string>
     <string name="control_decrease">Lower</string>
     <string name="control_increase">Higher</string>
     <string name="control_details">Open details</string>

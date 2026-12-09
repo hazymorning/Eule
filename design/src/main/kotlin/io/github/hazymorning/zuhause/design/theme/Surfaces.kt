@@ -162,10 +162,11 @@ public fun Modifier.face(face: Color, shape: Shape): Modifier = background(face,
  * The lift of a sheet over the screens in the light theme: a soft shadow, wide and low, as under something held above
  * them, cast by the whole of its [shape] and falling only around it, on the screens. It never darkens what lies inside
  * that shape, so a face there that is all but clear, as the card behind a sheet is, shows the screens through it, not
- * the shadow. In the dark theme the sheet's tone alone sets it off.
+ * the shadow. In the dark theme the sheet's tone alone sets it off. Something lifted only for a while, such as a page
+ * a pull takes down, casts it only while [isHeld], which is asked as it draws.
  */
 @Composable
-public fun Modifier.held(shape: Shape): Modifier {
+public fun Modifier.held(shape: Shape, isHeld: () -> Boolean = { true }): Modifier {
     val colours = Zuhause.colours
     if (colours.isDark) return this
     val shadows = LocalGraphicsContext.current.shadowContext
@@ -173,7 +174,7 @@ public fun Modifier.held(shape: Shape): Modifier {
     val painter = remember(shadows, shape, shadow) { shadows.createDropShadowPainter(shape, shadow) }
     return drawWithCache {
         val outline = Path().apply { addOutline(shape.createOutline(size, layoutDirection, this@drawWithCache)) }
-        onDrawBehind { clipPath(outline, ClipOp.Difference) { with(painter) { draw(size) } } }
+        onDrawBehind { if (isHeld()) clipPath(outline, ClipOp.Difference) { with(painter) { draw(size) } } }
     }
 }
 

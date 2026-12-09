@@ -14,7 +14,6 @@ import androidx.compose.ui.res.stringResource
 import io.github.hazymorning.zuhause.R
 import io.github.hazymorning.zuhause.design.Formats
 import io.github.hazymorning.zuhause.design.Timing
-import io.github.hazymorning.zuhause.design.control.Labelled
 import io.github.hazymorning.zuhause.design.graph.GraphPoint
 import io.github.hazymorning.zuhause.design.graph.LineGraph
 import io.github.hazymorning.zuhause.haclient.ControlId
@@ -28,8 +27,9 @@ import kotlin.time.toJavaDuration
 val LocalHistory = staticCompositionLocalOf<suspend (ControlId, Instant) -> List<Reading>?> { { _, _ -> null } }
 
 /**
- * What [control] measured over the last `Timing.historySpan`, as a graph under [label] with its values in [valueText]:
- * fetched when the sheet opens, and again a while after a try that brought nothing; a calm placeholder until then.
+ * What [control] measured over the last `Timing.historySpan`, as a graph with its values in [valueText]: fetched when
+ * the sheet opens, and again a while after a try that brought nothing; a calm placeholder until then. It stands without
+ * a name, as its times and values tell what it shows; [label] names it for TalkBack.
  */
 @Composable
 internal fun History(control: ControlId, label: String, valueText: (Double) -> String) {
@@ -50,32 +50,29 @@ internal fun History(control: ControlId, label: String, valueText: (Double) -> S
     val is24Hour = DateFormat.is24HourFormat(LocalContext.current)
     val values = readings.orEmpty().mapNotNull { it.value }
     val empty = stringResource(if (isMissing) R.string.sheet_history_unavailable else R.string.sheet_history_none)
-    // Named as every control on a sheet is, the graph's own lines in the ink under its name.
-    Labelled(label = label) {
-        LineGraph(
-            points = readings?.map { GraphPoint(time = it.time, value = it.value) },
-            start = since.toEpochMilli(),
-            end = until.toEpochMilli(),
-            valueText = valueText,
-            timeText = { time -> Formats.timeOfDay(localTime(time), locale, is24Hour) },
-            description =
-            when {
-                values.isNotEmpty() -> {
-                    val (lowest, highest) = valueText(values.min()) to valueText(values.max())
-                    stringResource(R.string.sheet_history_range, label, lowest, highest)
-                }
+    LineGraph(
+        points = readings?.map { GraphPoint(time = it.time, value = it.value) },
+        start = since.toEpochMilli(),
+        end = until.toEpochMilli(),
+        valueText = valueText,
+        timeText = { time -> Formats.timeOfDay(localTime(time), locale, is24Hour) },
+        description =
+        when {
+            values.isNotEmpty() -> {
+                val (lowest, highest) = valueText(values.min()) to valueText(values.max())
+                stringResource(R.string.sheet_history_range, label, lowest, highest)
+            }
 
-                readings != null || isMissing -> {
-                    "$label: $empty"
-                }
+            readings != null || isMissing -> {
+                "$label: $empty"
+            }
 
-                else -> {
-                    label
-                }
-            },
-            empty = empty.takeIf { isMissing || readings != null },
-        )
-    }
+            else -> {
+                label
+            }
+        },
+        empty = empty.takeIf { isMissing || readings != null },
+    )
 }
 
 private fun localTime(time: Long) = Instant.ofEpochMilli(time).atZone(ZoneId.systemDefault()).toLocalTime()

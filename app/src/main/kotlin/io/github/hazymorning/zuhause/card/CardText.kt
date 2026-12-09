@@ -40,6 +40,24 @@ fun status(card: CardUiState): String =
     }
 
 /**
+ * The state a device's sheet tells in its head: its card's [status], but for what a control on the sheet shows itself.
+ * A lamp whose slider shows its brightness is on or off; a blind whose slider shows how far it is open is open or
+ * closed, or on its way; a thermostat, whose tabs show whether it is off, tells what its room measures.
+ */
+@Composable
+fun sheetStatus(card: CardUiState): String {
+    val state = card.state
+    val capabilities = card.capabilities
+    val measured = (state as? ControlState.Climate)?.temperature
+    return when {
+        state is ControlState.Light && capabilities.canSetBrightness -> onOff(state.isOn)
+        state is ControlState.Cover && capabilities.canSetPosition -> coverPhase(state.phase)
+        measured != null -> Formats.measuredTemperature(measured, LocalConfiguration.current.locales[0])
+        else -> status(card)
+    }
+}
+
+/**
  * The second line of a card across the whole row, which has room for more: its state in words, and for a state that
  * lasts, such as a light that is on or a door that is closed, since when it is so ("On since 18:20"). A reading, such
  * as a temperature, is its value alone, as it changes all the time.
@@ -134,28 +152,23 @@ private fun climateStatus(climate: ControlState.Climate, locale: Locale): String
 @Composable
 private fun coverStatus(cover: ControlState.Cover, locale: Locale): String {
     val position = cover.position
-    return when (cover.phase) {
-        CoverPhase.Opening -> {
-            stringResource(R.string.card_opening)
-        }
-
-        CoverPhase.Closing -> {
-            stringResource(R.string.card_closing)
-        }
-
-        CoverPhase.Closed -> {
-            stringResource(FeatureR.string.card_closed)
-        }
-
-        CoverPhase.Open -> {
-            if (position == null || position >= percentOf(1f)) {
-                stringResource(FeatureR.string.card_open)
-            } else {
-                stringResource(R.string.card_open_percent, Formats.percentage(position, locale))
-            }
-        }
+    val isPart = cover.phase == CoverPhase.Open && position != null && position < percentOf(1f)
+    return if (isPart) {
+        stringResource(R.string.card_open_percent, Formats.percentage(checkNotNull(position), locale))
+    } else {
+        coverPhase(cover.phase)
     }
 }
+
+// How a cover stands or moves, in a word.
+@Composable
+private fun coverPhase(phase: CoverPhase): String =
+    when (phase) {
+        CoverPhase.Opening -> stringResource(R.string.card_opening)
+        CoverPhase.Closing -> stringResource(R.string.card_closing)
+        CoverPhase.Closed -> stringResource(FeatureR.string.card_closed)
+        CoverPhase.Open -> stringResource(FeatureR.string.card_open)
+    }
 
 @Composable
 private fun lockStatus(phase: LockPhase): String =

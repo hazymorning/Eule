@@ -31,7 +31,7 @@
     <string name="now_installing">Installing</string>
     <string name="now_settings_subtitle">What the card at the top of Home tells</string>
     <string name="now_topic_weather">Weather</string>
-    <string name="now_topic_weather_detail">Rain, snow, thunder or hail in the next 6 hours, frost in the next 18</string>
+    <string name="now_topic_weather_detail">Rain, snow, thunder or hail in the next 6 hours, frost in the next 18 hours</string>
     <string name="now_topic_alarms">Alarms</string>
     <string name="now_topic_alarms_detail">Smoke, water, gas and carbon monoxide</string>
     <string name="now_topic_openings">Open windows and doors</string>

@@ -22,20 +22,27 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.hazymorning.zuhause.design.control.RefreshMark
 import io.github.hazymorning.zuhause.design.edit.DragScroll
 import io.github.hazymorning.zuhause.design.edit.dragScrollArea
+import io.github.hazymorning.zuhause.design.theme.Alphas
+import io.github.hazymorning.zuhause.design.theme.Radii
 import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Zuhause
 import io.github.hazymorning.zuhause.design.theme.fadingEdges
+import io.github.hazymorning.zuhause.design.theme.held
+import io.github.hazymorning.zuhause.design.theme.rounded
 import io.github.hazymorning.zuhause.design.theme.seeThroughHeight
 import kotlin.math.roundToInt
 
@@ -47,9 +54,9 @@ import kotlin.math.roundToInt
  * top. With [scroll], the list scrolls under a card being moved near its edges.
  *
  * A pull past the top or the end moves the whole page, header and all, and it springs back when let go ([PagePull]);
- * with [onRefresh], a pull down far enough loads the page afresh, its mark turning above the page until it has. With
- * [onClose] instead, a pull down follows the finger, and let go far enough or flung, the page closes, as a sheet
- * does.
+ * with [onRefresh], a pull down far enough loads the page afresh, its mark turning above the page until it has. Where
+ * it [closes] instead, a pull down goes back as the back gesture does: the page goes down with the finger over the
+ * screen beneath, and let go on its way down, or far enough down, it goes.
  *
  * The list keeps the one gap between all it holds, the gap above every section ([Spacing.section]), under the header
  * and what leads it too: a header ends where its words end ([tabHead]), and nothing in the list keeps room of its own
@@ -72,11 +79,11 @@ public fun HeaderList(
     lead: (@Composable () -> Unit)? = null,
     end: Dp = Spacing.pageEnd,
     onRefresh: (suspend () -> Unit)? = null,
-    onClose: (() -> Unit)? = null,
+    closes: Boolean = false,
     content: LazyListScope.() -> Unit,
 ) {
-    val pull = rememberPagePull(onRefresh = onRefresh, onClose = onClose)
-    Box(modifier = modifier.fillMaxSize().background(Zuhause.colours.bg).nestedScroll(pull)) {
+    val pull = rememberPagePull(onRefresh = onRefresh, closes = closes)
+    Box(modifier = modifier.pulled(pull)) {
         Page(
             header = header,
             contentPadding = contentPadding,
@@ -84,7 +91,7 @@ public fun HeaderList(
             list = list,
             lead = lead,
             end = end,
-            modifier = Modifier.graphicsLayer { translationY = pull.offset },
+            modifier = Modifier.lifted(pull),
             content = content,
         )
         if (onRefresh != null) {
@@ -167,8 +174,8 @@ private fun Page(
  * A page with a large title, as every tab and every page one step down from one, such as the licences or all
  * favourites, as a [HeaderList]: its large [title] over its [subtitle] leads the sections, with what stands [below] it,
  * such as Search's field, and goes up with them, the page's one [action], such as All off, at its end in the middle of
- * the title and its subtitle ([LargeTitle]). Back is the phone's own; no page has a button for it. With [onClose], a
- * pull down closes the page, as a sheet's does.
+ * the title and its subtitle ([LargeTitle]). Back is the phone's own; no page has a button for it. Where it [closes],
+ * a pull down goes back, as the back gesture does.
  */
 @Composable
 public fun TitledList(
@@ -181,7 +188,7 @@ public fun TitledList(
     list: LazyListState = scroll?.list ?: rememberLazyListState(),
     below: (@Composable () -> Unit)? = null,
     end: Dp = Spacing.pageEnd,
-    onClose: (() -> Unit)? = null,
+    closes: Boolean = false,
     content: LazyListScope.() -> Unit,
 ) {
     HeaderList(
@@ -198,7 +205,7 @@ public fun TitledList(
             }
         },
         end = end,
-        onClose = onClose,
+        closes = closes,
         content = content,
     )
 }
@@ -211,14 +218,57 @@ private fun HeadRoom() {
 
 /**
  * A page that is no [HeaderList], such as a room or a player that fills the screen, pulled as one is: past its top or
- * its end it moves on the page's ground and springs back, and with [onClose] a pull down closes it, as a sheet's does.
+ * its end it moves on the page's ground and springs back, and where it [closes] a pull down goes back, as the back
+ * gesture does.
  */
 @Composable
-public fun PulledPage(onClose: (() -> Unit)?, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-    val pull = rememberPagePull(onRefresh = null, onClose = onClose)
-    Box(modifier = modifier.fillMaxSize().background(Zuhause.colours.bg).nestedScroll(pull)) {
-        Box(modifier = Modifier.fillMaxSize().graphicsLayer { translationY = pull.offset }) { content() }
+public fun PulledPage(closes: Boolean, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    val pull = rememberPagePull(onRefresh = null, closes = closes)
+    Box(modifier = modifier.pulled(pull)) {
+        Box(modifier = Modifier.fillMaxSize().lifted(pull).background(Zuhause.colours.bg)) { content() }
     }
+}
+
+// The page's room, which a [pull] that closes it goes its share of, and what the pull takes: the page's ground, which a
+// page that springs back moves on, but while the pull takes the page back the screen beneath, dimmed the less the
+// further the page has gone, over the room the page leaves and into its corners as they round ([lifted]).
+@Composable
+private fun Modifier.pulled(pull: PagePull): Modifier {
+    val colours = Zuhause.colours
+    val ground = colours.bg
+    val dim = colours.scrim
+    val corner = with(LocalDensity.current) { Radii.sheet.toPx() }
+    return fillMaxSize()
+        .onSizeChanged { pull.height = it.height.toFloat() }
+        .drawBehind {
+            val lowered = pull.lowered
+            if (lowered > 0f) {
+                val left = 1f - (lowered / size.height).coerceIn(0f, 1f)
+                drawRect(
+                    color = dim.copy(alpha = dim.alpha * Alphas.beneath * left),
+                    size = Size(width = size.width, height = (lowered + corner).coerceAtMost(size.height)),
+                )
+            } else {
+                drawRect(ground)
+            }
+        }
+        .nestedScroll(pull)
+}
+
+// The page itself, which a [pull] moves: down on its ground and back, or, while the pull takes it back, down off the
+// screen beneath as a sheet lies over the screens: its top corners round into a sheet's over its first way down, and
+// the light theme casts a sheet's shadow under it. At rest it is the page it was, square and flat.
+@Composable
+private fun Modifier.lifted(pull: PagePull): Modifier {
+    val corner = with(LocalDensity.current) { Radii.sheet.toPx() }
+    return graphicsLayer { translationY = pull.offset + pull.lowered }
+        .held(rounded(Radii.sheet)) { pull.lowered > 0f }
+        .graphicsLayer {
+            // Its foot, which the pull takes past the screen's edge, rounds as well, out of sight.
+            val radius = pull.lowered.coerceAtMost(corner)
+            shape = rounded(radius.toDp())
+            clip = radius > 0f
+        }
 }
 
 // How far the list has scrolled its first item, the header's room, out of sight: all of it once another item leads.

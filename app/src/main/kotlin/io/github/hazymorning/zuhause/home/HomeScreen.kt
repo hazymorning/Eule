@@ -133,7 +133,8 @@ fun HomeScreen(
         val columns = pageColumns(maxWidth)
         HeldSectionScroll(drag)
         CompositionLocalProvider(LocalCardTransfer provides transfer, LocalArranging provides isArranging) {
-            // What Home's head shows at its end stands over the last column of the cards, where there are two.
+            // What Home's head shows at its end stands over the last column of the cards, where there are two and the
+            // head's words keep their lines beside it; else it stands under them.
             val endWidth = columns.column.takeIf { columns.perRow > 1 }
             HeaderList(
                 header = { Head(state = state, endWidth = endWidth, end = headEnd) },
@@ -351,10 +352,11 @@ private fun blockKey(section: Section): String =
         is Section.InRoom -> "$OWN/${section.room.value}/${section.kind}"
     }
 
-// The head, laid out as every tab's ([tabHead]): the rooms' temperature on average over the day, and at their [end]
-// what the blocks show there, as wide as [endWidth] where it is given, the last column of the cards under it. Where no
-// room measures one, the home's name stands in its place, and takes a second line where it is too long for one; while
-// the home loads, the place stays empty, so that the name does not show only to give way.
+// The head, laid out as every tab's ([tabHead]): the rooms' temperature on average over the day over the date, and what
+// the blocks show at its [end], beside the words over the last column of the cards ([endWidth]) or under them, as
+// [WordsFirst] has room for. Where no room measures a temperature, the home's name stands in its place, and takes a
+// second line where it is too long for one; while the home loads, the place stays empty, so that the name does not
+// show only to give way.
 @Composable
 private fun Head(state: HomeUiState, endWidth: Dp?, end: @Composable () -> Unit) {
     val colours = Zuhause.colours
@@ -381,22 +383,17 @@ private fun Head(state: HomeUiState, endWidth: Dp?, end: @Composable () -> Unit)
             }
         },
         end = {
-            // As far down as the name, so that what it shows centres on the words rather than on the room above them;
-            // as wide as its place, which its own least does not hold back.
-            Box(
-                modifier = Modifier.padding(top = titleInset()).testTag(TestTags.HOME_NOW),
-                propagateMinConstraints = true,
-            ) {
-                end()
-            }
+            // As wide as its place, which its own least does not hold back.
+            Box(modifier = Modifier.testTag(TestTags.HOME_NOW), propagateMinConstraints = true) { end() }
         },
     )
 }
 
-// [start] and, centred on it, [end] at the right, where it shows anything. Where [endWidth] is given, [end] is as wide
-// and [start] wraps in the room it leaves. Else [start]'s lines keep to their natural width where the row holds them
-// beside [end] at its least, and [end] takes the room they leave; where they do not, [end] keeps to its least and
-// [start] wraps beside it.
+// [start] and, where it shows anything, [end]. [end] stands beside [start] at the end of the row, [endWidth] wide, only
+// where [start]'s lines keep their natural width beside it, and centres there on [start]'s words rather than on the
+// room over the title's line ([titleInset]). Where they would wrap for it, as at a large font, or where no [endWidth]
+// is given, as with one column of cards, [end] stands under [start] instead, across the row and [Spacing.group] apart,
+// so that neither is squeezed: no word wraps for [end], and [end] has the room its words ask for.
 @Composable
 private fun WordsFirst(
     modifier: Modifier,
@@ -404,27 +401,33 @@ private fun WordsFirst(
     start: @Composable () -> Unit,
     end: @Composable () -> Unit,
 ) {
+    val inset = titleInset()
     Layout(contents = listOf(start, end), modifier = modifier) { (starts, ends), constraints ->
         val width = constraints.maxWidth
-        val gap = Spacing.item.roundToPx()
         val words = starts.single()
-        val given = endWidth?.roundToPx()?.coerceAtMost(width)
-        val last =
-            ends.singleOrNull()?.takeIf { it.maxIntrinsicWidth(constraints.maxHeight) > 0 }?.let { measurable ->
-                if (given != null) {
-                    measurable.measure(Constraints.fixedWidth(given))
-                } else {
-                    val least = measurable.minIntrinsicWidth(constraints.maxHeight)
-                    val room = width - words.maxIntrinsicWidth(constraints.maxHeight) - gap
-                    measurable.measure(Constraints(maxWidth = room.coerceAtLeast(least).coerceAtMost(width)))
+        val gap = Spacing.item.roundToPx()
+        val shown = ends.singleOrNull()?.takeIf { it.maxIntrinsicWidth(constraints.maxHeight) > 0 }
+        val natural = words.maxIntrinsicWidth(constraints.maxHeight)
+        val beside = endWidth?.roundToPx()?.takeIf { shown != null && it + gap + natural <= width }
+        val last = shown?.measure(Constraints.fixedWidth(beside ?: width))
+        val first = words.measure(Constraints(maxWidth = beside?.let { width - it - gap } ?: width))
+        when {
+            last == null -> layout(width, first.height) { first.placeRelative(x = 0, y = 0) }
+            beside != null -> {
+                val top = inset.roundToPx()
+                val content = maxOf(first.height - top, last.height)
+                layout(width, top + content) {
+                    first.placeRelative(x = 0, y = (content - (first.height - top)) / 2)
+                    last.placeRelative(x = width - last.width, y = top + (content - last.height) / 2)
                 }
-            }?.takeIf { it.width > 0 }
-        val left = width - (last?.let { it.width + gap } ?: 0)
-        val first = words.measure(Constraints(maxWidth = left.coerceAtLeast(0)))
-        val height = maxOf(first.height, last?.height ?: 0)
-        layout(width, height) {
-            first.place(x = 0, y = (height - first.height) / 2)
-            last?.place(x = width - last.width, y = (height - last.height) / 2)
+            }
+            else -> {
+                val under = first.height + Spacing.group.roundToPx()
+                layout(width, under + last.height) {
+                    first.placeRelative(x = 0, y = 0)
+                    last.placeRelative(x = 0, y = under)
+                }
+            }
         }
     }
 }

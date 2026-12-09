@@ -63,16 +63,15 @@ internal fun PolymorphicModuleBuilder<NavKey>.featureSheetKeys() {
 }
 
 /**
- * The blocks' pages a step down, each sliding in over its tab like the app's own ([metadata]) and closing on a pull
- * down as they do ([onClose]).
+ * The blocks' pages a step down, each sliding in over its tab like the app's own ([metadata]) and going back on a pull
+ * down as they do.
  */
 internal fun EntryProviderScope<NavKey>.featurePages(
     app: App,
     backStack: NavBackStack<NavKey>,
     metadata: Map<String, Any>,
-    onClose: () -> Unit,
 ) {
-    features.forEach { feature -> feature.pages.forEach { entry(it, app, backStack, metadata, onClose) } }
+    features.forEach { feature -> feature.pages.forEach { entry(it, app, backStack, metadata) } }
 }
 
 /** The sheet of the block whose key [key] is, which [onClose] closes; one that no block knows any more closes. */
@@ -140,9 +139,6 @@ private fun <K : NavKey> EntryProviderScope<NavKey>.entry(
     app: App,
     backStack: NavBackStack<NavKey>,
     metadata: Map<String, Any>,
-    onClose: () -> Unit,
 ) {
-    addEntryProvider(page.type, metadata = metadata) { key ->
-        page.content(key, app, rememberPages(app, backStack), onClose)
-    }
+    addEntryProvider(page.type, metadata = metadata) { key -> page.content(key, app, rememberPages(app, backStack)) }
 }

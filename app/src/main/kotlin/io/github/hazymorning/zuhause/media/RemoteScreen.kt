@@ -11,8 +11,8 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -26,6 +26,7 @@ import io.github.hazymorning.zuhause.design.R as DesignR
 import io.github.hazymorning.zuhause.design.card.Carousel
 import io.github.hazymorning.zuhause.design.card.Columns
 import io.github.hazymorning.zuhause.design.card.SourceTile
+import io.github.hazymorning.zuhause.design.card.grownWidth
 import io.github.hazymorning.zuhause.design.card.pageColumns
 import io.github.hazymorning.zuhause.design.card.percentOf
 import io.github.hazymorning.zuhause.design.card.tileAspect
@@ -55,9 +56,9 @@ import io.github.hazymorning.zuhause.haclient.RemoteKey
  * with its room and input and, at the title's height, its power; the TVs to choose from when there are several; then
  * its keys, the volume's rocker at the start and the channel's at the end with mute, play, Back and Home between them,
  * two to a row; under them the D-pad in the middle; then the TV's inputs and apps, each on a tile, in a row that
- * scrolls sideways. A finger that holds an arrow, the volume or the channel repeats it. A pull down past its top
- * closes it, as Back does ([onClose]). In edit mode ([edit]) the TVs and their sources are listed, to take them off the
- * remote.
+ * scrolls sideways. A finger that holds an arrow, the volume or the channel repeats it. Where it [closes], a pull
+ * down past its top goes back, as the back gesture does. In edit mode ([edit]) the TVs and their sources are listed,
+ * to take them off the remote.
  */
 @Composable
 fun RemoteScreen(
@@ -66,13 +67,13 @@ fun RemoteScreen(
     onSend: SendCommand,
     contentPadding: PaddingValues,
     edit: RemoteEdit = RemoteEdit(),
-    onClose: (() -> Unit)? = null,
+    closes: Boolean = false,
 ) {
     Crossfade(targetState = edit.isEditing, animationSpec = Motion.fade(), label = "remote") { isEditing ->
         if (isEditing) {
             RemoteInEditMode(state = state, contentPadding = contentPadding, edit = edit)
         } else {
-            Driving(state = state, onPick = onPick, onSend = onSend, contentPadding = contentPadding, onClose = onClose)
+            Driving(state = state, onPick = onPick, onSend = onSend, contentPadding = contentPadding, closes = closes)
         }
     }
 }
@@ -83,7 +84,7 @@ private fun Driving(
     onPick: (ControlId) -> Unit,
     onSend: SendCommand,
     contentPadding: PaddingValues,
-    onClose: (() -> Unit)?,
+    closes: Boolean,
 ) {
     val tv = state.tv
     val switchable = tv?.takeIf { it.capabilities.canSwitch && it.media != null }
@@ -94,7 +95,7 @@ private fun Driving(
             subtitle = tv?.let { subtitleOf(it) },
             action = switchable?.let { shown -> { Power(shown, onSend) } },
             contentPadding = contentPadding,
-            onClose = onClose,
+            closes = closes,
         ) {
             if (tv == null) {
                 item {
@@ -299,18 +300,19 @@ private fun keysBetween(tv: PlayerUiState, onSend: SendCommand, press: (RemoteKe
     return listOfNotNull(mute, play.takeIf { tv.canPlay }) + sent.orEmpty()
 }
 
-// The TV's inputs and apps under their title, each on a tile as large as a key, in a row that scrolls sideways; the one
-// the TV shows now stands out as what is on does.
+// The TV's inputs and apps under their title, each on a tile as large as a key, and wider as its name grows with the
+// font ([grownWidth]), in a row that scrolls sideways; the one the TV shows now stands out as what is on does.
 @Composable
 private fun SourceRow(tv: PlayerUiState, columns: Columns, onSend: SendCommand) {
     val media = tv.media ?: return
-    val tile = Modifier.size(width = columns.half, height = columns.half / tileAspect(columns))
+    val width = columns.grownWidth(columns.half)
+    val tile = Modifier.width(width).heightIn(min = columns.half / tileAspect(columns))
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.heading)) {
         SectionHeader(
             title = stringResource(R.string.remote_sources),
             modifier = Modifier.padding(horizontal = Spacing.page),
         )
-        Carousel(itemWidth = columns.half) {
+        Carousel(itemWidth = width) {
             media.sources.forEach { source ->
                 SourceTile(
                     name = source,

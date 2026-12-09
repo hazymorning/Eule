@@ -31,7 +31,7 @@
     <string name="now_installing">Wird installiert</string>
     <string name="now_settings_subtitle">Was die Karte oben auf Home zeigt</string>
     <string name="now_topic_weather">Wetter</string>
-    <string name="now_topic_weather_detail">Regen, Schnee, Gewitter oder Hagel in den nächsten 6 Stunden, Frost in den nächsten 18</string>
+    <string name="now_topic_weather_detail">Regen, Schnee, Gewitter oder Hagel in den nächsten 6 Stunden, Frost in den nächsten 18 Stunden</string>
     <string name="now_topic_alarms">Alarme</string>
     <string name="now_topic_alarms_detail">Rauch, Wasser, Gas und Kohlenmonoxid</string>
     <string name="now_topic_openings">Offene Fenster und Türen</string>
