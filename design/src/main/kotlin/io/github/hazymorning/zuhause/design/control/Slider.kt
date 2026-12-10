@@ -5,7 +5,6 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
@@ -29,7 +28,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.contentDescription
@@ -42,10 +41,10 @@ import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.max
 import io.github.hazymorning.zuhause.design.R
 import io.github.hazymorning.zuhause.design.theme.Alphas
 import io.github.hazymorning.zuhause.design.theme.Colours
@@ -61,12 +60,14 @@ import io.github.hazymorning.zuhause.design.theme.contrast
 import io.github.hazymorning.zuhause.design.theme.distance
 import io.github.hazymorning.zuhause.design.theme.endOfControl
 import io.github.hazymorning.zuhause.design.theme.roundOf
+import io.github.hazymorning.zuhause.design.theme.rowStep
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 
 /**
  * A slider from 0 to 1 in [resolution] equal steps, whole percents unless given: a bar as tall as every control
- * ([Sizes.control]), taller only where its words need more room, on a control's face with a control's corners
+ * ([Sizes.control]), taller only where its words need more room, as tall as a row of two lines ([Sizes.detailRow])
+ * where what it sets breaks onto a second line beside its value, on a control's face with a control's corners
  * ([Radii.control]). An amount ([SliderTrack.Level]) fills it from its start to its value in a quiet tone of the accent
  * ([sliderFill]), ending straight across where the value stands, so that its edge is the thumb: at 0 the bar is empty,
  * at 100 % full. A place that is no amount ([SliderTrack.Position]), such as a colour temperature, has no fill but a
@@ -150,10 +151,12 @@ public fun Slider(
             stateDescription = valueText
             progressBarRangeInfo = ProgressBarRangeInfo(current = value, range = 0f..1f)
         }
+    val hint = stringResource(R.string.control_hold)
     val words =
         Words(
             name = description,
-            value = if (isHintShown) stringResource(R.string.control_hold) else valueText,
+            value = if (isHintShown) hint else valueText,
+            steady = widest(valueText),
             nameStyle = Zuhause.type.body,
             valueStyle = Zuhause.type.value,
             measurer = rememberTextMeasurer(),
@@ -163,16 +166,29 @@ public fun Slider(
         animationSpec = Motion.fade(),
         label = "value",
     )
-    // The bar holds its words with a row's room over and under them, whatever the font's size, as every control does.
-    val lineHeight = with(LocalDensity.current) { words.lineHeight().toDp() }
     val radius = Radii.control
     val wordsInset = Zuhause.inset
     Canvas(
         modifier =
         modifier
             .fillMaxWidth()
-            .height(max(Sizes.control, lineHeight + Spacing.row * 2))
-            .endOfControl()
+            .layout { measurable, constraints ->
+                // The bar holds its words with a row's room over and under them, whatever the font's size, as every
+                // control does; where what it sets takes two lines, it is as tall as a row of two lines.
+                val name =
+                    words.measureName(
+                        room = constraints.maxWidth - wordsInset.roundToPx() * 2,
+                        gap = Spacing.item.roundToPx(),
+                    )
+                val height =
+                    if (name.lineCount > 1) {
+                        rowStep(words = name.size.height + Spacing.related.roundToPx() * 2, hasDetail = true)
+                    } else {
+                        maxOf(Sizes.control.roundToPx(), words.lineHeight() + Spacing.row.roundToPx() * 2)
+                    }
+                val bar = measurable.measure(Constraints.fixed(constraints.maxWidth, height))
+                layout(bar.width, bar.height) { bar.place(x = 0, y = 0) }
+            }.endOfControl()
             .graphicsLayer { alpha = presence.value }
             .then(input)
             .then(meaning),
@@ -221,33 +237,54 @@ public fun Slider(
     }
 }
 
-// What a slider says: what it sets ([name]) in [nameStyle] and its [value] in [valueStyle], each on one line.
+// What a slider says: what it sets ([name]) in [nameStyle] and what its value's place shows ([value]: the value, or the
+// hint to hold it) in [valueStyle], on one line; [steady], the value as wide as it gets as the bar moves.
 private class Words(
     val name: String,
     val value: String,
+    val steady: String,
     val nameStyle: TextStyle,
     val valueStyle: TextStyle,
     val measurer: TextMeasurer,
 ) {
-    fun measureName(maxWidth: Int = Constraints.Infinity): TextLayoutResult = measure(name, nameStyle, maxWidth)
+    // What it sets, in the [room] between the bar's insets less the steady value and the [gap] before it: on two lines
+    // where one does not hold it, so that it breaks rather than ends in an ellipsis, and on the same lines whatever the
+    // value says, as the bar moves, fades its value or shows the hint, so that the bar never changes its height;
+    // between whole words, unless one word is wider than its room, then hyphenated, as a cut at any letter reads worse
+    // than a hyphen. Where the hint is wider than the steady value, the name gives way to it on its lines for that
+    // moment.
+    fun measureName(room: Int, gap: Int): TextLayoutResult {
+        val steadyWidth = widthOf(steady, valueStyle)
+        val width = room - steadyWidth - gap
+        val word = name.split(' ').maxOfOrNull { widthOf(it, nameStyle) } ?: 0
+        val style = if (word <= width) nameStyle else nameStyle.copy(hyphens = Hyphens.Auto)
+        val lines = measure(name, style, width, lines = NAME_LINES)
+        val shown = widthOf(value, valueStyle)
+        return if (shown <= steadyWidth) lines else measure(name, style, room - shown - gap, lines = lines.lineCount)
+    }
 
-    fun measureValue(maxWidth: Int = Constraints.Infinity): TextLayoutResult = measure(value, valueStyle, maxWidth)
+    fun measureValue(maxWidth: Int = Constraints.Infinity): TextLayoutResult =
+        measure(value, valueStyle, maxWidth, lines = 1)
 
-    fun lineHeight(): Int = maxOf(measureName().size.height, measureValue().size.height)
+    fun lineHeight(): Int =
+        maxOf(measure(name, nameStyle, Constraints.Infinity, lines = 1).size.height, measureValue().size.height)
 
-    private fun measure(text: String, style: TextStyle, maxWidth: Int): TextLayoutResult =
+    private fun widthOf(text: String, style: TextStyle): Int =
+        measure(text, style, Constraints.Infinity, lines = 1).size.width
+
+    private fun measure(text: String, style: TextStyle, maxWidth: Int, lines: Int): TextLayoutResult =
         measurer.measure(
             text = text,
             style = style,
             overflow = TextOverflow.Ellipsis,
-            maxLines = 1,
+            maxLines = lines,
             constraints = Constraints(maxWidth = maxWidth.coerceAtLeast(minimumValue = 0)),
         )
 }
 
 // What the bar sets at its start and its value at its end, [inset] in from either end and an item's gap apart at the
-// least, each in its ink where it lies ([nameInk], [valueInk], given a share of the bar's length); what it sets gives
-// way to the value where both do not fit, and the value fades with [valueShown].
+// least, each in its ink where it lies ([nameInk], [valueInk], given a share of the bar's length); what it sets takes
+// a second line where both do not fit on one, and the value fades with [valueShown].
 private fun DrawScope.drawWords(
     words: Words,
     inset: Float,
@@ -255,11 +292,10 @@ private fun DrawScope.drawWords(
     nameInk: (Float) -> Color,
     valueInk: (Float) -> Color,
 ) {
-    val gap = Spacing.item.toPx()
-    val room = (size.width - inset * 2).toInt()
+    // As the bar measured it, so that the name keeps the lines the bar's height was made for.
+    val room = size.width.roundToInt() - inset.roundToInt() * 2
     val value = words.measureValue(maxWidth = room)
-    val valueWidth = if (valueShown > 0f) value.size.width + gap else 0f
-    val name = words.measureName(maxWidth = (room - valueWidth).toInt())
+    val name = words.measureName(room = room, gap = Spacing.item.roundToPx())
     val centre = size.height / 2
     if (name.size.width > 0) {
         drawText(
@@ -373,6 +409,17 @@ internal fun sliderFill(colours: Colours, face: Color): Color {
 // How far a slider's fill stands off its face in OKLab at the most, in the light and in the dark theme: on a sheet's
 // control face some 1.45 : 1 off it in the light theme and 1.3 : 1 in the dark one, as far as the second ink keeps
 // text's contrast on it there; and how finely a shorter step is sought on a darker face.
+// The most lines what a slider sets takes, where one does not hold it beside its value.
+private const val NAME_LINES = 2
+
+// The fewest digits a number of a slider's value is given room for, as a percent has up to 100.
+private const val STEADY_DIGITS = 3
+
+// [value] as wide as it gets as the bar moves: each number in it as many zeros as it has digits, three at the least,
+// the value's figures all as wide as each other.
+private fun widest(value: String): String =
+    value.replace(Regex("[0-9]+")) { "0".repeat(maxOf(it.value.length, STEADY_DIGITS)) }
+
 private const val FILL_STEP_LIGHT = 0.12
 private const val FILL_STEP_DARK = 0.065
 private const val FILL_SEARCH_STEPS = 16
