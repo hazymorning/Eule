@@ -74,8 +74,11 @@ public object Sizes {
     /** A tab's icon in the bottom navigation, which stands alone: the glyphs' own 24 grid, a step above a tile's icon. */
     public val iconNavigation: Dp = 24.dp
 
-    /** A day's weather in the forecast: the glyphs' own 24 grid, as a tab's, a step above a tile's icon. */
-    public val forecastGlyph: Dp = 24.dp
+    /**
+     * A day's weather in Home's forecast: a step larger than the glyphs' own 24 grid, a tab's ([iconNavigation]), so
+     * that each day's weather reads at a glance between the words over and under it.
+     */
+    public val forecastGlyph: Dp = 30.dp
 
     /**
      * The line that joins the days of the forecast by their highs: how far it rises from the coldest day to the
