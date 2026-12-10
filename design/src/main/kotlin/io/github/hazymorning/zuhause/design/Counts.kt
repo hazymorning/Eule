@@ -23,10 +23,16 @@ public object Counts {
     public val nameLines: Int = 2
 
     /**
-     * The keys a row of a sheet holds at most, as glyphs side by side, under its head or at its foot: so many keep room
-     * around each on the smallest phone, such as a blind's Open, Stop and Shut.
+     * The keys a row of a sheet holds at most, as glyphs side by side: so many keep room around each on the smallest
+     * phone, such as a blind's Open, Stop and Shut.
      */
     public val sheetActions: Int = 3
+
+    /**
+     * The further actions a sheet's foot holds at most, in their words side by side over the one it is there for: two
+     * keep their words whole on the smallest phone, such as a robot vacuum's Dock and Locate.
+     */
+    public val footActions: Int = 2
 
     /** Cards to a row of a grid, where they fit. */
     public val gridColumns: Int = 2

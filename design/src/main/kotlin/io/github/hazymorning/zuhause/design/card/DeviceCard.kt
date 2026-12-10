@@ -14,7 +14,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -61,18 +63,26 @@ public enum class CardForm {
 }
 
 /**
+ * Whether the card being drawn lies across its whole row: a grid provides it for a card it lays out alone in its row,
+ * as a compact one where half a row would leave its name too little room. A card on one line across the row ends in a
+ * chevron where nothing else stands at its end, whatever its form, so that every card as wide as the page ends alike.
+ */
+public val LocalAcrossRow: ProvidableCompositionLocal<Boolean> = staticCompositionLocalOf { false }
+
+/**
  * A device's card, in [form]. It tells how the device is, and nothing more: what sets the device lies in its sheet,
  * which a tap anywhere on the card opens ([onOpen]), so that a screen of cards stays calm and every control there has
  * the room it needs. The [glyph] in its box, without a face, in the accent while the device is on ([IconBox]), or a
  * [cover]; the [name] in bold on one line over the [status]; and at its end only what is given to stand there ([end]),
- * such as a player's keys, or on a card across the whole row ([CardForm.Line]) a chevron, so that its end is not empty
- * room. The card lies on the face that is off while the device is off, and on the accent dimmed to
- * a face while it is on, raised in the light theme ([activeFace]). A card that [leadsWithStatus], a speaker's while it
- * plays, shows the status in bold, what plays, with the name thin under it. [isPending] turns a ring around the icon
- * until the home confirms; an [error] takes the status line, in the warning red. TalkBack offers the device's one
- * [action], such as turning a light on or off, as an action of the card besides opening it, where the device can be
- * reached. In edit mode ([isEditing]) the grip stands at its end, in a box as large as the icon's at its start
- * ([CardEnd]), in the place of what stands there otherwise.
+ * such as a player's keys, or on a card on one line across the whole row ([CardForm.Line], or [CardForm.Compact] where
+ * [LocalAcrossRow] says it lies alone in its row) a chevron, so that its end is not empty room. The card lies on the
+ * face that is off while the device is off, and on the accent dimmed to a face while it is on, raised in the light
+ * theme ([activeFace]). A card that [leadsWithStatus], a speaker's while it plays, shows the status in bold, what
+ * plays, with the name thin under it. [isPending] turns a ring around the icon until the home confirms; an [error]
+ * takes the status line, in the warning red. TalkBack offers the device's one [action], such as turning a light on or
+ * off, as an action of the card besides opening it, where the device can be reached. In edit mode ([isEditing]) the
+ * grip stands at its end, in a box as large as the icon's at its start ([CardEnd]), in the place of what stands there
+ * otherwise.
  */
 @Composable
 public fun DeviceCard(
@@ -120,8 +130,12 @@ public fun DeviceCard(
                 grip
             }
 
-            form == CardForm.Line -> {
-                { CardEnd { GlyphIcon(glyph = Glyph.ChevronRight, tint = colours.textSecondary, size = Sizes.iconSmall) } }
+            form == CardForm.Line || (form == CardForm.Compact && LocalAcrossRow.current) -> {
+                {
+                    CardEnd {
+                        GlyphIcon(glyph = Glyph.ChevronRight, tint = colours.textSecondary, size = Sizes.iconSmall)
+                    }
+                }
             }
 
             else -> null

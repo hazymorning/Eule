@@ -17,22 +17,38 @@ import io.github.hazymorning.zuhause.haclient.Command
 import io.github.hazymorning.zuhause.haclient.ControlState
 
 /**
- * A robot vacuum's rows, under its run's key ([mainKeys]) and over its Dock and Locate at the foot ([deviceFoot]): the
- * suction it cleans with, whose levels unfold under it, how full its battery is, and its device's other readings, but
- * for its diagnostics, which tell its upkeep rather than its state. What it does now stands under its name, so that no
- * second heading competes with the sheet's.
+ * A robot vacuum's suction, as the control of its sheet, over its run, Dock and Locate at the foot ([deviceFoot]): a
+ * row that unfolds its levels, on a group's face. None where the vacuum has no levels to choose. What it does now
+ * stands under its name, so that no second heading competes with the sheet's.
  */
 @Composable
-internal fun VacuumDetails(state: DetailsSheetUiState, send: (Command, Boolean) -> Unit) {
-    VacuumRows(state, state.card.state as? ControlState.Vacuum, send)
-}
-
-// The suction in a row that unfolds its levels, then the battery and the device's other readings.
-@Composable
-private fun VacuumRows(state: DetailsSheetUiState, vacuum: ControlState.Vacuum?, send: (Command, Boolean) -> Unit) {
+internal fun Suction(state: DetailsSheetUiState, send: (Command, Boolean) -> Unit) {
     val card = state.card
     val speeds = card.capabilities.fanSpeeds
+    if (speeds.isEmpty()) return
+    val vacuum = card.state as? ControlState.Vacuum
     val names = speeds.map { suctionText(it) }
+    SettingsGroup(
+        rows =
+        listOf {
+            DropdownRow(
+                label = stringResource(R.string.sheet_suction),
+                options = names,
+                selected = speeds.indexOf(vacuum?.fanSpeed).takeIf { it >= 0 },
+                onSelect = { send(Command.SetFanSpeed(card.controls, speeds[it]), true) },
+                modifier = Modifier.testTag(TestTags.SUCTION),
+            )
+        },
+    )
+}
+
+/**
+ * What a robot vacuum's sheet holds further, folded under its Details: how full its battery is, and its device's other
+ * readings, but for its diagnostics, which tell its upkeep rather than its state.
+ */
+@Composable
+internal fun VacuumDetails(state: DetailsSheetUiState) {
+    val card = state.card
     val battery =
         state.deviceControls.firstOrNull {
             it.control.isBattery && (it.state as? ControlState.Value)?.number != null
@@ -43,17 +59,6 @@ private fun VacuumRows(state: DetailsSheetUiState, vacuum: ControlState.Vacuum?,
         }
     val rows =
         buildList<@Composable () -> Unit> {
-            if (speeds.isNotEmpty()) {
-                add {
-                    DropdownRow(
-                        label = stringResource(R.string.sheet_suction),
-                        options = names,
-                        selected = speeds.indexOf(vacuum?.fanSpeed).takeIf { it >= 0 },
-                        onSelect = { send(Command.SetFanSpeed(card.controls, speeds[it]), true) },
-                        modifier = Modifier.testTag(TestTags.SUCTION),
-                    )
-                }
-            }
             if (battery != null) {
                 add {
                     SettingsRow(

@@ -106,6 +106,7 @@ private fun Answers(onUse: () -> Unit, onSkip: () -> Unit) {
         WideButton(
             text = stringResource(R.string.proposal_use),
             onTap = onUse,
+            isMain = true,
             modifier = Modifier.testTag(TestTags.PROPOSAL_USE),
         )
         WideButton(text = stringResource(R.string.proposal_skip), onTap = onSkip)

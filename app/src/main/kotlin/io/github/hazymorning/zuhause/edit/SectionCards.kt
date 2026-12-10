@@ -12,6 +12,7 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.getValue
@@ -33,6 +34,7 @@ import androidx.compose.ui.unit.Dp
 import io.github.hazymorning.zuhause.R
 import io.github.hazymorning.zuhause.design.Counts
 import io.github.hazymorning.zuhause.design.card.Columns
+import io.github.hazymorning.zuhause.design.card.LocalAcrossRow
 import io.github.hazymorning.zuhause.design.card.columnsIn
 import io.github.hazymorning.zuhause.design.control.FoldLink
 import io.github.hazymorning.zuhause.design.edit.DragScroll
@@ -75,7 +77,10 @@ fun <K : Any> SectionCards(
             SectionForm.Grid -> {
                 val perRow = columnsIn(width = columns.width, fontScale = LocalDensity.current.fontScale, least = least)
                 CutGrid(items = items, columns = perRow, isWide = isWide, edit = edit, shape = shape, least = least) {
-                    item(it, shown)
+                    // A card the grid lays out alone in its row lies across it, and ends as such a card does.
+                    CompositionLocalProvider(LocalAcrossRow provides (perRow.perRow == 1 || isWide(it))) {
+                        item(it, shown)
+                    }
                 }
             }
 

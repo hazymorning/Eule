@@ -82,9 +82,9 @@ import java.time.Instant
 // and all of them on their page, "kinds" a favourite of each kind of tile on that page, its title gone up under the bar
 // in "kindsScrolled", to its end in "kindsEnd", "weather" Home's end with the days of the forecast, "sections" Home's
 // end with two sections of the user's own, the empty one not showing, "sheet" the vacuum's sheet open over Home; a room
-// is the first one in the row, or the one with the most cards, or the first with its devices set wide, with its
-// sections in rows ("forms"), as icons ("icons") or buttons ("buttons"), or gone up until its name stands in the bar
-// ("scrolled"); "longNames" shows Lights with the lights named as long as homes name them; search shows its tab before
+// is the first one in the row, or the one with the most cards, or the first with its devices set wide, also scrolled
+// to its scenes ("wideScrolled"), with its sections in rows ("forms"), as icons ("icons") or buttons ("buttons"), or
+// gone up until its name stands in the bar ("scrolled"); "longNames" shows Lights with the lights named as long as homes name them; search shows its tab before
 // anything is typed and with what the home holds of a word.
 val screenSpecimens: List<Specimen> =
     listOf(
@@ -137,6 +137,7 @@ val screenSpecimens: List<Specimen> =
                 "first" to { home: Home? -> Room(appState(checkNotNull(home)), isLargest = false) },
                 "largest" to { home: Home? -> Room(appState(checkNotNull(home)), isLargest = true) },
                 "wide" to { home: Home? -> Room(appState(checkNotNull(home)).wideCards(), isLargest = false) },
+                "wideScrolled" to { home: Home? -> Room(appState(checkNotNull(home)).wideCards(), isLargest = false) },
                 "forms" to { home: Home? -> Room(appState(checkNotNull(home)).otherForms(), isLargest = false) },
                 "icons" to { home: Home? ->
                     Room(appState(checkNotNull(home)).iconForms(SectionForm.Icons), isLargest = false)
@@ -146,7 +147,7 @@ val screenSpecimens: List<Specimen> =
                 },
                 "scrolled" to { home: Home? -> Room(appState(checkNotNull(home)), isLargest = false) },
             ),
-            scrolls = mapOf("scrolled" to FAR),
+            scrolls = mapOf("scrolled" to FAR, "wideScrolled" to FAR),
         ),
         Specimen(
             name = "lights",
@@ -248,9 +249,10 @@ private val TILE_KINDS =
         CardType.Vacuum,
     )
 
-// The first room's lights, thermostats and blinds across the row, as their sheets set them wide: each on one line.
+// The first room's lights, thermostats, blinds and scenes across the row, as their sheets set them wide: each on one
+// line, ending in a chevron.
 private fun AppState.wideCards(): AppState {
-    val kinds = setOf(CardType.Light, CardType.Climate, CardType.Cover)
+    val kinds = setOf(CardType.Light, CardType.Climate, CardType.Cover, CardType.Scene)
     val cards = checkNotNull(layout).shownRooms().first().shownCards().filter { it.cardType in kinds }
     val resized = cards.map { LayoutChange.Resize(it.key, CardSize.Wide) }
     return copy(layout = checkNotNull(generated).with(changes.changes + resized))

@@ -15,6 +15,7 @@ import io.github.hazymorning.zuhause.AppState
 import io.github.hazymorning.zuhause.ConnectionNotice
 import io.github.hazymorning.zuhause.R
 import io.github.hazymorning.zuhause.design.TestTags
+import io.github.hazymorning.zuhause.design.icon.Glyph
 import io.github.hazymorning.zuhause.design.navigation.Tab
 import io.github.hazymorning.zuhause.design.navigation.defaultTabs
 import io.github.hazymorning.zuhause.design.navigation.glyphsFor
@@ -39,6 +40,7 @@ import io.github.hazymorning.zuhause.sheet.WeatherContent
 import io.github.hazymorning.zuhause.sheet.connectionTexts
 import io.github.hazymorning.zuhause.sheet.detailsSheetUiState
 import io.github.hazymorning.zuhause.sheet.devicePage
+import io.github.hazymorning.zuhause.sheet.weatherGlyph
 import io.github.hazymorning.zuhause.sheet.weatherSheetUiState
 import io.github.hazymorning.zuhause.sheet.weatherSubtitle
 import java.time.Duration
@@ -50,10 +52,10 @@ import kotlin.math.sin
 
 // The sheets on the live home, each whole in its frame on the dimmed canvas, however tall: in the app a taller one
 // scrolls under its head. A device sheet is the first of its type, its details folded as it opens, the light the one
-// that takes the most and "lightOff" one that is off; "lightDetails" and "climateDetails" unfold their details, and
-// "vacuumSuction" the vacuum's, with its suction unfolded too; with nothing unavailable,
-// "offline" shows the first device as if it were; "glyphs" is the sheet of Music's tab in edit mode. What a device
-// measured over the day is a calm day's curve, as the home has no history to give a render.
+// that takes the most, "lightOff" one that is off and "switchOn" the first switch turned on; "lightDetails" and
+// "climateDetails" unfold their details, and "vacuumSuction" the vacuum's, with its suction unfolded too; with nothing
+// unavailable, "offline" shows the first device as if it were; "glyphs" is the sheet of Music's tab in edit mode. What
+// a device measured over the day is a calm day's curve, as the home has no history to give a render.
 val sheetSpecimens: List<Specimen> =
     listOf(
         Specimen(
@@ -66,12 +68,14 @@ val sheetSpecimens: List<Specimen> =
                 },
                 "lightOff" to { home: Home? -> Device(appState(checkNotNull(home))) { it.lightOff() } },
                 "switch" to { home: Home? -> Device(appState(checkNotNull(home))) { it.firstOf(CardType.Switch) } },
+                "switchOn" to { home: Home? -> Device(appState(checkNotNull(home))) { it.switchOn() } },
                 "climate" to { home: Home? -> Device(appState(checkNotNull(home))) { it.firstOf(CardType.Climate) } },
                 "climateDetails" to { home: Home? ->
                     Device(appState(checkNotNull(home)), isUnfolded = true) { it.firstOf(CardType.Climate) }
                 },
                 "cover" to { home: Home? -> Device(appState(checkNotNull(home))) { it.firstOf(CardType.Cover) } },
                 "lock" to { home: Home? -> Device(appState(checkNotNull(home))) { it.firstOf(CardType.Lock) } },
+                "scene" to { home: Home? -> Device(appState(checkNotNull(home))) { it.firstOf(CardType.Scene) } },
                 "camera" to { home: Home? -> Device(appState(checkNotNull(home))) { it.firstOf(CardType.Camera) } },
                 "sensor" to { home: Home? -> Device(appState(checkNotNull(home))) { it.firstOf(CardType.Sensor) } },
                 "generic" to { home: Home? -> Device(appState(checkNotNull(home))) { it.firstOf(CardType.Generic) } },
@@ -96,9 +100,12 @@ val sheetSpecimens: List<Specimen> =
                 "glyphs" to { _: Home? -> Glyphs() },
             ),
             tall = true,
-            sheets = setOf("light", "lightDetails", "lightOff", "switch", "climate", "climateDetails", "cover", "lock",
-                "camera", "sensor", "generic", "vacuum", "vacuumOut", "vacuumSuction", "offline", "weather",
-                "connection", "glyphs"),
+            sheets =
+            setOf(
+                "light", "lightDetails", "lightOff", "switch", "switchOn", "climate", "climateDetails", "cover", "lock",
+                "scene", "camera", "sensor", "generic", "vacuum", "vacuumOut", "vacuumSuction", "offline", "weather",
+                "connection", "glyphs",
+            ),
             taps = mapOf("vacuumSuction" to listOf(TestTags.SUCTION)),
         ),
     )
@@ -108,8 +115,9 @@ private fun Frame(content: @Composable () -> Unit) {
     ZuhauseTheme { SheetOnCanvas(content) }
 }
 
-// A sheet as the app shows it, risen from the foot of the dimmed canvas, across the window up to a sheet's width, its
-// frame drawing its face and its shadow, with room over it for that shadow.
+// A sheet as the app shows it, floating over the foot of the dimmed canvas an item's gap off its sides and its foot,
+// across the window up to a sheet's width, its frame drawing its face and its shadow, with room over it for that
+// shadow.
 @Composable
 internal fun SheetOnCanvas(content: @Composable () -> Unit) {
     val colours = Zuhause.colours
@@ -119,7 +127,7 @@ internal fun SheetOnCanvas(content: @Composable () -> Unit) {
             .fillMaxWidth()
             .background(colours.bg)
             .background(colours.scrim)
-            .padding(top = Spacing.section),
+            .padding(start = Spacing.item, top = Spacing.section, end = Spacing.item, bottom = Spacing.item),
         contentAlignment = Alignment.BottomCenter,
     ) {
         Column(Modifier.widthIn(max = Sizes.sheetWidth).fillMaxWidth()) { content() }
@@ -152,6 +160,10 @@ private fun List<DetailsSheetUiState>.firstOf(type: CardType): DetailsSheetUiSta
 private fun List<DetailsSheetUiState>.lightOff(): DetailsSheetUiState? =
     firstOrNull { (it.card.state as? ControlState.Light)?.isOn == false }
         ?: richestLight()?.run { copy(card = card.copy(state = ControlState.Light(isOn = false))) }
+
+// The first switch, turned on.
+private fun List<DetailsSheetUiState>.switchOn(): DetailsSheetUiState? =
+    firstOf(CardType.Switch)?.run { copy(card = card.copy(state = ControlState.Switch(isOn = true))) }
 
 // The light that shows the most of its sheet: one that is on, whose colour shows, and of those the one that can do the
 // most.
@@ -231,6 +243,7 @@ private fun Weather(state: AppState) {
         val weather = checkNotNull(shown.weather)
         SheetFrame(
             title = stringResource(R.string.weather_title),
+            glyph = weatherGlyph(weather.condition),
             subtitle = weatherSubtitle(shown.homeName, weather, shown.isWeatherUnavailable),
         ) {
             WeatherContent(weather = weather)
@@ -242,14 +255,14 @@ private fun Weather(state: AppState) {
 private fun Connection() {
     val (title, message) = connectionTexts(ConnectionNotice.Unreachable(LocalTime.now()))
     Frame {
-        SheetFrame(title = title) { SheetMessage(message) }
+        SheetFrame(title = title, glyph = Glyph.Offline) { SheetMessage(message) }
     }
 }
 
 @Composable
 private fun Glyphs() {
     Frame {
-        SheetFrame(title = tabName(Tab.Music), subtitle = stringResource(R.string.edit_glyph)) {
+        SheetFrame(title = tabName(Tab.Music), glyph = Glyph.Edit, subtitle = stringResource(R.string.edit_glyph)) {
             val music = defaultTabs.first { it.tab == Tab.Music }
             GlyphChoice(glyphs = defaultTabs.glyphsFor(Tab.Music.name), selected = music.glyph, onSelect = {})
         }

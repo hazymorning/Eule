@@ -3,29 +3,28 @@ package io.github.hazymorning.zuhause.render
 import android.graphics.Bitmap
 import io.github.hazymorning.zuhause.design.sheet.SheetMargin
 import io.github.hazymorning.zuhause.design.theme.Corners
-import io.github.hazymorning.zuhause.design.theme.Spacing
 import kotlin.math.abs
 
 /**
  * What a rendered sheet shows between the edge of its card and what is drawn nearest to it, in dp, on all four sides:
- * at the top its handle, at the bottom its foot's keys, or the last block of what it holds where it has no foot. A
- * sheet rises from the foot of the dimmed canvas; its card's face is the colour at the middle of its top edge, and
- * whatever differs from it, a word, a glyph, a key's face, is drawn. Read in the dark theme, where nothing casts a
- * shadow past its own edge.
+ * at the top its head, at the bottom its foot's keys, or the last block of what it holds where it has no foot. A sheet
+ * floats over the foot of the dimmed canvas; its card's face is the colour at the middle of its top edge, and whatever
+ * differs from it, a word, a glyph, a key's face, is drawn. Read in the dark theme, where nothing casts a shadow past
+ * its own edge.
  */
 internal data class SheetMargins(val left: Float, val right: Float, val top: Float, val bottom: Float) {
     /**
      * Whether the margins are the sheet's one margin ([SheetMargin]) at [fontScale]: at the start of every line, as far
      * as a letter stands off it; at the other side no less, though a line of words may end short of it; at the top,
-     * where its handle stands, an item's gap ([Spacing.item]) under its edge, whatever the font scale; and at the
-     * bottom, where the last keys end or the last line of words stands, or as far under it as a letter hangs.
+     * where the title's capitals or the head's glyph start, or as far over them as an accent rises; and at the bottom,
+     * where the last keys end or the last line of words stands, or as far under it as a letter hangs.
      */
     fun isEven(fontScale: Float): Boolean {
         val margin = SheetMargin.value
         val bearing = BEARING * fontScale
         return left - margin in -SOFT..bearing &&
             right - margin >= -SOFT &&
-            top - Spacing.item.value in -SOFT..SOFT &&
+            top - margin in -ACCENT * fontScale..bearing &&
             bottom - margin in -HANG * fontScale..SOFT
     }
 
@@ -98,6 +97,10 @@ private const val BEARING = 2f
 
 // How far a soft edge may make what is drawn seem nearer to the sheet's edge than it is, in dp: a pixel or two.
 private const val SOFT = 1f
+
+// How far an accent rises over a title's capitals at font scale 1, in dp: Geologica's highest, the ring of an Å, a
+// third of an em over them (1.02 em against 0.7), in a title's 24 sp.
+private const val ACCENT = 8f
 
 // How far a letter hangs under the line it stands on at font scale 1, in dp: Geologica's lowest, the tail of a g, near
 // a quarter of an em under it (0.225 em), in the largest words that end a block, a value's 24 sp.

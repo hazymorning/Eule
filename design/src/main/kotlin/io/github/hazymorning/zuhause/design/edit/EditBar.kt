@@ -36,9 +36,10 @@ import io.github.hazymorning.zuhause.design.theme.translucentFace
 /**
  * The bar of edit mode, docked where the player is otherwise, at the foot of the screen: what adds to the page
  * ([onAdd], none on a page that takes nothing) and Undo, which rests while there is nothing to undo, as keys of one
- * glyph, then Done across the rest of the bar, the one large key, which keeps what changed and ends edit mode. While
- * something is held that can be taken off its page ([target]), the whole bar is the place to set it down, and says so;
- * it takes the primary ink once what is held is over it, and stays as tall. Its face is the docked player's.
+ * glyph, then Done across the rest of the bar, the one large key and the main one, in the accent, which keeps what
+ * changed and ends edit mode. While something is held that can be taken off its page ([target]), the whole bar is the
+ * place to set it down, and says so; it takes the primary ink once what is held is over it, and stays as tall. Its face
+ * is the docked player's.
  */
 @Composable
 public fun EditBar(
@@ -101,10 +102,11 @@ private fun Actions(canUndo: Boolean, onUndo: () -> Unit, onDone: () -> Unit, on
             size = Sizes.touch,
             isEnabled = canUndo,
         )
-        // Done takes the rest of the row, as tall as the keys beside it.
+        // Done takes the rest of the row, as tall as the keys beside it, in the accent: it is what edit mode ends with.
         WideButton(
             text = stringResource(R.string.control_done),
             onTap = onDone,
+            isMain = true,
             modifier = Modifier.weight(1f).testTag(TestTags.EDIT_DONE),
         )
     }

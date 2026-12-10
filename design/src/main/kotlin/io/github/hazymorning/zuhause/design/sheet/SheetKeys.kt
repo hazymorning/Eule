@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -35,36 +34,19 @@ import io.github.hazymorning.zuhause.design.theme.rounded
 import io.github.hazymorning.zuhause.design.theme.tappable
 
 /**
- * What a sheet is for, right under its head and across it, the same place on every sheet: a robot vacuum's Start, a
- * scene's Activate, a lock's or a garage door's hold, or the keys of a blind. One action stands in its words across the
- * sheet, as a wide button in the accent, the sheet's one main action, or one that runs once held where it needs a
- * hold; two or three share the width alike, each its glyph alone on a control's face, in the order they belong
- * together: Open, Stop and Shut. At most [Counts.sheetActions].
+ * Keys alike side by side across a sheet, as one of its controls: each its glyph alone on a control's face, sharing the
+ * width alike, a related gap apart, in the order they belong together, such as a blind's Open, Stop and Shut. At most
+ * [Counts.sheetActions]. What a sheet is there for is no such key: it stands in its words at the sheet's foot
+ * ([SheetFoot.Actions]).
  */
 @Composable
-public fun MainKeys(actions: List<SheetAction>, modifier: Modifier = Modifier) {
-    require(actions.size in 1..Counts.sheetActions) { "A sheet leads with one to ${Counts.sheetActions} keys" }
-    val only = actions.singleOrNull()
-    if (only != null) {
-        WordKey(action = only, modifier = modifier.fillMaxWidth(), isMain = true)
-        return
-    }
+public fun KeysAlike(actions: List<SheetAction>, modifier: Modifier = Modifier) {
+    require(actions.size in 2..Counts.sheetActions) { "Keys alike are two to ${Counts.sheetActions}" }
     Row(
         modifier = modifier.fillMaxWidth().height(IntrinsicSize.Min),
         horizontalArrangement = Arrangement.spacedBy(Spacing.related),
     ) {
         actions.forEach { action -> GlyphKey(action = action, modifier = Modifier.weight(1f).fillMaxHeight()) }
-    }
-}
-
-/**
- * Keys side by side, each its glyph alone on a face a touch wide and tall, a related gap apart: a device's further
- * actions at the end of its sheet's foot ([SheetFoot.Keys]).
- */
-@Composable
-public fun GlyphKeys(actions: List<SheetAction>, modifier: Modifier = Modifier) {
-    Row(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(Spacing.related)) {
-        actions.forEach { action -> GlyphKey(action = action, modifier = Modifier.size(Sizes.touch)) }
     }
 }
 
@@ -86,7 +68,8 @@ internal fun WordKey(action: SheetAction, modifier: Modifier, isMain: Boolean = 
             text = action.text,
             onTap = action.onTap,
             modifier = modifier,
-            isOn = isMain || action.isOn,
+            isMain = isMain,
+            isOn = action.isOn,
             isPending = action.isPending,
             isEnabled = action.isEnabled,
         )

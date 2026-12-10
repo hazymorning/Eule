@@ -10,6 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import io.github.hazymorning.zuhause.design.icon.Glyph
 import io.github.hazymorning.zuhause.design.settings.SettingsGroup
 import io.github.hazymorning.zuhause.design.sheet.SheetFrame
 import io.github.hazymorning.zuhause.design.theme.Corners
@@ -48,7 +49,7 @@ class NestedCornersTest {
                         NoteCorners(PAGE, seen)
                         SettingsGroup(rows = listOf { NoteCorners(GROUP_ON_PAGE, seen) })
                         Box(Modifier.weight(1f)) {
-                            SheetFrame(title = SHEET) {
+                            SheetFrame(title = SHEET, glyph = Glyph.Home) {
                                 NoteCorners(SHEET, seen)
                                 SettingsGroup(rows = listOf { NoteCorners(GROUP_IN_SHEET, seen) })
                             }

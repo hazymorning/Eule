@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -53,13 +55,14 @@ import kotlinx.coroutines.launch
 
 /**
  * A sheet: what a device, a player, the weather, the house's status or a step of edit mode opens, drawn in the app's
- * own window. It comes up from the screen's foot over a dimming scrim, as wide as the screen up to `Sizes.sheetWidth`,
- * and as tall as what it shows and no taller, up to the room that leaves a section's gap under the status bar, beyond
- * which its content scrolls between its head and its foot. Every sheet has the one frame of [SheetFrame] and keeps its
- * rules: the handle at its top, its [glyph], [title] and [subtitle] in its head with what switches it at the head's end
- * ([headEnd]), what it is for right under them, what it holds further folded away under a row that unfolds it
- * ([details]), and at its [foot] what belongs to no one control, if anything. A pull up on it unfolds what it holds
- * further, as a tap on that row does.
+ * own window. It comes up from the screen's foot over a dimming scrim and floats there, an item's gap ([Spacing.item])
+ * off the screen's sides and over the bars at its foot or the keyboard, every corner round, as wide as the screen up to
+ * `Sizes.sheetWidth`, and as tall as what it shows and no taller, up to the room that leaves a section's gap under the
+ * status bar, beyond which its content scrolls between its head and its foot. Every sheet has the one frame of
+ * [SheetFrame] and keeps its rules: its [glyph], [title] and [subtitle] in its head, with a device's switch at the
+ * head's end ([headEnd]), what it is for right under them, what it holds further folded away under a row that unfolds
+ * it ([details]), and at its [foot] what it does, if anything. A pull up on it unfolds what it holds further, as a tap
+ * on that row does.
  *
  * It follows a pull down (by its head, or past the top of its content), the scrim lightening as it goes, and leaves on
  * a tap on the scrim, the back gesture or a pull past the threshold, as the phone's own sheets do, or once [isOpen]
@@ -71,10 +74,10 @@ import kotlinx.coroutines.launch
 @Composable
 public fun Sheet(
     title: String,
+    glyph: Glyph,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
     subtitle: String? = null,
-    glyph: Glyph? = null,
     isActive: Boolean = false,
     headEnd: (@Composable () -> Unit)? = null,
     foot: SheetFoot? = null,
@@ -110,7 +113,13 @@ public fun Sheet(
     val hasDetails = details != null
     val pull = rememberSheetPull(onClose = leave, onLift = { if (hasDetails) isUnfolded = true })
     val close = stringResource(R.string.control_close)
-    val rise = with(LocalDensity.current) { Sizes.sheetRise.toPx() }
+    val density = LocalDensity.current
+    val rise = with(density) { Sizes.sheetRise.toPx() }
+    // What lies under the sheet: the bars at the screen's foot, or the keyboard, and the gap it floats over them.
+    val below = WindowInsets.navigationBars.union(WindowInsets.ime).only(WindowInsetsSides.Bottom)
+    // What lies over it: the status bar, or a cutout in the screen.
+    val over = WindowInsets.statusBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Top)
+    val under = below.getBottom(density) + with(density) { Spacing.item.toPx() }
     // How far the screens are dimmed: as far as the sheet is there, half as far once it is pulled to closing.
     val dim = remember(presence, back, pull) { { presence.value * (1f - back.value) * (1f - pull.share / 2) } }
     Box(modifier.fillMaxSize()) {
@@ -126,8 +135,9 @@ public fun Sheet(
             Modifier
                 .fillMaxSize()
                 .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
-                .windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Top))
-                .padding(top = Spacing.section),
+                .windowInsetsPadding(over)
+                .windowInsetsPadding(below)
+                .padding(start = Spacing.item, top = Spacing.section, end = Spacing.item, bottom = Spacing.item),
             contentAlignment = Alignment.BottomCenter,
         ) {
             Box(
@@ -135,10 +145,10 @@ public fun Sheet(
                     .widthIn(max = Sizes.sheetWidth)
                     .fillMaxWidth()
                     .graphicsLayer {
-                        // It comes up from below the screen's foot and goes back down there; the back gesture sinks
-                        // it and draws it in a little towards its foot.
+                        // It comes up from below the screen's foot, past the gap it floats over, and goes back down
+                        // there; the back gesture sinks it and draws it in a little towards its foot.
                         val scale = 1f - back.value * SHRINK
-                        translationY = pull.offset + (1f - presence.value) * size.height + back.value * rise
+                        translationY = pull.offset + (1f - presence.value) * (size.height + under) + back.value * rise
                         scaleX = scale
                         scaleY = scale
                         transformOrigin = TransformOrigin(pivotFractionX = 0.5f, pivotFractionY = 1f)

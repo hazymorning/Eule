@@ -164,10 +164,10 @@ public object Sizes {
     public val coverLines: Dp = 40.dp
 
     /**
-     * A slider's track, in which its thumb stands, wherever it lies: tall enough to read its value inside it and to take
-     * it at a glance, as large as play is. The thumb is an upright bar [sliderThumb] wide and [SLIDER_THUMB_SHARE] of
-     * the track's height, so that it never stands past the track, and its centre keeps [sliderEnd] from either end of
-     * the track, so that the fill around it, as it stands in from the fill's end about as far as from its edges, is
+     * A slider's track, in which its thumb stands, wherever it lies: tall enough to read its value inside it and to
+     * take it at a glance, as large as play is. The thumb is an upright bar [sliderThumb] wide and [SLIDER_THUMB_SHARE]
+     * of the track's height, so that it never stands past the track, and its centre keeps [sliderEnd] from either end
+     * of the track, so that the fill around it, as it stands in from the fill's end about as far as from its edges, is
      * never narrower than it is round.
      */
     public val slider: Dp = 64.dp
@@ -231,10 +231,6 @@ public object Sizes {
 
     /** How far a sheet sinks as the back gesture begins to take it away. */
     public val sheetRise: Dp = 24.dp
-
-    /** The handle at the top of a sheet, which shows that it is pulled: a short bar, round at its ends. */
-    public val sheetHandleWidth: Dp = 32.dp
-    public val sheetHandleHeight: Dp = 4.dp
 
     /** How far a sheet is pulled up before what it holds further unfolds. */
     public val sheetPullToUnfold: Dp = 48.dp

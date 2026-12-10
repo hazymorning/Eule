@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import io.github.hazymorning.zuhause.design.theme.Accent
 import io.github.hazymorning.zuhause.haclient.Home
 import io.github.hazymorning.zuhause.haclient.liveHome
+import io.github.hazymorning.zuhause.haclient.recordedHome
 
 data class Render(
     val specimen: Specimen,
@@ -30,9 +31,14 @@ data class Render(
         Grown(port = 8124),
         ;
 
-        // Signs in as the instances' owner (home-assistant-instances/instances.py), reads the home, signs out.
+        // Signs in as the instances' owner (home-assistant-instances/instances.py), reads the home, signs out; with
+        // `render.recorded`, reads instead what the tests recorded of the instance, so that no instance needs to run.
         suspend fun home(): Home =
-            liveHome(address = "http://127.0.0.1:$port", username = "owner", password = "owner-test-password")
+            if (System.getProperty("render.recorded") != null) {
+                recordedHome(name.lowercase())
+            } else {
+                liveHome(address = "http://127.0.0.1:$port", username = "owner", password = "owner-test-password")
+            }
     }
 
     enum class Theme(val qualifier: String) {

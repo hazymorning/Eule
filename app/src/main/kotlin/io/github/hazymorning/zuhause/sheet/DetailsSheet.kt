@@ -14,7 +14,6 @@ import io.github.hazymorning.zuhause.design.Formats
 import io.github.hazymorning.zuhause.design.icon.Glyph
 import io.github.hazymorning.zuhause.design.settings.SettingsGroup
 import io.github.hazymorning.zuhause.design.settings.SettingsRow
-import io.github.hazymorning.zuhause.design.sheet.MainKeys
 import io.github.hazymorning.zuhause.design.sheet.SheetMessage
 import io.github.hazymorning.zuhause.design.state.StatusNote
 import io.github.hazymorning.zuhause.haclient.CardType
@@ -23,14 +22,17 @@ import io.github.hazymorning.zuhause.haclient.ControlId
 import io.github.hazymorning.zuhause.haclient.ControlState
 
 /**
- * A device's keys and controls on its sheet, by its type, or why it cannot be reached, in the order every sheet keeps
- * ([io.github.hazymorning.zuhause.design.sheet.SheetFrame]): first what the sheet is for, across it ([mainKeys]), a
- * lock's code just before the hold that sends it; then a slider, then what to choose. What it reads and its history
- * lie folded under the sheet's Details ([deviceDetails]), but a sensor's history, which is what its sheet is for. Its
- * state stands in the sheet's head, not here, and a control tells its own value, so that nothing is said twice. A
- * thermostat shows the target its keys [steps]; a lock takes its [code] here. Every control sends through [send] with
- * whether the command is a use of its own; [still] fetches a camera's still. A command that failed says why at the
- * top. Each part is a block of the sheet, a group's gap from the next.
+ * A device's controls on its sheet, by its type, or why it cannot be reached, in the order every sheet keeps
+ * ([io.github.hazymorning.zuhause.design.sheet.SheetFrame]): first the control the sheet is for, across it, such as a
+ * lamp's brightness, the switch of what only switches ([PowerSwitch]), a blind's position over its Open, Stop and
+ * Shut ([CoverKeys]) or a thermostat's target; then what sets it finer; then what to choose, such as a robot vacuum's
+ * suction. What the sheet is there to do, such as a scene's Activate or a lock's hold, stands at its foot
+ * ([deviceFoot]), a lock's code right over it. What it reads and its history lie folded under the sheet's Details
+ * ([deviceDetails]), but a sensor's history, which is what its sheet is for. Its state stands in the sheet's head, not
+ * here, and a control tells its own value, so that nothing is said twice. A thermostat shows the target its keys
+ * [steps]; a lock takes its [code] here. Every control sends through [send] with whether the command is a use of its
+ * own; [still] fetches a camera's still. A command that failed says why at the top. Each part is a block of the sheet,
+ * a group's gap from the next.
  */
 @Composable
 internal fun DetailsSheet(
@@ -41,36 +43,28 @@ internal fun DetailsSheet(
     code: TextFieldState,
 ) {
     val card = state.card
-    val keys = mainKeys(state = state, send = send, code = code)
-    val main = @Composable { if (keys.isNotEmpty()) MainKeys(keys) }
     card.error?.let { StatusNote(text = errorText(it), glyph = Glyph.Warning) }
     when {
         card.state == ControlState.Unavailable -> {
             SheetMessage(stringResource(R.string.sheet_offline_message, card.name))
         }
+        onlySwitches(card) -> PowerSwitch(state, send)
         card.type == CardType.Light -> LightDetails(state, send)
         card.type == CardType.Climate -> ClimateDetails(state, send, steps)
         card.type == CardType.Cover -> {
-            main()
             CoverDetails(state, send)
+            CoverKeys(state, send)
         }
-        card.type == CardType.Lock -> {
-            LockCode(state, code)
-            main()
-        }
+        card.type == CardType.Lock -> LockCode(state, code)
         card.type == CardType.Camera -> CameraDetails(card, still)
-        // A switch is all in its head, its switch at the head's end.
-        card.type == CardType.Switch -> Unit
-        else -> {
-            main()
-            SensorHistory(card)
-        }
+        card.type == CardType.Vacuum -> Suction(state, send)
+        else -> SensorHistory(card)
     }
 }
 
 /**
  * What a device's sheet holds further, folded under its Details until it is wanted, where it holds anything: a light
- * group's lights, a thermostat's day, a robot vacuum's suction and battery, and the rows of what any other device
+ * group's lights, a thermostat's day, a robot vacuum's battery and readings, and the rows of what any other device
  * reads beside its main control. Null where there is nothing more, so that the sheet has no Details at all.
  */
 internal fun deviceDetails(
@@ -85,14 +79,13 @@ internal fun deviceDetails(
             CardType.Light -> state.included.isNotEmpty()
             CardType.Climate -> (card.state as? ControlState.Climate)?.temperature != null
             CardType.Vacuum -> {
-                card.capabilities.fanSpeeds.isNotEmpty() ||
-                    state.deviceControls.any { listed ->
-                        if (listed.control.isBattery) {
-                            (listed.state as? ControlState.Value)?.number != null
-                        } else {
-                            listed.id !in card.controls && !listed.control.isAuxiliary
-                        }
+                state.deviceControls.any { listed ->
+                    if (listed.control.isBattery) {
+                        (listed.state as? ControlState.Value)?.number != null
+                    } else {
+                        listed.id !in card.controls && !listed.control.isAuxiliary
                     }
+                }
             }
             CardType.Camera, CardType.Scene, CardType.Lock, CardType.Cover -> false
             else -> readings.isNotEmpty()
@@ -102,7 +95,7 @@ internal fun deviceDetails(
         when (card.type) {
             CardType.Light -> IncludedLights(state.included, send)
             CardType.Climate -> ClimateHistory(card)
-            CardType.Vacuum -> VacuumDetails(state, send)
+            CardType.Vacuum -> VacuumDetails(state)
             else -> ReadingRows(readings)
         }
     }

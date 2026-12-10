@@ -32,6 +32,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import io.github.hazymorning.zuhause.R
+import io.github.hazymorning.zuhause.design.R as DesignR
 import io.github.hazymorning.zuhause.design.TestTags
 import io.github.hazymorning.zuhause.design.Timing
 import io.github.hazymorning.zuhause.design.control.TextField
@@ -50,7 +51,6 @@ import io.github.hazymorning.zuhause.haclient.Server
 import io.github.hazymorning.zuhause.haclient.SignInError
 import io.github.hazymorning.zuhause.haclient.SignInRequest
 import kotlinx.coroutines.delay
-import io.github.hazymorning.zuhause.design.R as DesignR
 
 /**
  * The first screen without a sign-in, on the canvas: servers on the network, an address, Home Assistant's page, the
@@ -147,7 +147,7 @@ private fun DiscoveryBlock(
     val enterAddress = { onShow(ConnectStep.Address) }
     when {
         state.discovery == ConnectDiscovery.NeedsPermission -> {
-            WideButton(text = stringResource(R.string.connect_search), onTap = onAskLocalNetwork)
+            WideButton(text = stringResource(R.string.connect_search), onTap = onAskLocalNetwork, isMain = true)
             EnterAddress(onTap = enterAddress)
         }
 
@@ -219,6 +219,7 @@ private fun Found(state: ConnectUiState, onChoose: (Server) -> Unit) {
     WideButton(
         text = stringResource(R.string.connect_to_home, server.homeName),
         onTap = { onChoose(server) },
+        isMain = true,
         isPending = state.isPending,
     )
 }
@@ -257,6 +258,7 @@ private fun AddressBlock(state: ConnectUiState, onShow: (ConnectStep) -> Unit, o
     WideButton(
         text = stringResource(R.string.connect_connect),
         onTap = { onEnter(text.text.toString()) },
+        isMain = true,
         isPending = state.isPending,
         modifier = Modifier.testTag(TestTags.CONNECT),
     )

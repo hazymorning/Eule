@@ -3,6 +3,7 @@ package io.github.hazymorning.zuhause.render
 import androidx.compose.runtime.Composable
 import io.github.hazymorning.zuhause.App
 import io.github.hazymorning.zuhause.AppState
+import io.github.hazymorning.zuhause.design.icon.Glyph
 import io.github.hazymorning.zuhause.design.sheet.SheetFrame
 import io.github.hazymorning.zuhause.design.theme.ZuhauseTheme
 import io.github.hazymorning.zuhause.edit.EditPage
@@ -162,6 +163,7 @@ private fun Page(state: AppState, page: @Composable (App) -> EditPage?) {
         SheetOnCanvas {
             SheetFrame(
                 title = shown.title,
+                glyph = Glyph.Edit,
                 subtitle = shown.subtitle,
                 foot = shown.foot,
             ) { shown.content(this) }

@@ -26,24 +26,25 @@ import io.github.hazymorning.zuhause.design.theme.rounded
 import io.github.hazymorning.zuhause.design.theme.tappable
 
 /**
- * An action across the width of a screen or a sheet, its [text] short and saying just what happens, on a control's
- * face as every key that does something. Where the action switches something, the key wears that state as its card
- * does ([keyFace]): in the accent while it is on or runs ([isOn]), such as Turn off under a lamp that is on, else on the
- * face, such as Turn on under one that is off. No key is filled to stand out as the main one. A change of state comes
- * on softly. While [isPending] a ring turns beside its text and further taps do nothing; while not [isEnabled] it stands
- * faded and takes none.
+ * An action across the width of a screen or a sheet, its [text] short and saying just what happens. The one main
+ * action of its screen or sheet ([isMain]), what it is there for or the answer that goes ahead, such as Done, Activate,
+ * Connect or Keep, stands in the accent, so that the eye finds it first; every other action lies on a control's face.
+ * Where the action switches something, the key wears that state as its card does ([keyFace]): in the accent while what
+ * it changes is on or runs ([isOn]). A change of state comes on softly. While [isPending] a ring turns beside its text
+ * and further taps do nothing; while not [isEnabled] it stands faded and takes none.
  */
 @Composable
 public fun WideButton(
     text: String,
     onTap: () -> Unit,
     modifier: Modifier = Modifier,
+    isMain: Boolean = false,
     isOn: Boolean = false,
     isPending: Boolean = false,
     isEnabled: Boolean = true,
 ) {
-    val face by animateColorAsState(keyFace(isOn), Motion.state(), label = "face")
-    val ink by animateColorAsState(keyInk(isOn), Motion.state(), label = "ink")
+    val face by animateColorAsState(keyFace(isMain || isOn), Motion.state(), label = "face")
+    val ink by animateColorAsState(keyInk(isMain || isOn), Motion.state(), label = "ink")
     Row(
         modifier =
         modifier

@@ -79,6 +79,7 @@ tasks.register<Test>("render") {
             "fixtures",
             "locale",
             "accent",
+            "recorded",
         )
     keys.forEach { key ->
         providers.gradleProperty("render.$key").orNull?.let { systemProperty("render.$key", it) }

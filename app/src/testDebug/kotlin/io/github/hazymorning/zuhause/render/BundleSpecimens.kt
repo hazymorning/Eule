@@ -3,6 +3,7 @@ package io.github.hazymorning.zuhause.render
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import io.github.hazymorning.zuhause.AppState
+import io.github.hazymorning.zuhause.design.icon.Glyph
 import io.github.hazymorning.zuhause.design.navigation.Tab
 import io.github.hazymorning.zuhause.design.sheet.SheetFrame
 import io.github.hazymorning.zuhause.design.theme.ZuhauseTheme
@@ -128,7 +129,7 @@ private fun BundleEdit(state: AppState) {
     val shown = checkNotNull(cardEditPage(app, key, onDone = {}, pages = noPages))
     ZuhauseTheme {
         SheetOnCanvas {
-            SheetFrame(title = shown.title, subtitle = shown.subtitle) { shown.content(this) }
+            SheetFrame(title = shown.title, glyph = Glyph.Edit, subtitle = shown.subtitle) { shown.content(this) }
         }
     }
 }

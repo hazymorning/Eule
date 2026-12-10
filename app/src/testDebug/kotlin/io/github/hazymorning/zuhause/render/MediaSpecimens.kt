@@ -11,6 +11,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import io.github.hazymorning.zuhause.AppState
 import io.github.hazymorning.zuhause.R
+import io.github.hazymorning.zuhause.design.icon.Glyph
 import io.github.hazymorning.zuhause.design.navigation.Tab
 import io.github.hazymorning.zuhause.design.sheet.SheetFrame
 import io.github.hazymorning.zuhause.design.theme.Spacing
@@ -157,6 +158,7 @@ private fun Speakers(players: List<PlayerUiState>) {
         SheetOnCanvas {
             SheetFrame(
                 title = stringResource(R.string.music_group),
+                glyph = Glyph.Link,
                 subtitle = whatPlays(group.leader),
                 foot = allSpeakers(group = group, onSend = { _, _, _ -> }),
             ) {
@@ -242,7 +244,7 @@ private fun SpeakerSheet(players: List<PlayerUiState>) {
     val speaker = checkNotNull(musicUiState(players).idle.firstOrNull())
     ZuhauseTheme {
         SheetOnCanvas {
-            SheetFrame(title = speaker.name, subtitle = playerSubtitle(speaker)) {
+            SheetFrame(title = speaker.name, glyph = Glyph.Speaker, subtitle = playerSubtitle(speaker)) {
                 PlayerDetails(player = speaker, onSend = { _, _, _ -> }, streams = playAlongOf(players, speaker.id))
             }
         }
@@ -254,7 +256,7 @@ private fun Sheet(players: List<PlayerUiState>) {
     val tv = players.first { it.isTv }
     ZuhauseTheme {
         SheetOnCanvas {
-            SheetFrame(title = tv.name, subtitle = playerSubtitle(tv)) {
+            SheetFrame(title = tv.name, glyph = Glyph.Tv, subtitle = playerSubtitle(tv)) {
                 PlayerDetails(player = tv, onSend = { _, _, _ -> })
             }
         }
