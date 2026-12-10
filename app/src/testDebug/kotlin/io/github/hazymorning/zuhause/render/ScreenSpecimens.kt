@@ -80,12 +80,13 @@ import java.time.Instant
 // a ready update, "forms" the rooms as tiles and, at its end, the favourites in a row, "icons" and "buttons" the
 // favourites as icons or buttons, all of them on their page in "buttonsAll", "favourites" more favourites than show,
 // and all of them on their page, "kinds" a favourite of each kind of tile on that page, its title gone up under the bar
-// in "kindsScrolled", to its end in "kindsEnd", "weather" Home's end with the days of the forecast, "sections" Home's
-// end with two sections of the user's own, the empty one not showing, "sheet" the vacuum's sheet open over Home; a room
-// is the first one in the row, or the one with the most cards, or the first with its devices set wide, also scrolled
-// to its scenes ("wideScrolled"), with its sections in rows ("forms"), as icons ("icons") or buttons ("buttons"), or
-// gone up until its name stands in the bar ("scrolled"); "longNames" shows Lights with the lights named as long as homes name them; search shows its tab before
-// anything is typed and with what the home holds of a word.
+// in "kindsScrolled", to its end in "kindsEnd", "wideFavourite" the first light among the favourites set wide on Home,
+// across the row, "weather" Home's end with the days of the forecast, "sections" Home's end with two sections of the
+// user's own, the empty one not showing, "sheet" the vacuum's sheet open over Home; a room is the first one in the row,
+// or the one with the most cards, or the first with its devices set wide, also scrolled to its scenes ("wideScrolled"),
+// with its sections in rows ("forms"), as icons ("icons") or buttons ("buttons"), or gone up until its name stands in
+// the bar ("scrolled"); "longNames" shows Lights with the lights named as long as homes name them; search shows its tab
+// before anything is typed and with what the home holds of a word.
 val screenSpecimens: List<Specimen> =
     listOf(
         Specimen(
@@ -111,6 +112,7 @@ val screenSpecimens: List<Specimen> =
                 "kinds" to { home: Home? -> Favourites(appState(checkNotNull(home)).everyKind()) },
                 "kindsScrolled" to { home: Home? -> Favourites(appState(checkNotNull(home)).everyKind()) },
                 "kindsEnd" to { home: Home? -> Favourites(appState(checkNotNull(home)).everyKind()) },
+                "wideFavourite" to { home: Home? -> Home(appState(checkNotNull(home)).wideFavourite()) },
                 "weather" to { home: Home? -> Home(appState(checkNotNull(home))) },
                 "sections" to { home: Home? -> Home(appState(checkNotNull(home)).ownSections()) },
                 "sheet" to { home: Home? ->
@@ -219,6 +221,14 @@ private fun AppState.moreFavourites(): AppState {
     val layout = checkNotNull(layout)
     val more = layout.statusCards.filter { it !in layout.favourites && it.cardType != CardType.Camera }.take(MORE)
     return copy(layout = layout.copy(favourites = layout.favourites + more))
+}
+
+// The first light among the favourites, or the first of them, set wide on Home, as its sheet sets it there.
+private fun AppState.wideFavourite(): AppState {
+    val favourites = checkNotNull(layout).favourites
+    val wide = favourites.firstOrNull { it.cardType == CardType.Light } ?: favourites.first()
+    val resized = LayoutChange.Resize(wide.key, CardSize.Wide, Container.HomeSections)
+    return copy(layout = checkNotNull(generated).with(changes.changes + resized))
 }
 
 // The first lights renamed as long as homes name them: a compound wider than a tile, names that differ only at their

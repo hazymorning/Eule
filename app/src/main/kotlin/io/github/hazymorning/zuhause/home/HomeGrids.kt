@@ -33,9 +33,9 @@ import io.github.hazymorning.zuhause.room.roomName
  * Cards as Home shows them, each in the size it has there: in a grid of two to a row, a larger one across the row, or
  * in a row that scrolls sideways ([form]), every one a tile there; or, in a section of icons or buttons, three to a
  * row, each its icon over its name, without a card ([CardIcon]). In a grid of [isCompact] cards, as the favourites
- * are, every card lies on one line in half the row, its icon beside its name and state, or across the row where half
- * of it would leave the name too little room ([Sizes.compactColumn]). In edit mode a long press or a grip moves one as
- * [edit] says, and a tap opens its sheet.
+ * are, every card lies on one line in half the row, its icon beside its name and state, or across the row where it is
+ * wide, as the user may make any card there, or where half of it would leave the name too little room
+ * ([Sizes.compactColumn]). In edit mode a long press or a grip moves one as [edit] says, and a tap opens its sheet.
  */
 @Composable
 internal fun HomeCards(
@@ -55,7 +55,7 @@ internal fun HomeCards(
         rowWidth = columns.column,
         edit = edit,
         modifier = modifier,
-        isWide = { !isCompact && byKey[it]?.isWide == true },
+        isWide = { byKey[it]?.isWide == true },
         least = if (isCompact) Sizes.compactColumn else Sizes.tileColumn,
     ) { key, shown ->
         byKey[key]?.let { card ->
@@ -126,17 +126,18 @@ internal fun RoomCards(
 }
 
 // A card on Home in its size there, a tile's scene as whole as a device's; in a row ([isTile]) every card is a tile,
-// and a [isCompact] one lies on one line in half the row.
+// and a [isCompact] one lies on one line in half the row, unless it is wide: then it lies across the row as a wide card
+// does anywhere, a player as the player card.
 @Composable
 private fun HomeCard(card: CardUiState, onSend: SendCommand, isEditing: Boolean, isTile: Boolean, isCompact: Boolean) {
-    val isWide = card.isWide && !isTile && !isCompact
+    val isWide = card.isWide && !isTile
     Card(
         card = card,
         onSend = { command, isUse -> onSend(command, card.subjects, isUse) },
         isWide = isWide,
         isEditing = isEditing,
         isWholeTile = !isWide,
-        isCompact = isCompact,
+        isCompact = isCompact && !isWide,
     )
 }
 
