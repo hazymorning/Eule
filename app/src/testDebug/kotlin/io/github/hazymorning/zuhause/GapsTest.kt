@@ -7,14 +7,17 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -35,8 +38,6 @@ import io.github.hazymorning.zuhause.design.card.DeviceCard
 import io.github.hazymorning.zuhause.design.control.SwitchBar
 import io.github.hazymorning.zuhause.design.icon.Glyph
 import io.github.hazymorning.zuhause.design.navigation.TitledList
-import io.github.hazymorning.zuhause.design.now.NowChip
-import io.github.hazymorning.zuhause.design.now.NowSlide
 import io.github.hazymorning.zuhause.design.room.RoomHero
 import io.github.hazymorning.zuhause.design.settings.Hint
 import io.github.hazymorning.zuhause.design.settings.ListRow
@@ -46,8 +47,6 @@ import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.ZuhauseTheme
 import io.github.hazymorning.zuhause.edit.HomeEdit
-import io.github.hazymorning.zuhause.feature.now.NowListShown
-import io.github.hazymorning.zuhause.feature.now.NowListSpecimen
 import io.github.hazymorning.zuhause.haclient.Capabilities
 import io.github.hazymorning.zuhause.haclient.CardType
 import io.github.hazymorning.zuhause.haclient.ControlId
@@ -80,16 +79,14 @@ import org.robolectric.annotation.GraphicsMode
 
 /**
  * The gaps the design keeps everywhere, measured on what the screens are built of: a section stands [Spacing.section]
- * under the head over it, as under any other section, with a heading or without; a head ends where its words end; a
- * section stands as far under what is going on now at the end of Home's head, which is as tall as its disc in its inset
- * whatever it says; a section cut short ends with its words to show the rest, which stand [Spacing.group] under its
- * cards and [Spacing.section] over the next section, on every page that holds sections of cards alike; in edit mode the
- * place of a new section stands a section under the last section and over Reset; and every tile keeps its state
+ * under the head over it, as under any other section, with a heading or without; a head ends where its words end; Home,
+ * which has no head, starts with its first section a page's margin ([Spacing.page]) under the status bar, as far as
+ * from the screen's side; a section cut short ends with its words to show the rest, which stand [Spacing.group] under
+ * its cards and [Spacing.section] over the next section, on every page that holds sections of cards alike; in edit mode
+ * the place of a new section stands a section under the last section and over Reset; and every tile keeps its state
  * [Spacing.line] under its name, as a card its second line under its first, and [Spacing.inset] over its edge, on or
- * off, with no control of its own. A row of what is going on now is as tall as its words, with what it offers
- * [Spacing.item] under them, and its list ends with "Dismiss all" [Spacing.group] under its rows; a switch in a group
- * lies on the group's face as its other rows do, and a hint stands [Spacing.heading] under the group. Each gap has one
- * owner, so that two of them never add up to one too wide.
+ * off, with no control of its own. A switch in a group lies on the group's face as its other rows do, and a hint stands
+ * [Spacing.heading] under the group. Each gap has one owner, so that two of them never add up to one too wide.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -131,12 +128,12 @@ class GapsTest {
     }
 
     @Test
-    fun homesRoomsStandASectionUnderItsHeadWithoutAHeading() = measure(
+    fun homesRoomsLeadItAPageMarginUnderTheStatusBarAsFarAsFromItsSide() = measure(
         content = {
+            statusBar = WindowInsets.statusBars.getTop(LocalDensity.current).toFloat()
             HomeScreen(
                 state =
                 HomeUiState(
-                    name = TITLE,
                     favourites = emptyList(),
                     rooms = listOf(room),
                     sections = listOf(HomeBlock(Section.Rooms)),
@@ -147,40 +144,13 @@ class GapsTest {
             )
         },
     ) {
-        val rooms = tagged(TestTags.room(room.id.value)).top
-        assertGap(expected = Spacing.section, from = lowestWordsAbove(rooms), to = rooms, what = "Home's head")
-    }
-
-    @Test
-    fun homesRoomsStandASectionUnderWhatIsGoingOnNowAtTheEndOfItsHead() {
-        for (text in listOf(NOW_TEXT, null)) {
-            measure(
-                content = {
-                    HomeScreen(
-                        state =
-                        HomeUiState(
-                            name = TITLE,
-                            favourites = emptyList(),
-                            rooms = listOf(room),
-                            sections = listOf(HomeBlock(Section.Rooms)),
-                        ),
-                        onOpenRoom = {},
-                        onSend = { _, _, _ -> },
-                        contentPadding = PaddingValues(),
-                        headEnd = { Now(text) },
-                    )
-                },
-            ) {
-                val what = if (text == null) "with a title alone" else "with a title over a text"
-                val now = tagged(TestTags.HOME_NOW)
-                // As tall as its disc in its inset, whatever its slide says, so that the head keeps its height as it
-                // turns.
-                assertGap(expected = Spacing.inset * 2 + Sizes.nowDisc, from = now.top, to = now.bottom, what = what)
-                val rooms = tagged(TestTags.room(room.id.value)).top
-                val head = maxOf(now.bottom, lowestWordsAbove(rooms))
-                assertGap(expected = Spacing.section, from = head, to = rooms, what = "Home's head $what")
-            }
-        }
+        val rooms = compose.onNodeWithTag(TestTags.room(room.id.value), useUnmergedTree = true).fetchSemanticsNode()
+        val words = compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Text), useUnmergedTree = true)
+        val above = words.fetchSemanticsNodes().filter { it.span().bottom <= rooms.span().top }
+        assertTrue("Nothing stands over the rooms", above.isEmpty())
+        val top = statusBar + Spacing.page.value * density
+        assertGap(expected = none, from = top, to = rooms.positionInRoot.y, what = "the status bar to the rooms")
+        assertGap(expected = Spacing.page, from = 0f, to = rooms.positionInRoot.x, what = "the side to the rooms")
     }
 
     @Test
@@ -189,7 +159,6 @@ class GapsTest {
             HomeScreen(
                 state =
                 HomeUiState(
-                    name = TITLE,
                     favourites = emptyList(),
                     rooms = listOf(room),
                     sections = listOf(HomeBlock(Section.Rooms)),
@@ -215,7 +184,6 @@ class GapsTest {
             HomeScreen(
                 state =
                 HomeUiState(
-                    name = TITLE,
                     favourites = emptyList(),
                     rooms = listOf(room),
                     sections =
@@ -249,7 +217,6 @@ class GapsTest {
                     HomeScreen(
                         state =
                         HomeUiState(
-                            name = TITLE,
                             favourites = emptyList(),
                             rooms = emptyList(),
                             sections =
@@ -357,43 +324,29 @@ class GapsTest {
     }
 
     @Test
-    fun aRowOfWhatIsGoingOnNowIsAsTallAsItsWordsAndTheListEndsWithDismissAllAGroupUnder() = measure(
-        content = { NowListSpecimen(weather = null, shown = NowListShown.Several) },
-    ) {
-        val update = text(UPDATE_SAYS)
-        val install = tapped(INSTALL)
-        assertGap(expected = Spacing.row * 2, from = text(OPEN).bottom, to = text(LAUNDRY).top, what = "rows")
-        assertGap(expected = Spacing.item, from = update.bottom, to = install.top, what = "update to Install")
-        val battery = text(HALL_MOTION).top
-        assertGap(expected = Spacing.row * 2, from = install.bottom, to = battery, what = "Install to the next row")
-        val dismissAll = tapped(DISMISS_ALL).top
-        assertGap(expected = Spacing.row + Spacing.group, from = text(LOW).bottom, to = dismissAll, what = "the end")
-    }
-
-    @Test
     @Config(qualifiers = "w448dp-h1600dp-xxhdpi")
     fun aSwitchInAGroupLiesOnItsFaceAsARowAndAHintStandsAHeadingUnderItsGroup() = measure(
         content = {
             TitledList(title = TITLE, contentPadding = PaddingValues()) {
                 item {
                     SettingsSection(title = null) {
-                        SettingsGroup(rows = listOf({ SwitchBar(label = WEATHER, isOn = true, onToggle = {}) }))
+                        SettingsGroup(rows = listOf({ SwitchBar(label = FAVOURITE, isOn = true, onToggle = {}) }))
                     }
                 }
                 item {
                     SettingsSection(title = null) {
-                        SettingsGroup(rows = listOf({ ListRow(title = UPDATES, detail = EVERYONE, isPlain = true) }))
+                        SettingsGroup(rows = listOf({ ListRow(title = ROOM_ROW, detail = SECOND, isPlain = true) }))
                         Hint(HINT)
                     }
                 }
             }
         },
     ) {
-        val switch = compose.onAllNodesWithText(WEATHER, useUnmergedTree = true).fetchSemanticsNodes().first()
-        val row = compose.onAllNodesWithText(UPDATES, useUnmergedTree = true).fetchSemanticsNodes().first()
+        val switch = compose.onAllNodesWithText(FAVOURITE, useUnmergedTree = true).fetchSemanticsNodes().first()
+        val row = compose.onAllNodesWithText(ROOM_ROW, useUnmergedTree = true).fetchSemanticsNodes().first()
         assertGap(expected = none, from = switch.positionInRoot.x, to = row.positionInRoot.x, what = "switch to row")
         val hint = text(HINT).top
-        assertGap(expected = Spacing.row + Spacing.heading, from = text(EVERYONE).bottom, to = hint, what = "hint")
+        assertGap(expected = Spacing.row + Spacing.heading, from = text(SECOND).bottom, to = hint, what = "hint")
     }
 
     // Shows [content] on a phone, in the theme, and measures it.
@@ -409,6 +362,9 @@ class GapsTest {
 
     private var density = 1f
 
+    // Where the status bar ends on the phone, in pixels, as the page under it reads it.
+    private var statusBar = 0f
+
     private fun assertGap(expected: Dp, from: Float, to: Float, what: String) {
         val gap = (to - from) / density
         assertEquals("The gap of $what in dp", expected.value, gap, TOLERANCE)
@@ -423,29 +379,12 @@ class GapsTest {
     // What a tap on the words [text] reaches: the face around them, which holds them as one.
     private fun tapped(text: String): Span = compose.onNodeWithText(text).fetchSemanticsNode().span()
 
-    // The bottom of the lowest words that end above [top], in pixels.
-    private fun lowestWordsAbove(top: Float): Float =
-        compose
-            .onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Text), useUnmergedTree = true)
-            .fetchSemanticsNodes()
-            .map { it.span().bottom }
-            .filter { it <= top }
-            .max()
-
     // A node's top and bottom in the window, unclipped, in pixels.
     private class Span(val top: Float, val bottom: Float) {
         val middle: Float get() = (top + bottom) / 2
     }
 
     private fun SemanticsNode.span(): Span = Span(top = positionInRoot.y, bottom = positionInRoot.y + size.height)
-
-    // What is going on now, as Home's head shows it at its end: a slide titled "Draußen" that says [text], or nothing.
-    @Composable
-    private fun Now(text: String?) {
-        val slide =
-            NowSlide(key = NOW, title = NOW_TITLE, text = text, glyph = Glyph.WeatherRainy, description = NOW_TITLE)
-        NowChip(slide = slide, slides = listOf(slide), count = 0, onTurn = { _, _ -> }, onTap = {})
-    }
 
     @Composable
     private fun Tile(name: String, status: String, look: CardLook) {
@@ -523,22 +462,9 @@ private const val OWN = "Abends"
 private const val SECOND = "Küche"
 private const val THIRD = "Flur"
 private const val PICTURE = 64
-private const val NOW = "weather:now"
-private const val NOW_TITLE = "Draußen"
-private const val NOW_TEXT = "5° · Regen"
-
-// The words of the list of what is going on now and of its page, as the fixtures and the app's words in English say.
-private const val OPEN = "Open"
-private const val LAUNDRY = "Waschmaschine"
-private const val UPDATE_SAYS = "Update 2026.12.0 available"
-private const val INSTALL = "Install"
-private const val HALL_MOTION = "Bewegungsmelder Flur"
-private const val LOW = "12%"
-private const val DISMISS_ALL = "Dismiss all"
-private const val WEATHER = "Weather"
-private const val UPDATES = "Updates"
-private const val EVERYONE = "Everyone"
-private const val HINT = "Home Assistant tells the rest."
+private const val FAVOURITE = "Favourite"
+private const val ROOM_ROW = "Room"
+private const val HINT = "2 more match"
 
 // Half a pixel at the phone's density: what rounding to whole pixels can take from a gap, in dp.
 private const val TOLERANCE = 0.2f

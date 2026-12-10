@@ -48,10 +48,12 @@ import kotlinx.coroutines.launch
 /**
  * What a section holds, in its [form]: a grid inside the page's margins, as many to a row as the page's [columns] and
  * a wide one ([isWide]) across it, but fewer where a column would be narrower than [least] at the font scale, or one
- * row that runs to the screen's edges and scrolls sideways, every item [rowWidth] wide there and none across. Either
- * way the items move, settle and open their sheets as [edit] says. The one form fades into the other. Outside edit
- * mode a grid that holds more than [Counts.sectionCards] shows those alone at first, the rest a tap away. [item] draws
- * an item for the form it lies in.
+ * row that runs to the screen's edges and scrolls sideways, every item [rowWidth] wide there and none across; as
+ * icons, a grid of [Counts.iconColumns] to a row and none across, fewer only where a column would be narrower than
+ * [Sizes.iconColumn], whose icons cast no shadow as they are moved and wear no grip in edit mode, as they have no card
+ * to hold one: a long press picks one up. Either way the items move, settle and open their sheets as [edit] says. The
+ * one form fades into the other. Outside edit mode a grid that holds more than [Counts.sectionCards] shows those alone
+ * at first, and the rest of their row, the others a tap away. [item] draws an item for the form it lies in.
  */
 @Composable
 fun <K : Any> SectionCards(
@@ -79,6 +81,22 @@ fun <K : Any> SectionCards(
 
             SectionForm.Row -> {
                 ReorderRow(items = items, itemWidth = rowWidth, edit = edit, shape = shape) { item(it, shown) }
+            }
+
+            SectionForm.Icons, SectionForm.Buttons -> {
+                val most = Counts.iconColumns
+                val fontScale = LocalDensity.current.fontScale
+                val perRow =
+                    columnsIn(width = columns.width, fontScale = fontScale, most = most, least = Sizes.iconColumn)
+                CutGrid(
+                    items = items,
+                    columns = perRow,
+                    isWide = { false },
+                    edit = edit.copy(hasGrips = false),
+                    shape = null,
+                    least = Sizes.iconColumn,
+                    most = most,
+                ) { item(it, shown) }
             }
         }
     }
@@ -110,8 +128,9 @@ private fun <K : Any> CutGrid(
     columns: Columns,
     isWide: (K) -> Boolean,
     edit: GridEdit<K>,
-    shape: Shape,
+    shape: Shape?,
     least: Dp,
+    most: Int = Counts.gridColumns,
     item: @Composable (K) -> Unit,
 ) {
     val shown = shownWhenCut(order = items, isWide = isWide, columns = columns.perRow, least = Counts.sectionCards)
@@ -149,6 +168,7 @@ private fun <K : Any> CutGrid(
             modifier = Modifier.padding(horizontal = Spacing.page),
             cut = cut.takeIf { rest > 0 },
             least = least,
+            most = most,
             item = item,
         )
         AnimatedVisibility(

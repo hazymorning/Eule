@@ -40,10 +40,10 @@ import io.github.hazymorning.zuhause.sheet.Sheets
 
 /**
  * A section of a page in edit mode, from its heading, under its name and its page's: its name, the form it shows what
- * it holds in, a grid or a row that scrolls sideways, then its rows: what it holds with how many, which opens the list
- * of what can stand in it, and taking it off the page, a row as every action of an edit sheet is. Home's weather has
- * its name and taking it off alone. Each change applies at once; taking it off ends with [onDone]. Null once the
- * section is gone.
+ * it holds in, a grid or a row that scrolls sideways, or, for cards, icons or buttons three to a row, each its icon
+ * over its name, then its rows: what it holds with how many, which opens the list of what can stand in it, and taking
+ * it off the page, a row as every action of an edit sheet is. Home's weather has its name and taking it off alone. Each
+ * change applies at once; taking it off ends with [onDone]. Null once the section is gone.
  */
 @Composable
 internal fun sectionEditPage(app: App, sheets: Sheets, key: SheetKey.EditSection, onDone: () -> Unit): EditPage? {
@@ -59,7 +59,9 @@ internal fun sectionEditPage(app: App, sheets: Sheets, key: SheetKey.EditSection
                 NameField(name = name, automatic = automatic) { app.rename(section.subject, it) }
             }
             if (section != Section.Weather) {
-                FormTabs(form = shown.form) { app.setForm(section, it) }
+                Labelled(stringResource(R.string.edit_view)) {
+                    FormTabs(form = shown.form, forms = formsOf(section)) { app.setForm(section, it) }
+                }
             }
             val rows =
                 buildList<@Composable () -> Unit> {
@@ -172,22 +174,29 @@ private fun App.removeSectionOf(shown: SectionEditUiState) {
     }
 }
 
-// A grid or a row: the two forms a section takes, in words.
+// The [forms] a section takes, in words, two to a row of tabs: the cards' grid and row over the icons and buttons.
 @Composable
-private fun FormTabs(form: SectionForm, onSelect: (SectionForm) -> Unit) {
-    val forms = SectionForm.entries
+private fun FormTabs(form: SectionForm, forms: List<SectionForm>, onSelect: (SectionForm) -> Unit) {
     Tabs(
-        options =
-        forms.map { choice ->
-            when (choice) {
-                SectionForm.Grid -> stringResource(R.string.edit_form_grid)
-                SectionForm.Row -> stringResource(R.string.edit_form_row)
-            }
-        },
-        selected = forms.indexOf(form),
+        options = forms.map { stringResource(formName(it)) },
+        selected = forms.indexOf(form).takeIf { it >= 0 },
         onSelect = { onSelect(forms[it]) },
+        columns = FORMS_TO_A_ROW,
     )
 }
+
+// The forms [section] can take: Home's rooms lie as cards alone, in a grid or a row; every other section of cards
+// shows them as icons or buttons too.
+private fun formsOf(section: Section): List<SectionForm> =
+    if (section == Section.Rooms) listOf(SectionForm.Grid, SectionForm.Row) else SectionForm.entries
+
+private fun formName(form: SectionForm): Int =
+    when (form) {
+        SectionForm.Grid -> R.string.edit_form_grid
+        SectionForm.Row -> R.string.edit_form_row
+        SectionForm.Icons -> R.string.edit_form_icons
+        SectionForm.Buttons -> R.string.edit_form_buttons
+    }
 
 // How many a section holds, before the chevron that opens the list of what can stand in it.
 @Composable
@@ -197,3 +206,5 @@ private fun Count(count: Int) {
         GlyphIcon(glyph = Glyph.ChevronRight, tint = Zuhause.colours.textSecondary, size = Sizes.iconSmall)
     }
 }
+
+private const val FORMS_TO_A_ROW = 2

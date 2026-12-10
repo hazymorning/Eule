@@ -10,8 +10,9 @@ import io.github.hazymorning.zuhause.feature.PlayerUiState
 
 /**
  * A player across the full width, in a room and among the favourites, and Music's speakers in edit mode: [source] names
- * it, and a tap on its card opens it through [onOpen], a speaker in Music and a TV in its sheet, where play, pause, the
- * steps and the volume are. In edit mode ([isEditing]) the grip stands where its chevron does.
+ * it, its keys at its end play, pause and step back and on, through the tracks or a TV's arrows, and a tap elsewhere on
+ * its card opens it through [onOpen], a speaker in Music and a TV in its sheet, where the volume is as well. In edit
+ * mode ([isEditing]) the grip stands where its keys do.
  */
 @Composable
 fun PlayerCard(
@@ -35,5 +36,8 @@ fun PlayerCard(
         isPending = player.isPending,
         error = player.error?.let { errorText(it) },
         isEditing = isEditing,
+        steps = stepsOf(player),
+        onPrevious = previousOf(player, onSend),
+        onNext = nextOf(player, onSend),
     )
 }

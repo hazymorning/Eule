@@ -7,8 +7,15 @@ public object FixedColours {
     /** Text and icons on a room picture. */
     public val onPhoto: Color = Color(0xFFFFFFFF)
 
-    /** The darkening on a room picture: under its text, and under the status bar at the top of a room. */
+    /** The darkening on a picture: under the words on a camera's still, and under the status bar atop a room. */
     public val photoScrim: Color = Color(0xFF0F1011)
+
+    /**
+     * What a room's picture recedes into on its card, all over and the more towards its foot: the dark theme's face of
+     * a room without a picture, so that in the dark theme a card with a picture lies as one without, the picture a
+     * quiet ground in it, and in the light theme as a dark card on which its white glyph and words read.
+     */
+    public val pictureShade: Color = Palette.surfaceCardDark
 
     /**
      * A button where a picture shows bright behind it, at the top of a room's picture and of a room card's, and a

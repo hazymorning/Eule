@@ -19,6 +19,7 @@ import io.github.hazymorning.zuhause.home.shownRooms
 import io.github.hazymorning.zuhause.layout.GroupId
 import io.github.hazymorning.zuhause.layout.HomeLayout
 import io.github.hazymorning.zuhause.layout.LayoutChange
+import io.github.hazymorning.zuhause.layout.SectionForm
 import io.github.hazymorning.zuhause.layout.with
 import io.github.hazymorning.zuhause.lights.LightsScreen
 import io.github.hazymorning.zuhause.lights.lightsUiState
@@ -32,7 +33,7 @@ import io.github.hazymorning.zuhause.room.roomUiState
 // Home, the room with the most cards and each tab in edit mode, on the live home: each stays the screen it is, its
 // cards wear grips, and the edit bar stands in the dock; "held" is Home with something held, the bar offering to take
 // it; "sections" Home's end with two sections of the user's own, one empty, and "roomSection" the room's end with an
-// empty one, each showing where cards can be dropped into it.
+// empty one, each showing where cards can be dropped into it; "buttons" Home with its favourites as buttons.
 val editSpecimens: List<Specimen> =
     listOf(
         Specimen(
@@ -43,6 +44,9 @@ val editSpecimens: List<Specimen> =
                 "held" to { home: Home? -> EditHome(appState(checkNotNull(home)), Editing.Held) },
                 "room" to { home: Home? -> EditRoom(appState(checkNotNull(home))) },
                 "sections" to { home: Home? -> EditHome(appState(checkNotNull(home)).ownSections(), Editing.AtRest) },
+                "buttons" to { home: Home? ->
+                    EditHome(appState(checkNotNull(home)).iconForms(SectionForm.Buttons), Editing.AtRest)
+                },
                 "roomSection" to { home: Home? -> EditRoom(appState(checkNotNull(home)).newSection()) },
                 "lights" to { home: Home? -> EditLights(appState(checkNotNull(home))) },
                 "music" to { home: Home? -> EditMusic(appState(checkNotNull(home))) },
@@ -63,7 +67,6 @@ private fun EditHome(state: AppState, editing: Editing) {
             onOpenRoom = {},
             onSend = { _, _, _ -> },
             contentPadding = padding,
-            headEnd = { HeadNowSpecimen(state) },
             edit = HomeEdit(isEditing = true, favourites = moving(), rooms = moving(), own = { moving() }),
         )
     }

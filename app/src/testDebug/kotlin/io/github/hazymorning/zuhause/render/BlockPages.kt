@@ -6,20 +6,13 @@ import io.github.hazymorning.zuhause.feature.Host
 import io.github.hazymorning.zuhause.feature.Page
 import io.github.hazymorning.zuhause.feature.Pages
 import io.github.hazymorning.zuhause.features
-import io.github.hazymorning.zuhause.layout.CardKey
 
-// The pages and sheets as a render reaches them: none opens or closes.
+// The pages as a render reaches them: none opens or closes.
 internal val noPages: Pages =
     object : Pages {
         override fun open(key: NavKey) = Unit
 
         override fun close(key: NavKey) = Unit
-
-        override fun details(card: CardKey) = Unit
-
-        override fun weather() = Unit
-
-        override fun sheet(key: NavKey) = Unit
     }
 
 // The page a block adds for [key], as the app's navigation shows it.

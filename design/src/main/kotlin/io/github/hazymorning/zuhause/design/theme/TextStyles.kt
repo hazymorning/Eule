@@ -15,12 +15,13 @@ import androidx.compose.ui.unit.sp
 import io.github.hazymorning.zuhause.design.R
 
 /**
- * The type scale, all in Geologica, upright and with its soft ends (no sharpness): four sizes and two weights, nothing
+ * The type scale, all in Geologica, upright and with its soft ends (no sharpness): five sizes and two weights, nothing
  * else, so that a screen reads as one. Size tells a text's level, weight what heads something, colour what is
  * secondary:
  *
  * - [display], a screen's title;
  * - [title], what heads a sheet or a section of a page;
+ * - [cardTitle], a room's name on its card, a step under a title;
  * - [heading] and [body], everything else that is read or touched, a name strong, the rest regular: a row, a label
  *   and its value, a key, a tab, a field, a subtitle, running text;
  * - [label], only the line under a name, such as a card's state or a row's room, a time, a hint under a field, and the
@@ -38,14 +39,20 @@ import io.github.hazymorning.zuhause.design.R
  * hyphenated, where [Text] lays it out ("Wohnzimmer- / deckenleuchte"), rather than cut at any letter.
  */
 public object TextStyles {
-    /** A screen's title, a room's name on its picture and Home's temperature. */
+    /** A screen's title and a room's name on its picture at the top of the room. */
     public val display: TextStyle = style(size = 30f, weight = STRONG, tracking = TITLE_TRACKING, height = 1.1f)
 
     /**
      * What heads a sheet or a section of a page, a step under a screen's title: a sheet's title, a section's, a room's
-     * name on its card or in the bar it has gone up under, the title of what plays.
+     * name in the bar it has gone up under, the title of what plays.
      */
     public val title: TextStyle = style(size = 20f, weight = STRONG, tracking = TITLE_TRACKING, height = 1.2f)
+
+    /**
+     * A room's name on its card in Home's row of rooms: a step under a section's title over the row, so that the
+     * names of a row of rooms stay quieter than what heads it.
+     */
+    public val cardTitle: TextStyle = style(size = 18f, weight = STRONG, tracking = TITLE_TRACKING, height = 1.2f)
 
     /** A name that heads its tile, card or row: a device, a room, what is playing. */
     public val heading: TextStyle = style(size = 15f, weight = STRONG, tracking = -0.01f, height = 1.25f)
@@ -78,8 +85,8 @@ private const val STRONG = 630
 private const val TITLE_TRACKING = -0.025f
 private const val WORD_SPACING = 0.04f
 
-// The smallest size of a large title, the title's.
-private const val LARGE_TITLE = 20f
+// The smallest size of a large title, a room's name on its card.
+private const val LARGE_TITLE = 18f
 
 private val geologica: Map<Int, FontFamily> =
     listOf(REGULAR, STRONG).associateWith { weight ->

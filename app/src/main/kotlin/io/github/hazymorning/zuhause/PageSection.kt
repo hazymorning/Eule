@@ -69,11 +69,11 @@ internal fun <K : Any> LazyItemScope.PageSection(
             // theirs, fades in once the section has made room for it.
             val appear = remember { Animatable(if (isArranging && !isComing) 0f else 1f) }
             LaunchedEffect(appear) { appear.animateTo(1f, Motion.fadeAfterMove()) }
-            val action = heading.action.takeIf { !isEditing }
+            val next = heading.next.takeIf { !isEditing }
             SectionHeader(
                 title = heading.title,
-                action = action?.text,
-                onAction = action?.onAction ?: {},
+                next = next?.description,
+                onNext = next?.onNext ?: {},
                 modifier =
                 Modifier
                     .graphicsLayer { alpha = appear.value }
@@ -91,16 +91,16 @@ internal fun <K : Any> LazyItemScope.PageSection(
 }
 
 /**
- * A section's heading: its [title], the [action] at its end outside edit mode, if it offers one, and the [tag] the
- * emulator scenarios find it by. Where what a tap on it opens in edit mode renames the section ([isRenamable]), it
- * wears a pencil after its words there.
+ * A section's heading: its [title], the page it leads on to outside edit mode ([next]), if it leads anywhere, and the
+ * [tag] the emulator scenarios find it by. Where what a tap on it opens in edit mode renames the section
+ * ([isRenamable]), it wears a pencil after its words there.
  */
 internal class SectionHeading(
     val title: String,
-    val action: HeadingAction? = null,
+    val next: HeadingNext? = null,
     val tag: String? = null,
     val isRenamable: Boolean = false,
 )
 
-/** A heading's action: its words and what it does. */
-internal class HeadingAction(val text: String, val onAction: () -> Unit)
+/** Where a heading's chevron leads: what TalkBack says it opens ([description]) and how it gets there ([onNext]). */
+internal class HeadingNext(val description: String, val onNext: () -> Unit)

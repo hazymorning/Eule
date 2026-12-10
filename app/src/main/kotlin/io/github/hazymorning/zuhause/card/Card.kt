@@ -12,8 +12,10 @@ import io.github.hazymorning.zuhause.design.card.CardAction
 import io.github.hazymorning.zuhause.design.card.CardForm
 import io.github.hazymorning.zuhause.design.card.CardLook
 import io.github.hazymorning.zuhause.design.card.DeviceCard
+import io.github.hazymorning.zuhause.design.card.DeviceIcon
 import io.github.hazymorning.zuhause.design.control.rememberHaptics
 import io.github.hazymorning.zuhause.design.icon.Glyph
+import io.github.hazymorning.zuhause.design.media.MediaKeys
 import io.github.hazymorning.zuhause.feature.PlayerUiState
 import io.github.hazymorning.zuhause.haclient.CardType
 import io.github.hazymorning.zuhause.haclient.Command
@@ -39,9 +41,10 @@ import io.github.hazymorning.zuhause.sheet.SheetKey
  * across the row on one line ([isWide]), or in half of one where it is [isCompact], as among the favourites, as tall as
  * its icon with the inset around it; else it is a tile. A scene is a card like any device's, whose sheet starts it;
  * where the cards of a grid are not all tiles ([isWholeTile]), as in a room's grid, it lies as a favourite does, in
- * half the row without a chevron. A speaker or TV across the row is the player card. TalkBack offers the device's one
- * action on the card as well, such as turning a light on or off, through [onSend], which takes a command and whether it
- * is a use of its own. In edit mode ([isEditing]) the grip stands where the card's chevron does.
+ * half the row. A speaker or TV across the row is the player card, with a player's three keys at its end; on a tile it
+ * keeps play or pause there. TalkBack offers the device's one action on the card as well, such as turning a light on or
+ * off, through [onSend], which takes a command and whether it is a use of its own. In edit mode ([isEditing]) the grip
+ * stands at the card's end.
  */
 @Composable
 fun Card(
@@ -101,9 +104,44 @@ fun Card(
                 leadsWithStatus = player?.isPlaying == true,
                 isEditing = isEditing,
                 form = shape,
+                end =
+                player?.takeIf { shape == CardForm.Tile }?.let { shown ->
+                    {
+                        MediaKeys(
+                            isPlaying = shown.isPlaying,
+                            onPlayPause = { onSend(playPause(shown), true) },
+                            isTile = true,
+                        )
+                    }
+                },
             )
         }
     }
+}
+
+/**
+ * A card as a section of icons shows it: its icon over its name, without a card, on a face of its own where the
+ * section shows buttons ([hasFace]). A tap opens what the card's tap opens, the device's sheet, or a speaker's or TV's
+ * player; how the device is TalkBack reads with the name, and offers the device's one action as on the card, through
+ * [onSend]. In edit mode it is moved by a long press, as it has no grip.
+ */
+@Composable
+fun CardIcon(card: CardUiState, onSend: (Command, Boolean) -> Unit, hasFace: Boolean, modifier: Modifier = Modifier) {
+    val opener = LocalPlayerOpener.current
+    val sheets = LocalSheets.current
+    val isPlayer = card.type == CardType.Media
+    DeviceIcon(
+        glyph = cardGlyph(card),
+        name = card.name,
+        status = if (isPlayer) titleOf(card.player()) else status(card),
+        look = lookOf(card),
+        onOpen = { if (isPlayer) opener.open(card.main) else sheets.open(SheetKey.Details(card.key)) },
+        modifier = modifier.testTag(TestTags.card(card.main.value)),
+        hasFace = hasFace,
+        action = action(card, onSend),
+        isPending = card.isPending,
+        error = card.error?.let { errorText(it) },
+    )
 }
 
 // A thermostat that is on says the target it holds, then what the room measures ("Target 21.5° · 20.6°").

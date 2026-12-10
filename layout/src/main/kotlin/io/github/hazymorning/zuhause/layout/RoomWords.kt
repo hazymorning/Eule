@@ -52,9 +52,6 @@ internal fun createdWords(words: List<String>, classes: List<RoomWord>): WordSet
 internal fun List<RoomWord>.firstClass(names: List<String>): RoomWord? =
     names.firstNotNullOfOrNull { name -> firstOrNull { it.wordSet.matches(name) } }
 
-/** Whether a room of these [names] lies outdoors, as a garden does: by the first class they match. */
-public fun List<RoomWord>.isOutdoors(names: List<String>): Boolean = firstClass(names)?.isOutdoors == true
-
 /**
  * The room whose words match one of [names], tried in order: the best score, then the leftmost word, then the room
  * that comes first in [rooms].

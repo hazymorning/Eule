@@ -1,5 +1,6 @@
 package io.github.hazymorning.zuhause.room
 
+import io.github.hazymorning.zuhause.design.icon.Glyph
 import io.github.hazymorning.zuhause.haclient.Command
 import io.github.hazymorning.zuhause.haclient.CommandError
 import io.github.hazymorning.zuhause.haclient.ControlId
@@ -10,8 +11,8 @@ import io.github.hazymorning.zuhause.layout.LayoutKey
 import io.github.hazymorning.zuhause.layout.RoomLayout
 
 /**
- * What a room card, a room tile and a room's hero show of a room: its name (null for More), its floor, its lights as
- * one, its temperature and humidity, and its picture. They read the same states as the
+ * What a room card, a room tile and a room's hero show of a room: its name (null for More), its glyph, its floor, its
+ * lights as one, its temperature and humidity, and its picture. They read the same states as the
  * room's cards, so they move with a tap. [ownPicture] is the picture the user chose, which goes before Home
  * Assistant's; edit mode shows a hidden room faintly.
  */
@@ -30,6 +31,8 @@ data class RoomSummary(
     /** The key of its stored picture; null without one. */
     val picture: String?,
     val ownPicture: String? = null,
+    /** What its card shows in its top corner ([roomGlyph]); More, which holds what lies in no room, shows the home. */
+    val glyph: Glyph = Glyph.Room,
 ) {
     val hasLights: Boolean get() = lights.isNotEmpty()
     val isLightOn: Boolean get() = lightsOn > 0
@@ -45,7 +48,8 @@ data class RoomSummary(
 fun roomSummary(room: RoomLayout, home: Home, ownPicture: String? = null): RoomSummary {
     val lights = room.roomLight
     val on = lights.mapNotNull { home.states[it] as? ControlState.Light }.filter { it.isOn }
-    val level = home.rooms.find { it.id == room.id }?.level
+    val area = home.rooms.find { it.id == room.id }
+    val level = area?.level
     val dimmable = lights.filter { home.controls[it]?.run { capabilities.canSetBrightness } == true }
     return RoomSummary(
         id = room.id,
@@ -59,14 +63,18 @@ fun roomSummary(room: RoomLayout, home: Home, ownPicture: String? = null): RoomS
             .associate { (id, light) -> id to light.brightness?.takeIf { id in dimmable } },
         isLightPending = lights.any { it in home.pending },
         lightError = lights.firstNotNullOfOrNull { home.errors[it] },
-        temperature = room.temperatureIn(home),
+        temperature = room.temperatureSources.firstNotNullOfOrNull { home.number(it) },
         humidity = room.humiditySources.firstNotNullOfOrNull { home.number(it) }?.toInt(),
-        picture = home.rooms.find { it.id == room.id }?.let(::pictureKey),
+        picture = area?.let(::pictureKey),
         ownPicture = ownPicture,
+        glyph =
+        if (room.name == null) {
+            Glyph.Home
+        } else {
+            val names = listOfNotNull(room.name, room.generatedName, area?.name) + area?.aliases.orEmpty()
+            roomGlyph(icon = area?.icon, names = names + room.id.value)
+        },
     )
 }
-
-/** The temperature the room measures in [home]: that of the first of its sources that tells one. */
-fun RoomLayout.temperatureIn(home: Home): Double? = temperatureSources.firstNotNullOfOrNull { home.number(it) }
 
 private fun Home.number(control: ControlId): Double? = (states[control] as? ControlState.Value)?.number

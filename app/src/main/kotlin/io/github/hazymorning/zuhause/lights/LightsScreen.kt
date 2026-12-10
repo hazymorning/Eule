@@ -16,7 +16,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import io.github.hazymorning.zuhause.HeadingAction
 import io.github.hazymorning.zuhause.PageSection
 import io.github.hazymorning.zuhause.R
 import io.github.hazymorning.zuhause.SectionHeading
@@ -27,7 +26,6 @@ import io.github.hazymorning.zuhause.card.Card
 import io.github.hazymorning.zuhause.card.CardUiState
 import io.github.hazymorning.zuhause.card.litLights
 import io.github.hazymorning.zuhause.card.rememberAllOff
-import io.github.hazymorning.zuhause.card.switchAll
 import io.github.hazymorning.zuhause.design.card.Columns
 import io.github.hazymorning.zuhause.design.card.pageColumns
 import io.github.hazymorning.zuhause.design.edit.DragScroll
@@ -52,12 +50,12 @@ import io.github.hazymorning.zuhause.layout.SectionForm
 import io.github.hazymorning.zuhause.room.roomName
 
 /**
- * Lights: every light by room, each room a section of the page with the switch of its lights, and "All off" in the
- * header while any light is on; a note at the foot offers to undo "All off" for a moment. A room shows its first lights
- * alone at first, as every section does, the rest a tap away. In edit mode ([edit]) it stays as it is: the rooms move
- * by their headings into an order of Lights' own, as the sections of every page do, the lights within their room; a
- * tap on a room's heading opens what changes the room there, a tap on a light the light's sheet, and a light set down
- * on the edit bar leaves Lights alone.
+ * Lights: every light by room, each room a section of the page under its name, and "All off" in the header while any
+ * light is on; a note at the foot offers to undo "All off" for a moment. A room shows its first lights alone at first,
+ * as every section does, the rest a tap away. In edit mode ([edit]) it stays as it is: the rooms move by their headings
+ * into an order of Lights' own, as the sections of every page do, the lights within their room; a tap on a room's
+ * heading opens what changes the room there, a tap on a light the light's sheet, and a light set down on the edit bar
+ * leaves Lights alone.
  */
 @Composable
 fun LightsScreen(
@@ -118,7 +116,6 @@ private fun Lights(
                 edit = edit,
                 scroll = scroll,
                 drag = drag,
-                allOff = allOff,
             )
         HeldSectionScroll(drag)
         CompositionLocalProvider(LocalArranging provides isArranging) {
@@ -171,8 +168,8 @@ private fun AllOffButton(state: LightsUiState, onSend: SendCommand, allOff: AllO
         )
     }
 
-// What Lights' rooms are drawn from: every light by its key, the columns their rows share, edit mode with the way the
-// rooms are moved, and what the rooms' switches reach.
+// What Lights' rooms are drawn from: every light by its key, the columns their rows share, what the lights send by,
+// and edit mode with the way the rooms are moved.
 private class LightsParts(
     val cards: Map<CardKey, CardUiState>,
     val columns: Columns,
@@ -180,28 +177,19 @@ private class LightsParts(
     val edit: LightsEdit,
     val scroll: DragScroll,
     val drag: SectionDrag<RoomId>,
-    val allOff: AllOff,
 )
 
-// A room as a section: its heading with the switch of all its lights, by which edit mode moves the room and opens what
-// changes it on Lights, over its lights, which move within the room. Like every section's cards, they show their
-// first alone at first, the rest a tap away.
+// A room as a section: its heading, by which edit mode moves the room and opens what changes it on Lights, over its
+// lights, which move within the room. Like every section's cards, they show their first alone at first, the rest a tap
+// away.
 @Composable
 private fun LazyItemScope.Room(room: LightsRoom, parts: LightsParts) {
     val id = room.summary.id
     val edit = parts.edit
     val cards = parts.cards
-    val switch = if (room.isAnyOn) R.string.lights_all_off else R.string.lights_all_on
     PageSection(
         key = id,
-        heading =
-        SectionHeading(
-            title = roomName(room.summary),
-            action =
-            HeadingAction(text = stringResource(switch)) {
-                parts.allOff.switchAll(room.cards, room.summary.subjects, parts.onSend)
-            },
-        ),
+        heading = SectionHeading(title = roomName(room.summary)),
         drag = parts.drag,
         isEditing = edit.isEditing,
         onChange = { edit.onRoom(id) },

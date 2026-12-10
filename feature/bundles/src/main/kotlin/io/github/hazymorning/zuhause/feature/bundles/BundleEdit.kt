@@ -134,9 +134,9 @@ internal fun bundlesUiState(state: HomeState): BundlesUiState {
     )
 }
 
-/** Each of [bundles] made at once, as the bundles page's Bundle all does: one step for Undo. */
-internal fun Host.bundleAll(bundles: List<PlayerBundle>) {
-    change(bundles.map { LayoutChange.Bundle(it) })
+/** Makes a suggested [bundle], as its Bundle on the bundles page does. */
+internal fun Host.bundle(bundle: PlayerBundle) {
+    change(listOf(LayoutChange.Bundle(bundle)))
 }
 
 /** Takes [member] into [shown]'s bundle or out of it; a bundle of fewer than two is none. */

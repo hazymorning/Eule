@@ -22,7 +22,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.graphicsLayer
@@ -51,7 +50,9 @@ import kotlin.math.roundToInt
  * under the status bar and where they meet what floats at the bottom, which [contentPadding] keeps the last section
  * clear of. Nothing stays over what scrolls or comes in over it as the page scrolls, so nothing at its top moves on
  * its own: only a room keeps a bar over what it shows ([RoomBar]). On a tab, a tap on the tab takes it back to the
- * top. With [scroll], the list scrolls under a card being moved near its edges.
+ * top. With [scroll], the list scrolls under a card being moved near its edges. A page without a header, as Home,
+ * starts with its first section, a page's margin under the status bar ([Spacing.page]), as far from the top as its
+ * sections stand from the sides.
  *
  * A pull past the top or the end moves the whole page, header and all, and it springs back when let go ([PagePull]);
  * with [onRefresh], a pull down far enough loads the page afresh, its mark turning above the page until it has. Where
@@ -59,8 +60,8 @@ import kotlin.math.roundToInt
  * screen beneath, and let go on its way down, or far enough down, it goes.
  *
  * The list keeps the one gap between all it holds, the gap above every section ([Spacing.section]), under the header
- * and what leads it too: a header ends where its words end ([tabHead]), and nothing in the list keeps room of its own
- * above or below it, which would add to that gap. A page with a large title, as every tab but Home, is a [TitledList].
+ * and what leads it too: nothing in the list keeps room of its own above or below it, which would add to that gap. A
+ * page with a large title, as every tab but Home, is a [TitledList].
  *
  * [lead] is what scrolls first, right under the header's room, such as a page's large title; [list] the list's state,
  * where the caller needs to know how far it has scrolled; [end] the room under the last section, above what floats at
@@ -71,7 +72,7 @@ import kotlin.math.roundToInt
 @Suppress("ComposableLambdaParameterNaming", "ComposableLambdaParameterPosition")
 @Composable
 public fun HeaderList(
-    header: @Composable () -> Unit,
+    header: (@Composable () -> Unit)?,
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
     scroll: DragScroll? = null,
@@ -116,7 +117,7 @@ public fun HeaderList(
 @Suppress("ComposableLambdaParameterNaming", "ComposableLambdaParameterPosition")
 @Composable
 private fun Page(
-    header: @Composable () -> Unit,
+    header: (@Composable () -> Unit)?,
     contentPadding: PaddingValues,
     scroll: DragScroll?,
     list: LazyListState,
@@ -132,7 +133,7 @@ private fun Page(
     BarOverlay(
         bar = {
             Box {
-                Box(Modifier.goneUp(gone)) { header() }
+                if (header != null) Box(Modifier.goneUp(gone)) { header() }
                 StatusBarGround(edge = { gone() / fade })
             }
         },
@@ -145,6 +146,8 @@ private fun Page(
         val area = if (scroll == null) Modifier else Modifier.dragScrollArea(scroll, covered)
         // What scrolls stays in sight under the docked player, which shows it blurred, fading out above the rest.
         val faded = (bottom - seeThroughHeight()).coerceAtLeast(0.dp)
+        // Without a header the first section takes its place, a page's margin under the status bar.
+        val top = if (header == null) statusBar + Spacing.page else 0.dp
         LazyColumn(
             state = list,
             // The pull moves the whole page instead of stretching the list under the header.
@@ -154,15 +157,17 @@ private fun Page(
                 .fillMaxSize()
                 .then(area)
                 .fadingEdges(bottom = faded),
-            contentPadding = PaddingValues(bottom = bottom + end),
+            contentPadding = PaddingValues(top = top, bottom = bottom + end),
             verticalArrangement = Arrangement.spacedBy(Spacing.section),
         ) {
             // The header's room at the head of the sections, and what leads them: they start under it and take it up
             // with them.
-            item(key = HEAD) {
-                Column(Modifier.fillMaxWidth()) {
-                    Spacer(Modifier.fillMaxWidth().height(head))
-                    lead?.invoke()
+            if (header != null) {
+                item(key = HEAD) {
+                    Column(Modifier.fillMaxWidth()) {
+                        Spacer(Modifier.fillMaxWidth().height(head))
+                        lead?.invoke()
+                    }
                 }
             }
             content()
@@ -271,7 +276,8 @@ private fun Modifier.lifted(pull: PagePull): Modifier {
         }
 }
 
-// How far the list has scrolled its first item, the header's room, out of sight: all of it once another item leads.
+// How far the list has scrolled its first item, the header's room or else the first section, out of sight: all of it
+// once another item leads.
 private fun LazyListState.headerScrolled(): Float =
     if (firstVisibleItemIndex == 0) firstVisibleItemScrollOffset.toFloat() else Float.MAX_VALUE
 

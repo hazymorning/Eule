@@ -154,11 +154,18 @@ private fun AppState.setupInputFor(language: String, words: SetupWords): SetupIn
             roomWords = words.roomWords(language),
             leftOutWords = words.leftOutWords,
             sizeRules = sizeRules,
-            favouriteSlots =
-            mapOf(SectionForm.Grid to Counts.favouriteSlots, SectionForm.Row to Counts.favouriteRowSlots),
+            favouriteSlots = SectionForm.entries.associateWith(::favouriteSlotsOf),
         )
     return setupInput?.takeIf { it == input } ?: input
 }
+
+/** How many favourites Home shows in [form] before the page of all of them: two rows of them, or one that scrolls. */
+internal fun favouriteSlotsOf(form: SectionForm): Int =
+    when (form) {
+        SectionForm.Grid -> Counts.favouriteSlots
+        SectionForm.Row -> Counts.favouriteRowSlots
+        SectionForm.Icons, SectionForm.Buttons -> Counts.favouriteIconSlots
+    }
 
 /**
  * The cold start's layout, before the first frame: self-setup on the last known home, the re-rank, and self-setup

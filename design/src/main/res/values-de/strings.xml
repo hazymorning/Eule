@@ -57,11 +57,6 @@
     <string name="control_decrease">Kälter</string>
     <string name="control_increase">Wärmer</string>
     <string name="control_details">Details öffnen</string>
-    <string name="now_next">Nächstes zeigen</string>
-    <string name="now_previous">Vorheriges zeigen</string>
-    <string name="now_dismiss">Verwerfen</string>
-    <string name="now_more">Ganz anzeigen</string>
-    <string name="now_less">Weniger anzeigen</string>
     <string name="dpad_up">Nach oben</string>
     <string name="dpad_down">Nach unten</string>
     <string name="dpad_left">Nach links</string>

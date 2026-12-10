@@ -40,8 +40,8 @@ import io.github.hazymorning.zuhause.design.theme.Zuhause
  * over its [subtitle], both on the page's margin, where every block under them starts, and as far under the status bar
  * as every head's title ([headInset], [titleInset]). The page's one [action], such as All off, stands at its end, in
  * the middle of the title and its subtitle, however many lines they take at whatever size of type, and goes up with
- * them; the words end short of it. It ends where its words end, as Home's head does ([tabHead]), a button beside them
- * too, which reaches no further over and under them than it stands taller than they are.
+ * them; the words end short of it. It ends where its words end, a button beside them too, which reaches no further
+ * over and under them than it stands taller than they are.
  */
 @Composable
 public fun LargeTitle(
@@ -91,19 +91,6 @@ private fun BesideWords(words: @Composable () -> Unit, end: @Composable () -> Un
         }
     }
 }
-
-/**
- * The ground and margins of a head that stays on the page, as Home's, around what it holds: the canvas, under the
- * status bar, the page's margins at its sides and room over its title's line as every head's ([headInset]). It ends
- * where what it holds ends: the gap under a head is the list's under it, the one gap above every section
- * ([Spacing.section]), so a head keeps no room of its own under its words, which would add to that gap.
- */
-@Composable
-public fun Modifier.tabHead(): Modifier =
-    fillMaxWidth()
-        .background(Zuhause.colours.bg)
-        .windowInsetsPadding(WindowInsets.statusBars)
-        .padding(start = Spacing.page, end = Spacing.page, top = headInset)
 
 /**
  * The top of a room, over its head: the one bar that stays over what a page shows, as a room's name and power belong

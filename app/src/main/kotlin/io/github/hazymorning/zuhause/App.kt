@@ -9,7 +9,6 @@ import io.github.hazymorning.zuhause.connect.routes
 import io.github.hazymorning.zuhause.design.Timing
 import io.github.hazymorning.zuhause.edit.EditMode
 import io.github.hazymorning.zuhause.feature.Host
-import io.github.hazymorning.zuhause.feature.Stored
 import io.github.hazymorning.zuhause.haclient.Announcement
 import io.github.hazymorning.zuhause.haclient.Command
 import io.github.hazymorning.zuhause.haclient.Connection
@@ -42,7 +41,6 @@ import io.github.hazymorning.zuhause.room.preload
 import io.github.hazymorning.zuhause.shortcut.LauncherShortcuts
 import io.github.hazymorning.zuhause.shortcut.Shortcuts
 import io.github.hazymorning.zuhause.update.Update
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.NonCancellable
@@ -63,10 +61,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.plus
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
-import kotlinx.serialization.KSerializer
 import java.io.File
 import java.time.Instant
-import kotlin.reflect.KClass
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
@@ -82,7 +78,7 @@ class App :
     Host {
     private val mutableState = MutableStateFlow(AppState())
     override val state: StateFlow<AppState> = mutableState.asStateFlow()
-    override val scope: CoroutineScope = MainScope()
+    private val scope = MainScope()
 
     @Suppress("NonBooleanPropertyPrefixedWithIs") // Named after the client input it is.
     private val isStarted = MutableStateFlow(false)
@@ -107,11 +103,7 @@ class App :
     val update: Update by lazy { Update(this, scope, isStarted) }
 
     @Suppress("LateinitUsage") // It is built on the last known state, which is read after onCreate returns.
-    override lateinit var client: HomeAssistantClient
-        private set
-
-    // What the blocks keep for as long as the app runs, by its type.
-    private val keptByBlocks = mutableMapOf<KClass<*>, Any>()
+    private lateinit var client: HomeAssistantClient
 
     /** The area pictures of the rooms; read only once the state is restored. */
     val roomPictures: RoomPictures by lazy {
@@ -249,12 +241,6 @@ class App :
     override fun change(step: List<LayoutChange>) {
         reduce { state -> state.generated?.let { state.copy(changes = state.changes.with(step, it)) } ?: state }
     }
-
-    // A block's files lie apart from the app's own, so that no name of a block's can stand for one of them.
-    override fun <T : Any> stored(name: String, serializer: KSerializer<T>): Stored<T> =
-        Store(File(File(filesDir, "blocks"), "$name.json"), serializer)
-
-    override fun <T : Any> kept(type: KClass<T>, make: () -> T): T = type.java.cast(keptByBlocks.getOrPut(type, make))
 
     internal fun reduce(transform: (AppState) -> AppState) {
         val old = mutableState.value

@@ -5,6 +5,9 @@
     <string name="edit_new_room">Neuer Raum</string>
     <string name="edit_form_grid">Raster</string>
     <string name="edit_form_row">Reihe</string>
+    <string name="edit_form_icons">Symbole</string>
+    <string name="edit_form_buttons">Schaltflächen</string>
+    <string name="edit_view">Ansicht</string>
     <string name="edit_reset_everything">Alles zurücksetzen</string>
     <string name="edit_reset_room">Raum zurücksetzen</string>
     <string name="edit_music_speakers">Lautsprecher</string>

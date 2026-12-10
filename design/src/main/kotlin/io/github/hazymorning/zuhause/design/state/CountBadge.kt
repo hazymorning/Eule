@@ -23,10 +23,10 @@ import io.github.hazymorning.zuhause.design.theme.roundOf
 import io.github.hazymorning.zuhause.design.theme.rounded
 
 /**
- * How many there are of something, such as the lights on in a tab or what asks for a look in Home's head: [count] in
- * the accent, on a square with a mark's corners ([Radii.mark]) while it is one figure, as much wider as a second needs,
- * with a gap of the [ground] it lies on around it where it meets what it marks ([badgeGround]). Its figures grow with
- * the font only up to [MOST_FONT_SCALE], so that it stays a badge on what it marks rather than covering it.
+ * How many there are of something, such as the lights on in a tab: [count] in the accent, on a square with a mark's
+ * corners ([Radii.mark]) while it is one figure, as much wider as a second needs, with a gap of the [ground] it lies on
+ * around it where it meets what it marks ([badgeGround]). Its figures grow with the font only up to [MOST_FONT_SCALE],
+ * so that it stays a badge on what it marks rather than covering it.
  */
 @Composable
 public fun CountBadge(count: String, ground: Color, modifier: Modifier = Modifier) {

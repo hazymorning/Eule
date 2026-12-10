@@ -87,6 +87,7 @@ private fun AreaJson.toRoom(): Room =
         humiditySource = humidityEntityId?.let(::ControlId),
         image = picture?.let(::originalImage),
         createdAt = createdAt,
+        icon = icon,
     )
 
 // An uploaded picture's own file, not the copy of at most 512 px a side that the registry names (image_upload's
@@ -253,7 +254,7 @@ private fun StateJson.toControl(): Control {
 }
 
 private fun ControlId.isBattery(attributes: JsonObject): Boolean =
-    domain in BATTERY_DOMAINS && attributes.string("device_class") == "battery"
+    domain == "sensor" && attributes.string("device_class") == "battery"
 
 private fun cardType(domain: String, attributes: JsonObject): CardType =
     when (domain) {
@@ -563,12 +564,9 @@ private fun JsonObject.localTime(key: String, zone: ZoneId): Long? {
 }
 
 // A time the server writes as ISO 8601 with its offset, in epoch milliseconds.
-private fun JsonObject.instant(key: String): Long? = string(key)?.isoInstant()?.toEpochMilli()
-
-/** This time as the server writes it, ISO 8601 with its offset; null where it is none. */
-internal fun String.isoInstant(): Instant? =
+private fun JsonObject.instant(key: String): Long? =
     try {
-        OffsetDateTime.parse(this).toInstant()
+        string(key)?.let { OffsetDateTime.parse(it).toInstant().toEpochMilli() }
     } catch (_: DateTimeParseException) {
         null
     }
@@ -769,14 +767,14 @@ internal val ControlId.domain: String get() = value.substringBefore('.')
 
 private val String.isAuxiliaryDomain: Boolean get() = this in HIDDEN_DOMAINS || this in LEFT_OUT_DOMAINS
 
-internal fun JsonObject.hasFeature(flags: Long): Boolean =
+private fun JsonObject.hasFeature(flags: Long): Boolean =
     ((get("supported_features") as? JsonPrimitive)?.longOrNull ?: 0) and flags != 0L
 
 internal fun JsonObject.string(key: String): String? = (get(key) as? JsonPrimitive)?.contentOrNull
 
-internal fun JsonObject.double(key: String): Double? = (get(key) as? JsonPrimitive)?.doubleOrNull
+private fun JsonObject.double(key: String): Double? = (get(key) as? JsonPrimitive)?.doubleOrNull
 
-internal fun JsonObject.boolean(key: String): Boolean? = (get(key) as? JsonPrimitive)?.booleanOrNull
+private fun JsonObject.boolean(key: String): Boolean? = (get(key) as? JsonPrimitive)?.booleanOrNull
 
 private fun JsonObject.strings(key: String): List<String> =
     (get(key) as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.contentOrNull }
@@ -785,9 +783,6 @@ private fun JsonObject.numbers(key: String): List<Double> =
     (get(key) as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.doubleOrNull }
 
 private val NO_DATA = JsonObject(emptyMap())
-
-// A sensor of a battery's charge, and a binary one of whether it runs low; Home Assistant's device page reads both.
-private val BATTERY_DOMAINS = setOf("sensor", "binary_sensor")
 
 private val cardTypes =
     mapOf(

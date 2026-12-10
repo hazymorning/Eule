@@ -98,7 +98,6 @@ dependencies {
     implementation(project(":layout"))
     // The contract with the app's building blocks, and the blocks it holds.
     implementation(project(":feature:api"))
-    implementation(project(":feature:now"))
     implementation(project(":feature:bundles"))
     implementation(libs.kotlinx.coroutines.android)
     // The stored files are JSON.
@@ -119,8 +118,6 @@ dependencies {
     testImplementation(libs.junit)
     // The sign-in stand-in that reads the live home for each render.
     testDebugImplementation(testFixtures(project(":ha-client")))
-    // What is going on now as its list and pages show it, for the renders and the measured gaps.
-    testDebugImplementation(testFixtures(project(":feature:now")))
     testDebugImplementation(libs.robolectric)
     testDebugImplementation(platform(libs.compose.bom))
     testDebugImplementation(libs.compose.ui.test.junit4)

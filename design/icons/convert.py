@@ -94,12 +94,27 @@ GLYPHS = {
     "presence": "user",
     "calendar": "calendar",
     "generic": "circle-dot",
+    # Rooms, beside the sofa, the house, the door, the sun, the flame, the bolt, the TV and the note above
+    "bed": "bed-double",
+    "kitchen": "cooking-pot",
+    "dining": "utensils",
+    "bath": "bath",
+    "toilet": "toilet",
+    "office": "laptop",
+    "toys": "toy-brick",
+    "car": "car",
+    "garden": "tree-deciduous",
+    "storage": "archive",
+    "gym": "dumbbell",
+    "workshop": "hammer",
+    "library": "book-open",
+    "closet": "shirt",
+    "pool": "waves",
     # Weather conditions
     "weather_sunny": "sun",
     "weather_clear_night": "moon",
     "weather_cloudy": "cloud",
     "weather_partly_cloudy": "cloud-sun",
-    "weather_partly_cloudy_night": "cloud-moon",
     "weather_fog": "cloud-fog",
     "weather_hail": "cloud-hail",
     "weather_lightning": "cloud-lightning",
@@ -109,12 +124,6 @@ GLYPHS = {
     "weather_snowy": "cloud-snow",
     "weather_windy": "wind",
     "weather_exceptional": "cloud-alert",
-    # What is going on now
-    "notification": "bell",
-    "repair": "wrench",
-    "update": "circle-arrow-up",
-    "battery_low": "battery-low",
-    "frost": "thermometer-snowflake",
 }
 
 # Drawn here because Lucide has no remote control, its square fills the grid where a stop sits as small as the

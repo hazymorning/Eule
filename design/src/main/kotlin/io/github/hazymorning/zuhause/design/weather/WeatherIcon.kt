@@ -60,7 +60,6 @@ public fun WeatherIcon(glyph: Glyph, tint: Color, modifier: Modifier = Modifier,
                 Glyph.WeatherClearNight -> scene.moon()
                 Glyph.WeatherCloudy -> scene.cloud()
                 Glyph.WeatherPartlyCloudy -> scene.sunBehindCloud()
-                Glyph.WeatherPartlyCloudyNight -> scene.moonBehindCloud()
                 Glyph.WeatherRainy -> scene.falling(turns = RAIN_TURNS, by = Offset(x = 0f, y = RAIN_FALL))
                 Glyph.WeatherPouring -> scene.falling(turns = POUR_TURNS, by = Offset(x = -POUR_SLANT, y = RAIN_FALL))
                 Glyph.WeatherHail -> scene.falling(turns = POUR_TURNS, by = Offset(x = 0f, y = RAIN_FALL))
@@ -106,13 +105,6 @@ private class Scene(
         }
         draw(parts[rays])
         scope.translate(left = swing(CLOUD_TURNS) * CLOUD_DRIFT / 2) { draw(parts.last()) }
-    }
-
-    // The moon rocks about its own middle behind a cloud that drifts.
-    fun moonBehindCloud() {
-        val moon = parts.last()
-        scope.rotate(degrees = swing(MOON_TURNS) * MOON_ROCK, pivot = moon.getBounds().center) { draw(moon) }
-        scope.translate(left = swing(CLOUD_TURNS) * CLOUD_DRIFT / 2) { draw(parts.first()) }
     }
 
     // What falls out of the cloud falls one after the other, [by] this far each time, [turns] times in the loop: it

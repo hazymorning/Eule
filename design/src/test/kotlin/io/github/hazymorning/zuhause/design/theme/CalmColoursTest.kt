@@ -17,8 +17,7 @@ import kotlin.math.pow
  * Every face and ink is a grey of one faint cool tint, and the dark theme's text is never pure white. An own accent
  * keeps its hue in both themes and is calm in the dark one, where bright colours flicker, and in the light theme it is
  * the colour picked wherever white reads on it and it stands out; the symbol on it is white in the light theme and its
- * own hue, deep, in the dark one. The neutral accent is the primary ink. The weather card's faces are one lightness in
- * every weather, faintly tinted, and never warm.
+ * own hue, deep, in the dark one. The neutral accent is the primary ink.
  */
 class CalmColoursTest {
     @Test
@@ -91,29 +90,6 @@ class CalmColoursTest {
         assertTrue(off.joinToString(separator = "\n"), off.isEmpty())
     }
 
-    @Test
-    fun `the weather discs are one lightness, faintly tinted and cool`() {
-        val off =
-            WeatherTone.entries
-                .filter { it != WeatherTone.Plain }
-                .flatMap { tone ->
-                    listOf(
-                        Triple("$tone light", tone.light, LIGHT_WEATHER),
-                        Triple("$tone dark", tone.dark, DARK_WEATHER),
-                    )
-                }
-                .mapNotNull { (name, colour, lightness) ->
-                    val (l, chroma, hue) = oklch(colour)
-                    when {
-                        abs(l - lightness) > LIGHTNESS_SPREAD -> "$name: lightness ${l.rounded()}, not $lightness"
-                        chroma > MOST_WEATHER_CHROMA -> "$name: chroma ${chroma.rounded()}"
-                        chroma >= TINTED && hue !in COOL -> "$name: hue ${hue.rounded()}, not a sky's"
-                        else -> null
-                    }
-                }
-        assertTrue(off.joinToString(separator = "\n"), off.isEmpty())
-    }
-
     private fun greys(colours: Colours): List<Pair<String, Color>> =
         with(colours) {
             listOf(
@@ -171,18 +147,10 @@ private const val HUED = 0.03
 private const val CHROMA_STEP = 0.002
 
 // The most colour an accent has in the dark theme, as the concept's accents have there, and the lightness of the symbol
-// on it there, Material's tone 20.
+// on it there, Material's tone 20, within [LIGHTNESS_SPREAD] of it.
 private const val MOST_DARK_CHROMA = 0.101
 private const val DEEP = 0.31
-
-// The weather card's lightness in each theme, a face's that is on, raised off the block it lies in, its chroma at
-// most, and the hues of a sky.
-private const val LIGHT_WEATHER = 0.975
-private const val DARK_WEATHER = 0.305
 private const val LIGHTNESS_SPREAD = 0.005
-private const val MOST_WEATHER_CHROMA = 0.024
-private const val TINTED = 0.01
-private val COOL = 200.0..290.0
 
 private const val FULL_TURN = 360.0
 private const val SRGB_KNEE = 0.04045

@@ -29,21 +29,19 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import io.github.hazymorning.zuhause.HeadingAction
+import io.github.hazymorning.zuhause.HeadingNext
 import io.github.hazymorning.zuhause.PageSection
 import io.github.hazymorning.zuhause.R
 import io.github.hazymorning.zuhause.SectionHeading
 import io.github.hazymorning.zuhause.SendCommand
-import io.github.hazymorning.zuhause.card.AllOff
 import io.github.hazymorning.zuhause.card.AllOffNote
 import io.github.hazymorning.zuhause.card.Card
+import io.github.hazymorning.zuhause.card.CardIcon
 import io.github.hazymorning.zuhause.card.CardUiState
 import io.github.hazymorning.zuhause.card.canTurnOff
 import io.github.hazymorning.zuhause.card.isWide
-import io.github.hazymorning.zuhause.card.litLights
 import io.github.hazymorning.zuhause.card.rememberAllOff
 import io.github.hazymorning.zuhause.card.roomOff
-import io.github.hazymorning.zuhause.card.switchAll
 import io.github.hazymorning.zuhause.design.card.Columns
 import io.github.hazymorning.zuhause.design.card.pageColumns
 import io.github.hazymorning.zuhause.design.control.WideButton
@@ -79,27 +77,26 @@ import io.github.hazymorning.zuhause.edit.rememberSectionDrag
 import io.github.hazymorning.zuhause.haclient.CardType
 import io.github.hazymorning.zuhause.layout.CardKey
 import io.github.hazymorning.zuhause.layout.GroupId
-import io.github.hazymorning.zuhause.layout.LayoutKey
 import io.github.hazymorning.zuhause.layout.Section
 import io.github.hazymorning.zuhause.layout.SectionForm
+import io.github.hazymorning.zuhause.layout.isIcons
 import io.github.hazymorning.zuhause.media.LocalPlayerOpener
 import io.github.hazymorning.zuhause.media.PlayerOpener
 
 /**
  * A room: its head (its picture fading into the page, or its name alone), then its sections in their order, each a
- * heading over its cards; the heading of a section of players opens its first speaker in Music, and the heading of a
- * section of lights switches them all off, or all on, as Lights does for each room. The room has no back button, as
- * Back is the phone's own: at its top stands only, while anything in the room is on, a power button at the end, which
- * turns it all off and whose note can undo that; once the head has scrolled away, an opaque bar comes in behind it with
- * the room's name at its start. While the picture lies under the status bar, the clock and icons turn white.
- * [contentPadding] keeps the last cards clear of what is docked at the bottom; [swipe] is what a sideways swipe on the
- * head does, such as moving to the next room. A pull past its top or its end moves the whole room, bar and all, and it
- * springs back; where it [closes], a pull down goes back instead, as the back gesture does. In edit mode ([edit]) the
- * room stays as it is, its empty sections shown to be filled: a pencil stands for the power button and opens what
- * changes the room itself, its name and picture, as a tap on the head does; a heading wears a pencil after its words
- * and a grip by which its section is moved, and a tap on it opens what changes the section, its name first; the cards
- * wear grips and move within their sections and from one into another, a tap opens a card's sheet, and the place of a
- * new section and Reset stand last.
+ * heading over its cards; the heading of a section of players leads by its chevron to its first speaker in Music. The
+ * room has no back button, as Back is the phone's own: at its top stands only, while anything in the room is on, a
+ * power button at the end, which turns it all off and whose note can undo that; once the head has scrolled away, an
+ * opaque bar comes in behind it with the room's name at its start. While the picture lies under the status bar, the
+ * clock and icons turn white. [contentPadding] keeps the last cards clear of what is docked at the bottom; [swipe] is
+ * what a sideways swipe on the head does, such as moving to the next room. A pull past its top or its end moves the
+ * whole room, bar and all, and it springs back; where it [closes], a pull down goes back instead, as the back gesture
+ * does. In edit mode ([edit]) the room stays as it is, its empty sections shown to be filled: a pencil stands for the
+ * power button and opens what changes the room itself, its name and picture, as a tap on the head does; a heading wears
+ * a pencil after its words and a grip by which its section is moved, and a tap on it opens what changes the section,
+ * its name first; the cards wear grips and move within their sections and from one into another, a tap opens a card's
+ * sheet, and the place of a new section and Reset stand last.
  */
 @Composable
 fun RoomScreen(
@@ -185,9 +182,7 @@ private fun RoomPage(
                 edit = edit,
                 scroll = scroll,
                 drag = drag,
-                allOff = allOff,
                 opener = LocalPlayerOpener.current,
-                subjects = room.subjects,
             )
         val reveal by animateFloatAsState(if (isRevealed) 1f else 0f, Motion.state(), label = "reveal")
         HeldSectionScroll(drag)
@@ -294,7 +289,7 @@ private fun LazyListScope.section(section: RoomSection, room: RoomParts) {
             heading =
             SectionHeading(
                 title = sectionName(section),
-                action = headingAction(section, room),
+                next = headingNext(section, room),
                 isRenamable = true,
             ),
             drag = room.drag,
@@ -306,41 +301,19 @@ private fun LazyListScope.section(section: RoomSection, room: RoomParts) {
     }
 }
 
-// What a section's heading offers outside edit mode: a section of players opens its first speaker in Music, leading to
-// another view, as Home's actions do; one of lights switches them all off, or all on.
+// Where a section's heading leads outside edit mode: a section of players to its first speaker in Music, as Home's
+// favourites lead to all of them; any other section nowhere.
 @Composable
-private fun headingAction(section: RoomSection, room: RoomParts): HeadingAction? {
+private fun headingNext(section: RoomSection, room: RoomParts): HeadingNext? {
     val cards = section.cards
     val speaker = cards.firstOrNull { room.opener.opensMusic(it.main) }
-    return when {
-        cards.isEmpty() -> {
-            null
-        }
-
-        cards.all { it.type == CardType.Media } -> {
-            speaker?.let { player ->
-                HeadingAction(text = stringResource(R.string.room_open_music)) {
-                    room.opener.openMusic(player.main)
-                }
-            }
-        }
-
-        cards.all { it.type == CardType.Light } -> {
-            val words = if (litLights(cards).isEmpty()) R.string.lights_all_on else R.string.lights_all_off
-            HeadingAction(text = stringResource(words)) {
-                room.allOff.switchAll(cards, room.subjects, room.onSend)
-            }
-        }
-
-        else -> {
-            null
-        }
-    }
+    if (cards.isEmpty() || cards.any { it.type != CardType.Media } || speaker == null) return null
+    return HeadingNext(description = stringResource(R.string.room_open_music)) { room.opener.openMusic(speaker.main) }
 }
 
 // What a room's sections are drawn from: every card of the room by its key, so that one on its way out still shows as
-// it fades, the columns its rows share, edit mode with the way sections are moved, and what the headings' actions
-// reach.
+// it fades, the columns its rows share, edit mode with the way sections are moved, and the players Music opens, where
+// the headings lead.
 private class RoomParts(
     val byKey: Map<CardKey, CardUiState>,
     val columns: Columns,
@@ -348,13 +321,12 @@ private class RoomParts(
     val edit: RoomEdit,
     val scroll: DragScroll,
     val drag: SectionDrag<GroupId>,
-    val allOff: AllOff,
     val opener: PlayerOpener,
-    val subjects: List<LayoutKey>,
 )
 
 // A section's cards in its form: as a grid small ones two to a row and wide ones across it, as a row every one a
-// tile. In edit mode a card can be carried into another section, and one of another carried into it.
+// tile, as icons or buttons each its icon over its name, three to a row. In edit mode a card can be carried into
+// another section, and one of another carried into it.
 @Composable
 private fun Cards(section: RoomSection, room: RoomParts) {
     val byKey = room.byKey
@@ -375,7 +347,20 @@ private fun Cards(section: RoomSection, room: RoomParts) {
         isWide = { byKey[it]?.isWide == true },
     ) { key, form ->
         byKey[key]?.let { card ->
-            RoomCard(card = card, onSend = room.onSend, isEditing = edit.isEditing, isTile = form == SectionForm.Row)
+            if (form.isIcons) {
+                CardIcon(
+                    card = card,
+                    onSend = { command, isUse -> room.onSend(command, card.subjects, isUse) },
+                    hasFace = form == SectionForm.Buttons,
+                )
+            } else {
+                RoomCard(
+                    card = card,
+                    onSend = room.onSend,
+                    isEditing = edit.isEditing,
+                    isTile = form == SectionForm.Row,
+                )
+            }
         }
     }
 }

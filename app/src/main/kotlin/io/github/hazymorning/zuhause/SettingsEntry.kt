@@ -38,7 +38,7 @@ fun SettingsEntry(app: App, backStack: NavBackStack<NavKey>, padding: PaddingVal
     val activity = checkNotNull(LocalActivity.current)
     val choices = remember(activity) { Choices(activity) }
     val add = rememberAdd(backStack)
-    val blocks = rememberPages(app, backStack)
+    val blocks = rememberPages(backStack)
     LaunchedEffect(Unit) { app.update.acknowledge() }
     SettingsScreen(
         state = state,

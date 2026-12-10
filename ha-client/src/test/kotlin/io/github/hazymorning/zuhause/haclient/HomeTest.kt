@@ -63,49 +63,6 @@ class HomeTest {
     }
 
     @Test
-    fun `an update on offer, the people of the home and a battery's charging come from the recorded states`() {
-        val states = snapshot().toMutableMap()
-        val firmware = states.getValue(FIRMWARE.value)
-        val offered =
-            mapOf(
-                "latest_version" to JsonPrimitive("1.123.0"),
-                "in_progress" to JsonPrimitive(true),
-                "update_percentage" to JsonPrimitive(41.6),
-            )
-        states[FIRMWARE.value] = firmware.copy(s = "on", a = JsonObject(firmware.a + offered))
-        states[CHARGING.value] = CompressedStateJson(s = "on", a = deviceClass("battery_charging"))
-        states[LOW.value] = CompressedStateJson(s = "on", a = deviceClass("battery"))
-        val charger = EntityJson(entityId = CHARGING.value, deviceId = WINDOW_DEVICE)
-        val home = Home().apply(HomeInput.Loaded(source(states).run { copy(entities = entities + charger) }))
-        val update =
-            PendingUpdate(
-                id = FIRMWARE,
-                title = null,
-                name = "Floor Lamp Firmware",
-                installed = "1.122.2",
-                latest = "1.123.0",
-                isInstalling = true,
-                progress = 42,
-                canInstall = true,
-                installsItself = false,
-                device = DeviceId("3ecb3b58c0d670099e1ba1dc68d1652b"),
-                changedAt = Instant.ofEpochMilli(1_796_165_780_492L),
-            )
-        assertEquals(listOf(update), home.updates)
-        assertEquals(emptyList<PendingUpdate>(), loaded().updates)
-        val alex =
-            Person(
-                id = ControlId("person.alex"),
-                name = "Alex",
-                userId = "ffc207a56ad34cb89115692149d1a50f",
-                picture = null,
-            )
-        assertEquals(listOf(alex), home.people)
-        assertEquals(listOf(true, false), listOf(home, loaded()).map { it.isCharging(WINDOW_BATTERY) })
-        assertTrue(listOf(WINDOW_BATTERY, LOW).all { home.controls.getValue(it).isBattery })
-    }
-
-    @Test
     fun `a command shows its expectation at once and the recorded report confirms it`() {
         val sent = loaded().sent(Command.SetBrightness(listOf(CEILING), brightness = 60))
         assertEquals(ControlState.Light(isOn = true, brightness = 60), sent.states[CEILING])
@@ -573,8 +530,6 @@ class HomeTest {
 
     private fun Home.capabilities(control: ControlId) = controls.getValue(control).capabilities
 
-    private fun deviceClass(name: String) = JsonObject(mapOf("device_class" to JsonPrimitive(name)))
-
     private fun Home.group(id: String): List<ControlId> = group(ControlId("media_player.$id"))
 
     private fun Home.group(control: ControlId): List<ControlId> = (states.getValue(control) as ControlState.Media).group
@@ -651,11 +606,6 @@ class HomeTest {
 }
 
 private val CEILING = ControlId("light.living_room_ceiling")
-private val FIRMWARE = ControlId("update.floor_lamp_firmware")
-private val WINDOW_BATTERY = ControlId("sensor.living_room_window_battery")
-private val CHARGING = ControlId("binary_sensor.living_room_window_charging")
-private val LOW = ControlId("binary_sensor.patio_door_battery_low")
-private const val WINDOW_DEVICE = "e139225f7db0ed2d34f5e2d034b58413"
 private val SCENE = ControlId("scene.movie_night")
 private val SCRIPT = ControlId("script.good_night")
 private val TV = ControlId("media_player.living_room_tv")

@@ -199,8 +199,8 @@ private fun Cards(players: List<PlayerUiState>) {
     }
 }
 
-// The bar while the TV shows an app and the speakers play their music, the TV in front, as it started last, with the
-// dots that tell which of them shows; under it the bar as all of them pause.
+// The bar while the TV shows an app and the speakers play their music, the TV in front, as it started last; under it
+// the bar as all of them pause.
 @Composable
 private fun Bars(players: List<PlayerUiState>) {
     val tv = players.first { it.isTv && it.media != null }

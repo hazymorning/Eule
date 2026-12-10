@@ -8,8 +8,6 @@ import androidx.compose.ui.res.stringResource
 import io.github.hazymorning.zuhause.R
 import io.github.hazymorning.zuhause.design.Formats
 import io.github.hazymorning.zuhause.design.card.percentOf
-import io.github.hazymorning.zuhause.feature.R as FeatureR
-import io.github.hazymorning.zuhause.feature.detectorStatus
 import io.github.hazymorning.zuhause.haclient.CardType
 import io.github.hazymorning.zuhause.haclient.CommandError
 import io.github.hazymorning.zuhause.haclient.ControlKind
@@ -32,7 +30,7 @@ import java.util.Locale
 @Composable
 fun status(card: CardUiState): String =
     when {
-        card.state == ControlState.Unavailable -> stringResource(FeatureR.string.connection_unreachable)
+        card.state == ControlState.Unavailable -> stringResource(R.string.connection_unreachable)
         card.type == CardType.Scene -> card.lastRun?.let { stringResource(R.string.card_last_run, since(it)) }
             ?: stringResource(R.string.card_scene)
         card.type == CardType.Camera -> stringResource(R.string.card_camera)
@@ -120,7 +118,7 @@ fun controlStatus(state: ControlState, kind: ControlKind?, unit: String?): Strin
         is ControlState.Value -> valueStatus(state, unit, locale)
         is ControlState.Vacuum -> vacuumStatus(state.phase)
         is ControlState.Calendar -> state.event?.title ?: stringResource(R.string.card_unknown)
-        ControlState.Unavailable -> stringResource(FeatureR.string.connection_unreachable)
+        ControlState.Unavailable -> stringResource(R.string.connection_unreachable)
         ControlState.Unknown -> stringResource(R.string.card_unknown)
     }
 }
@@ -166,8 +164,8 @@ private fun coverPhase(phase: CoverPhase): String =
     when (phase) {
         CoverPhase.Opening -> stringResource(R.string.card_opening)
         CoverPhase.Closing -> stringResource(R.string.card_closing)
-        CoverPhase.Closed -> stringResource(FeatureR.string.card_closed)
-        CoverPhase.Open -> stringResource(FeatureR.string.card_open)
+        CoverPhase.Closed -> stringResource(R.string.card_closed)
+        CoverPhase.Open -> stringResource(R.string.card_open)
     }
 
 @Composable
@@ -179,7 +177,7 @@ private fun lockStatus(phase: LockPhase): String =
             LockPhase.Locking -> R.string.card_locking
             LockPhase.Unlocking, LockPhase.Opening -> R.string.card_unlocking
             LockPhase.Jammed -> R.string.card_jammed
-            LockPhase.Open -> FeatureR.string.card_open
+            LockPhase.Open -> R.string.card_open
         },
     )
 
@@ -203,6 +201,25 @@ private fun vacuumStatus(phase: VacuumPhase): String =
             VacuumPhase.Returning -> R.string.card_returning
             VacuumPhase.Error -> R.string.card_fault
         },
+    )
+
+// What a detector says when it detects and when not; smoke, gas and the rest raise an alarm.
+@Composable
+private fun detectorStatus(kind: ControlKind?, isDetected: Boolean): String {
+    val (detected, clear) = detectorTexts[kind] ?: (R.string.card_alarm to R.string.card_no_alarm)
+    return stringResource(if (isDetected) detected else clear)
+}
+
+private val detectorTexts =
+    mapOf(
+        ControlKind.Door to (R.string.card_open to R.string.card_closed),
+        ControlKind.Window to (R.string.card_open to R.string.card_closed),
+        ControlKind.GarageDoor to (R.string.card_open to R.string.card_closed),
+        ControlKind.Opening to (R.string.card_open to R.string.card_closed),
+        ControlKind.Moisture to (R.string.card_water to R.string.card_dry),
+        ControlKind.Motion to (R.string.card_motion to R.string.card_no_motion),
+        ControlKind.Occupancy to (R.string.card_occupied to R.string.card_vacant),
+        ControlKind.Presence to (R.string.card_present to R.string.card_away),
     )
 
 /** Why a command on a card did not take effect, in the card's status line. */

@@ -1,6 +1,8 @@
 package io.github.hazymorning.zuhause.design.media
 
+import androidx.compose.foundation.layout.Row
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.res.stringResource
@@ -20,10 +22,11 @@ import io.github.hazymorning.zuhause.design.theme.Sizes
  * A speaker or TV as a device card ([DeviceCard]), in one line across the row unless another [form] is given. It tells
  * what the player does: while it plays, what plays ([title]) in bold over the player's name ([source]) and the artist
  * ([detail]); while it is idle or off, its name in bold over its state, with the [cover] of what plays in the icon's
- * place where there is one, and else the player's [glyph] in the accent while it plays. A tap opens the player
- * ([onTap]), where play and pause, the steps and the volume are. TalkBack offers play or pause ([onPlayPause]) on the
- * card as well. An [error] takes the status line, in the warning red. In edit mode ([isEditing]) the grip stands where
- * its chevron does.
+ * place where there is one, and else the player's [glyph] in the accent while it plays. At its end stand a player's
+ * three keys ([MediaKeys]): a step back ([onPrevious]), play or pause ([onPlayPause]) and a step on ([onNext]), through
+ * what [steps] says; on a tile play or pause alone, and on a compact card none. A tap elsewhere opens the player
+ * ([onTap]), where the volume is as well. An [error] takes the status line, in the warning red. In edit mode
+ * ([isEditing]) the grip stands in the keys' place.
  */
 @Composable
 public fun MediaCard(
@@ -40,7 +43,32 @@ public fun MediaCard(
     error: String? = null,
     isEditing: Boolean = false,
     form: CardForm = CardForm.Line,
+    steps: PlayerSteps = PlayerSteps.Tracks,
+    onPrevious: (() -> Unit)? = null,
+    onNext: (() -> Unit)? = null,
 ) {
+    val keys: (@Composable () -> Unit)? =
+        when (form) {
+            CardForm.Line -> {
+                {
+                    MediaKeys(
+                        isPlaying = isPlaying,
+                        onPlayPause = onPlayPause,
+                        steps = steps,
+                        onPrevious = onPrevious,
+                        onNext = onNext,
+                    )
+                }
+            }
+
+            CardForm.Tile -> {
+                { MediaKeys(isPlaying = isPlaying, onPlayPause = onPlayPause, isTile = true) }
+            }
+
+            CardForm.Compact -> {
+                null
+            }
+        }
     DeviceCard(
         glyph = glyph,
         name = if (isPlaying) listOfNotNull(source, detail).joinToString(Formats.SEPARATOR) else source,
@@ -60,6 +88,64 @@ public fun MediaCard(
         leadsWithStatus = isPlaying,
         isEditing = isEditing,
         form = form,
+        end = keys,
+    )
+}
+
+/**
+ * The keys at the end of a player's card, where another card has nothing: a step back ([onPrevious]), play or pause
+ * ([onPlayPause]) and a step on ([onNext]), the classic three of a player, through the tracks or a TV's arrows as
+ * [steps] says; or on a tile, which has room for one beside its icon ([isTile]), play or pause alone. They stand
+ * without a face, as the card's icon does, each glyph in the middle of a touch as large as the icon's box
+ * ([Sizes.iconBox]), so that the three keep one even rhythm. A step that cannot be taken now, as with nothing loaded,
+ * keeps its place, dimmed, so that play never moves.
+ */
+@Composable
+public fun MediaKeys(
+    isPlaying: Boolean,
+    onPlayPause: () -> Unit,
+    modifier: Modifier = Modifier,
+    steps: PlayerSteps = PlayerSteps.Tracks,
+    onPrevious: (() -> Unit)? = null,
+    onNext: (() -> Unit)? = null,
+    isTile: Boolean = false,
+) {
+    val isArrows = steps == PlayerSteps.Arrows
+    Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
+        if (!isTile) {
+            Key(
+                glyph = if (isArrows) Glyph.ChevronLeft else Glyph.Previous,
+                description = stringResource(if (isArrows) R.string.dpad_left else R.string.control_previous),
+                onTap = onPrevious,
+            )
+        }
+        Key(
+            glyph = if (isPlaying) Glyph.Pause else Glyph.Play,
+            description = stringResource(if (isPlaying) R.string.control_pause else R.string.control_play),
+            onTap = onPlayPause,
+        )
+        if (!isTile) {
+            Key(
+                glyph = if (isArrows) Glyph.ChevronRight else Glyph.Next,
+                description = stringResource(if (isArrows) R.string.dpad_right else R.string.control_next),
+                onTap = onNext,
+            )
+        }
+    }
+}
+
+// A key of a player's card, without a face: its glyph in the primary ink, a row's icon large ([Sizes.icon]), dimmed and
+// taking no tap where [onTap] is null.
+@Composable
+private fun Key(glyph: Glyph, description: String, onTap: (() -> Unit)?) {
+    RoundButton(
+        glyph = glyph,
+        description = description,
+        onTap = onTap,
+        tone = RoundTone.Clear,
+        size = Sizes.iconBox,
+        isEnabled = onTap != null,
+        glyphSize = Sizes.icon,
     )
 }
 

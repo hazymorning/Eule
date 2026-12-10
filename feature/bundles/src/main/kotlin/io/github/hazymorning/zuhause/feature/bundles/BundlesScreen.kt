@@ -60,8 +60,7 @@ internal fun BundlesEntry(host: Host, pages: Pages) {
     val state by host.state.collectUiState(::bundlesUiState)
     BundlesScreen(
         state = state,
-        onBundle = { host.bundleAll(listOf(it.bundle)) },
-        onBundleAll = { host.bundleAll(state.suggested.map { it.bundle }) },
+        onBundle = { host.bundle(it.bundle) },
         onOpen = { pages.open(BundleKey(it)) },
         contentPadding = WindowInsets.navigationBars.asPaddingValues(),
         closes = true,
@@ -89,15 +88,14 @@ internal fun BundleEntry(host: Host, pages: Pages, key: BundleKey) {
 }
 
 /**
- * Bundle speakers: the players that look like one speaker or TV several integrations know, each to bundle with a tap
- * or all at once; the user's bundles; then every player in none. A bundle's or a player's row opens its page, where the
+ * Bundle speakers: the players that look like one speaker or TV several integrations know, each to bundle with a tap;
+ * the user's bundles; then every player in none. A bundle's or a player's row opens its page, where the
  * players it shows as one with are chosen. Where it [closes], a pull down goes back from the page.
  */
 @Composable
 internal fun BundlesScreen(
     state: BundlesUiState,
     onBundle: (BundleSummary) -> Unit,
-    onBundleAll: () -> Unit,
     onOpen: (ControlId) -> Unit,
     contentPadding: PaddingValues,
     closes: Boolean = false,
@@ -110,11 +108,7 @@ internal fun BundlesScreen(
     ) {
         if (state.suggested.isNotEmpty()) {
             item(key = SUGGESTED) {
-                SettingsSection(
-                    title = stringResource(R.string.bundles_suggested),
-                    action = stringResource(R.string.bundles_bundle_all).takeIf { state.suggested.size > 1 },
-                    onAction = onBundleAll,
-                ) {
+                SettingsSection(title = stringResource(R.string.bundles_suggested)) {
                     SettingsGroup(
                         rows =
                         state.suggested.map { suggestion ->

@@ -60,21 +60,26 @@ class ColourContrastTest {
                 // The concept's red measures 4.2:1 on the light theme's face that is off, short of the 4.5:1 it asks
                 // there, and stands as the concept sets it; it must not fall further.
                 pair("warning on surfaceOff", warning, surfaceOff, if (isDark) TEXT else WARNING_ON_OFF_LIGHT),
-            ) +
-                WeatherTone.entries.map { tone ->
-                    pair("the weather's glyph on its disc in $tone", textPrimary, weather(tone), NON_TEXT)
-                } +
-                Urgency.entries.map { urgency ->
-                    pair("the glyph on its disc at $urgency", urgentInk(urgency), urgent(urgency), NON_TEXT)
-                }
+            )
         }
 
-    // White on the whitest picture: a room's name over the scrim at its foot and its second line, a room card's lamp
-    // button at the top of its picture, and the clock and the round buttons over the darkening at the top of a room.
+    // White on the whitest picture: a room's glyph on its card's veil, its name over the shade at the card's foot and
+    // its second line, the words over the scrim at a camera still's foot, a room card's grip at the top of its picture,
+    // and the clock and the round buttons over the darkening at the top of a room.
     private fun photoRequirements(): List<Requirement> {
+        val veil = FixedColours.pictureShade.copy(alpha = Alphas.roomVeil).compositeOver(Color.White)
+        val cardFoot = FixedColours.pictureShade.copy(alpha = Alphas.roomFoot).compositeOver(veil)
         val foot = FixedColours.photoScrim.copy(alpha = Alphas.scrimFoot).compositeOver(Color.White)
         val top = FixedColours.photoScrim.copy(alpha = Alphas.scrimTop).compositeOver(Color.White)
         return listOf(
+            pair("a room card's glyph on its picture's veil", FixedColours.onPhoto, veil, NON_TEXT),
+            pair("onPhoto over a room card's foot", FixedColours.onPhoto, cardFoot, TEXT),
+            pair(
+                "onPhoto's second line over a room card's foot",
+                FixedColours.onPhoto.copy(alpha = Alphas.onPhotoSecondary),
+                cardFoot,
+                TEXT,
+            ),
             pair("onPhoto over the scrim's foot", FixedColours.onPhoto, foot, TEXT),
             pair(
                 "onPhoto's second line over the scrim's foot",
@@ -84,9 +89,9 @@ class ColourContrastTest {
             ),
             pair("status bar icons over the top scrim", FixedColours.onPhoto, top, NON_TEXT),
             pair(
-                "a room card's lamp button at the top of its picture",
+                "a room card's grip at the top of its picture",
                 FixedColours.onPhoto,
-                FixedColours.photoControlDark.compositeOver(Color.White),
+                FixedColours.photoControlDark.compositeOver(veil),
                 NON_TEXT,
             ),
             pair(

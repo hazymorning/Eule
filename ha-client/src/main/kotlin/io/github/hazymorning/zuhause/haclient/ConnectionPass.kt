@@ -29,12 +29,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitCancellation
-import kotlinx.coroutines.channels.SendChannel
-import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -62,7 +58,6 @@ internal class ConnectionPass(private val socket: Socket, private val state: Cli
     private val commands = mutableMapOf<Int, Call>()
     private val events = mutableMapOf<Int, String>()
     private val forecasts = mutableSetOf<Int>()
-    private val subscriptions = mutableMapOf<Int, SendChannel<JsonElement>>()
     private var forecastControl: ControlId? = null
     private val refetches = mutableMapOf<String, Job>()
     private val changesWhileLoading = mutableListOf<EntityChangesJson>()
@@ -200,16 +195,11 @@ internal class ConnectionPass(private val socket: Socket, private val state: Cli
             in events -> {
                 refetchLater(decode<EventJson>(message.event).eventType)
             }
-
-            in subscriptions -> {
-                subscriptions[message.id]?.trySend(message.event)
-            }
         }
     }
 
     private fun answer(message: ResultMessage) {
         requests.remove(message.id)?.complete(message)
-        if (!message.success) subscriptions.remove(message.id)?.close()
         val call = commands.remove(message.id) ?: return
         val context = (message.result as? JsonObject)?.get("context")?.let { decode<ContextJson>(it) }
         val answered =
@@ -268,45 +258,11 @@ internal class ConnectionPass(private val socket: Socket, private val state: Cli
     }
 
     /** Asks the server [build]'s question on this socket and waits for its answer; null when it refused. */
-    suspend fun request(build: (Int) -> ClientMessage): JsonElement? = result(build)?.takeIf { it.success }?.result
-
-    /** The server's answer to [build]'s question on this socket; null when the socket has closed. */
-    suspend fun result(build: (Int) -> ClientMessage): ResultMessage? {
+    suspend fun request(build: (Int) -> ClientMessage): JsonElement? {
         val answer = CompletableDeferred<ResultMessage>()
-        val id =
-            try {
-                socket.send(build)
-            } catch (_: IOException) {
-                return null
-            }
-        requests[id] = answer
-        return answer.await()
+        requests[socket.send(build)] = answer
+        return answer.await().takeIf { it.success }?.result
     }
-
-    /**
-     * The events of the subscription [build] makes on this socket, until collection stops, when it is ended on the
-     * server too; they end when the server refuses it or the socket has closed. Collected on the pass's lane.
-     */
-    fun events(build: (Int) -> ClientMessage): Flow<JsonElement> =
-        channelFlow {
-            val id =
-                try {
-                    socket.send(build)
-                } catch (_: IOException) {
-                    return@channelFlow
-                }
-            subscriptions[id] = channel
-            awaitClose {
-                // One the server refused is gone already.
-                if (subscriptions.remove(id) != null) {
-                    try {
-                        socket.send { UnsubscribeEventsMessage(id = it, subscription = id) }
-                    } catch (_: IOException) {
-                        // The socket has closed, and the subscription with it.
-                    }
-                }
-            }
-        }
 }
 
 private fun JsonElement?.required(): JsonElement = this ?: throw IOException("The server refused a request")

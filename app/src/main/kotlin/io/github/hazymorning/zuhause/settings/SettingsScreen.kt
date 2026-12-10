@@ -26,7 +26,6 @@ import io.github.hazymorning.zuhause.design.settings.SettingsGroup
 import io.github.hazymorning.zuhause.design.settings.SettingsSection
 import io.github.hazymorning.zuhause.design.settings.SignOff
 import io.github.hazymorning.zuhause.design.theme.Spacing
-import io.github.hazymorning.zuhause.feature.R as FeatureR
 import io.github.hazymorning.zuhause.update.UpdateState
 
 /** The pages Settings opens: how the app looks, the home and its server, privacy, and the open-source licences. */
@@ -202,7 +201,7 @@ internal fun connectionText(connection: SettingsConnection, isAtHome: Boolean): 
         }
 
         SettingsConnection.Unreachable -> {
-            FeatureR.string.connection_unreachable
+            R.string.connection_unreachable
         }
 
         SettingsConnection.Offline -> {

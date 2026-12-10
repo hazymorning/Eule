@@ -93,6 +93,7 @@ private fun Rooms(rooms: List<RoomSummary>, parts: SearchParts) {
             RoomTile(
                 name = roomName(room),
                 summary = roomLine(room, withHumidity = false),
+                glyph = room.glyph,
                 onTap = { parts.onOpenRoom(room.id) },
                 modifier = Modifier.testTag(TestTags.room(room.id.value)),
                 picture = rememberRoomPicture(room),

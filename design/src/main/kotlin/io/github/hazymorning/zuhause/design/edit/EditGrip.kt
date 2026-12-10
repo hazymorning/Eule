@@ -36,7 +36,7 @@ public fun EditGrip(tone: RoundTone, modifier: Modifier = Modifier, size: Dp = S
 }
 
 /**
- * The grip a section's heading shows in edit mode where its action stands otherwise, as large as a tile's and as tall
+ * The grip a section's heading shows in edit mode where its chevron stands otherwise, as large as a tile's and as tall
  * as the heading's line: a touch on it picks the section up at once, while a tap anywhere on the heading opens what
  * changes the section.
  */

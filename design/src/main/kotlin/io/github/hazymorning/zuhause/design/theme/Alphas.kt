@@ -32,24 +32,23 @@ public object Alphas {
     /** A slider's fill while what it sets is off or idle, in the third ink: there, but quiet. */
     public val idleFill: Float = 0.45f
 
-    /** The red of an alarm breathing over Home's head, at its strongest; where the phone removes animations, always. */
-    public val pulse: Float = 0.3f
-
-    /** The ring that fills around the disc of Home's head until it turns, in the ink of the glyph on the disc. */
-    public val cycleRing: Float = 0.6f
-
-    /** The words of Home's head dragged sideways fade no further than this. */
-    public val dragLeast: Float = 0.2f
-
     /** What a finger holds over the edit bar, where letting go takes it off its page: the bar shows through it. */
     public val leaving: Float = 0.55f
 
     /** The text under a room's name on a picture: as far back from the name as the second ink is from the first. */
     public val onPhotoSecondary: Float = 0.68f
 
-    /** The darkening at the foot of a room card's picture, under its text, and at the top of a room. */
+    /** The darkening at the foot of a picture with words on it, such as a camera's still, and at the top of a room. */
     public val scrimFoot: Float = 0.84f
     public val scrimTop: Float = 0.48f
+
+    /**
+     * How far a room's picture recedes into its card's shade ([FixedColours.pictureShade]): over all of it, so that the
+     * picture is only a quiet ground and the white glyph in the card's top corner reads on the brightest picture, and
+     * at its foot, under its name, the more, so that the words stand on the shade almost alone.
+     */
+    public val roomVeil: Float = 0.55f
+    public val roomFoot: Float = 0.9f
 
     /**
      * A line of the mandala at the foot of Settings: faint, so that the lines together are the ground of the app's name

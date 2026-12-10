@@ -1,6 +1,7 @@
 package io.github.hazymorning.zuhause.sheet
 
 import android.text.format.DateFormat
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
@@ -10,16 +11,15 @@ import androidx.compose.ui.res.stringResource
 import io.github.hazymorning.zuhause.R
 import io.github.hazymorning.zuhause.design.Counts
 import io.github.hazymorning.zuhause.design.Formats
-import io.github.hazymorning.zuhause.design.hour
+import io.github.hazymorning.zuhause.design.icon.Glyph
 import io.github.hazymorning.zuhause.design.settings.SettingsGroup
 import io.github.hazymorning.zuhause.design.settings.SettingsRow
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.weather.ForecastHour
 import io.github.hazymorning.zuhause.design.weather.ForecastRow
 import io.github.hazymorning.zuhause.design.weather.HourlyForecast
-import io.github.hazymorning.zuhause.feature.weatherGlyph
-import io.github.hazymorning.zuhause.feature.weatherText
 import io.github.hazymorning.zuhause.haclient.Weather
+import io.github.hazymorning.zuhause.haclient.WeatherCondition
 import io.github.hazymorning.zuhause.home.weatherDays
 import io.github.hazymorning.zuhause.home.weatherNow
 import java.time.Instant
@@ -113,6 +113,46 @@ private fun readings(weather: Weather): List<Pair<String, String>> {
         },
     )
 }
+
+/** The glyph of [condition]; a cloud for an unknown one. */
+internal fun weatherGlyph(condition: WeatherCondition?): Glyph =
+    when (condition) {
+        WeatherCondition.ClearNight -> Glyph.WeatherClearNight
+        WeatherCondition.Cloudy -> Glyph.WeatherCloudy
+        WeatherCondition.Exceptional -> Glyph.WeatherExceptional
+        WeatherCondition.Fog -> Glyph.WeatherFog
+        WeatherCondition.Hail -> Glyph.WeatherHail
+        WeatherCondition.Lightning, WeatherCondition.LightningRainy -> Glyph.WeatherLightning
+        WeatherCondition.PartlyCloudy -> Glyph.WeatherPartlyCloudy
+        WeatherCondition.Pouring -> Glyph.WeatherPouring
+        WeatherCondition.Rainy -> Glyph.WeatherRainy
+        WeatherCondition.Snowy, WeatherCondition.SnowyRainy -> Glyph.WeatherSnowy
+        WeatherCondition.Sunny -> Glyph.WeatherSunny
+        WeatherCondition.Windy, WeatherCondition.WindyVariant -> Glyph.WeatherWindy
+        null -> Glyph.WeatherCloudy
+    }
+
+/** The condition in words; null for an unknown condition, which shows as "–". */
+@StringRes
+internal fun weatherText(condition: WeatherCondition?): Int? =
+    when (condition) {
+        WeatherCondition.ClearNight -> R.string.weather_clear_night
+        WeatherCondition.Cloudy -> R.string.weather_cloudy
+        WeatherCondition.Exceptional -> R.string.weather_exceptional
+        WeatherCondition.Fog -> R.string.weather_fog
+        WeatherCondition.Hail -> R.string.weather_hail
+        WeatherCondition.Lightning -> R.string.weather_lightning
+        WeatherCondition.LightningRainy -> R.string.weather_lightning_rainy
+        WeatherCondition.PartlyCloudy -> R.string.weather_partly_cloudy
+        WeatherCondition.Pouring -> R.string.weather_pouring
+        WeatherCondition.Rainy -> R.string.weather_rainy
+        WeatherCondition.Snowy -> R.string.weather_snowy
+        WeatherCondition.SnowyRainy -> R.string.weather_snowy_rainy
+        WeatherCondition.Sunny -> R.string.weather_sunny
+        WeatherCondition.Windy -> R.string.weather_windy
+        WeatherCondition.WindyVariant -> R.string.weather_windy_variant
+        null -> null
+    }
 
 /**
  * The weather now in one line, as a sheet's head or a section's title tells it: "5° · Cloudy", or that it is out of

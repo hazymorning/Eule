@@ -10,7 +10,6 @@ public object TestTags {
     public const val CONNECT_ADDRESS: String = "connect_address"
     public const val CONNECT: String = "connect"
     public const val PROPOSAL_USE: String = "proposal_use"
-    public const val HOME_NOW: String = "home_now"
     public const val SETTINGS_EDIT: String = "settings_edit"
     public const val HOME_ALL_FAVOURITES: String = "home_all_favourites"
     public const val SETTINGS: String = "settings"

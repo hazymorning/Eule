@@ -152,8 +152,8 @@ fun AppNavigation(app: App) {
 
 // Compose learns the window's insets only once a composition asks for them, and then a frame late. Asked for here from
 // the first composition on, while the stored files are still read, they are known by the time the screens are first
-// laid out: else Home's header would lack the status bar's height in its first frame, and its sections would slide
-// down by that height in the next.
+// laid out: else Home's rooms would stand without the status bar's height above them in its first frame, and its
+// sections would slide down by that height in the next.
 @Composable
 private fun KnownInsets() {
     WindowInsets.systemBars
@@ -299,7 +299,7 @@ private fun Screens(app: App) {
                     app = app,
                     sheets = sheets,
                     players = players,
-                    pages = rememberSheetPages(app, backStack, sheets),
+                    pages = rememberSheetPages(backStack, sheets),
                 )
             }
         }
@@ -393,7 +393,6 @@ private fun HomeEntry(
     val updateVersion by app.update.state.collectUiState(::updateNotice)
     val add = rememberAdd(backStack)
     val sheets = LocalSheets.current
-    val pages = rememberPages(app, backStack)
     val openRoom = { room: RoomId ->
         add(RoomKey(room))
         app.countUse(room)
@@ -403,7 +402,6 @@ private fun HomeEntry(
         onOpenRoom = openRoom,
         onSend = app::send,
         contentPadding = padding,
-        headEnd = { features.HomeHead(host = app, pages = pages) },
         onOpenWeather = { sheets.open(SheetKey.Weather) },
         updateVersion = updateVersion,
         onOpenUpdate = { onSelect(settingsTab) },

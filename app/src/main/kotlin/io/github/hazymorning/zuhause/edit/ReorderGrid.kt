@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.hazymorning.zuhause.R
+import io.github.hazymorning.zuhause.design.Counts
 import io.github.hazymorning.zuhause.design.card.Carousel
 import io.github.hazymorning.zuhause.design.card.columnsIn
 import io.github.hazymorning.zuhause.design.edit.AutoScroll
@@ -48,26 +49,28 @@ import io.github.hazymorning.zuhause.design.theme.lifted
 import kotlin.math.roundToInt
 
 /**
- * Cards two to a row, a wide one ([isWide]) across the row, each row as tall as its tallest card, as the card grid has
- * them; one to a row when two would be narrower than [least] at the phone's font scale. In edit mode a long press
- * picks a card up, a touch on its grip at once, and a tap does what [edit] says, such as opening its sheet; outside
- * edit mode every touch is the cards' own. The card follows the finger over all else on the screen ([heldApart]), the
- * others make room, and the list scrolls under a card that rests near its edges; set down on the edit bar, the card is
- * taken off the page, where [edit] can do that. [shape] is the cards' outline. A grid [cut] short ends under the last
- * card it shows and lays the rest out under that, to grow to as it unfolds. Until it is whole it clips what lies past
- * its foot, the shadows of its cards aside, and while it grows or shrinks what it grows to fades into the page over
- * [Sizes.scrollFade] above its foot rather than being cut off there. As cards come, go or move between its rows, the
- * grid grows or shrinks with them, so that what lies under it follows.
+ * Cards two to a row, or [most] to a row, a wide one ([isWide]) across the row, each row as tall as its tallest card,
+ * as the card grid has them; fewer to a row where a column would be narrower than [least] at the phone's font scale,
+ * down to one. In edit mode a long press picks a card up, a touch on its grip at once, and a tap does what [edit] says,
+ * such as opening its sheet; outside edit mode every touch is the cards' own. The card follows the finger over all else
+ * on the screen ([heldApart]), the others make room, and the list scrolls under a card that rests near its edges; set
+ * down on the edit bar, the card is taken off the page, where [edit] can do that. [shape] is the cards' outline, which
+ * a lifted card's shadow takes; what has no outline, as an icon over its name, casts none ([shape] null). A grid [cut]
+ * short ends under the last card it shows and lays the rest out under that, to grow to as it unfolds. Until it is whole
+ * it clips what lies past its foot, the shadows of its cards aside, and while it grows or shrinks what it grows to
+ * fades into the page over [Sizes.scrollFade] above its foot rather than being cut off there. As cards come, go or move
+ * between its rows, the grid grows or shrinks with them, so that what lies under it follows.
  */
 @Composable
 fun <K : Any> ReorderGrid(
     items: List<K>,
     isWide: (K) -> Boolean,
     edit: GridEdit<K>,
-    shape: Shape,
+    shape: Shape?,
     modifier: Modifier = Modifier,
     cut: GridCut? = null,
     least: Dp = Sizes.tileColumn,
+    most: Int = Counts.gridColumns,
     item: @Composable (K) -> Unit,
 ) {
     Grid(
@@ -78,6 +81,7 @@ fun <K : Any> ReorderGrid(
         modifier = modifier,
         cut = cut,
         least = least,
+        most = most,
         item = item,
     )
 }
@@ -148,11 +152,12 @@ private fun <K : Any> Grid(
     items: List<K>,
     isWide: (K) -> Boolean,
     edit: GridEdit<K>,
-    shape: Shape,
+    shape: Shape?,
     modifier: Modifier,
     row: GridRow? = null,
     cut: GridCut? = null,
     least: Dp = Sizes.tileColumn,
+    most: Int = Counts.gridColumns,
     item: @Composable (K) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
@@ -227,23 +232,23 @@ private fun <K : Any> Grid(
             .onGloballyPositioned { state.coordinates = it }
             .reorderGestures(state = state, edit = edit),
         measurePolicy =
-        remember(state, row, least) {
-            gridPolicy(state = state, row = row, cut = { cutNow }, least = least) { wide(it) }
+        remember(state, row, least, most) {
+            gridPolicy(state = state, row = row, cut = { cutNow }, least = least, most = most) { wide(it) }
         },
     )
 }
 
 // A card of the grid, as large as its place, so that the cards of a row are as tall as the tallest: it fades in when it
-// comes after the first layout, and carries the shadow of a lifted card, which is drawn over the screen until it has
-// settled. In edit mode it takes no touch itself, so that nothing on it acts; TalkBack offers its tap, its moves and
-// taking it off instead. One set down on the edit bar fades away there. One that a grid cut short hides shows as far
-// as [fade] says, as the grid unfolds.
+// comes after the first layout, and carries the shadow of a lifted card in its [shape], where it has one, which is
+// drawn over the screen until it has settled. In edit mode it takes no touch itself, so that nothing on it acts;
+// TalkBack offers its tap, its moves and taking it off instead. One set down on the edit bar fades away there. One that
+// a grid cut short hides shows as far as [fade] says, as the grid unfolds.
 @Composable
 private fun <K : Any> GridItem(
     key: K,
     state: ReorderState<K>,
     edit: GridEdit<K>,
-    shape: Shape,
+    shape: Shape?,
     fade: (() -> Float)?,
     content: @Composable () -> Unit,
 ) {
@@ -257,7 +262,7 @@ private fun <K : Any> GridItem(
             .layoutId(key)
             .heldApart(isHeld = key == state.lifted)
             .graphicsLayer { alpha = appear.value * state.shownOf(key) * (fade?.invoke() ?: 1f) }
-            .lifted(isLifted = key == state.dragged, shape = shape)
+            .then(shape?.let { Modifier.lifted(isLifted = key == state.dragged, shape = it) } ?: Modifier)
             .then(semantics),
         propagateMinConstraints = true,
     ) {
@@ -277,6 +282,7 @@ private fun <K : Any> gridPolicy(
     row: GridRow?,
     cut: () -> GridCut?,
     least: Dp,
+    most: Int,
     isWide: (K) -> Boolean,
 ): MeasurePolicy =
     MeasurePolicy { measurables, constraints ->
@@ -287,7 +293,8 @@ private fun <K : Any> gridPolicy(
         val carried = (state.dragged ?: state.taken)?.takeIf { it !in order && it in byKey }
         val metrics =
             if (row == null) {
-                val columns = columnsIn(width = constraints.maxWidth.toDp(), fontScale = fontScale, least = least).perRow
+                val width = constraints.maxWidth.toDp()
+                val columns = columnsIn(width = width, fontScale = fontScale, most = most, least = least).perRow
                 GridLayout.Metrics(width = constraints.maxWidth, gap = gap, columns = columns)
             } else {
                 // A row is a grid with a column for each card, as wide as they come to side by side.

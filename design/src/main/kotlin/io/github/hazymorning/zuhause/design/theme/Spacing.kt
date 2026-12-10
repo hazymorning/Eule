@@ -34,12 +34,6 @@ public object Spacing {
      */
     public val item: Dp = 12.dp
 
-    /**
-     * Between the icon of what is going on now and its words, at the end of Home's head: a line more than [item], so
-     * that the words, which turn and run along their line, stand clear of the icon.
-     */
-    public val nowWords: Dp = item + line
-
     /** Between the groups of a page or a sheet: a sheet's blocks, the fields of a page that edits something. */
     public val group: Dp = 24.dp
 

@@ -82,8 +82,8 @@ public enum class Lift(
     Card(wide = 12.dp, wideAlpha = 0.03f, wideFall = 4.dp, close = 2.dp, closeAlpha = 0.04f, closeFall = 1.dp),
 
     /**
-     * A control raised off a card as a small face of its own, such as the round action of a tile that is off or the
-     * weather's icon: close to it, as small as it is.
+     * A control raised off a card as a small face of its own, such as the round action of a tile that is off: close to
+     * it, as small as it is.
      */
     Control(wide = 6.dp, wideAlpha = 0.05f, wideFall = 2.dp, close = 1.5.dp, closeAlpha = 0.05f, closeFall = 0.5.dp),
 }
@@ -95,17 +95,15 @@ public enum class Lift(
  * shade off that face sets it apart: the page's tone in the light theme, a face that is on in the dark one.
  */
 @Composable
-public fun Modifier.block(shape: Shape): Modifier = face(blockFace(), shape)
-
-/** The face of a block where it lies now ([block]), for what lies on the block and keeps a gap of it, as a badge. */
-@Composable
-public fun blockFace(): Color {
+public fun Modifier.block(shape: Shape): Modifier {
     val colours = Zuhause.colours
-    return when {
-        !Zuhause.isOnSurface -> colours.surfaceOff
-        colours.isDark -> colours.surfaceOn
-        else -> colours.bg
-    }
+    val face =
+        when {
+            !Zuhause.isOnSurface -> colours.surfaceOff
+            colours.isDark -> colours.surfaceOn
+            else -> colours.bg
+        }
+    return face(face, shape)
 }
 
 /**

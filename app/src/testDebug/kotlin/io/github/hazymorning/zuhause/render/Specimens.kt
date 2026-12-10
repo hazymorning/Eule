@@ -8,5 +8,4 @@ val specimens: List<Specimen> =
         sheetSpecimens +
         mediaSpecimens +
         bundleSpecimens +
-        nowSpecimens +
         connectSpecimens

@@ -4,7 +4,6 @@ import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -53,8 +52,7 @@ import io.github.hazymorning.zuhause.design.theme.tappable
  * ([tileHeight]); on one [Line], its icon beside its words, across a row; or [Compact], in half a row, as Home's
  * favourites and every scene among cards of other sizes. On a line and compact a card is exactly as tall as its icon
  * with the card's inset above and under it ([compactHeight]), so that every such card is as tall as the others. In
- * every form the name keeps to one line, which ends in an ellipsis where it is longer. A compact card has no chevron,
- * so that its name keeps the room.
+ * every form the name keeps to one line, which ends in an ellipsis where it is longer.
  */
 public enum class CardForm {
     Tile,
@@ -65,15 +63,15 @@ public enum class CardForm {
 /**
  * A device's card, in [form]. It tells how the device is, and nothing more: what sets the device lies in its sheet,
  * which a tap anywhere on the card opens ([onOpen]), so that a screen of cards stays calm and every control there has
- * the room it needs. The [glyph] in its box, or a [cover], the box in the accent while the device is on; the [name] in
- * bold on one line over the [status]; and a chevron at its end where the form has room for it, as the card opens
- * something, in a box as large as the icon's at its start ([CardEnd]). The card lies on the face that is off while the
- * device is off, and on the accent dimmed to a face while it is on, raised in the light theme ([activeFace]). A card
- * that [leadsWithStatus], a speaker's while it plays, shows the status in bold, what plays, with the name thin under
- * it. [isPending] turns a ring around the icon until the home confirms; an [error] takes the status line, in the
- * warning red. TalkBack offers the device's one [action], such as turning a light on or off, as an action of the card
- * besides opening it, where the device can be reached. In edit mode ([isEditing]) the grip stands where the chevron
- * does, and on a compact card at its end.
+ * the room it needs. The [glyph] in its box, without a face, in the accent while the device is on ([IconBox]), or a
+ * [cover]; the [name] in bold on one line over the [status]; and at its end only what is given to stand there ([end]),
+ * such as a player's keys. The card lies on the face that is off while the device is off, and on the accent dimmed to
+ * a face while it is on, raised in the light theme ([activeFace]). A card that [leadsWithStatus], a speaker's while it
+ * plays, shows the status in bold, what plays, with the name thin under it. [isPending] turns a ring around the icon
+ * until the home confirms; an [error] takes the status line, in the warning red. TalkBack offers the device's one
+ * [action], such as turning a light on or off, as an action of the card besides opening it, where the device can be
+ * reached. In edit mode ([isEditing]) the grip stands at its end, in a box as large as the icon's at its start
+ * ([CardEnd]), in the place of what stands there otherwise.
  */
 @Composable
 public fun DeviceCard(
@@ -90,6 +88,7 @@ public fun DeviceCard(
     leadsWithStatus: Boolean = false,
     isEditing: Boolean = false,
     form: CardForm = CardForm.Tile,
+    end: (@Composable () -> Unit)? = null,
 ) {
     val colours = Zuhause.colours
     ErrorHaptic(error)
@@ -107,16 +106,16 @@ public fun DeviceCard(
             detailColour = if (leadsWithStatus) colours.textSecondary else statusColour,
         )
     val leading = @Composable { IconOrCover(glyph = glyph, cover = cover, isOn = isOn, isPending = isPending) }
-    val grip = @Composable { EditGrip(tone = gripTone(isOn), size = Sizes.tileAction) }
-    // A compact card keeps its end for its name, but for the grip in edit mode.
+    val grip = @Composable { CardEnd { EditGrip(tone = gripTone(isOn), size = Sizes.tileAction) } }
+    // The card's end is its words' but for what is given to stand there, and for the grip in edit mode.
     val trailing: (@Composable () -> Unit)? =
         when {
-            form != CardForm.Compact -> {
-                { CardEnd { GripOr(isEditing = isEditing, grip = grip) { Chevron() } } }
+            end != null -> {
+                { GripOr(isEditing = isEditing, grip = grip, content = end) }
             }
 
             isEditing -> {
-                { CardEnd(grip) }
+                grip
             }
 
             else -> null
@@ -162,25 +161,23 @@ public fun activeFace(): Color {
 }
 
 /**
- * A card's icon: [glyph] in the middle of its box ([Sizes.iconBox]), as round as the glyph stands in from its edge, in
- * the accent with the symbol's ink while the device is on ([isOn]), else a control's quiet face with the glyph in the
- * second ink. [isPending] turns a ring around the box until the home confirms.
+ * A card's icon: [glyph] in the middle of its box ([Sizes.iconBox]), which keeps its place on the card but shows no
+ * face, so that the glyph lies on the card itself, a step larger for it ([Sizes.cardGlyph]): in the accent while the
+ * device is on ([isOn]), else in the second ink. [isPending] turns a ring around the box until the home confirms.
  */
 @Composable
 public fun IconBox(glyph: Glyph, isOn: Boolean, modifier: Modifier = Modifier, isPending: Boolean = false) {
     val colours = Zuhause.colours
-    val box by animateColorAsState(if (isOn) colours.accent else Zuhause.controlFace, Motion.state(), label = "box")
-    val ink by animateColorAsState(if (isOn) colours.onAccent else colours.textSecondary, Motion.state(), label = "ink")
+    val ink by animateColorAsState(if (isOn) colours.accent else colours.textSecondary, Motion.state(), label = "ink")
     Box(
         modifier =
         modifier
             .size(Sizes.iconBox)
-            .pendingRing(isPending = isPending, colour = colours.textSecondary, corner = Radii.control)
-            .background(box, rounded(Radii.control)),
+            .pendingRing(isPending = isPending, colour = colours.textSecondary, corner = Radii.control),
         contentAlignment = Alignment.Center,
     ) {
         Crossfade(targetState = glyph, animationSpec = Motion.fade(), label = "glyph") { shown ->
-            GlyphIcon(glyph = shown, tint = ink)
+            GlyphIcon(glyph = shown, tint = ink, size = Sizes.cardGlyph)
         }
     }
 }
@@ -188,8 +185,8 @@ public fun IconBox(glyph: Glyph, isOn: Boolean, modifier: Modifier = Modifier, i
 // The words of a card's front: the bold line and the thin one under it, each in its colour.
 private class CardWords(val primary: String, val primaryColour: Color, val detail: String, val detailColour: Color)
 
-// A tile's front: the icon and the chevron on one centre line at the top, the words at the foot, the bold line, a name
-// or what plays, over the thin one.
+// A tile's front: the icon and what stands at its end on one centre line at the top, the words at the foot, the bold
+// line, a name or what plays, over the thin one.
 @Composable
 private fun TileFront(
     leading: @Composable () -> Unit,
@@ -216,8 +213,8 @@ private fun TileFront(
     }
 }
 
-// A front on one line: the icon, the words beside it and the chevron at the end where there is one, all on one centre
-// line in the middle of the card's height.
+// A front on one line: the icon, the words beside it and what stands at its end where there is anything, all on one
+// centre line in the middle of the card's height.
 @Composable
 private fun LineFront(
     leading: @Composable () -> Unit,
@@ -297,18 +294,12 @@ private fun Cover(cover: ImageBitmap) {
 
 /**
  * The end of a card's first line: a box as large as the icon's at its start ([Sizes.iconBox]), in whose middle stands
- * what it holds, the chevron or the grip, so that it stands as far in from the card's end as the icon from its start,
- * and as far from its top. A room's card keeps its grip in one as well.
+ * what it holds, the grip in edit mode, so that it stands as far in from the card's end as the icon from its start, and
+ * as far from its top. A room's card keeps its grip in one as well.
  */
 @Composable
 internal fun CardEnd(content: @Composable () -> Unit) {
     Box(modifier = Modifier.size(Sizes.iconBox), contentAlignment = Alignment.Center) { content() }
-}
-
-// The chevron of a card, without a face of its own: the card opens the device's sheet.
-@Composable
-private fun Chevron() {
-    GlyphIcon(glyph = Glyph.ChevronRight, tint = Zuhause.colours.textSecondary, size = Sizes.iconSmall)
 }
 
 // The grip's tone on a card: the face that is on, on a card that is on, else raised off the card as a small face.

@@ -4,8 +4,16 @@ import io.github.hazymorning.zuhause.haclient.RoomId
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
-/** How a section shows what it holds: two to a row down the page, or side by side in one row that scrolls sideways. */
-public enum class SectionForm { Grid, Row }
+/**
+ * How a section shows what it holds: as cards, two to a row down the page ([Grid]) or side by side in one row that
+ * scrolls sideways ([Row]); or without cards, three to a row, each its icon over its name, the icon alone ([Icons]) or
+ * on a face of its own ([Buttons]). Home's rooms lie in a grid or a row alone.
+ */
+public enum class SectionForm { Grid, Row, Icons, Buttons }
+
+/** Whether the section shows what it holds as icons over their names, three to a row, rather than as cards. */
+public val SectionForm.isIcons: Boolean
+    get() = this == SectionForm.Icons || this == SectionForm.Buttons
 
 /**
  * A section of a page: Home's rooms, its favourites, its weather and the sections of the user's own there, and a

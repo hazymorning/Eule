@@ -2,9 +2,13 @@ package io.github.hazymorning.zuhause.design
 
 /** Counts the layout and the screens use (foundations 11.4). */
 public object Counts {
-    /** Favourites on Home as a grid, and as a row; more show only on the page of all of them. */
+    /**
+     * Favourites on Home as a grid, as a row, and as icons, two rows of them; more show only on the page of all of
+     * them.
+     */
     public val favouriteSlots: Int = 4
     public val favouriteRowSlots: Int = 8
+    public val favouriteIconSlots: Int = 6
 
     /** The days of the forecast in sight at once on Home, and the most the weather's sheet lists. */
     public val forecastDays: Int = 5
@@ -26,6 +30,9 @@ public object Counts {
 
     /** Cards to a row of a grid, where they fit. */
     public val gridColumns: Int = 2
+
+    /** Icons to a row of a section that shows its cards as icons over their names, where they fit. */
+    public val iconColumns: Int = 3
 
     /**
      * The cards a section of Home or of a room shows in its grid before the rest are unfolded: these, and any that

@@ -53,9 +53,10 @@ import io.github.hazymorning.zuhause.design.theme.tappable
 /**
  * A button that holds one glyph: a square [size] wide with a control's corners ([Radii.control]), no more of them than
  * a third of its side ([rounded]), so that it is never a disc; at least 48 dp to touch (Compose widens small targets).
- * With [isPending] a thin ring turns around it, its corners parallel to the button's, while the home has not confirmed
- * the tap yet. Without [onTap] it only shows a state in its [tone], such as a room's power while all in the room is
- * off, and takes no tap.
+ * Its glyph takes the size that goes with the button's ([glyphSize]) unless [glyph] is given its own, as a key without
+ * a face has. With [isPending] a thin ring turns around it, its corners parallel to the button's, while the home has
+ * not confirmed the tap yet. Without [onTap] it only shows a state in its [tone], such as a room's power while all in
+ * the room is off, and takes no tap.
  */
 @Composable
 public fun RoundButton(
@@ -68,6 +69,7 @@ public fun RoundButton(
     isPending: Boolean = false,
     isEnabled: Boolean = true,
     state: String? = null,
+    glyphSize: Dp = glyphSize(size),
 ) {
     val colours = Zuhause.colours
     val interactions = remember { MutableInteractionSource() }
@@ -101,7 +103,7 @@ public fun RoundButton(
     ) {
         // A glyph that changes, such as play to pause, crossfades.
         Crossfade(targetState = glyph, animationSpec = Motion.fade(), label = "glyph") { shown ->
-            GlyphIcon(glyph = shown, tint = content, size = glyphSize(size))
+            GlyphIcon(glyph = shown, tint = content, size = glyphSize)
         }
     }
 }

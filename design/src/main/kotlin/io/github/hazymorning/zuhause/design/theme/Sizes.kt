@@ -18,6 +18,25 @@ public object Sizes {
     /** A device's icon on its tile, and an icon in a list row. */
     public val icon: Dp = 20.dp
 
+    /**
+     * A card's glyph, a device's or a room's, which stands without a face of its own in the middle of its box
+     * ([iconBox]): the glyphs' own 24 grid, a step above a row's icon ([icon]), so that it keeps the weight the face
+     * around it once gave it.
+     */
+    public val cardGlyph: Dp = 24.dp
+
+    /**
+     * A device's glyph over its name, as a section of icons shows the device without a card: a step above a card's
+     * ([cardGlyph]), as nothing around it gives it weight, alone or on its face ([iconFace]).
+     */
+    public val iconGlyph: Dp = 28.dp
+
+    /**
+     * The face a device's glyph stands on over its name in a section of buttons: a card's face made small, more than a
+     * touch target, so that it reads as a button of its own.
+     */
+    public val iconFace: Dp = 56.dp
+
     /** The glyph inside a button, and the mark at a row's end: a chevron, or the check of what is chosen. */
     public val iconSmall: Dp = 15.dp
 
@@ -46,50 +65,6 @@ public object Sizes {
     public val forecastHour: Dp = 40.dp
 
     /**
-     * The icon of what is going on now in Home's head, as tall as the two lines of words beside it, as a card's
-     * action is ([action]); and the glyph on it, in the glyphs' own 24 grid, with as much room around it as a button
-     * gives its glyph.
-     */
-    public val nowDisc: Dp = 40.dp
-    public val nowGlyph: Dp = 24.dp
-
-    /**
-     * How Home's head turns from what it tells to the next: the words that leave rise by [nowTurnRise] as the next come
-     * up from as far below, or go sideways by [nowTurnSide] after a swipe; each blurs by [nowTurnBlur] on its way and
-     * its glyph by [nowTurnGlyphBlur], and the words fade over [nowTurnFade] at the edges of the head they pass.
-     */
-    public val nowTurnRise: Dp = 12.dp
-    public val nowTurnSide: Dp = 24.dp
-    public val nowTurnBlur: Dp = 4.dp
-    public val nowTurnGlyphBlur: Dp = 2.dp
-    public val nowTurnFade: Dp = 8.dp
-
-    /**
-     * A swipe across Home's head: a finger that drags its words further than [nowSwipe], or lets go of them faster than
-     * [nowSwipeFling] a second, turns them; on the way they fade as far as [nowSwipeFade] takes them.
-     */
-    public val nowSwipe: Dp = 48.dp
-    public val nowSwipeFling: Dp = 500.dp
-    public val nowSwipeFade: Dp = 160.dp
-
-    /**
-     * A row of what is going on now swiped aside further than [nowDismiss], or let go of faster than [nowSwipeFling] a
-     * second, is dismissed; on the way it fades as far as [nowSwipeFade] takes it.
-     */
-    public val nowDismiss: Dp = 96.dp
-
-    /** How far the count of what asks for a look stands above the disc of Home's head, and past its end. */
-    public val nowBadgeRise: Dp = 2.dp
-    public val nowBadgeOut: Dp = 6.dp
-
-    /**
-     * Words too long for their line run along it at [runningSpeed] a second, slowly enough to read, and fade over
-     * [runningFade] where they pass its edge.
-     */
-    public val runningSpeed: Dp = 30.dp
-    public val runningFade: Dp = 16.dp
-
-    /**
      * The round action at the end of a card across the row and of the docked player: a device's switch, a player's
      * play, the minus and plus. It is as tall as the two lines of words beside it, a name over a state, and as the
      * cover beside a player's two lines ([coverLines]), so that such a card weighs the same at both ends.
@@ -105,8 +80,9 @@ public object Sizes {
 
     /**
      * The box of a card's icon, on the front of every device card: as tall as the two lines of words beside it on a
-     * card in one line, a name over a state, as a cover is there ([coverLines]). It holds the device's glyph, in the
-     * accent while the device is on, and has a control's corners ([Radii.control]).
+     * card in one line, a name over a state, as a cover is there ([coverLines]). It holds the device's glyph
+     * ([cardGlyph]) in its middle and shows no face: it only keeps the glyph's place, and the words' and the end's
+     * around it.
      */
     public val iconBox: Dp = 40.dp
 
@@ -134,15 +110,19 @@ public object Sizes {
     /**
      * Every tile of a grid at font scale 1, so the tiles of a grid are exactly as tall as each other and share their
      * lines; at a larger font scale every tile grows alike, by what its words need. A tile's width to this height is
-     * the one shape of Home's cards: a room's card takes it a tile and a half wide.
+     * the one shape of Home's cards: a room's card takes it a tile and a half wide. It is low, as a tile holds only its
+     * icon over its words, with air enough between them.
      */
-    public val tile: Dp = 144.dp
+    public val tile: Dp = 130.dp
 
     /** A scene's tile: one tap, no state. */
     public val tileScene: Dp = 80.dp
 
     /** The narrowest column, at font scale 1, that keeps two tiles to a row. */
     public val tileColumn: Dp = 110.dp
+
+    /** The narrowest column, at font scale 1, that keeps three icons to a row, each over a name of a few words. */
+    public val iconColumn: Dp = 72.dp
 
     /**
      * How much of the next item a row that scrolls sideways keeps in sight at the least, where a large font has made
@@ -152,8 +132,7 @@ public object Sizes {
 
     /**
      * The narrowest column, at font scale 1, that keeps two compact cards to a row, as Home's favourites: their names
-     * keep room for a few words beside the icon and the chevron. On a narrower page, or at a larger font scale, each
-     * takes the row.
+     * keep room for a few words beside the icon. On a narrower page, or at a larger font scale, each takes the row.
      */
     public val compactColumn: Dp = 168.dp
 
@@ -162,9 +141,9 @@ public object Sizes {
 
     /**
      * How much taller than a tile a room's card in Home's row of rooms stands: the room its picture shows the room in,
-     * over a tile's room for its words at any font scale. With a tile's 144 dp the card stands 217 dp tall.
+     * over a tile's room for its words at any font scale. With a tile's 130 dp the card stands 217 dp tall.
      */
-    public val roomCardRise: Dp = 73.dp
+    public val roomCardRise: Dp = 87.dp
 
     /**
      * The line of the bar at the top of a room and of a page one step down, below the status bar, at the least: a
@@ -187,9 +166,6 @@ public object Sizes {
     /** The fine rail of how far what plays has come: it only tells, and takes no touch. */
     public val track: Dp = 3.dp
 
-    /** The dots that tell which music the docked player shows, where several play: they only tell, and take no touch. */
-    public val pageDot: Dp = 6.dp
-
     /**
      * A slider's track, in which its thumb stands, wherever it lies: as tall as a sheet's button, tall enough to read
      * and take at a glance. The thumb is an upright bar [sliderThumb] wide and [SLIDER_THUMB_SHARE] of the track's
@@ -211,7 +187,7 @@ public object Sizes {
     /** The ring of the face's colour that sets a thumb off its rail. */
     public val thumbCollar: Dp = 2.dp
 
-    /** A section's title row, whose text action fills its height. */
+    /** A section's title row, whose chevron's touch area fills its height. */
     public val titleRow: Dp = 32.dp
 
     /** A placeholder that stands for a heading's words while the page loads: as tall as their capitals and more. */

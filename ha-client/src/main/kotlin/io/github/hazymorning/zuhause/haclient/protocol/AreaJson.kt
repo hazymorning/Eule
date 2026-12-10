@@ -9,6 +9,7 @@ internal data class AreaJson(
     val name: String,
     @SerialName("floor_id") val floorId: String? = null,
     val aliases: List<String> = emptyList(),
+    val icon: String? = null,
     val picture: String? = null,
     @SerialName("temperature_entity_id") val temperatureEntityId: String? = null,
     @SerialName("humidity_entity_id") val humidityEntityId: String? = null,

@@ -25,9 +25,10 @@ import kotlin.math.max
 import kotlin.math.roundToInt
 
 /**
- * A [picture] filling a frame of [aspect], a room card's width to its height, under the scrim a room's name sits on: a
- * drag moves the picture to choose the part the frame shows. [position] is where that part lies in what the frame
- * leaves over of the picture, from 0 to 1 across and down.
+ * A [picture] filling a frame of [aspect], a room card's width to its height, darkened towards its foot as a picture
+ * with words on it is ([photoScrim]), yet clearer than on the card, so that what it shows can be chosen: a drag moves
+ * the picture to choose the part the frame shows. [position] is where that part lies in what the frame leaves over of
+ * the picture, from 0 to 1 across and down.
  */
 @Composable
 public fun PictureCrop(

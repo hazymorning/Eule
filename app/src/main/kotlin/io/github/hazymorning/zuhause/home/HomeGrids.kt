@@ -7,6 +7,7 @@ import androidx.compose.ui.res.stringResource
 import io.github.hazymorning.zuhause.R
 import io.github.hazymorning.zuhause.SendCommand
 import io.github.hazymorning.zuhause.card.Card
+import io.github.hazymorning.zuhause.card.CardIcon
 import io.github.hazymorning.zuhause.card.CardUiState
 import io.github.hazymorning.zuhause.card.isWide
 import io.github.hazymorning.zuhause.design.TestTags
@@ -22,6 +23,7 @@ import io.github.hazymorning.zuhause.edit.SectionCards
 import io.github.hazymorning.zuhause.haclient.RoomId
 import io.github.hazymorning.zuhause.layout.CardKey
 import io.github.hazymorning.zuhause.layout.SectionForm
+import io.github.hazymorning.zuhause.layout.isIcons
 import io.github.hazymorning.zuhause.room.RoomSummary
 import io.github.hazymorning.zuhause.room.rememberRoomPicture
 import io.github.hazymorning.zuhause.room.roomLine
@@ -29,7 +31,8 @@ import io.github.hazymorning.zuhause.room.roomName
 
 /**
  * Cards as Home shows them, each in the size it has there: in a grid of two to a row, a larger one across the row, or
- * in a row that scrolls sideways ([form]), every one a tile there. In a grid of [isCompact] cards, as the favourites
+ * in a row that scrolls sideways ([form]), every one a tile there; or, in a section of icons or buttons, three to a
+ * row, each its icon over its name, without a card ([CardIcon]). In a grid of [isCompact] cards, as the favourites
  * are, every card lies on one line in half the row, its icon beside its name and state, or across the row where half
  * of it would leave the name too little room ([Sizes.compactColumn]). In edit mode a long press or a grip moves one as
  * [edit] says, and a tap opens its sheet.
@@ -56,20 +59,29 @@ internal fun HomeCards(
         least = if (isCompact) Sizes.compactColumn else Sizes.tileColumn,
     ) { key, shown ->
         byKey[key]?.let { card ->
-            HomeCard(
-                card = card,
-                onSend = onSend,
-                isEditing = edit.isEditing,
-                isTile = shown == SectionForm.Row,
-                isCompact = isCompact && shown == SectionForm.Grid,
-            )
+            if (shown.isIcons) {
+                CardIcon(
+                    card = card,
+                    onSend = { command, isUse -> onSend(command, card.subjects, isUse) },
+                    hasFace = shown == SectionForm.Buttons,
+                )
+            } else {
+                HomeCard(
+                    card = card,
+                    onSend = onSend,
+                    isEditing = edit.isEditing,
+                    isTile = shown == SectionForm.Row,
+                    isCompact = isCompact && shown == SectionForm.Grid,
+                )
+            }
         }
     }
 }
 
 /**
  * The rooms in the [form] edit mode gave them: a row of cards ([roomCardWidth] wide), which scrolls sideways, or tiles
- * two to a row, each on the accent dimmed to a face while its lights are on. [byId] finds each.
+ * two to a row, each on the accent dimmed to a face while its lights are on; rooms are not shown as icons, so any other
+ * form is the row. [byId] finds each.
  */
 @Composable
 internal fun RoomCards(
@@ -84,7 +96,7 @@ internal fun RoomCards(
     val more = stringResource(R.string.room_more_name)
     val isEditing = edit.isEditing
     SectionCards(
-        form = form,
+        form = if (form == SectionForm.Grid) form else SectionForm.Row,
         items = rooms.map { it.id },
         columns = columns,
         rowWidth = roomCardWidth(columns),
@@ -97,10 +109,11 @@ internal fun RoomCards(
                 HomeTile(room = room, onOpenRoom = onOpenRoom, isEditing = isEditing)
             }
 
-            SectionForm.Row -> {
+            SectionForm.Row, SectionForm.Icons, SectionForm.Buttons -> {
                 RoomCard(
                     name = roomName(room),
                     summary = roomLine(room, withHumidity = false),
+                    glyph = room.glyph,
                     onTap = { onOpenRoom(room.id) },
                     modifier = Modifier.testTag(TestTags.room(room.id.value)),
                     picture = rememberRoomPicture(room),
@@ -132,6 +145,7 @@ private fun HomeTile(room: RoomSummary, onOpenRoom: (RoomId) -> Unit, isEditing:
     RoomTile(
         name = roomName(room),
         summary = roomLine(room, false),
+        glyph = room.glyph,
         onTap = { onOpenRoom(room.id) },
         picture = rememberRoomPicture(room),
         isActive = room.isLightOn,

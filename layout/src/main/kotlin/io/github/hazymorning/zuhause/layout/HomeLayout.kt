@@ -1,7 +1,6 @@
 package io.github.hazymorning.zuhause.layout
 
 import io.github.hazymorning.zuhause.haclient.ControlId
-import io.github.hazymorning.zuhause.haclient.Home
 import io.github.hazymorning.zuhause.haclient.RoomId
 
 /**
@@ -48,18 +47,6 @@ public fun HomeLayout.formOf(section: Section): SectionForm = forms[section] ?: 
 /** Every card of the layout: the rooms', the favourites and the status cards. */
 public fun HomeLayout.allCards(): Sequence<CardLayout> =
     rooms.asSequence().flatMap { room -> room.groups.flatMap { it.cards } } + favourites + statusCards
-
-/**
- * The card whose sheet tells of [control] in [home]: the one it stands on, else its device's, as the card of a lock
- * tells of its battery and a lamp's of its update; null where the layout shows neither.
- */
-public fun HomeLayout.cardShowing(control: ControlId, home: Home): CardKey? {
-    val cards = allCards()
-    cards.firstOrNull { control in it.controls }?.let { return it.key }
-    val device = home.controls[control]?.device ?: return null
-    return cards.firstOrNull { it.key == CardKey.OfDevice(device) }?.key
-        ?: cards.firstOrNull { home.controls[it.mainControl]?.device == device }?.key
-}
 
 /** The generated layout with [changes] applied: placements, visibility, order, names, then favourites. */
 public fun GeneratedLayout.with(changes: List<LayoutChange>): HomeLayout = ChangedLayout(this, changes).layout()

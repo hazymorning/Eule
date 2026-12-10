@@ -17,11 +17,12 @@ import io.github.hazymorning.zuhause.design.navigation.defaultTabs
 import io.github.hazymorning.zuhause.design.theme.Accent
 import io.github.hazymorning.zuhause.design.theme.Corners
 import io.github.hazymorning.zuhause.design.theme.ZuhauseTheme
-import io.github.hazymorning.zuhause.feature.now.NowSetUpRowSpecimen
+import io.github.hazymorning.zuhause.features
 import io.github.hazymorning.zuhause.haclient.ActiveAddress
 import io.github.hazymorning.zuhause.haclient.Address
 import io.github.hazymorning.zuhause.haclient.Home
 import io.github.hazymorning.zuhause.haclient.ParsedAddress
+import io.github.hazymorning.zuhause.setUpRows
 import io.github.hazymorning.zuhause.settings.Appearance
 import io.github.hazymorning.zuhause.settings.AppearanceScreen
 import io.github.hazymorning.zuhause.settings.Language
@@ -110,11 +111,11 @@ private fun ArrangedBar(tabs: List<ShownTab>) {
 // Settings as the bottom navigation's last tab, under the dock as the app shows it.
 @Composable
 private fun Settings(state: AppState, phase: UpdatePhase) {
+    val app = rememberBareApp(state)
     Shell(state = state, tab = Tab.Settings) { padding ->
         SettingsScreen(
             state = settingsUiState(state),
-            // The hints' row as the user finds it at first, which follows no live home here.
-            setUp = listOf { NowSetUpRowSpecimen() },
+            setUp = features.setUpRows(host = app, pages = noPages),
             update = UpdateState(CURRENT, phase),
             appearance = Appearance.System,
             actions = UpdateActions(fetch = {}, install = {}, allow = {}),

@@ -21,17 +21,8 @@ public interface Feature {
     /** The pages a step down that the block adds, each under a type of key of its own. */
     public val pages: List<Page<*>> get() = emptyList()
 
-    /** The sheets that the block adds, each under a type of key of its own. */
-    public val sheets: List<BlockSheet<*>> get() = emptyList()
-
     /** Its row among those of Settings that set the app up, which opens its page. */
     public val setUp: Slot? get() = null
-
-    /**
-     * What it shows at the end of Home's head, beside the home's name and the day, such as what is going on now; Home
-     * shows the first block's that has one.
-     */
-    public val homeHead: Slot? get() = null
 
     /**
      * Its rows in a player's edit sheet, among those that hold everywhere, such as one that opens its page for that

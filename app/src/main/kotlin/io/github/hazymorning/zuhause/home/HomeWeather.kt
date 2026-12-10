@@ -9,11 +9,10 @@ import io.github.hazymorning.zuhause.design.Formats
 import io.github.hazymorning.zuhause.design.card.Columns
 import io.github.hazymorning.zuhause.design.weather.ForecastDay
 import io.github.hazymorning.zuhause.design.weather.ForecastDays
-import io.github.hazymorning.zuhause.feature.R as FeatureR
-import io.github.hazymorning.zuhause.feature.weatherGlyph
-import io.github.hazymorning.zuhause.feature.weatherText
 import io.github.hazymorning.zuhause.haclient.Forecast
 import io.github.hazymorning.zuhause.haclient.Weather
+import io.github.hazymorning.zuhause.sheet.weatherGlyph
+import io.github.hazymorning.zuhause.sheet.weatherText
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -60,8 +59,8 @@ fun isForecast(days: List<WeatherDay>): Boolean = days.size >= LEAST_DAYS
  * The weather on Home, under the favourites: the [days] from today on, with no heading over them, side by side on the
  * page and joined by the line of their highs, which crosses the page from edge to edge, five in sight between the
  * margins of [columns] in a row that scrolls sideways through all the forecast holds; a tap on a day opens the weather
- * ([onOpen]). The weather now stands in Home's head. A day tells its rain where it is likely enough to matter
- * ([LEAST_RAIN]). A screen reader reads each day whole: its name, its weather, its high, its low and its rain.
+ * ([onOpen]). A day tells its rain where it is likely enough to matter ([LEAST_RAIN]). A screen reader reads each day
+ * whole: its name, its weather, its high, its low and its rain.
  */
 @Composable
 internal fun HomeWeather(
@@ -125,7 +124,7 @@ internal fun weatherNow(weather: Weather, days: List<WeatherDay>, isUnavailable:
     val temperature = (weather.temperature ?: today?.temperature)?.let { Formats.weatherTemperature(it, locale) }
     val condition =
         if (isUnavailable) {
-            stringResource(FeatureR.string.connection_unreachable)
+            stringResource(R.string.connection_unreachable)
         } else {
             weatherText(weather.condition ?: today?.condition)?.let { stringResource(it) }
         }

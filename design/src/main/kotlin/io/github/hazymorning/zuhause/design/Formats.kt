@@ -13,7 +13,6 @@ import java.text.DateFormatSymbols
 import java.text.DecimalFormat
 import java.text.DecimalFormatSymbols
 import java.time.DayOfWeek
-import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
@@ -21,7 +20,6 @@ import java.time.format.TextStyle
 import java.time.temporal.ChronoUnit
 import java.util.Locale
 import kotlin.math.abs
-import kotlin.math.roundToLong
 
 /**
  * Every number, unit and time the app shows (foundations 10), for the app locale (English or
@@ -49,10 +47,6 @@ public object Formats {
     private const val NOON = 12
     private const val SECONDS_A_MINUTE = 60
     private const val SECONDS_AN_HOUR = 3600
-    private const val SECONDS_A_DAY = 86_400
-    private const val MINUTES_AN_HOUR = 60
-    private const val HOURS_A_DAY = 24
-    private const val MILLIS_A_SECOND = 1000.0
     private const val NARROW_NO_BREAK_SPACE = "\u202F"
     private val HOUR_FIELDS = setOf('H', 'h', 'k', 'K')
     private val DEGREES = setOf("°C", "°F")
@@ -81,10 +75,6 @@ public object Formats {
     /** Weather now, highs and lows: no decimals ("5°", "−4°"). */
     public fun weatherTemperature(value: Double, locale: Locale): String =
         number(value = value, decimals = 0, locale = locale) + DEGREE
-
-    /** A low before the high it runs to, in whole degrees without the degree sign: the "−3" of "−3 to 6°". */
-    public fun weatherDegrees(value: Double, locale: Locale): String =
-        number(value = value, decimals = 0, locale = locale)
 
     /** Brightness, position, volume, humidity, battery: a whole percent ("75%", German "75 %"). */
     public fun percentage(value: Int, locale: Locale): String = percentage(value = value.toDouble(), locale = locale)
@@ -166,32 +156,6 @@ public object Formats {
             .format(calendar.time)
             .replace(NARROW_NO_BREAK_SPACE, " ")
             .replace(Regex("""^0(?=\d\D)"""), "")
-    }
-
-    /**
-     * How long ago [at] was, or how soon it comes, from [now], in short, by the nearest minute, hour or day, in words
-     * where the language has them ("5 min ago", "in 2 hr", "yesterday", German "vor 5 Min.", "gestern"); null within
-     * a minute, which a screen says in its own words, such as "just now".
-     */
-    public fun relativeTime(at: Instant, now: Instant, locale: Locale): String? {
-        val seconds = ((at.toEpochMilli() - now.toEpochMilli()) / MILLIS_A_SECOND).roundToLong()
-        val minutes = (seconds.toDouble() / SECONDS_A_MINUTE).roundToLong()
-        val hours = (seconds.toDouble() / SECONDS_AN_HOUR).roundToLong()
-        val (offset, unit) =
-            when {
-                abs(seconds) < SECONDS_A_MINUTE -> return null
-                abs(minutes) < MINUTES_AN_HOUR -> minutes to RelativeUnit.MINUTE
-                abs(hours) < HOURS_A_DAY -> hours to RelativeUnit.HOUR
-                else -> (seconds.toDouble() / SECONDS_A_DAY).roundToLong() to RelativeUnit.DAY
-            }
-        val formatter =
-            RelativeDateTimeFormatter.getInstance(
-                ULocale.forLocale(locale),
-                null,
-                RelativeDateTimeFormatter.Style.SHORT,
-                DisplayContext.CAPITALIZATION_NONE,
-            )
-        return formatter.format(offset.toDouble(), unit)
     }
 
     /**

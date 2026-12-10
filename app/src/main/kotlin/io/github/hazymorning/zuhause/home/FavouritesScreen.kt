@@ -21,13 +21,14 @@ import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.edit.GridEdit
 import io.github.hazymorning.zuhause.edit.HomeEdit
 import io.github.hazymorning.zuhause.layout.SectionForm
+import io.github.hazymorning.zuhause.layout.isIcons
 
 /**
- * The favourites, all of them, as Home shows its first ones in a grid: two to a row, each on one line in half of it.
- * Opened from Home's "Show all", it is a page one step down, which a pull down goes back from ([closes]); as a tab of
- * the bottom navigation, a tab: either way its title goes up with its cards. In edit mode ([edit]) it stays as it is:
- * a card moves by its grip or a long press and, set down on the edit bar, leaves the favourites, and a tap opens its
- * sheet.
+ * The favourites, all of them, as Home shows its first ones in a grid: two to a row, each on one line in half of it;
+ * or, where they show as icons or buttons, three to a row, each its icon over its name. Opened by the chevron of Home's
+ * favourites, it is a page one step down, which a pull down goes back from ([closes]); as a tab of the bottom
+ * navigation, a tab: either way its title goes up with its cards. In edit mode ([edit]) it stays as it is: a card moves
+ * by its grip or a long press and, set down on the edit bar, leaves the favourites, and a tap opens its sheet.
  */
 @Composable
 fun FavouritesScreen(
@@ -57,7 +58,7 @@ fun FavouritesScreen(
             item(key = GRID) {
                 HomeCards(
                     cards = state.favourites,
-                    form = SectionForm.Grid,
+                    form = state.favouritesForm.takeIf { it.isIcons } ?: SectionForm.Grid,
                     columns = columns,
                     onSend = onSend,
                     edit =

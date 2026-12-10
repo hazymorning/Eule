@@ -18,7 +18,6 @@ import io.github.hazymorning.zuhause.design.card.activeFace
 import io.github.hazymorning.zuhause.design.theme.Alphas
 import io.github.hazymorning.zuhause.design.theme.FixedColours
 import io.github.hazymorning.zuhause.design.theme.Motion
-import io.github.hazymorning.zuhause.design.theme.PictureLook
 import io.github.hazymorning.zuhause.design.theme.Radii
 import io.github.hazymorning.zuhause.design.theme.Zuhause
 import io.github.hazymorning.zuhause.design.theme.calmPicture
@@ -26,9 +25,10 @@ import io.github.hazymorning.zuhause.design.theme.face
 import io.github.hazymorning.zuhause.design.theme.rounded
 
 /**
- * A room's picture, calmed for the theme ([calmPicture]), under a scrim that darkens it from [scrimFrom] (a fraction
- * of its height) to its foot, enough for white text on a white picture, and in the dark theme under a faint veil of
- * the same tone all over; or the flat face of a room without one
+ * A room's picture, calmed for the theme ([calmPicture]) and receded into the card's shade
+ * ([FixedColours.pictureShade]): over all of it ([Alphas.roomVeil]), so that it lies only as a quiet ground under the
+ * card's glyph and words, and the more from [scrimFrom] (a fraction of its height) to its foot ([Alphas.roomFoot]),
+ * under its name; or the flat face of a room without one
  * ([io.github.hazymorning.zuhause.design.theme.Colours.surfaceCard]), which while the room's lights are on
  * ([isActive]) is the accent dimmed to a face, as a device card's that is on ([activeFace]). A picture that comes after
  * the card, as one decoded while the app starts, fades in over that face rather than taking its place at a stroke.
@@ -46,7 +46,6 @@ internal fun BoxScope.RoomBackdrop(picture: ImageBitmap?, scrimFrom: Float, isAc
         label = "picture",
     ) { shown ->
         if (shown != null) {
-            val veil = if (colours.isDark) PictureLook.VEIL_DARK else 0f
             Image(
                 bitmap = shown,
                 contentDescription = null,
@@ -55,8 +54,8 @@ internal fun BoxScope.RoomBackdrop(picture: ImageBitmap?, scrimFrom: Float, isAc
                 modifier =
                 Modifier.fillMaxSize().drawWithContent {
                     drawContent()
-                    drawRect(FixedColours.photoScrim, alpha = veil)
-                    drawRect(easedFade(scrimFrom, FixedColours.photoScrim, Alphas.scrimFoot))
+                    drawRect(FixedColours.pictureShade, alpha = Alphas.roomVeil)
+                    drawRect(easedFade(scrimFrom, FixedColours.pictureShade, Alphas.roomFoot))
                 },
             )
         }

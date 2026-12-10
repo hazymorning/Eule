@@ -16,7 +16,6 @@ import io.github.hazymorning.zuhause.design.control.rememberSliderValue
 import io.github.hazymorning.zuhause.design.media.PlayerSteps
 import io.github.hazymorning.zuhause.design.share
 import io.github.hazymorning.zuhause.feature.PlayerUiState
-import io.github.hazymorning.zuhause.feature.R as FeatureR
 import io.github.hazymorning.zuhause.haclient.Command
 import io.github.hazymorning.zuhause.haclient.ControlState
 import io.github.hazymorning.zuhause.haclient.MediaPhase
@@ -119,7 +118,7 @@ internal fun titleOf(player: PlayerUiState): String {
         ?: media?.showing?.takeIf { !player.isOff }
         ?: stringResource(
             when {
-                media == null -> FeatureR.string.connection_unreachable
+                media == null -> R.string.connection_unreachable
                 media.phase == MediaPhase.Off -> R.string.card_off
                 else -> R.string.player_idle
             },
