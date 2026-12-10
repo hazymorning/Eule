@@ -32,6 +32,7 @@ import io.github.hazymorning.zuhause.R
 import io.github.hazymorning.zuhause.SendCommand
 import io.github.hazymorning.zuhause.card.errorText
 import io.github.hazymorning.zuhause.card.nameInRoom
+import io.github.hazymorning.zuhause.card.roomBesides
 import io.github.hazymorning.zuhause.design.Counts
 import io.github.hazymorning.zuhause.design.Formats
 import io.github.hazymorning.zuhause.design.control.Slider
@@ -321,7 +322,9 @@ internal fun IdleSpeakers(
                     val canPlay = capabilities.canPlay || (speaker.isOff && capabilities.canSwitch)
                     PlayerRow(
                         name = nameInRoom(speaker.name, speaker.room, locale),
-                        detail = listOfNotNull(speaker.room, titleOf(speaker)).joinToString(Formats.SEPARATOR),
+                        detail =
+                        listOfNotNull(roomBesides(speaker.name, speaker.room), titleOf(speaker))
+                            .joinToString(Formats.SEPARATOR),
                         onTap = { onOpen(SheetKey.Player(speaker.id)) },
                         onPlay =
                         { onSend(playPause(speaker), speaker.subjects, true) }

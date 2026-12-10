@@ -18,6 +18,13 @@ fun nameInRoom(name: String, room: String?, locale: Locale): String {
     return words.replaceFirstChar { it.titlecase(locale) }
 }
 
+/**
+ * [room] as it stands under or beside [name], in a sheet's head or a row's detail, or null where the name is the room's
+ * alone, as a speaker named after its room is ("Küche" in the Küche), so that nothing says the room twice.
+ */
+fun roomBesides(name: String, room: String?): String? =
+    room?.takeUnless { it.trim().equals(name.trim(), ignoreCase = true) }
+
 // What parts a room's name from the rest of a device's name: a space, a dash, a colon and the like.
 private fun isSeparator(char: Char): Boolean = char.isWhitespace() || char in SEPARATORS
 

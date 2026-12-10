@@ -17,6 +17,7 @@ import io.github.hazymorning.zuhause.App
 import io.github.hazymorning.zuhause.AppState
 import io.github.hazymorning.zuhause.R
 import io.github.hazymorning.zuhause.card.nameInRoom
+import io.github.hazymorning.zuhause.card.roomBesides
 import io.github.hazymorning.zuhause.design.R as DesignR
 import io.github.hazymorning.zuhause.design.control.Labelled
 import io.github.hazymorning.zuhause.design.control.SwitchBar
@@ -148,7 +149,7 @@ private fun Row(row: AddRow, room: String?, onToggle: (Boolean) -> Unit, onGlyph
             ?: section?.let { stringResource(automaticName(it, row.topic)) }.orEmpty(),
         isOn = row.isOn,
         onToggle = onToggle,
-        detail = row.detail,
+        detail = row.name?.let { roomBesides(it, row.detail) } ?: row.detail,
         isEnabled = row.isEnabled,
         lead =
         tab?.let { shown ->

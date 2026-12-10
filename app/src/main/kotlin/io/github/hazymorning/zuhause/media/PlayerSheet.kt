@@ -10,6 +10,7 @@ import androidx.compose.ui.res.stringResource
 import io.github.hazymorning.zuhause.R
 import io.github.hazymorning.zuhause.SendCommand
 import io.github.hazymorning.zuhause.card.nameInRoom
+import io.github.hazymorning.zuhause.card.roomBesides
 import io.github.hazymorning.zuhause.design.Formats
 import io.github.hazymorning.zuhause.design.control.Labelled
 import io.github.hazymorning.zuhause.design.control.Slider
@@ -56,14 +57,15 @@ internal fun playerTitle(player: PlayerUiState): String =
     nameInRoom(player.name, player.room, LocalConfiguration.current.locales[0])
 
 /**
- * The line under a player's name on its sheet: its room, then what it plays and who by, the source a TV shows, or that
- * it plays nothing, as a device's sheet tells its room and its state; but not the input its Source row says already
- * ([Sources]), as a TV's is while nothing of its own plays, so that nothing is said twice.
+ * The line under a player's name on its sheet: its room, unless the name is the room's ([roomBesides]), then what it
+ * plays and who by, the source a TV shows, or that it plays nothing, as a device's sheet tells its room and its state;
+ * but not the input its Source row says already ([Sources]), as a TV's is while nothing of its own plays, so that
+ * nothing is said twice.
  */
 @Composable
 internal fun playerSubtitle(player: PlayerUiState): String {
     val plays = whatPlays(player).takeUnless { player.hasSources && it == player.media?.source }
-    return listOfNotNull(player.room, plays).joinToString(Formats.SEPARATOR)
+    return listOfNotNull(roomBesides(player.name, player.room), plays).joinToString(Formats.SEPARATOR)
 }
 
 /**

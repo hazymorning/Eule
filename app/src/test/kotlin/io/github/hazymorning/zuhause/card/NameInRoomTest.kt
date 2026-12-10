@@ -29,4 +29,13 @@ class NameInRoomTest {
         assertEquals("Deckenlampe", nameInRoom("Deckenlampe", null, german))
         assertEquals("Deckenlampe", nameInRoom("Deckenlampe", " ", german))
     }
+
+    @Test
+    fun `the room stands beside a name unless the name is the room's alone`() {
+        assertEquals("Küche", roomBesides("Spot", "Küche"))
+        assertEquals("Küche", roomBesides("Küche 2", "Küche"))
+        assertEquals(null, roomBesides("Küche", "Küche"))
+        assertEquals(null, roomBesides(" küche", "Küche "))
+        assertEquals(null, roomBesides("Spot", null))
+    }
 }

@@ -13,6 +13,7 @@ import io.github.hazymorning.zuhause.App
 import io.github.hazymorning.zuhause.R
 import io.github.hazymorning.zuhause.card.cardGlyphChoices
 import io.github.hazymorning.zuhause.card.nameInRoom
+import io.github.hazymorning.zuhause.card.roomBesides
 import io.github.hazymorning.zuhause.design.control.DropdownRow
 import io.github.hazymorning.zuhause.design.control.Labelled
 import io.github.hazymorning.zuhause.design.control.Tabs
@@ -60,7 +61,7 @@ internal fun cardEditPage(app: App, key: SheetKey.EditCard, onDone: () -> Unit, 
         })
     return EditPage(
         title = nameInRoom(shown.name, room?.name, LocalConfiguration.current.locales[0]),
-        subtitle = room?.let { it.name ?: more },
+        subtitle = room?.let { roomBesides(shown.name, it.name ?: more) },
         glyph = shown.glyph,
         actions = listOf(remove, hide),
     ) {

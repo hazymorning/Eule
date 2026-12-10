@@ -12,6 +12,7 @@ import io.github.hazymorning.zuhause.R
 import io.github.hazymorning.zuhause.SendCommand
 import io.github.hazymorning.zuhause.card.errorText
 import io.github.hazymorning.zuhause.card.nameInRoom
+import io.github.hazymorning.zuhause.card.roomBesides
 import io.github.hazymorning.zuhause.design.Formats
 import io.github.hazymorning.zuhause.design.control.Labelled
 import io.github.hazymorning.zuhause.design.icon.Glyph
@@ -172,7 +173,8 @@ private fun speakerDetail(speaker: PlayerUiState, isGrouped: Boolean, isMain: Bo
             speaker.isActive && title != null -> stringResource(R.string.speaker_paused, title)
             else -> stringResource(R.string.player_idle)
         }
-    return listOfNotNull(speaker.room, doing).joinToString(Formats.SEPARATOR).ifEmpty { null }
+    val room = roomBesides(speaker.name, speaker.room)
+    return listOfNotNull(room, doing).joinToString(Formats.SEPARATOR).ifEmpty { null }
 }
 
 // What a tap on a speaker's row does: one that could join joins the leader, one that plays along leaves; the leader

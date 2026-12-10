@@ -10,6 +10,7 @@ import io.github.hazymorning.zuhause.card.cardGlyph
 import io.github.hazymorning.zuhause.card.lookOf
 import io.github.hazymorning.zuhause.card.nameInRoom
 import io.github.hazymorning.zuhause.card.rememberClimateSteps
+import io.github.hazymorning.zuhause.card.roomBesides
 import io.github.hazymorning.zuhause.card.sheetStatus
 import io.github.hazymorning.zuhause.design.Formats
 import io.github.hazymorning.zuhause.design.card.CardLook
@@ -62,7 +63,8 @@ internal fun devicePage(
     val told = sheetStatus(card).takeIf { isTold || card.state == ControlState.Unavailable }
     return DevicePage(
         title = nameInRoom(card.name, card.roomName, LocalConfiguration.current.locales[0]),
-        subtitle = listOfNotNull(card.roomName, told).joinToString(Formats.SEPARATOR).ifEmpty { null },
+        subtitle =
+        listOfNotNull(roomBesides(card.name, card.roomName), told).joinToString(Formats.SEPARATOR).ifEmpty { null },
         glyph = cardGlyph(card),
         isActive = lookOf(card) == CardLook.Active,
         headEnd = switch,

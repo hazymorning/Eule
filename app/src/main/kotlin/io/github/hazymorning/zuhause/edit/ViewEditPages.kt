@@ -7,6 +7,7 @@ import androidx.compose.ui.res.stringResource
 import io.github.hazymorning.zuhause.App
 import io.github.hazymorning.zuhause.R
 import io.github.hazymorning.zuhause.card.nameInRoom
+import io.github.hazymorning.zuhause.card.roomBesides
 import io.github.hazymorning.zuhause.design.control.Labelled
 import io.github.hazymorning.zuhause.design.icon.Glyph
 import io.github.hazymorning.zuhause.design.navigation.Tab
@@ -36,7 +37,7 @@ internal fun playerEditPage(app: App, key: SheetKey.EditPlayer, onDone: () -> Un
     val shown = player ?: return null
     return EditPage(
         title = nameInRoom(shown.name, shown.room, LocalConfiguration.current.locales[0]),
-        subtitle = shown.room,
+        subtitle = roomBesides(shown.name, shown.room),
         glyph = if (shown.isTv) Glyph.Tv else Glyph.Speaker,
         actions = listOf(removeHere(onRemove = { app.takeOff(key.place, subject) }, onDone = onDone)),
     ) {
