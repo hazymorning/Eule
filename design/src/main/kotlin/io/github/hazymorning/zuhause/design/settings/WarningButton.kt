@@ -30,7 +30,7 @@ public fun WarningButton(text: String, onTap: () -> Unit, modifier: Modifier = M
         modifier =
         modifier
             .fillMaxWidth()
-            .heightIn(min = Sizes.touch)
+            .heightIn(min = Sizes.control)
             .tappable(onTap = onTap)
             .block(rounded(Radii.card))
             .padding(horizontal = Spacing.inset, vertical = Spacing.row)

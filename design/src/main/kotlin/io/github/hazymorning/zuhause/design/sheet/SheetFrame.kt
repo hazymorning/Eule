@@ -2,7 +2,6 @@ package io.github.hazymorning.zuhause.design.sheet
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -18,7 +17,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.Layout
@@ -35,11 +33,12 @@ import androidx.compose.ui.unit.offset
 import io.github.hazymorning.zuhause.design.Counts
 import io.github.hazymorning.zuhause.design.R
 import io.github.hazymorning.zuhause.design.icon.Glyph
-import io.github.hazymorning.zuhause.design.icon.GlyphIcon
+import io.github.hazymorning.zuhause.design.icon.GlyphMark
 import io.github.hazymorning.zuhause.design.settings.ListRow
 import io.github.hazymorning.zuhause.design.settings.RowMark
 import io.github.hazymorning.zuhause.design.settings.SettingsGroup
 import io.github.hazymorning.zuhause.design.theme.Enclosed
+import io.github.hazymorning.zuhause.design.theme.InSheet
 import io.github.hazymorning.zuhause.design.theme.Motion
 import io.github.hazymorning.zuhause.design.theme.OnSurface
 import io.github.hazymorning.zuhause.design.theme.Radii
@@ -59,45 +58,57 @@ import io.github.hazymorning.zuhause.design.theme.startingOnCapitals
  * The one frame of every sheet, and the rules every sheet keeps, whatever it holds.
  *
  * Its head tells what the sheet is about and how that is, once: the [glyph] of what it is, which every sheet has, in
- * the accent while it is on ([isActive]) and in the second ink while it is off, as on its card; its [title], the
- * largest words on the sheet, and under it one quiet line ([subtitle]), such as a device's room and its state, which
- * TalkBack reads out as it changes: on or off, open or shut, locked, cleaning, or what it measures, never a value that
- * a control under it shows, such as a lamp's brightness. At the head's end, where a device switches and has more to
- * set, such as a lamp that dims, its switch ([headEnd]); nothing else stands beside the head, and nothing under it says
- * again what it says.
+ * the title's ink and as heavy as its letters, filled while what it stands for is on ([isActive]) and an outline while
+ * it is off, with no face behind it ([GlyphMark]); its [title], the largest words on the sheet, and under it one quiet
+ * line ([subtitle]), such as a device's room and its state, which TalkBack reads out as it changes: open or shut,
+ * locked, cleaning, or what it measures, never what a control shows, such as a lamp's brightness, nor on or off where
+ * its switch stands at the head's end ([headEnd]), as it does where a device switches; nothing else stands beside the
+ * head, and nothing under it says again what it says.
  *
  * Under the head, in the same order on every sheet ([content]): first the control the sheet is for, across it, such as
- * a lamp's brightness, the switch of what only switches
- * ([io.github.hazymorning.zuhause.design.control.PowerBar]), a player's play between its steps, or a thermostat's
- * target between its minus and plus ([io.github.hazymorning.zuhause.design.control.Stepper]); then what sets it finer;
- * then the tabs, chips or rows of what to choose. What the sheet holds further, such as the rows of what a device
- * reads or its history, lies folded under a row that names it ([details]), with a chevron at its end as every row that
- * unfolds, which a tap or a pull up on the sheet unfolds ([isUnfolded], [onUnfold]), so that the sheet is as small as
- * it can be until more is wanted. Last, at its [foot], what the sheet does: the action it is there for across it in the
- * accent, such as a scene's Activate, with any further ones in their words over it, or a question's answers
- * ([SheetFoot]); else the sheet has none.
+ * a lamp's brightness, a player's play between its steps, or a thermostat's target between its minus and plus
+ * ([io.github.hazymorning.zuhause.design.control.Stepper]); then what sets it finer; then the tabs or rows of what to
+ * choose. What the sheet holds further, such as the rows of what a device reads or its history, lies folded under a
+ * row that names it ([details]), with a chevron at its end as every row that unfolds, which a tap or a pull up on the
+ * sheet unfolds ([isUnfolded], [onUnfold]), so that the sheet is as small as it can be until more is wanted. Last, at
+ * its [foot], what the sheet does, in words: the action it is there for across it in the accent, such as a scene's
+ * Activate, with any further ones over it, or a question's answers ([SheetFoot]); else the sheet has none. An action
+ * is never a row among rows, nor a small key at a side.
  *
- * Every control shows the value it sets itself, and only it: a slider in its track, a stepper between its keys, tabs,
- * chips and a menu by what is chosen; a finger on it changes the control alone, never the head. A control that tells
- * what it is by its value, its signs or its choices stands without a name, as does a graph, whose times and values
- * tell what it shows; a name heads a group only where it says what the group is for, such as the lights of a group,
- * and the rows under it do not say it again.
+ * One height: every control and row on a sheet is as tall as every other ([Sizes.control]), a slider as a key, tabs as
+ * a menu, a row of a group as a field, and a round key as wide; a row with a line of detail under its name is one step
+ * taller, the same for all ([Sizes.detailRow]); a switch, a glyph or a mark in a row never makes it taller; taller
+ * only where its words need more room.
  *
- * Colour follows one rule on every sheet, as on every screen: the accent marks what is on, open, running or chosen,
- * as the card of it shows, and the one action the sheet is there for or the answer that goes ahead; every other key
- * lies on a control's face. A slider fills in a quiet tone of the accent, its thumb in the accent itself. Red marks
- * real problems only. How a key works stands in its own words ("Hold to unlock"), never in a line beside it.
+ * Two gaps, so that what belongs together stands together: [SheetGap] between the groups of the sheet, under the head,
+ * between the blocks of [content], over the foot and under the Details' row; [ControlGap], a third of it, between the
+ * controls of one group, such as a lamp's sliders, a blind's position and its keys, keys that share a row and the keys
+ * of the foot. A block keeps no gap of its own around it, and the rows of a group lie on its face with none between
+ * them. Content taller than the sheet may grow scrolls between head and foot, which stay where they are, and fades out
+ * where it meets them.
+ *
+ * One place for every value: a bar or a row says what it sets at its start, in words, and its value at its end, such as
+ * a slider's "Brightness … 60 %" or a menu's "Suction … Balanced"; a stepper alone holds its value between its keys,
+ * and tabs show theirs by the part that is chosen. A finger on a control changes the control alone, never the head. A
+ * name heads a group only where it says what the group is for, such as the lights of a group, and the rows under it do
+ * not say it again.
+ *
+ * Colour follows one rule on every sheet, as on every screen: one face for every control, row and block, a control's
+ * ([Zuhause.controlFace]); one accent, always the same, for the one action the sheet is there for or the answer that
+ * goes ahead, and for what is on, open, running or chosen: a switch that is on, a key whose device runs, the chosen
+ * part of tabs, a chosen tile, the check of a chosen option. A slider's fill alone takes a quieter tone of it, as its
+ * words stand on it. Red marks real problems only. No line parts one row from another, and no rim stands around a
+ * face. How a key works stands in its own words ("Hold to unlock"), never in a line beside it.
  *
  * No key only closes it: a pull down, a tap beside it and the back gesture do, as on the phone's own sheets.
  *
- * A group's gap ([Spacing.group]) lies under the head, between the blocks of [content] and over the foot, whatever the
- * sheet: a block keeps no gap of its own around it. Content taller than the sheet may grow scrolls between head and
- * foot, which stay where they are, and fades out where it meets them.
- *
- * One margin, [SheetMargin], runs around all it holds, over its head as under its last key. Every corner in the sheet
- * is nested in its own, which stands that margin out from it ([Enclosed]): a block takes half the sheet's corner
- * ([Radii.card]), a control a control's ([Radii.control]). In the light theme a shadow lifts the sheet off the screens
- * ([held]).
+ * Two upright lines and no more: its margin ([SheetMargin]) at its sides, where every control and block ends, the
+ * ink of its glyph starts and its switch ends; and its content line, [Spacing.sheetInset] further in, where every word
+ * starts, its title and subtitle, a group's name, a message, the label of a slider or a row, and where the value at a
+ * control's end ends ([InSheet]). The margin runs under its last key as well; over its head a little less
+ * ([Spacing.sheetTop]), as the title's line brings air of its own. Every corner in the sheet is nested in its own,
+ * which stands that margin out from it ([Enclosed]): a block takes half the sheet's corner ([Radii.card]), a control a
+ * control's ([Radii.control]). In the light theme a shadow lifts the sheet off the screens ([held]).
  */
 @Composable
 public fun SheetFrame(
@@ -117,41 +128,46 @@ public fun SheetFrame(
     // What scrolls fades out under the head and over the foot, once it lies there.
     val fade = with(LocalDensity.current) { Sizes.scrollFade.toPx() }
     Enclosed(corner = Radii.sheet, inset = SheetMargin) {
-        OnSurface {
-            Column(
-                modifier =
-                modifier
-                    .fillMaxWidth()
-                    .held(SheetShape)
-                    .clip(SheetShape)
-                    .face(Zuhause.colours.nav, SheetShape),
-            ) {
-                SheetHead(title = title, subtitle = subtitle, glyph = glyph, isActive = isActive, end = headEnd)
+        InSheet {
+            OnSurface {
                 Column(
                     modifier =
-                    Modifier
-                        .weight(weight = 1f, fill = false)
-                        .fadingEdges(
-                            topShown = { scroll.value / fade },
-                            bottomShown = { (scroll.maxValue - scroll.value) / fade },
-                        )
-                        .verticalScroll(scroll)
-                        .underHead(hasFoot = foot != null)
-                        .padding(horizontal = SheetMargin),
-                    verticalArrangement = Arrangement.spacedBy(Spacing.group),
+                    modifier
+                        .fillMaxWidth()
+                        .held(SheetShape)
+                        .clip(SheetShape)
+                        .face(Zuhause.colours.nav, SheetShape),
                 ) {
-                    content()
-                    if (details != null) Details(isUnfolded = isUnfolded, onUnfold = onUnfold, content = details)
+                    SheetHead(title = title, subtitle = subtitle, glyph = glyph, isActive = isActive, end = headEnd)
+                    Column(
+                        modifier =
+                        Modifier
+                            .weight(weight = 1f, fill = false)
+                            .fadingEdges(
+                                topShown = { scroll.value / fade },
+                                bottomShown = { (scroll.maxValue - scroll.value) / fade },
+                            )
+                            .verticalScroll(scroll)
+                            .underHead(hasFoot = foot != null)
+                            .padding(horizontal = SheetMargin),
+                        verticalArrangement = Arrangement.spacedBy(SheetGap),
+                    ) {
+                        content()
+                        if (details != null) Details(isUnfolded = isUnfolded, onUnfold = onUnfold, content = details)
+                    }
+                    if (foot != null) Foot(foot)
                 }
-                if (foot != null) Foot(foot)
             }
         }
     }
 }
 
-// The head on the sheet's margins: the glyph, the title over its one quiet line, and what switches the device at its
-// end. The words set its height, from their capitals to their last baseline, so that the margin over them is measured
-// from the letters; the glyph and the switch stand on their middle line, the switch's touch reaching past them.
+// The head on the sheet's two lines: the glyph's ink from the margin, the title over its one quiet line from the
+// content line, and what switches the device ending on the margin at its end. The words set its height, from their
+// capitals to their last baseline, so that the margin over them is measured from the letters; the glyph where it is
+// taller, so that it never reaches into the margin over the head or the gap under it. The glyph and the switch stand
+// on the words' middle line, the switch's touch reaching past them. The glyph is no wider than leaves a related gap
+// before the content line, so that a wide one, as a TV is, keeps clear of the title.
 @Composable
 private fun SheetHead(
     title: String,
@@ -161,16 +177,18 @@ private fun SheetHead(
     end: (@Composable () -> Unit)?,
 ) {
     val colours = Zuhause.colours
-    val ink by animateColorAsState(
-        if (isActive) colours.accent else colours.textSecondary,
-        Motion.state(),
-        label = "ink",
-    )
     Layout(
-        modifier = Modifier.fillMaxWidth().padding(start = SheetMargin, top = SheetMargin, end = SheetMargin),
+        modifier = Modifier.fillMaxWidth().padding(start = SheetMargin, top = Spacing.sheetTop, end = SheetMargin),
         content = {
             Crossfade(targetState = glyph, animationSpec = Motion.fade(), label = "glyph") { shown ->
-                GlyphIcon(glyph = shown, tint = ink, size = Sizes.iconGlyph)
+                GlyphMark(
+                    glyph = shown,
+                    tint = colours.textPrimary,
+                    isFilled = isActive,
+                    size = Sizes.iconHead,
+                    stroke = Sizes.headStroke,
+                    widest = Spacing.sheetInset - Spacing.related,
+                )
             }
             Column(modifier = Modifier.startingOnCapitals().endingOnWords()) {
                 Text(
@@ -195,23 +213,25 @@ private fun SheetHead(
             if (end != null) Box { end() }
         },
     ) { measurables, constraints ->
+        val line = Spacing.sheetInset.roundToPx()
         val gap = Spacing.item.roundToPx()
         val loose = constraints.copy(minWidth = 0, minHeight = 0)
         val shownGlyph = measurables[0].measure(loose)
         val shownEnd = measurables.getOrNull(2)?.measure(loose)
-        val beside = shownGlyph.width + gap + (shownEnd?.let { it.width + gap } ?: 0)
+        val beside = line + (shownEnd?.let { it.width + gap } ?: 0)
         val words = measurables[1].measure(loose.copy(maxWidth = (constraints.maxWidth - beside).coerceAtLeast(0)))
-        val height = words.height
+        val height = maxOf(words.height, shownGlyph.height)
         layout(constraints.maxWidth, height) {
             shownGlyph.placeRelative(x = 0, y = (height - shownGlyph.height) / 2)
-            words.placeRelative(x = shownGlyph.width + gap, y = 0)
+            words.placeRelative(x = line, y = (height - words.height) / 2)
             shownEnd?.placeRelative(x = constraints.maxWidth - shownEnd.width, y = (height - shownEnd.height) / 2)
         }
     }
 }
 
 // What a sheet holds further: the row that names it, on a group's face as every row of a sheet, its chevron at its end
-// pointing down while it is folded and up once it is unfolded, then what it holds, a group's gap under the row.
+// pointing down while it is folded and up once it is unfolded, then what it holds, the sheet's gap under the row and
+// between its blocks.
 @Composable
 private fun Details(isUnfolded: Boolean, onUnfold: (Boolean) -> Unit, content: @Composable ColumnScope.() -> Unit) {
     val state = stringResource(if (isUnfolded) R.string.control_unfolded else R.string.control_folded)
@@ -234,8 +254,8 @@ private fun Details(isUnfolded: Boolean, onUnfold: (Boolean) -> Unit, content: @
             exit = shrinkVertically(Motion.fold) + fadeOut(Motion.fade()),
         ) {
             Column(
-                modifier = Modifier.fillMaxWidth().padding(top = Spacing.group),
-                verticalArrangement = Arrangement.spacedBy(Spacing.group),
+                modifier = Modifier.fillMaxWidth().padding(top = SheetGap),
+                verticalArrangement = Arrangement.spacedBy(SheetGap),
                 content = content,
             )
         }
@@ -243,12 +263,12 @@ private fun Details(isUnfolded: Boolean, onUnfold: (Boolean) -> Unit, content: @
 }
 
 // The room around what a sheet shows under its head, inside what scrolls, so that it goes up under the head and down
-// under the foot with what it shows: a group's gap over it, and under it a group's gap over the foot ([hasFoot]), else
-// the sheet's margin, where the sheet ends. A sheet that shows nothing there keeps the room under it alone.
+// under the foot with what it shows: the sheet's gap over it, and under it the gap over the foot ([hasFoot]), else the
+// sheet's margin, where the sheet ends. A sheet that shows nothing there keeps the room under it alone.
 private fun Modifier.underHead(hasFoot: Boolean): Modifier =
     layout { measurable, constraints ->
-        val over = Spacing.group.roundToPx()
-        val under = (if (hasFoot) Spacing.group else SheetMargin).roundToPx()
+        val over = SheetGap.roundToPx()
+        val under = (if (hasFoot) SheetGap else SheetMargin).roundToPx()
         val placeable = measurable.measure(constraints.offset(vertical = -(over + under)))
         if (placeable.height == 0) {
             layout(placeable.width, under) {}
@@ -258,10 +278,23 @@ private fun Modifier.underHead(hasFoot: Boolean): Modifier =
     }
 
 /**
- * The room between a sheet's sides and what it shows, and under what it shows: the page's margin. What a sheet's last
+ * The room between a sheet's sides and what it shows, and under what it shows ([Spacing.sheet]). What a sheet's last
  * block draws ends there too, so a block keeps no air of its own under it.
  */
-public val SheetMargin: Dp = Spacing.page
+public val SheetMargin: Dp = Spacing.sheet
+
+/**
+ * The gap between the groups of a sheet ([Spacing.group]): under its head, between its blocks, over its foot, as wide
+ * as its margin, so that each group stands apart as the sheet stands in its margin.
+ */
+public val SheetGap: Dp = Spacing.group
+
+/**
+ * The gap between the controls of one group of a sheet ([Spacing.related]), a third of the gap between its groups
+ * ([SheetGap]): a lamp's sliders, a blind's position and its keys, keys that share a row and the keys of its foot, so
+ * that what belongs together reads as one.
+ */
+public val ControlGap: Dp = Spacing.related
 
 /** The shape of a sheet: a sheet's corner ([Radii.sheet]) at every corner, as it floats over the screen's foot. */
 public val SheetShape: RoundedCornerShape

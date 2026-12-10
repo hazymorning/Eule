@@ -38,11 +38,12 @@ import io.github.hazymorning.zuhause.design.theme.Zuhause
 import io.github.hazymorning.zuhause.design.theme.endOfControl
 
 /**
- * A value that keys step, such as a thermostat's target: the [value] large in the middle, in a title's words, the minus
- * on a round key at its start and the plus on one at its end ([Sizes.stepKey]), each on a control's face, the row
- * across the width. A finger that holds a key repeats it, as [onDown] and [onUp] are. A key that can go no further
- * ([canDown], [canUp]) fades and takes no touch; while not [isEnabled] neither takes one. A screen reader says [name]
- * and the value, and again as it changes.
+ * A value that keys step, such as a thermostat's target: the [value] in the middle, in a title's words, as no word on a
+ * sheet is larger than its title, the minus on a round key at its start and the plus on one at its end, each as wide as
+ * every control is tall ([Sizes.control]) and on a control's face, the row across the width and as tall as a control. A
+ * finger that holds a key repeats it, as [onDown] and [onUp] are. A key that can go no further ([canDown], [canUp])
+ * fades and takes no touch; while not [isEnabled] neither takes one. A screen reader says [name] and the value, and
+ * again as it changes.
  */
 @Composable
 public fun Stepper(
@@ -68,7 +69,7 @@ public fun Stepper(
         )
         Text(
             text = value,
-            style = Zuhause.type.display,
+            style = Zuhause.type.title,
             colour = Zuhause.colours.textPrimary,
             align = TextAlign.Center,
             maxLines = 1,
@@ -112,7 +113,7 @@ private fun StepKey(glyph: Glyph, description: String, onPress: () -> Unit, isEn
     Box(
         modifier =
         Modifier
-            .size(Sizes.stepKey)
+            .size(Sizes.control)
             .then(press)
             .graphicsLayer { alpha = shown }
             .background(Zuhause.controlFace, RoundShape),

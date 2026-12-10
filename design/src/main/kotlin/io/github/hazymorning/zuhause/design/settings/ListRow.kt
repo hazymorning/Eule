@@ -60,14 +60,16 @@ public fun ListRow(
         modifier =
         modifier
             .fillMaxWidth()
-            .heightIn(min = Sizes.touch)
+            .heightIn(min = if (detail != null) Sizes.detailRow else Sizes.control)
             .then(target)
-            .semantics { if (isChoice) selected = mark == RowMark.Selected }
-            .padding(vertical = Spacing.row),
+            .semantics { if (isChoice) selected = mark == RowMark.Selected },
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Spacing.item),
     ) {
-        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.line)) {
+        Column(
+            modifier = Modifier.weight(1f).padding(vertical = Spacing.related),
+            verticalArrangement = Arrangement.spacedBy(Spacing.line),
+        ) {
             Text(text = title, style = if (isPlain) type.body else type.heading, colour = colours.textPrimary)
             if (detail != null) Text(text = detail, style = type.label, colour = colours.textSecondary)
         }

@@ -39,11 +39,11 @@ import io.github.hazymorning.zuhause.design.theme.tappable
 
 /**
  * One of a few [options] as tabs: one quiet box, a control's face, split into equal parts, at most [columns] to a row,
- * each a touch tall, and the [selected] part marked, its words in the ink on it; the others' words recede. The mark is
- * the accent where the choice is on, as every choice of a setting is; where it switches a device off, such as a
- * thermostat's Off, the choice is not [isActive] and its mark is the quiet fill of a slider that is off, so that
- * nothing on a sheet stands in the accent while its device is off. The box holds the options together, so they read
- * as tabs. Tapped, the mark moves to the chosen part as it leaves the one before, and it ticks. When a word of an
+ * each as tall as every control ([Sizes.control]), and the [selected] part marked, its words in the ink on it; the
+ * others' words recede. The mark is the accent where the choice is on, as every choice of a setting is; where it
+ * switches a device off, such as a thermostat's Off, the choice is not [isActive] and its mark is the third ink, faint,
+ * so that nothing on a sheet stands in the accent while its device is off. The box holds the options together, so they
+ * read as tabs. Tapped, the mark moves to the chosen part as it leaves the one before, and it ticks. When a word of an
  * option would not fit its part, as at a large font scale, the options stand one under the other in the box.
  */
 @Composable
@@ -118,7 +118,7 @@ private fun Tab(option: String, isSelected: Boolean, isActive: Boolean, modifier
     Box(
         modifier =
         modifier
-            .heightIn(min = Sizes.touch)
+            .heightIn(min = Sizes.control)
             .semantics { this.selected = isSelected }
             .tappable(onTap = onTap, role = Role.Tab)
             .background(mark.copy(alpha = mark.alpha * press), shape)

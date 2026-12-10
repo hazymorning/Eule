@@ -3,6 +3,7 @@ package io.github.hazymorning.zuhause.render
 import android.graphics.Bitmap
 import io.github.hazymorning.zuhause.design.sheet.SheetMargin
 import io.github.hazymorning.zuhause.design.theme.Corners
+import io.github.hazymorning.zuhause.design.theme.Spacing
 import kotlin.math.abs
 
 /**
@@ -14,17 +15,19 @@ import kotlin.math.abs
  */
 internal data class SheetMargins(val left: Float, val right: Float, val top: Float, val bottom: Float) {
     /**
-     * Whether the margins are the sheet's one margin ([SheetMargin]) at [fontScale]: at the start of every line, as far
-     * as a letter stands off it; at the other side no less, though a line of words may end short of it; at the top,
-     * where the title's capitals or the head's glyph start, or as far over them as an accent rises; and at the bottom,
-     * where the last keys end or the last line of words stands, or as far under it as a letter hangs.
+     * Whether the margins are the sheet's margin ([SheetMargin]) at its sides and its foot and its own at its top
+     * ([Spacing.sheetTop]) at [fontScale]: at the start of every line, as far as a letter stands off it, and where the
+     * head's glyph starts, as its ink stands on the margin, not its box; at the other side no less, though a line of
+     * words may end short of it; at the top, where the title's capitals or the head's glyph start, or as far over them
+     * as an accent rises; and at the bottom, where the last keys end or the last line of words stands, or as far under
+     * it as a letter hangs.
      */
     fun isEven(fontScale: Float): Boolean {
         val margin = SheetMargin.value
         val bearing = BEARING * fontScale
         return left - margin in -SOFT..bearing &&
             right - margin >= -SOFT &&
-            top - margin in -ACCENT * fontScale..bearing &&
+            top - Spacing.sheetTop.value in -ACCENT * fontScale..bearing &&
             bottom - margin in -HANG * fontScale..SOFT
     }
 

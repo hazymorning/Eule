@@ -29,16 +29,15 @@ public object Alphas {
     /** A control that does nothing right now. */
     public val disabled: Float = 0.38f
 
-    /** A slider's fill while what it sets is off or idle, in the third ink: there, but quiet. */
-    public val idleFill: Float = 0.45f
-
     /**
-     * How far a slider's fill goes from its track towards the accent, in the light and in the dark theme: far enough to
-     * tell the fill from the track at a glance, near enough to the track that the first ink reads on both, as the
-     * value stands in the fill. The dark theme's is the smaller, as its accent is light and its ink too.
+     * A control that sets what is off, such as a lamp's brightness and colour while the lamp is off: all of it, its
+     * words too, recedes alike, a little less than a control that does nothing, as it still takes a touch, which
+     * switches what it sets on.
      */
-    public val sliderFillLight: Float = 0.3f
-    public val sliderFillDark: Float = 0.22f
+    public val off: Float = 0.45f
+
+    /** The chosen part of tabs whose choice switches a device off, such as a thermostat's Off, in the third ink. */
+    public val idleFill: Float = 0.45f
 
     /** What a finger holds over the edit bar, where letting go takes it off its page: the bar shows through it. */
     public val leaving: Float = 0.55f

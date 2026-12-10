@@ -1,10 +1,5 @@
 package io.github.hazymorning.zuhause.sheet
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
@@ -32,8 +27,8 @@ import io.github.hazymorning.zuhause.design.control.swatchHueSaturation
 import io.github.hazymorning.zuhause.design.control.swatchOf
 import io.github.hazymorning.zuhause.design.settings.SettingsGroup
 import io.github.hazymorning.zuhause.design.settings.SettingsRow
-import io.github.hazymorning.zuhause.design.theme.Motion
-import io.github.hazymorning.zuhause.design.theme.Spacing
+import io.github.hazymorning.zuhause.design.sheet.ControlGap
+import io.github.hazymorning.zuhause.design.theme.Alphas
 import io.github.hazymorning.zuhause.haclient.Colour
 import io.github.hazymorning.zuhause.haclient.Command
 import io.github.hazymorning.zuhause.haclient.ControlId
@@ -42,9 +37,10 @@ import kotlin.math.roundToInt
 
 /**
  * A light's controls under its sheet's head, which tells whether it is on and holds its switch ([powerSwitch]): its
- * brightness, which its slider tells while the lamp is on, then, while it is on, its colour. The lights of a group lie
- * under the sheet's Details ([deviceDetails]). The light follows the brightness while the finger moves; the value where
- * the finger lifts is sent once, as are the others.
+ * brightness, then its colour, a control's gap apart, as one group. While the lamp is off they stay where they are and
+ * recede ([Alphas.off]), and tell no value, never a made-up one; a touch on one switches the lamp on with what it sets.
+ * The lights of a group lie under the sheet's Details ([deviceDetails]). The light follows the brightness while the
+ * finger moves; the value where the finger lifts is sent once, as are the others.
  */
 @Composable
 internal fun LightDetails(state: DetailsSheetUiState, send: (Command, Boolean) -> Unit) {
@@ -52,35 +48,30 @@ internal fun LightDetails(state: DetailsSheetUiState, send: (Command, Boolean) -
     val isOn = (card.state as? ControlState.Light)?.isOn == true
     val locale = LocalConfiguration.current.locales[0]
     val brightness = rememberBrightness(card, send)
-    if (card.capabilities.canSetBrightness) {
-        Slider(
-            value = brightness.value,
-            onValueChange = brightness::change,
-            description = stringResource(R.string.sheet_brightness),
-            valueText = Formats.percentage(percentOf(brightness.value), locale),
-            onValueChangeFinished = brightness::finish,
-            isEnabled = !state.isDisabled,
-            isActive = isOn,
-            // A lamp that is off has no brightness to tell, but the one a finger sets on it.
-            isValueShown = isOn || brightness.isHeld,
-        )
-    }
-    // A light that is off has no colour, so its colour temperature and moods unfold once it is on, never with a made-up
-    // value.
-    AnimatedVisibility(
-        visible = isOn,
-        enter = expandVertically(Motion.fold) + fadeIn(Motion.fade()),
-        exit = shrinkVertically(Motion.fold) + fadeOut(Motion.fade()),
-    ) {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.group)) { LightColour(state, send) }
+    Column(verticalArrangement = Arrangement.spacedBy(ControlGap)) {
+        if (card.capabilities.canSetBrightness) {
+            Slider(
+                value = brightness.value,
+                onValueChange = brightness::change,
+                description = stringResource(R.string.sheet_brightness),
+                valueText = Formats.percentage(percentOf(brightness.value), locale),
+                onValueChangeFinished = brightness::finish,
+                isEnabled = !state.isDisabled,
+                isActive = isOn,
+                // A lamp that is off has no brightness to tell, but the one a finger sets on it.
+                isValueShown = isOn || brightness.isHeld,
+            )
+        }
+        LightColour(state = state, isOn = isOn, send = send)
     }
 }
 
 // The light's colour: its colour temperature over the lamp's own range, its light moods, or, where the lamp takes both,
-// the two as tabs over them, the moods first while the lamp shows a colour. Neither is named: the tabs say what they
-// switch between, the temperature's track shows its colours and its value, and the moods are colours.
+// the two as tabs over them, the moods first while the lamp shows a colour. The temperature's slider names itself and
+// tells its value, as every slider does, and the moods are colours with their names; both recede while the lamp is
+// off ([isOn]). The tabs only choose what shows, and so stay, but their mark is no accent then, as a thermostat's Off.
 @Composable
-private fun LightColour(state: DetailsSheetUiState, send: (Command, Boolean) -> Unit) {
+private fun LightColour(state: DetailsSheetUiState, isOn: Boolean, send: (Command, Boolean) -> Unit) {
     val card = state.card
     val kelvin = rememberKelvin(state, send)
     val hasColour = card.capabilities.canSetColour
@@ -94,13 +85,15 @@ private fun LightColour(state: DetailsSheetUiState, send: (Command, Boolean) -> 
                 listOf(stringResource(R.string.sheet_colour_temperature), stringResource(R.string.sheet_light_mood)),
                 selected = mode,
                 onSelect = { mode = it },
+                // Nothing on a sheet stands in the accent while its device is off.
+                isActive = isOn,
             )
-            if (mode == KELVIN) KelvinSlider(kelvin) else Colours(card, send)
+            if (mode == KELVIN) KelvinSlider(kelvin, isOn) else Colours(card, isOn, send)
         }
 
-        kelvin != null -> KelvinSlider(kelvin)
+        kelvin != null -> KelvinSlider(kelvin, isOn)
 
-        hasColour -> Colours(card, send)
+        hasColour -> Colours(card, isOn, send)
     }
 }
 
@@ -152,24 +145,26 @@ private fun rememberKelvin(state: DetailsSheetUiState, send: (Command, Boolean) 
     return Kelvin(chosen = chosen, text = text, isKnown = isKnown, isEnabled = !state.isDisabled)
 }
 
-// The colour temperature's slider, its track the colours it spans.
+// The colour temperature's slider, from the warmest the lamp takes to the coolest: a place, not an amount, so a mark
+// where it stands and no fill, and neither while the lamp is off or shows a colour.
 @Composable
-private fun KelvinSlider(kelvin: Kelvin) {
+private fun KelvinSlider(kelvin: Kelvin, isOn: Boolean) {
     Slider(
         value = kelvin.chosen.value,
         onValueChange = kelvin.chosen::change,
         description = stringResource(R.string.sheet_colour_temperature),
         valueText = kelvin.text,
         onValueChangeFinished = kelvin.chosen::finish,
-        track = SliderTrack.Kelvin,
+        track = SliderTrack.Position,
         isEnabled = kelvin.isEnabled,
+        isActive = isOn,
         isValueShown = kelvin.isKnown,
     )
 }
 
 // The six light moods; the one nearest the lamp's colour is chosen while it is in colour mode.
 @Composable
-private fun Colours(card: CardUiState, send: (Command, Boolean) -> Unit) {
+private fun Colours(card: CardUiState, isOn: Boolean, send: (Command, Boolean) -> Unit) {
     val light = card.state as? ControlState.Light
     val colour = light?.colour?.takeIf { light.colourTemperature == null }
     ColourSwatches(
@@ -180,6 +175,7 @@ private fun Colours(card: CardUiState, send: (Command, Boolean) -> Unit) {
             val chosen = Colour(hue = hue.toDouble(), saturation = percentOf(saturation).toDouble())
             send(Command.SetColour(card.controls, chosen), true)
         },
+        isActive = isOn,
     )
 }
 

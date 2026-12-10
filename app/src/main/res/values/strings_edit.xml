@@ -62,8 +62,8 @@
     <string name="edit_remove_action">Remove from this page</string>
     <string name="edit_on_this_page">On this page</string>
     <string name="edit_everywhere">Everywhere</string>
-    <string name="edit_remove">Remove</string>
-    <string name="edit_hide">Hide</string>
+    <string name="edit_remove">Remove here</string>
+    <string name="edit_hide">Hide everywhere</string>
     <string name="edit_glyph">Symbol</string>
     <string name="edit_recent">Removed last</string>
     <string name="edit_matches">Found</string>
@@ -87,6 +87,7 @@
     <string name="edit_new_section">New section</string>
     <string name="edit_choose_cards">Choose tiles</string>
     <string name="edit_choose_rooms">Choose rooms</string>
+    <string name="edit_tiles">Tiles</string>
     <string name="edit_remove_section">Remove section</string>
     <string name="edit_section">Section</string>
     <string name="edit_sections">Sections</string>

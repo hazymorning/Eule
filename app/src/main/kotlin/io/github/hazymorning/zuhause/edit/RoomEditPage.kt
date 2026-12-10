@@ -5,6 +5,7 @@ import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -12,14 +13,14 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import io.github.hazymorning.zuhause.App
 import io.github.hazymorning.zuhause.R
-import io.github.hazymorning.zuhause.design.control.Labelled
-import io.github.hazymorning.zuhause.design.settings.ListRow
-import io.github.hazymorning.zuhause.design.settings.RowMark
+import io.github.hazymorning.zuhause.design.icon.Glyph
 import io.github.hazymorning.zuhause.design.settings.SettingsGroup
-import io.github.hazymorning.zuhause.design.theme.Spacing
+import io.github.hazymorning.zuhause.design.sheet.SheetAction
+import io.github.hazymorning.zuhause.design.sheet.SheetGap
 import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
 import io.github.hazymorning.zuhause.feature.collectUiState
@@ -31,9 +32,12 @@ import io.github.hazymorning.zuhause.sheet.Sheets
 import kotlinx.coroutines.launch
 
 /**
- * A room itself in edit mode, from the pencil at its top: its name and its picture. A picture is chosen with the
- * system's photo picker, which needs no permission, and goes to everyone in the home through Home Assistant where that
- * can be, else stays on this phone, which the page says. Null once the room is gone.
+ * A room itself in edit mode, from the pencil at its top, under its glyph, name and floor: its name, typed right in
+ * its row, and under it who sees the room's picture. At its foot, in their words: choosing a picture, what the sheet is
+ * there for besides the name, in the accent, and over it sharing this phone's own picture with everyone and removing
+ * the picture, where they can be, each turning while it works. A picture is chosen with the system's photo picker,
+ * which needs no permission, and goes to everyone in the home through Home Assistant where that can be, else stays on
+ * this phone, which the sheet says. Null once the room is gone.
  */
 @Composable
 internal fun roomEditPage(app: App, sheets: Sheets, key: SheetKey.EditRoom): EditPage? {
@@ -42,32 +46,13 @@ internal fun roomEditPage(app: App, sheets: Sheets, key: SheetKey.EditRoom): Edi
         rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { picked ->
             if (picked != null) sheets.open(SheetKey.Crop(key.room, picked.toString()))
         }
+    val pictures = LocalOwnPictures.current
+    val scope = rememberCoroutineScope()
+    val reach by produceState<PictureReach?>(initialValue = null, key.room) { value = app.pictureReach(key.room) }
+    var pending by remember(key.room) { mutableStateOf<PictureRow?>(null) }
     val shown = state ?: return null
     val request = PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
     val room = shown.room
-    return EditPage(title = roomName(shown.summary), subtitle = shown.summary.floor) {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.group)) {
-            Labelled(stringResource(R.string.edit_name)) {
-                NameField(
-                    name = roomName(shown.summary),
-                    automatic = room.generatedName ?: stringResource(R.string.room_more_name),
-                ) { app.rename(LayoutKey.Room(room.id), it) }
-            }
-            Labelled(stringResource(R.string.edit_picture)) {
-                Picture(app = app, shown = shown, onPick = { pick.launch(request) })
-            }
-        }
-    }
-}
-
-// Choose, share this phone's own picture, remove; under them, who sees the room's picture.
-@Composable
-private fun Picture(app: App, shown: RoomEditUiState, onPick: () -> Unit) {
-    val room = shown.room.id
-    val pictures = LocalOwnPictures.current
-    val scope = rememberCoroutineScope()
-    val reach by produceState<PictureReach?>(initialValue = null, room) { value = app.pictureReach(room) }
-    var pending by remember(room) { mutableStateOf<PictureRow?>(null) }
     val run = { row: PictureRow, work: suspend () -> Unit ->
         pending = row
         scope.launch {
@@ -78,41 +63,69 @@ private fun Picture(app: App, shown: RoomEditUiState, onPick: () -> Unit) {
             }
         }
     }
-    val mark = { row: PictureRow -> if (pending == row) RowMark.Pending else RowMark.None }
     val hasOwn = shown.summary.ownPicture != null
     val isEveryone = reach == PictureReach.Everyone
-    val choose = stringResource(R.string.edit_choose_picture)
-    val share = stringResource(R.string.edit_share_picture)
-    val removeOwn = stringResource(R.string.edit_remove_picture)
-    val removeShared = stringResource(R.string.edit_remove_shared_picture)
-    val forEveryone = stringResource(R.string.edit_picture_for_everyone)
-    val rows =
-        buildList<@Composable () -> Unit> {
-            add { ListRow(title = choose, onTap = onPick) }
-            if (hasOwn && isEveryone && pictures != null) {
-                add {
-                    ListRow(title = share, mark = mark(PictureRow.Share), onTap = {
-                        run(PictureRow.Share) { app.shareOwnPicture(room, pictures) }
-                    })
-                }
+    val choose = SheetAction(stringResource(R.string.edit_choose_picture), onTap = { pick.launch(request) })
+    val share =
+        SheetAction(
+            stringResource(R.string.edit_share_picture),
+            onTap = { if (pictures != null) run(PictureRow.Share) { app.shareOwnPicture(room.id, pictures) } },
+            isPending = pending == PictureRow.Share,
+            canWait = true,
+        ).takeIf { hasOwn && isEveryone && pictures != null }
+    val remove =
+        when {
+            hasOwn -> {
+                SheetAction(
+                    stringResource(R.string.edit_remove_picture),
+                    onTap = { app.setRoomPicture(room.id, picture = null) },
+                )
             }
-            if (hasOwn) {
-                add { ListRow(title = removeOwn, onTap = { app.setRoomPicture(room, picture = null) }) }
-            } else if (shown.summary.picture != null && isEveryone) {
-                add {
-                    ListRow(title = removeShared, detail = forEveryone, mark = mark(PictureRow.Remove), onTap = {
-                        run(PictureRow.Remove) { app.removeSharedRoomPicture(room) }
-                    })
-                }
+
+            shown.summary.picture != null && isEveryone -> {
+                SheetAction(
+                    stringResource(R.string.edit_remove_shared_picture),
+                    onTap = { run(PictureRow.Remove) { app.removeSharedRoomPicture(room.id) } },
+                    isPending = pending == PictureRow.Remove,
+                    canWait = true,
+                )
+            }
+
+            else -> {
+                null
             }
         }
-    SettingsGroup(rows = rows)
-    reachNote(reach, hasOwn)?.let { note ->
-        Text(text = note, style = Zuhause.type.label, colour = Zuhause.colours.textSecondary)
+    val label = stringResource(R.string.edit_name)
+    val automatic = room.generatedName ?: stringResource(R.string.room_more_name)
+    return EditPage(
+        title = roomName(shown.summary),
+        subtitle = shown.summary.floor,
+        glyph = Glyph.Room,
+        main = choose,
+        actions = listOfNotNull(share, remove),
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(SheetGap)) {
+            SettingsGroup(
+                rows =
+                listOf {
+                    NameField(name = roomName(shown.summary), automatic = automatic, label = label) {
+                        app.rename(LayoutKey.Room(room.id), it)
+                    }
+                },
+            )
+            reachNote(reach, hasOwn)?.let { note ->
+                Text(
+                    text = note,
+                    style = Zuhause.type.label,
+                    colour = Zuhause.colours.textSecondary,
+                    modifier = Modifier.padding(horizontal = Zuhause.indent),
+                )
+            }
+        }
     }
 }
 
-// The rows of the picture that take a moment, each turning while it works.
+// The picture's actions that take a moment, each turning while it works.
 private enum class PictureRow { Share, Remove }
 
 // Who sees the room's picture: everyone in the home, or this phone only and why; nothing while that is not known.

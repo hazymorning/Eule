@@ -19,7 +19,7 @@ import io.github.hazymorning.zuhause.design.settings.SettingsGroup
 import io.github.hazymorning.zuhause.design.sheet.Sheet
 import io.github.hazymorning.zuhause.design.sheet.SheetAction
 import io.github.hazymorning.zuhause.design.sheet.SheetFoot
-import io.github.hazymorning.zuhause.design.theme.Spacing
+import io.github.hazymorning.zuhause.design.sheet.SheetGap
 import io.github.hazymorning.zuhause.design.theme.endingOnWords
 import io.github.hazymorning.zuhause.feature.PlayerUiState
 import io.github.hazymorning.zuhause.haclient.Command
@@ -35,7 +35,8 @@ import io.github.hazymorning.zuhause.sheet.SheetKey
  * two or more could join, "Add all" at its foot adds them, as what the list does as a whole; else while two or more
  * play along, "Remove all" takes them out ([allSpeakers]). Then its source, where it has sources; the [others], the
  * music that plays elsewhere in the house, each of which a tap brings into the player ([onShow]); and the speakers that
- * are [idle] and could not join, each opening its own sheet ([onOpen]).
+ * are [idle] and could not join, each opening its own sheet ([onOpen]), with a chevron and no key of their own, as a
+ * sheet keeps no small keys.
  */
 @Composable
 fun SpeakersSheet(
@@ -75,7 +76,7 @@ internal fun SpeakersContent(
     val order = remember(leader.id) { listed.map { it.id } }
     val rows = order.mapNotNull { id -> listed.find { it.id == id } } + listed.filter { it.id !in order }
     val members = group.members.map { it.id }.toSet()
-    Column(modifier = Modifier.endingOnWords(), verticalArrangement = Arrangement.spacedBy(Spacing.group)) {
+    Column(modifier = Modifier.endingOnWords(), verticalArrangement = Arrangement.spacedBy(SheetGap)) {
         SettingsGroup(
             rows =
             rows.map { speaker ->
@@ -108,7 +109,7 @@ internal fun SpeakersContent(
         }
         if (idle.isNotEmpty()) {
             Labelled(label = stringResource(R.string.music_others)) {
-                IdleSpeakers(speakers = idle, onSend = onSend, onOpen = onOpen)
+                IdleSpeakers(speakers = idle, onSend = onSend, onOpen = onOpen, canPlayHere = false)
             }
         }
     }

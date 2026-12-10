@@ -63,8 +63,8 @@ class NestedCornersTest {
         assertEquals("on the page", default.card to default.control, seen[PAGE])
         assertEquals("in a group on the page", 12.dp to 12.dp, seen[GROUP_ON_PAGE])
         assertEquals("in a sheet", default.block to 12.dp, seen[SHEET])
-        assertEquals("in a group in a sheet", 7.dp to 7.dp, seen[GROUP_IN_SHEET])
-        assertEquals("a block in a sheet", 14.dp, default.block)
+        assertEquals("in a group in a sheet", 8.dp to 8.dp, seen[GROUP_IN_SHEET])
+        assertEquals("a block in a sheet", 16.dp, default.block)
     }
 
     // Notes the corner of a surface and of a control where it is laid, under [name].

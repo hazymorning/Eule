@@ -33,10 +33,11 @@ import io.github.hazymorning.zuhause.design.theme.Zuhause
  * A value over the hours from [start] to [end], in epoch milliseconds, right on the sheet, as wide as its content and
  * half as high: a line in the primary ink, straight from one of the [points] to the next, held from the last before a
  * gap and from the last until [end], and broken where a point has no value. Hairlines mark the highest and the lowest
- * value, each labelled at its end by [valueText], and the time of day ([timeText]) stands at the foot under every
- * sixth hour, the graph ending on its baseline as words at a sheet's end do. While [points] is null a hairline at the
- * foot holds the place with the hours, and the line fades in; [empty] says why there is no line when no point has a
- * value. [description] is what TalkBack says.
+ * value, each labelled at its end by [valueText], and the time of day ([timeText]) stands at the foot under every sixth
+ * hour, or every twelfth or under midnight alone where their words need more room, so that the times stand evenly and a
+ * sheet's gap apart at least; the graph ends on their baseline as words at a sheet's end do. While [points] is null a
+ * hairline at the foot holds the place with the hours, and the line fades in; [empty] says why there is no line when no
+ * point has a value. [description] is what TalkBack says.
  */
 @Composable
 public fun LineGraph(
@@ -56,7 +57,7 @@ public fun LineGraph(
     val values = points.orEmpty().mapNotNull { it.value }
     val range = values.minOrNull()?.let { low -> low..values.max() }
     val labels = range?.let { listOf(valueText(it.endInclusive), valueText(it.start)).distinct() }.orEmpty()
-    val hours = hoursBetween(start, end).map { it to timeText(it) }
+    val rhythms = RHYTHMS.map { apart -> hoursBetween(start, end, apart).map { it to timeText(it) } }
     Box(
         modifier =
         modifier
@@ -66,7 +67,7 @@ public fun LineGraph(
     ) {
         Canvas(modifier = Modifier.fillMaxSize()) {
             val measured = labels.map { measurer.measure(it, style) }
-            val hourText = measurer.measure(hours.firstOrNull()?.second.orEmpty(), style)
+            val hourText = measurer.measure(rhythms.first().firstOrNull()?.second.orEmpty(), style)
             val lineHeight = hourText.size.height.toFloat()
             val gutter = (measured.maxOfOrNull { it.size.width } ?: 0) + Spacing.related.toPx()
             // The hours stand on the graph's foot by their baseline, so the room under them is measured from their
@@ -81,7 +82,7 @@ public fun LineGraph(
                 )
             val reach = Sizes.pendingRing.toPx() / 2
             val frame = Frame(plot = plot, start = start, end = end, range = range, reach = reach)
-            drawHours(frame = frame, hours = hours, measurer = measurer, style = style)
+            drawHours(frame = frame, rhythms = rhythms, measurer = measurer, style = style)
             drawLevels(frame = frame, labels = measured, colours = colours, presence = presence)
             val segments = points?.let { frame.segments(it) }.orEmpty()
             if (segments.isNotEmpty()) {
@@ -94,25 +95,35 @@ public fun LineGraph(
     }
 }
 
-// The time under each sixth hour that has room beside the last.
+// The times of the first of [rhythms] whose times all stand a sheet's gap apart at least, each centred under its hour
+// as far as the plot lets it.
 private fun DrawScope.drawHours(
     frame: Frame,
-    hours: List<Pair<Long, String>>,
+    rhythms: List<List<Pair<Long, String>>>,
     measurer: TextMeasurer,
     style: TextStyle,
 ) {
-    var free = 0f
-    for ((time, text) in hours) {
-        val label = measurer.measure(text, style)
-        val width = label.size.width.toFloat()
-        val room = (frame.plot.right - width).coerceAtLeast(minimumValue = 0f)
-        val left = (frame.across(time) - width / 2).coerceIn(minimumValue = 0f, maximumValue = room)
-        if (left >= free) {
-            drawText(label, topLeft = Offset(x = left, y = size.height - label.firstBaseline))
-            free = left + width + Spacing.related.toPx()
+    val gap = Spacing.page.toPx()
+    val laid =
+        rhythms.asSequence().map { hours ->
+            hours.map { (time, text) ->
+                val label = measurer.measure(text, style)
+                val width = label.size.width.toFloat()
+                val room = (frame.plot.right - width).coerceAtLeast(minimumValue = 0f)
+                (frame.across(time) - width / 2).coerceIn(minimumValue = 0f, maximumValue = room) to label
+            }
         }
+    val chosen =
+        laid.firstOrNull { times ->
+            times.zipWithNext().all { (before, after) -> before.first + before.second.size.width + gap <= after.first }
+        }
+    chosen.orEmpty().forEach { (left, label) ->
+        drawText(label, topLeft = Offset(x = left, y = size.height - label.firstBaseline))
     }
 }
+
+// Hours apart that the times stand under, the closest that leaves them room: a quarter of a day, half a day, a day.
+private val RHYTHMS = listOf(6, 12, 24)
 
 // The hairlines of the highest and the lowest value, each labelled at its end; one in the middle when they are one,
 // and one at the foot without a value, which the hours stand under.

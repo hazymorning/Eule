@@ -1,8 +1,6 @@
 package io.github.hazymorning.zuhause.design.media
 
 import androidx.compose.animation.Crossfade
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import io.github.hazymorning.zuhause.design.control.Slider
 import io.github.hazymorning.zuhause.design.control.SliderLevel
+import io.github.hazymorning.zuhause.design.control.SwitchBar
 import io.github.hazymorning.zuhause.design.control.pendingRing
 import io.github.hazymorning.zuhause.design.control.rememberHaptics
 import io.github.hazymorning.zuhause.design.icon.Glyph
@@ -29,17 +28,17 @@ import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
-import io.github.hazymorning.zuhause.design.theme.rounded
 
 /**
- * A speaker in the list of where a piece of music plays: its [name] over where it is and what it does ([detail]:
- * "Kitchen · nothing playing"), so a tap never interrupts something unseen, and at its end a mark that says whether it
- * plays the music too (the accent with a check) or could (a quiet plus). The whole row adds it or takes it out
- * ([onToggle]) at once; the speaker whose music it is has no mark and stays. While it plays along with others, its own
- * protected [volume] lies under it across the row, its slider telling its value. [isPending]
- * turns a ring around the mark until the home confirms; an [error] says under the name why the last change did not
- * take. Rows go in a `SettingsGroup`; the last of a group right on a sheet ends on its words, or its volume, with no
- * room of its own under them.
+ * A speaker in the list of where a piece of music plays, as every row of a choice ([SwitchBar]) in its words and its
+ * height: its [name] over where it is and what it does ([detail]: "Kitchen · nothing playing"), so a tap never
+ * interrupts something unseen, and at its end the check of a chosen option, in the accent, while it plays the music
+ * too, as every row of a choice marks the chosen ones, and nothing while it only could. The whole row, as tall as every
+ * row, adds it or takes it out ([onToggle]) at once; the speaker whose music it is has no mark and stays. While it
+ * plays along with others, its own protected [volume] lies under it across the row, its slider telling its value.
+ * [isPending] turns a ring around the mark until the home confirms; an [error] says under the name why the last change
+ * did not take. Rows go in a `SettingsGroup`; the last of a group right on a sheet ends on its words, or its volume,
+ * with no room of its own under them.
  */
 @Composable
 public fun SpeakerRow(
@@ -67,16 +66,18 @@ public fun SpeakerRow(
             modifier =
             Modifier
                 .fillMaxWidth()
-                .heightIn(min = Sizes.touch)
-                .then(toggle ?: Modifier)
-                .padding(vertical = Spacing.row),
+                .heightIn(min = if ((error ?: detail) != null) Sizes.detailRow else Sizes.control)
+                .then(toggle ?: Modifier),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Spacing.item),
         ) {
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.line)) {
+            Column(
+                modifier = Modifier.weight(1f).padding(vertical = Spacing.related),
+                verticalArrangement = Arrangement.spacedBy(Spacing.line),
+            ) {
                 Text(
                     text = name,
-                    style = if (isGrouped) Zuhause.type.heading else Zuhause.type.body,
+                    style = Zuhause.type.body,
                     colour = colours.textPrimary,
                     maxLines = 2,
                 )
@@ -96,23 +97,20 @@ public fun SpeakerRow(
     }
 }
 
-// The speaker's mark: the accent with a check while it plays along, a quiet plus while it could join.
+// The speaker's mark: the accent's check while it plays along, nothing while it could join; a ring turns around its
+// place until the home confirms.
 @Composable
 private fun Mark(isGrouped: Boolean, isPending: Boolean) {
     val colours = Zuhause.colours
-    val quiet = Zuhause.controlFace
-    val disc by animateColorAsState(if (isGrouped) colours.accent else quiet, Motion.state(), label = "disc")
-    val ink by animateColorAsState(if (isGrouped) colours.onAccent else colours.textPrimary, Motion.state(), label = "ink")
     Box(
         modifier =
         Modifier
-            .size(Sizes.groupMark)
-            .pendingRing(isPending = isPending, colour = colours.textSecondary, corner = Radii.control)
-            .background(disc, rounded(Radii.control)),
+            .size(Sizes.iconSmall)
+            .pendingRing(isPending = isPending, colour = colours.textSecondary, corner = Radii.mark),
         contentAlignment = Alignment.Center,
     ) {
         Crossfade(targetState = isGrouped, animationSpec = Motion.fade(), label = "mark") { grouped ->
-            GlyphIcon(glyph = if (grouped) Glyph.Check else Glyph.Plus, tint = ink, size = Sizes.iconMark)
+            if (grouped) GlyphIcon(glyph = Glyph.Check, tint = colours.accent, size = Sizes.iconSmall)
         }
     }
 }

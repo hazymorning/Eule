@@ -25,12 +25,13 @@ import io.github.hazymorning.zuhause.design.theme.rounded
 
 /**
  * A wide button that runs [onHeld] after a hold of about a second, for what should not happen by a slip, such as
- * unlocking a door or closing a garage; a touch's height and a control's corners ([Radii.control]) as every wide
- * button. It wears the state of what it switches, as every key does ([keyFace]): in the accent while that is open or
- * unlocked ([isOn]), else on a control's face. While the finger stays, the face it will have once the hold has run
- * sweeps across it, as a slider fills, so that the hold shows where it leads. Its [label] says what the hold does
- * ("Hold to unlock"), beside its [glyph] where it has one, so that no line beside it needs to. Neither way is a
- * warning: the red marks real problems only. While not [isEnabled] it stands faded and takes no hold.
+ * unlocking a door or closing a garage; as tall as every control ([Sizes.control]), with a control's corners
+ * ([Radii.control]), as every wide button. It wears the state of what it switches, as every key does ([keyFace]): in
+ * the accent while that is open or unlocked ([isOn]), else on a control's face. While the finger stays, the face it
+ * will have once the hold has run sweeps across it, as a slider fills, so that the hold shows where it leads. Its
+ * [label] says what the hold does ("Hold to unlock"), beside its [glyph] where it has one, so that no line beside it
+ * needs to. Neither way is a warning: the red marks real problems only. While not [isEnabled] it lies on a control's
+ * face whatever it is, its words faded, and takes no hold.
  */
 @Composable
 public fun HoldButton(
@@ -42,21 +43,22 @@ public fun HoldButton(
     isEnabled: Boolean = true,
 ) {
     val progress = rememberHoldProgress()
-    val face = keyFace(isOn)
-    val sweep = keyFace(!isOn)
+    val isLit = isEnabled && isOn
+    val face = keyFace(isLit)
+    val sweep = keyFace(!isLit)
     val shape = rounded(Radii.control)
-    val inkNow = keyInk(if (progress.value > HALF) !isOn else isOn)
+    val inkNow = keyInk(if (progress.value > HALF) !isLit else isLit)
     val hold = if (isEnabled) Modifier.holdToRun(progress = progress, description = label, onHeld = onHeld) else Modifier
     Row(
         modifier =
         modifier
             .fillMaxWidth()
-            .heightIn(min = Sizes.touch)
-            .alpha(if (isEnabled) 1f else Alphas.disabled)
+            .heightIn(min = Sizes.control)
             .then(hold)
             .clip(shape)
             .background(face)
             .drawBehind { drawRect(color = sweep, size = size.copy(width = size.width * progress.value)) }
+            .alpha(if (isEnabled) 1f else Alphas.disabled)
             .padding(horizontal = Spacing.inset, vertical = Spacing.row),
         horizontalArrangement = Arrangement.spacedBy(Spacing.related, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,

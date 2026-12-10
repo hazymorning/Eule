@@ -23,19 +23,19 @@ import io.github.hazymorning.zuhause.design.R
 import io.github.hazymorning.zuhause.design.control.rememberHaptics
 import io.github.hazymorning.zuhause.design.icon.Glyph
 import io.github.hazymorning.zuhause.design.icon.GlyphIcon
+import io.github.hazymorning.zuhause.design.sheet.ControlGap
 import io.github.hazymorning.zuhause.design.theme.Motion
 import io.github.hazymorning.zuhause.design.theme.Radii
 import io.github.hazymorning.zuhause.design.theme.Sizes
-import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Zuhause
 import io.github.hazymorning.zuhause.design.theme.rounded
 import io.github.hazymorning.zuhause.design.theme.tappable
 
 /**
- * The [glyphs] to choose one from, four to a row, as for a tab of the bottom navigation or for a card. Each lies flat
- * on a control's face in the second ink; the [selected] one is filled with the accent, its glyph in the accent's ink,
- * as the chosen one of tabs is, so that it stands out on the sheet in either theme. TalkBack reads each by its name and
- * whether it is chosen.
+ * The [glyphs] to choose one from, four to a row, a control's gap apart either way ([ControlGap]), as for a tab of the
+ * bottom navigation or for a card. Each lies on a control's face, as tall as every control, its glyph in the second
+ * ink; the [selected] one is filled with the accent, its glyph in the accent's ink, as the chosen part of tabs is.
+ * TalkBack reads each by its name and whether it is chosen.
  */
 @Composable
 public fun GlyphChoice(
@@ -47,10 +47,10 @@ public fun GlyphChoice(
     val haptics = rememberHaptics()
     Column(
         modifier = modifier.fillMaxWidth().selectableGroup(),
-        verticalArrangement = Arrangement.spacedBy(Spacing.item),
+        verticalArrangement = Arrangement.spacedBy(ControlGap),
     ) {
         glyphs.chunked(COLUMNS).forEach { row ->
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.item)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(ControlGap)) {
                 row.forEach { glyph ->
                     Choice(glyph = glyph, isSelected = glyph == selected, modifier = Modifier.weight(1f)) {
                         if (glyph != selected) haptics.tick()
@@ -80,7 +80,7 @@ private fun Choice(glyph: Glyph, isSelected: Boolean, modifier: Modifier, onTap:
     Box(
         modifier =
         modifier
-            .height(Sizes.choice)
+            .height(Sizes.control)
             .tappable(onTap = onTap, role = Role.RadioButton)
             .background(face, rounded(Radii.control))
             .semantics {

@@ -4,10 +4,10 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import kotlin.math.sqrt
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import kotlin.math.sqrt
 
 /**
  * How round a shape is in another, at every roundness the slider in Settings offers: as round as the shape around it
@@ -20,9 +20,9 @@ class CornersTest {
     @Test
     fun `a shape in another is as round as that one less the gap, but at least half as round`() {
         assertEquals(24.dp, nested(outer = 28.dp, gap = 4.dp))
-        // A block in a sheet: by the difference alone 8, under a third of the sheet's 28, which reads as pinched.
-        assertEquals(14.dp, nested(outer = 28.dp, gap = 20.dp))
-        assertEquals(12.dp, nested(outer = 28.dp, gap = 20.dp, most = 12.dp))
+        // A block in a sheet: by the difference alone 8, a quarter of the sheet's 32, which reads as pinched.
+        assertEquals(16.dp, nested(outer = 32.dp, gap = 24.dp))
+        assertEquals(12.dp, nested(outer = 32.dp, gap = 24.dp, most = 12.dp))
         // Where the difference is rounder than the most, the difference holds: any less would pinch the gap.
         assertEquals(32.dp, nested(outer = 36.dp, gap = 4.dp, most = 12.dp))
         assertEquals(0.dp, nested(outer = 0.dp, gap = 16.dp))
@@ -33,8 +33,8 @@ class CornersTest {
         val corners = Corners.Default
         assertEquals(24.dp, corners.card)
         assertEquals(12.dp, corners.control)
-        assertEquals(28.dp, corners.sheet)
-        assertEquals(14.dp, corners.block)
+        assertEquals(32.dp, corners.sheet)
+        assertEquals(16.dp, corners.block)
     }
 
     @Test
@@ -45,8 +45,8 @@ class CornersTest {
             val most = Corners.CONTROL_MOST
             listOf(
                 Nesting("a control on a card", corners.card, Spacing.inset, corners.control, most),
-                Nesting("a block in a sheet", sheet, Spacing.page, block),
-                Nesting("a control in a sheet", sheet, Spacing.page, controlIn(sheet, Spacing.page), most),
+                Nesting("a block in a sheet", sheet, Spacing.sheet, block),
+                Nesting("a control in a sheet", sheet, Spacing.sheet, controlIn(sheet, Spacing.sheet), most),
                 Nesting("a control in a block", block, Spacing.inset, controlIn(block, Spacing.inset), most),
             ).forEach { nesting ->
                 val what = "${nesting.what}, a card ${corners.card} round"
@@ -61,15 +61,16 @@ class CornersTest {
     }
 
     @Test
-    fun `at the default a gap narrower than the corner around it is at most an eighth wider at the corner`() {
+    fun `at the default a gap narrower than the corner around it is at most a seventh wider at the corner`() {
         val corners = Corners.Default
+        // A block at a sheet's margin of 24 in its corner of 32 is the widest: 27.3 dp at the corner.
         listOf(
             Triple(corners.card, Spacing.inset, corners.control),
-            Triple(corners.sheet, Spacing.page, corners.block),
-            Triple(corners.sheet, Spacing.page, controlIn(corners.sheet, Spacing.page)),
+            Triple(corners.sheet, Spacing.sheet, corners.block),
+            Triple(corners.sheet, Spacing.sheet, controlIn(corners.sheet, Spacing.sheet)),
         ).forEach { (outer, gap, inner) ->
             val wider = gapAtCorner(outer, gap, inner) / gap.value
-            assertTrue("$inner in $outer at $gap: $wider", wider <= 1f + 1f / 8 + TOLERANCE)
+            assertTrue("$inner in $outer at $gap: $wider", wider <= 1f + 1f / 7 + TOLERANCE)
         }
     }
 
@@ -83,7 +84,7 @@ class CornersTest {
         assertEquals(0f, round(0.dp, Size(width = 40f, height = 40f)), TOLERANCE)
         (Corners.LEAST.value.toInt()..Corners.MOST.value.toInt()).map(Corners::of).forEach { corners ->
             val faces = listOf(Sizes.badgeDot, Sizes.badgeCount, Sizes.groupMark, Sizes.moodDisc, Sizes.switchMark)
-            (faces + listOf(Sizes.tileAction, Sizes.button, Sizes.slider, Sizes.touch)).forEach { side ->
+            (faces + listOf(Sizes.tileAction, Sizes.button, Sizes.control, Sizes.touch)).forEach { side ->
                 listOf(corners.card, corners.control, corners.sheet, corners.block).forEach { corner ->
                     val taken = round(corner, Size(side.value, side.value))
                     assertTrue("$corner on $side: $taken", taken <= side.value / 3 + TOLERANCE)

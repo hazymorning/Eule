@@ -55,7 +55,7 @@ public fun SourceCard(name: String, isSelected: Boolean, onTap: () -> Unit, modi
         modifier =
         modifier
             .fillMaxWidth()
-            .heightIn(min = Sizes.key)
+            .heightIn(min = Sizes.control)
             .semantics { selected = isSelected }
             .tappable(onTap = onTap, role = Role.RadioButton)
             .raisedBy(raise = raise, face = face, shape = rounded(Radii.control))

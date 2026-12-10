@@ -3,6 +3,7 @@ package io.github.hazymorning.zuhause.design.theme
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.padding
@@ -91,18 +92,12 @@ public enum class Lift(
 /**
  * The face of a block that holds content rather than a thing that is on or off, such as the rows of Settings, a field
  * or the weather's figures. On the page it lies as quiet as a tile that is off ([Colours.surfaceOff]), set into the
- * page, so that only what is on stands raised there. On a face that floats or is on ([OnSurface]), such as a sheet, a
- * shade off that face sets it apart: the page's tone in the light theme, a face that is on in the dark one.
+ * page, so that only what is on stands raised there. On a face that floats or is on ([OnSurface]), such as a sheet, it
+ * lies on a control's face ([Zuhause.controlFace]), the one face of all a sheet holds, its keys, tabs and sliders too.
  */
 @Composable
 public fun Modifier.block(shape: Shape): Modifier {
-    val colours = Zuhause.colours
-    val face =
-        when {
-            !Zuhause.isOnSurface -> colours.surfaceOff
-            colours.isDark -> colours.surfaceOn
-            else -> colours.bg
-        }
+    val face = if (Zuhause.isOnSurface) Zuhause.controlFace else Zuhause.colours.surfaceOff
     return face(face, shape)
 }
 
@@ -235,7 +230,8 @@ private val upClose = DpOffset(x = 0.dp, y = (-1).dp)
 /**
  * A tap target that dims a little while pressed and brightens again when let go. The dimming is the only indication:
  * there is no ripple and no zoom in this kit. A control in the accent does not dim ([isDimmed]): it takes the accent's
- * pressed shade instead, by the presses of [interactions].
+ * pressed shade instead, by the presses of [interactions]. Where a long press does something of its own ([onLongTap]),
+ * such as opening the sheet of a card whose tap switches, TalkBack offers it by [longLabel].
  */
 @Composable
 public fun Modifier.tappable(
@@ -245,6 +241,8 @@ public fun Modifier.tappable(
     isEnabled: Boolean = true,
     interactions: MutableInteractionSource? = null,
     isDimmed: Boolean = true,
+    onLongTap: (() -> Unit)? = null,
+    longLabel: String? = null,
 ): Modifier {
     val own = remember { MutableInteractionSource() }
     val source = interactions ?: own
@@ -254,12 +252,26 @@ public fun Modifier.tappable(
         animationSpec = Motion.dim(),
         label = "press",
     )
-    return graphicsLayer { alpha = shown }.clickable(
-        interactionSource = source,
-        indication = null,
-        enabled = isEnabled,
-        onClickLabel = label,
-        role = role,
-        onClick = onTap,
-    )
+    val dimmed = graphicsLayer { alpha = shown }
+    return if (onLongTap == null) {
+        dimmed.clickable(
+            interactionSource = source,
+            indication = null,
+            enabled = isEnabled,
+            onClickLabel = label,
+            role = role,
+            onClick = onTap,
+        )
+    } else {
+        dimmed.combinedClickable(
+            interactionSource = source,
+            indication = null,
+            enabled = isEnabled,
+            onClickLabel = label,
+            role = role,
+            onLongClickLabel = longLabel,
+            onLongClick = onLongTap,
+            onClick = onTap,
+        )
+    }
 }

@@ -215,7 +215,7 @@ private fun Sound(group: SpeakerGroupUiState, volume: SliderLevel?, place: Strin
             Slider(
                 level = volume,
                 description = stringResource(if (group.isGroup) R.string.player_group_volume else R.string.player_volume),
-                isActive = leader.isPlaying,
+                isActive = !leader.isOff,
             )
         }
         MediaKey(
@@ -300,10 +300,15 @@ private fun Silent(
 
 /**
  * The [speakers] that play nothing as the rows of one group: each where it is and that it is idle or off, with play
- * where it can start or go on; a tap opens its sheet ([onOpen]).
+ * where it can start or go on, on Music's page ([canPlayHere]), else a chevron; a tap opens its sheet ([onOpen]).
  */
 @Composable
-internal fun IdleSpeakers(speakers: List<PlayerUiState>, onSend: SendCommand, onOpen: (SheetKey) -> Unit) {
+internal fun IdleSpeakers(
+    speakers: List<PlayerUiState>,
+    onSend: SendCommand,
+    onOpen: (SheetKey) -> Unit,
+    canPlayHere: Boolean = true,
+) {
     SettingsGroup(
         rows =
         speakers.map { speaker ->
@@ -317,7 +322,7 @@ internal fun IdleSpeakers(speakers: List<PlayerUiState>, onSend: SendCommand, on
                         onTap = { onOpen(SheetKey.Player(speaker.id)) },
                         onPlay =
                         { onSend(playPause(speaker), speaker.subjects, true) }
-                            .takeIf { speaker.media != null && canPlay },
+                            .takeIf { canPlayHere && speaker.media != null && canPlay },
                         isPending = speaker.isPending,
                         error = speaker.error?.let { errorText(it) },
                     )

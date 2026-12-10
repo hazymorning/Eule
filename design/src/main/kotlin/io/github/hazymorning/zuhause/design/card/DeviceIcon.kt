@@ -16,9 +16,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.style.TextAlign
 import io.github.hazymorning.zuhause.design.Counts
 import io.github.hazymorning.zuhause.design.R
@@ -44,7 +47,8 @@ import io.github.hazymorning.zuhause.design.theme.tappable
  * is on, in the warning red where it is in trouble or out of reach, else in the second ink. The name keeps to two
  * lines; how the device is ([status]) TalkBack reads with it, and an [error] stands in the name's place for its
  * moment, in the warning red. A tap anywhere on it opens what sets the device ([onOpen]); TalkBack offers the device's
- * one [action] as well, where the device can be reached. [isPending] turns a ring around the glyph's box until the
+ * one [action] as well, where the device can be reached. What only switches ([isSwitch]) switches at a tap instead, as
+ * its card does, and opens its sheet at a long press. [isPending] turns a ring around the glyph's box until the
  * home confirms. It keeps air under its name, so that a row of icons stands apart from the next.
  */
 @Composable
@@ -59,19 +63,35 @@ public fun DeviceIcon(
     action: CardAction.Tap? = null,
     isPending: Boolean = false,
     error: String? = null,
+    isSwitch: Boolean = false,
 ) {
     val colours = Zuhause.colours
     ErrorHaptic(error)
     val ink by animateColorAsState(iconInk(look, colours), Motion.state(), label = "ink")
     val quick = action?.takeIf { look != CardLook.Offline }
+    val switch = quick?.takeIf { isSwitch }
+    val details = stringResource(R.string.control_details)
     Column(
         modifier =
         modifier
             .fillMaxWidth()
-            .tappable(onTap = onOpen, label = stringResource(R.string.control_details))
-            .semantics {
+            .then(
+                if (switch != null) {
+                    Modifier.tappable(
+                        onTap = switch.onTap,
+                        role = Role.Switch,
+                        label = switch.description,
+                        onLongTap = onOpen,
+                        longLabel = details,
+                    )
+                } else {
+                    Modifier.tappable(onTap = onOpen, label = details)
+                },
+            ).semantics {
                 stateDescription = status
-                if (quick != null) {
+                if (switch != null) {
+                    toggleableState = ToggleableState(look == CardLook.Active)
+                } else if (quick != null) {
                     customActions =
                         listOf(CustomAccessibilityAction(label = quick.description) { true.also { quick.onTap() } })
                 }

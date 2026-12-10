@@ -2,7 +2,7 @@
 <resources>
     <string name="sheet_brightness">Brightness</string>
     <string name="sheet_colour_temperature">Colour temperature</string>
-    <string name="sheet_kelvin">%1$d\u00A0K</string>
+    <string name="sheet_kelvin">%1$d\u202FK</string>
     <string name="sheet_included">In this group</string>
     <string name="sheet_target">Target temperature</string>
     <string name="sheet_mode_heat">Heat</string>
@@ -46,7 +46,7 @@
     <string name="sheet_suction_auto">Auto</string>
     <string name="sheet_suction_custom">Custom</string>
     <string name="sheet_camera_taken">Taken at %1$s</string>
-    <string name="sheet_camera_none">No picture from this camera right now</string>
+    <string name="sheet_camera_none">No picture from this camera right now.</string>
     <string name="sheet_history">Last 24 hours</string>
     <string name="sheet_history_temperature">Temperature, last 24 hours</string>
     <string name="sheet_history_range">%1$s: lowest %2$s, highest %3$s</string>

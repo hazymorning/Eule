@@ -4,21 +4,23 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import io.github.hazymorning.zuhause.App
 import io.github.hazymorning.zuhause.R
 import io.github.hazymorning.zuhause.design.sheet.SheetAction
-import io.github.hazymorning.zuhause.design.theme.Spacing
-import io.github.hazymorning.zuhause.design.theme.Text
-import io.github.hazymorning.zuhause.design.theme.Zuhause
+import io.github.hazymorning.zuhause.design.sheet.SheetGap
+import io.github.hazymorning.zuhause.design.sheet.SheetMessage
+import io.github.hazymorning.zuhause.design.theme.endingOnWords
 import io.github.hazymorning.zuhause.feature.collectUiState
 import io.github.hazymorning.zuhause.haclient.RoomId
 
 /**
  * The confirmation of a reset to automatic, of [room] or, when it is null, of everything: what goes back, how many
- * changes that are, and that Undo brings them back, over Reset, where there is anything to reset. Home Assistant is
- * never touched. Reset ends with [onDone]; a pull down cancels.
+ * changes that are, and that Undo brings them back, over Reset, which stays where it is, faded, while there is nothing
+ * to reset, as every key that cannot act yet does. Home Assistant is never touched. Reset ends with [onDone]; a pull
+ * down cancels.
  */
 @Composable
 internal fun resetPage(app: App, room: RoomId?, onDone: () -> Unit): EditPage {
@@ -44,15 +46,16 @@ internal fun resetPage(app: App, room: RoomId?, onDone: () -> Unit): EditPage {
                 app.reset(room)
                 onDone()
             },
+            isEnabled = count > 0,
         )
     return EditPage(
         title = stringResource(R.string.edit_reset_heading),
         subtitle = room?.let { name ?: more },
-        answers = listOfNotNull(reset.takeIf { count > 0 }),
+        answers = listOf(reset),
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.group)) {
-            Text(text = body, style = Zuhause.type.body, colour = Zuhause.colours.textPrimary)
-            Text(text = summary, style = Zuhause.type.body, colour = Zuhause.colours.textSecondary)
+        Column(modifier = Modifier.endingOnWords(), verticalArrangement = Arrangement.spacedBy(SheetGap)) {
+            SheetMessage(text = body)
+            SheetMessage(text = summary)
         }
     }
 }

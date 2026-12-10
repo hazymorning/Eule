@@ -41,7 +41,5 @@ internal fun CoverDetails(state: DetailsSheetUiState, send: (Command, Boolean) -
         valueText = Formats.percentage(percentOf(opening.value), LocalConfiguration.current.locales[0]),
         onValueChangeFinished = opening::finish,
         isEnabled = !state.isDisabled,
-        // The accent marks a blind that is open, as on its tile.
-        isActive = !isClosed,
     )
 }

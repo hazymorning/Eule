@@ -23,8 +23,8 @@ import androidx.compose.ui.unit.dp
  * edges, so that both curves turn about one centre, but never less than half as round as the shape around it. Where
  * the gap is narrow beside the corner around it, the difference holds and the gap is as wide at the corner as at the
  * sides. Where the gap is wide, as a sheet's margin is beside a sheet's corner, the difference would leave a corner far
- * sharper than the one around it, 8 dp in a sheet's 28, and half that corner holds instead, its gap at the corner a
- * little wider than at its sides, 22.5 dp beside 20. A surface hands its corner and its inset on to what it holds
+ * sharper than the one around it, 8 dp in a sheet's 32, and half that corner holds instead, its gap at the corner a
+ * little wider than at its sides, 27.3 dp beside 24. A surface hands its corner and its inset on to what it holds
  * ([Enclosed]): a sheet, and a block that holds controls. How round a card is on the page is chosen in Settings
  * ([Corners]); every other corner follows from it. Whatever a corner comes to, a face takes no more of it than a third
  * of its shorter side ([rounded]), so that none reads as a pill or a disc. Only what is round by its nature keeps its
@@ -117,16 +117,16 @@ public data class Corners(val card: Dp) {
     public val control: Dp get() = nested(card, Spacing.inset, most = CONTROL_MOST)
 
     /** A sheet: a card's corner, and as much more as a sheet's margin is wider than a card's inset. */
-    public val sheet: Dp get() = card + Spacing.page - Spacing.inset
+    public val sheet: Dp get() = card + Spacing.sheet - Spacing.inset
 
     /** A block in a sheet, such as a group of rows: a sheet's margin into a sheet's corner. */
-    public val block: Dp get() = nested(sheet, Spacing.page)
+    public val block: Dp get() = nested(sheet, Spacing.sheet)
 
     /** How far from square to round this is, from 0 to 1, as the slider in Settings shows it. */
     public val share: Float get() = (card - LEAST) / (MOST - LEAST)
 
     public companion object {
-        /** The corners until the user chooses others: a card 24 round, a control 12, a sheet 28, a block in it 14. */
+        /** The corners until the user chooses others: a card 24 round, a control 12, a sheet 32, a block in it 16. */
         public val Default: Corners = Corners(24.dp)
 
         /** The squarest and the roundest a card may be. */

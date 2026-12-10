@@ -3,17 +3,18 @@ package io.github.hazymorning.zuhause.design.theme
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.luminance
-import org.junit.Assert.assertTrue
-import org.junit.Test
+import io.github.hazymorning.zuhause.design.control.sliderFill
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.pow
+import org.junit.Assert.assertTrue
+import org.junit.Test
 
 /**
  * The contrast guarantee of the owner's colour concept, in both themes with Neutral and own colours of every kind: each
- * pair it names meets the least ratio it sets, by WCAG 2, the words on a room card's picture in either theme, and white
- * on the whitest picture under a camera's or a room's darkening meets WCAG AA. The
- * primary ink on the page does not glare in the dark theme, by APCA, as the concept also asks.
+ * pair it names meets the least ratio it sets, by WCAG 2, the words on a room card's picture and on a slider's fill in
+ * either theme, and white on the whitest picture under a camera's or a room's darkening meets WCAG AA. The primary ink
+ * on the page does not glare in the dark theme, by APCA, as the concept also asks.
  */
 class ColourContrastTest {
     @Test
@@ -22,7 +23,7 @@ class ColourContrastTest {
             listOf(false, true).flatMap { isDark ->
                 sampleAccents.flatMap { accent ->
                     val colours = Colours.forTheme(isDark = isDark, accent = accent)
-                    (requirements(colours) + roomPictureRequirements(colours))
+                    (requirements(colours) + roomPictureRequirements(colours) + sliderRequirements(colours))
                         .filter { it.ratio < it.minimum }
                         .map { failure ->
                             val theme = if (isDark) "dark" else "light"
@@ -79,6 +80,19 @@ class ColourContrastTest {
                 pair("textSecondary over a room card's foot", textSecondary, foot, TEXT),
                 pair("a room card's grip on its picture's veil", textPrimary, surfaceOn.compositeOver(veil), NON_TEXT),
             )
+        }
+
+    // The words on a slider's fill, what it sets in the second ink and its value in the first, over every face a
+    // slider lies on: a control's on the page and on a sheet, and the sheet's own tone in a group on it.
+    private fun sliderRequirements(colours: Colours): List<Requirement> =
+        with(colours) {
+            listOf("control" to control, "controlOnSurface" to controlOnSurface, "nav" to nav).flatMap { (name, face) ->
+                val fill = sliderFill(colours = colours, face = face)
+                listOf(
+                    pair("textSecondary on a slider's fill on $name", textSecondary, fill, TEXT),
+                    pair("textPrimary on a slider's fill on $name", textPrimary, fill, TEXT),
+                )
+            }
         }
 
     // White on the whitest picture: the words over the scrim at a camera still's foot, and the clock and the round

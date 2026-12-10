@@ -1,7 +1,6 @@
 package io.github.hazymorning.zuhause.edit
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardOptions
@@ -9,8 +8,6 @@ import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
@@ -20,8 +17,6 @@ import io.github.hazymorning.zuhause.AppState
 import io.github.hazymorning.zuhause.R
 import io.github.hazymorning.zuhause.design.R as DesignR
 import io.github.hazymorning.zuhause.design.control.Labelled
-import io.github.hazymorning.zuhause.design.control.RoundButton
-import io.github.hazymorning.zuhause.design.control.RoundTone
 import io.github.hazymorning.zuhause.design.control.SwitchBar
 import io.github.hazymorning.zuhause.design.control.TextField
 import io.github.hazymorning.zuhause.design.icon.Glyph
@@ -33,10 +28,10 @@ import io.github.hazymorning.zuhause.design.navigation.added
 import io.github.hazymorning.zuhause.design.navigation.removed
 import io.github.hazymorning.zuhause.design.navigation.tabName
 import io.github.hazymorning.zuhause.design.settings.Hint
-import io.github.hazymorning.zuhause.design.settings.ListRow
 import io.github.hazymorning.zuhause.design.settings.SettingsGroup
+import io.github.hazymorning.zuhause.design.sheet.SheetAction
+import io.github.hazymorning.zuhause.design.sheet.SheetGap
 import io.github.hazymorning.zuhause.design.theme.Sizes
-import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Zuhause
 import io.github.hazymorning.zuhause.haclient.ControlId
 import io.github.hazymorning.zuhause.haclient.RoomId
@@ -56,8 +51,8 @@ import io.github.hazymorning.zuhause.tabs
  * that can stand there, each in a row that is ticked while it does; a tap puts it there or takes it off, one after the
  * other without leaving the list, each at once. What was taken off last leads, so that it is brought back in one tap.
  * The lists that grow long are searched by name and room. A page's list holds its sections too, ticked while the page
- * shows them, which end with the way to a new one, as Home's rooms end with the way to a new room; the menu's shows
- * each tab's glyph, a tap on which opens the glyphs it can wear, and says how many of its places are taken.
+ * shows them; a new section, and on Home a new room, are made from the sheet's foot, in their words. The menu's list
+ * shows each tab's glyph, which a long press on its row lets choose, and says how many of its places are taken.
  */
 @Composable
 internal fun addPage(app: App, sheets: Sheets, key: SheetKey.Add): EditPage {
@@ -69,6 +64,16 @@ internal fun addPage(app: App, sheets: Sheets, key: SheetKey.Add): EditPage {
     val state = remember(appState, place, typed, more) { addUiState(appState, place, typed, more) }
     val isMenu = place == AddPlace.Menu
     val section = (place as? AddPlace.Of)?.section
+    val isFresh = typed.isEmpty()
+    val room = (place as? AddPlace.Room)?.room
+    val headings = state.groups.map { it.heading }
+    val newRoom =
+        SheetAction(stringResource(R.string.edit_new_room), onTap = { sheets.open(SheetKey.NewRoom) }).takeIf {
+            isFresh && (place == AddPlace.Home || section == Section.Rooms) && AddHeading.Rooms in headings
+        }
+    val newSection =
+        SheetAction(stringResource(R.string.edit_new_section), onTap = { sheets.open(SheetKey.NewSection(room)) })
+            .takeIf { isFresh && AddHeading.Sections in headings }
     return EditPage(
         title =
         stringResource(
@@ -83,10 +88,12 @@ internal fun addPage(app: App, sheets: Sheets, key: SheetKey.Add): EditPage {
         when {
             isMenu -> stringResource(R.string.edit_tabs_taken, appState.tabs.size, MOST_TABS)
             section != null -> sectionNameOf(appState, section)
-            else -> pageName(place) { room -> appState.nameOf(room) ?: more }
+            else -> pageName(place) { shown -> appState.nameOf(shown) ?: more }
         },
+        glyph = if (isMenu) Glyph.Edit else Glyph.Plus,
+        actions = listOfNotNull(newSection, newRoom),
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.group)) {
+        Column(verticalArrangement = Arrangement.spacedBy(SheetGap)) {
             if (state.isSearched) {
                 // A room takes anything of the home, which the search then finds.
                 val search = if (place is AddPlace.Room) R.string.edit_search_home else R.string.edit_search
@@ -96,16 +103,11 @@ internal fun addPage(app: App, sheets: Sheets, key: SheetKey.Add): EditPage {
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 )
             }
-            val isFresh = typed.isEmpty()
-            val newRoom = { sheets.open(SheetKey.NewRoom) }
-            val room = (place as? AddPlace.Room)?.room
             state.groups.forEach { group ->
                 Group(
                     group = group,
                     onToggle = { row, isOn -> app.setOnPage(place, row.item, isOn) },
                     onGlyph = { tab -> sheets.open(SheetKey.TabGlyph(tab.key)) },
-                    onNewRoom = newRoom.takeIf { isFresh && (place == AddPlace.Home || section == Section.Rooms) },
-                    onNewSection = { sheets.open(SheetKey.NewSection(room)) }.takeIf { isFresh },
                 )
             }
             if (state.groups.isEmpty() && typed.isNotEmpty()) Hint(stringResource(R.string.edit_no_match, typed))
@@ -113,35 +115,12 @@ internal fun addPage(app: App, sheets: Sheets, key: SheetKey.Add): EditPage {
     }
 }
 
-// A group under its heading: its rows on one block, and under it how many more a search found. Home's rooms end with
-// the way to a new room ([onNewRoom]), and a page's sections with the way to a new section ([onNewSection]).
+// A group under its heading: its rows on one block, and under it how many more a search found.
 @Composable
-private fun Group(
-    group: AddGroup,
-    onToggle: (AddRow, Boolean) -> Unit,
-    onGlyph: (ShownTab) -> Unit,
-    onNewRoom: (() -> Unit)?,
-    onNewSection: (() -> Unit)?,
-) {
-    val new =
-        when (group.heading) {
-            AddHeading.Rooms -> onNewRoom?.let { R.string.edit_new_room to it }
-            AddHeading.Sections -> onNewSection?.let { R.string.edit_new_section to it }
-            else -> null
-        }
+private fun Group(group: AddGroup, onToggle: (AddRow, Boolean) -> Unit, onGlyph: (ShownTab) -> Unit) {
     val rows =
-        buildList<@Composable () -> Unit> {
-            group.rows.forEach { row -> add { Row(row = row, onToggle = { onToggle(row, it) }, onGlyph = onGlyph) } }
-            if (new != null) {
-                add {
-                    ListRow(
-                        title = stringResource(new.first),
-                        onTap = new.second,
-                        isPlain = true,
-                        action = { Plus() },
-                    )
-                }
-            }
+        group.rows.map { row ->
+            @Composable { Row(row = row, onToggle = { onToggle(row, it) }, onGlyph = onGlyph) }
         }
     Labelled(headingOf(group.heading)) {
         SettingsGroup(rows = rows)
@@ -149,8 +128,9 @@ private fun Group(
     }
 }
 
-// A row, ticked while what it stands for is on the page. A tab leads with its glyph on the same face in every row, a
-// tap on which opens the glyphs it can wear while the menu has it; faded while it does not.
+// A row, ticked while what it stands for is on the page. A tab leads with its glyph, in the ink of its name in every
+// row; a long press on the row opens the glyphs it can wear while the menu has it, as a long press opens what a card
+// that switches holds besides its switch. No key of its own stands in the row.
 @Composable
 private fun Row(row: AddRow, onToggle: (Boolean) -> Unit, onGlyph: (ShownTab) -> Unit) {
     val tab = (row.item as? AddItem.Tab)?.tab
@@ -166,25 +146,11 @@ private fun Row(row: AddRow, onToggle: (Boolean) -> Unit, onGlyph: (ShownTab) ->
         isEnabled = row.isEnabled,
         lead =
         tab?.let { shown ->
-            {
-                RoundButton(
-                    glyph = shown.glyph,
-                    description = stringResource(R.string.edit_glyph),
-                    onTap = { onGlyph(shown) }.takeIf { row.isOn },
-                    tone = RoundTone.Quiet,
-                    isEnabled = row.isOn,
-                )
-            }
+            { GlyphIcon(glyph = shown.glyph, tint = Zuhause.colours.textPrimary, size = Sizes.iconSmall) }
         },
+        onLongTap = tab?.let { shown -> { onGlyph(shown) } }?.takeIf { row.isOn },
+        longLabel = tab?.let { stringResource(R.string.edit_glyph) },
     )
-}
-
-// The plus at the end of the row that makes something new, where a row's tick stands.
-@Composable
-private fun Plus() {
-    Box(Modifier.size(Sizes.switchMark), contentAlignment = Alignment.Center) {
-        GlyphIcon(glyph = Glyph.Plus, tint = Zuhause.colours.textSecondary, size = Sizes.iconSmall)
-    }
 }
 
 @Composable

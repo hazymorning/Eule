@@ -87,8 +87,14 @@ class RenderHarness(private val render: Render) {
         directory.mkdirs()
         File(directory, "$render.png").outputStream().use { image.compress(Bitmap.CompressFormat.PNG, LOSSLESS, it) }
         if (isSheet) {
+            val rhythm = image.sheetRhythm(density)
             val margins = image.sheetMargins(density, end = checkNotNull(end))
-            check(margins.isEven(render.fontScale)) { "$render: the sheet's margins are not one: $margins" }
+            check(margins.isEven(render.fontScale)) {
+                "$render: the sheet's margins are not one: $margins"
+            }
+            // A sheet whose content does not scroll keeps one height and one gap from its head to its foot.
+            val isRead = render.fontScale == 1f && image.sameAs(end) && render.state !in render.specimen.pictures
+            if (isRead) check(rhythm.isEven(density)) { "$render: the sheet keeps no one height and gap: $rhythm" }
         }
     }
 

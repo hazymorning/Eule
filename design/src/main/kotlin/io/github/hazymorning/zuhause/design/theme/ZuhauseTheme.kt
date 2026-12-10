@@ -14,6 +14,8 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 
 /**
  * Provides the colours of the system theme with [accent], the type scale and the [corners]. The density follows
@@ -82,7 +84,34 @@ public object Zuhause {
         @Composable @ReadOnlyComposable
         get() = if (LocalIsOnSurface.current && !colours.isDark) colours.bg else colours.surfaceOn
 
+    /**
+     * How far the words of a control or a row stand in from its edges: a surface's inset ([Spacing.inset]) on the page,
+     * and on a sheet ([InSheet]) its own ([Spacing.sheetInset]), so that they start on the sheet's content line, one
+     * line with its title.
+     */
+    public val inset: Dp
+        @Composable @ReadOnlyComposable
+        get() = if (LocalIsInSheet.current) Spacing.sheetInset else Spacing.inset
+
+    /**
+     * How far words of their own, such as a group's name, a message or a caption, stand in from the margin: not at all
+     * on the page, and on a sheet ([InSheet]) as far as the words of its controls ([Spacing.sheetInset]), so that they
+     * start on its content line too.
+     */
+    public val indent: Dp
+        @Composable @ReadOnlyComposable
+        get() = if (LocalIsInSheet.current) Spacing.sheetInset else 0.dp
+
     public val type: TextStyles = TextStyles
+}
+
+/**
+ * Lays [content] on a sheet, whose words all start on one line, its content line, [Spacing.sheetInset] in from its
+ * margin ([Zuhause.inset], [Zuhause.indent]).
+ */
+@Composable
+public fun InSheet(content: @Composable () -> Unit) {
+    CompositionLocalProvider(LocalIsInSheet provides true, content = content)
 }
 
 /**
@@ -99,3 +128,5 @@ private val LocalColours = staticCompositionLocalOf { Colours.forTheme(isDark = 
 private val LocalAccent = staticCompositionLocalOf { Accent.Default }
 
 private val LocalIsOnSurface = compositionLocalOf { false }
+
+private val LocalIsInSheet = staticCompositionLocalOf { false }

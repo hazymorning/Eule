@@ -12,7 +12,7 @@ import io.github.hazymorning.zuhause.design.control.DropdownRow
 import io.github.hazymorning.zuhause.design.control.Stepper
 import io.github.hazymorning.zuhause.design.control.Tabs
 import io.github.hazymorning.zuhause.design.settings.SettingsGroup
-import io.github.hazymorning.zuhause.design.theme.Spacing
+import io.github.hazymorning.zuhause.design.sheet.ControlGap
 import io.github.hazymorning.zuhause.haclient.ClimateMode
 import io.github.hazymorning.zuhause.haclient.Command
 import io.github.hazymorning.zuhause.haclient.ControlState
@@ -28,7 +28,7 @@ internal fun ClimateDetails(state: DetailsSheetUiState, send: (Command, Boolean)
     val card = state.card
     val climate = card.state as? ControlState.Climate
     val locale = LocalConfiguration.current.locales[0]
-    Column(verticalArrangement = Arrangement.spacedBy(Spacing.group)) {
+    Column(verticalArrangement = Arrangement.spacedBy(ControlGap)) {
         Stepper(
             name = stringResource(R.string.sheet_target),
             value = steps.target?.let { Formats.setTemperature(it, locale) } ?: Formats.UNKNOWN_NUMBER,

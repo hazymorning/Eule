@@ -15,23 +15,25 @@ import androidx.compose.ui.unit.sp
 import io.github.hazymorning.zuhause.design.R
 
 /**
- * The type scale, all in Geologica, upright and with its soft ends (no sharpness): five sizes and two weights, nothing
- * else, so that a screen reads as one. Size tells a text's level, weight what heads something, colour what is
- * secondary:
+ * The type scale, all in Geologica, upright and with its soft ends (no sharpness): five sizes and three weights,
+ * nothing else, so that a screen reads as one. Size tells a text's level, weight what heads something and what a
+ * control is set to, colour what is secondary:
  *
  * - [display], a screen's title;
  * - [title], what heads a sheet or a section of a page;
  * - [cardTitle], a room's name on its card, a step under a title;
- * - [heading] and [body], everything else that is read or touched, a name strong, the rest regular: a row, a label
- *   and its value, a key, a tab, a field, a subtitle, running text;
+ * - [heading], [value] and [body], everything else that is read or touched, a name strong, the value a control or a
+ *   row is set to a step over the rest, which is regular: a row, a label, a key, a tab, a field, a subtitle, running
+ *   text;
  * - [label], only the line under a name, such as a card's state or a row's room, a time, a hint under a field, and the
  *   figures along a graph.
  *
- * What heads something is set at [STRONG], a little short of bold, everything else at [REGULAR], a little over
- * regular. The badge's figures ([small]) are part of its mark, not text to read. The large titles run a little
- * tighter, their words a little further apart (see [wordSpacing]). Figures are tabular throughout, so a value that
- * moves under a finger, a temperature, a percentage, a slider's value, does not shift its neighbours. Sizes are sp,
- * so the phone's font scale applies.
+ * What heads something is set at [STRONG], a little short of bold, a value at [MEDIUM], everything else at [REGULAR], a
+ * little over regular, so that a label and its value read as two levels, "Brightness" quiet and regular, "60 %" in the
+ * first ink and a step heavier. The badge's figures ([small]) are part of its mark, not text to read. The large titles
+ * run a little tighter, their words a little further apart (see [wordSpacing]). Figures are tabular throughout, so a
+ * value that moves under a finger, a temperature, a percentage, a slider's value, does not shift its neighbours. Sizes
+ * are sp, so the phone's font scale applies.
  *
  * What heads something, a title or a name, breaks its lines as a heading does, into lines of about one length; running
  * text and labels break as paragraphs do. Every text breaks between whole words, a name in a list's row or a line of
@@ -58,10 +60,16 @@ public object TextStyles {
     public val heading: TextStyle = style(size = 15f, weight = STRONG, tracking = -0.01f, height = 1.25f)
 
     /**
-     * Everything else that is read or touched: a row, what a control sets and its value, the words of a key, a tab or a
-     * field, a subtitle and running text.
+     * Everything else that is read or touched: a row, what a control sets, the words of a key, a tab or a field, a
+     * subtitle and running text.
      */
     public val body: TextStyle = style(size = 15f, weight = REGULAR, height = 1.4f)
+
+    /**
+     * The value a control or a row is set to, at its end, as large as the label at its start ([body]) and a step
+     * heavier: a slider's "60 %", a menu's "Balanced", a row's "Living Room".
+     */
+    public val value: TextStyle = style(size = 15f, weight = MEDIUM, height = 1.4f)
 
     /**
      * Only the line under a name: a card's state, a row's room, a time, a hint or an error under a field; and the
@@ -81,6 +89,7 @@ internal fun wordSpacing(style: TextStyle): TextUnit =
     if (style.fontSize.isSp && style.fontSize.value >= LARGE_TITLE) WORD_SPACING.em else TextUnit.Unspecified
 
 private const val REGULAR = 420
+private const val MEDIUM = 520
 private const val STRONG = 630
 private const val TITLE_TRACKING = -0.025f
 private const val WORD_SPACING = 0.04f
@@ -89,7 +98,7 @@ private const val WORD_SPACING = 0.04f
 private const val LARGE_TITLE = 18f
 
 private val geologica: Map<Int, FontFamily> =
-    listOf(REGULAR, STRONG).associateWith { weight ->
+    listOf(REGULAR, MEDIUM, STRONG).associateWith { weight ->
         FontFamily(
             Font(
                 resId = R.font.geologica,

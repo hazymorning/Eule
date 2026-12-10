@@ -7,6 +7,21 @@ import androidx.compose.ui.unit.dp
 public object Sizes {
     /** Every control's touch target, whatever it shows. */
     public val touch: Dp = 48.dp
+
+    /**
+     * The one height of every control and row, wherever it stands: a slider, a key across a sheet or a screen, tabs, a
+     * field, a menu, a row of a group, and the width of a round key, such as a stepper's minus and plus or a player's
+     * play on its sheet. Taller only where its words need more room, by the same room over and under them for all
+     * ([Spacing.related]), so that controls that stand together stay as tall as each other. What else stands in a
+     * row, a switch, a glyph, a mark or a key, stands in its middle and never makes it taller.
+     */
+    public val control: Dp = 56.dp
+
+    /**
+     * A row with a line of detail under its name, such as a speaker's room: one step taller than a row of one line
+     * ([control]), the same for every such row, so that its two lines keep room over and under them.
+     */
+    public val detailRow: Dp = 64.dp
     public val hairline: Dp = 1.dp
 
     /**
@@ -30,6 +45,14 @@ public object Sizes {
      * ([cardGlyph]), as nothing around it gives it weight, alone or on its face ([iconFace]).
      */
     public val iconGlyph: Dp = 28.dp
+
+    /**
+     * The glyph that heads a sheet, beside its title ([io.github.hazymorning.zuhause.design.icon.GlyphMark]): the
+     * glyphs' own 24 grid, its strokes [headStroke] wide, as heavy as the title's letters, so that it holds the head's
+     * start as its switch holds the end; filled while its device is on.
+     */
+    public val iconHead: Dp = 24.dp
+    public val headStroke: Dp = 2.dp
 
     /**
      * The face a device's glyph stands on over its name in a section of buttons: a card's face made small, more than a
@@ -164,19 +187,24 @@ public object Sizes {
     public val coverLines: Dp = 40.dp
 
     /**
-     * A slider's track, in which its thumb stands, wherever it lies: tall enough to read its value inside it and to
-     * take it at a glance, as large as play is. The thumb is an upright bar [sliderThumb] wide and [SLIDER_THUMB_SHARE]
-     * of the track's height, so that it never stands past the track, and its centre keeps [sliderEnd] from either end
-     * of the track, so that the fill around it, as it stands in from the fill's end about as far as from its edges, is
-     * never narrower than it is round.
+     * A slider's thumb, where it shows one: on a track of colours, which has no fill to show its value, an upright bar
+     * [sliderThumb] wide and [SLIDER_THUMB_SHARE] of the track's height, its centre [sliderEnd] in from either end of
+     * the track.
      */
-    public val slider: Dp = 64.dp
     public val sliderThumb: Dp = 4.dp
     public const val SLIDER_THUMB_SHARE: Float = 0.5f
     public val sliderEnd: Dp = 12.dp
 
     /** How soft the shadow is that lifts a slider's white thumb off a track of colours. */
     public val thumbShadow: Dp = 3.dp
+
+    /**
+     * Where a slider tells a position, not an amount, such as a colour temperature: an upright mark [sliderMark] wide
+     * in the first ink, shown only [sliderMarkReach] in from the bar's top and its foot, so that it never crosses the
+     * words between, its centre at least [sliderEnd] in from either end.
+     */
+    public val sliderMark: Dp = 3.dp
+    public val sliderMarkReach: Dp = 10.dp
 
     /** How far from a slider thumb's centre a touch takes the thumb where it is, rather than the value under it. */
     public val thumbReach: Dp = 16.dp
@@ -190,8 +218,8 @@ public object Sizes {
     /** A placeholder that stands for a heading's words while the page loads: as tall as their capitals and more. */
     public val placeholderWords: Dp = 16.dp
 
-    /** Action keys, such as the remote's Back or a blind's Open, and a source's key. */
-    public val key: Dp = 44.dp
+    /** The caret where typing goes, as wide as a field draws it: it stands beside the words and needs its own room. */
+    public val caret: Dp = 2.dp
 
     public val pendingRing: Dp = 2.dp
     public val pendingRingInset: Dp = 3.dp
@@ -220,11 +248,8 @@ public object Sizes {
      */
     public val headFade: Dp = 48.dp
 
-    /** A glyph to choose, such as for a tab of the bottom navigation: a square that holds it with room around. */
-    public val choice: Dp = 56.dp
-
-    /** A light mood's disc on its tile. */
-    public val moodDisc: Dp = 28.dp
+    /** A light mood's disc at the start of its tile, as large as a row's icon ([icon]). */
+    public val moodDisc: Dp = 20.dp
 
     /** A sheet's width at most, on a screen wider than a phone's. */
     public val sheetWidth: Dp = 440.dp
@@ -237,15 +262,13 @@ public object Sizes {
 
     /**
      * A switch: a pill [toggleWidth] by [toggleHeight], its knob [toggleKnobOn] across while it is on and the smaller
-     * [toggleKnobOff] while it is off, as the phone's own switches.
+     * [toggleKnobOff] while it is off, when the pill is only a ring [toggleRing] wide, as the phone's own switches.
      */
     public val toggleWidth: Dp = 52.dp
     public val toggleHeight: Dp = 32.dp
     public val toggleKnobOn: Dp = 24.dp
     public val toggleKnobOff: Dp = 16.dp
-
-    /** A stepper's round keys, minus and plus, either side of its value. */
-    public val stepKey: Dp = 56.dp
+    public val toggleRing: Dp = 2.dp
 
     /** The ring around play that tells how far what plays has come, and the room between it and the button. */
     public val progressRing: Dp = 3.dp

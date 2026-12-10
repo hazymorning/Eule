@@ -14,6 +14,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.min
 import io.github.hazymorning.zuhause.design.card.CardAction
 import io.github.hazymorning.zuhause.design.control.RoundButton
@@ -67,7 +68,9 @@ public fun PlayerCover(cover: ImageBitmap?, modifier: Modifier = Modifier, glyph
  * A player's transport, in the middle under what plays: play or pause on its large round key ([PlayPause]), as on the
  * player bar, with how far what plays has come in the ring around it ([progress]), between the steps back and on,
  * which stand without a face and only where the player can take them ([onPrevious], [onNext]): a track back and on, or
- * on a TV the arrows left and right ([steps]). With [isPending] an arc turns around play.
+ * on a TV the arrows left and right ([steps]). With [isPending] an arc turns around play. On Music's page play is the
+ * large key ([Sizes.playerPlay]) over smaller steps; on a sheet every key is as tall as every control there ([size],
+ * [stepSize]), with the sheet's one gap between them ([gap]).
  */
 @Composable
 public fun PlayerTransport(
@@ -79,33 +82,36 @@ public fun PlayerTransport(
     steps: PlayerSteps = PlayerSteps.Tracks,
     isPending: Boolean = false,
     progress: PlayProgress? = null,
+    size: Dp = Sizes.playerPlay,
+    stepSize: Dp = Sizes.playerStep,
+    gap: Dp = Spacing.group,
 ) {
     val (previous, next) = stepActions(steps = steps, onPrevious = onPrevious, onNext = onNext)
     Row(
         modifier = modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Spacing.group, Alignment.CenterHorizontally),
+        horizontalArrangement = Arrangement.spacedBy(gap, Alignment.CenterHorizontally),
     ) {
-        previous?.let { Step(it) }
+        previous?.let { Step(it, stepSize) }
         PlayPause(
             isPlaying = isPlaying,
             onPlayPause = onPlayPause,
-            size = Sizes.playerPlay,
+            size = size,
             isPending = isPending,
             progress = progress,
         )
-        next?.let { Step(it) }
+        next?.let { Step(it, stepSize) }
     }
 }
 
 @Composable
-private fun Step(step: CardAction.Tap) {
+private fun Step(step: CardAction.Tap, size: Dp) {
     RoundButton(
         glyph = step.glyph,
         description = step.description,
         onTap = step.onTap,
         tone = RoundTone.Clear,
-        size = Sizes.playerStep,
+        size = size,
     )
 }
 

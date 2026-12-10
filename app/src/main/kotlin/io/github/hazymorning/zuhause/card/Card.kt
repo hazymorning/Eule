@@ -33,14 +33,16 @@ import io.github.hazymorning.zuhause.media.rememberCover
 import io.github.hazymorning.zuhause.media.titleOf
 import io.github.hazymorning.zuhause.sheet.LocalSheets
 import io.github.hazymorning.zuhause.sheet.SheetKey
+import io.github.hazymorning.zuhause.sheet.onlySwitches
 
 /**
  * A card of Home's favourites, a room or Lights, every type through the one device card: it tells the state, and a tap
- * opens what sets the device, its sheet, such as a light's switch and brightness, or a speaker's or TV's player. The
- * card follows the home's state, which already holds the expectation of a command, so it changes at once. A card lies
- * across the row on one line ([isWide]), or in half of one where it is [isCompact], as among the favourites, as tall as
- * its icon with the inset around it; else it is a tile. A scene is a card like any device's, whose sheet starts it;
- * where the cards of a grid are not all tiles ([isWholeTile]), as in a room's grid, it lies as a favourite does, in
+ * opens what sets the device, its sheet, such as a light's switch and brightness, or a speaker's or TV's player; what
+ * only switches ([onlySwitches]), such as a socket, switches at the tap instead and opens its sheet at a long press.
+ * The card follows the home's state, which already holds the expectation of a command, so it changes at once. A card
+ * lies across the row on one line ([isWide]), or in half of one where it is [isCompact], as among the favourites, as
+ * tall as its icon with the inset around it; else it is a tile. A scene is a card like any device's, whose sheet starts
+ * it; where the cards of a grid are not all tiles ([isWholeTile]), as in a room's grid, it lies as a favourite does, in
  * half the row. A speaker or TV across the row is the player card, with a player's three keys at its end; on a tile it
  * keeps play or pause there. TalkBack offers the device's one action on the card as well, such as turning a light on or
  * off, through [onSend], which takes a command and whether it is a use of its own. In edit mode ([isEditing]) the grip
@@ -104,6 +106,7 @@ fun Card(
                 leadsWithStatus = player?.isPlaying == true,
                 isEditing = isEditing,
                 form = shape,
+                isSwitch = onlySwitches(card),
                 end =
                 player?.takeIf { shape == CardForm.Tile }?.let { shown ->
                     {
@@ -141,6 +144,7 @@ fun CardIcon(card: CardUiState, onSend: (Command, Boolean) -> Unit, hasFace: Boo
         action = action(card, onSend),
         isPending = card.isPending,
         error = card.error?.let { errorText(it) },
+        isSwitch = onlySwitches(card),
     )
 }
 

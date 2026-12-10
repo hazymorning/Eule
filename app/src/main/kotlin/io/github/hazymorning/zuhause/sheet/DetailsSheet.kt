@@ -1,5 +1,7 @@
 package io.github.hazymorning.zuhause.sheet
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Composable
@@ -14,6 +16,7 @@ import io.github.hazymorning.zuhause.design.Formats
 import io.github.hazymorning.zuhause.design.icon.Glyph
 import io.github.hazymorning.zuhause.design.settings.SettingsGroup
 import io.github.hazymorning.zuhause.design.settings.SettingsRow
+import io.github.hazymorning.zuhause.design.sheet.ControlGap
 import io.github.hazymorning.zuhause.design.sheet.SheetMessage
 import io.github.hazymorning.zuhause.design.state.StatusNote
 import io.github.hazymorning.zuhause.haclient.CardType
@@ -24,15 +27,14 @@ import io.github.hazymorning.zuhause.haclient.ControlState
 /**
  * A device's controls on its sheet, by its type, or why it cannot be reached, in the order every sheet keeps
  * ([io.github.hazymorning.zuhause.design.sheet.SheetFrame]): first the control the sheet is for, across it, such as a
- * lamp's brightness, the switch of what only switches ([PowerSwitch]), a blind's position over its Open, Stop and
- * Shut ([CoverKeys]) or a thermostat's target; then what sets it finer; then what to choose, such as a robot vacuum's
- * suction. What the sheet is there to do, such as a scene's Activate or a lock's hold, stands at its foot
- * ([deviceFoot]), a lock's code right over it. What it reads and its history lie folded under the sheet's Details
- * ([deviceDetails]), but a sensor's history, which is what its sheet is for. Its state stands in the sheet's head, not
- * here, and a control tells its own value, so that nothing is said twice. A thermostat shows the target its keys
- * [steps]; a lock takes its [code] here. Every control sends through [send] with whether the command is a use of its
- * own; [still] fetches a camera's still. A command that failed says why at the top. Each part is a block of the sheet,
- * a group's gap from the next.
+ * lamp's brightness, a blind's position over its Open, Stop and Shut ([CoverKeys]) or a thermostat's target; then what
+ * sets it finer; then what to choose, such as a robot vacuum's suction. What the sheet is there to do, such as a
+ * scene's Activate or a lock's hold, stands at its foot ([deviceFoot]), a lock's code right over it. What it reads and
+ * its history lie folded under the sheet's Details ([deviceDetails]), but a sensor's history, which is what its sheet
+ * is for. Its state stands in the sheet's head, not here, and a control tells its own value, so that nothing is said
+ * twice. A thermostat shows the target its keys [steps]; a lock takes its [code] here. Every control sends through
+ * [send] with whether the command is a use of its own; [still] fetches a camera's still. A command that failed says why
+ * at the top, the sheet's gap over the device's controls, which stand a control's gap apart, as one group.
  */
 @Composable
 internal fun DetailsSheet(
@@ -48,12 +50,14 @@ internal fun DetailsSheet(
         card.state == ControlState.Unavailable -> {
             SheetMessage(stringResource(R.string.sheet_offline_message, card.name))
         }
-        onlySwitches(card) -> PowerSwitch(state, send)
+        onlySwitches(card) -> Unit
         card.type == CardType.Light -> LightDetails(state, send)
         card.type == CardType.Climate -> ClimateDetails(state, send, steps)
         card.type == CardType.Cover -> {
-            CoverDetails(state, send)
-            CoverKeys(state, send)
+            Column(verticalArrangement = Arrangement.spacedBy(ControlGap)) {
+                CoverDetails(state, send)
+                CoverKeys(state, send)
+            }
         }
         card.type == CardType.Lock -> LockCode(state, code)
         card.type == CardType.Camera -> CameraDetails(card, still)

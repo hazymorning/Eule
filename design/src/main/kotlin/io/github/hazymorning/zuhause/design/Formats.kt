@@ -34,7 +34,6 @@ public object Formats {
 
     private const val DEGREE = "°"
     private const val MINUS = "\u2212"
-    private const val NO_BREAK_SPACE = "\u00A0"
     private const val ZERO_WIDTH_SPACE = "\u200B"
     private const val WATT = "W"
     private const val KILOWATT = "kW"
@@ -76,19 +75,21 @@ public object Formats {
     public fun weatherTemperature(value: Double, locale: Locale): String =
         number(value = value, decimals = 0, locale = locale) + DEGREE
 
-    /** Brightness, position, volume, humidity, battery: a whole percent ("75%", German "75 %"). */
+    /**
+     * Brightness, position, volume, humidity, battery: a whole percent, a narrow no-break space before its sign
+     * ("75 %"), as before every unit.
+     */
     public fun percentage(value: Int, locale: Locale): String = percentage(value = value.toDouble(), locale = locale)
 
-    private fun percentage(value: Double, locale: Locale): String {
-        val space = if (locale.language == Locale.GERMAN.language) NO_BREAK_SPACE else ""
-        return number(value = value, decimals = 0, locale = locale) + space + PERCENT
-    }
+    private fun percentage(value: Double, locale: Locale): String =
+        number(value = value, decimals = 0, locale = locale) + NARROW_NO_BREAK_SPACE + PERCENT
 
     /**
-     * A value with the unit as Home Assistant sends it ("62.5 W", "640 ppm"). [precision] is Home
-     * Assistant's display precision for the control, if it has one. Power from 10 000 W shows in kW;
-     * a value in "%" is a whole percentage ("87%", German "87 %"); a temperature in degrees is a
-     * measured temperature, as every temperature the app reads ("21.3°").
+     * A value with the unit as Home Assistant sends it, a narrow no-break space between them ("62.5 W",
+     * "640 ppm"), so that the two stay together and read as one. [precision] is Home Assistant's display
+     * precision for the control, if it has one. Power from 10 000 W shows in kW; a value in "%" is a whole
+     * percentage ("87 %"); a temperature in degrees is a measured temperature, as every temperature the
+     * app reads ("21.3°").
      */
     public fun valueWithUnit(value: Double, unit: String?, precision: Int?, locale: Locale): String {
         if (unit == PERCENT) return percentage(value = value, locale = locale)
@@ -107,7 +108,7 @@ public object Formats {
                 number(value = value, decimals = decimals, locale = locale)
             }
         val shownUnit = if (isKilowatts) KILOWATT else unit
-        return if (shownUnit.isNullOrEmpty()) text else text + NO_BREAK_SPACE + shownUnit
+        return if (shownUnit.isNullOrEmpty()) text else text + NARROW_NO_BREAK_SPACE + shownUnit
     }
 
     /**

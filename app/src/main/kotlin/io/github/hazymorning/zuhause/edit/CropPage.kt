@@ -6,6 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -36,8 +37,8 @@ import io.github.hazymorning.zuhause.design.theme.Zuhause
 import io.github.hazymorning.zuhause.design.theme.rounded
 import io.github.hazymorning.zuhause.room.LocalOwnPictures
 import io.github.hazymorning.zuhause.sheet.SheetKey
-import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
+import kotlinx.coroutines.launch
 
 /**
  * The part of a picked photo a room shows: the photo fills a frame shaped as a room's head, and a drag chooses the
@@ -68,7 +69,7 @@ internal fun cropPage(app: App, key: SheetKey.Crop, onDone: () -> Unit): EditPag
     val useText = stringResource(R.string.edit_crop_use)
     val action =
         (picked as? Picked.Open)?.let { open ->
-            SheetAction(text = useText, onTap = { use(open) }, isPending = isStoring)
+            SheetAction(text = useText, onTap = { use(open) }, isPending = isStoring, canWait = true)
         }
     return EditPage(
         title = stringResource(R.string.edit_crop_heading),
@@ -107,6 +108,7 @@ private fun Crop(picked: Picked, aspect: Float, position: Offset, onPositionChan
                 text = stringResource(R.string.edit_crop_hint),
                 style = Zuhause.type.label,
                 colour = Zuhause.colours.textSecondary,
+                modifier = Modifier.padding(horizontal = Zuhause.indent),
             )
         }
     }

@@ -23,7 +23,7 @@ import io.github.hazymorning.zuhause.tabs
 internal fun tabGlyphPage(app: App, key: SheetKey.TabGlyph, onDone: () -> Unit): EditPage? {
     val tabs by app.state.collectUiState { it.tabs }
     val tab = tabs.firstOrNull { it.key == key.tab } ?: return null
-    return EditPage(title = tabName(tab), subtitle = stringResource(R.string.edit_glyph)) {
+    return EditPage(title = tabName(tab), subtitle = stringResource(R.string.edit_glyph), glyph = tab.glyph) {
         GlyphChoice(
             glyphs = tabs.glyphsFor(tab.key),
             selected = tab.glyph,

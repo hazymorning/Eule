@@ -36,7 +36,8 @@ internal fun newRoomPage(app: App, sheets: Sheets): EditPage {
     ) {
         TextField(
             state = field,
-            placeholder = stringResource(R.string.edit_name),
+            placeholder = "",
+            label = stringResource(R.string.edit_name),
             error = stringResource(R.string.edit_room_exists).takeIf { isTaken },
             keyboardOptions =
             KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Done),

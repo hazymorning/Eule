@@ -15,7 +15,7 @@ import androidx.compose.ui.res.stringResource
 import io.github.hazymorning.zuhause.R
 import io.github.hazymorning.zuhause.design.Formats
 import io.github.hazymorning.zuhause.design.card.percentOf
-import io.github.hazymorning.zuhause.design.control.LabelledSlider
+import io.github.hazymorning.zuhause.design.control.Slider
 import io.github.hazymorning.zuhause.design.control.Tabs
 import io.github.hazymorning.zuhause.design.navigation.TitledList
 import io.github.hazymorning.zuhause.design.settings.AccentChoice
@@ -121,8 +121,8 @@ private fun AppearanceList(
                     rows =
                     listOf {
                         val locale = LocalConfiguration.current.locales[0]
-                        LabelledSlider(
-                            label = stringResource(R.string.settings_corners_roundness),
+                        Slider(
+                            description = stringResource(R.string.settings_corners_roundness),
                             valueText = Formats.percentage(percentOf(corners.share), locale),
                             value = corners.share,
                             onValueChange = { onCorners(Corners.at(it)) },

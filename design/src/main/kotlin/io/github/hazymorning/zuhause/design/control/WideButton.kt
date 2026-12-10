@@ -31,7 +31,8 @@ import io.github.hazymorning.zuhause.design.theme.tappable
  * Connect or Keep, stands in the accent, so that the eye finds it first; every other action lies on a control's face.
  * Where the action switches something, the key wears that state as its card does ([keyFace]): in the accent while what
  * it changes is on or runs ([isOn]). A change of state comes on softly. While [isPending] a ring turns beside its text
- * and further taps do nothing; while not [isEnabled] it stands faded and takes none.
+ * and further taps do nothing; while not [isEnabled] it lies on a control's face whatever it is, its words faded, and
+ * takes none, as nothing that cannot be done yet wears the accent.
  */
 @Composable
 public fun WideButton(
@@ -43,16 +44,17 @@ public fun WideButton(
     isPending: Boolean = false,
     isEnabled: Boolean = true,
 ) {
-    val face by animateColorAsState(keyFace(isMain || isOn), Motion.state(), label = "face")
-    val ink by animateColorAsState(keyInk(isMain || isOn), Motion.state(), label = "ink")
+    val isLit = isEnabled && (isMain || isOn)
+    val face by animateColorAsState(keyFace(isLit), Motion.state(), label = "face")
+    val ink by animateColorAsState(keyInk(isLit), Motion.state(), label = "ink")
     Row(
         modifier =
         modifier
             .fillMaxWidth()
-            .heightIn(min = Sizes.touch)
-            .alpha(if (isEnabled) 1f else Alphas.disabled)
+            .heightIn(min = Sizes.control)
             .tappable(onTap = onTap, isEnabled = isEnabled && !isPending)
             .background(face, rounded(Radii.control))
+            .alpha(if (isEnabled) 1f else Alphas.disabled)
             .padding(horizontal = Spacing.inset, vertical = Spacing.row),
         horizontalArrangement = Arrangement.spacedBy(Spacing.related, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,

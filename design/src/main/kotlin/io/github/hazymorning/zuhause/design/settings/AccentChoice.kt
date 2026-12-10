@@ -57,7 +57,7 @@ import io.github.hazymorning.zuhause.design.Formats
 import io.github.hazymorning.zuhause.design.R
 import io.github.hazymorning.zuhause.design.card.percentOf
 import io.github.hazymorning.zuhause.design.control.ColourWheel
-import io.github.hazymorning.zuhause.design.control.LabelledSlider
+import io.github.hazymorning.zuhause.design.control.Slider
 import io.github.hazymorning.zuhause.design.control.SliderTrack
 import io.github.hazymorning.zuhause.design.control.TextField
 import io.github.hazymorning.zuhause.design.control.rememberHaptics
@@ -207,8 +207,8 @@ private fun OwnColour(pick: Pick, onPicked: () -> Unit) {
             valueText = pick.colour.hex,
             modifier = Modifier.align(Alignment.CenterHorizontally),
         )
-        LabelledSlider(
-            label = stringResource(R.string.accent_brightness),
+        Slider(
+            description = stringResource(R.string.accent_brightness),
             valueText = Formats.percentage(percentOf(pick.value), locale),
             value = pick.value,
             onValueChange = { pick.value = it },

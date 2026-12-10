@@ -48,8 +48,16 @@ internal class Frame(
     }
 }
 
-/** The whole hours a quarter of a day apart from [start] to [end], in epoch milliseconds, on the phone's clock. */
-internal fun hoursBetween(start: Long, end: Long, zone: ZoneId = ZoneId.systemDefault()): List<Long> {
+/**
+ * The whole hours [apart] hours apart from [start] to [end], in epoch milliseconds, on the phone's clock: a quarter of
+ * a day apart unless given, from midnight on.
+ */
+internal fun hoursBetween(
+    start: Long,
+    end: Long,
+    apart: Int = HOURS_APART,
+    zone: ZoneId = ZoneId.systemDefault(),
+): List<Long> {
     val first =
         Instant
             .ofEpochMilli(start)
@@ -60,7 +68,7 @@ internal fun hoursBetween(start: Long, end: Long, zone: ZoneId = ZoneId.systemDe
     return generateSequence(first) { it.plusHours(1) }
         .map { it.atZone(zone) }
         .takeWhile { it.toInstant().toEpochMilli() < end }
-        .filter { it.hour % HOURS_APART == 0 }
+        .filter { it.hour % apart == 0 }
         .map { it.toInstant().toEpochMilli() }
         .toList()
 }

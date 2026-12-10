@@ -50,7 +50,8 @@ internal fun newSectionPage(app: App, sheets: Sheets, key: SheetKey.NewSection):
     ) {
         TextField(
             state = field,
-            placeholder = stringResource(R.string.edit_name),
+            placeholder = "",
+            label = stringResource(R.string.edit_name),
             keyboardOptions =
             KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
             onImeAction = { create() },

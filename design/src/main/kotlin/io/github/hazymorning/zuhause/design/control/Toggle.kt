@@ -13,6 +13,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -27,10 +29,11 @@ import io.github.hazymorning.zuhause.design.theme.tappable
 
 /**
  * A switch, as the phone's own: a pill ([Sizes.toggleWidth] by [Sizes.toggleHeight]) with its knob at the end it
- * stands at. On, the pill takes the accent and the larger knob the accent's ink, at its end; off, the pill lies on a
- * control's face and the smaller knob in the second ink at its start, so that it tells its state by its colour as much
- * as by where its knob stands. A tap turns it over ([onToggle]), and its touch is the whole of a key around it. A ring
- * turns around it while the home has not confirmed ([isPending]). TalkBack reads it as a switch, by [description].
+ * stands at. On, the pill takes the accent and the larger knob the accent's ink, at its end; off, the pill is only a
+ * ring ([Sizes.toggleRing]) around what it stands on, with no face of its own, and the smaller knob at its start, both
+ * in the second ink, so that it tells its state by its shape and colour as much as by where its knob stands. A tap
+ * turns it over ([onToggle]), and its touch is the whole of a key around it. A ring turns around it while the home has
+ * not confirmed ([isPending]). TalkBack reads it as a switch, by [description].
  */
 @Composable
 public fun Toggle(
@@ -44,9 +47,14 @@ public fun Toggle(
     val colours = Zuhause.colours
     val haptics = rememberHaptics()
     val track by animateColorAsState(
-        if (isOn) colours.accent else Zuhause.controlFace,
+        if (isOn) colours.accent else colours.accent.copy(alpha = 0f),
         Motion.state(),
         label = "track",
+    )
+    val ring by animateColorAsState(
+        if (isOn) colours.accent else colours.textSecondary,
+        Motion.state(),
+        label = "ring",
     )
     val knob by animateColorAsState(
         if (isOn) colours.onAccent else colours.textSecondary,
@@ -79,7 +87,15 @@ public fun Toggle(
                 .alpha(if (isEnabled) 1f else Alphas.disabled),
         ) {
             val middle = size.height / 2
+            val width = Sizes.toggleRing.toPx()
             drawRoundRect(color = track, cornerRadius = CornerRadius(middle))
+            drawRoundRect(
+                color = ring,
+                topLeft = Offset(x = width / 2, y = width / 2),
+                size = Size(width = size.width - width, height = size.height - width),
+                cornerRadius = CornerRadius(middle - width / 2),
+                style = Stroke(width = width),
+            )
             val radius = lerp(Sizes.toggleKnobOff.toPx(), Sizes.toggleKnobOn.toPx(), at) / 2
             val centre = lerp(middle, size.width - middle, at)
             drawCircle(color = knob, radius = radius, center = Offset(x = centre, y = middle))

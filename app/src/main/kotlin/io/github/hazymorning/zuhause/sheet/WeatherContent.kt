@@ -14,7 +14,7 @@ import io.github.hazymorning.zuhause.design.Formats
 import io.github.hazymorning.zuhause.design.icon.Glyph
 import io.github.hazymorning.zuhause.design.settings.SettingsGroup
 import io.github.hazymorning.zuhause.design.settings.SettingsRow
-import io.github.hazymorning.zuhause.design.theme.Spacing
+import io.github.hazymorning.zuhause.design.sheet.SheetGap
 import io.github.hazymorning.zuhause.design.weather.ForecastHour
 import io.github.hazymorning.zuhause.design.weather.ForecastRow
 import io.github.hazymorning.zuhause.design.weather.HourlyForecast
@@ -41,7 +41,7 @@ fun WeatherContent(weather: Weather) {
     val degrees = { value: Double? -> value?.let { Formats.weatherTemperature(it, locale) } ?: Formats.UNKNOWN_NUMBER }
     val today = LocalDate.now()
     val days = weatherDays(weather, today, ZoneId.systemDefault()).take(Counts.forecastDays)
-    Column(verticalArrangement = Arrangement.spacedBy(Spacing.group)) {
+    Column(verticalArrangement = Arrangement.spacedBy(SheetGap)) {
         val readings = readings(weather)
         if (readings.isNotEmpty()) {
             SettingsGroup(

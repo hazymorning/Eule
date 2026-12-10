@@ -1,22 +1,22 @@
 package io.github.hazymorning.zuhause.design.control
 
 import androidx.compose.animation.Crossfade
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import io.github.hazymorning.zuhause.design.icon.Glyph
 import io.github.hazymorning.zuhause.design.icon.GlyphIcon
 import io.github.hazymorning.zuhause.design.settings.LocalIsInGroup
@@ -30,14 +30,19 @@ import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
 import io.github.hazymorning.zuhause.design.theme.block
 import io.github.hazymorning.zuhause.design.theme.rounded
+import io.github.hazymorning.zuhause.design.theme.tappable
 
 /**
- * A setting that is on or off as a row: on the page a card of its own, on a sheet ([Zuhause.isOnSurface]) and in a
- * group ([SettingsGroup]) right on its face, as the rows there are; its [label], over one quiet [detail] where it has
- * one, and at the end a mark, which holds a check on the accent while the setting is on and lies empty while it is off.
- * No word stands beside it that could be read as what a tap would do rather than what is. The whole row toggles it;
- * [lead] is what stands first in it, such as the glyph of a place, and takes its own taps. A row that is not
- * [isEnabled] recedes and takes no tap, such as a place to add while the menu is full.
+ * One of a list to take in or leave out, as a row: on the page a card of its own, on a sheet ([Zuhause.isOnSurface])
+ * and in a group ([SettingsGroup]) right on its face, as the rows there are, as tall as every row; its [label], over
+ * one quiet [detail] where it has one, and at its end the check in the accent while it is taken in ([isOn]), as a
+ * chosen option has it, and nothing while it is left out. No word stands beside it that could be read as what a tap
+ * would do rather than what is. The whole row takes it in or out; [lead] is what stands first in it, such as the glyph
+ * of a place, and takes no tap of its own. Where a long press does something of its own ([onLongTap]), such as
+ * choosing the glyph of a tab, TalkBack offers it by [longLabel], as a card that switches opens its sheet so. A row
+ * that is not [isEnabled] takes no tap, and its words recede, such as a place to add while the menu is full, or a page
+ * the menu always has; its check keeps the accent, which never fades. A setting that is only on or off is a switch
+ * beside its name instead ([Toggle]).
  */
 @Composable
 public fun SwitchBar(
@@ -48,48 +53,52 @@ public fun SwitchBar(
     detail: String? = null,
     isEnabled: Boolean = true,
     lead: (@Composable () -> Unit)? = null,
+    onLongTap: (() -> Unit)? = null,
+    longLabel: String? = null,
 ) {
     val colours = Zuhause.colours
     val haptics = rememberHaptics()
-    val off = Zuhause.controlFace
-    val fill by animateColorAsState(if (isOn) colours.accent else off, Motion.state(), label = "fill")
+    val words = Modifier.alpha(if (isEnabled) 1f else Alphas.disabled)
     Row(
         modifier =
         modifier
             .fillMaxWidth()
-            .alpha(if (isEnabled) 1f else Alphas.disabled)
-            .toggleable(
-                value = isOn,
-                interactionSource = null,
-                indication = null,
-                enabled = isEnabled,
+            .semantics { toggleableState = ToggleableState(isOn) }
+            .tappable(
+                onTap = {
+                    if (isEnabled) {
+                        haptics.toggle(!isOn)
+                        onToggle(!isOn)
+                    }
+                },
                 role = Role.Checkbox,
-            ) { on ->
-                haptics.toggle(on)
-                onToggle(on)
-            }
+                isEnabled = isEnabled || onLongTap != null,
+                isDimmed = isEnabled,
+                onLongTap = onLongTap,
+                longLabel = longLabel,
+            )
             .then(
                 if (Zuhause.isOnSurface || LocalIsInGroup.current) {
                     Modifier
                 } else {
-                    Modifier.block(rounded(Radii.card)).padding(horizontal = Spacing.inset)
+                    Modifier.block(rounded(Radii.card)).padding(horizontal = Zuhause.inset)
                 },
             )
-            .padding(vertical = Spacing.row),
+            .heightIn(min = if (detail != null) Sizes.detailRow else Sizes.control),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Spacing.item),
     ) {
-        lead?.invoke()
-        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.line)) {
+        if (lead != null) Box(modifier = words) { lead() }
+        Column(
+            modifier = Modifier.weight(1f).then(words).padding(vertical = Spacing.related),
+            verticalArrangement = Arrangement.spacedBy(Spacing.line),
+        ) {
             Text(text = label, style = Zuhause.type.body, colour = colours.textPrimary)
             if (detail != null) Text(text = detail, style = Zuhause.type.label, colour = colours.textSecondary)
         }
-        Box(
-            modifier = Modifier.size(Sizes.switchMark).background(fill, rounded(Radii.control)),
-            contentAlignment = Alignment.Center,
-        ) {
+        Box(modifier = Modifier.size(Sizes.iconSmall), contentAlignment = Alignment.Center) {
             Crossfade(targetState = isOn, animationSpec = Motion.fade(), label = "mark") { shown ->
-                if (shown) GlyphIcon(glyph = Glyph.Check, tint = colours.onAccent, size = Sizes.iconSmall)
+                if (shown) GlyphIcon(glyph = Glyph.Check, tint = colours.accent, size = Sizes.iconSmall)
             }
         }
     }

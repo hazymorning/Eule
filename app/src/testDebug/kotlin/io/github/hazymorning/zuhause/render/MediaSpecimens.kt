@@ -33,6 +33,7 @@ import io.github.hazymorning.zuhause.media.allSpeakers
 import io.github.hazymorning.zuhause.media.musicUiState
 import io.github.hazymorning.zuhause.media.playAlongOf
 import io.github.hazymorning.zuhause.media.playerSubtitle
+import io.github.hazymorning.zuhause.media.playerTitle
 import io.github.hazymorning.zuhause.media.remoteUiState
 import io.github.hazymorning.zuhause.media.startOrder
 import io.github.hazymorning.zuhause.media.whatPlays
@@ -244,7 +245,12 @@ private fun SpeakerSheet(players: List<PlayerUiState>) {
     val speaker = checkNotNull(musicUiState(players).idle.firstOrNull())
     ZuhauseTheme {
         SheetOnCanvas {
-            SheetFrame(title = speaker.name, glyph = Glyph.Speaker, subtitle = playerSubtitle(speaker)) {
+            SheetFrame(
+                title = playerTitle(speaker),
+                glyph = Glyph.Speaker,
+                subtitle = playerSubtitle(speaker),
+                isActive = speaker.isPlaying,
+            ) {
                 PlayerDetails(player = speaker, onSend = { _, _, _ -> }, streams = playAlongOf(players, speaker.id))
             }
         }
@@ -256,7 +262,12 @@ private fun Sheet(players: List<PlayerUiState>) {
     val tv = players.first { it.isTv }
     ZuhauseTheme {
         SheetOnCanvas {
-            SheetFrame(title = tv.name, glyph = Glyph.Tv, subtitle = playerSubtitle(tv)) {
+            SheetFrame(
+                title = playerTitle(tv),
+                glyph = Glyph.Tv,
+                subtitle = playerSubtitle(tv),
+                isActive = tv.isPlaying,
+            ) {
                 PlayerDetails(player = tv, onSend = { _, _, _ -> })
             }
         }

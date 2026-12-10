@@ -18,6 +18,7 @@ import io.github.hazymorning.zuhause.design.control.TextLink
 import io.github.hazymorning.zuhause.design.media.SpeakerRow
 import io.github.hazymorning.zuhause.design.navigation.TitledList
 import io.github.hazymorning.zuhause.design.settings.ListRow
+import io.github.hazymorning.zuhause.design.settings.OpensRow
 import io.github.hazymorning.zuhause.design.settings.RowMark
 import io.github.hazymorning.zuhause.design.settings.SettingsGroup
 import io.github.hazymorning.zuhause.design.settings.SettingsSection
@@ -251,8 +252,9 @@ internal fun BundleScreen(
 }
 
 /**
- * In a card's or player's sheet in edit mode, its bundle as one row among those that hold everywhere: the players it
- * shows as one with, or the offer to bundle it; a tap opens its bundle page. None for a player that bundles with none.
+ * In a card's or player's sheet in edit mode, its bundle as one row among those that hold everywhere, as every row
+ * there: its name at the start, the players it shows as one with at the end, or None, and a chevron; a tap opens its
+ * bundle page. None for a player that bundles with none.
  */
 @Composable
 internal fun bundleRows(host: Host, pages: Pages, main: ControlId): List<@Composable () -> Unit> {
@@ -261,17 +263,11 @@ internal fun bundleRows(host: Host, pages: Pages, main: ControlId): List<@Compos
     if (shown.candidates.isEmpty()) return emptyList()
     val others = shown.candidates.filter { it.id in shown.members }
     return listOf {
-        ListRow(
-            title =
-            if (others.isEmpty()) {
-                stringResource(R.string.edit_bundle_open)
-            } else {
-                pluralStringResource(R.plurals.edit_bundle_with, others.size, others.size)
-            },
-            detail = others.joinToString(Formats.SEPARATOR) { it.name }.ifEmpty { null },
-            mark = RowMark.Next,
+        val none = stringResource(R.string.edit_bundle_none)
+        OpensRow(
+            label = stringResource(R.string.edit_bundle_row),
+            value = others.joinToString(Formats.SEPARATOR) { it.name }.ifEmpty { none },
             onTap = { pages.open(BundleKey(main)) },
-            isPlain = true,
         )
     }
 }

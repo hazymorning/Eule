@@ -2,13 +2,13 @@ package io.github.hazymorning.zuhause.design.media
 
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -24,14 +24,16 @@ import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
+import io.github.hazymorning.zuhause.design.theme.block
 import io.github.hazymorning.zuhause.design.theme.endingOnWords
 import io.github.hazymorning.zuhause.design.theme.rounded
 
 /**
  * A camera's [still] across the sheet with [caption] under it, such as the time it was taken or that the camera gives
- * no picture; a new still fades in over the last. Until one has come, a muted block with the camera glyph stands in,
- * its ring turning while [isLoading]. The caption stands where every text of a sheet stands, on the sheet's line under
- * the picture, whatever it says, and, the sheet's last line, ends on its baseline.
+ * no picture; a new still fades in over the last. Until one has come, a block on the face every block of a sheet lies
+ * on ([block]) stands in with the camera glyph, its ring turning while [isLoading]. The caption stands where every
+ * text of a sheet stands, on its content line ([Zuhause.indent]) under the picture, whatever it says, and, the sheet's
+ * last line, ends on its baseline.
  */
 @Composable
 public fun CameraStill(
@@ -53,7 +55,7 @@ public fun CameraStill(
                 .fillMaxWidth()
                 .aspectRatio(Sizes.STILL_ASPECT)
                 .clip(shape)
-                .background(colours.surfaceOff),
+                .block(shape),
             contentAlignment = Alignment.Center,
         ) {
             Crossfade(targetState = still, animationSpec = Motion.fade(), label = "still") { shown ->
@@ -82,7 +84,12 @@ public fun CameraStill(
             }
         }
         if (caption != null) {
-            Text(text = caption, style = Zuhause.type.body, colour = colours.textSecondary)
+            Text(
+                text = caption,
+                style = Zuhause.type.body,
+                colour = colours.textSecondary,
+                modifier = Modifier.padding(horizontal = Zuhause.indent),
+            )
         }
     }
 }

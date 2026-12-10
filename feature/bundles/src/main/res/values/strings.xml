@@ -20,11 +20,8 @@
     <string name="edit_bundle_remote">Remote</string>
     <string name="edit_bundle_both">Both</string>
     <string name="edit_bundle_all">All</string>
-    <string name="edit_bundle_open">Bundle with other players</string>
-    <plurals name="edit_bundle_with">
-        <item quantity="one">Bundled with %1$d player</item>
-        <item quantity="other">Bundled with %1$d players</item>
-    </plurals>
+    <string name="edit_bundle_row">Bundle</string>
+    <string name="edit_bundle_none">None</string>
     <string name="edit_bundle_dissolve">Dissolve bundle</string>
     <string name="bundles_heading">Bundle speakers</string>
     <string name="bundles_subtitle">One player for each speaker and TV</string>

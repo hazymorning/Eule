@@ -26,11 +26,16 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import io.github.hazymorning.zuhause.design.R
 import io.github.hazymorning.zuhause.design.control.RoundTone
+import io.github.hazymorning.zuhause.design.control.Toggle
 import io.github.hazymorning.zuhause.design.control.pendingRing
 import io.github.hazymorning.zuhause.design.control.rememberHaptics
 import io.github.hazymorning.zuhause.design.edit.EditGrip
@@ -80,8 +85,11 @@ public val LocalAcrossRow: ProvidableCompositionLocal<Boolean> = staticCompositi
  * theme ([activeFace]). A card that [leadsWithStatus], a speaker's while it plays, shows the status in bold, what
  * plays, with the name thin under it. [isPending] turns a ring around the icon until the home confirms; an [error]
  * takes the status line, in the warning red. TalkBack offers the device's one [action], such as turning a light on or
- * off, as an action of the card besides opening it, where the device can be reached. In edit mode ([isEditing]) the
- * grip stands at its end, in a box as large as the icon's at its start ([CardEnd]), in the place of what stands there
+ * off, as an action of the card besides opening it, where the device can be reached. A card of what only switches
+ * ([isSwitch]), such as a socket, is its switch: a tap runs its [action], turning it over, as a sheet would hold only
+ * the switch again, and a long press opens its sheet, for what it reads besides; on one line across the row it ends in
+ * the switch ([Toggle]), which tells its state where a chevron would promise more. In edit mode ([isEditing]) the grip
+ * stands at its end, in a box as large as the icon's at its start ([CardEnd]), in the place of what stands there
  * otherwise.
  */
 @Composable
@@ -100,10 +108,13 @@ public fun DeviceCard(
     isEditing: Boolean = false,
     form: CardForm = CardForm.Tile,
     end: (@Composable () -> Unit)? = null,
+    isSwitch: Boolean = false,
 ) {
     val colours = Zuhause.colours
     ErrorHaptic(error)
     val isOn = look == CardLook.Active
+    val quick = action?.takeIf { look != CardLook.Offline }
+    val switch = quick?.takeIf { isSwitch }
     val face by animateColorAsState(if (isOn) activeFace() else colours.surfaceOff, Motion.state(), label = "face")
     // On a sheet, already lifted itself, a card that is on stays flat.
     val raise by animateFloatAsState(if (isOn && !Zuhause.isOnSurface) 1f else 0f, Motion.state(), label = "raise")
@@ -130,6 +141,19 @@ public fun DeviceCard(
                 grip
             }
 
+            switch != null && (form == CardForm.Line || (form == CardForm.Compact && LocalAcrossRow.current)) -> {
+                // The card is the switch already: the one at its end shows its state, and TalkBack reads it once.
+                {
+                    Toggle(
+                        isOn = isOn,
+                        onToggle = switch.onTap,
+                        description = switch.description,
+                        modifier = Modifier.clearAndSetSemantics {},
+                        isPending = isPending,
+                    )
+                }
+            }
+
             form == CardForm.Line || (form == CardForm.Compact && LocalAcrossRow.current) -> {
                 {
                     CardEnd {
@@ -140,7 +164,6 @@ public fun DeviceCard(
 
             else -> null
         }
-    val quick = action?.takeIf { look != CardLook.Offline }
     val size =
         when (form) {
             CardForm.Tile -> Modifier.height(tileHeight())
@@ -151,13 +174,24 @@ public fun DeviceCard(
             .fillMaxWidth()
             .then(size)
             .raisedBy(raise = raise, face = face, shape = rounded(Radii.card))
-            .tappable(onTap = onOpen, label = stringResource(R.string.control_details))
-            .semantics {
-                if (quick != null) {
-                    customActions =
-                        listOf(CustomAccessibilityAction(label = quick.description) { true.also { quick.onTap() } })
-                }
-            }
+            .then(
+                if (switch != null) {
+                    Modifier.tappable(
+                        onTap = switch.onTap,
+                        role = Role.Switch,
+                        label = switch.description,
+                        onLongTap = onOpen,
+                        longLabel = stringResource(R.string.control_details),
+                    ).semantics { toggleableState = ToggleableState(isOn) }
+                } else {
+                    Modifier.tappable(onTap = onOpen, label = stringResource(R.string.control_details)).semantics {
+                        if (quick != null) {
+                            val run = { true.also { quick.onTap() } }
+                            customActions = listOf(CustomAccessibilityAction(label = quick.description, action = run))
+                        }
+                    }
+                },
+            )
             .padding(Spacing.inset)
     OnSurface(isOn = isOn) {
         when (form) {

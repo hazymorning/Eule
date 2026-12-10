@@ -5,23 +5,19 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.res.stringResource
 import io.github.hazymorning.zuhause.App
 import io.github.hazymorning.zuhause.AppState
 import io.github.hazymorning.zuhause.R
+import io.github.hazymorning.zuhause.design.control.DropdownRow
 import io.github.hazymorning.zuhause.design.control.Labelled
 import io.github.hazymorning.zuhause.design.control.Tabs
-import io.github.hazymorning.zuhause.design.icon.Glyph
-import io.github.hazymorning.zuhause.design.icon.GlyphIcon
 import io.github.hazymorning.zuhause.design.navigation.Tab
 import io.github.hazymorning.zuhause.design.navigation.tabName
-import io.github.hazymorning.zuhause.design.settings.ListRow
+import io.github.hazymorning.zuhause.design.settings.OpensRow
 import io.github.hazymorning.zuhause.design.settings.SettingsGroup
-import io.github.hazymorning.zuhause.design.theme.Sizes
-import io.github.hazymorning.zuhause.design.theme.Spacing
-import io.github.hazymorning.zuhause.design.theme.Text
-import io.github.hazymorning.zuhause.design.theme.Zuhause
+import io.github.hazymorning.zuhause.design.sheet.SheetAction
+import io.github.hazymorning.zuhause.design.sheet.SheetGap
 import io.github.hazymorning.zuhause.feature.collectUiState
 import io.github.hazymorning.zuhause.haclient.RoomId
 import io.github.hazymorning.zuhause.home.homeRooms
@@ -39,11 +35,12 @@ import io.github.hazymorning.zuhause.sheet.SheetKey
 import io.github.hazymorning.zuhause.sheet.Sheets
 
 /**
- * A section of a page in edit mode, from its heading, under its name and its page's: its name, the form it shows what
- * it holds in, a grid or a row that scrolls sideways, or, for cards, icons or buttons three to a row, each its icon
- * over its name, then its rows: what it holds with how many, which opens the list of what can stand in it, and taking
- * it off the page, a row as every action of an edit sheet is. Home's weather has its name and taking it off alone. Each
- * change applies at once; taking it off ends with [onDone]. Null once the section is gone.
+ * A section of a page in edit mode, from its heading, under its name and its page's: first the form it shows what it
+ * holds in, a grid or a row that scrolls sideways, or, for cards, icons or buttons three to a row, each its icon over
+ * its name, as tabs where they fit one row and else as the first row of the group, which unfolds them, as a
+ * thermostat's modes do; then, as the rows of one group, its name, typed right in its row, and what it holds with how
+ * many, which opens the list of what can stand in it. Home's weather has its name alone. Taking it off the page stands
+ * at the foot, in its words, and ends with [onDone]. Each change applies at once. Null once the section is gone.
  */
 @Composable
 internal fun sectionEditPage(app: App, sheets: Sheets, key: SheetKey.EditSection, onDone: () -> Unit): EditPage? {
@@ -53,39 +50,44 @@ internal fun sectionEditPage(app: App, sheets: Sheets, key: SheetKey.EditSection
     val automatic = shown.automatic ?: stringResource(automaticName(section, shown.topic))
     val name = shown.name ?: automatic
     val page = shown.room?.let { shown.page ?: stringResource(R.string.room_more_name) } ?: tabName(Tab.Home)
-    return EditPage(title = name, subtitle = page) {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.group)) {
-            Labelled(stringResource(R.string.edit_name)) {
-                NameField(name = name, automatic = automatic) { app.rename(section.subject, it) }
-            }
-            if (section != Section.Weather) {
-                Labelled(stringResource(R.string.edit_view)) {
-                    FormTabs(form = shown.form, forms = formsOf(section)) { app.setForm(section, it) }
-                }
-            }
+    val remove =
+        SheetAction(stringResource(R.string.edit_remove_section), onTap = {
+            app.removeSectionOf(shown)
+            onDone()
+        })
+    return EditPage(title = name, subtitle = page, actions = listOf(remove)) {
+        Column(verticalArrangement = Arrangement.spacedBy(SheetGap)) {
+            val forms = formsOf(section)
+            val view = stringResource(R.string.edit_view)
+            val isTabs = section != Section.Weather && forms.size <= MOST_TABS
+            if (isTabs) Labelled(view) { FormTabs(form = shown.form, forms = forms) { app.setForm(section, it) } }
+            val label = stringResource(R.string.edit_name)
             val rows =
                 buildList<@Composable () -> Unit> {
-                    if (section != Section.Weather) {
-                        val choose =
-                            if (section == Section.Rooms) R.string.edit_choose_rooms else R.string.edit_choose_cards
+                    if (section != Section.Weather && !isTabs) {
                         add {
-                            ListRow(
-                                title = stringResource(choose),
-                                onTap = { sheets.open(SheetKey.Add(AddPlace.Of(section))) },
-                                isPlain = true,
-                                action = { Count(shown.count) },
+                            DropdownRow(
+                                label = view,
+                                options = forms.map { stringResource(formName(it)) },
+                                selected = forms.indexOf(shown.form).takeIf { it >= 0 },
+                                onSelect = { app.setForm(section, forms[it]) },
                             )
                         }
                     }
                     add {
-                        ListRow(
-                            title = stringResource(R.string.edit_remove_section),
-                            isPlain = true,
-                            onTap = {
-                                app.removeSectionOf(shown)
-                                onDone()
-                            },
-                        )
+                        NameField(name = name, automatic = automatic, label = label) {
+                            app.rename(section.subject, it)
+                        }
+                    }
+                    if (section != Section.Weather) {
+                        val holds = if (section == Section.Rooms) R.string.home_rooms else R.string.edit_tiles
+                        add {
+                            OpensRow(
+                                label = stringResource(holds),
+                                value = shown.count.toString(),
+                                onTap = { sheets.open(SheetKey.Add(AddPlace.Of(section))) },
+                            )
+                        }
                     }
                 }
             SettingsGroup(rows = rows)
@@ -174,14 +176,13 @@ private fun App.removeSectionOf(shown: SectionEditUiState) {
     }
 }
 
-// The [forms] a section takes, in words, two to a row of tabs: the cards' grid and row over the icons and buttons.
+// The [forms] a section takes, in words, as one row of tabs: Home's rooms in a grid or a row.
 @Composable
 private fun FormTabs(form: SectionForm, forms: List<SectionForm>, onSelect: (SectionForm) -> Unit) {
     Tabs(
         options = forms.map { stringResource(formName(it)) },
         selected = forms.indexOf(form).takeIf { it >= 0 },
         onSelect = { onSelect(forms[it]) },
-        columns = FORMS_TO_A_ROW,
     )
 }
 
@@ -198,13 +199,5 @@ private fun formName(form: SectionForm): Int =
         SectionForm.Buttons -> R.string.edit_form_buttons
     }
 
-// How many a section holds, before the chevron that opens the list of what can stand in it.
-@Composable
-private fun Count(count: Int) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.related)) {
-        Text(text = count.toString(), style = Zuhause.type.body, colour = Zuhause.colours.textSecondary)
-        GlyphIcon(glyph = Glyph.ChevronRight, tint = Zuhause.colours.textSecondary, size = Sizes.iconSmall)
-    }
-}
-
-private const val FORMS_TO_A_ROW = 2
+// The most forms that stand as tabs in one row, as the most modes of a thermostat do; more unfold from a row.
+private const val MOST_TABS = 3

@@ -45,6 +45,18 @@ internal fun oklch(lightness: Double, chroma: Double, hue: Double): Color {
     return srgb(l, low, hue)
 }
 
+/** How far apart two colours lie in OKLab, as the eye tells them apart: 0 for one colour, 1 from black to white. */
+internal fun distance(one: Color, other: Color): Double {
+    val a = one.toOklch()
+    val b = other.toOklch()
+    val across = a.chroma * cos(Math.toRadians(a.hue)) - b.chroma * cos(Math.toRadians(b.hue))
+    val along = a.chroma * sin(Math.toRadians(a.hue)) - b.chroma * sin(Math.toRadians(b.hue))
+    return hypot(a.lightness - b.lightness, hypot(across, along))
+}
+
+/** WCAG's least contrast for text: what the words on a slider's fill keep, and white on the light theme's accent. */
+internal const val TEXT_CONTRAST: Double = 4.5
+
 /** The contrast of two opaque colours by WCAG 2, from 1 to 21. */
 internal fun contrast(one: Color, other: Color): Double {
     val a = one.luminance().toDouble() + FLARE

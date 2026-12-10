@@ -345,8 +345,11 @@ class GapsTest {
         val switch = compose.onAllNodesWithText(FAVOURITE, useUnmergedTree = true).fetchSemanticsNodes().first()
         val row = compose.onAllNodesWithText(ROOM_ROW, useUnmergedTree = true).fetchSemanticsNodes().first()
         assertGap(expected = none, from = switch.positionInRoot.x, to = row.positionInRoot.x, what = "switch to row")
+        // A row with a detail is one height whatever its words, which stand in its middle; the hint keeps a heading's
+        // gap under the row, the group's edge.
+        val words = (text(ROOM_ROW).top + text(SECOND).bottom) / 2
         val hint = text(HINT).top
-        assertGap(expected = Spacing.row + Spacing.heading, from = text(SECOND).bottom, to = hint, what = "hint")
+        assertGap(expected = Sizes.detailRow / 2 + Spacing.heading, from = words, to = hint, what = "hint")
     }
 
     // Shows [content] on a phone, in the theme, and measures it.

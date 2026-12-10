@@ -164,9 +164,8 @@ private val formerAccents =
 
 private const val NEUTRAL = "Neutral"
 
-// WCAG's least contrast for text, which the symbol on the accent keeps, as a count on it is text, and for a control
-// against what lies around it.
-private const val TEXT_CONTRAST = 4.5
+// WCAG's least contrast for a control against what lies around it; the symbol on the accent keeps the one for text
+// ([TEXT_CONTRAST]), as a count on it is text.
 private const val LEAST_CONTRAST = 3.0
 
 // The lightness and most chroma of an own accent in the dark theme, as the concept's accents have there, and how much

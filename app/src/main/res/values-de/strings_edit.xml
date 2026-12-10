@@ -37,7 +37,7 @@
     <string name="edit_crop_failed">Dieses Bild lässt sich nicht öffnen.</string>
     <string name="edit_create">Erstellen</string>
     <string name="edit_room_exists">Es gibt schon einen Raum mit diesem Namen.</string>
-    <string name="edit_search">Nach Name oder Raum suchen</string>
+    <string name="edit_search">Name oder Raum suchen</string>
     <string name="edit_no_match">Keine Treffer für „%1$s“.</string>
     <plurals name="edit_more_matches">
         <item quantity="one">%1$d weiterer Treffer. Grenz die Suche ein, um ihn zu sehen.</item>
@@ -62,8 +62,8 @@
     <string name="edit_remove_action">Von dieser Seite entfernen</string>
     <string name="edit_on_this_page">Auf dieser Seite</string>
     <string name="edit_everywhere">Überall</string>
-    <string name="edit_remove">Entfernen</string>
-    <string name="edit_hide">Ausblenden</string>
+    <string name="edit_remove">Hier entfernen</string>
+    <string name="edit_hide">Überall ausblenden</string>
     <string name="edit_glyph">Symbol</string>
     <string name="edit_recent">Zuletzt entfernt</string>
     <string name="edit_matches">Treffer</string>
@@ -87,6 +87,7 @@
     <string name="edit_new_section">Neue Sektion</string>
     <string name="edit_choose_cards">Kacheln wählen</string>
     <string name="edit_choose_rooms">Räume wählen</string>
+    <string name="edit_tiles">Kacheln</string>
     <string name="edit_remove_section">Sektion entfernen</string>
     <string name="edit_section">Sektion</string>
     <string name="edit_sections">Sektionen</string>

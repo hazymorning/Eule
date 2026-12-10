@@ -52,10 +52,11 @@ import kotlin.math.sin
 
 // The sheets on the live home, each whole in its frame on the dimmed canvas, however tall: in the app a taller one
 // scrolls under its head. A device sheet is the first of its type, its details folded as it opens, the light the one
-// that takes the most, "lightOff" one that is off and "switchOn" the first switch turned on; "lightDetails" and
-// "climateDetails" unfold their details, and "vacuumSuction" the vacuum's, with its suction unfolded too; with nothing
-// unavailable, "offline" shows the first device as if it were; "glyphs" is the sheet of Music's tab in edit mode. What
-// a device measured over the day is a calm day's curve, as the home has no history to give a render.
+// that takes the most, "lightOff" one that is off and "switchOn" the first switch turned on; "lightDetails", a light
+// that holds others where the home has one, and "climateDetails" unfold their details, and "vacuumSuction" the
+// vacuum's, with its suction unfolded too; with nothing unavailable, "offline" shows the first device as if it were;
+// "glyphs" is the sheet of Music's tab in edit mode. What a device measured over the day is a calm day's curve, as the
+// home has no history to give a render.
 val sheetSpecimens: List<Specimen> =
     listOf(
         Specimen(
@@ -64,7 +65,7 @@ val sheetSpecimens: List<Specimen> =
             mapOf(
                 "light" to { home: Home? -> Device(appState(checkNotNull(home))) { it.richestLight() } },
                 "lightDetails" to { home: Home? ->
-                    Device(appState(checkNotNull(home)), isUnfolded = true) { it.richestLight() }
+                    Device(appState(checkNotNull(home)), isUnfolded = true) { it.lightGroup() }
                 },
                 "lightOff" to { home: Home? -> Device(appState(checkNotNull(home))) { it.lightOff() } },
                 "switch" to { home: Home? -> Device(appState(checkNotNull(home))) { it.firstOf(CardType.Switch) } },
@@ -106,6 +107,7 @@ val sheetSpecimens: List<Specimen> =
                 "scene", "camera", "sensor", "generic", "vacuum", "vacuumOut", "vacuumSuction", "offline", "weather",
                 "connection", "glyphs",
             ),
+            pictures = setOf("camera"),
             taps = mapOf("vacuumSuction" to listOf(TestTags.SUCTION)),
         ),
     )
@@ -186,6 +188,10 @@ private fun List<DetailsSheetUiState>.vacuumOut(phase: VacuumPhase): DetailsShee
         copy(card = card.copy(state = ControlState.Vacuum(phase, fanSpeed), capabilities = capabilities))
     }
 
+// The first light that holds others, whose Details list them; else the light that takes the most, which has none.
+private fun List<DetailsSheetUiState>.lightGroup(): DetailsSheetUiState? =
+    firstOrNull { it.card.type == CardType.Light && it.included.isNotEmpty() } ?: richestLight()
+
 // More than any count of capabilities, so a light that is on always comes first.
 private const val LIT = 10
 
@@ -262,8 +268,8 @@ private fun Connection() {
 @Composable
 private fun Glyphs() {
     Frame {
-        SheetFrame(title = tabName(Tab.Music), glyph = Glyph.Edit, subtitle = stringResource(R.string.edit_glyph)) {
-            val music = defaultTabs.first { it.tab == Tab.Music }
+        val music = defaultTabs.first { it.tab == Tab.Music }
+        SheetFrame(title = tabName(Tab.Music), glyph = music.glyph, subtitle = stringResource(R.string.edit_glyph)) {
             GlyphChoice(glyphs = defaultTabs.glyphsFor(Tab.Music.name), selected = music.glyph, onSelect = {})
         }
     }
