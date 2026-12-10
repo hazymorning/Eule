@@ -25,6 +25,7 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.decodeFromJsonElement
 import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.longOrNull
+import java.security.MessageDigest
 import java.time.DateTimeException
 import java.time.Instant
 import java.time.LocalDateTime
@@ -435,15 +436,18 @@ private fun StateJson.toClimateState(domain: String): ControlState.Climate =
     )
 
 // A picture elsewhere than on the server is left out: the app talks to no one else. The player's own copy of such a
-// picture is entity_picture_local. The group comes from all players' reports together (regrouped). What a TV shows
-// has a name only where it is more than its id: an integration that knows no name for an app gives its id, such as
-// "de.exaring.waipu", until the app is named in the integration's options.
+// picture is entity_picture_local. A logo an integration shows where it has no cover is no cover, and is left out too
+// ([isStandIn]). The group comes from all players' reports together (regrouped). What a TV shows has a name only where
+// it is more than its id: an integration that knows no name for an app gives its id, such as "de.exaring.waipu",
+// until the app is named in the integration's options.
 private fun StateJson.toMediaState(phase: MediaPhase): ControlState.Media =
     ControlState.Media(
         phase = phase,
         title = attributes.string("media_title"),
         artist = attributes.string("media_artist"),
-        picture = attributes.string("entity_picture_local") ?: attributes.string("entity_picture").onServer(),
+        picture =
+        (attributes.string("entity_picture_local") ?: attributes.string("entity_picture").onServer())
+            ?.takeUnless(::isStandIn),
         volume = attributes.double("volume_level"),
         isMuted = attributes.boolean("is_volume_muted"),
         source = attributes.string("source"),
@@ -540,6 +544,23 @@ private val JsonObject.isGroupPlayer: Boolean get() = string("mass_player_type")
 private val StateJson?.isGroupPlayer: Boolean get() = this?.run { attributes.isGroupPlayer } == true
 
 private fun String?.onServer(): String? = this?.takeIf { it.startsWith("/") }
+
+/**
+ * Whether [picture], a player's picture on the server, is a logo its integration shows where it has no cover: the
+ * WiiM integration's, which it serves through Home Assistant's media proxy under the name "pywiim:embedded-logo".
+ * The proxy's address carries a key of the name ([WIIM_LOGO]), as for every picture of a player, so that the logo is
+ * told by its address alone, without fetching it, and no cover's address ever carries that key.
+ */
+internal fun isStandIn(picture: String): Boolean =
+    picture.substringAfter('?', missingDelimiterValue = "").split('&').any { it == "cache=$WIIM_LOGO" }
+
+// The media proxy's key of the WiiM integration's logo: the first 16 hex digits of the SHA-256 of the name it serves
+// the logo under, as Home Assistant keys the picture of a player.
+private val WIIM_LOGO: String =
+    MessageDigest.getInstance("SHA-256")
+        .digest("pywiim:embedded-logo".toByteArray())
+        .joinToString(separator = "") { "%02x".format(it) }
+        .take(16)
 
 // The state attributes of a calendar entity describe its event under way or next to come, in the server's local time.
 private fun JsonObject.toEvent(zone: ZoneId): CalendarEvent? {
