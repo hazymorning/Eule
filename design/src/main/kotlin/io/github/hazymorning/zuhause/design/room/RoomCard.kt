@@ -2,23 +2,24 @@ package io.github.hazymorning.zuhause.design.room
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.layout.Layout
-import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import io.github.hazymorning.zuhause.design.card.CardEnd
 import io.github.hazymorning.zuhause.design.card.Columns
-import io.github.hazymorning.zuhause.design.card.grownWidth
 import io.github.hazymorning.zuhause.design.card.tileHeight
 import io.github.hazymorning.zuhause.design.control.RoundTone
 import io.github.hazymorning.zuhause.design.edit.EditGrip
@@ -32,22 +33,19 @@ import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
-import io.github.hazymorning.zuhause.design.theme.endingOnWords
 import io.github.hazymorning.zuhause.design.theme.raisedShadow
 import io.github.hazymorning.zuhause.design.theme.rounded
 import io.github.hazymorning.zuhause.design.theme.tappable
-import kotlin.math.min
-import kotlin.math.roundToInt
 
 /**
  * A room's card in Home's row of rooms, as wide as [roomCardWidth] and as tall as [roomCardHeight]: its picture, a
  * quiet ground receded into the card's own face and the more towards its foot, bright under dark words in the light
- * theme and dark under light ones in the dark theme, or the face of a room without one, which
- * while the room's lights are on ([isActive]) is the accent dimmed to a face, raised in the light theme, as a device
- * card's that is on; the room's [glyph] in its top corner; and its [name] and [summary] in the lower corner, each on
- * one line, the summary in a second ink as a tile's state is. What it holds stands as far in from its edges as the card
- * is large ([roomInset]). A tap opens the room. In edit mode ([isEditing]) the grip stands at its top end, where a
- * device card's does.
+ * theme and dark under light ones in the dark theme, or the face of a room without one, which while the room's lights
+ * are on ([isActive]) is the accent dimmed to a face, raised in the light theme, as a device card's that is on; the
+ * room's [glyph] in its top corner; and its [name] and [summary] at its foot, each on one line, the summary in a second
+ * ink as a tile's state is. It holds them as a device's tile holds its icon and words, as large and as far in from its
+ * edges ([RoomFront]). A tap opens the room. In edit mode ([isEditing]) the grip stands at its top end, where a device
+ * card's does.
  */
 @Composable
 public fun RoomCard(
@@ -67,17 +65,13 @@ public fun RoomCard(
         onTap = onTap,
         modifier = modifier.height(roomCardHeight()),
     ) {
-        RoomInset(
-            start = { RoomGlyph(glyph = glyph, onPicture = picture != null, isActive = isActive) },
-            end = { RoomEnd(isEditing = isEditing) },
-            words = {
-                RoomName(
-                    name = name,
-                    summary = summary,
-                    isTile = false,
-                    modifier = Modifier.endingOnWords(),
-                )
-            },
+        RoomFront(
+            name = name,
+            summary = summary,
+            glyph = glyph,
+            onPicture = picture != null,
+            isActive = isActive,
+            isEditing = isEditing,
         )
     }
 }
@@ -90,17 +84,18 @@ public fun RoomCard(
 public fun roomCardHeight(): Dp = tileHeight() + Sizes.roomCardRise
 
 /**
- * The width of a room's card in Home's row of rooms on a page of [columns]: [Columns.room] at font scale 1, and wider
- * as its words grow at a larger one ([grownWidth]), as its height grows with them ([roomCardHeight]).
+ * The width of a room's card in Home's row of rooms on a page of [columns]: a column's, so that two rooms stand side
+ * by side, each as wide as a favourite's card under the row where they lie two to a row, and the row keeps the page's
+ * lines. At a large font scale the page has fewer columns ([Columns.perRow]), and a room's words keep their room.
  */
-@Composable
-public fun roomCardWidth(columns: Columns): Dp = columns.grownWidth(columns.room)
+public fun roomCardWidth(columns: Columns): Dp = columns.column
 
 /**
  * A room's tile in Home's rooms grid, as tall as a device's tile, so that a grid of rooms and the favourites under it
  * keep one line: its picture or the face of a room without one, the accent dimmed to a face while its lights are on
- * ([isActive]), its [glyph] in its top corner, and its [name] and [summary] at the foot, each on one line. A tap opens
- * the room. In edit mode ([isEditing]) the grip stands at its top end, where a device tile's does.
+ * ([isActive]), its [glyph] in its top corner, and its [name] and [summary] at the foot, each on one line, as a
+ * room's card holds them ([RoomFront]). A tap opens the room. In edit mode ([isEditing]) the grip stands at its top
+ * end, where a device tile's does.
  */
 @Composable
 public fun RoomTile(
@@ -120,24 +115,16 @@ public fun RoomTile(
         onTap = onTap,
         modifier = modifier.fillMaxWidth().height(tileHeight()),
     ) {
-        RoomInset(
-            start = { RoomGlyph(glyph = glyph, onPicture = picture != null, isActive = isActive) },
-            end = { RoomEnd(isEditing = isEditing) },
-            words = {
-                RoomName(name = name, summary = summary, isTile = true, modifier = Modifier)
-            },
+        RoomFront(
+            name = name,
+            summary = summary,
+            glyph = glyph,
+            onPicture = picture != null,
+            isActive = isActive,
+            isEditing = isEditing,
         )
     }
 }
-
-/**
- * How far a room's card or tile keeps what it holds in from its edges, by the length of its shorter side [side]: as far
- * as a device's tile does ([Spacing.inset]) at a tile's size ([Sizes.tile]), and in proportion further on a larger
- * card, so that the words of a large card do not crowd its corner, yet at most half as far again, so that they stand
- * only a little further in than a tile's.
- */
-public fun roomInset(side: Dp): Dp =
-    (Spacing.inset * (side / Sizes.tile)).coerceIn(Spacing.inset, Spacing.inset * MOST_INSET)
 
 // A room's picture or face, raised while its lights are on in the light theme, tapped as one, with [content] over it.
 @Composable
@@ -164,36 +151,38 @@ private fun RoomFace(
     }
 }
 
-// What a room's card holds, as far in from its edges as [roomInset] says for its size, measured as it is laid out: the
-// [start], its glyph, at its top start, the [end], the grip in edit mode, at its top end, and the [words] in its lower
-// corner, as wide as the card leaves them.
+// What a room's card or tile holds, as a device's tile holds its own, as far in from its edges ([Spacing.inset]): its
+// glyph in the box a device's icon stands in at its top start and, in edit mode, the grip at its top end, on one centre
+// line, and its name over its summary at its foot, under that line.
 @Composable
-private fun RoomInset(start: @Composable () -> Unit, end: @Composable () -> Unit, words: @Composable () -> Unit) {
-    val parts = listOf(start, end, words)
-    Layout(contents = parts, modifier = Modifier.fillMaxSize()) { (starts, ends, texts), constraints ->
-        val width = constraints.maxWidth
-        val height = constraints.maxHeight
-        val inset = roomInset(min(width, height).toDp()).toPx().roundToInt()
-        val room = (width - inset * 2).coerceAtLeast(0)
-        val shownStart = starts.firstOrNull()?.measure(Constraints(maxWidth = room))
-        val shownEnd = ends.firstOrNull()?.measure(Constraints(maxWidth = room))
-        val gap = Spacing.related.roundToPx()
-        // The words keep under the band the grip takes in edit mode, as a device card's keep under its icon.
-        val band = Sizes.iconBox.roundToPx()
-        val wordsRoom = (height - inset * 2 - band - gap).coerceAtLeast(0)
-        val shownWords = texts.first().measure(Constraints(maxWidth = room, maxHeight = wordsRoom))
-        layout(width, height) {
-            shownStart?.place(inset, inset)
-            shownEnd?.place(width - inset - shownEnd.width, inset)
-            shownWords.place(inset, height - inset - shownWords.height)
+private fun RoomFront(
+    name: String,
+    summary: String,
+    glyph: Glyph,
+    onPicture: Boolean,
+    isActive: Boolean,
+    isEditing: Boolean,
+) {
+    Column(modifier = Modifier.fillMaxSize().padding(Spacing.inset)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            RoomGlyph(glyph = glyph, onPicture = onPicture, isActive = isActive)
+            RoomEnd(isEditing = isEditing)
         }
+        RoomName(
+            name = name,
+            summary = summary,
+            modifier = Modifier.weight(1f).fillMaxWidth().padding(top = Spacing.related),
+        )
     }
 }
 
-// The room's glyph in its top start corner, as large as a device card's ([Sizes.cardGlyph]) and without a face of its
-// own, as far in from the card's edges as its words, so that glyph and name keep one line down the card: in the first
-// ink on the room's picture, as its name, else in the accent while its lights are on and in the second ink while they
-// are off, as a device's glyph is.
+// The room's glyph in its top start corner, in the box a device card's icon stands in ([Sizes.iconBox]) and as large
+// ([Sizes.cardGlyph]), without a face of its own: in the first ink on the room's picture, as its name, else in the
+// accent while its lights are on and in the second ink while they are off, as a device's glyph is.
 @Composable
 private fun RoomGlyph(glyph: Glyph, onPicture: Boolean, isActive: Boolean) {
     val colours = Zuhause.colours
@@ -204,7 +193,9 @@ private fun RoomGlyph(glyph: Glyph, onPicture: Boolean, isActive: Boolean) {
             else -> colours.textSecondary
         }
     val ink by animateColorAsState(target, Motion.state(), label = "ink")
-    GlyphIcon(glyph = glyph, tint = ink, size = Sizes.cardGlyph)
+    Box(modifier = Modifier.size(Sizes.iconBox), contentAlignment = Alignment.Center) {
+        GlyphIcon(glyph = glyph, tint = ink, size = Sizes.cardGlyph)
+    }
 }
 
 // The grip in a room's top end corner in edit mode, in the box a device card's stands in ([CardEnd]); outside edit mode
@@ -218,23 +209,14 @@ private fun RoomEnd(isEditing: Boolean) {
     )
 }
 
+// The room's name over its summary at the foot of [modifier]'s room, in a device tile's styles and its gap between
+// them: the name strong, the summary in a second ink, as a device's state.
 @Composable
-private fun RoomName(name: String, summary: String, isTile: Boolean, modifier: Modifier) {
+private fun RoomName(name: String, summary: String, modifier: Modifier) {
     val ink = roomInk()
-    Column(modifier = modifier) {
-        Text(
-            text = name,
-            style = if (isTile) Zuhause.type.heading else Zuhause.type.cardTitle,
-            colour = ink.strong,
-            maxLines = 1,
-        )
-        Text(
-            text = summary,
-            style = Zuhause.type.label,
-            colour = ink.muted,
-            maxLines = 1,
-            modifier = Modifier.padding(top = Spacing.line),
-        )
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(Spacing.line, Alignment.Bottom)) {
+        Text(text = name, style = Zuhause.type.heading, colour = ink.strong, maxLines = 1)
+        Text(text = summary, style = Zuhause.type.label, colour = ink.muted, maxLines = 1)
     }
 }
 
@@ -245,6 +227,3 @@ private val gripTone: RoundTone = RoundTone.Raised
 // picture eases into the dark its words stand on rather than meeting it at a line.
 private const val CARD_SCRIM = 0.12f
 private const val TILE_SCRIM = 0.08f
-
-// How much further in than a tile's inset a room's words stand at most.
-private const val MOST_INSET = 1.5f

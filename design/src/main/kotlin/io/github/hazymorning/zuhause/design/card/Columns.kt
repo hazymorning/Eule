@@ -12,15 +12,14 @@ import io.github.hazymorning.zuhause.design.theme.Spacing
 /**
  * The widths a page's rows are built from, so that what lies under one another shares its lines: the [column] of a
  * tile, [perRow] of them side by side in the [width] between the page's margins; a [half] column, two of which with
- * the gap between them make a column; the [wide] step of three halves, a tile and a half; and a [room]'s card in
- * Home's row of rooms, a little less than three quarters of that. A row that scrolls sideways sets its items by them.
+ * the gap between them make a column; and the [wide] step of three halves, a tile and a half. A row that scrolls
+ * sideways sets its items by them.
  */
 @Immutable
 public data class Columns(val width: Dp, val perRow: Int) {
     public val column: Dp get() = (width - Spacing.item * (perRow - 1)) / perRow
     public val half: Dp get() = (width - Spacing.item * (HALVES - 1)) / HALVES
     public val wide: Dp get() = half * WIDE_HALVES + Spacing.item * (WIDE_HALVES - 1)
-    public val room: Dp get() = wide * ROOM_SHARE
 }
 
 /**
@@ -58,6 +57,3 @@ public fun pageColumns(pageWidth: Dp): Columns =
 // A page's row is four halves wide, whatever its tiles' columns; the wide step takes three of them.
 private const val HALVES = 4
 private const val WIDE_HALVES = 3
-
-// A room's card in Home's row of rooms is narrower than the wide step, so that more of the next room shows beside it.
-private const val ROOM_SHARE = 0.72f

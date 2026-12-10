@@ -15,13 +15,12 @@ import androidx.compose.ui.unit.sp
 import io.github.hazymorning.zuhause.design.R
 
 /**
- * The type scale, all in Geologica, upright and with its soft ends (no sharpness): five sizes and three weights,
+ * The type scale, all in Geologica, upright and with its soft ends (no sharpness): four sizes and three weights,
  * nothing else, so that a screen reads as one. Size tells a text's level, weight what heads something and what a
  * control is set to, colour what is secondary:
  *
  * - [display], a screen's title;
  * - [title], what heads a sheet or a section of a page;
- * - [cardTitle], a room's name on its card, a step under a title;
  * - [heading], [value] and [body], everything else that is read or touched, a name strong, the value a control or a
  *   row is set to a step over the rest, which is regular: a row, a label, a key, a tab, a field, a subtitle, running
  *   text;
@@ -49,12 +48,6 @@ public object TextStyles {
      * name in the bar it has gone up under, the title of what plays.
      */
     public val title: TextStyle = style(size = 20f, weight = STRONG, tracking = TITLE_TRACKING, height = 1.2f)
-
-    /**
-     * A room's name on its card in Home's row of rooms: a step under a section's title over the row, so that the
-     * names of a row of rooms stay quieter than what heads it.
-     */
-    public val cardTitle: TextStyle = style(size = 18f, weight = STRONG, tracking = TITLE_TRACKING, height = 1.2f)
 
     /** A name that heads its tile, card or row: a device, a room, what is playing. */
     public val heading: TextStyle = style(size = 15f, weight = STRONG, tracking = -0.01f, height = 1.25f)
@@ -94,8 +87,8 @@ private const val STRONG = 630
 private const val TITLE_TRACKING = -0.025f
 private const val WORD_SPACING = 0.04f
 
-// The smallest size of a large title, a room's name on its card.
-private const val LARGE_TITLE = 18f
+// The smallest size of a large title, a sheet's or a section's.
+private const val LARGE_TITLE = 20f
 
 private val geologica: Map<Int, FontFamily> =
     listOf(REGULAR, MEDIUM, STRONG).associateWith { weight ->
