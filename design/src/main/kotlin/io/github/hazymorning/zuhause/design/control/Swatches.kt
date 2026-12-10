@@ -30,6 +30,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Dp
 import io.github.hazymorning.zuhause.design.R
 import io.github.hazymorning.zuhause.design.sheet.ControlGap
 import io.github.hazymorning.zuhause.design.theme.Alphas
@@ -46,12 +47,15 @@ import kotlin.math.abs
 
 /**
  * The light sheet's six light moods (`FixedColours.swatches`) as tiles to choose one from, each as tall as every
- * control and on a control's face: its colour as a small disc at its start, its name after it. The [selected] one is
- * filled with the accent, its name in the accent's ink, as the chosen part of tabs is. They lie three to a row where
- * each tile holds its disc and its name on one line, else two, as with a large font, a control's gap apart either way
- * ([ControlGap]), as the controls of one group; a tile grows with a name that still runs onto a second line, and its
- * row with it. While the lamp is off (not [isActive]) they recede as every control that sets what is off does
- * ([Alphas.off]), and a tap on one switches the lamp on in its colour.
+ * control and on a control's face: its colour as a small disc at its start, as far in from the tile's side as a row's
+ * words are ([Zuhause.inset]), so that the discs at the start of the tiles stand on the content line, and its name
+ * after it. The [selected] one is filled with the accent, its name in the accent's ink, as the chosen part of tabs is.
+ * They lie three to a row where each tile holds its disc and its name on one line, else two, else one to a row, as on
+ * a narrow phone or with a large font: so every tile keeps the height of every control and no name breaks, as keys
+ * stand one under the other where their words do not fit beside. They stand a control's gap apart ([ControlGap]), as
+ * the controls of one group; only a name too long even for a row of its own runs onto a second line. While the lamp
+ * is off (not [isActive]) they recede as every control that sets what is off does ([Alphas.off]), and a tap on one
+ * switches the lamp on in its colour.
  */
 @Composable
 public fun ColourSwatches(
@@ -74,15 +78,17 @@ public fun ColourSwatches(
         val style = Zuhause.type.body
         val measurer = rememberTextMeasurer()
         val widest = remember(names, style, measurer) { names.maxOf { measurer.measure(it, style).size.width } }
-        // Whether the widest name fits a tile of a full row beside its disc: the tile's share of the width, less its
-        // sides, its disc and the gap after it.
-        val fits =
+        // The most tiles to a row whose widest name fits its tile beside its disc on one line: the tile's share of the
+        // width, less its sides, its disc and the gap after it; else one to a row.
+        val inset = Zuhause.inset
+        val perRow =
             with(LocalDensity.current) {
                 val gap = ControlGap.roundToPx()
-                val beside = Spacing.inset.roundToPx() * 2 + Sizes.moodDisc.roundToPx() + Spacing.related.roundToPx()
-                widest <= (constraints.maxWidth - gap * (MOST - 1)) / MOST - beside
+                val beside = inset.roundToPx() * 2 + Sizes.moodDisc.roundToPx() + Spacing.related.roundToPx()
+                listOf(MOST, LEAST).firstOrNull { count ->
+                    widest <= (constraints.maxWidth - gap * (count - 1)) / count - beside
+                } ?: 1
             }
-        val perRow = if (fits) MOST else LEAST
         Column(verticalArrangement = Arrangement.spacedBy(ControlGap)) {
             FixedColours.swatches.indices.chunked(perRow).forEach { row ->
                 Row(
@@ -95,6 +101,7 @@ public fun ColourSwatches(
                             name = names[index],
                             isSelected = index == selected,
                             onSelect = onSelect,
+                            inset = inset,
                             modifier = Modifier.weight(1f).fillMaxHeight(),
                         )
                     }
@@ -105,7 +112,14 @@ public fun ColourSwatches(
 }
 
 @Composable
-private fun Swatch(index: Int, name: String, isSelected: Boolean, onSelect: (Int) -> Unit, modifier: Modifier) {
+private fun Swatch(
+    index: Int,
+    name: String,
+    isSelected: Boolean,
+    onSelect: (Int) -> Unit,
+    inset: Dp,
+    modifier: Modifier,
+) {
     val colours = Zuhause.colours
     val haptics = rememberHaptics()
     val face by animateColorAsState(
@@ -131,7 +145,7 @@ private fun Swatch(index: Int, name: String, isSelected: Boolean, onSelect: (Int
             )
             .background(face, rounded(Radii.control))
             .semantics { this.selected = isSelected }
-            .padding(horizontal = Spacing.inset, vertical = Spacing.row),
+            .padding(horizontal = inset, vertical = Spacing.row),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Spacing.related),
     ) {
@@ -144,7 +158,7 @@ private fun Swatch(index: Int, name: String, isSelected: Boolean, onSelect: (Int
     }
 }
 
-// Tiles to a row: three where every name fits a tile beside its disc on one line, else two.
+// Tiles to a row: three where every name fits a tile beside its disc on one line, else two where they fit so.
 private const val MOST = 3
 private const val LEAST = 2
 

@@ -169,12 +169,13 @@ public fun SheetFrame(
 
 // The head on the sheet's two lines: the glyph's ink from the margin, the title over its one quiet line from the
 // content line, and what switches the device ending on the margin at its end. The words set its height, from their
-// capitals to their last baseline, so that the margin over them is measured from the letters; the glyph where it is
-// taller, so that it never reaches into the margin over the head or the gap under it. The glyph and the switch stand
-// on the words' middle line, the switch's touch reaching past them; where the words run past two lines, as a long
-// name or a narrow phone wraps them, on the middle of their first two, where they stand in a head of two lines, so
-// that they stay by the title rather than drift down beside the lines under it. The glyph is no wider than leaves a
-// related gap before the content line, so that a wide one, as a TV is, keeps clear of the title.
+// capitals to their last baseline, so that the margin over them is measured from the letters; the glyph or the switch's
+// pill where taller, as beside a title alone, so that neither reaches into the margin over the head or the gap under
+// it. The glyph and the switch stand on the words' middle line, the switch's touch reaching past its pill; where the
+// words run past two lines, as a long name or a narrow phone wraps them, on the middle of their first two, where they
+// stand in a head of two lines, so that they stay by the title rather than drift down beside the lines under it. The
+// glyph is no wider than leaves a related gap before the content line, so that a wide one, as a TV is, keeps clear of
+// the title.
 @Composable
 private fun SheetHead(
     title: String,
@@ -246,7 +247,8 @@ private fun SheetHead(
             } else {
                 firstBaseline + titleLine.size.height - titleLine.firstBaseline.roundToInt() + secondBaseline
             }
-        val height = maxOf(words.height, shownGlyph.height)
+        val pill = if (shownEnd != null) Sizes.toggleHeight.roundToPx() else 0
+        val height = maxOf(words.height, shownGlyph.height, pill)
         val wordsTop = (height - words.height) / 2
         val middle = wordsTop + minOf(words.height, twoLines) / 2
         layout(constraints.maxWidth, height) {

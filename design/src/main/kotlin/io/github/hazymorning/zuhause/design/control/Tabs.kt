@@ -46,8 +46,9 @@ import io.github.hazymorning.zuhause.design.theme.tappable
  * so that nothing on a sheet stands in the accent while its device is off. Tabs that choose something of a device that
  * is off, as a lamp's colour while the lamp is off ([isOff]), recede with its other controls ([Alphas.off]), their mark
  * faint as well, and still take a touch. The box holds the options together, so they read as tabs. Tapped, the mark
- * moves to the chosen part as it leaves the one before, and it ticks. When a word of an option would not fit its part,
- * as at a large font scale, the options stand one under the other in the box.
+ * moves to the chosen part as it leaves the one before, and it ticks. When an option would not fit its part on one
+ * line, as on a narrow phone or at a large font scale, the options stand one under the other in the box, as keys do, so
+ * that every part keeps a control's height.
  */
 @Composable
 public fun Tabs(
@@ -77,7 +78,7 @@ public fun Tabs(
         val direction = LocalLayoutDirection.current
         val pill = Spacing.pill
         val share = maxWidth / perRow - pill.calculateLeftPadding(direction) - pill.calculateRightPadding(direction)
-        val widest = options.flatMap { it.split(' ') }.maxOfOrNull { measurer.measure(it, style).size.width } ?: 0
+        val widest = options.maxOfOrNull { measurer.measure(it, style).size.width } ?: 0
         val isStacked = widest > with(LocalDensity.current) { share.roundToPx() }
         val tab = @Composable { index: Int, tabModifier: Modifier ->
             val isMarked = isActive && !isOff
