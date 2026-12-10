@@ -12,15 +12,16 @@ public object Sizes {
      * The one height of every control and row, wherever it stands: a slider, a key across a sheet or a screen, tabs, a
      * field, a menu, a row of a group, and the width of a round key, such as a stepper's minus and plus or a player's
      * play on its sheet. Taller only where its words need more room, by the same room over and under them for all
-     * ([Spacing.related]), so that controls that stand together stay as tall as each other. What else stands in a
-     * row, a switch, a glyph, a mark or a key, stands in its middle and never makes it taller.
+     * ([Spacing.related]), so that controls that stand together stay as tall as each other; a row of a list as tall
+     * as one of two lines ([detailRow]) where its words take two, and past that taller by as much again. What else
+     * stands in a row, a switch, a glyph, a mark or a key, stands in its middle and never makes it taller.
      */
     public val control: Dp = 56.dp
 
     /**
-     * A row with a line of detail under its name, such as a speaker's room: taller than a row of one line ([control]),
-     * the same for every such row, as tall as Material's rows of two lines, so that its two lines keep nearly as much
-     * room over and under them as a row's one line, 15 dp beside 17.5.
+     * A row with a line of detail under its name, such as a speaker's room, or whose name takes two lines: taller than
+     * a row of one line ([control]), the same for every such row, as tall as Material's rows of two lines, so that its
+     * two lines keep nearly as much room over and under them as a row's one line, 15 dp beside 17.5.
      */
     public val detailRow: Dp = 72.dp
     public val hairline: Dp = 1.dp

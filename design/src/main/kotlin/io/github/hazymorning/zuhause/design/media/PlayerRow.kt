@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -16,6 +15,7 @@ import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
+import io.github.hazymorning.zuhause.design.theme.rowHeight
 import io.github.hazymorning.zuhause.design.theme.tappable
 
 /**
@@ -42,8 +42,8 @@ public fun PlayerRow(
         modifier =
         modifier
             .fillMaxWidth()
-            .heightIn(min = if ((error ?: detail) != null) Sizes.detailRow else Sizes.control)
-            .tappable(onTap = onTap),
+            .tappable(onTap = onTap)
+            .rowHeight(hasDetail = (error ?: detail) != null),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Spacing.item),
     ) {

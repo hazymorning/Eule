@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
@@ -22,6 +21,7 @@ import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
+import io.github.hazymorning.zuhause.design.theme.rowHeight
 import io.github.hazymorning.zuhause.design.theme.tappable
 
 /**
@@ -60,9 +60,9 @@ public fun ListRow(
         modifier =
         modifier
             .fillMaxWidth()
-            .heightIn(min = if (detail != null) Sizes.detailRow else Sizes.control)
             .then(target)
-            .semantics { if (isChoice) selected = mark == RowMark.Selected },
+            .semantics { if (isChoice) selected = mark == RowMark.Selected }
+            .rowHeight(hasDetail = detail != null),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Spacing.item),
     ) {

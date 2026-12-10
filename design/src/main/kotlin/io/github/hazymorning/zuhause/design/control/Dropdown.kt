@@ -47,6 +47,7 @@ import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
 import io.github.hazymorning.zuhause.design.theme.rounded
+import io.github.hazymorning.zuhause.design.theme.rowHeight
 import io.github.hazymorning.zuhause.design.theme.tappable
 import kotlinx.coroutines.delay
 
@@ -203,8 +204,8 @@ private fun UnfoldingRow(
             modifier =
             Modifier
                 .fillMaxWidth()
-                .heightIn(min = Sizes.control)
-                .choice(label = label, chosen = chosen, isOpen = isOpen, onToggle = toggle),
+                .choice(label = label, chosen = chosen, isOpen = isOpen, onToggle = toggle)
+                .rowHeight(),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Spacing.item),
         ) {
@@ -319,11 +320,11 @@ private fun Options(
                 modifier =
                 Modifier
                     .fillMaxWidth()
-                    .heightIn(min = Sizes.control)
                     .semantics {
                         if (isMany) toggleableState = ToggleableState(isChosen) else selected = isChosen
                     }.tappable(onTap = { onChoose(index) }, role = if (isMany) Role.Checkbox else Role.RadioButton)
-                    .padding(vertical = Spacing.row),
+                    .rowHeight()
+                    .padding(vertical = Spacing.related),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(Spacing.related),
             ) {

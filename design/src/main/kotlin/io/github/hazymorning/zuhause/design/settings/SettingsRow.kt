@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -12,10 +11,10 @@ import androidx.compose.ui.semantics.semantics
 import io.github.hazymorning.zuhause.design.control.SideOrStacked
 import io.github.hazymorning.zuhause.design.icon.EndGlyph
 import io.github.hazymorning.zuhause.design.icon.Glyph
-import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
+import io.github.hazymorning.zuhause.design.theme.rowHeight
 import io.github.hazymorning.zuhause.design.theme.tappable
 
 /**
@@ -41,8 +40,8 @@ public fun SettingsRow(
         modifier =
         modifier
             .fillMaxWidth()
-            .heightIn(min = if (detail != null) Sizes.detailRow else Sizes.control)
-            .semantics(mergeDescendants = true) {},
+            .semantics(mergeDescendants = true) {}
+            .rowHeight(hasDetail = detail != null),
         room = Spacing.related,
         start = {
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.line)) {
@@ -65,7 +64,7 @@ public fun OpensRow(label: String, onTap: () -> Unit, modifier: Modifier = Modif
     val colours = Zuhause.colours
     val type = Zuhause.type
     Row(
-        modifier = modifier.fillMaxWidth().heightIn(min = Sizes.control).tappable(onTap = onTap),
+        modifier = modifier.fillMaxWidth().tappable(onTap = onTap).rowHeight(),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Spacing.item),
     ) {

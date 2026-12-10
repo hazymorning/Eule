@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.toggleable
@@ -29,6 +28,7 @@ import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
+import io.github.hazymorning.zuhause.design.theme.rowHeight
 
 /**
  * A speaker in the list of where a piece of music plays, as every row of a choice ([SwitchBar]) in its words and its
@@ -67,8 +67,8 @@ public fun SpeakerRow(
             modifier =
             Modifier
                 .fillMaxWidth()
-                .heightIn(min = if ((error ?: detail) != null) Sizes.detailRow else Sizes.control)
-                .then(toggle ?: Modifier),
+                .then(toggle ?: Modifier)
+                .rowHeight(hasDetail = (error ?: detail) != null),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Spacing.item),
         ) {

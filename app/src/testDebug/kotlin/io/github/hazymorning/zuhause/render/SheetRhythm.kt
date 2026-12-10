@@ -6,6 +6,7 @@ import io.github.hazymorning.zuhause.design.sheet.SheetGap
 import io.github.hazymorning.zuhause.design.sheet.SheetMargin
 import io.github.hazymorning.zuhause.design.theme.Sizes
 import kotlin.math.abs
+import kotlin.math.roundToInt
 
 /**
  * The faces a rendered sheet holds, from its top down ([faces]): each a run of lines across most of which a face other
@@ -17,9 +18,10 @@ import kotlin.math.abs
 internal data class SheetRhythm(val faces: List<SheetFace>, val gaps: List<Float>) {
     /**
      * Whether the sheet keeps its one height and its two gaps: every face a stack of rows, each as tall as a control
-     * ([Sizes.control]) or as a row with a line of detail ([Sizes.detailRow]) with its words in its middle, and every
-     * room between two faces either the gap between the controls of one group ([ControlGap]) or the sheet's gap between
-     * its groups ([SheetGap]), within a pixel's rounding.
+     * ([Sizes.control]) or as a row with a line of detail ([Sizes.detailRow]), or past two lines taller by as much
+     * again or more, with its words in its middle, and every room between two faces either the gap between the
+     * controls of one group ([ControlGap]) or the sheet's gap between its groups ([SheetGap]), within a pixel's
+     * rounding.
      */
     fun isEven(density: Float): Boolean {
         val pixel = 1.5f / density
@@ -36,17 +38,23 @@ internal data class SheetRhythm(val faces: List<SheetFace>, val gaps: List<Float
  */
 internal data class SheetFace(val height: Float, val middles: List<Float>) {
     /**
-     * Whether the face is a stack of rows as tall as a control or a row with a line of detail, one for each run of
-     * words, each run in the middle of its row, within [MIDDLE_SLACK] for the letters that reach over or under a line.
+     * Whether the face is a stack of rows as tall as a control or a row with a line of detail, or past two lines as
+     * tall as its words make it, from a row of two lines and as much again up, one for each run of words, each run in
+     * the middle of its row, within [MIDDLE_SLACK] for the letters that reach over or under a line.
      */
     fun isRows(pixel: Float): Boolean {
         val heights = listOf(Sizes.control.value, Sizes.detailRow.value)
         if (middles.isEmpty()) return heights.any { abs(it - height) <= pixel }
-        // Where the next row may start, for every way of stacking the rows so far.
+        val taller = Sizes.detailRow.value * 2 - Sizes.control.value
+        val off = (2 * MIDDLE_SLACK / STEP).roundToInt()
+        // Where the next row may start, for every way of stacking the rows so far, in steps of [STEP]: a row past two
+        // lines may be any height that puts its words in its middle.
         val ends =
             middles.fold(setOf(0f)) { tops, middle ->
                 tops.flatMapTo(mutableSetOf()) { top ->
-                    heights.filter { abs(top + it / 2 - middle) <= MIDDLE_SLACK }.map { top + it }
+                    val even = heights.filter { abs(top + it / 2 - middle) <= MIDDLE_SLACK }
+                    val tall = (-off..off).map { 2 * (middle - top) + it * STEP }.filter { it >= taller }
+                    (even + tall).map { ((top + it) / STEP).roundToInt() * STEP }
                 }
             }
         return ends.any { abs(it - height) <= pixel }
@@ -134,9 +142,9 @@ private fun differs(a: Int, b: Int, by: Int): Boolean =
         abs((a shr GREEN and BYTE) - (b shr GREEN and BYTE)) +
         abs((a and BYTE) - (b and BYTE)) > by
 
-// How much of a line inside the margins a face covers at least: more than words ever do, less than three keys that
-// share a row with a control's gap between them.
-private const val FACE_SHARE = 0.6f
+// How much of a line inside the margins a face covers at least: more than words ever do, less than four tiles that
+// share a row with a control's gap between them cover on the first line of their rounded corners.
+private const val FACE_SHARE = 0.5f
 
 // How much a pixel differs from the canvas to belong to the sheet, from the sheet's face to be drawn on it, and from a
 // face to be a stroke on it, a letter's, a glyph's or a mark's, as the sum of its channels' differences.
@@ -160,6 +168,9 @@ private const val WORDS_APART = 14f
 // How far the middle of a row's strokes may lie from the row's middle, in dp: as far as a letter's tail or an accent
 // draws them down or up.
 private const val MIDDLE_SLACK = 3f
+
+// The steps in which the height of a row past two lines is read, in dp.
+private const val STEP = 0.5f
 
 private const val RED = 16
 private const val GREEN = 8
