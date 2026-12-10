@@ -19,6 +19,7 @@ import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
 import io.github.hazymorning.zuhause.design.icon.Glyph
 import io.github.hazymorning.zuhause.design.icon.GlyphIcon
+import io.github.hazymorning.zuhause.design.icon.inkWide
 import io.github.hazymorning.zuhause.design.settings.LocalIsInGroup
 import io.github.hazymorning.zuhause.design.settings.SettingsGroup
 import io.github.hazymorning.zuhause.design.theme.Alphas
@@ -40,9 +41,9 @@ import io.github.hazymorning.zuhause.design.theme.tappable
  * would do rather than what is. The whole row takes it in or out; [lead] is what stands first in it, such as the glyph
  * of a place, and takes no tap of its own. Where a long press does something of its own ([onLongTap]), such as
  * choosing the glyph of a tab, TalkBack offers it by [longLabel], as a card that switches opens its sheet so. A row
- * that is not [isEnabled] takes no tap, and its words recede, such as a place to add while the menu is full, or a page
- * the menu always has; its check keeps the accent, which never fades. A setting that is only on or off is a switch
- * beside its name instead ([Toggle]).
+ * that is not [isEnabled] takes no tap and recedes whole, its check with its words, as a button that takes no tap
+ * does: such as a place to add while the menu is full, or a page the menu always has. A setting that is only on or off
+ * is a switch beside its name instead ([Toggle]).
  */
 @Composable
 public fun SwitchBar(
@@ -58,7 +59,7 @@ public fun SwitchBar(
 ) {
     val colours = Zuhause.colours
     val haptics = rememberHaptics()
-    val words = Modifier.alpha(if (isEnabled) 1f else Alphas.disabled)
+    val dimmed = Modifier.alpha(if (isEnabled) 1f else Alphas.disabled)
     Row(
         modifier =
         modifier
@@ -88,15 +89,18 @@ public fun SwitchBar(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Spacing.item),
     ) {
-        if (lead != null) Box(modifier = words) { lead() }
+        if (lead != null) Box(modifier = dimmed) { lead() }
         Column(
-            modifier = Modifier.weight(1f).then(words).padding(vertical = Spacing.related),
+            modifier = Modifier.weight(1f).then(dimmed).padding(vertical = Spacing.related),
             verticalArrangement = Arrangement.spacedBy(Spacing.line),
         ) {
             Text(text = label, style = Zuhause.type.body, colour = colours.textPrimary)
             if (detail != null) Text(text = detail, style = Zuhause.type.label, colour = colours.textSecondary)
         }
-        Box(modifier = Modifier.size(Sizes.iconSmall), contentAlignment = Alignment.Center) {
+        Box(
+            modifier = Modifier.inkWide(Glyph.Check).size(Sizes.iconSmall).then(dimmed),
+            contentAlignment = Alignment.Center,
+        ) {
             Crossfade(targetState = isOn, animationSpec = Motion.fade(), label = "mark") { shown ->
                 if (shown) GlyphIcon(glyph = Glyph.Check, tint = colours.accent, size = Sizes.iconSmall)
             }

@@ -20,6 +20,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
@@ -42,9 +43,11 @@ import io.github.hazymorning.zuhause.design.theme.tappable
  * each as tall as every control ([Sizes.control]), and the [selected] part marked, its words in the ink on it; the
  * others' words recede. The mark is the accent where the choice is on, as every choice of a setting is; where it
  * switches a device off, such as a thermostat's Off, the choice is not [isActive] and its mark is the third ink, faint,
- * so that nothing on a sheet stands in the accent while its device is off. The box holds the options together, so they
- * read as tabs. Tapped, the mark moves to the chosen part as it leaves the one before, and it ticks. When a word of an
- * option would not fit its part, as at a large font scale, the options stand one under the other in the box.
+ * so that nothing on a sheet stands in the accent while its device is off. Tabs that choose something of a device that
+ * is off, as a lamp's colour while the lamp is off ([isOff]), recede with its other controls ([Alphas.off]), their mark
+ * faint as well, and still take a touch. The box holds the options together, so they read as tabs. Tapped, the mark
+ * moves to the chosen part as it leaves the one before, and it ticks. When a word of an option would not fit its part,
+ * as at a large font scale, the options stand one under the other in the box.
  */
 @Composable
 public fun Tabs(
@@ -54,8 +57,10 @@ public fun Tabs(
     modifier: Modifier = Modifier,
     columns: Int = options.size,
     isActive: Boolean = true,
+    isOff: Boolean = false,
 ) {
     val haptics = rememberHaptics()
+    val presence = rememberPresence(isActive = !isOff)
     val measurer = rememberTextMeasurer()
     val style = Zuhause.type.body
     val radius = Radii.control
@@ -64,6 +69,7 @@ public fun Tabs(
         modifier =
         modifier
             .fillMaxWidth()
+            .graphicsLayer { alpha = presence.value }
             .clip(rounded(radius))
             .background(Zuhause.controlFace)
             .selectableGroup(),
@@ -74,7 +80,8 @@ public fun Tabs(
         val widest = options.flatMap { it.split(' ') }.maxOfOrNull { measurer.measure(it, style).size.width } ?: 0
         val isStacked = widest > with(LocalDensity.current) { share.roundToPx() }
         val tab = @Composable { index: Int, tabModifier: Modifier ->
-            Tab(option = options[index], isSelected = index == selected, isActive = isActive, modifier = tabModifier) {
+            val isMarked = isActive && !isOff
+            Tab(option = options[index], isSelected = index == selected, isActive = isMarked, modifier = tabModifier) {
                 if (index != selected) {
                     haptics.tick()
                     onSelect(index)

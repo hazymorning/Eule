@@ -10,8 +10,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.semantics
 import io.github.hazymorning.zuhause.design.control.SideOrStacked
+import io.github.hazymorning.zuhause.design.icon.EndGlyph
 import io.github.hazymorning.zuhause.design.icon.Glyph
-import io.github.hazymorning.zuhause.design.icon.GlyphIcon
 import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Text
@@ -75,6 +75,6 @@ public fun OpensRow(label: String, onTap: () -> Unit, modifier: Modifier = Modif
             start = { Text(text = label, style = type.body, colour = colours.textSecondary) },
             end = { if (value != null) Text(text = value, style = type.value, colour = colours.textPrimary) },
         )
-        GlyphIcon(glyph = Glyph.ChevronRight, tint = colours.textSecondary, size = Sizes.iconSmall)
+        EndGlyph(glyph = Glyph.ChevronRight, tint = colours.textSecondary)
     }
 }

@@ -3,7 +3,6 @@
     <string name="sheet_brightness">Helligkeit</string>
     <string name="sheet_colour_temperature">Farbtemperatur</string>
     <string name="sheet_kelvin">%1$d\u202FK</string>
-    <string name="sheet_included">In dieser Gruppe</string>
     <string name="sheet_target">Zieltemperatur</string>
     <string name="sheet_mode_heat">Heizen</string>
     <string name="sheet_mode_cool">Kühlen</string>

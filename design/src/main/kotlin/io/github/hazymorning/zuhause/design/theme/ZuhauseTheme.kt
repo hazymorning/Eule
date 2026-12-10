@@ -13,6 +13,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -101,6 +102,15 @@ public object Zuhause {
     public val indent: Dp
         @Composable @ReadOnlyComposable
         get() = if (LocalIsInSheet.current) Spacing.sheetInset else 0.dp
+
+    /**
+     * The words that name a row, such as a speaker or a server: a heading's on the page, where a name heads its row,
+     * and on a sheet ([InSheet]) those of running text, as every word under a sheet's title is, so that its title alone
+     * stands strong and the names of its rows stand in one weight.
+     */
+    public val rowName: TextStyle
+        @Composable @ReadOnlyComposable
+        get() = if (LocalIsInSheet.current) type.body else type.heading
 
     public val type: TextStyles = TextStyles
 }

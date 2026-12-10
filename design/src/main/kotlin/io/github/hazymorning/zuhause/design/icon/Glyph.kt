@@ -17,7 +17,9 @@ import androidx.compose.ui.graphics.vector.VectorNode
 import androidx.compose.ui.graphics.vector.VectorPath
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.graphics.vector.toPath
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.dp
@@ -141,6 +143,44 @@ public fun GlyphIcon(
         modifier = modifier.size(size),
         colorFilter = ColorFilter.tint(tint),
     )
+}
+
+/**
+ * [glyph] at the end of a row or a line, such as a chevron or a check: drawn as [GlyphIcon] draws it, laid out as wide
+ * as its ink ([inkWide]), so that its ink, not its box, ends on the line the words above it end on.
+ */
+@Composable
+public fun EndGlyph(
+    glyph: Glyph,
+    tint: Color,
+    modifier: Modifier = Modifier,
+    size: Dp = Sizes.iconSmall,
+    description: String? = null,
+) {
+    GlyphIcon(
+        glyph = glyph,
+        tint = tint,
+        modifier = modifier.inkWide(glyph = glyph, size = size),
+        size = size,
+        description = description,
+    )
+}
+
+/**
+ * Lays out what holds [glyph] at [size], its [GlyphIcon] or a box as large around it, as wide as the glyph's ink and no
+ * wider, the ink filling that width, and as tall as before, so that a row centres it as it did. Glyphs leave their
+ * grid's edges free unevenly, a chevron nearly a third of it and a check a tenth: at a row's end their boxes would each
+ * stop short of the line the row's words end on by a gap of their own, and stand off those words by more than the
+ * row's gap.
+ */
+@Composable
+public fun Modifier.inkWide(glyph: Glyph, size: Dp = Sizes.iconSmall): Modifier {
+    val ink = glyphInk(glyph, size)
+    return layout { measurable, constraints ->
+        val box = measurable.measure(constraints.copy(minWidth = 0, maxWidth = Constraints.Infinity))
+        val start = ink.left.roundToPx()
+        layout(width = (ink.right - ink.left).roundToPx(), height = box.height) { box.place(x = -start, y = 0) }
+    }
 }
 
 /**

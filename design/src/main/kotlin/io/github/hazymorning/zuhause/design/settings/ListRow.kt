@@ -11,13 +11,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import io.github.hazymorning.zuhause.design.control.pendingRing
+import io.github.hazymorning.zuhause.design.icon.EndGlyph
 import io.github.hazymorning.zuhause.design.icon.Glyph
-import io.github.hazymorning.zuhause.design.icon.GlyphIcon
 import io.github.hazymorning.zuhause.design.theme.Radii
 import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
@@ -30,7 +29,8 @@ import io.github.hazymorning.zuhause.design.theme.tappable
  * step of the first load, a page to open. Of a choice, the check alone tells the chosen one, as among a dropdown's
  * options: its title keeps the weight of the others. [onTap] makes the whole row the target; [action], such as a text
  * link, stands at its end instead of a mark. A row that [isPlain] has its title in the weight of running text, as an
- * option that is only a word has, or the rows of a setting beside it, such as a switch; any other title is a name.
+ * option that is only a word has, or the rows of a setting beside it, such as a switch; any other title is a name
+ * ([Zuhause.rowName]).
  */
 @Composable
 public fun ListRow(
@@ -70,26 +70,20 @@ public fun ListRow(
             modifier = Modifier.weight(1f).padding(vertical = Spacing.related),
             verticalArrangement = Arrangement.spacedBy(Spacing.line),
         ) {
-            Text(text = title, style = if (isPlain) type.body else type.heading, colour = colours.textPrimary)
+            Text(text = title, style = if (isPlain) type.body else Zuhause.rowName, colour = colours.textPrimary)
             if (detail != null) Text(text = detail, style = type.label, colour = colours.textSecondary)
         }
         action?.invoke()
         when (mark) {
-            RowMark.Next -> EndMark(glyph = Glyph.ChevronRight, tint = colours.textSecondary)
-            RowMark.Unfolds -> EndMark(glyph = Glyph.ChevronDown, tint = colours.textSecondary)
-            RowMark.Folds -> EndMark(glyph = Glyph.ChevronUp, tint = colours.textSecondary)
-            RowMark.Selected -> EndMark(glyph = Glyph.Check, tint = colours.accent)
-            RowMark.Done -> EndMark(glyph = Glyph.Check, tint = colours.textSecondary)
+            RowMark.Next -> EndGlyph(glyph = Glyph.ChevronRight, tint = colours.textSecondary)
+            RowMark.Unfolds -> EndGlyph(glyph = Glyph.ChevronDown, tint = colours.textSecondary)
+            RowMark.Folds -> EndGlyph(glyph = Glyph.ChevronUp, tint = colours.textSecondary)
+            RowMark.Selected -> EndGlyph(glyph = Glyph.Check, tint = colours.accent)
+            RowMark.Done -> EndGlyph(glyph = Glyph.Check, tint = colours.textSecondary)
             RowMark.Pending -> Box(turning)
             RowMark.Unselected, RowMark.None -> Unit
         }
     }
-}
-
-// A row's mark at its end, small, in its own box, as every icon stands: the box, not the ink, meets the row's end.
-@Composable
-private fun EndMark(glyph: Glyph, tint: Color) {
-    GlyphIcon(glyph = glyph, tint = tint, size = Sizes.iconSmall)
 }
 
 /** What stands at the end of a [ListRow]. */

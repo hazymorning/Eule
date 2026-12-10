@@ -8,6 +8,7 @@ import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
@@ -15,6 +16,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.hazymorning.zuhause.App
 import io.github.hazymorning.zuhause.AppState
 import io.github.hazymorning.zuhause.R
+import io.github.hazymorning.zuhause.card.nameInRoom
 import io.github.hazymorning.zuhause.design.R as DesignR
 import io.github.hazymorning.zuhause.design.control.Labelled
 import io.github.hazymorning.zuhause.design.control.SwitchBar
@@ -115,12 +117,14 @@ internal fun addPage(app: App, sheets: Sheets, key: SheetKey.Add): EditPage {
     }
 }
 
-// A group under its heading: its rows on one block, and under it how many more a search found.
+// A group under its heading: its rows on one block, and under it how many more a search found. A room that heads the
+// group is the room of each of its rows.
 @Composable
 private fun Group(group: AddGroup, onToggle: (AddRow, Boolean) -> Unit, onGlyph: (ShownTab) -> Unit) {
+    val room = (group.heading as? AddHeading.Named)?.name
     val rows =
         group.rows.map { row ->
-            @Composable { Row(row = row, onToggle = { onToggle(row, it) }, onGlyph = onGlyph) }
+            @Composable { Row(row = row, room = room, onToggle = { onToggle(row, it) }, onGlyph = onGlyph) }
         }
     Labelled(headingOf(group.heading)) {
         SettingsGroup(rows = rows)
@@ -130,15 +134,17 @@ private fun Group(group: AddGroup, onToggle: (AddRow, Boolean) -> Unit, onGlyph:
 
 // A row, ticked while what it stands for is on the page. A tab leads with its glyph, in the ink of its name in every
 // row; a long press on the row opens the glyphs it can wear while the menu has it, as a long press opens what a card
-// that switches holds besides its switch. No key of its own stands in the row.
+// that switches holds besides its switch. No key of its own stands in the row. A name that starts with the room its
+// detail or its group's heading ([room]) says leaves the room out, as a device's sheet does.
 @Composable
-private fun Row(row: AddRow, onToggle: (Boolean) -> Unit, onGlyph: (ShownTab) -> Unit) {
+private fun Row(row: AddRow, room: String?, onToggle: (Boolean) -> Unit, onGlyph: (ShownTab) -> Unit) {
     val tab = (row.item as? AddItem.Tab)?.tab
     val section = (row.item as? AddItem.Part)?.section
+    val locale = LocalConfiguration.current.locales[0]
     SwitchBar(
         label =
         tab?.let { tabName(it) }
-            ?: row.name
+            ?: row.name?.let { nameInRoom(it, row.detail ?: room, locale) }
             ?: section?.let { stringResource(automaticName(it, row.topic)) }.orEmpty(),
         isOn = row.isOn,
         onToggle = onToggle,

@@ -22,6 +22,7 @@ import io.github.hazymorning.zuhause.design.control.pendingRing
 import io.github.hazymorning.zuhause.design.control.rememberHaptics
 import io.github.hazymorning.zuhause.design.icon.Glyph
 import io.github.hazymorning.zuhause.design.icon.GlyphIcon
+import io.github.hazymorning.zuhause.design.icon.inkWide
 import io.github.hazymorning.zuhause.design.theme.Motion
 import io.github.hazymorning.zuhause.design.theme.Radii
 import io.github.hazymorning.zuhause.design.theme.Sizes
@@ -105,6 +106,7 @@ private fun Mark(isGrouped: Boolean, isPending: Boolean) {
     Box(
         modifier =
         Modifier
+            .inkWide(Glyph.Check)
             .size(Sizes.iconSmall)
             .pendingRing(isPending = isPending, colour = colours.textSecondary, corner = Radii.mark),
         contentAlignment = Alignment.Center,

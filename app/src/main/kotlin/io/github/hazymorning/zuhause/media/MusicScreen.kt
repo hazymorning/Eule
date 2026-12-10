@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.Dp
 import io.github.hazymorning.zuhause.R
 import io.github.hazymorning.zuhause.SendCommand
 import io.github.hazymorning.zuhause.card.errorText
+import io.github.hazymorning.zuhause.card.nameInRoom
 import io.github.hazymorning.zuhause.design.Counts
 import io.github.hazymorning.zuhause.design.Formats
 import io.github.hazymorning.zuhause.design.control.Slider
@@ -299,8 +300,9 @@ private fun Silent(
 }
 
 /**
- * The [speakers] that play nothing as the rows of one group: each where it is and that it is idle or off, with play
- * where it can start or go on, on Music's page ([canPlayHere]), else a chevron; a tap opens its sheet ([onOpen]).
+ * The [speakers] that play nothing as the rows of one group: each where it is and that it is idle or off, its name
+ * without the room it says under it, with play where it can start or go on, on Music's page ([canPlayHere]), else a
+ * chevron; a tap opens its sheet ([onOpen]).
  */
 @Composable
 internal fun IdleSpeakers(
@@ -309,6 +311,7 @@ internal fun IdleSpeakers(
     onOpen: (SheetKey) -> Unit,
     canPlayHere: Boolean = true,
 ) {
+    val locale = LocalConfiguration.current.locales[0]
     SettingsGroup(
         rows =
         speakers.map { speaker ->
@@ -317,7 +320,7 @@ internal fun IdleSpeakers(
                     val capabilities = speaker.capabilities
                     val canPlay = capabilities.canPlay || (speaker.isOff && capabilities.canSwitch)
                     PlayerRow(
-                        name = speaker.name,
+                        name = nameInRoom(speaker.name, speaker.room, locale),
                         detail = listOfNotNull(speaker.room, titleOf(speaker)).joinToString(Formats.SEPARATOR),
                         onTap = { onOpen(SheetKey.Player(speaker.id)) },
                         onPlay =

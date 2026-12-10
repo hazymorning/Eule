@@ -42,16 +42,15 @@ public object Radii {
 
     /**
      * Every control and every small face: a button, a key, a field, a chip, a slider, a segment of tabs, a card's icon
-     * box and cover, a swatch, the grip of edit mode. It is nested in the surface it lies in ([Enclosed]), on the page
-     * as on a card ([Corners.control]), but no rounder than a third of a button ([Corners.CONTROL_MOST]) unless the
-     * corner around it would pinch it, so that no control reads as a pill.
+     * box and cover, a swatch, the grip of edit mode. On the page, as on a card, it is no rounder than a third of a
+     * button ([Corners.control]); in a rounded surface ([Enclosed]), such as a sheet or a group, it is nested in that
+     * surface's corner as a block there is ([card]), so that a control and a block side by side, as a sheet's slider
+     * over a row of a group, share one corner. Its face takes no more of it than a third of its shorter side
+     * ([rounded]), so that no control reads as a pill.
      */
     public val control: Dp
         @Composable @ReadOnlyComposable
-        get() {
-            val around = LocalEnclosure.current ?: return LocalCorners.current.control
-            return nested(around.corner, around.inset, most = Corners.CONTROL_MOST)
-        }
+        get() = LocalEnclosure.current?.let { nested(it.corner, it.inset) } ?: LocalCorners.current.control
 
     /** A sheet ([Corners.sheet]): it floats over the screens, so nothing around it rounds it. */
     public val sheet: Dp

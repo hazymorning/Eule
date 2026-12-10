@@ -16,7 +16,6 @@ import io.github.hazymorning.zuhause.design.Formats
 import io.github.hazymorning.zuhause.design.card.fractionOf
 import io.github.hazymorning.zuhause.design.card.percentOf
 import io.github.hazymorning.zuhause.design.control.ColourSwatches
-import io.github.hazymorning.zuhause.design.control.Labelled
 import io.github.hazymorning.zuhause.design.control.Slider
 import io.github.hazymorning.zuhause.design.control.SliderTrack
 import io.github.hazymorning.zuhause.design.control.SliderValue
@@ -68,8 +67,8 @@ internal fun LightDetails(state: DetailsSheetUiState, send: (Command, Boolean) -
 
 // The light's colour: its colour temperature over the lamp's own range, its light moods, or, where the lamp takes both,
 // the two as tabs over them, the moods first while the lamp shows a colour. The temperature's slider names itself and
-// tells its value, as every slider does, and the moods are colours with their names; both recede while the lamp is
-// off ([isOn]). The tabs only choose what shows, and so stay, but their mark is no accent then, as a thermostat's Off.
+// tells its value, as every slider does, and the moods are colours with their names; while the lamp is off ([isOn])
+// they recede, and so do the tabs, which choose what shows, so that the lamp's controls recede as one.
 @Composable
 private fun LightColour(state: DetailsSheetUiState, isOn: Boolean, send: (Command, Boolean) -> Unit) {
     val card = state.card
@@ -85,8 +84,7 @@ private fun LightColour(state: DetailsSheetUiState, isOn: Boolean, send: (Comman
                 listOf(stringResource(R.string.sheet_colour_temperature), stringResource(R.string.sheet_light_mood)),
                 selected = mode,
                 onSelect = { mode = it },
-                // Nothing on a sheet stands in the accent while its device is off.
-                isActive = isOn,
+                isOff = !isOn,
             )
             if (mode == KELVIN) KelvinSlider(kelvin, isOn) else Colours(card, isOn, send)
         }
@@ -179,27 +177,26 @@ private fun Colours(card: CardUiState, isOn: Boolean, send: (Command, Boolean) -
     )
 }
 
-// A group's lights under their name, each with its own switch, as a light's sheet has it in its head.
+// A group's lights, each with its own switch, as a light's sheet has it in its head: under the sheet's Details, whose
+// row heads them, so they need no name of their own.
 @Composable
 internal fun IncludedLights(included: List<ListedControl>, send: (Command, Boolean) -> Unit) {
-    Labelled(label = stringResource(R.string.sheet_included)) {
-        SettingsGroup(
-            rows =
-            included.map { listed ->
-                @Composable {
-                    val isOn = (listed.state as? ControlState.Light)?.isOn == true
-                    SettingsRow(label = listed.name) {
-                        Toggle(
-                            isOn = isOn,
-                            onToggle = { send(toggle(isOn, listed.id), true) },
-                            description = listed.name,
-                            isEnabled = listed.state != ControlState.Unavailable,
-                        )
-                    }
+    SettingsGroup(
+        rows =
+        included.map { listed ->
+            @Composable {
+                val isOn = (listed.state as? ControlState.Light)?.isOn == true
+                SettingsRow(label = listed.name) {
+                    Toggle(
+                        isOn = isOn,
+                        onToggle = { send(toggle(isOn, listed.id), true) },
+                        description = listed.name,
+                        isEnabled = listed.state != ControlState.Unavailable,
+                    )
                 }
-            },
-        )
-    }
+            }
+        },
+    )
 }
 
 private fun toggle(isOn: Boolean, control: ControlId): Command =

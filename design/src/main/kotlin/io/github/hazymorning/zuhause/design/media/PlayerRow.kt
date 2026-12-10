@@ -10,8 +10,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import io.github.hazymorning.zuhause.design.card.ErrorHaptic
+import io.github.hazymorning.zuhause.design.icon.EndGlyph
 import io.github.hazymorning.zuhause.design.icon.Glyph
-import io.github.hazymorning.zuhause.design.icon.GlyphIcon
 import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Text
@@ -51,7 +51,7 @@ public fun PlayerRow(
             modifier = Modifier.weight(1f).padding(vertical = Spacing.related),
             verticalArrangement = Arrangement.spacedBy(Spacing.line),
         ) {
-            Text(text = name, style = type.heading, colour = colours.textPrimary, maxLines = 2)
+            Text(text = name, style = Zuhause.rowName, colour = colours.textPrimary, maxLines = 2)
             val line = error ?: detail
             if (line != null) {
                 Text(
@@ -65,7 +65,7 @@ public fun PlayerRow(
         if (onPlay != null) {
             PlayPause(isPlaying = false, onPlayPause = onPlay, isPending = isPending)
         } else {
-            GlyphIcon(glyph = Glyph.ChevronRight, tint = colours.textSecondary, size = Sizes.iconSmall)
+            EndGlyph(glyph = Glyph.ChevronRight, tint = colours.textSecondary)
         }
     }
 }

@@ -28,9 +28,10 @@ import org.robolectric.annotation.GraphicsMode
 /**
  * Every corner nested in the one around it, as the screens are built of the kit's own parts, with nothing told where
  * it lies: on the page a surface has a card's corner and a control a control's; in a sheet a block, such as a group of
- * rows, is half as round as the sheet, as its margin is wide beside the sheet's corner; and in such a group a control
- * is half as round as the group. Neither the sheet nor the group says how round what it holds is: each hands on its
- * own corner, and what it holds takes its corner from that.
+ * rows, and a control alike are half as round as the sheet, as its margin is wide beside the sheet's corner, so that
+ * a slider over a group shares its corner; and in such a group a control is half as round as the group. Neither the
+ * sheet nor the group says how round what it holds is: each hands on its own corner, and what it holds takes its
+ * corner from that.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -62,7 +63,7 @@ class NestedCornersTest {
         val default = Corners.Default
         assertEquals("on the page", default.card to default.control, seen[PAGE])
         assertEquals("in a group on the page", 12.dp to 12.dp, seen[GROUP_ON_PAGE])
-        assertEquals("in a sheet", default.block to 12.dp, seen[SHEET])
+        assertEquals("in a sheet", default.block to default.block, seen[SHEET])
         assertEquals("in a group in a sheet", 8.dp to 8.dp, seen[GROUP_IN_SHEET])
         assertEquals("a block in a sheet", 16.dp, default.block)
     }

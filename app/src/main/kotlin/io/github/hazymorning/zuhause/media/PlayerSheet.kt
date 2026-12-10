@@ -43,7 +43,7 @@ fun PlayerSheet(
         title = playerTitle(player),
         subtitle = playerSubtitle(player),
         glyph = if (player.isTv) Glyph.Tv else Glyph.Speaker,
-        isActive = player.isPlaying,
+        isActive = !player.isOff,
         onDismiss = onClose,
     ) {
         PlayerDetails(player = player, onSend = onSend, streams = streams)
@@ -57,11 +57,14 @@ internal fun playerTitle(player: PlayerUiState): String =
 
 /**
  * The line under a player's name on its sheet: its room, then what it plays and who by, the source a TV shows, or that
- * it plays nothing, as a device's sheet tells its room and its state.
+ * it plays nothing, as a device's sheet tells its room and its state; but not the input its Source row says already
+ * ([Sources]), as a TV's is while nothing of its own plays, so that nothing is said twice.
  */
 @Composable
-internal fun playerSubtitle(player: PlayerUiState): String =
-    listOfNotNull(player.room, whatPlays(player)).joinToString(Formats.SEPARATOR)
+internal fun playerSubtitle(player: PlayerUiState): String {
+    val plays = whatPlays(player).takeUnless { player.hasSources && it == player.media?.source }
+    return listOfNotNull(player.room, plays).joinToString(Formats.SEPARATOR)
+}
 
 /**
  * What [PlayerSheet] holds under its head: play between its steps, each key as tall as every control of a sheet, then

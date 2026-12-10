@@ -13,6 +13,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import io.github.hazymorning.zuhause.design.icon.EndGlyph
 import io.github.hazymorning.zuhause.design.icon.Glyph
 import io.github.hazymorning.zuhause.design.icon.GlyphIcon
 import io.github.hazymorning.zuhause.design.theme.Sizes
@@ -63,8 +64,8 @@ public fun SectionHeader(
     }
 }
 
-// The chevron of a heading that leads on, as large as a row's icon to suit the title's larger words. Its box, not its
-// ink, meets the line's end, as a row's chevron does; its touch reaches a part's gap past it, fills the height of the
+// The chevron of a heading that leads on, as large as a row's icon to suit the title's larger words. Its ink, not its
+// box, meets the line's end, as a row's chevron does; its touch reaches a part's gap past it, fills the height of the
 // title's row and is as wide as a touch target, all of it towards the title.
 @Composable
 private fun NextChevron(description: String, onTap: () -> Unit) {
@@ -78,7 +79,7 @@ private fun NextChevron(description: String, onTap: () -> Unit) {
             .padding(end = Spacing.related),
         contentAlignment = Alignment.CenterEnd,
     ) {
-        GlyphIcon(
+        EndGlyph(
             glyph = Glyph.ChevronRight,
             tint = Zuhause.colours.textSecondary,
             size = Sizes.icon,

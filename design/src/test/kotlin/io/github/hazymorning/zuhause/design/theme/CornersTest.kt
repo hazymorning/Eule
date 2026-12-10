@@ -46,8 +46,8 @@ class CornersTest {
             listOf(
                 Nesting("a control on a card", corners.card, Spacing.inset, corners.control, most),
                 Nesting("a block in a sheet", sheet, Spacing.sheet, block),
-                Nesting("a control in a sheet", sheet, Spacing.sheet, controlIn(sheet, Spacing.sheet), most),
-                Nesting("a control in a block", block, Spacing.inset, controlIn(block, Spacing.inset), most),
+                Nesting("a control in a sheet", sheet, Spacing.sheet, controlIn(sheet, Spacing.sheet)),
+                Nesting("a control in a block", block, Spacing.inset, controlIn(block, Spacing.inset)),
             ).forEach { nesting ->
                 val what = "${nesting.what}, a card ${corners.card} round"
                 val atCorner = gapAtCorner(nesting.outer, nesting.gap, nesting.inner)
@@ -95,8 +95,9 @@ class CornersTest {
 
     private class Nesting(val what: String, val outer: Dp, val gap: Dp, val inner: Dp, val most: Dp = Dp.Infinity)
 
-    // A control's corner where it stands [gap] in from a corner of [outer], as the screens take it (Radii.control).
-    private fun controlIn(outer: Dp, gap: Dp): Dp = nested(outer, gap, Corners.CONTROL_MOST)
+    // A control's corner where it stands [gap] in from a corner of [outer], as the screens take it (Radii.control): as
+    // a block's there, so that the two share one corner side by side.
+    private fun controlIn(outer: Dp, gap: Dp): Dp = nested(outer, gap)
 
     // The gap between a shape whose corner is [outer] and one [gap] in from its edges whose corner is [inner], at the
     // corner: from the outer arc to the inner along the corner's diagonal, which runs through both arcs' centres.

@@ -21,8 +21,8 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
+import io.github.hazymorning.zuhause.design.icon.EndGlyph
 import io.github.hazymorning.zuhause.design.icon.Glyph
-import io.github.hazymorning.zuhause.design.icon.GlyphIcon
 import io.github.hazymorning.zuhause.design.theme.Motion
 import io.github.hazymorning.zuhause.design.theme.Radii
 import io.github.hazymorning.zuhause.design.theme.Sizes
@@ -70,7 +70,7 @@ public fun SourceCard(name: String, isSelected: Boolean, onTap: () -> Unit, modi
             maxLines = 2,
             modifier = Modifier.weight(1f),
         )
-        if (isSelected) GlyphIcon(glyph = Glyph.Check, tint = colours.accent, size = Sizes.iconSmall)
+        if (isSelected) EndGlyph(glyph = Glyph.Check, tint = colours.accent)
     }
 }
 

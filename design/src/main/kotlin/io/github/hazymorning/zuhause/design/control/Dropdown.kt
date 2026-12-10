@@ -37,6 +37,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
+import io.github.hazymorning.zuhause.design.icon.EndGlyph
 import io.github.hazymorning.zuhause.design.icon.Glyph
 import io.github.hazymorning.zuhause.design.icon.GlyphIcon
 import io.github.hazymorning.zuhause.design.theme.Motion
@@ -297,12 +298,7 @@ private fun Modifier.choice(label: String, chosen: String?, isOpen: Boolean, onT
 @Composable
 private fun Chevron(isOpen: Boolean) {
     val turn by animateFloatAsState(if (isOpen) HALF_TURN else 0f, Motion.state(), label = "chevron")
-    GlyphIcon(
-        glyph = Glyph.ChevronDown,
-        tint = Zuhause.colours.textSecondary,
-        size = Sizes.iconSmall,
-        modifier = Modifier.rotate(turn),
-    )
+    EndGlyph(glyph = Glyph.ChevronDown, tint = Zuhause.colours.textSecondary, modifier = Modifier.rotate(turn))
 }
 
 // The options one under the other, each as tall as every control, those chosen with a check in the accent at their end:
@@ -337,7 +333,7 @@ private fun Options(
                     colour = colours.textPrimary,
                     modifier = Modifier.weight(1f),
                 )
-                if (isChosen) GlyphIcon(glyph = Glyph.Check, tint = colours.accent, size = Sizes.iconSmall)
+                if (isChosen) EndGlyph(glyph = Glyph.Check, tint = colours.accent)
             }
         }
     }

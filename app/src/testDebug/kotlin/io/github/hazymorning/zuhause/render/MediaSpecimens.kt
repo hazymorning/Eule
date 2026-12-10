@@ -161,6 +161,7 @@ private fun Speakers(players: List<PlayerUiState>) {
                 title = stringResource(R.string.music_group),
                 glyph = Glyph.Link,
                 subtitle = whatPlays(group.leader),
+                isActive = !group.leader.isOff,
                 foot = allSpeakers(group = group, onSend = { _, _, _ -> }),
             ) {
                 SpeakersContent(
@@ -249,7 +250,7 @@ private fun SpeakerSheet(players: List<PlayerUiState>) {
                 title = playerTitle(speaker),
                 glyph = Glyph.Speaker,
                 subtitle = playerSubtitle(speaker),
-                isActive = speaker.isPlaying,
+                isActive = !speaker.isOff,
             ) {
                 PlayerDetails(player = speaker, onSend = { _, _, _ -> }, streams = playAlongOf(players, speaker.id))
             }
@@ -266,7 +267,7 @@ private fun Sheet(players: List<PlayerUiState>) {
                 title = playerTitle(tv),
                 glyph = Glyph.Tv,
                 subtitle = playerSubtitle(tv),
-                isActive = tv.isPlaying,
+                isActive = !tv.isOff,
             ) {
                 PlayerDetails(player = tv, onSend = { _, _, _ -> })
             }

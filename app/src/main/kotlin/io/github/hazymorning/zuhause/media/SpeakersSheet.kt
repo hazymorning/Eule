@@ -6,10 +6,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import io.github.hazymorning.zuhause.R
 import io.github.hazymorning.zuhause.SendCommand
 import io.github.hazymorning.zuhause.card.errorText
+import io.github.hazymorning.zuhause.card.nameInRoom
 import io.github.hazymorning.zuhause.design.Formats
 import io.github.hazymorning.zuhause.design.control.Labelled
 import io.github.hazymorning.zuhause.design.icon.Glyph
@@ -52,7 +54,7 @@ fun SpeakersSheet(
         title = stringResource(R.string.music_group),
         subtitle = whatPlays(group.leader),
         glyph = Glyph.Link,
-        isActive = group.leader.isPlaying,
+        isActive = !group.leader.isOff,
         onDismiss = onClose,
         foot = allSpeakers(group = group, onSend = onSend),
     ) {
@@ -140,7 +142,7 @@ private fun Choice(speaker: PlayerUiState, isGrouped: Boolean, group: SpeakerGro
     val command = toggle(speaker, isGrouped = isGrouped, group = group)
     val canSetVolume = speaker.capabilities.canSetVolume && speaker.media?.volume != null
     SpeakerRow(
-        name = speaker.name,
+        name = nameInRoom(speaker.name, speaker.room, LocalConfiguration.current.locales[0]),
         isGrouped = isGrouped,
         onToggle = command?.let { { onSend(it, speaker.subjects, true) } },
         volume = rememberVolume(speaker, onSend).takeIf { group.isGroup && isGrouped && canSetVolume },

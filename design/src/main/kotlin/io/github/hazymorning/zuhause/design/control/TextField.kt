@@ -41,16 +41,16 @@ import io.github.hazymorning.zuhause.design.theme.block
 import io.github.hazymorning.zuhause.design.theme.rounded
 
 /**
- * A one-line field on a block ([block]), as a key is shaped and as tall as every control: [placeholder] while empty,
- * [error] in the warning colour under it. The accent caret shows where typing goes; there is no rim. [isSecret] hides
- * what is typed (a lock's code); [isFocusedFirst] takes the focus when it appears; [inputTransformation] keeps what is
- * typed to what the field takes. A [isQuiet] field lies in a control's face instead, as a box of tabs does, for a card,
- * where a block of the card's own face would not stand out; so does every field on a face that floats or is on, such
- * as a sheet. A field with a [label] is a row as every setting is: the muted label at its start, what is typed at its
- * end, a page's margin apart; where what it holds as it opens does not fit so, what is typed stands under the label,
- * at the start, as a setting's value does. It keeps that layout while typing, so that it never jumps under the
- * fingers: what no longer fits scrolls, as in every field. As a row of a group it lies on the group's face, in the
- * group's inset.
+ * A one-line field on a block ([block]), as a key is shaped and as tall as every control: the muted [placeholder] while
+ * empty, in the second ink, which keeps a text's contrast, [error] in the warning colour under it. The accent caret
+ * shows where typing goes; there is no rim. [isSecret] hides what is typed (a lock's code); [isFocusedFirst] takes the
+ * focus when it appears; [inputTransformation] keeps what is typed to what the field takes. A [isQuiet] field lies in a
+ * control's face instead, as a box of tabs does, for a card, where a block of the card's own face would not stand out;
+ * so does every field on a face that floats or is on, such as a sheet. A field with a [label] is a row as every setting
+ * is: the muted label at its start, what is typed at its end in ink, a step heavier, as a row's value is, a page's
+ * margin apart; where what it holds as it opens does not fit so, what is typed stands under the label, at the start, as
+ * a setting's value does. It keeps that layout while typing, so that it never jumps under the fingers: what no longer
+ * fits scrolls, as in every field. As a row of a group it lies on the group's face, in the group's inset.
  */
 @Composable
 public fun TextField(
@@ -72,6 +72,8 @@ public fun TextField(
     val isFlat = isQuiet || Zuhause.isOnSurface
     val isRow = LocalIsInGroup.current
     val inset = Zuhause.inset
+    // What is typed into a named field is the row's value, and takes a value's weight.
+    val typedStyle = if (label != null) type.value else type.body
     val face =
         when {
             isRow -> Modifier
@@ -91,7 +93,7 @@ public fun TextField(
                 with(density) {
                     val room = constraints.maxWidth - if (isRow) 0 else 2 * inset.roundToPx()
                     val words = opened.ifEmpty { placeholder }
-                    measurer.wide(label, type.body) + Spacing.page.roundToPx() + measurer.wide(words, type.body) +
+                    measurer.wide(label, type.body) + Spacing.page.roundToPx() + measurer.wide(words, typedStyle) +
                         Sizes.caret.roundToPx() <= room
                 }
         val isAtEnd = label != null && isBeside
@@ -100,7 +102,7 @@ public fun TextField(
                 val typed: @Composable (Modifier) -> Unit = { at ->
                     Box(modifier = at, contentAlignment = if (isAtEnd) Alignment.CenterEnd else Alignment.CenterStart) {
                         if (state.text.isEmpty()) {
-                            Text(text = placeholder, style = type.body, colour = colours.textTertiary, maxLines = 1)
+                            Text(text = placeholder, style = type.body, colour = colours.textSecondary, maxLines = 1)
                         }
                         inner()
                     }
@@ -132,7 +134,7 @@ public fun TextField(
             }
         val field = Modifier.fillMaxWidth().focusRequester(focus)
         val align = if (isAtEnd) TextAlign.End else TextAlign.Start
-        val style = type.body.merge(color = colours.textPrimary, textAlign = align)
+        val style = typedStyle.merge(color = colours.textPrimary, textAlign = align)
         val cursor = SolidColor(colours.accent)
         Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.related)) {
             if (isSecret) {

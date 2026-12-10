@@ -18,10 +18,11 @@ public object Sizes {
     public val control: Dp = 56.dp
 
     /**
-     * A row with a line of detail under its name, such as a speaker's room: one step taller than a row of one line
-     * ([control]), the same for every such row, so that its two lines keep room over and under them.
+     * A row with a line of detail under its name, such as a speaker's room: taller than a row of one line ([control]),
+     * the same for every such row, as tall as Material's rows of two lines, so that its two lines keep nearly as much
+     * room over and under them as a row's one line, 15 dp beside 17.5.
      */
-    public val detailRow: Dp = 64.dp
+    public val detailRow: Dp = 72.dp
     public val hairline: Dp = 1.dp
 
     /**

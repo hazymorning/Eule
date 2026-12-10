@@ -19,6 +19,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.AlignmentLine
+import androidx.compose.ui.layout.FirstBaseline
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
@@ -28,6 +30,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.offset
 import io.github.hazymorning.zuhause.design.Counts
@@ -53,6 +56,7 @@ import io.github.hazymorning.zuhause.design.theme.fadingSides
 import io.github.hazymorning.zuhause.design.theme.held
 import io.github.hazymorning.zuhause.design.theme.rounded
 import io.github.hazymorning.zuhause.design.theme.startingOnCapitals
+import kotlin.math.roundToInt
 
 /**
  * The one frame of every sheet, and the rules every sheet keeps, whatever it holds.
@@ -81,17 +85,17 @@ import io.github.hazymorning.zuhause.design.theme.startingOnCapitals
  * only where its words need more room.
  *
  * Two gaps, so that what belongs together stands together: [SheetGap] between the groups of the sheet, under the head,
- * between the blocks of [content], over the foot and under the Details' row; [ControlGap], a third of it, between the
- * controls of one group, such as a lamp's sliders, a blind's position and its keys, keys that share a row and the keys
- * of the foot. A block keeps no gap of its own around it, and the rows of a group lie on its face with none between
- * them. Content taller than the sheet may grow scrolls between head and foot, which stay where they are, and fades out
- * where it meets them.
+ * between the blocks of [content] and over the foot; [ControlGap], a third of it, between the controls of one group,
+ * such as a lamp's sliders, a blind's position and its keys, keys that share a row and the keys of the foot, and under
+ * the Details' row, as what it unfolds belongs to it. A block keeps no gap of its own around it, and the rows of a
+ * group lie on its face with none between them. Content taller than the sheet may grow scrolls between head and foot,
+ * which stay where they are, and fades out where it meets them.
  *
  * One place for every value: a bar or a row says what it sets at its start, in words, and its value at its end, such as
  * a slider's "Brightness … 60 %" or a menu's "Suction … Balanced"; a stepper alone holds its value between its keys,
  * and tabs show theirs by the part that is chosen. A finger on a control changes the control alone, never the head. A
- * name heads a group only where it says what the group is for, such as the lights of a group, and the rows under it do
- * not say it again.
+ * name heads a group only where it says what the group is for, such as the music that plays elsewhere, and the rows
+ * under it do not say it again.
  *
  * Colour follows one rule on every sheet, as on every screen: one face for every control, row and block, a control's
  * ([Zuhause.controlFace]); one accent, always the same, for the one action the sheet is there for or the answer that
@@ -107,8 +111,9 @@ import io.github.hazymorning.zuhause.design.theme.startingOnCapitals
  * starts, its title and subtitle, a group's name, a message, the label of a slider or a row, and where the value at a
  * control's end ends ([InSheet]). The margin runs under its last key as well; over its head a little less
  * ([Spacing.sheetTop]), as the title's line brings air of its own. Every corner in the sheet is nested in its own,
- * which stands that margin out from it ([Enclosed]): a block takes half the sheet's corner ([Radii.card]), a control a
- * control's ([Radii.control]). In the light theme a shadow lifts the sheet off the screens ([held]).
+ * which stands that margin out from it ([Enclosed]): a block and a control alike take half the sheet's corner
+ * ([Radii.card], [Radii.control]), so that faces one over another share one corner. In the light theme a shadow lifts
+ * the sheet off the screens ([held]).
  */
 @Composable
 public fun SheetFrame(
@@ -166,8 +171,10 @@ public fun SheetFrame(
 // content line, and what switches the device ending on the margin at its end. The words set its height, from their
 // capitals to their last baseline, so that the margin over them is measured from the letters; the glyph where it is
 // taller, so that it never reaches into the margin over the head or the gap under it. The glyph and the switch stand
-// on the words' middle line, the switch's touch reaching past them. The glyph is no wider than leaves a related gap
-// before the content line, so that a wide one, as a TV is, keeps clear of the title.
+// on the words' middle line, the switch's touch reaching past them; where the words run past two lines, as a long
+// name or a narrow phone wraps them, on the middle of their first two, where they stand in a head of two lines, so
+// that they stay by the title rather than drift down beside the lines under it. The glyph is no wider than leaves a
+// related gap before the content line, so that a wide one, as a TV is, keeps clear of the title.
 @Composable
 private fun SheetHead(
     title: String,
@@ -177,6 +184,9 @@ private fun SheetHead(
     end: (@Composable () -> Unit)?,
 ) {
     val colours = Zuhause.colours
+    val titleStyle = Zuhause.type.title
+    val subtitleStyle = Zuhause.type.body
+    val measurer = rememberTextMeasurer()
     Layout(
         modifier = Modifier.fillMaxWidth().padding(start = SheetMargin, top = Spacing.sheetTop, end = SheetMargin),
         content = {
@@ -193,7 +203,7 @@ private fun SheetHead(
             Column(modifier = Modifier.startingOnCapitals().endingOnWords()) {
                 Text(
                     text = title,
-                    style = Zuhause.type.title,
+                    style = titleStyle,
                     colour = colours.textPrimary,
                     maxLines = Counts.nameLines,
                     modifier = Modifier.semantics { heading() },
@@ -201,7 +211,7 @@ private fun SheetHead(
                 if (subtitle != null) {
                     Text(
                         text = subtitle,
-                        style = Zuhause.type.body,
+                        style = subtitleStyle,
                         colour = colours.textSecondary,
                         modifier =
                         Modifier
@@ -220,18 +230,36 @@ private fun SheetHead(
         val shownEnd = measurables.getOrNull(2)?.measure(loose)
         val beside = line + (shownEnd?.let { it.width + gap } ?: 0)
         val words = measurables[1].measure(loose.copy(maxWidth = (constraints.maxWidth - beside).coerceAtLeast(0)))
+        // How tall the words stand in two lines, from the title's capitals to the second line's baseline.
+        val titleLine = measurer.measure(text = title, style = titleStyle, maxLines = 1)
+        val secondBaseline =
+            if (subtitle != null) {
+                Spacing.line.roundToPx() + measurer.measure(text = subtitle, style = subtitleStyle, maxLines = 1)
+                    .firstBaseline.roundToInt()
+            } else {
+                titleLine.firstBaseline.roundToInt()
+            }
+        val firstBaseline = words[FirstBaseline]
+        val twoLines =
+            if (firstBaseline == AlignmentLine.Unspecified) {
+                words.height
+            } else {
+                firstBaseline + titleLine.size.height - titleLine.firstBaseline.roundToInt() + secondBaseline
+            }
         val height = maxOf(words.height, shownGlyph.height)
+        val wordsTop = (height - words.height) / 2
+        val middle = wordsTop + minOf(words.height, twoLines) / 2
         layout(constraints.maxWidth, height) {
-            shownGlyph.placeRelative(x = 0, y = (height - shownGlyph.height) / 2)
-            words.placeRelative(x = line, y = (height - words.height) / 2)
-            shownEnd?.placeRelative(x = constraints.maxWidth - shownEnd.width, y = (height - shownEnd.height) / 2)
+            shownGlyph.placeRelative(x = 0, y = middle - shownGlyph.height / 2)
+            words.placeRelative(x = line, y = wordsTop)
+            shownEnd?.placeRelative(x = constraints.maxWidth - shownEnd.width, y = middle - shownEnd.height / 2)
         }
     }
 }
 
 // What a sheet holds further: the row that names it, on a group's face as every row of a sheet, its chevron at its end
-// pointing down while it is folded and up once it is unfolded, then what it holds, the sheet's gap under the row and
-// between its blocks.
+// pointing down while it is folded and up once it is unfolded, then what it holds, a control's gap under the row and
+// between its blocks, so that they stand with the row as one group.
 @Composable
 private fun Details(isUnfolded: Boolean, onUnfold: (Boolean) -> Unit, content: @Composable ColumnScope.() -> Unit) {
     val state = stringResource(if (isUnfolded) R.string.control_unfolded else R.string.control_folded)
@@ -254,8 +282,8 @@ private fun Details(isUnfolded: Boolean, onUnfold: (Boolean) -> Unit, content: @
             exit = shrinkVertically(Motion.fold) + fadeOut(Motion.fade()),
         ) {
             Column(
-                modifier = Modifier.fillMaxWidth().padding(top = SheetGap),
-                verticalArrangement = Arrangement.spacedBy(SheetGap),
+                modifier = Modifier.fillMaxWidth().padding(top = ControlGap),
+                verticalArrangement = Arrangement.spacedBy(ControlGap),
                 content = content,
             )
         }
