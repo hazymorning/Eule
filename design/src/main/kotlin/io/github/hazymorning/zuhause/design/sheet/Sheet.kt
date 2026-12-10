@@ -7,6 +7,7 @@ import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -23,6 +24,7 @@ import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -43,6 +45,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.dismiss
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
 import io.github.hazymorning.zuhause.design.R
 import io.github.hazymorning.zuhause.design.TestTags
 import io.github.hazymorning.zuhause.design.icon.Glyph
@@ -55,10 +58,12 @@ import kotlinx.coroutines.launch
 
 /**
  * A sheet: what a device, a player, the weather, the house's status or a step of edit mode opens, drawn in the app's
- * own window. It comes up from the screen's foot over a dimming scrim and floats there, an item's gap ([Spacing.item])
- * off the screen's sides and over the bars at its foot or the keyboard, every corner round, as wide as the screen up to
- * `Sizes.sheetWidth`, and as tall as what it shows and no taller, up to the room that leaves a section's gap under the
- * status bar, beyond which its content scrolls between its head and its foot. Every sheet has the one frame of
+ * own window. It comes up from the screen's foot over a dimming scrim. On a phone ([isDockedIn]) it lies docked
+ * there, across the whole screen, round at its top corners alone, its face running on under the bars at the screen's
+ * foot and what it shows kept above them; on a wider screen it floats there, an item's gap ([Spacing.item]) off its
+ * sides and over the bars at its foot or the keyboard, every corner round, `Sizes.sheetWidth` wide. Either way it is
+ * as tall as what it shows and no taller, up to the room that leaves a section's gap under the status bar, beyond
+ * which its content scrolls between its head and its foot. Every sheet has the one frame of
  * [SheetFrame] and keeps its rules: its [glyph], [title] and [subtitle] in its head, with a device's switch at the
  * head's end ([headEnd]), what it is for right under them, what it holds further folded away under a row that unfolds
  * it ([details]), and at its [foot] what it does, if anything. A pull up on it unfolds what it holds further, as a tap
@@ -115,14 +120,25 @@ public fun Sheet(
     val close = stringResource(R.string.control_close)
     val density = LocalDensity.current
     val rise = with(density) { Sizes.sheetRise.toPx() }
-    // What lies under the sheet: the bars at the screen's foot, or the keyboard, and the gap it floats over them.
+    // What lies under a floating sheet: the bars at the screen's foot, or the keyboard; under a docked one, which runs
+    // on under the bars, the keyboard alone.
     val below = WindowInsets.navigationBars.union(WindowInsets.ime).only(WindowInsetsSides.Bottom)
+    val keyboard = WindowInsets.ime.only(WindowInsetsSides.Bottom)
     // What lies over it: the status bar, or a cutout in the screen.
     val over = WindowInsets.statusBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Top)
-    val under = below.getBottom(density) + with(density) { Spacing.item.toPx() }
     // How far the screens are dimmed: as far as the sheet is there, half as far once it is pulled to closing.
     val dim = remember(presence, back, pull) { { presence.value * (1f - back.value) * (1f - pull.share / 2) } }
-    Box(modifier.fillMaxSize()) {
+    BoxWithConstraints(modifier.fillMaxSize()) {
+        val isDocked = isDockedIn(maxWidth)
+        // How far under the sheet the screen's foot lies, which it comes up past and goes back down past.
+        val under =
+            if (isDocked) {
+                keyboard.getBottom(density).toFloat()
+            } else {
+                below.getBottom(density) + with(density) { Spacing.item.toPx() }
+            }
+        // The gap a floating sheet keeps off the screen's sides and foot; a docked one keeps none.
+        val gap = if (isDocked) 0.dp else Spacing.item
         Box(
             Modifier
                 .fillMaxSize()
@@ -136,13 +152,13 @@ public fun Sheet(
                 .fillMaxSize()
                 .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
                 .windowInsetsPadding(over)
-                .windowInsetsPadding(below)
-                .padding(start = Spacing.item, top = Spacing.section, end = Spacing.item, bottom = Spacing.item),
+                .windowInsetsPadding(if (isDocked) keyboard else below)
+                .padding(start = gap, top = Spacing.section, end = gap, bottom = gap),
             contentAlignment = Alignment.BottomCenter,
         ) {
             Box(
                 Modifier
-                    .widthIn(max = Sizes.sheetWidth)
+                    .then(if (isDocked) Modifier else Modifier.widthIn(max = Sizes.sheetWidth))
                     .fillMaxWidth()
                     .graphicsLayer {
                         // It comes up from below the screen's foot, past the gap it floats over, and goes back down
@@ -169,18 +185,20 @@ public fun Sheet(
                         onDragStopped = { velocity -> pull.release(velocity) },
                     ),
             ) {
-                SheetFrame(
-                    title = title,
-                    subtitle = subtitle,
-                    glyph = glyph,
-                    isActive = isActive,
-                    headEnd = headEnd,
-                    foot = foot,
-                    details = details,
-                    isUnfolded = isUnfolded,
-                    onUnfold = { isUnfolded = it },
-                    content = content,
-                )
+                CompositionLocalProvider(LocalSheetDocked provides isDocked) {
+                    SheetFrame(
+                        title = title,
+                        subtitle = subtitle,
+                        glyph = glyph,
+                        isActive = isActive,
+                        headEnd = headEnd,
+                        foot = foot,
+                        details = details,
+                        isUnfolded = isUnfolded,
+                        onUnfold = { isUnfolded = it },
+                        content = content,
+                    )
+                }
             }
         }
     }

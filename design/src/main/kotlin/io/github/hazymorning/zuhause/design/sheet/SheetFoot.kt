@@ -46,13 +46,13 @@ public sealed interface SheetFoot {
     }
 }
 
-// The foot on the sheet's margin, one shape on every sheet: the further actions in their words, as tall as every
-// control, side by side where their words fit and else one under the other ([KeysAcross]), over the one the sheet is
-// there for, or the answer that goes ahead, across the sheet in the accent; a control's gap apart throughout, as the
-// keys of one group.
+// The foot on the sheet's margin, with the sheet's end under it ([SheetEnd]), one shape on every sheet: the further
+// actions in their words, as tall as every control, side by side where their words fit and else one under the other
+// ([KeysAcross]), over the one the sheet is there for, or the answer that goes ahead, across the sheet in the accent; a
+// control's gap apart throughout, as the keys of one group.
 @Composable
 internal fun Foot(foot: SheetFoot) {
-    val margin = Modifier.fillMaxWidth().padding(start = SheetMargin, end = SheetMargin, bottom = SheetMargin)
+    val margin = Modifier.fillMaxWidth().padding(start = SheetMargin, end = SheetMargin, bottom = SheetEnd)
     val main =
         when (foot) {
             is SheetFoot.Answers -> foot.actions.last()

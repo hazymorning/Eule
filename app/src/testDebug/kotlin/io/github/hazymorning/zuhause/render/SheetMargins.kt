@@ -1,6 +1,7 @@
 package io.github.hazymorning.zuhause.render
 
 import android.graphics.Bitmap
+import io.github.hazymorning.zuhause.design.sheet.SheetEnd
 import io.github.hazymorning.zuhause.design.sheet.SheetMargin
 import io.github.hazymorning.zuhause.design.theme.Corners
 import io.github.hazymorning.zuhause.design.theme.Spacing
@@ -9,18 +10,18 @@ import kotlin.math.abs
 /**
  * What a rendered sheet shows between the edge of its card and what is drawn nearest to it, in dp, on all four sides:
  * at the top its head, at the bottom its foot's keys, or the last block of what it holds where it has no foot. A sheet
- * floats over the foot of the dimmed canvas; its card's face is the colour at the middle of its top edge, and whatever
+ * lies on the foot of the dimmed canvas; its card's face is the colour at the middle of its top edge, and whatever
  * differs from it, a word, a glyph, a key's face, is drawn. Read in the dark theme, where nothing casts a shadow past
  * its own edge.
  */
 internal data class SheetMargins(val left: Float, val right: Float, val top: Float, val bottom: Float) {
     /**
-     * Whether the margins are the sheet's margin ([SheetMargin]) at its sides and its foot and its own at its top
-     * ([Spacing.sheetTop]) at [fontScale]: at the start of every line, as far as a letter stands off it, and where the
-     * head's glyph starts, as its ink stands on the margin, not its box; at the other side no less, though a line of
-     * words may end short of it; at the top, where the title's capitals or the head's glyph start, or as far over them
-     * as an accent rises; and at the bottom, where the last keys end or the last line of words stands, or as far under
-     * it as a letter hangs.
+     * Whether the margins are the sheet's margin ([SheetMargin]) at its sides, its end ([SheetEnd]) at its foot and its
+     * own at its top ([Spacing.sheetTop]) at [fontScale]: at the start of every line, as far as a letter stands off it,
+     * and where the head's glyph starts, as its ink stands on the margin, not its box; at the other side no less,
+     * though a line of words may end short of it; at the top, where the title's capitals or the head's glyph start, or
+     * as far over them as an accent rises; and at the bottom, where the last keys end or the last line of words stands,
+     * or as far under it as a letter hangs.
      */
     fun isEven(fontScale: Float): Boolean {
         val margin = SheetMargin.value
@@ -28,7 +29,7 @@ internal data class SheetMargins(val left: Float, val right: Float, val top: Flo
         return left - margin in -SOFT..bearing &&
             right - margin >= -SOFT &&
             top - Spacing.sheetTop.value in -ACCENT * fontScale..bearing &&
-            bottom - margin in -HANG * fontScale..SOFT
+            bottom - SheetEnd.value in -HANG * fontScale..SOFT
     }
 
     override fun toString(): String = "left $left, right $right, top $top, bottom $bottom dp"

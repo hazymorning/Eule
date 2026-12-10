@@ -10,13 +10,22 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.exclude
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.AlignmentLine
@@ -55,6 +64,7 @@ import io.github.hazymorning.zuhause.design.theme.fadingEdges
 import io.github.hazymorning.zuhause.design.theme.fadingSides
 import io.github.hazymorning.zuhause.design.theme.held
 import io.github.hazymorning.zuhause.design.theme.rounded
+import io.github.hazymorning.zuhause.design.theme.roundedTop
 import io.github.hazymorning.zuhause.design.theme.startingOnCapitals
 import kotlin.math.roundToInt
 
@@ -106,14 +116,15 @@ import kotlin.math.roundToInt
  *
  * No key only closes it: a pull down, a tap beside it and the back gesture do, as on the phone's own sheets.
  *
- * Two upright lines and no more: its margin ([SheetMargin]) at its sides, where every control and block ends, the
- * ink of its glyph starts and its switch ends; and its content line, [Spacing.sheetInset] further in, where every word
+ * Two upright lines and no more: its margin ([SheetMargin]) at its sides, where every control and block ends, the ink
+ * of its glyph starts and its switch ends; and its content line, [Spacing.sheetInset] further in, where every word
  * starts, its title and subtitle, a group's name, a message, the label of a slider or a row, and where the value at a
- * control's end ends ([InSheet]). The margin runs under its last key as well; over its head a little less
- * ([Spacing.sheetTop]), as the title's line brings air of its own. Every corner in the sheet is nested in its own,
- * which stands that margin out from it ([Enclosed]): a block and a control alike take half the sheet's corner
- * ([Radii.card], [Radii.control]), so that faces one over another share one corner. In the light theme a shadow lifts
- * the sheet off the screens ([held]).
+ * control's end ends ([InSheet]). Under its last key or block lies more room than at its sides ([SheetEnd]), so that
+ * nothing sits down on its edge; over its head a little less than at its sides ([Spacing.sheetTop]), as the title's
+ * line brings air of its own. On a phone it lies docked on the screen's foot, across the whole screen and round at its
+ * top corners alone ([LocalSheetDocked]). Every corner in the sheet is nested in its own, which stands that margin out
+ * from it ([Enclosed]): a block and a control alike take half the sheet's corner ([Radii.card], [Radii.control]), so
+ * that faces one over another share one corner. In the light theme a shadow lifts the sheet off the screens ([held]).
  */
 @Composable
 public fun SheetFrame(
@@ -135,13 +146,16 @@ public fun SheetFrame(
     Enclosed(corner = Radii.sheet, inset = SheetMargin) {
         InSheet {
             OnSurface {
+                val isDocked = LocalSheetDocked.current
+                val shape = if (isDocked) DockedShape else SheetShape
                 Column(
                     modifier =
                     modifier
                         .fillMaxWidth()
-                        .held(SheetShape)
-                        .clip(SheetShape)
-                        .face(Zuhause.colours.nav, SheetShape),
+                        .held(shape)
+                        .clip(shape)
+                        .face(Zuhause.colours.nav, shape)
+                        .then(if (isDocked) Modifier.windowInsetsPadding(BarsUnder) else Modifier),
                 ) {
                     SheetHead(title = title, subtitle = subtitle, glyph = glyph, isActive = isActive, end = headEnd)
                     Column(
@@ -298,7 +312,7 @@ private fun Details(isUnfolded: Boolean, onUnfold: (Boolean) -> Unit, content: @
 private fun Modifier.underHead(hasFoot: Boolean): Modifier =
     layout { measurable, constraints ->
         val over = SheetGap.roundToPx()
-        val under = (if (hasFoot) SheetGap else SheetMargin).roundToPx()
+        val under = (if (hasFoot) SheetGap else SheetEnd).roundToPx()
         val placeable = measurable.measure(constraints.offset(vertical = -(over + under)))
         if (placeable.height == 0) {
             layout(placeable.width, under) {}
@@ -307,11 +321,14 @@ private fun Modifier.underHead(hasFoot: Boolean): Modifier =
         }
     }
 
-/**
- * The room between a sheet's sides and what it shows, and under what it shows ([Spacing.sheet]). What a sheet's last
- * block draws ends there too, so a block keeps no air of its own under it.
- */
+/** The room between a sheet's sides and what it shows ([Spacing.sheet]). */
 public val SheetMargin: Dp = Spacing.sheet
+
+/**
+ * The room under what a sheet shows, its foot's keys or its last block ([Spacing.sheetEnd]), well more than at its
+ * sides. What a sheet's last block draws ends there, so a block keeps no air of its own under it.
+ */
+public val SheetEnd: Dp = Spacing.sheetEnd
 
 /**
  * The gap between the groups of a sheet ([Spacing.group]): under its head, between its blocks, over its foot, as wide
@@ -330,6 +347,30 @@ public val ControlGap: Dp = Spacing.related
 public val SheetShape: RoundedCornerShape
     @Composable @ReadOnlyComposable
     get() = rounded(Radii.sheet)
+
+/**
+ * Whether the sheet being drawn lies docked on the screen's foot across the whole screen, as on a phone ([isDockedIn]):
+ * round at its top corners alone, its face running on under the bars at the screen's foot, what it shows above them.
+ * The one that lays the sheet out provides it.
+ */
+public val LocalSheetDocked: ProvidableCompositionLocal<Boolean> = staticCompositionLocalOf { false }
+
+/**
+ * Whether a sheet docks on the foot of a window [width] wide ([LocalSheetDocked]): where a floating one, a gap off
+ * its sides, would be narrower than a sheet's width, as on any phone held upright, it takes the window's width instead.
+ */
+public fun isDockedIn(width: Dp): Boolean = width < Sizes.sheetWidth + Spacing.item * 2
+
+// The shape of a docked sheet: a sheet's corner at its top corners, square on the screen's foot.
+private val DockedShape: RoundedCornerShape
+    @Composable @ReadOnlyComposable
+    get() = roundedTop(Radii.sheet)
+
+// What a docked sheet's face runs on under, and keeps what it shows above: the bars at the screen's foot, unless the
+// keyboard is up, over which the sheet lies.
+private val BarsUnder: WindowInsets
+    @Composable
+    get() = WindowInsets.navigationBars.only(WindowInsetsSides.Bottom).exclude(WindowInsets.ime)
 
 /**
  * Lays a row that scrolls sideways across the whole sheet, through its margin at either side, as such a row runs to the

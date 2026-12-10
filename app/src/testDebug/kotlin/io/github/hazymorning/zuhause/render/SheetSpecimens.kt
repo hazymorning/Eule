@@ -2,6 +2,7 @@ package io.github.hazymorning.zuhause.render
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -11,6 +12,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import io.github.hazymorning.zuhause.AppState
 import io.github.hazymorning.zuhause.ConnectionNotice
 import io.github.hazymorning.zuhause.R
@@ -21,9 +23,11 @@ import io.github.hazymorning.zuhause.design.navigation.defaultTabs
 import io.github.hazymorning.zuhause.design.navigation.glyphsFor
 import io.github.hazymorning.zuhause.design.navigation.tabName
 import io.github.hazymorning.zuhause.design.settings.GlyphChoice
+import io.github.hazymorning.zuhause.design.sheet.LocalSheetDocked
 import io.github.hazymorning.zuhause.design.sheet.Sheet
 import io.github.hazymorning.zuhause.design.sheet.SheetFrame
 import io.github.hazymorning.zuhause.design.sheet.SheetMessage
+import io.github.hazymorning.zuhause.design.sheet.isDockedIn
 import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Zuhause
@@ -117,22 +121,29 @@ private fun Frame(content: @Composable () -> Unit) {
     ZuhauseTheme { SheetOnCanvas(content) }
 }
 
-// A sheet as the app shows it, floating over the foot of the dimmed canvas an item's gap off its sides and its foot,
-// across the window up to a sheet's width, its frame drawing its face and its shadow, with room over it for that
-// shadow.
+// A sheet as the app shows it on the dimmed canvas: on a phone docked on its foot across its whole width, else floating
+// over its foot an item's gap off its sides and its foot, a sheet's width wide; its frame drawing its face and its
+// shadow, with room over it for that shadow.
 @Composable
 internal fun SheetOnCanvas(content: @Composable () -> Unit) {
     val colours = Zuhause.colours
-    Box(
-        modifier =
-        Modifier
-            .fillMaxWidth()
-            .background(colours.bg)
-            .background(colours.scrim)
-            .padding(start = Spacing.item, top = Spacing.section, end = Spacing.item, bottom = Spacing.item),
-        contentAlignment = Alignment.BottomCenter,
-    ) {
-        Column(Modifier.widthIn(max = Sizes.sheetWidth).fillMaxWidth()) { content() }
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val isDocked = isDockedIn(maxWidth)
+        val gap = if (isDocked) 0.dp else Spacing.item
+        Box(
+            modifier =
+            Modifier
+                .fillMaxWidth()
+                .background(colours.bg)
+                .background(colours.scrim)
+                .padding(start = gap, top = Spacing.section, end = gap, bottom = gap),
+            contentAlignment = Alignment.BottomCenter,
+        ) {
+            val width = if (isDocked) Modifier else Modifier.widthIn(max = Sizes.sheetWidth)
+            Column(width.fillMaxWidth()) {
+                CompositionLocalProvider(LocalSheetDocked provides isDocked) { content() }
+            }
+        }
     }
 }
 

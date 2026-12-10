@@ -12,8 +12,8 @@ import kotlin.math.roundToInt
  * The faces a rendered sheet holds, from its top down ([faces]): each a run of lines across most of which a face other
  * than the sheet's lies, such as a slider, tabs, a group of rows or a key of its foot; and the room between one face
  * and the next where nothing at all is drawn, in dp ([gaps]). Room with words in it, such as a group's name, is no gap,
- * and a line or two across the sheet, such as a chart's, is no face. Read in the dark theme, as the margins are, on a
- * sheet whose content does not scroll and shows no picture.
+ * a line or two across the sheet, such as a chart's, is no face, and neither is the head. Read in the dark theme, as
+ * the margins are, on a sheet whose content does not scroll and shows no picture.
  */
 internal data class SheetRhythm(val faces: List<SheetFace>, val gaps: List<Float>) {
     /**
@@ -89,8 +89,14 @@ internal fun Bitmap.sheetRhythm(density: Float): SheetRhythm {
                 else -> Line.Words
             }
         }
+    // The head holds no face, however much of a line a long title on one line covers: it ends at the first room as
+    // tall as the gap under it ([SheetGap]), within a pixel's rounding, and its glyph, words and switch read as words.
+    val under = (SheetGap.value * density).roundToInt() - 1
+    val head =
+        kinds.indices.firstOrNull { index -> (index until index + under).all { kinds.getOrNull(it) == Line.Empty } }
     val runs = mutableListOf<Run>()
-    kinds.forEachIndexed { index, kind ->
+    kinds.forEachIndexed { index, read ->
+        val kind = if (head == null || index < head) Line.Words else read
         val last = runs.lastOrNull()
         if (last != null && last.kind == kind) last.end = index + 1 else runs += Run(kind, index, index + 1)
     }

@@ -79,10 +79,17 @@ public object Spacing {
     public val page: Dp = 20.dp
 
     /**
-     * The margin of a sheet at its sides and under its foot: the outer of its two lines, where its controls, its
-     * glyph's ink and its switch end, a little wider than a screen's, as a sheet's controls keep clear of its corners.
+     * The margin of a sheet at its sides: the outer of its two lines, where its controls, its glyph's ink and its
+     * switch end, a little wider than a screen's, as a sheet's controls keep clear of its corners.
      */
     public val sheet: Dp = 24.dp
+
+    /**
+     * Under the last of what a sheet holds, its foot's keys or its last block: well more than its margin at the sides
+     * ([sheet]), so that nothing on a sheet sits down on its edge, where on a phone the screen ends and the bar of the
+     * phone's gestures runs.
+     */
+    public val sheetEnd: Dp = 40.dp
 
     /**
      * Over a sheet's head, to its title's capitals: a little less than its margin at the sides ([sheet]), as the line

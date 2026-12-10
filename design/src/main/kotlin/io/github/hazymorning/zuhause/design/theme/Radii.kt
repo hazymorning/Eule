@@ -3,6 +3,7 @@ package io.github.hazymorning.zuhause.design.theme
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.ZeroCornerSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
@@ -83,6 +84,18 @@ public fun nested(outer: Dp, gap: Dp, most: Dp = Dp.Infinity): Dp =
  * finger turns or takes as a knob: play, a stepper's keys and a switch.
  */
 public fun rounded(corner: Dp): RoundedCornerShape = RoundedCornerShape(AtMostAThird(corner))
+
+/**
+ * The shape of a face that stands on the screen's foot, as a sheet docked there on a phone: [rounded]'s corner at its
+ * top corners, square at its foot, which the screen's edge ends.
+ */
+public fun roundedTop(corner: Dp): RoundedCornerShape =
+    RoundedCornerShape(
+        topStart = AtMostAThird(corner),
+        topEnd = AtMostAThird(corner),
+        bottomEnd = ZeroCornerSize,
+        bottomStart = ZeroCornerSize,
+    )
 
 /** The shape of what is round by its nature ([rounded]): a disc, or a pill where it is longer than it is tall. */
 public val RoundShape: Shape = CircleShape
