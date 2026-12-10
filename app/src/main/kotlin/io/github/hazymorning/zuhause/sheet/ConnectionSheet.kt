@@ -12,6 +12,7 @@ import io.github.hazymorning.zuhause.ConnectionNotice
 import io.github.hazymorning.zuhause.R
 import io.github.hazymorning.zuhause.connectionNotice
 import io.github.hazymorning.zuhause.design.Formats
+import io.github.hazymorning.zuhause.design.icon.Glyph
 import io.github.hazymorning.zuhause.design.sheet.Sheet
 import io.github.hazymorning.zuhause.design.sheet.SheetMessage
 import io.github.hazymorning.zuhause.feature.collectUiState
@@ -29,7 +30,7 @@ fun ConnectionSheet(app: App, onDismiss: () -> Unit) {
         return
     }
     val (title, message) = connectionTexts(notice)
-    Sheet(title = title, onDismiss = onDismiss) { SheetMessage(message) }
+    Sheet(title = title, glyph = Glyph.Offline, onDismiss = onDismiss) { SheetMessage(message) }
 }
 
 /** The title and the explanation of [notice], with the time its state is from. */

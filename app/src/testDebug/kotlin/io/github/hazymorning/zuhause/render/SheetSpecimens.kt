@@ -1,7 +1,7 @@
 package io.github.hazymorning.zuhause.render
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -23,7 +23,6 @@ import io.github.hazymorning.zuhause.design.settings.GlyphChoice
 import io.github.hazymorning.zuhause.design.sheet.Sheet
 import io.github.hazymorning.zuhause.design.sheet.SheetFrame
 import io.github.hazymorning.zuhause.design.sheet.SheetMessage
-import io.github.hazymorning.zuhause.design.sheet.sheetSide
 import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Zuhause
@@ -50,8 +49,9 @@ import kotlin.math.PI
 import kotlin.math.sin
 
 // The sheets on the live home, each whole in its frame on the dimmed canvas, however tall: in the app a taller one
-// scrolls under its head. A device sheet is the first of its type, the light the one that takes the most and
-// "lightOff" one that is off, "vacuumSuction" the vacuum's with its suction unfolded; with nothing unavailable,
+// scrolls under its head. A device sheet is the first of its type, its details folded as it opens, the light the one
+// that takes the most and "lightOff" one that is off; "lightDetails" and "climateDetails" unfold their details, and
+// "vacuumSuction" the vacuum's, with its suction unfolded too; with nothing unavailable,
 // "offline" shows the first device as if it were; "glyphs" is the sheet of Music's tab in edit mode. What a device
 // measured over the day is a calm day's curve, as the home has no history to give a render.
 val sheetSpecimens: List<Specimen> =
@@ -61,9 +61,15 @@ val sheetSpecimens: List<Specimen> =
             states =
             mapOf(
                 "light" to { home: Home? -> Device(appState(checkNotNull(home))) { it.richestLight() } },
+                "lightDetails" to { home: Home? ->
+                    Device(appState(checkNotNull(home)), isUnfolded = true) { it.richestLight() }
+                },
                 "lightOff" to { home: Home? -> Device(appState(checkNotNull(home))) { it.lightOff() } },
                 "switch" to { home: Home? -> Device(appState(checkNotNull(home))) { it.firstOf(CardType.Switch) } },
                 "climate" to { home: Home? -> Device(appState(checkNotNull(home))) { it.firstOf(CardType.Climate) } },
+                "climateDetails" to { home: Home? ->
+                    Device(appState(checkNotNull(home)), isUnfolded = true) { it.firstOf(CardType.Climate) }
+                },
                 "cover" to { home: Home? -> Device(appState(checkNotNull(home))) { it.firstOf(CardType.Cover) } },
                 "lock" to { home: Home? -> Device(appState(checkNotNull(home))) { it.firstOf(CardType.Lock) } },
                 "camera" to { home: Home? -> Device(appState(checkNotNull(home))) { it.firstOf(CardType.Camera) } },
@@ -77,7 +83,7 @@ val sheetSpecimens: List<Specimen> =
                     Device(appState(checkNotNull(home))) { it.vacuumOut(VacuumPhase.Paused) }
                 },
                 "vacuumSuction" to { home: Home? ->
-                    Device(appState(checkNotNull(home))) { it.firstOf(CardType.Vacuum) }
+                    Device(appState(checkNotNull(home)), isUnfolded = true) { it.firstOf(CardType.Vacuum) }
                 },
                 "offline" to { home: Home? ->
                     Device(appState(checkNotNull(home))) { sheets ->
@@ -90,8 +96,9 @@ val sheetSpecimens: List<Specimen> =
                 "glyphs" to { _: Home? -> Glyphs() },
             ),
             tall = true,
-            sheets = setOf("light", "lightOff", "switch", "climate", "cover", "lock", "camera", "sensor", "generic",
-                "vacuum", "vacuumOut", "vacuumSuction", "offline", "weather", "connection", "glyphs"),
+            sheets = setOf("light", "lightDetails", "lightOff", "switch", "climate", "climateDetails", "cover", "lock",
+                "camera", "sensor", "generic", "vacuum", "vacuumOut", "vacuumSuction", "offline", "weather",
+                "connection", "glyphs"),
             taps = mapOf("vacuumSuction" to listOf(TestTags.SUCTION)),
         ),
     )
@@ -101,36 +108,41 @@ private fun Frame(content: @Composable () -> Unit) {
     ZuhauseTheme { SheetOnCanvas(content) }
 }
 
-// A sheet as the app shows it, inside its margins on the dimmed canvas, its frame drawing its cards and their shadow,
-// with room over and under it for that shadow.
+// A sheet as the app shows it, risen from the foot of the dimmed canvas, across the window up to a sheet's width, its
+// frame drawing its face and its shadow, with room over it for that shadow.
 @Composable
 internal fun SheetOnCanvas(content: @Composable () -> Unit) {
     val colours = Zuhause.colours
-    BoxWithConstraints(
+    Box(
         modifier =
         Modifier
             .fillMaxWidth()
             .background(colours.bg)
             .background(colours.scrim)
-            .padding(vertical = Spacing.sheetSide),
-        contentAlignment = Alignment.Center,
+            .padding(top = Spacing.section),
+        contentAlignment = Alignment.BottomCenter,
     ) {
-        val room =
-            Modifier
-                .padding(horizontal = sheetSide(maxWidth))
-                .widthIn(max = Sizes.sheetWidth)
-                .fillMaxWidth()
-        Column(room) { content() }
+        Column(Modifier.widthIn(max = Sizes.sheetWidth).fillMaxWidth()) { content() }
     }
 }
 
-// The vacuum's sheet as the app opens it over a screen, which it sets back, dimmed and blurred.
+// The vacuum's sheet as the app opens it over a screen, which it dims.
 @Composable
 internal fun SheetOverScreen(state: AppState) {
     val sheets = checkNotNull(state.layout).statusCards.mapNotNull { detailsSheetUiState(state, it.key) }
     val sheet = sheets.firstOf(CardType.Vacuum) ?: sheets.first()
     val page = devicePage(state = sheet, send = { _, _ -> }, still = { null })
-    Sheet(title = page.title, subtitle = page.subtitle, foot = page.foot, onDismiss = {}, content = page.content)
+    Sheet(
+        title = page.title,
+        subtitle = page.subtitle,
+        glyph = page.glyph,
+        isActive = page.isActive,
+        headEnd = page.headEnd,
+        foot = page.foot,
+        details = page.details,
+        onDismiss = {},
+        content = page.content,
+    )
 }
 
 private fun List<DetailsSheetUiState>.firstOf(type: CardType): DetailsSheetUiState? =
@@ -166,7 +178,11 @@ private fun List<DetailsSheetUiState>.vacuumOut(phase: VacuumPhase): DetailsShee
 private const val LIT = 10
 
 @Composable
-private fun Device(state: AppState, pick: (List<DetailsSheetUiState>) -> DetailsSheetUiState?) {
+private fun Device(
+    state: AppState,
+    isUnfolded: Boolean = false,
+    pick: (List<DetailsSheetUiState>) -> DetailsSheetUiState?,
+) {
     val sheets = checkNotNull(state.layout).statusCards.mapNotNull { detailsSheetUiState(state, it.key) }
     val sheet = checkNotNull(pick(sheets)) { "No card of this kind in this home" }
     CompositionLocalProvider(LocalHistory provides { _, since -> aDay(since) }) {
@@ -175,7 +191,12 @@ private fun Device(state: AppState, pick: (List<DetailsSheetUiState>) -> Details
             SheetFrame(
                 title = page.title,
                 subtitle = page.subtitle,
+                glyph = page.glyph,
+                isActive = page.isActive,
+                headEnd = page.headEnd,
                 foot = page.foot,
+                details = page.details,
+                isUnfolded = isUnfolded,
                 content = page.content,
             )
         }

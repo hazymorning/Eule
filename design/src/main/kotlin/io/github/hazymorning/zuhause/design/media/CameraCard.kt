@@ -29,7 +29,7 @@ import io.github.hazymorning.zuhause.design.control.RoundTone
 import io.github.hazymorning.zuhause.design.edit.EditGrip
 import io.github.hazymorning.zuhause.design.edit.GripOr
 import io.github.hazymorning.zuhause.design.room.photoScrim
-import io.github.hazymorning.zuhause.design.room.roomInk
+import io.github.hazymorning.zuhause.design.room.photoInk
 import io.github.hazymorning.zuhause.design.theme.Motion
 import io.github.hazymorning.zuhause.design.theme.Radii
 import io.github.hazymorning.zuhause.design.theme.Sizes
@@ -103,7 +103,7 @@ private fun BoxScope.Still(still: ImageBitmap) {
 // room's photo.
 @Composable
 private fun BoxScope.Words(name: String, caption: String, padding: Dp) {
-    val ink = roomInk(onPicture = true)
+    val ink = photoInk()
     Column(
         modifier =
         Modifier

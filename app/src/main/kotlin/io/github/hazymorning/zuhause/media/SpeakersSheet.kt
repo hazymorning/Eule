@@ -12,6 +12,7 @@ import io.github.hazymorning.zuhause.SendCommand
 import io.github.hazymorning.zuhause.card.errorText
 import io.github.hazymorning.zuhause.design.Formats
 import io.github.hazymorning.zuhause.design.control.Labelled
+import io.github.hazymorning.zuhause.design.icon.Glyph
 import io.github.hazymorning.zuhause.design.media.PlayerRow
 import io.github.hazymorning.zuhause.design.media.SpeakerRow
 import io.github.hazymorning.zuhause.design.settings.SettingsGroup
@@ -49,6 +50,8 @@ fun SpeakersSheet(
     Sheet(
         title = stringResource(R.string.music_group),
         subtitle = whatPlays(group.leader),
+        glyph = Glyph.Link,
+        isActive = group.leader.isPlaying,
         onDismiss = onClose,
         foot = allSpeakers(group = group, onSend = onSend),
     ) {

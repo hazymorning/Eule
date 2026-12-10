@@ -2,13 +2,11 @@ package io.github.hazymorning.zuhause.design.control
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -32,20 +30,19 @@ import io.github.hazymorning.zuhause.design.icon.Glyph
 import io.github.hazymorning.zuhause.design.icon.GlyphIcon
 import io.github.hazymorning.zuhause.design.theme.Alphas
 import io.github.hazymorning.zuhause.design.theme.Motion
-import io.github.hazymorning.zuhause.design.theme.Radii
+import io.github.hazymorning.zuhause.design.theme.RoundShape
 import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
 import io.github.hazymorning.zuhause.design.theme.endOfControl
-import io.github.hazymorning.zuhause.design.theme.rounded
 
 /**
- * A value that keys step, such as a thermostat's target: one face of a control across the width, as tall as a key
- * and taller where the font is larger, the [value] in its middle in the words of a key, the minus at its start and the
- * plus at its end, each in a square as tall as the face. Each half of the face is a key; a finger that holds it repeats
- * it, as [onDown] and [onUp] are. A half that can go no further ([canDown], [canUp]) fades its glyph and takes no
- * touch; while not [isEnabled] neither takes one. A screen reader says [name] and the value, and again as it changes.
+ * A value that keys step, such as a thermostat's target: the [value] large in the middle, in a title's words, the minus
+ * on a round key at its start and the plus on one at its end ([Sizes.stepKey]), each on a control's face, the row
+ * across the width. A finger that holds a key repeats it, as [onDown] and [onUp] are. A key that can go no further
+ * ([canDown], [canUp]) fades and takes no touch; while not [isEnabled] neither takes one. A screen reader says [name]
+ * and the value, and again as it changes.
  */
 @Composable
 public fun Stepper(
@@ -58,62 +55,44 @@ public fun Stepper(
     canUp: Boolean = true,
     isEnabled: Boolean = true,
 ) {
-    Box(
-        modifier =
-        modifier
-            .fillMaxWidth()
-            .heightIn(min = Sizes.touch)
-            .endOfControl()
-            .background(Zuhause.controlFace, rounded(Radii.control)),
+    Row(
+        modifier = modifier.fillMaxWidth().endOfControl(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Spacing.item),
     ) {
-        Row(modifier = Modifier.matchParentSize()) {
-            StepKey(
-                glyph = Glyph.Minus,
-                description = stringResource(R.string.control_decrease),
-                onPress = onDown,
-                isEnabled = isEnabled && canDown,
-                alignment = Alignment.CenterStart,
-                modifier = Modifier.weight(1f),
-            )
-            StepKey(
-                glyph = Glyph.Plus,
-                description = stringResource(R.string.control_increase),
-                onPress = onUp,
-                isEnabled = isEnabled && canUp,
-                alignment = Alignment.CenterEnd,
-                modifier = Modifier.weight(1f),
-            )
-        }
-        // The value sets the face's height: room above and below it as on a key, whatever the font's size.
+        StepKey(
+            glyph = Glyph.Minus,
+            description = stringResource(R.string.control_decrease),
+            onPress = onDown,
+            isEnabled = isEnabled && canDown,
+        )
         Text(
             text = value,
-            style = Zuhause.type.body,
+            style = Zuhause.type.display,
             colour = Zuhause.colours.textPrimary,
             align = TextAlign.Center,
             maxLines = 1,
             fits = true,
             modifier =
             Modifier
-                .align(Alignment.Center)
-                .padding(vertical = Spacing.row)
+                .weight(1f)
                 .clearAndSetSemantics {
                     contentDescription = "$name $value"
                     liveRegion = LiveRegionMode.Polite
                 },
         )
+        StepKey(
+            glyph = Glyph.Plus,
+            description = stringResource(R.string.control_increase),
+            onPress = onUp,
+            isEnabled = isEnabled && canUp,
+        )
     }
 }
 
-// One half of a stepper, all of it the key: its glyph at its outer end, in a square as tall as the face.
+// One of a stepper's keys: its glyph on a round face of a control, which dims while a finger holds it.
 @Composable
-private fun StepKey(
-    glyph: Glyph,
-    description: String,
-    onPress: () -> Unit,
-    isEnabled: Boolean,
-    alignment: Alignment,
-    modifier: Modifier,
-) {
+private fun StepKey(glyph: Glyph, description: String, onPress: () -> Unit, isEnabled: Boolean) {
     var isPressed by remember { mutableStateOf(false) }
     val shown by animateFloatAsState(
         targetValue = if (!isEnabled) Alphas.disabled else if (isPressed) Motion.pressDim else 1f,
@@ -130,12 +109,15 @@ private fun StepKey(
                 disabled()
             }
         }
-    Box(modifier = modifier.fillMaxHeight().then(press), contentAlignment = alignment) {
-        Box(
-            modifier = Modifier.fillMaxHeight().aspectRatio(1f).graphicsLayer { alpha = shown },
-            contentAlignment = Alignment.Center,
-        ) {
-            GlyphIcon(glyph = glyph, tint = Zuhause.colours.textPrimary)
-        }
+    Box(
+        modifier =
+        Modifier
+            .size(Sizes.stepKey)
+            .then(press)
+            .graphicsLayer { alpha = shown }
+            .background(Zuhause.controlFace, RoundShape),
+        contentAlignment = Alignment.Center,
+    ) {
+        GlyphIcon(glyph = glyph, tint = Zuhause.colours.textPrimary)
     }
 }

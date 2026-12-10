@@ -67,9 +67,6 @@ public object Spacing {
     /** The margin of every screen and sheet: the line every first element starts on. */
     public val page: Dp = 20.dp
 
-    /** Between a sheet and the sides of the screen where it has room: wider than [page], so it sits inside the page. */
-    public val sheetSide: Dp = 32.dp
-
     /**
      * Under the last thing of a page that scrolls, above what floats at the screen's foot: a tile's height and a
      * little, far more than between two sections, so that the page does not end at the dock and its last cards come

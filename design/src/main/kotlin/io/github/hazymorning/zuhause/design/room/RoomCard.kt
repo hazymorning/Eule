@@ -25,7 +25,6 @@ import io.github.hazymorning.zuhause.design.edit.EditGrip
 import io.github.hazymorning.zuhause.design.edit.GripOr
 import io.github.hazymorning.zuhause.design.icon.Glyph
 import io.github.hazymorning.zuhause.design.icon.GlyphIcon
-import io.github.hazymorning.zuhause.design.theme.FixedColours
 import io.github.hazymorning.zuhause.design.theme.Lift
 import io.github.hazymorning.zuhause.design.theme.Motion
 import io.github.hazymorning.zuhause.design.theme.Radii
@@ -42,7 +41,8 @@ import kotlin.math.roundToInt
 
 /**
  * A room's card in Home's row of rooms, as wide as [roomCardWidth] and as tall as [roomCardHeight]: its picture, a
- * quiet ground receded into the card's shade and the more towards its foot, or the face of a room without one, which
+ * quiet ground receded into the card's own face and the more towards its foot, bright under dark words in the light
+ * theme and dark under light ones in the dark theme, or the face of a room without one, which
  * while the room's lights are on ([isActive]) is the accent dimmed to a face, raised in the light theme, as a device
  * card's that is on; the room's [glyph] in its top corner; and its [name] and [summary] in the lower corner, each on
  * one line, the summary in a second ink as a tile's state is. What it holds stands as far in from its edges as the card
@@ -69,12 +69,11 @@ public fun RoomCard(
     ) {
         RoomInset(
             start = { RoomGlyph(glyph = glyph, onPicture = picture != null, isActive = isActive) },
-            end = { RoomEnd(isEditing = isEditing, onPicture = picture != null) },
+            end = { RoomEnd(isEditing = isEditing) },
             words = {
                 RoomName(
                     name = name,
                     summary = summary,
-                    onPicture = picture != null,
                     isTile = false,
                     modifier = Modifier.endingOnWords(),
                 )
@@ -123,9 +122,9 @@ public fun RoomTile(
     ) {
         RoomInset(
             start = { RoomGlyph(glyph = glyph, onPicture = picture != null, isActive = isActive) },
-            end = { RoomEnd(isEditing = isEditing, onPicture = picture != null) },
+            end = { RoomEnd(isEditing = isEditing) },
             words = {
-                RoomName(name = name, summary = summary, onPicture = picture != null, isTile = true, modifier = Modifier)
+                RoomName(name = name, summary = summary, isTile = true, modifier = Modifier)
             },
         )
     }
@@ -192,15 +191,15 @@ private fun RoomInset(start: @Composable () -> Unit, end: @Composable () -> Unit
 }
 
 // The room's glyph in its top start corner, as large as a device card's ([Sizes.cardGlyph]) and without a face of its
-// own, as far in from the card's edges as its words, so that glyph and name keep one line down the card: white on the
-// room's picture, else in the accent while its lights are on and in the second ink while they are off, as a device's
-// glyph is.
+// own, as far in from the card's edges as its words, so that glyph and name keep one line down the card: in the first
+// ink on the room's picture, as its name, else in the accent while its lights are on and in the second ink while they
+// are off, as a device's glyph is.
 @Composable
 private fun RoomGlyph(glyph: Glyph, onPicture: Boolean, isActive: Boolean) {
     val colours = Zuhause.colours
     val target =
         when {
-            onPicture -> FixedColours.onPhoto
+            onPicture -> colours.textPrimary
             isActive -> colours.accent
             else -> colours.textSecondary
         }
@@ -211,17 +210,17 @@ private fun RoomGlyph(glyph: Glyph, onPicture: Boolean, isActive: Boolean) {
 // The grip in a room's top end corner in edit mode, in the box a device card's stands in ([CardEnd]); outside edit mode
 // nothing, as the whole card opens the room.
 @Composable
-private fun RoomEnd(isEditing: Boolean, onPicture: Boolean) {
+private fun RoomEnd(isEditing: Boolean) {
     GripOr(
         isEditing = isEditing,
-        grip = { CardEnd { EditGrip(tone = gripTone(onPicture), size = Sizes.tileAction) } },
+        grip = { CardEnd { EditGrip(tone = gripTone, size = Sizes.tileAction) } },
         content = {},
     )
 }
 
 @Composable
-private fun RoomName(name: String, summary: String, onPicture: Boolean, isTile: Boolean, modifier: Modifier) {
-    val ink = roomInk(onPicture = onPicture)
+private fun RoomName(name: String, summary: String, isTile: Boolean, modifier: Modifier) {
+    val ink = roomInk()
     Column(modifier = modifier) {
         Text(
             text = name,
@@ -239,8 +238,8 @@ private fun RoomName(name: String, summary: String, onPicture: Boolean, isTile: 
     }
 }
 
-// The tone of the grip at a room's top end: dark glass on its picture, else raised off the face of a room without one.
-private fun gripTone(onPicture: Boolean): RoundTone = if (onPicture) RoundTone.PhotoDark else RoundTone.Raised
+// The tone of the grip at a room's top end: raised off the card's face, which its picture recedes into too.
+private val gripTone: RoundTone = RoundTone.Raised
 
 // Where a card's and a tile's picture starts to darken, as a share of its height from the top: high up, so that the
 // picture eases into the dark its words stand on rather than meeting it at a line.

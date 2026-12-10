@@ -32,6 +32,14 @@ public object Alphas {
     /** A slider's fill while what it sets is off or idle, in the third ink: there, but quiet. */
     public val idleFill: Float = 0.45f
 
+    /**
+     * How far a slider's fill goes from its track towards the accent, in the light and in the dark theme: far enough to
+     * tell the fill from the track at a glance, near enough to the track that the first ink reads on both, as the
+     * value stands in the fill. The dark theme's is the smaller, as its accent is light and its ink too.
+     */
+    public val sliderFillLight: Float = 0.3f
+    public val sliderFillDark: Float = 0.22f
+
     /** What a finger holds over the edit bar, where letting go takes it off its page: the bar shows through it. */
     public val leaving: Float = 0.55f
 
@@ -43,11 +51,12 @@ public object Alphas {
     public val scrimTop: Float = 0.48f
 
     /**
-     * How far a room's picture recedes into its card's shade ([FixedColours.pictureShade]): over all of it, so that the
-     * picture is only a quiet ground and the white glyph in the card's top corner reads on the brightest picture, and
-     * at its foot, under its name, the more, so that the words stand on the shade almost alone.
+     * How far a room's picture recedes into its card's own face: over all of it, so that the picture is only a quiet
+     * ground and the glyph in the card's top corner reads on it, and at its foot, under its name, the more, so that the
+     * words stand on the face almost alone. In the light theme the picture is bright with dark words on it, in the
+     * dark theme dark with light ones, as every card of the theme.
      */
-    public val roomVeil: Float = 0.55f
+    public val roomVeil: Float = 0.6f
     public val roomFoot: Float = 0.9f
 
     /**

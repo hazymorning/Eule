@@ -8,6 +8,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
@@ -57,15 +58,17 @@ import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 
 /**
- * A slider from 0 to 1 in [resolution] equal steps, whole percents unless given: a flat track as tall as a key
- * ([Sizes.slider]), taller where the font is larger, with a control's corners ([Radii.control]), filled in the accent
- * from its start to the value, and in the fill near its end the thumb, an upright bar half the track's height, which
- * never stands past the track. The thumb's centre keeps [Sizes.sliderEnd] from either end, so that at 0 the fill is a
- * short bar of its own around it, with the same corners, and at 100 % it fills the track.
+ * A slider from 0 to 1 in [resolution] equal steps, whole percents unless given: a flat track as tall as play
+ * ([Sizes.slider]), taller where the font is larger, with a control's corners ([Radii.control]), filled from its start
+ * to the value in a quiet tone of the accent, the track's own tone moved part of the way towards it
+ * ([Alphas.sliderFillLight], [Alphas.sliderFillDark]), and in the fill near its end the thumb, an upright bar in the
+ * accent itself, half the track's height, which never stands past the track. The thumb's centre keeps
+ * [Sizes.sliderEnd] from either end, so that at 0 the fill is a short bar of its own around it, with the same corners,
+ * and at 100 % it fills the track.
  *
  * It shows the value it sets itself ([valueText]), in the words of a row, as no name or line around it does: in the
- * fill at its start while the fill holds them, and on the track past the thumb while the fill is too short, in the ink
- * of what they lie on. Hidden while there is no value to tell ([isValueShown]), such as a lamp's brightness while it is
+ * fill at its start while the fill holds them, and on the track past the thumb while the fill is too short, in the
+ * first ink on both, which the quiet fill leaves readable. Hidden while there is no value to tell ([isValueShown]), such as a lamp's brightness while it is
  * off. Nothing stands beside it, so that it takes the whole width.
  *
  * Compose widens its touch area to 48 dp. A tap sets the value where it lands, a tap on the thumb leaves it; a drag
@@ -77,7 +80,7 @@ import kotlin.math.roundToInt
  * finger at once and moves to any other value, such as one reported from elsewhere. The ends tick under the finger.
  * Its touches are its own ([HeldTouches]), so a long hold on it never picks up what it lies on. [description] names it
  * for TalkBack and [valueText] says its value. While what it sets is off or idle (not [isActive]), such as a speaker
- * that is idle, the fill is quiet, in the third ink, as a disabled slider's, and it still takes a touch. A
+ * that is idle, the fill and the thumb are quiet, in the third ink, and it still takes a touch. A
  * colour-temperature or shade track shows its colours over all its length, without a fill, and a white thumb on them,
  * lifted off them by a soft shadow. Its foot marks where a control ends ([ControlEnd]), so that a block that ends on
  * the words beside it keeps it whole ([endingOnWords]).
@@ -99,9 +102,12 @@ public fun Slider(
 ) {
     val colours = Zuhause.colours
     val isOn = isEnabled && isActive
-    val quiet = colours.textTertiary.copy(alpha = Alphas.idleFill)
-    val fill by animateColorAsState(if (isOn) colours.accent else quiet, Motion.state(), label = "fill")
-    val knob by animateColorAsState(if (isOn) colours.onAccent else colours.track, Motion.state(), label = "knob")
+    val fill by animateColorAsState(
+        sliderFill(if (isOn) colours.accent else colours.textTertiary),
+        Motion.state(),
+        label = "fill",
+    )
+    val knob by animateColorAsState(if (isOn) colours.accent else colours.textTertiary, Motion.state(), label = "knob")
     var isDragging by remember { mutableStateOf(false) }
     var isHintShown by rememberHint()
     val shown = remember { Animatable(value) }
@@ -139,7 +145,7 @@ public fun Slider(
         text = if (isHintShown) stringResource(R.string.control_hold) else valueText,
         style = Zuhause.type.body,
         measurer = rememberTextMeasurer(),
-        onFill = if (isOn) colours.onAccent else colours.textSecondary,
+        onFill = if (isOn) colours.textPrimary else colours.textSecondary,
         onTrack = if (isOn) colours.textPrimary else colours.textSecondary,
     )
     val wordsShown by animateFloatAsState(
@@ -297,6 +303,17 @@ public fun Slider(level: SliderLevel, description: String, modifier: Modifier = 
 
 /** A slider's steps unless it is given others: whole percents. */
 public const val PERCENTS: Int = 100
+
+/**
+ * The fill of a slider, and of whatever shows a level as a slider does, in the tone of [colour]: the track's own tone
+ * moved part of the way towards it, so that the first ink reads on it as on the track.
+ */
+@Composable
+@ReadOnlyComposable
+public fun sliderFill(colour: Color): Color {
+    val colours = Zuhause.colours
+    return lerp(colours.track, colour, if (colours.isDark) Alphas.sliderFillDark else Alphas.sliderFillLight)
+}
 
 // [value] on the nearest of [resolution] equal steps from 0 to 1.
 private fun stepped(value: Float, resolution: Int): Float =

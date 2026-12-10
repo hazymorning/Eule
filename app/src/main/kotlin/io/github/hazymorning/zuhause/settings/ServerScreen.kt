@@ -12,6 +12,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import io.github.hazymorning.zuhause.R
+import io.github.hazymorning.zuhause.design.icon.Glyph
 import io.github.hazymorning.zuhause.design.navigation.TitledList
 import io.github.hazymorning.zuhause.design.settings.SettingsGroup
 import io.github.hazymorning.zuhause.design.settings.SettingsRow
@@ -65,6 +66,7 @@ fun ServerScreen(
     if (isSigningOut) {
         Sheet(
             title = stringResource(R.string.sign_out_title, state.homeName),
+            glyph = Glyph.Home,
             onDismiss = { isSigningOut = false },
             foot = SheetFoot.Answers(listOf(SheetAction(text = stringResource(R.string.sign_out), onTap = onSignOut))),
         ) {

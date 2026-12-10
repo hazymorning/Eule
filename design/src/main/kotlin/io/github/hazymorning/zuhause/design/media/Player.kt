@@ -3,27 +3,18 @@ package io.github.hazymorning.zuhause.design.media
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.min
-import io.github.hazymorning.zuhause.design.R
 import io.github.hazymorning.zuhause.design.card.CardAction
 import io.github.hazymorning.zuhause.design.control.RoundButton
 import io.github.hazymorning.zuhause.design.control.RoundTone
@@ -32,10 +23,8 @@ import io.github.hazymorning.zuhause.design.theme.Motion
 import io.github.hazymorning.zuhause.design.theme.Radii
 import io.github.hazymorning.zuhause.design.theme.Sizes
 import io.github.hazymorning.zuhause.design.theme.Spacing
-import io.github.hazymorning.zuhause.design.theme.Text
 import io.github.hazymorning.zuhause.design.theme.Zuhause
 import io.github.hazymorning.zuhause.design.theme.coverWash
-import io.github.hazymorning.zuhause.design.theme.rounded
 
 /**
  * The page of a player that fills the screen: the canvas, tinted softly at its head by the colour its cover is about
@@ -75,48 +64,10 @@ public fun PlayerCover(cover: ImageBitmap?, modifier: Modifier = Modifier, glyph
 }
 
 /**
- * How far what plays has come, under its name: a thin rail filled as far as [fraction] (0 to 1), with the time gone
- * ([elapsed]) under its start and the time the whole takes ([total]) under its end. It only tells: it has no thumb and
- * takes no touch, so that nothing meant for the volume under it moves the music. TalkBack reads [description].
- */
-@Composable
-public fun PlayerProgress(
-    fraction: Float,
-    elapsed: String,
-    total: String,
-    description: String,
-    modifier: Modifier = Modifier,
-) {
-    val colours = Zuhause.colours
-    Column(
-        modifier = modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = description },
-        verticalArrangement = Arrangement.spacedBy(Spacing.related),
-    ) {
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .height(Sizes.track)
-                .clip(rounded(Sizes.hairline))
-                .background(colours.track)
-                .drawBehind {
-                    drawRect(
-                        color = colours.textSecondary,
-                        size = Size(width = size.width * fraction.coerceIn(0f, 1f), height = size.height),
-                    )
-                },
-        )
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(text = elapsed, style = Zuhause.type.label, colour = colours.textSecondary, maxLines = 1)
-            Text(text = total, style = Zuhause.type.label, colour = colours.textSecondary, maxLines = 1)
-        }
-    }
-}
-
-/**
- * A player's transport, in the middle under what plays: play or pause on a large key in the accent, which the player
- * takes from its cover, between the steps back and on, which stand without a face and only where the player can take
- * them ([onPrevious], [onNext]): a track back and on, or on a TV the arrows left and right ([steps]). With [isPending]
- * the ring turns around the key.
+ * A player's transport, in the middle under what plays: play or pause on its large round key ([PlayPause]), as on the
+ * player bar, with how far what plays has come in the ring around it ([progress]), between the steps back and on,
+ * which stand without a face and only where the player can take them ([onPrevious], [onNext]): a track back and on, or
+ * on a TV the arrows left and right ([steps]). With [isPending] an arc turns around play.
  */
 @Composable
 public fun PlayerTransport(
@@ -127,6 +78,7 @@ public fun PlayerTransport(
     modifier: Modifier = Modifier,
     steps: PlayerSteps = PlayerSteps.Tracks,
     isPending: Boolean = false,
+    progress: PlayProgress? = null,
 ) {
     val (previous, next) = stepActions(steps = steps, onPrevious = onPrevious, onNext = onNext)
     Row(
@@ -135,19 +87,17 @@ public fun PlayerTransport(
         horizontalArrangement = Arrangement.spacedBy(Spacing.group, Alignment.CenterHorizontally),
     ) {
         previous?.let { Step(it) }
-        RoundButton(
-            glyph = if (isPlaying) Glyph.Pause else Glyph.Play,
-            description = stringResource(if (isPlaying) R.string.control_pause else R.string.control_play),
-            onTap = onPlayPause,
-            tone = RoundTone.On,
+        PlayPause(
+            isPlaying = isPlaying,
+            onPlayPause = onPlayPause,
             size = Sizes.playerPlay,
             isPending = isPending,
+            progress = progress,
         )
         next?.let { Step(it) }
     }
 }
 
-// A step back or on beside the transport's play, without a face.
 @Composable
 private fun Step(step: CardAction.Tap) {
     RoundButton(

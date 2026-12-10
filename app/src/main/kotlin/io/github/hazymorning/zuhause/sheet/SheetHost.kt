@@ -49,7 +49,11 @@ private fun DeviceSheet(app: App, sheets: Sheets, key: SheetKey.Details) {
     Sheet(
         title = page.title,
         subtitle = page.subtitle,
+        glyph = page.glyph,
+        isActive = page.isActive,
+        headEnd = page.headEnd,
         foot = page.foot,
+        details = page.details,
         onDismiss = sheets::close,
         content = page.content,
     )

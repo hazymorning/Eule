@@ -65,7 +65,8 @@ public enum class CardForm {
  * which a tap anywhere on the card opens ([onOpen]), so that a screen of cards stays calm and every control there has
  * the room it needs. The [glyph] in its box, without a face, in the accent while the device is on ([IconBox]), or a
  * [cover]; the [name] in bold on one line over the [status]; and at its end only what is given to stand there ([end]),
- * such as a player's keys. The card lies on the face that is off while the device is off, and on the accent dimmed to
+ * such as a player's keys, or on a card across the whole row ([CardForm.Line]) a chevron, so that its end is not empty
+ * room. The card lies on the face that is off while the device is off, and on the accent dimmed to
  * a face while it is on, raised in the light theme ([activeFace]). A card that [leadsWithStatus], a speaker's while it
  * plays, shows the status in bold, what plays, with the name thin under it. [isPending] turns a ring around the icon
  * until the home confirms; an [error] takes the status line, in the warning red. TalkBack offers the device's one
@@ -107,7 +108,8 @@ public fun DeviceCard(
         )
     val leading = @Composable { IconOrCover(glyph = glyph, cover = cover, isOn = isOn, isPending = isPending) }
     val grip = @Composable { CardEnd { EditGrip(tone = gripTone(isOn), size = Sizes.tileAction) } }
-    // The card's end is its words' but for what is given to stand there, and for the grip in edit mode.
+    // The card's end is its words' but for what is given to stand there, and for the grip in edit mode; a card across
+    // the whole row, which would otherwise end in empty room, ends in a chevron, as a row that opens more does.
     val trailing: (@Composable () -> Unit)? =
         when {
             end != null -> {
@@ -116,6 +118,10 @@ public fun DeviceCard(
 
             isEditing -> {
                 grip
+            }
+
+            form == CardForm.Line -> {
+                { CardEnd { GlyphIcon(glyph = Glyph.ChevronRight, tint = colours.textSecondary, size = Sizes.iconSmall) } }
             }
 
             else -> null

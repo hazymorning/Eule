@@ -163,17 +163,14 @@ public object Sizes {
     public val coverTile: Dp = 32.dp
     public val coverLines: Dp = 40.dp
 
-    /** The fine rail of how far what plays has come: it only tells, and takes no touch. */
-    public val track: Dp = 3.dp
-
     /**
-     * A slider's track, in which its thumb stands, wherever it lies: as tall as a sheet's button, tall enough to read
-     * and take at a glance. The thumb is an upright bar [sliderThumb] wide and [SLIDER_THUMB_SHARE] of the track's
-     * height, so that it never stands past the track, and its centre keeps [sliderEnd] from either end of the track, so
-     * that the fill around it, as it stands in from the fill's end about as far as from its edges, is never narrower
-     * than it is round.
+     * A slider's track, in which its thumb stands, wherever it lies: tall enough to read its value inside it and to take
+     * it at a glance, as large as play is. The thumb is an upright bar [sliderThumb] wide and [SLIDER_THUMB_SHARE] of
+     * the track's height, so that it never stands past the track, and its centre keeps [sliderEnd] from either end of
+     * the track, so that the fill around it, as it stands in from the fill's end about as far as from its edges, is
+     * never narrower than it is round.
      */
-    public val slider: Dp = 36.dp
+    public val slider: Dp = 64.dp
     public val sliderThumb: Dp = 4.dp
     public const val SLIDER_THUMB_SHARE: Float = 0.5f
     public val sliderEnd: Dp = 12.dp
@@ -232,14 +229,31 @@ public object Sizes {
     /** A sheet's width at most, on a screen wider than a phone's. */
     public val sheetWidth: Dp = 440.dp
 
-    /**
-     * The room a sheet's content is laid out for, at the text's own size: the sheet on the smallest phone, 360 dp less
-     * 16 dp on each side. A sheet keeps it before it takes its wider margins from the screen's sides.
-     */
-    public val sheetRoom: Dp = 328.dp
-
-    /** How far a sheet rises into place as it fades in, and sinks as it fades out. */
+    /** How far a sheet sinks as the back gesture begins to take it away. */
     public val sheetRise: Dp = 24.dp
+
+    /** The handle at the top of a sheet, which shows that it is pulled: a short bar, round at its ends. */
+    public val sheetHandleWidth: Dp = 32.dp
+    public val sheetHandleHeight: Dp = 4.dp
+
+    /** How far a sheet is pulled up before what it holds further unfolds. */
+    public val sheetPullToUnfold: Dp = 48.dp
+
+    /**
+     * A switch: a pill [toggleWidth] by [toggleHeight], its knob [toggleKnobOn] across while it is on and the smaller
+     * [toggleKnobOff] while it is off, as the phone's own switches.
+     */
+    public val toggleWidth: Dp = 52.dp
+    public val toggleHeight: Dp = 32.dp
+    public val toggleKnobOn: Dp = 24.dp
+    public val toggleKnobOff: Dp = 16.dp
+
+    /** A stepper's round keys, minus and plus, either side of its value. */
+    public val stepKey: Dp = 56.dp
+
+    /** The ring around play that tells how far what plays has come, and the room between it and the button. */
+    public val progressRing: Dp = 3.dp
+    public val progressRingGap: Dp = 4.dp
 
     /** How far a sheet, or a page that closes on a pull, is pulled down before letting go of it still closes it. */
     public val sheetPullToClose: Dp = 96.dp

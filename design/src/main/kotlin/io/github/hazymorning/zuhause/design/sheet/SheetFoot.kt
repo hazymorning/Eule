@@ -20,9 +20,9 @@ import io.github.hazymorning.zuhause.design.theme.Spacing
 @Immutable
 public sealed interface SheetFoot {
     /**
-     * One or two actions in their words across the sheet, each on a control's face, the one that goes ahead last: a
-     * question's answers, such as Discard and Keep; a form's, such as Create; or what a list does as a whole, such as
-     * Dismiss all.
+     * One or two actions in their words across the sheet, the one that goes ahead last and in the accent, the other on
+     * a control's face: a question's answers, such as Discard and Keep; a form's, such as Create; or what a list does as
+     * a whole, such as Dismiss all.
      */
     public class Answers(public val actions: List<SheetAction>) : SheetFoot {
         init {
@@ -52,8 +52,12 @@ internal fun Foot(foot: SheetFoot) {
                 modifier = margin.height(IntrinsicSize.Min),
                 horizontalArrangement = Arrangement.spacedBy(Spacing.related),
             ) {
-                foot.actions.forEach { action ->
-                    WordKey(action = action, modifier = Modifier.weight(1f).fillMaxHeight())
+                foot.actions.forEachIndexed { index, action ->
+                    WordKey(
+                        action = action,
+                        modifier = Modifier.weight(1f).fillMaxHeight(),
+                        isMain = index == foot.actions.lastIndex,
+                    )
                 }
             }
         }

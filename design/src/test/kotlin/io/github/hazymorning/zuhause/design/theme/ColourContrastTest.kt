@@ -11,7 +11,8 @@ import kotlin.math.pow
 
 /**
  * The contrast guarantee of the owner's colour concept, in both themes with Neutral and own colours of every kind: each
- * pair it names meets the least ratio it sets, by WCAG 2, and white on the whitest room picture meets WCAG AA. The
+ * pair it names meets the least ratio it sets, by WCAG 2, the words on a room card's picture in either theme, and white
+ * on the whitest picture under a camera's or a room's darkening meets WCAG AA. The
  * primary ink on the page does not glare in the dark theme, by APCA, as the concept also asks.
  */
 class ColourContrastTest {
@@ -20,7 +21,8 @@ class ColourContrastTest {
         val failures =
             listOf(false, true).flatMap { isDark ->
                 sampleAccents.flatMap { accent ->
-                    requirements(Colours.forTheme(isDark = isDark, accent = accent))
+                    val colours = Colours.forTheme(isDark = isDark, accent = accent)
+                    (requirements(colours) + roomPictureRequirements(colours))
                         .filter { it.ratio < it.minimum }
                         .map { failure ->
                             val theme = if (isDark) "dark" else "light"
@@ -63,23 +65,28 @@ class ColourContrastTest {
             )
         }
 
-    // White on the whitest picture: a room's glyph on its card's veil, its name over the shade at the card's foot and
-    // its second line, the words over the scrim at a camera still's foot, a room card's grip at the top of its picture,
-    // and the clock and the round buttons over the darkening at the top of a room.
+    // A room card's picture receded into the card's face, over the picture that sets the theme's ink off the least:
+    // black under the light theme's dark words, white under the dark theme's light ones. Its glyph on the veil, its
+    // name and its second line over the foot, and the grip raised off the veil in edit mode.
+    private fun roomPictureRequirements(colours: Colours): List<Requirement> =
+        with(colours) {
+            val picture = if (isDark) Color.White else Color.Black
+            val veil = surfaceCard.copy(alpha = Alphas.roomVeil).compositeOver(picture)
+            val foot = surfaceCard.copy(alpha = Alphas.roomFoot).compositeOver(veil)
+            listOf(
+                pair("a room card's glyph on its picture's veil", textPrimary, veil, NON_TEXT),
+                pair("textPrimary over a room card's foot", textPrimary, foot, TEXT),
+                pair("textSecondary over a room card's foot", textSecondary, foot, TEXT),
+                pair("a room card's grip on its picture's veil", textPrimary, surfaceOn.compositeOver(veil), NON_TEXT),
+            )
+        }
+
+    // White on the whitest picture: the words over the scrim at a camera still's foot, and the clock and the round
+    // buttons over the darkening at the top of a room.
     private fun photoRequirements(): List<Requirement> {
-        val veil = FixedColours.pictureShade.copy(alpha = Alphas.roomVeil).compositeOver(Color.White)
-        val cardFoot = FixedColours.pictureShade.copy(alpha = Alphas.roomFoot).compositeOver(veil)
         val foot = FixedColours.photoScrim.copy(alpha = Alphas.scrimFoot).compositeOver(Color.White)
         val top = FixedColours.photoScrim.copy(alpha = Alphas.scrimTop).compositeOver(Color.White)
         return listOf(
-            pair("a room card's glyph on its picture's veil", FixedColours.onPhoto, veil, NON_TEXT),
-            pair("onPhoto over a room card's foot", FixedColours.onPhoto, cardFoot, TEXT),
-            pair(
-                "onPhoto's second line over a room card's foot",
-                FixedColours.onPhoto.copy(alpha = Alphas.onPhotoSecondary),
-                cardFoot,
-                TEXT,
-            ),
             pair("onPhoto over the scrim's foot", FixedColours.onPhoto, foot, TEXT),
             pair(
                 "onPhoto's second line over the scrim's foot",
@@ -88,12 +95,6 @@ class ColourContrastTest {
                 TEXT,
             ),
             pair("status bar icons over the top scrim", FixedColours.onPhoto, top, NON_TEXT),
-            pair(
-                "a room card's grip at the top of its picture",
-                FixedColours.onPhoto,
-                FixedColours.photoControlDark.compositeOver(veil),
-                NON_TEXT,
-            ),
             pair(
                 "a round button over the top scrim",
                 FixedColours.onPhoto,

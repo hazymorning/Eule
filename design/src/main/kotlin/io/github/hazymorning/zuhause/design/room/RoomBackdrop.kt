@@ -25,10 +25,12 @@ import io.github.hazymorning.zuhause.design.theme.face
 import io.github.hazymorning.zuhause.design.theme.rounded
 
 /**
- * A room's picture, calmed for the theme ([calmPicture]) and receded into the card's shade
- * ([FixedColours.pictureShade]): over all of it ([Alphas.roomVeil]), so that it lies only as a quiet ground under the
- * card's glyph and words, and the more from [scrimFrom] (a fraction of its height) to its foot ([Alphas.roomFoot]),
- * under its name; or the flat face of a room without one
+ * A room's picture, calmed for the theme ([calmPicture]) and receded into the card's own face
+ * ([io.github.hazymorning.zuhause.design.theme.Colours.surfaceCard]): over all of it ([Alphas.roomVeil]), so that it
+ * lies only as a quiet ground under the card's glyph and words, and the more from [scrimFrom] (a fraction of its
+ * height) to its foot ([Alphas.roomFoot]), under its name. In the light theme the picture so is bright and the words on
+ * it dark, in the dark theme dark and the words light, as on every card of the theme. Or the flat face of a room
+ * without one
  * ([io.github.hazymorning.zuhause.design.theme.Colours.surfaceCard]), which while the room's lights are on
  * ([isActive]) is the accent dimmed to a face, as a device card's that is on ([activeFace]). A picture that comes after
  * the card, as one decoded while the app starts, fades in over that face rather than taking its place at a stroke.
@@ -38,6 +40,7 @@ internal fun BoxScope.RoomBackdrop(picture: ImageBitmap?, scrimFrom: Float, isAc
     val colours = Zuhause.colours
     val face by
         animateColorAsState(if (isActive) activeFace() else colours.surfaceCard, Motion.state(), label = "face")
+    val veil = colours.surfaceCard
     Spacer(Modifier.matchParentSize().face(face, rounded(Radii.card)))
     Crossfade(
         targetState = picture,
@@ -54,8 +57,8 @@ internal fun BoxScope.RoomBackdrop(picture: ImageBitmap?, scrimFrom: Float, isAc
                 modifier =
                 Modifier.fillMaxSize().drawWithContent {
                     drawContent()
-                    drawRect(FixedColours.pictureShade, alpha = Alphas.roomVeil)
-                    drawRect(easedFade(scrimFrom, FixedColours.pictureShade, Alphas.roomFoot))
+                    drawRect(veil, alpha = Alphas.roomVeil)
+                    drawRect(easedFade(scrimFrom, veil, Alphas.roomFoot))
                 },
             )
         }
@@ -82,12 +85,16 @@ internal val photoScrim: Brush = easedFade(from = 0.4f, colour = FixedColours.ph
 private const val EASE_STEPS = 8
 private const val EASE_CURVE = 3f
 
-/** The text colours over a room's picture or its face. */
+/** The text colours over a room's picture or its face, or over a camera's still. */
 internal class RoomInk(val strong: Color, val muted: Color)
 
+/** The words on a room's card, its picture receded into the card's face: the theme's own inks, as on any card. */
 @Composable
-internal fun roomInk(onPicture: Boolean): RoomInk {
+internal fun roomInk(): RoomInk {
     val colours = Zuhause.colours
-    if (!onPicture) return RoomInk(strong = colours.textPrimary, muted = colours.textSecondary)
-    return RoomInk(strong = FixedColours.onPhoto, muted = FixedColours.onPhoto.copy(alpha = Alphas.onPhotoSecondary))
+    return RoomInk(strong = colours.textPrimary, muted = colours.textSecondary)
 }
+
+/** The words over the darkening at the foot of a camera's still: white, the second line a little back. */
+internal fun photoInk(): RoomInk =
+    RoomInk(strong = FixedColours.onPhoto, muted = FixedColours.onPhoto.copy(alpha = Alphas.onPhotoSecondary))

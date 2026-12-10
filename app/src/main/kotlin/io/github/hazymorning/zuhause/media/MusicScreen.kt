@@ -17,9 +17,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.Layout
@@ -30,9 +28,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.lifecycle.repeatOnLifecycle
 import io.github.hazymorning.zuhause.R
 import io.github.hazymorning.zuhause.SendCommand
 import io.github.hazymorning.zuhause.card.errorText
@@ -43,7 +38,6 @@ import io.github.hazymorning.zuhause.design.control.SliderLevel
 import io.github.hazymorning.zuhause.design.icon.Glyph
 import io.github.hazymorning.zuhause.design.media.MediaKey
 import io.github.hazymorning.zuhause.design.media.PlayerCover
-import io.github.hazymorning.zuhause.design.media.PlayerProgress
 import io.github.hazymorning.zuhause.design.media.PlayerRow
 import io.github.hazymorning.zuhause.design.media.PlayerTransport
 import io.github.hazymorning.zuhause.design.media.playerWash
@@ -60,11 +54,8 @@ import io.github.hazymorning.zuhause.design.theme.Zuhause
 import io.github.hazymorning.zuhause.design.theme.ZuhauseTheme
 import io.github.hazymorning.zuhause.edit.MusicEdit
 import io.github.hazymorning.zuhause.feature.PlayerUiState
-import io.github.hazymorning.zuhause.haclient.ControlState
-import io.github.hazymorning.zuhause.haclient.elapsedAt
 import io.github.hazymorning.zuhause.sheet.LocalSheets
 import io.github.hazymorning.zuhause.sheet.SheetKey
-import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 
 /**
@@ -193,17 +184,14 @@ private fun PlayerColumn(room: Dp, content: @Composable () -> Unit) {
     }
 }
 
-// What plays, and under it how far it has come; [place] is where it plays, which the key under the player names.
+// What plays; [place] is where it plays, which the key under the player names.
 @Composable
 private fun NowPlaying(leader: PlayerUiState, place: String) {
-    Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.group)) {
-        Titles(leader = leader, place = place)
-        leader.media?.let { Progress(media = it, isPlaying = leader.isPlaying) }
-    }
+    Titles(leader = leader, place = place)
 }
 
-// Play or pause in the cover's accent, between the steps back and on where the player takes them: a track back and on,
-// or a TV's arrows.
+// Play or pause, with how far what plays has come in the ring around it, between the steps back and on where the
+// player takes them: a track back and on, or a TV's arrows.
 @Composable
 private fun Keys(leader: PlayerUiState, onSend: SendCommand) {
     PlayerTransport(
@@ -213,6 +201,7 @@ private fun Keys(leader: PlayerUiState, onSend: SendCommand) {
         onNext = nextOf(leader, onSend),
         steps = stepsOf(leader),
         isPending = leader.isPending,
+        progress = rememberPlayProgress(leader),
     )
 }
 
@@ -270,40 +259,6 @@ private fun Titles(leader: PlayerUiState, place: String) {
             )
         }
     }
-}
-
-// How far what plays has come, where the player tells how long it is and where it stands; it moves on by the second
-// while it plays.
-@Composable
-private fun Progress(media: ControlState.Media, isPlaying: Boolean) {
-    val duration = media.duration?.takeIf { it > 0 } ?: return
-    val now = rememberSecond(isTicking = isPlaying)
-    val elapsed = media.elapsedAt(now)?.coerceIn(0.0, duration) ?: return
-    val gone = Formats.playTime(elapsed)
-    val whole = Formats.playTime(duration)
-    PlayerProgress(
-        fraction = (elapsed / duration).toFloat(),
-        elapsed = gone,
-        total = whole,
-        description = stringResource(R.string.player_progress, gone, whole),
-    )
-}
-
-// The time now, in epoch milliseconds, which moves on by the second while [isTicking] and the screen is in front.
-@Composable
-private fun rememberSecond(isTicking: Boolean): Long {
-    val lifecycle = LocalLifecycleOwner.current.lifecycle
-    val now by produceState(initialValue = System.currentTimeMillis(), isTicking, lifecycle) {
-        value = System.currentTimeMillis()
-        if (!isTicking) return@produceState
-        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-            while (true) {
-                value = System.currentTimeMillis()
-                delay(SECOND)
-            }
-        }
-    }
-    return now
 }
 
 // Music while nothing plays: its speakers under its title, each a quiet row with play where it can start, or that
@@ -398,7 +353,5 @@ private const val MOST_PLACES = 3
 
 // How narrow the cover grows at the least, as a share of the page between its margins, before the page scrolls.
 private const val LEAST_COVER = 0.6f
-
-private const val SECOND = 1000L
 
 private const val IDLE = "idle"

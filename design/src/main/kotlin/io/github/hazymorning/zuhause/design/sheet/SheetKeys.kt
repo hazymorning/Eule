@@ -35,17 +35,18 @@ import io.github.hazymorning.zuhause.design.theme.rounded
 import io.github.hazymorning.zuhause.design.theme.tappable
 
 /**
- * What a sheet is for, right under its head and across it, the same place on every sheet: a device's switch, Start or
- * Activate, or the keys of a blind or a player. One action stands in its words across the sheet, as a wide button, or
- * one that runs once held where it needs a hold; two or three share the width alike, each its glyph alone, in the order
- * they belong together: Open, Stop and Shut, back, play and on. At most [Counts.sheetActions].
+ * What a sheet is for, right under its head and across it, the same place on every sheet: a robot vacuum's Start, a
+ * scene's Activate, a lock's or a garage door's hold, or the keys of a blind. One action stands in its words across the
+ * sheet, as a wide button in the accent, the sheet's one main action, or one that runs once held where it needs a
+ * hold; two or three share the width alike, each its glyph alone on a control's face, in the order they belong
+ * together: Open, Stop and Shut. At most [Counts.sheetActions].
  */
 @Composable
 public fun MainKeys(actions: List<SheetAction>, modifier: Modifier = Modifier) {
     require(actions.size in 1..Counts.sheetActions) { "A sheet leads with one to ${Counts.sheetActions} keys" }
     val only = actions.singleOrNull()
     if (only != null) {
-        WordKey(action = only, modifier = modifier.fillMaxWidth())
+        WordKey(action = only, modifier = modifier.fillMaxWidth(), isMain = true)
         return
     }
     Row(
@@ -67,15 +68,17 @@ public fun GlyphKeys(actions: List<SheetAction>, modifier: Modifier = Modifier) 
     }
 }
 
-// One action in its words, across what it is given: a wide button, or one that runs once held where it needs a hold.
+// One action in its words, across what it is given: a wide button, or one that runs once held where it needs a hold;
+// in the accent where it is what the sheet is for or the answer that goes ahead ([isMain]), else in the accent while
+// what it changes is on.
 @Composable
-internal fun WordKey(action: SheetAction, modifier: Modifier) {
+internal fun WordKey(action: SheetAction, modifier: Modifier, isMain: Boolean = false) {
     if (action.needsHold) {
         HoldButton(
             label = action.text,
             onHeld = action.onTap,
             modifier = modifier,
-            isOn = action.isOn,
+            isOn = isMain || action.isOn,
             isEnabled = action.isEnabled,
         )
     } else {
@@ -83,7 +86,7 @@ internal fun WordKey(action: SheetAction, modifier: Modifier) {
             text = action.text,
             onTap = action.onTap,
             modifier = modifier,
-            isOn = action.isOn,
+            isOn = isMain || action.isOn,
             isPending = action.isPending,
             isEnabled = action.isEnabled,
         )

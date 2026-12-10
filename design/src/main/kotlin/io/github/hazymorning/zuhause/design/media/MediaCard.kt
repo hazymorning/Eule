@@ -6,7 +6,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.Dp
 import io.github.hazymorning.zuhause.design.Formats
 import io.github.hazymorning.zuhause.design.R
 import io.github.hazymorning.zuhause.design.card.CardAction
@@ -95,10 +94,10 @@ public fun MediaCard(
 /**
  * The keys at the end of a player's card, where another card has nothing: a step back ([onPrevious]), play or pause
  * ([onPlayPause]) and a step on ([onNext]), the classic three of a player, through the tracks or a TV's arrows as
- * [steps] says; or on a tile, which has room for one beside its icon ([isTile]), play or pause alone. They stand
- * without a face, as the card's icon does, each glyph in the middle of a touch as large as the icon's box
- * ([Sizes.iconBox]), so that the three keep one even rhythm. A step that cannot be taken now, as with nothing loaded,
- * keeps its place, dimmed, so that play never moves.
+ * [steps] says; or on a tile, which has room for one beside its icon ([isTile]), play or pause alone. Play is the one
+ * round key of every player ([PlayPause]); the steps stand without a face, as the card's icon does, each glyph in the
+ * middle of a touch as large as the icon's box ([Sizes.iconBox]), so that the three keep one even rhythm. A step that
+ * cannot be taken now, as with nothing loaded, keeps its place, dimmed, so that play never moves.
  */
 @Composable
 public fun MediaKeys(
@@ -119,11 +118,7 @@ public fun MediaKeys(
                 onTap = onPrevious,
             )
         }
-        Key(
-            glyph = if (isPlaying) Glyph.Pause else Glyph.Play,
-            description = stringResource(if (isPlaying) R.string.control_pause else R.string.control_play),
-            onTap = onPlayPause,
-        )
+        PlayPause(isPlaying = isPlaying, onPlayPause = onPlayPause, size = Sizes.action)
         if (!isTile) {
             Key(
                 glyph = if (isArrows) Glyph.ChevronRight else Glyph.Next,
@@ -176,25 +171,3 @@ public fun stepActions(
     return previous to next
 }
 
-/**
- * Play or pause as the button of the player bar and of a speaker's row, a sheet's button unless a [size] is given:
- * pause in the accent while it plays, play in the primary ink on a control's face while it does not.
- */
-@Composable
-public fun PlayPause(
-    isPlaying: Boolean,
-    onPlayPause: () -> Unit,
-    modifier: Modifier = Modifier,
-    size: Dp = Sizes.button,
-    isPending: Boolean = false,
-) {
-    RoundButton(
-        glyph = if (isPlaying) Glyph.Pause else Glyph.Play,
-        description = stringResource(if (isPlaying) R.string.control_pause else R.string.control_play),
-        onTap = onPlayPause,
-        tone = if (isPlaying) RoundTone.On else RoundTone.Quiet,
-        size = size,
-        isPending = isPending,
-        modifier = modifier,
-    )
-}

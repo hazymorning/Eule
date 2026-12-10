@@ -12,6 +12,7 @@ import io.github.hazymorning.zuhause.card.vacuumMain
 import io.github.hazymorning.zuhause.design.R as DesignR
 import io.github.hazymorning.zuhause.design.card.CardLook
 import io.github.hazymorning.zuhause.design.control.Haptics
+import io.github.hazymorning.zuhause.design.control.Toggle
 import io.github.hazymorning.zuhause.design.control.rememberHaptics
 import io.github.hazymorning.zuhause.design.icon.Glyph
 import io.github.hazymorning.zuhause.design.sheet.SheetAction
@@ -26,12 +27,12 @@ import io.github.hazymorning.zuhause.haclient.VacuumAction
 import io.github.hazymorning.zuhause.haclient.VacuumPhase
 
 /**
- * What a device's sheet is for, its keys right under its head, by the device's type: what switches has its switch, a
- * blind Open, Stop and Shut, a garage door and a lock what a hold does, the lock with the [code] typed above it, a
- * robot vacuum what its run does now, and a scene its Activate; a thermostat has none, its target standing between the
- * minus and plus that step it instead ([ClimateDetails]). A key that switches something wears its state as the
- * device's card does ([lookOf]): Turn off stands in the accent while the lamp is on, Turn on on a control's face while
- * it is off. A device that is out of reach has none. Every action sends through [send] as a use of its own.
+ * What a device's sheet is for, its keys right under its head, by the device's type: a blind Open, Stop and Shut, a
+ * garage door and a lock what a hold does, the lock with the [code] typed above it, a robot vacuum what its run does
+ * now, and a scene its Activate; what only switches has its switch in the head instead ([powerSwitch]), and a
+ * thermostat its target between the minus and plus that step it ([ClimateDetails]). One key alone is the sheet's main
+ * action, in the accent; keys that share a row lie on a control's face. A device that is out of reach has none. Every
+ * action sends through [send] as a use of its own.
  */
 @Composable
 internal fun mainKeys(
@@ -51,7 +52,7 @@ internal fun mainKeys(
         CardType.Lock -> listOf(lockKey(state, code, run))
         CardType.Vacuum -> listOfNotNull(vacuumKey(state, haptics, run))
         CardType.Scene -> listOf(sceneKey(state, haptics, run))
-        else -> listOfNotNull(powerKey(state, haptics, run))
+        else -> emptyList()
     }
 }
 
@@ -80,9 +81,11 @@ internal fun deviceFoot(state: DetailsSheetUiState, send: (Command, Boolean) -> 
     return keys.takeIf { it.isNotEmpty() }?.let(SheetFoot::Keys)
 }
 
-// The switch of a light, or of what only switches: what a tap does, Turn on or Turn off, in the accent while it is on.
-@Composable
-private fun powerKey(state: DetailsSheetUiState, haptics: Haptics, run: (Command) -> Unit): SheetAction? {
+/**
+ * The switch of a light, or of what only switches, at the end of its sheet's head ([Toggle]): in the accent while it
+ * is on, a ring around it while the home has not confirmed. None for a device without one, or that cannot be reached.
+ */
+internal fun powerSwitch(state: DetailsSheetUiState, send: (Command, Boolean) -> Unit): (@Composable () -> Unit)? {
     val card = state.card
     val isOn =
         when (val now = card.state) {
@@ -90,19 +93,18 @@ private fun powerKey(state: DetailsSheetUiState, haptics: Haptics, run: (Command
             is ControlState.Switch -> now.isOn
             else -> return null
         }
-    return SheetAction(
-        text = stringResource(if (isOn) R.string.turn_off else R.string.turn_on),
-        onTap = {
-            haptics.toggle(!isOn)
-            run(if (isOn) Command.TurnOff(card.controls) else Command.TurnOn(card.controls))
-        },
-        isOn = lookOf(card) == CardLook.Active,
-        isPending = card.isPending,
-        isEnabled = !state.isDisabled,
-    )
+    return {
+        Toggle(
+            isOn = isOn,
+            onToggle = { send(if (isOn) Command.TurnOff(card.controls) else Command.TurnOn(card.controls), true) },
+            description = card.name,
+            isPending = card.isPending,
+            isEnabled = !state.isDisabled,
+        )
+    }
 }
 
-// A scene's Activate, which confirms; a scene has no state to wear, so it lies on a control's face.
+// A scene's Activate, which confirms: the one action its sheet is for, in the accent.
 @Composable
 private fun sceneKey(state: DetailsSheetUiState, haptics: Haptics, run: (Command) -> Unit): SheetAction {
     val card = state.card

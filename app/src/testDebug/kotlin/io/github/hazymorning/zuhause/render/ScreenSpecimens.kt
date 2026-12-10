@@ -34,7 +34,6 @@ import io.github.hazymorning.zuhause.design.theme.LocalBackdrop
 import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.design.theme.ZuhauseTheme
 import io.github.hazymorning.zuhause.design.theme.backdropSource
-import io.github.hazymorning.zuhause.design.theme.behindSheets
 import io.github.hazymorning.zuhause.design.theme.rememberBackdrop
 import io.github.hazymorning.zuhause.feature.players
 import io.github.hazymorning.zuhause.generatedAtStart
@@ -385,7 +384,7 @@ internal fun Shell(
                             }
                         }
                     },
-                    modifier = Modifier.fillMaxSize().behindSheets(backdrop),
+                    modifier = Modifier.fillMaxSize(),
                     isTop = false,
                 ) { padding ->
                     // The screen is kept as it draws, for the docked player to show it blurred, as in the app.

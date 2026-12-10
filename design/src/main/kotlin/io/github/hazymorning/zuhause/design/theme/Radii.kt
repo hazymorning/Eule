@@ -1,7 +1,9 @@
 package io.github.hazymorning.zuhause.design.theme
 
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.ZeroCornerSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
@@ -9,6 +11,7 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.coerceAtLeast
@@ -78,9 +81,26 @@ public fun nested(outer: Dp, gap: Dp, most: Dp = Dp.Infinity): Dp =
 /**
  * The shape of every rounded face in the kit and the app: [corner] at each of its corners, but no more than a third of
  * its shorter side ([roundOf]), so that no face, however small, reads as a pill or a disc. Only what is round by its
- * nature is drawn round otherwise: the remote's D-pad, the colour wheel and the points of a chart.
+ * nature is round otherwise ([RoundShape]): the remote's D-pad, the colour wheel and the points of a chart, and what a
+ * finger turns or takes as a knob, play with the ring of its progress around it, a stepper's keys, a switch and a
+ * sheet's handle.
  */
 public fun rounded(corner: Dp): RoundedCornerShape = RoundedCornerShape(AtMostAThird(corner))
+
+/**
+ * The shape of a face that rests on the screen's foot, such as a sheet: [corner] at its top corners, as [rounded] has
+ * them, and square at its foot, which the screen's edge ends.
+ */
+public fun roundedTop(corner: Dp): RoundedCornerShape =
+    RoundedCornerShape(
+        topStart = AtMostAThird(corner),
+        topEnd = AtMostAThird(corner),
+        bottomEnd = ZeroCornerSize,
+        bottomStart = ZeroCornerSize,
+    )
+
+/** The shape of what is round by its nature ([rounded]): a disc, or a pill where it is longer than it is tall. */
+public val RoundShape: Shape = CircleShape
 
 /** The corner of a face [side] across at its shortest that would take [corner]: no more than a third of [side]. */
 public fun roundOf(corner: Dp, side: Dp): Dp = minOf(corner, side / ROUNDEST)

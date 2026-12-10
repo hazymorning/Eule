@@ -27,6 +27,7 @@ fun WeatherSheet(app: App, onDismiss: () -> Unit) {
     Sheet(
         title = stringResource(R.string.weather_title),
         subtitle = weatherSubtitle(shown.homeName, weather, shown.isWeatherUnavailable),
+        glyph = weatherGlyph(weather.condition),
         onDismiss = onDismiss,
     ) {
         WeatherContent(weather = weather)

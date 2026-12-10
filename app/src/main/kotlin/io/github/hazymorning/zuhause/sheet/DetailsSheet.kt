@@ -1,7 +1,6 @@
 package io.github.hazymorning.zuhause.sheet
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalConfiguration
@@ -18,7 +17,6 @@ import io.github.hazymorning.zuhause.design.settings.SettingsRow
 import io.github.hazymorning.zuhause.design.sheet.MainKeys
 import io.github.hazymorning.zuhause.design.sheet.SheetMessage
 import io.github.hazymorning.zuhause.design.state.StatusNote
-import io.github.hazymorning.zuhause.design.theme.Spacing
 import io.github.hazymorning.zuhause.haclient.CardType
 import io.github.hazymorning.zuhause.haclient.Command
 import io.github.hazymorning.zuhause.haclient.ControlId
@@ -27,11 +25,12 @@ import io.github.hazymorning.zuhause.haclient.ControlState
 /**
  * A device's keys and controls on its sheet, by its type, or why it cannot be reached, in the order every sheet keeps
  * ([io.github.hazymorning.zuhause.design.sheet.SheetFrame]): first what the sheet is for, across it ([mainKeys]), a
- * lock's code just before the hold that sends it; then a slider, then what to choose, then the rows of what it reads.
- * Its state stands in the sheet's head, not here, and a control tells its own value, so that nothing is said twice.
- * A thermostat shows the target its keys [steps]; a lock takes its [code] here. Every control sends through
- * [send] with whether the command is a use of its own; [still] fetches a camera's still. A command that failed says
- * why at the top.
+ * lock's code just before the hold that sends it; then a slider, then what to choose. What it reads and its history
+ * lie folded under the sheet's Details ([deviceDetails]), but a sensor's history, which is what its sheet is for. Its
+ * state stands in the sheet's head, not here, and a control tells its own value, so that nothing is said twice. A
+ * thermostat shows the target its keys [steps]; a lock takes its [code] here. Every control sends through [send] with
+ * whether the command is a use of its own; [still] fetches a camera's still. A command that failed says why at the
+ * top. Each part is a block of the sheet, a group's gap from the next.
  */
 @Composable
 internal fun DetailsSheet(
@@ -44,66 +43,71 @@ internal fun DetailsSheet(
     val card = state.card
     val keys = mainKeys(state = state, send = send, code = code)
     val main = @Composable { if (keys.isNotEmpty()) MainKeys(keys) }
-    Column(verticalArrangement = Arrangement.spacedBy(Spacing.group)) {
-        card.error?.let { StatusNote(text = errorText(it), glyph = Glyph.Warning) }
-        when {
-            card.state == ControlState.Unavailable -> {
-                SheetMessage(stringResource(R.string.sheet_offline_message, card.name))
-            }
-
-            card.type == CardType.Light -> {
-                main()
-                LightDetails(state, send)
-            }
-
-            card.type == CardType.Climate -> {
-                ClimateDetails(state, send, steps)
-                ClimateHistory(card)
-            }
-
-            card.type == CardType.Cover -> {
-                main()
-                CoverDetails(state, send)
-            }
-
-            card.type == CardType.Lock -> {
-                LockCode(state, code)
-                main()
-            }
-
-            card.type == CardType.Camera -> {
-                CameraDetails(card, still)
-            }
-
-            card.type == CardType.Vacuum -> {
-                main()
-                VacuumDetails(state, send)
-            }
-
-            card.type == CardType.Switch -> {
-                main()
-                Readings(state)
-            }
-
-            // A scene is all in its head, and its Activate under it.
-            card.type == CardType.Scene -> main()
-
-            else -> {
-                main()
-                SensorHistory(card)
-                Readings(state)
-            }
+    card.error?.let { StatusNote(text = errorText(it), glyph = Glyph.Warning) }
+    when {
+        card.state == ControlState.Unavailable -> {
+            SheetMessage(stringResource(R.string.sheet_offline_message, card.name))
+        }
+        card.type == CardType.Light -> LightDetails(state, send)
+        card.type == CardType.Climate -> ClimateDetails(state, send, steps)
+        card.type == CardType.Cover -> {
+            main()
+            CoverDetails(state, send)
+        }
+        card.type == CardType.Lock -> {
+            LockCode(state, code)
+            main()
+        }
+        card.type == CardType.Camera -> CameraDetails(card, still)
+        // A switch is all in its head, its switch at the head's end.
+        card.type == CardType.Switch -> Unit
+        else -> {
+            main()
+            SensorHistory(card)
         }
     }
 }
 
-// The device's other controls as rows: its main one's state stands in the head already.
-@Composable
-private fun Readings(state: DetailsSheetUiState) {
-    ReadingRows(state.deviceControls.filter { it.id !in state.card.controls })
+/**
+ * What a device's sheet holds further, folded under its Details until it is wanted, where it holds anything: a light
+ * group's lights, a thermostat's day, a robot vacuum's suction and battery, and the rows of what any other device
+ * reads beside its main control. Null where there is nothing more, so that the sheet has no Details at all.
+ */
+internal fun deviceDetails(
+    state: DetailsSheetUiState,
+    send: (Command, Boolean) -> Unit,
+): (@Composable ColumnScope.() -> Unit)? {
+    val card = state.card
+    if (card.state == ControlState.Unavailable) return null
+    val readings = state.deviceControls.filter { it.id !in card.controls }
+    val hasDetails =
+        when (card.type) {
+            CardType.Light -> state.included.isNotEmpty()
+            CardType.Climate -> (card.state as? ControlState.Climate)?.temperature != null
+            CardType.Vacuum -> {
+                card.capabilities.fanSpeeds.isNotEmpty() ||
+                    state.deviceControls.any { listed ->
+                        if (listed.control.isBattery) {
+                            (listed.state as? ControlState.Value)?.number != null
+                        } else {
+                            listed.id !in card.controls && !listed.control.isAuxiliary
+                        }
+                    }
+            }
+            CardType.Camera, CardType.Scene, CardType.Lock, CardType.Cover -> false
+            else -> readings.isNotEmpty()
+        }
+    if (!hasDetails) return null
+    return {
+        when (card.type) {
+            CardType.Light -> IncludedLights(state.included, send)
+            CardType.Climate -> ClimateHistory(card)
+            CardType.Vacuum -> VacuumDetails(state, send)
+            else -> ReadingRows(readings)
+        }
+    }
 }
 
-/** [rows] of a device's controls, each its name and its state in a few words; nothing where there are none. */
 @Composable
 internal fun ReadingRows(rows: List<ListedControl>) {
     if (rows.isEmpty()) return

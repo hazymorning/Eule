@@ -13,6 +13,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import io.github.hazymorning.zuhause.App
+import io.github.hazymorning.zuhause.design.icon.Glyph
 import io.github.hazymorning.zuhause.design.sheet.Sheet
 import io.github.hazymorning.zuhause.design.theme.Motion
 import io.github.hazymorning.zuhause.feature.Pages
@@ -57,6 +58,7 @@ fun EditSheet(app: App, sheets: Sheets, key: SheetKey.Edit, pages: Pages) {
     Sheet(
         title = page.title,
         subtitle = page.subtitle,
+        glyph = Glyph.Edit,
         foot = page.foot,
         onDismiss = sheets::close,
         isOpen = isOpen,

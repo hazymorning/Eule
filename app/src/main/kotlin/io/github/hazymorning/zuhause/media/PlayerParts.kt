@@ -4,15 +4,20 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import io.github.hazymorning.zuhause.R
 import io.github.hazymorning.zuhause.SendCommand
 import io.github.hazymorning.zuhause.design.Formats
 import io.github.hazymorning.zuhause.design.control.SliderLevel
 import io.github.hazymorning.zuhause.design.control.rememberSliderValue
+import io.github.hazymorning.zuhause.design.media.PlayProgress
 import io.github.hazymorning.zuhause.design.media.PlayerSteps
 import io.github.hazymorning.zuhause.design.share
 import io.github.hazymorning.zuhause.feature.PlayerUiState
@@ -20,6 +25,8 @@ import io.github.hazymorning.zuhause.haclient.Command
 import io.github.hazymorning.zuhause.haclient.ControlState
 import io.github.hazymorning.zuhause.haclient.MediaPhase
 import io.github.hazymorning.zuhause.haclient.RemoteKey
+import io.github.hazymorning.zuhause.haclient.elapsedAt
+import kotlinx.coroutines.delay
 
 /**
  * [player]'s volume as a protected slider. The speaker follows the finger at most every `Timing.followInterval`, so
@@ -173,3 +180,40 @@ internal fun playPause(player: PlayerUiState): Command {
         else -> Command.Play(controls)
     }
 }
+
+/**
+ * How far what [player] plays has come, for the ring around its play, where it tells how long it is and where it
+ * stands; it moves on by the second while it plays and the screen is in front.
+ */
+@Composable
+internal fun rememberPlayProgress(player: PlayerUiState): PlayProgress? {
+    val media = player.media ?: return null
+    val duration = media.duration?.takeIf { it > 0 } ?: return null
+    val now = rememberSecond(isTicking = player.isPlaying)
+    val elapsed = media.elapsedAt(now)?.coerceIn(0.0, duration) ?: return null
+    val gone = Formats.playTime(elapsed)
+    val whole = Formats.playTime(duration)
+    return PlayProgress(
+        fraction = (elapsed / duration).toFloat(),
+        description = stringResource(R.string.player_progress, gone, whole),
+    )
+}
+
+// The time now, in epoch milliseconds, which moves on by the second while [isTicking] and the screen is in front.
+@Composable
+private fun rememberSecond(isTicking: Boolean): Long {
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val now by produceState(initialValue = System.currentTimeMillis(), isTicking, lifecycle) {
+        value = System.currentTimeMillis()
+        if (!isTicking) return@produceState
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            while (true) {
+                value = System.currentTimeMillis()
+                delay(SECOND)
+            }
+        }
+    }
+    return now
+}
+
+private const val SECOND = 1000L

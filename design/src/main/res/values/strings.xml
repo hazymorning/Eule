@@ -57,6 +57,9 @@
     <string name="control_decrease">Lower</string>
     <string name="control_increase">Higher</string>
     <string name="control_details">Open details</string>
+    <string name="sheet_details">Details</string>
+    <string name="control_unfolded">Expanded</string>
+    <string name="control_folded">Collapsed</string>
     <string name="dpad_up">Up</string>
     <string name="dpad_down">Down</string>
     <string name="dpad_left">Left</string>

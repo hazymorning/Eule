@@ -22,17 +22,14 @@ import io.github.hazymorning.zuhause.design.card.fractionOf
 import io.github.hazymorning.zuhause.design.card.percentOf
 import io.github.hazymorning.zuhause.design.control.ColourSwatches
 import io.github.hazymorning.zuhause.design.control.Labelled
-import io.github.hazymorning.zuhause.design.control.RoundButton
-import io.github.hazymorning.zuhause.design.control.RoundTone
 import io.github.hazymorning.zuhause.design.control.Slider
 import io.github.hazymorning.zuhause.design.control.SliderTrack
 import io.github.hazymorning.zuhause.design.control.SliderValue
 import io.github.hazymorning.zuhause.design.control.Tabs
-import io.github.hazymorning.zuhause.design.control.rememberHaptics
+import io.github.hazymorning.zuhause.design.control.Toggle
 import io.github.hazymorning.zuhause.design.control.rememberSliderValue
 import io.github.hazymorning.zuhause.design.control.swatchHueSaturation
 import io.github.hazymorning.zuhause.design.control.swatchOf
-import io.github.hazymorning.zuhause.design.icon.Glyph
 import io.github.hazymorning.zuhause.design.settings.SettingsGroup
 import io.github.hazymorning.zuhause.design.settings.SettingsRow
 import io.github.hazymorning.zuhause.design.theme.Motion
@@ -44,10 +41,10 @@ import io.github.hazymorning.zuhause.haclient.ControlState
 import kotlin.math.roundToInt
 
 /**
- * A light's controls under its switch ([mainKeys]), while its sheet's head tells whether it is on: its brightness, which
- * its slider tells while the lamp is on, then, while it is on, its colour; then the lights of a group under their
- * name. The light follows the brightness while the finger moves; the value where the finger lifts is sent once, as are
- * the others.
+ * A light's controls under its sheet's head, which tells whether it is on and holds its switch ([powerSwitch]): its
+ * brightness, which its slider tells while the lamp is on, then, while it is on, its colour. The lights of a group lie
+ * under the sheet's Details ([deviceDetails]). The light follows the brightness while the finger moves; the value where
+ * the finger lifts is sent once, as are the others.
  */
 @Composable
 internal fun LightDetails(state: DetailsSheetUiState, send: (Command, Boolean) -> Unit) {
@@ -77,7 +74,6 @@ internal fun LightDetails(state: DetailsSheetUiState, send: (Command, Boolean) -
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.group)) { LightColour(state, send) }
     }
-    if (state.included.isNotEmpty()) IncludedLights(state.included, send)
 }
 
 // The light's colour: its colour temperature over the lamp's own range, its light moods, or, where the lamp takes both,
@@ -187,10 +183,9 @@ private fun Colours(card: CardUiState, send: (Command, Boolean) -> Unit) {
     )
 }
 
-// A group's lights under their name, each with its own switch, in the accent while on.
+// A group's lights under their name, each with its own switch, as a light's sheet has it in its head.
 @Composable
-private fun IncludedLights(included: List<ListedControl>, send: (Command, Boolean) -> Unit) {
-    val haptics = rememberHaptics()
+internal fun IncludedLights(included: List<ListedControl>, send: (Command, Boolean) -> Unit) {
     Labelled(label = stringResource(R.string.sheet_included)) {
         SettingsGroup(
             rows =
@@ -198,15 +193,10 @@ private fun IncludedLights(included: List<ListedControl>, send: (Command, Boolea
                 @Composable {
                     val isOn = (listed.state as? ControlState.Light)?.isOn == true
                     SettingsRow(label = listed.name) {
-                        RoundButton(
-                            glyph = Glyph.Power,
-                            description =
-                            stringResource(if (isOn) R.string.card_turn_off else R.string.card_turn_on, listed.name),
-                            onTap = {
-                                haptics.toggle(!isOn)
-                                send(toggle(isOn, listed.id), true)
-                            },
-                            tone = if (isOn) RoundTone.On else RoundTone.Off,
+                        Toggle(
+                            isOn = isOn,
+                            onToggle = { send(toggle(isOn, listed.id), true) },
+                            description = listed.name,
                             isEnabled = listed.state != ControlState.Unavailable,
                         )
                     }

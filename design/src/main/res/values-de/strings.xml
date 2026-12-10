@@ -57,6 +57,9 @@
     <string name="control_decrease">Kälter</string>
     <string name="control_increase">Wärmer</string>
     <string name="control_details">Details öffnen</string>
+    <string name="sheet_details">Details</string>
+    <string name="control_unfolded">Ausgeklappt</string>
+    <string name="control_folded">Eingeklappt</string>
     <string name="dpad_up">Nach oben</string>
     <string name="dpad_down">Nach unten</string>
     <string name="dpad_left">Nach links</string>
