@@ -494,6 +494,30 @@ class HomeTest {
     }
 
     @Test
+    fun `a bundle shows the cover of the member named for it while that one has one, as a cast that buffers does`() {
+        val picture = "/api/media_player_proxy/media_player.kitchen_speaker?token=t&cache=0123456789abcdef"
+        val buffering = """{"+": {"s": "buffering", "a": {"entity_picture": "$picture"}}}"""
+        val raw = loaded().apply(HomeInput.StatesChanged(changes("c", mapOf(KITCHEN to buffering))))
+        val bundle =
+            PlayerBundle(
+                main = TV,
+                members = listOf(TV, LIVING_SPEAKER, KITCHEN_SPEAKER),
+                roles = mapOf(BundleRole.Cover to KITCHEN_SPEAKER),
+            )
+        val state = raw.bundled(listOf(bundle)).states.getValue(TV) as ControlState.Media
+        assertEquals(listOf(MediaPhase.Playing, picture), listOf(state.phase, state.picture))
+    }
+
+    @Test
+    fun `the logo the WiiM integration shows where a player has no cover is no cover`() {
+        val logo = "/api/media_player_proxy/media_player.kitchen_speaker?token=t&cache=87e43ad50dd158ae"
+        val playing = """{"+": {"s": "playing", "a": {"entity_picture": "$logo"}}}"""
+        val home = loaded().apply(HomeInput.StatesChanged(changes("c", mapOf(KITCHEN to playing))))
+        assertNull((home.states.getValue(KITCHEN_SPEAKER) as ControlState.Media).picture)
+        assertTrue(isStandIn(logo) && !isStandIn(logo.replace("cache=87e4", "cache=97e4")))
+    }
+
+    @Test
     fun `a recorded forecast fills the weather`() {
         val event = recorded("weather_subscribe_forecast").filterIsInstance<EventMessage>().single()
         val forecast = protocolJson.decodeFromJsonElement<ForecastEventJson>(event.event)

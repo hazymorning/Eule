@@ -232,17 +232,17 @@ private class Resolved(val bundle: PlayerBundle, val controls: Map<ControlId, Co
             .toMap()
 
     // The state of the whole bundle: what its leading member plays, under the title and cover of the member named for
-    // them while that one plays of its own; else on while one of its TVs is, or without a TV while any member is, as an
-    // amplifier that waits for a TV's sound stays on without it, and Music Assistant holds its player of a speaker off
-    // while the speaker is on for another; the volume and inputs of the members that take them now, and the group of
-    // the member that groups it, with the bundle in that member's place; the name of the app shown, from the member
-    // shown or leading, else from any member that is on and knows it, as a cast to the TV does. [own] is the main
-    // player's own state, for a bundle none reports in.
+    // them while that one shows a cover ([showsCover]); else on while one of its TVs is, or without a TV while any
+    // member is, as an amplifier that waits for a TV's sound stays on without it, and Music Assistant holds its player
+    // of a speaker off while the speaker is on for another; the volume and inputs of the members that take them now,
+    // and the group of the member that groups it, with the bundle in that member's place; the name of the app shown,
+    // from the member shown or leading, else from any member that is on and knows it, as a cast to the TV does. [own]
+    // is the main player's own state, for a bundle none reports in.
     fun state(media: Media, own: ControlState?): ControlState {
         if (media.isEmpty()) return own ?: ControlState.Unknown
         val lead = lead(media)?.let(media::getValue)
         val isOn = lead != null || (tvs.ifEmpty { bundle.members }).any { media[it].isOn }
-        val shown = cover?.let(media::get)?.takeIf { lead != null && it.isOwnPlayback } ?: lead
+        val shown = cover?.let(media::get)?.takeIf { lead != null && it.showsCover } ?: lead
         val level = volume(media)?.let(media::get)
         val inputs = sources(media)?.let(media::get)
         val group = grouping?.let(media::get)?.group.orEmpty().map { if (it == grouping) main else it }
@@ -306,6 +306,10 @@ private fun holding(controls: Map<ControlId, Control>, wanted: List<PlayerBundle
     }
 
 private val ControlState.Media?.isOn: Boolean get() = this != null && phase != MediaPhase.Off
+
+// Whether the member named for a bundle's cover shows one: while it plays of its own, or while it is on and has a
+// picture, as a cast to a TV has while Google Cast reports it buffering or idle.
+private val ControlState.Media.showsCover: Boolean get() = isOwnPlayback || (isOn && picture != null)
 
 private val ControlState.Media.isLoaded: Boolean get() = phase == MediaPhase.Playing || phase == MediaPhase.Paused
 

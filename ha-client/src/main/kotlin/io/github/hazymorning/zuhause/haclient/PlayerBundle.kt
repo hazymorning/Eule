@@ -38,7 +38,8 @@ public enum class BundleRole {
 
     /**
      * The title, artist and cover shown while the bundle plays, from the member named for them while it plays of its
-     * own: a streaming box's rather than the TV's it plays on. Without one, they come from the member that leads.
+     * own or, on, has a picture: a streaming box's rather than the TV's it plays on, or Google Cast's rather than the
+     * picture of the screen a TV's own integration takes. Without one, they come from the member that leads.
      */
     Cover,
 
