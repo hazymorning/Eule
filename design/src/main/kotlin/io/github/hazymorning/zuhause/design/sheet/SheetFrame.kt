@@ -174,8 +174,8 @@ public fun SheetFrame(
 // it. The glyph and the switch stand on the words' middle line, the switch's touch reaching past its pill; where the
 // words run past two lines, as a long name or a narrow phone wraps them, on the middle of their first two, where they
 // stand in a head of two lines, so that they stay by the title rather than drift down beside the lines under it. The
-// glyph is no wider than leaves a related gap before the content line, so that a wide one, as a TV is, keeps clear of
-// the title.
+// glyph is no wider than leaves the gap between the items of a row before the content line, so that every glyph, a
+// wide one as a TV is too, keeps clear room before the title.
 @Composable
 private fun SheetHead(
     title: String,
@@ -198,7 +198,7 @@ private fun SheetHead(
                     isFilled = isActive,
                     size = Sizes.iconHead,
                     stroke = Sizes.headStroke,
-                    widest = Spacing.sheetInset - Spacing.related,
+                    widest = Spacing.sheetInset - Spacing.item,
                 )
             }
             Column(modifier = Modifier.startingOnCapitals().endingOnWords()) {
