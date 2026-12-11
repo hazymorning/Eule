@@ -16,6 +16,8 @@ body {
   min-height: 100vh;
   padding: var(--balm-inset-top, 0) var(--balm-inset-right, 0) var(--balm-inset-bottom, 0) var(--balm-inset-left, 0);
   -webkit-tap-highlight-color: transparent;
+  /* The page makes room for the app's bars while it is edited. */
+  transition: padding-top 220ms ease-out, padding-bottom 220ms ease-out;
 }
 
 [data-balm-root] {
@@ -68,6 +70,69 @@ html:not(.balm-ready) [data-balm-root] {
   max-height: calc(100vh - 2rem);
   margin: auto;
   overflow: auto;
+}
+
+/* While the dashboard is edited, each module wears a frame with its name. */
+#balm-edit {
+  all: initial;
+  position: fixed;
+  inset: 0;
+  z-index: 2147483647;
+  pointer-events: none;
+}
+
+.balm-frame {
+  all: initial;
+  position: absolute;
+  top: 0;
+  left: 0;
+  box-sizing: border-box;
+  border-radius: 18px;
+  background: rgb(11 87 208 / 0.1);
+  pointer-events: auto;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 160ms ease-out;
+}
+
+.balm-frame.balm-selected {
+  background: rgb(11 87 208 / 0.24);
+}
+
+.balm-frame[hidden] {
+  display: none;
+}
+
+.balm-frame > span {
+  all: initial;
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  max-width: calc(100% - 16px);
+  box-sizing: border-box;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #0b57d0;
+  color: #ffffff;
+  font: 500 12px/18px system-ui, sans-serif;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (prefers-color-scheme: dark) {
+  .balm-frame {
+    background: rgb(168 199 250 / 0.14);
+  }
+
+  .balm-frame.balm-selected {
+    background: rgb(168 199 250 / 0.3);
+  }
+
+  .balm-frame > span {
+    background: #a8c7fa;
+    color: #062e6f;
+  }
 }
 
 @keyframes balm-refuse {

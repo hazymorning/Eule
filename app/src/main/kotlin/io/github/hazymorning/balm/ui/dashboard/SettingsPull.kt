@@ -50,6 +50,8 @@ internal val SettingsBandHeight = 96.dp
 /** The pull that the dashboard's frame reports, in pixels; downward is positive. */
 internal interface Pull {
     val shown: Float
+    /** False while the dashboard is edited: then every touch belongs to the page. */
+    val active: Boolean
     fun drag(by: Float)
     fun release(velocity: Float)
 }
@@ -77,7 +79,7 @@ internal class PullFrame(context: Context, private val pull: Pull) : FrameLayout
             MotionEvent.ACTION_MOVE -> if (!pulling) {
                 val dx = event.rawX - downX
                 val dy = event.rawY - downY
-                if (abs(dy) > slop && abs(dy) > abs(dx) * VERTICAL) {
+                if (pull.active && abs(dy) > slop && abs(dy) > abs(dx) * VERTICAL) {
                     val page: View? = getChildAt(0)
                     pulling = (dy > 0 && page?.canScrollVertically(-1) == false) || (dy < 0 && pull.shown > 0f)
                     if (pulling) {

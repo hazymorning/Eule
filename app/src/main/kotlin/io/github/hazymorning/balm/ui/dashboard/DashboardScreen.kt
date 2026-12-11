@@ -4,10 +4,13 @@ import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.view.View
 import android.view.ViewGroup
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -29,6 +32,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -42,6 +46,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -69,6 +74,7 @@ import io.github.hazymorning.balm.ha.ConnectionStatus
 import io.github.hazymorning.balm.ui.Route
 import io.github.hazymorning.balm.ui.Snackbars
 import io.github.hazymorning.balm.ui.StateMessage
+import io.github.hazymorning.balm.ui.blocks.NameDialog
 import io.github.hazymorning.balm.ui.theme.BalmTheme
 import io.github.hazymorning.balm.ui.theme.Icons
 import io.github.hazymorning.balm.ui.theme.Space
@@ -90,6 +96,8 @@ import kotlin.math.roundToInt
 fun DashboardScreen(
     graph: AppGraph,
     covered: Boolean,
+    editing: Boolean,
+    onEditingChange: (Boolean) -> Unit,
     onNavigate: (Route) -> Unit,
     onReady: () -> Unit,
     onBackground: (Int?) -> Unit,
@@ -109,6 +117,10 @@ fun DashboardScreen(
     val dark = BalmTheme.palette.isDark
     var pageColor by remember { mutableStateOf(graph.settings.settings.value.dashboardBackground(dark)) }
     var lastProblem by remember { mutableStateOf("" to 0L) }
+    // The module whose actions are open while the dashboard is edited.
+    var chosen by rememberSaveable { mutableStateOf<String?>(null) }
+    var naming by remember { mutableStateOf<Pair<String, String>?>(null) }
+    val resources = LocalResources.current
 
     val hostScope = remember(generation) { CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate) }
     val host = remember(generation) {
@@ -133,6 +145,10 @@ fun DashboardScreen(
             override fun onGone() {
                 generation += 1
             }
+
+            override fun onModule(id: String) {
+                chosen = id
+            }
         })
     }
     DisposableEffect(host) {
@@ -152,16 +168,21 @@ fun DashboardScreen(
         bottom = (safe.getBottom(density) / density.density).roundToInt(),
         left = (safe.getLeft(density, direction) / density.density).roundToInt(),
     )
+    // While the dashboard is edited, the page makes room for the bar above it.
+    val pageInsets = if (editing) insets.copy(top = insets.top + EDIT_ROOM) else insets
     val language = LocalConfiguration.current.locales[0].toLanguageTag()
     val empty = loaded && library.enabled(BlockKind.MODULE).isEmpty()
 
     LaunchedEffect(host, library, covered, language, loaded) {
         // While a screen covers the dashboard, edits pile up; the page is rebuilt once it is visible again.
         if (host != null && !covered && loaded) {
-            host.show(PageBuilder.dashboard(library, graph.entities.snapshot.value, insets, language))
+            host.show(PageBuilder.dashboard(library, graph.entities.snapshot.value, pageInsets, language))
         }
     }
-    LaunchedEffect(host, insets) { host?.setInsets(insets) }
+    LaunchedEffect(host, pageInsets) { host?.setInsets(pageInsets) }
+    LaunchedEffect(editing) { if (!editing) chosen = null }
+    LaunchedEffect(host, editing, chosen) { host?.setEditing(editing, chosen) }
+    BackHandler(enabled = editing && !covered) { onEditingChange(false) }
     LaunchedEffect(host == null, empty) { if (host == null || empty) readyCallback() }
 
     val disconnected = status is ConnectionStatus.Offline || status is ConnectionStatus.Connecting
@@ -180,13 +201,15 @@ fun DashboardScreen(
     val quick = with(density) { QUICK_FLING.toPx() }
     var shown by remember { mutableFloatStateOf(0f) }
     var settle by remember { mutableStateOf<Job?>(null) }
-    LaunchedEffect(talkBack, covered, full) {
+    LaunchedEffect(talkBack, covered, full, editing) {
         settle?.cancel()
-        shown = if (talkBack && !covered) full else 0f
+        shown = if (talkBack && !covered && !editing) full else 0f
     }
+    val pullable by rememberUpdatedState(!editing)
     val pull = remember(full, quick) {
         object : Pull {
             override val shown: Float get() = shown
+            override val active: Boolean get() = pullable
 
             override fun drag(by: Float) {
                 settle?.cancel()
@@ -215,6 +238,8 @@ fun DashboardScreen(
     val lightPage = ColorUtils.calculateLuminance(base) > 0.5
     val bandColor = Color(ColorUtils.blendARGB(base, android.graphics.Color.BLACK, if (lightPage) BAND_SHADE_LIGHT else BAND_SHADE_DARK))
     val bandInk = Color(ColorUtils.blendARGB(base, if (lightPage) android.graphics.Color.BLACK else android.graphics.Color.WHITE, BAND_INK))
+    val barInk = if (lightPage) palette.ink else Color(0xFFE3E3E3)
+    val barMuted = Color(ColorUtils.blendARGB(base, if (lightPage) android.graphics.Color.BLACK else android.graphics.Color.WHITE, BAR_MUTED))
     val dashboardShown = host != null && !covered && !empty
 
     Box(Modifier.fillMaxSize()) {
@@ -233,7 +258,13 @@ fun DashboardScreen(
                         .fillMaxSize()
                         .imePadding()
                         // With TalkBack the band stays open above the page, which cannot be pulled then.
-                        .then(if (talkBack) Modifier.padding(top = SettingsBandHeight) else Modifier.graphicsLayer { translationY = shown })
+                        .then(
+                            if (talkBack && !editing) {
+                                Modifier.padding(top = SettingsBandHeight)
+                            } else {
+                                Modifier.graphicsLayer { translationY = shown }
+                            },
+                        )
                         .semantics { contentDescription = description },
                     update = { it.visibility = if (covered || empty) View.INVISIBLE else View.VISIBLE },
                 )
@@ -265,10 +296,18 @@ fun DashboardScreen(
                 modifier = Modifier.testTag("dashboard-empty"),
             )
         }
-        if (dashboardShown) {
+        if (dashboardShown && !editing) {
             SettingsBand({ shown }, full, insets.top.dp, bandColor, bandInk, openSettings)
         }
-        if (!covered) {
+        AnimatedVisibility(
+            visible = editing && !covered,
+            enter = fadeIn() + slideInVertically { -it / 2 },
+            exit = fadeOut() + slideOutVertically { -it / 2 },
+            modifier = Modifier.align(Alignment.TopCenter),
+        ) {
+            EditBar(Color(base), barInk, barMuted) { onEditingChange(false) }
+        }
+        if (!covered && !editing) {
             Column(
                 Modifier
                     .align(Alignment.TopCenter)
@@ -298,6 +337,60 @@ fun DashboardScreen(
             }
         }
         Snackbars(snackbars, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = SNACKBAR_LIFT))
+    }
+
+    val block = chosen?.let { library[it] }
+    if (editing && !covered && block != null) {
+        fun say(text: String, undo: () -> Unit) {
+            uiScope.launch {
+                snackbars.currentSnackbarData?.dismiss()
+                val answer = snackbars.showSnackbar(text, actionLabel = resources.getString(R.string.action_undo), withDismissAction = false)
+                if (answer == SnackbarResult.ActionPerformed) undo()
+            }
+        }
+        ModuleSheet(
+            block = block,
+            uses = remember(block.content) { usesOf(graph, block) },
+            canMoveUp = moveTarget(graph, block.id, up = true) != null,
+            canMoveDown = moveTarget(graph, block.id, up = false) != null,
+            onEdit = {
+                chosen = null
+                onNavigate(Route.Editor(block.id))
+            },
+            onRename = {
+                naming = block.id to block.name
+            },
+            onMove = { up -> moveTarget(graph, block.id, up)?.let { (from, to) -> graph.library.move(BlockKind.MODULE, from, to) } },
+            onDuplicate = {
+                chosen = graph.library.duplicate(block.id, resources.getString(R.string.block_copy_name, block.name))?.id
+            },
+            onHide = {
+                chosen = null
+                graph.library.setEnabled(block.id, false)
+                say(resources.getString(R.string.module_hidden, block.name)) { graph.library.setEnabled(block.id, true) }
+            },
+            onDelete = {
+                chosen = null
+                val removed = graph.library.delete(block.id)
+                if (removed != null) say(resources.getString(R.string.block_deleted, block.name)) { graph.library.restore(removed) }
+            },
+            onDismiss = { chosen = null },
+        )
+    } else if (chosen != null && block == null && loaded) {
+        LaunchedEffect(chosen) { chosen = null }
+    }
+    naming?.let { (id, name) ->
+        NameDialog(
+            title = stringResource(R.string.block_rename),
+            confirm = stringResource(R.string.action_rename),
+            value = name,
+            onValueChange = { naming = id to it },
+            onConfirm = {
+                graph.library.rename(id, name.trim())
+                naming = null
+            },
+            onDismiss = { naming = null },
+        )
     }
 }
 
@@ -405,3 +498,6 @@ private val SNACKBAR_LIFT = 104.dp
 private const val BAND_SHADE_LIGHT = 0.06f
 private const val BAND_SHADE_DARK = 0.3f
 private const val BAND_INK = 0.62f
+private const val BAR_MUTED = 0.55f
+// Room for the bar above the page while it is edited, in CSS pixels.
+private const val EDIT_ROOM = 84

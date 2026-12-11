@@ -85,6 +85,9 @@ fun BalmUi(
     }
     BackHandler(enabled = stack.isNotEmpty()) { back() }
 
+    // The dashboard is edited in place, under the screens it opens on the way, such as the code of a module.
+    var editing by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(signedIn) { if (!signedIn) editing = false }
     val covered = top != null || setup != Setup.Done
     LaunchedEffect(signedIn, covered) { onDashboardVisible(signedIn && !covered) }
 
@@ -103,6 +106,8 @@ fun BalmUi(
             DashboardScreen(
                 graph = graph,
                 covered = covered,
+                editing = editing,
+                onEditingChange = { editing = it },
                 onNavigate = navigate,
                 onReady = onDashboardReady,
                 onBackground = onDashboardBackground,
@@ -113,7 +118,13 @@ fun BalmUi(
                 AnimatedContent(top, transitionSpec = { fadeIn() togetherWith fadeOut() }, contentKey = ::screenKey) { route ->
                     if (route != null) {
                         Surface(Modifier.fillMaxSize(), color = BalmTheme.palette.canvas) {
-                            screens.SaveableStateProvider(route.encode()) { Screen(graph, route, navigate, back) }
+                            screens.SaveableStateProvider(route.encode()) {
+                                Screen(graph, route, navigate, back) {
+                                    // Back to the dashboard, which frames its modules.
+                                    while (stack.isNotEmpty()) back()
+                                    editing = true
+                                }
+                            }
                         }
                     }
                 }
@@ -156,9 +167,9 @@ private fun SaveFailedNotice() {
 private fun screenKey(route: Route?): String? = route?.encode()
 
 @Composable
-private fun Screen(graph: AppGraph, route: Route, navigate: (Route) -> Unit, back: () -> Unit) {
+private fun Screen(graph: AppGraph, route: Route, navigate: (Route) -> Unit, back: () -> Unit, editDashboard: () -> Unit) {
     when (route) {
-        Route.Settings -> SettingsScreen(graph, onBack = back, onNavigate = navigate)
+        Route.Settings -> SettingsScreen(graph, onBack = back, onNavigate = navigate, onEditDashboard = editDashboard)
         is Route.Blocks -> BlocksScreen(graph, route.kind, onBack = back, onOpen = { navigate(Route.Editor(it)) })
         is Route.Editor -> EditorScreen(graph, route.id, onBack = back)
         Route.Connection -> ConnectionScreen(graph, onBack = back, onNavigate = navigate)

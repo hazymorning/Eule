@@ -64,7 +64,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 @Composable
-fun SettingsScreen(graph: AppGraph, onBack: () -> Unit, onNavigate: (Route) -> Unit) {
+fun SettingsScreen(graph: AppGraph, onBack: () -> Unit, onNavigate: (Route) -> Unit, onEditDashboard: () -> Unit) {
     val context = LocalContext.current
     val resources = LocalResources.current
     val palette = BalmTheme.palette
@@ -100,6 +100,13 @@ fun SettingsScreen(graph: AppGraph, onBack: () -> Unit, onNavigate: (Route) -> U
 
             SectionTitle(stringResource(R.string.settings_dashboard))
             Card(Modifier.padding(horizontal = Space.l).fillMaxWidth()) {
+                ListRow(
+                    title = stringResource(R.string.settings_edit_dashboard),
+                    subtitle = stringResource(R.string.settings_edit_dashboard_hint),
+                    icon = Icons.Edit,
+                    onClick = onEditDashboard,
+                    modifier = Modifier.testTag("edit-dashboard"),
+                )
                 listOf(BlockKind.MODULE, BlockKind.STYLE, BlockKind.SCRIPT).forEach { kind ->
                     val count = library.of(kind).size
                     ListRow(

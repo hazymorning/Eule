@@ -813,11 +813,113 @@
     else pending.reject(new Error(message.error || "failed"));
   }
 
+  // Editing: a frame over each module names it with a tap; nothing on the page itself reacts meanwhile.
+
+  let editing = null;
+
+  function edit(message) {
+    if (!message.on) {
+      if (!editing) return;
+      cancelAnimationFrame(editing.frame);
+      editing.layer.remove();
+      editing = null;
+      document.documentElement.classList.remove("balm-editing");
+      return;
+    }
+    if (!editing) {
+      for (const open of document.querySelectorAll(".balm-popover-open")) open.classList.remove("balm-popover-open");
+      try {
+        for (const open of document.querySelectorAll(":popover-open")) open.hidePopover();
+      } catch (error) {
+        // Without popovers there is nothing open.
+      }
+      // Outside the body, so that the page's own rules and observers leave it alone.
+      const layer = document.createElement("div");
+      layer.id = "balm-edit";
+      layer.addEventListener("click", (event) => {
+        const frame = event.target instanceof Element && event.target.closest("[data-frame]");
+        if (frame) send({ t: "module", id: frame.dataset.frame });
+      });
+      layer.addEventListener("keydown", (event) => {
+        if ((event.key === "Enter" || event.key === " ") && event.target.dataset.frame) {
+          event.preventDefault();
+          event.target.click();
+        }
+      });
+      document.documentElement.append(layer);
+      editing = { layer, frames: new Map(), frame: 0, selected: null };
+      document.documentElement.classList.add("balm-editing");
+      follow();
+    }
+    editing.selected = message.selected || null;
+  }
+
+  // The frames follow their modules as the page scrolls and changes, frame by frame.
+  function follow() {
+    if (!editing) return;
+    const seen = new Set();
+    for (const section of root.querySelectorAll(":scope > [data-module]")) {
+      const id = section.id.replace(/^module-/, "");
+      const box = bounds(section);
+      let frame = editing.frames.get(id);
+      if (!box) {
+        if (frame) frame.hidden = true;
+        continue;
+      }
+      if (!frame) {
+        frame = document.createElement("div");
+        frame.className = "balm-frame";
+        frame.dataset.frame = id;
+        frame.setAttribute("role", "button");
+        frame.setAttribute("tabindex", "0");
+        frame.setAttribute("aria-label", section.dataset.module);
+        const label = document.createElement("span");
+        label.textContent = section.dataset.module;
+        frame.append(label);
+        editing.layer.append(frame);
+        editing.frames.set(id, frame);
+      }
+      seen.add(id);
+      frame.hidden = false;
+      frame.style.transform = `translate(${box.left}px, ${box.top}px)`;
+      frame.style.width = `${box.width}px`;
+      frame.style.height = `${box.height}px`;
+      frame.classList.toggle("balm-selected", id === editing.selected);
+    }
+    for (const [id, frame] of editing.frames) {
+      if (seen.has(id)) continue;
+      frame.remove();
+      editing.frames.delete(id);
+    }
+    editing.frame = requestAnimationFrame(follow);
+  }
+
+  // A module's box, or the box around its children where it draws none itself.
+  function bounds(section) {
+    const own = section.getBoundingClientRect();
+    if (own.width && own.height) return own;
+    let left = Infinity;
+    let top = Infinity;
+    let right = -Infinity;
+    let bottom = -Infinity;
+    for (const child of section.children) {
+      if (child.hasAttribute("popover")) continue;
+      const box = child.getBoundingClientRect();
+      if (!box.width || !box.height) continue;
+      left = Math.min(left, box.left);
+      top = Math.min(top, box.top);
+      right = Math.max(right, box.right);
+      bottom = Math.max(bottom, box.bottom);
+    }
+    return left === Infinity ? null : { left, top, width: right - left, height: bottom - top };
+  }
+
   if (native) {
     native.onmessage = (event) => {
       const message = JSON.parse(event.data);
       if (message.t === "states") apply(message);
       else if (message.t === "result") settle(message);
+      else if (message.t === "editing") edit(message);
     };
   }
 

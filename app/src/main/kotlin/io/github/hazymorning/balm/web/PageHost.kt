@@ -72,6 +72,8 @@ class PageHost private constructor(
         fun onProblem(problem: PageProblem) {}
         /** The renderer died; this host is unusable and must be replaced. */
         fun onGone() {}
+        /** While the page is edited, a module was tapped. */
+        fun onModule(id: String) {}
     }
 
     @Volatile private var page: Page? = null
@@ -86,6 +88,10 @@ class PageHost private constructor(
     private var shown: Map<String, EntityState> = emptyMap()
     private var shownMissing: Set<String> = emptySet()
     private var insets = Insets()
+    private var editing = false
+    private var selected: String? = null
+    /** Where the page was scrolled before it was replaced, in CSS pixels; the new page starts there. */
+    private var scrollTo = 0
     private val context: Context get() = webView.context
 
     init {
@@ -106,6 +112,23 @@ class PageHost private constructor(
         if (reply != null) applyInsets()
     }
 
+    /** Frames the modules, one of them [selected]; a tap on a frame names its module instead of reaching the page. */
+    fun setEditing(on: Boolean, selected: String? = null) {
+        if (on == editing && selected == this.selected) return
+        editing = on
+        this.selected = selected
+        if (reply != null) applyEditing()
+    }
+
+    private fun applyEditing() {
+        val message = buildJsonObject {
+            put("t", "editing")
+            put("on", editing)
+            selected?.let { put("selected", it) }
+        }
+        reply?.postMessage(message.toString())
+    }
+
     private fun applyInsets() {
         val css = HaJson.encodeToString(JsonPrimitive.serializer(), JsonPrimitive(PageBuilder.insetsCss(insets)))
         webView.evaluateJavascript("(()=>{const s=document.getElementById('balm-insets');if(s)s.textContent=$css})()", null)
@@ -121,6 +144,7 @@ class PageHost private constructor(
 
     private fun load(next: Page) {
         generation++
+        if (reply != null) scrollTo = (webView.scrollY / context.resources.displayMetrics.density).roundToInt()
         reply = null
         webView.loadUrl("${PageBuilder.ORIGIN}/")
     }
@@ -162,6 +186,10 @@ class PageHost private constructor(
                 }
                 // The page was built with the insets of its time; they may have changed while it loaded.
                 applyInsets()
+                if (editing) applyEditing()
+                // The same dashboard, rebuilt, stays where it was.
+                if (scrollTo > 0) webView.evaluateJavascript("scrollTo({ top: $scrollTo, behavior: 'instant' })", null)
+                scrollTo = 0
                 if (fresh) graph.following.pageUses(key, emptySet(), replace = true)
                 fresh = false
                 push(graph.entities.snapshot.value)
@@ -185,6 +213,7 @@ class PageHost private constructor(
                 ),
             )
             "tap" -> webView.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+            "module" -> message.text("id")?.let(listener::onModule)
         }
     }
 
