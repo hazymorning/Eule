@@ -9,34 +9,40 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.sample
 import kotlinx.coroutines.launch
-import kotlinx.serialization.builtins.MapSerializer
-import kotlinx.serialization.builtins.serializer
+import kotlinx.serialization.Serializable
 import java.io.File
 
-/** The last known states, so the dashboard can show them at once on the next start. */
+/**
+ * The last known states, so the dashboard can show them at once on the next start, and the followed IDs the server
+ * did not know, so that they stay marked as unknown without a connection too.
+ */
 class StateCache(file: File, private val entities: EntityStore, scope: CoroutineScope) {
-    private val json = JsonFile(file, MapSerializer(String.serializer(), EntityState.serializer()))
+    private val json = JsonFile(file, Cached.serializer())
     /** Until the stored states were read, the empty start must not replace them. */
     @Volatile private var loaded = false
 
     init {
         @OptIn(FlowPreview::class)
         scope.launch(Dispatchers.IO) {
-            entities.snapshot.map { it.entities }.distinctUntilChanged().sample(SAVE_INTERVAL).collect { write(it) }
+            entities.snapshot.map { Cached(it.entities, it.missing) }.distinctUntilChanged().sample(SAVE_INTERVAL)
+                .collect { write(it) }
         }
     }
 
     fun load() {
-        json.read()?.let(entities::seed)
+        json.read()?.let { entities.seed(it.states, it.missing) }
         loaded = true
     }
 
-    fun flush() = write(entities.snapshot.value.entities)
+    fun flush() = entities.snapshot.value.let { write(Cached(it.entities, it.missing)) }
 
     // A cache that cannot be written only costs the instant start; the app goes on.
-    private fun write(states: Map<String, EntityState>) {
-        if (loaded) json.tryWrite(states)
+    private fun write(cached: Cached) {
+        if (loaded) json.tryWrite(cached)
     }
+
+    @Serializable
+    private data class Cached(val states: Map<String, EntityState>, val missing: Set<String> = emptySet())
 
     fun clear() = json.delete()
 

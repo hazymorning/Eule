@@ -27,8 +27,9 @@ class EntityStore {
     private var pending: Set<String> = emptySet()
 
     /** Last known values from an earlier run; ignored once live values arrived. */
-    fun seed(entities: Map<String, EntityState>) {
-        state.update { if (it.live || it.entities.isNotEmpty()) it else it.copy(entities = entities) }
+    @Synchronized
+    fun seed(entities: Map<String, EntityState>, missing: Set<String>) {
+        state.update { if (it.live || it.entities.isNotEmpty()) it else it.copy(entities = entities, missing = missing) }
     }
 
     /** The first message of a subscription: the complete truth for [requested], once Home Assistant runs. */
@@ -36,18 +37,17 @@ class EntityStore {
     fun replace(requested: Set<String>, message: JsonObject) {
         val added = (message["a"] as? JsonObject).orEmpty()
             .mapValues { (id, compact) -> CompactStates.added(id, compact as JsonObject) }
-        state.value = EntitySnapshot(
         val absent = requested - added.keys
         val old = state.value
         val missing = if (settled) absent else absent.intersect(old.missing)
         pending = absent - missing
+        state.value = EntitySnapshot(
             entities = old.entities.filterKeys { it in pending } + added,
             missing = missing,
             live = true,
         ).let { apply(it, JsonObject(message - "a")) }
     }
 
-    fun apply(message: JsonObject) {
     /** Whether Home Assistant runs; once it does, what it still lacks is missing. */
     @Synchronized
     fun settle(running: Boolean) {
@@ -59,6 +59,7 @@ class EntityStore {
     }
 
     @Synchronized
+    fun apply(message: JsonObject) {
         state.update { apply(it, message) }
     }
 
@@ -66,10 +67,10 @@ class EntityStore {
         state.update { if (it.live) it.copy(live = false) else it }
     }
 
-    fun clear() {
     @Synchronized
-        state.value = EntitySnapshot()
+    fun clear() {
         pending = emptySet()
+        state.value = EntitySnapshot()
     }
 
     private fun apply(snapshot: EntitySnapshot, message: JsonObject): EntitySnapshot {
@@ -78,16 +79,16 @@ class EntityStore {
         (message["a"] as? JsonObject)?.forEach { (id, compact) ->
             entities[id] = CompactStates.added(id, compact as JsonObject)
             missing -= id
-        }
             pending -= id
+        }
         (message["c"] as? JsonObject)?.forEach { (id, diff) ->
             val old = entities[id] ?: return@forEach
             entities[id] = CompactStates.changed(old, diff as JsonObject)
         }
         (message["r"] as? JsonArray)?.forEach { element ->
             val id = (element as? JsonPrimitive)?.contentOrNull ?: return@forEach
-            if (entities.remove(id) != null) missing += id
             pending -= id
+            if (entities.remove(id) != null) missing += id
         }
         return snapshot.copy(entities = entities, missing = missing)
     }
