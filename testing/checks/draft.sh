@@ -49,10 +49,9 @@ echo "pid after kill: '$($A shell pidof $PKG)'"
 start
 wait_node code >/dev/null
 echo "after process death: '$(node code | cut -d'|' -f2)', save: $(node save | cut -d'|' -f2-)"
+echo "draft on disk: $($A shell run-as $PKG cat no_backup/balm2/drafts.json | grep -c 'Draft text'), in the library: $($A shell run-as $PKG cat files/balm2/library.json | grep -c 'Draft text')"
 $A shell input keyevent KEYCODE_BACK
 wait_node discard >/dev/null && echo "leaving asks first"
 tap discard
-tap "" "Kept draft"
-wait_node code >/dev/null
-echo "after discarding: '$(node code | cut -d'|' -f2)', save: $(node save | cut -d'|' -f2-)"
-$A shell input keyevent KEYCODE_BACK
+sleep 3
+echo "after discarding, draft on disk: $($A shell run-as $PKG cat no_backup/balm2/drafts.json | grep -c 'Draft text'), in the library: $($A shell run-as $PKG cat files/balm2/library.json | grep -c 'Draft text'), the module is still there: $($A shell run-as $PKG cat files/balm2/library.json | grep -c 'Kept draft')"
