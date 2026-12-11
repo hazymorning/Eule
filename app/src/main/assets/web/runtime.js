@@ -154,6 +154,7 @@
     for (const binding of kept) if (binding.kind === "attribute" && binding.detached) drop(binding);
     rebindEntity(element);
     makeOperable(element);
+    if (element.hasAttribute("popovertarget")) linkPopover(element);
   }
 
   function makeOperable(element) {
@@ -602,6 +603,23 @@
   });
   document.addEventListener("submit", (event) => event.preventDefault());
 
+  // A duplicated module brings the IDs of its popups along; its buttons open its own popups, not the first ones.
+  function popoverTarget(invoker) {
+    const id = invoker.getAttribute("popovertarget");
+    const first = id ? document.getElementById(id) : null;
+    const module = invoker.closest("[data-module]");
+    if (!first || !module || module.contains(first)) return first;
+    return Array.from(module.querySelectorAll("[id]")).find((element) => element.id === id) || first;
+  }
+
+  function linkPopover(invoker) {
+    if (!("popoverTargetElement" in invoker)) return;
+    const target = popoverTarget(invoker);
+    if (target && target !== document.getElementById(invoker.getAttribute("popovertarget"))) {
+      invoker.popoverTargetElement = target;
+    }
+  }
+
   // Older WebViews lack the popover attribute; this covers its declarative use.
   if (!("popover" in HTMLElement.prototype)) {
     document.documentElement.classList.add("balm-popover-fallback");
@@ -618,7 +636,7 @@
     };
     document.addEventListener("click", (event) => {
       const invoker = event.target instanceof Element && event.target.closest("[popovertarget]");
-      const target = invoker && document.getElementById(invoker.getAttribute("popovertarget"));
+      const target = invoker && popoverTarget(invoker);
       if (target && target.hasAttribute("popover")) {
         const action = invoker.getAttribute("popovertargetaction") || "toggle";
         if (action === "hide" || (action === "toggle" && shown.has(target))) hide(target);
