@@ -4,7 +4,7 @@ Code under `app/src/main/kotlin/io/github/hazymorning/balm/` is named by its pat
 
 Checks in the repository: `format.test.mjs` (Node with jsdom), `HomeAssistantTest` a–d (a real Home Assistant in a container), `FlowTest` a–g (emulator against the same instance), lint, and `testing/install-over.py` (the signed release over the old app and the previous own version).
 
-One-off checks ran on an emulator in CI (job "One-off feature checks") and left the repository afterwards: c01–c07 in run 48745495540, c08, `death.sh` and `states.sh` in run 48759741072, c09 and c10 in run 48772457561, c11 to c15 and `draft.sh` in run 48793563043, c21 to c27 in run 48823931321. Checks in jsdom against `runtime.js` ran once as well (inputs, taps, unavailable entities, an element added to the body, the examples' Home script), checks in Chromium against the generated examples (layout in light and dark, English and German; touch gestures; edit frames; a chosen card coming into sight), and one against the Home Assistant container (a restart).
+One-off checks ran on an emulator in CI (job "One-off feature checks") and left the repository afterwards: c01–c07 in run 48745495540, c08, `death.sh` and `states.sh` in run 48759741072, c09 and c10 in run 48772457561, c11 to c15 and `draft.sh` in run 48793563043, c21 to c27 in run 48823931321, c31 and c33 in run 48856291493, c32 in run 48858894254. Checks in jsdom against `runtime.js` ran once as well (inputs, taps, unavailable entities, an element added to the body, the examples' Home script), checks in Chromium against the generated examples (layout in light and dark, English and German; touch gestures; edit frames; a chosen card coming into sight), and one against the Home Assistant container (a restart).
 
 ## Format
 
