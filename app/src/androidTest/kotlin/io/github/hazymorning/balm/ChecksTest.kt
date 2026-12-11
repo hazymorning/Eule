@@ -72,13 +72,10 @@ class ChecksTest {
 
     @Test
     fun c10_signInAgain(): Unit = App().use { app ->
+        val again = context.getString(R.string.connection_sign_in_again)
         app.find(By.res("open-settings"), slow).click()
-        val settings = app.find(By.scrollable(true), slow)
-        for (step in 1..6) if (!settings.scroll(Direction.DOWN, 1f)) break
-        app.find(By.res("open-connection"), slow).click()
-        val connection = app.find(By.scrollable(true), slow)
-        for (step in 1..6) if (!connection.scroll(Direction.DOWN, 1f)) break
-        app.find(By.text(context.getString(R.string.connection_sign_in_again)), slow).click()
+        app.scrollTo(By.res("open-connection")).click()
+        app.scrollTo(By.text(again)).click()
         val fields = { app.device.findObjects(By.clazz("android.widget.EditText")).takeIf { it.size >= 2 } }
         for ((index, text) in listOf(ha.username, ha.password).withIndex()) {
             eventually("login field ${index + 1}", slow, fields)[index].click()
@@ -88,8 +85,17 @@ class ChecksTest {
         log("login page at ${app.device.findObject(By.textContains("10.0.2.2"))?.text}")
         app.device.pressEnter()
         until("back on the connection screen, connected", slow) {
-            app.device.hasObject(By.res("logout")) && app.graph.connection.status.value is ConnectionStatus.Connected
+            fields() == null && app.device.hasObject(By.text(again)) &&
+                app.graph.connection.status.value is ConnectionStatus.Connected
         }
         log("signed in again: ${app.graph.connection.status.value}")
+    }
+
+    /** Scrolls the screen until [target] shows; a screen that is still changing gets searched afresh. */
+    private fun App.scrollTo(target: androidx.test.uiautomator.BySelector) = eventually("$target", slow) {
+        device.findObject(target) ?: run {
+            device.findObject(By.scrollable(true))?.scroll(Direction.DOWN, 1f)
+            null
+        }
     }
 }
