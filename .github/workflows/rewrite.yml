@@ -39,6 +39,9 @@ jobs:
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.2" "build-tools;36.0.0" > /dev/null
       - name: Start Home Assistant with demo entities
         run: testing/home-assistant/start.sh
+      - name: Fetch the build's plugins
+        # The plugin repositories fail now and then; that alone must not fail a run.
+        run: for attempt in 1 2 3; do ./gradlew -q help && exit 0; sleep 30; done; exit 1
       - name: Lint, format tests, connection tests
         run: ./gradlew --stacktrace lintDebug jsTest testDebugUnitTest
       - name: Keep the reports
@@ -70,6 +73,9 @@ jobs:
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.2" "build-tools;36.0.0" > /dev/null
       - name: Start Home Assistant with demo entities
         run: testing/home-assistant/start.sh
+      - name: Fetch the build's plugins
+        # The plugin repositories fail now and then; that alone must not fail a run.
+        run: for attempt in 1 2 3; do ./gradlew -q help && exit 0; sleep 30; done; exit 1
       - name: Build the app and the flow
         run: ./gradlew assembleDebug assembleDebugAndroidTest
       - name: Run the flow against Home Assistant
@@ -118,6 +124,9 @@ jobs:
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.2" "build-tools;36.0.0" > /dev/null
       - name: Start Home Assistant with demo entities
         run: testing/home-assistant/start.sh
+      - name: Fetch the build's plugins
+        # The plugin repositories fail now and then; that alone must not fail a run.
+        run: for attempt in 1 2 3; do ./gradlew -q help && exit 0; sleep 30; done; exit 1
       - name: Build the app and the checks
         run: ./gradlew assembleDebug assembleDebugAndroidTest
       - name: Run the checks
@@ -164,6 +173,9 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - name: Install the Android platform
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.2" "build-tools;36.0.0" > /dev/null
+      - name: Fetch the build's plugins
+        # The plugin repositories fail now and then; that alone must not fail a run.
+        run: for attempt in 1 2 3; do ./gradlew -q help && exit 0; sleep 30; done; exit 1
       - name: Build the release
         run: ./gradlew assembleRelease
       - uses: actions/upload-artifact@v4
