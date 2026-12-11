@@ -147,6 +147,7 @@ class ChecksTest {
                 "return [Math.round(b.top), Math.round(b.bottom), innerHeight]; })()",
         ).jsonArray.map { it.jsonPrimitive.content }
         log("the new card lies at ${view[0]}..${view[1]} of ${view[2]}, above the sheet")
+        assertTrue("the new card in sight above the sheet", view[0].toInt() >= 0 && view[1].toInt() <= view[2].toInt() * 0.6)
         app.device.pressBack()
         app.find(By.res("edit-done"), slow).click()
     }
