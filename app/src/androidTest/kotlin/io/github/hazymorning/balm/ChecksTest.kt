@@ -510,6 +510,19 @@ class ChecksTest {
             }.toString()
         })
         nsd.registerService(info, NsdManager.PROTOCOL_DNS_SD, registration)
+        val late = NsdServiceInfo().apply {
+            serviceName = "Balm Late"
+            serviceType = "_home-assistant._tcp"
+            port = 8123
+            setAttribute("location_name", "Late Home")
+        }
+        val lateRegistration = object : NsdManager.RegistrationListener {
+            override fun onRegistrationFailed(serviceInfo: NsdServiceInfo, errorCode: Int) { log("late registration failed $errorCode") }
+            override fun onUnregistrationFailed(serviceInfo: NsdServiceInfo, errorCode: Int) = Unit
+            override fun onServiceRegistered(serviceInfo: NsdServiceInfo) { log("late registered") }
+            override fun onServiceUnregistered(serviceInfo: NsdServiceInfo) = Unit
+        }
+        var lateRegistered = false
         var failure: Throwable? = null
         App().use { app ->
             try {
@@ -530,6 +543,13 @@ class ChecksTest {
                     app.find(By.textContains("Check Home"), slow)
                     log("found: " + app.device.findObjects(By.res("found-server")).size + " / " + app.device.findObject(By.textContains("Check Home"))?.text)
                     log("discovery ok")
+                    nsd.registerService(late, NsdManager.PROTOCOL_DNS_SD, lateRegistration)
+                    lateRegistered = true
+                    app.find(By.textContains("Late Home"), slow)
+                    log("found while searching: " + app.device.findObjects(By.res("found-server")).size)
+                    app.find(By.textContains("Check Home"), slow).click()
+                    app.find(By.text(str(R.string.address_unreachable, "homeassistant.local")), slow)
+                    log("a found server opens its advertised address")
                 } catch (e: Throwable) {
                     dumpLines("dumpsys servicediscovery")
                     dumpLines("ip addr")
@@ -548,6 +568,7 @@ class ChecksTest {
                 throw e
             } finally {
                 nsd.unregisterService(registration)
+                if (lateRegistered) nsd.unregisterService(lateRegistration)
                 try {
                     if (app.device.findObject(By.res("server-address")) != null) signInAgain(app)
                 } catch (e: Throwable) {
