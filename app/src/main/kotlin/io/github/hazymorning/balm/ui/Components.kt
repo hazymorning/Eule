@@ -40,6 +40,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -246,11 +249,15 @@ fun Field(
 ) {
     val palette = BalmTheme.palette
     Column(modifier, verticalArrangement = Arrangement.spacedBy(Space.s)) {
-        Text(label, style = MaterialTheme.typography.labelLarge, color = palette.inkMuted)
+        // The label sits above the field; screen readers hear it as the field's own name instead.
+        Text(label, style = MaterialTheme.typography.labelLarge, color = palette.inkMuted, modifier = Modifier.clearAndSetSemantics {})
         TextField(
             value = value,
             onValueChange = onValueChange,
-            modifier = fieldModifier.fillMaxWidth(),
+            modifier = fieldModifier.fillMaxWidth().semantics {
+                contentDescription = label
+                if (error != null) error(error)
+            },
             singleLine = singleLine,
             isError = error != null,
             placeholder = placeholder?.let { { Text(it, color = palette.inkFaint) } },
