@@ -1,5 +1,7 @@
 package io.github.hazymorning.balm.ui
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,6 +17,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
@@ -37,12 +41,16 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.error
@@ -193,6 +201,45 @@ fun PrimaryButton(
             Spacer(Modifier.size(Space.s + Space.xs))
         }
         Text(text, style = MaterialTheme.typography.labelLarge)
+    }
+}
+
+/** A choice of a few options in one quiet row, without borders: the chosen one rests on a raised pill. */
+@Composable
+fun <T> ChoiceRow(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit, modifier: Modifier = Modifier) {
+    val palette = BalmTheme.palette
+    Row(
+        modifier
+            .fillMaxWidth()
+            .clip(CircleShape)
+            .background(palette.sunken)
+            .padding(Space.xs)
+            .selectableGroup(),
+        horizontalArrangement = Arrangement.spacedBy(Space.xs),
+    ) {
+        options.forEach { (value, label) ->
+            val chosen = value == selected
+            val background by animateColorAsState(if (chosen) palette.raised else palette.sunken, label = "choice")
+            Box(
+                Modifier
+                    .weight(1f)
+                    .heightIn(min = 44.dp)
+                    .then(if (chosen && !palette.isDark) Modifier.shadow(1.dp, CircleShape) else Modifier)
+                    .clip(CircleShape)
+                    .background(background)
+                    .selectable(selected = chosen, onClick = { onSelect(value) }, role = Role.RadioButton)
+                    .padding(horizontal = Space.s, vertical = Space.s),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    label,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = if (chosen) palette.ink else palette.inkMuted,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
     }
 }
 

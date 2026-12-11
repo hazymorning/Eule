@@ -1,5 +1,7 @@
 package io.github.hazymorning.balm
 
+import android.content.Context
+import android.content.res.Configuration
 import android.os.Build
 import android.os.Bundle
 import android.view.View
@@ -18,16 +20,24 @@ import androidx.core.graphics.ColorUtils
 import androidx.core.graphics.drawable.toDrawable
 import androidx.core.view.WindowCompat
 import io.github.hazymorning.balm.ui.BalmUi
+import io.github.hazymorning.balm.ui.theme.Appearance
 import io.github.hazymorning.balm.ui.theme.BalmTheme
 
 class MainActivity : ComponentActivity() {
     private var firstFrameReady = false
 
+    // The app's own light or dark and language, before anything reads a resource.
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(newBase)
+        applyOverrideConfiguration(Appearance.override(newBase.resources.configuration, newBase.graph.settings.settings.value))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         val graph = graph
-        val savedBackground = graph.settings.settings.value.dashboardBackground
+        val night = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
+        val savedBackground = graph.settings.settings.value.dashboardBackground(night)
         if (graph.signedIn.value && savedBackground != null) window.setBackgroundDrawable(savedBackground.toDrawable())
         fadeIn()
         holdFirstFrame()
@@ -50,7 +60,7 @@ class MainActivity : ComponentActivity() {
                     onDashboardBackground = { color ->
                         pageBackground = color
                         window.setBackgroundDrawable((color ?: palette.canvas.toArgb()).toDrawable())
-                        if (color != null) graph.settings.update { it.copy(dashboardBackground = color) }
+                        if (color != null) graph.settings.update { it.copy(dashboardBackground = color, dashboardBackgroundDark = dark) }
                     },
                     onDashboardVisible = { dashboardVisible = it },
                 )

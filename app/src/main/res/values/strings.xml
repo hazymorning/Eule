@@ -77,9 +77,18 @@
     <string name="problem_no_answer">Home Assistant didn’t answer.</string>
 
     <string name="settings_title">Settings</string>
-    <string name="settings_build">Workshop</string>
-    <string name="settings_tools">Tools</string>
-    <string name="settings_server">Server</string>
+    <string name="language_english" translatable="false">English</string>
+    <string name="language_german" translatable="false">Deutsch</string>
+    <string name="settings_dashboard">Dashboard</string>
+    <string name="settings_appearance">Appearance</string>
+    <string name="settings_theme">Theme</string>
+    <string name="settings_language">Language</string>
+    <string name="choice_system">System</string>
+    <string name="choice_light">Light</string>
+    <string name="choice_dark">Dark</string>
+    <string name="settings_templates">Templates</string>
+    <string name="settings_backup">Backup</string>
+    <string name="settings_server">Home Assistant</string>
     <string name="settings_version" translatable="false">Balm %1$s</string>
 
     <string name="template_copy">Copy AI template</string>
@@ -133,16 +142,16 @@
     <string name="kind_module">Module</string>
     <string name="kind_script">Script</string>
     <plurals name="count_styles">
-        <item quantity="one">%d stylesheet</item>
-        <item quantity="other">%d stylesheets</item>
+        <item quantity="one">%d stylesheet for the look</item>
+        <item quantity="other">%d stylesheets for the look</item>
     </plurals>
     <plurals name="count_modules">
-        <item quantity="one">%d module</item>
-        <item quantity="other">%d modules</item>
+        <item quantity="one">%d card on the dashboard</item>
+        <item quantity="other">%d cards on the dashboard</item>
     </plurals>
     <plurals name="count_scripts">
-        <item quantity="one">%d script</item>
-        <item quantity="other">%d scripts</item>
+        <item quantity="one">%d script for behavior</item>
+        <item quantity="other">%d scripts for behavior</item>
     </plurals>
 
     <string name="connection_title">Server</string>

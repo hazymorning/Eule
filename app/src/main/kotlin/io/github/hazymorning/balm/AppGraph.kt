@@ -1,6 +1,7 @@
 package io.github.hazymorning.balm
 
 import android.app.Application
+import android.content.Context
 import android.net.ConnectivityManager
 import android.net.Network
 import androidx.lifecycle.DefaultLifecycleObserver
@@ -30,6 +31,7 @@ import io.github.hazymorning.balm.ha.NetworkFingerprint
 import io.github.hazymorning.balm.ha.NotConnectedException
 import io.github.hazymorning.balm.ha.httpClient
 import io.github.hazymorning.balm.ha.normalizeServerUrl
+import io.github.hazymorning.balm.ui.theme.Appearance
 import io.github.hazymorning.balm.web.Following
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -223,7 +225,7 @@ class AppGraph(private val app: Application) {
             withTimeoutOrNull(CONNECT_WAIT) { connection.status.first { it is ConnectionStatus.Connected } }
             val known = catalog.refresh()
             catalogFetchedAt = System.currentTimeMillis()
-            library.addAll(Examples.create(app, known, locationName()))
+            library.addAll(Examples.create(texts(), known, locationName()))
             library.flush()
         }
         settings.update { it.copy(examplesCreated = true) }
@@ -235,11 +237,14 @@ class AppGraph(private val app: Application) {
      */
     suspend fun useExamples(): List<Block> {
         val known = runCatching { catalog.refresh() }.getOrNull() ?: catalog.catalog.value ?: throw NotConnectedException()
-        val examples = Examples.create(app, known, locationName())
+        val examples = Examples.create(texts(), known, locationName())
         val previous = library.library.value.blocks
         library.replaceAll(previous.map { it.copy(enabled = false) } + examples)
         return previous
     }
+
+    /** Texts in the app's language, which before Android 13 may differ from the system's. */
+    private fun texts(): Context = Appearance.localized(app, settings.settings.value)
 
     /** The name the server gives its home, for the dashboard's title. */
     private suspend fun locationName(): String? {

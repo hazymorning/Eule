@@ -106,7 +106,8 @@ fun DashboardScreen(
     val readyCallback by rememberUpdatedState(onReady)
     val backgroundCallback by rememberUpdatedState(onBackground)
     var generation by remember { mutableIntStateOf(0) }
-    var pageColor by remember { mutableStateOf(graph.settings.settings.value.dashboardBackground) }
+    val dark = BalmTheme.palette.isDark
+    var pageColor by remember { mutableStateOf(graph.settings.settings.value.dashboardBackground(dark)) }
     var lastProblem by remember { mutableStateOf("" to 0L) }
 
     val hostScope = remember(generation) { CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate) }

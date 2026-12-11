@@ -3,8 +3,10 @@ package io.github.hazymorning.balm.ui.settings
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -43,14 +45,18 @@ import io.github.hazymorning.balm.R
 import io.github.hazymorning.balm.content.AiTemplate
 import io.github.hazymorning.balm.content.Transfer
 import io.github.hazymorning.balm.data.BlockKind
+import io.github.hazymorning.balm.data.LanguageChoice
+import io.github.hazymorning.balm.data.ThemeChoice
 import io.github.hazymorning.balm.ha.ConnectionStatus
 import io.github.hazymorning.balm.ui.Card
+import io.github.hazymorning.balm.ui.ChoiceRow
 import io.github.hazymorning.balm.ui.Header
 import io.github.hazymorning.balm.ui.ListRow
 import io.github.hazymorning.balm.ui.QuietButton
 import io.github.hazymorning.balm.ui.Route
 import io.github.hazymorning.balm.ui.SectionTitle
 import io.github.hazymorning.balm.ui.Snackbars
+import io.github.hazymorning.balm.ui.theme.Appearance
 import io.github.hazymorning.balm.ui.theme.BalmTheme
 import io.github.hazymorning.balm.ui.theme.Icons
 import io.github.hazymorning.balm.ui.theme.Space
@@ -67,6 +73,8 @@ fun SettingsScreen(graph: AppGraph, onBack: () -> Unit, onNavigate: (Route) -> U
     val library by graph.library.library.collectAsStateWithLifecycle()
     val server by graph.servers.server.collectAsStateWithLifecycle()
     val status by graph.connection.status.collectAsStateWithLifecycle()
+    val settings by graph.settings.settings.collectAsStateWithLifecycle()
+    val activity = LocalActivity.current
 
     fun say(text: String, action: String? = null, onAction: () -> Unit = {}) {
         scope.launch {
@@ -90,9 +98,9 @@ fun SettingsScreen(graph: AppGraph, onBack: () -> Unit, onNavigate: (Route) -> U
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = Space.xxl)) {
             Header(title = stringResource(R.string.settings_title), onBack = onBack)
 
-            SectionTitle(stringResource(R.string.settings_build))
+            SectionTitle(stringResource(R.string.settings_dashboard))
             Card(Modifier.padding(horizontal = Space.l).fillMaxWidth()) {
-                BlockKind.entries.forEach { kind ->
+                listOf(BlockKind.MODULE, BlockKind.STYLE, BlockKind.SCRIPT).forEach { kind ->
                     val count = library.of(kind).size
                     ListRow(
                         title = stringResource(kind.title),
@@ -105,8 +113,48 @@ fun SettingsScreen(graph: AppGraph, onBack: () -> Unit, onNavigate: (Route) -> U
                 }
             }
 
-            SectionTitle(stringResource(R.string.settings_tools))
+            SectionTitle(stringResource(R.string.settings_appearance))
             Card(Modifier.padding(horizontal = Space.l).fillMaxWidth()) {
+                Column(
+                    Modifier.padding(horizontal = Space.l + Space.xs, vertical = Space.l + Space.xs),
+                    verticalArrangement = Arrangement.spacedBy(Space.xl),
+                ) {
+                    Choice(stringResource(R.string.settings_theme)) {
+                        ChoiceRow(
+                            options = listOf(
+                                ThemeChoice.SYSTEM to stringResource(R.string.choice_system),
+                                ThemeChoice.LIGHT to stringResource(R.string.choice_light),
+                                ThemeChoice.DARK to stringResource(R.string.choice_dark),
+                            ),
+                            selected = settings.theme,
+                            onSelect = { activity?.let { host -> Appearance.setTheme(host, graph, it) } },
+                            modifier = Modifier.testTag("theme"),
+                        )
+                    }
+                    Choice(stringResource(R.string.settings_language)) {
+                        ChoiceRow(
+                            options = listOf(
+                                LanguageChoice.SYSTEM to stringResource(R.string.choice_system),
+                                LanguageChoice.ENGLISH to stringResource(R.string.language_english),
+                                LanguageChoice.GERMAN to stringResource(R.string.language_german),
+                            ),
+                            selected = remember(settings) { Appearance.language(context, settings) },
+                            onSelect = { activity?.let { host -> Appearance.setLanguage(host, graph, it) } },
+                            modifier = Modifier.testTag("language"),
+                        )
+                    }
+                }
+            }
+
+            SectionTitle(stringResource(R.string.settings_templates))
+            Card(Modifier.padding(horizontal = Space.l).fillMaxWidth()) {
+                ListRow(
+                    title = stringResource(R.string.examples_use),
+                    subtitle = stringResource(R.string.examples_use_hint),
+                    icon = Icons.Modules,
+                    onClick = { confirmExamples = true },
+                    modifier = Modifier.testTag("use-examples"),
+                )
                 ListRow(
                     title = stringResource(R.string.template_copy),
                     subtitle = stringResource(R.string.template_copy_hint),
@@ -126,6 +174,10 @@ fun SettingsScreen(graph: AppGraph, onBack: () -> Unit, onNavigate: (Route) -> U
                     },
                     modifier = Modifier.testTag("copy-template"),
                 )
+            }
+
+            SectionTitle(stringResource(R.string.settings_backup))
+            Card(Modifier.padding(horizontal = Space.l).fillMaxWidth()) {
                 ListRow(
                     title = stringResource(R.string.backup_export),
                     subtitle = stringResource(R.string.backup_export_hint),
@@ -156,13 +208,6 @@ fun SettingsScreen(graph: AppGraph, onBack: () -> Unit, onNavigate: (Route) -> U
                     subtitle = stringResource(R.string.import_file_hint),
                     icon = Icons.Upload,
                     onClick = transfer::pick,
-                )
-                ListRow(
-                    title = stringResource(R.string.examples_use),
-                    subtitle = stringResource(R.string.examples_use_hint),
-                    icon = Icons.Modules,
-                    onClick = { confirmExamples = true },
-                    modifier = Modifier.testTag("use-examples"),
                 )
             }
 
@@ -216,6 +261,15 @@ fun SettingsScreen(graph: AppGraph, onBack: () -> Unit, onNavigate: (Route) -> U
             },
             dismissButton = { QuietButton(stringResource(R.string.action_cancel), { confirmExamples = false }) },
         )
+    }
+}
+
+/** A setting with its few choices under its name. */
+@Composable
+private fun Choice(title: String, content: @Composable () -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(Space.m)) {
+        Text(title, style = MaterialTheme.typography.titleMedium)
+        content()
     }
 }
 
