@@ -175,9 +175,9 @@ fun DashboardScreen(
     val language = LocalConfiguration.current.locales[0].toLanguageTag()
     val empty = loaded && library.enabled(BlockKind.MODULE).isEmpty()
 
-    LaunchedEffect(host, library, covered, language, loaded) {
-        // While a screen covers the dashboard, edits pile up; the page is rebuilt once it is visible again.
-        if (host != null && !covered && loaded) {
+    LaunchedEffect(host, library, language, loaded) {
+        // Also while a screen covers the dashboard: coming back, the page is ready and does not load before the eyes.
+        if (host != null && loaded) {
             host.show(PageBuilder.dashboard(library, graph.entities.snapshot.value, pageInsets, language))
         }
     }
