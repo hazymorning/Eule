@@ -132,6 +132,9 @@ class ChecksTest {
         app.find(By.res("add-card"), slow).click()
         app.find(By.res("card-light"), slow).click()
         app.find(By.res("card-search"), slow).text = "kitchen"
+        // The list filters with the next frame; a tap before it would land where the row was.
+        until("the list filtered", slow) { !app.device.hasObject(By.res("card-entity-light.bed_light")) }
+        app.device.waitForIdle()
         app.find(By.res("card-entity-light.kitchen_lights"), slow).click()
         val added = eventually("the new module", slow) {
             library.library.value.of(BlockKind.MODULE).firstOrNull { it.id !in before }
