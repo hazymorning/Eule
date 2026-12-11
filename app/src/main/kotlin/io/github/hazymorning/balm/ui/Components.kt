@@ -1,7 +1,19 @@
 package io.github.hazymorning.balm.ui
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -30,8 +42,8 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Snackbar
-import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarData
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.SwitchColors
@@ -41,20 +53,36 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.ui.input.pointer.util.VelocityTracker
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.style.TextAlign
@@ -63,7 +91,11 @@ import androidx.compose.ui.unit.dp
 import io.github.hazymorning.balm.R
 import io.github.hazymorning.balm.ui.theme.BalmTheme
 import io.github.hazymorning.balm.ui.theme.Icons
+import io.github.hazymorning.balm.ui.theme.Motion
 import io.github.hazymorning.balm.ui.theme.Space
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlin.math.abs
 
 /** The top of a screen: a way back, the title in plain type and room to breathe; no bar. */
 @Composable
@@ -390,16 +422,137 @@ fun StateMessage(
     }
 }
 
+/**
+ * Short messages at the bottom of a screen, one at a time; a new one takes the place of the last. A message rises
+ * softly into place and leaves the same way, a swipe to either side sends it off at once, and it stays while a finger
+ * rests on it. One with an action waits longer, and longer still where the system asks for more time to read.
+ */
 @Composable
-fun Snackbars(state: SnackbarHostState, modifier: Modifier = Modifier) {
-    SnackbarHost(state, modifier) { data ->
-        Snackbar(
-            data,
-            modifier = Modifier.padding(horizontal = Space.l, vertical = Space.s),
-            shape = RoundedCornerShape(18.dp),
-            containerColor = MaterialTheme.colorScheme.inverseSurface,
-            contentColor = MaterialTheme.colorScheme.inverseOnSurface,
-            actionColor = MaterialTheme.colorScheme.inversePrimary,
-        )
+fun Toasts(state: SnackbarHostState, modifier: Modifier = Modifier) {
+    val current = state.currentSnackbarData
+    val accessibility = LocalAccessibilityManager.current
+    var held by remember(current) { mutableStateOf(false) }
+    LaunchedEffect(current, held) {
+        if (current == null || held) return@LaunchedEffect
+        val action = current.visuals.actionLabel != null
+        val wanted = when (current.visuals.duration) {
+            SnackbarDuration.Short -> if (action) TOAST_WITH_ACTION else TOAST_SHORT
+            SnackbarDuration.Long -> TOAST_LONG
+            SnackbarDuration.Indefinite -> return@LaunchedEffect
+        }
+        delay(accessibility?.calculateRecommendedTimeoutMillis(wanted, containsIcons = false, containsText = true, containsControls = action) ?: wanted)
+        current.dismiss()
+    }
+    AnimatedContent(
+        targetState = current,
+        transitionSpec = {
+            (fadeIn(Motion.enter()) + slideInVertically(Motion.enter()) { it / 2 }) togetherWith
+                (fadeOut(Motion.exit()) + slideOutVertically(Motion.exit()) { it / 3 }) using SizeTransform(clip = false)
+        },
+        contentAlignment = Alignment.BottomCenter,
+        modifier = modifier.fillMaxWidth(),
+    ) { data ->
+        if (data != null) Toast(data, onHold = { held = it })
     }
 }
+
+@Composable
+private fun Toast(data: SnackbarData, onHold: (Boolean) -> Unit) {
+    val palette = BalmTheme.palette
+    val scope = rememberCoroutineScope()
+    val offset = remember { Animatable(0f) }
+    var width by remember { mutableIntStateOf(1) }
+    val dismiss = stringResource(R.string.action_dismiss)
+    Box(Modifier.fillMaxWidth().padding(horizontal = Space.l, vertical = Space.m), contentAlignment = Alignment.BottomCenter) {
+        Surface(
+            shape = RoundedCornerShape(20.dp),
+            color = palette.toast,
+            contentColor = palette.onToast,
+            shadowElevation = if (palette.isDark) 0.dp else 6.dp,
+            modifier = Modifier
+                .widthIn(max = 560.dp)
+                .fillMaxWidth()
+                .onSizeChanged { width = it.width.coerceAtLeast(1) }
+                // Outside the layer that moves, so that the finger is measured on the screen.
+                .pointerInput(data) {
+                    val slop = viewConfiguration.touchSlop
+                    awaitEachGesture {
+                        val down = awaitFirstDown(requireUnconsumed = false)
+                        onHold(true)
+                        val tracker = VelocityTracker().apply { addPosition(down.uptimeMillis, down.position) }
+                        var moved = 0f
+                        var dragging = false
+                        while (true) {
+                            val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
+                            if (!change.pressed) break
+                            val step = change.positionChange().x
+                            moved += step
+                            if (!dragging && abs(moved) > slop) dragging = true
+                            if (dragging) {
+                                change.consume()
+                                tracker.addPosition(change.uptimeMillis, change.position)
+                                scope.launch { offset.snapTo(offset.value + step) }
+                            }
+                        }
+                        onHold(false)
+                        if (dragging) {
+                            val speed = tracker.calculateVelocity().x
+                            val away = abs(offset.value) > width * TOAST_AWAY || abs(speed) > TOAST_FLING.toPx()
+                            scope.launch {
+                                if (away) {
+                                    val side = if (offset.value + speed * 0.05f >= 0f) 1f else -1f
+                                    offset.animateTo(side * width, Motion.exit())
+                                    data.dismiss()
+                                } else {
+                                    offset.animateTo(0f, spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow))
+                                }
+                            }
+                        }
+                    }
+                }
+                .graphicsLayer {
+                    translationX = offset.value
+                    alpha = 1f - (abs(offset.value) / width).coerceIn(0f, 1f) * TOAST_FADE
+                }
+                .semantics {
+                    liveRegion = LiveRegionMode.Polite
+                    customActions = listOf(CustomAccessibilityAction(dismiss) { data.dismiss(); true })
+                },
+        ) {
+            Row(
+                Modifier.heightIn(min = 56.dp).padding(start = Space.xl, end = Space.s),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    data.visuals.message,
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.weight(1f).padding(vertical = Space.m + Space.xs),
+                )
+                val action = data.visuals.actionLabel
+                if (action != null) {
+                    Spacer(Modifier.size(Space.s))
+                    TextButton(
+                        onClick = data::performAction,
+                        shape = CircleShape,
+                        colors = ButtonDefaults.textButtonColors(contentColor = palette.toastAction),
+                        contentPadding = PaddingValues(horizontal = Space.l, vertical = Space.m),
+                        modifier = Modifier.heightIn(min = 48.dp),
+                    ) {
+                        Text(action, style = MaterialTheme.typography.labelLarge)
+                    }
+                } else {
+                    Spacer(Modifier.size(Space.l))
+                }
+            }
+        }
+    }
+}
+
+// How long a message stays: alone, with an action and long ones, in milliseconds.
+private const val TOAST_SHORT = 4_000L
+private const val TOAST_WITH_ACTION = 7_000L
+private const val TOAST_LONG = 10_000L
+// A swipe past this share of its width, or this fast, sends a message off; on its way it fades this much.
+private const val TOAST_AWAY = 0.35f
+private val TOAST_FLING = 900.dp
+private const val TOAST_FADE = 0.8f

@@ -45,8 +45,8 @@ import io.github.hazymorning.balm.ui.Field
 import io.github.hazymorning.balm.ui.Header
 import io.github.hazymorning.balm.ui.ListRow
 import io.github.hazymorning.balm.ui.QuietButton
-import io.github.hazymorning.balm.ui.Snackbars
 import io.github.hazymorning.balm.ui.StateMessage
+import io.github.hazymorning.balm.ui.Toasts
 import io.github.hazymorning.balm.ui.blocks.NameDialog
 import io.github.hazymorning.balm.ui.theme.BalmTheme
 import io.github.hazymorning.balm.ui.theme.Icons
@@ -204,7 +204,7 @@ fun AddCardScreen(graph: AppGraph, after: String?, onBack: () -> Unit, onAdded: 
                 }
             }
         }
-        Snackbars(snackbars, Modifier.align(Alignment.BottomCenter).navigationBarsPadding())
+        Toasts(snackbars, Modifier.align(Alignment.BottomCenter).navigationBarsPadding())
     }
 
     naming?.let { option ->

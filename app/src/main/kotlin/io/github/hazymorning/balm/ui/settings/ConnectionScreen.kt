@@ -49,7 +49,7 @@ import io.github.hazymorning.balm.ui.QuietButton
 import io.github.hazymorning.balm.ui.Route
 import io.github.hazymorning.balm.ui.SaveBar
 import io.github.hazymorning.balm.ui.SectionTitle
-import io.github.hazymorning.balm.ui.Snackbars
+import io.github.hazymorning.balm.ui.Toasts
 import io.github.hazymorning.balm.ui.theme.BalmTheme
 import io.github.hazymorning.balm.ui.theme.Icons
 import io.github.hazymorning.balm.ui.theme.Space
@@ -177,7 +177,7 @@ fun ConnectionScreen(graph: AppGraph, onBack: () -> Unit, onNavigate: (Route) ->
                     )
                 }
             }
-            Snackbars(snackbars, Modifier.align(Alignment.BottomCenter).then(if (changed) Modifier else Modifier.navigationBarsPadding()))
+            Toasts(snackbars, Modifier.align(Alignment.BottomCenter).then(if (changed) Modifier else Modifier.navigationBarsPadding()))
         }
         // Changed addresses apply only once saved, with the button at the screen's bottom.
         AnimatedVisibility(visible = changed, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {

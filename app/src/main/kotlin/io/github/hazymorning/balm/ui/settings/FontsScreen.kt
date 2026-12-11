@@ -28,11 +28,15 @@ import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -51,7 +55,7 @@ import io.github.hazymorning.balm.ui.Card
 import io.github.hazymorning.balm.ui.Header
 import io.github.hazymorning.balm.ui.PrimaryButton
 import io.github.hazymorning.balm.ui.SectionTitle
-import io.github.hazymorning.balm.ui.Snackbars
+import io.github.hazymorning.balm.ui.Toasts
 import io.github.hazymorning.balm.ui.theme.BalmTheme
 import io.github.hazymorning.balm.ui.theme.Icons
 import io.github.hazymorning.balm.ui.theme.Space
@@ -168,18 +172,21 @@ fun FontsScreen(graph: AppGraph, onBack: () -> Unit) {
                 }
             }
         }
+        var bar by remember { mutableIntStateOf(0) }
         PrimaryButton(
             text = stringResource(R.string.fonts_add),
             onClick = { pick.launch(FONT_TYPES) },
             icon = Icons.Add,
             modifier = Modifier
                 .align(Alignment.BottomCenter)
+                .onSizeChanged { bar = it.height }
                 .fillMaxWidth()
                 .navigationBarsPadding()
                 .padding(horizontal = Space.l, vertical = Space.m)
                 .testTag("add-font"),
         )
-        Snackbars(snackbars, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 88.dp))
+        // Above the button, however tall the system's bar under it is.
+        Toasts(snackbars, Modifier.align(Alignment.BottomCenter).padding(bottom = with(LocalDensity.current) { bar.toDp() }))
     }
 }
 

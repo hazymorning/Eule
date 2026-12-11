@@ -33,6 +33,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -42,7 +43,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
@@ -67,8 +70,8 @@ import io.github.hazymorning.balm.ui.Field
 import io.github.hazymorning.balm.ui.Header
 import io.github.hazymorning.balm.ui.PrimaryButton
 import io.github.hazymorning.balm.ui.QuietButton
-import io.github.hazymorning.balm.ui.Snackbars
 import io.github.hazymorning.balm.ui.StateMessage
+import io.github.hazymorning.balm.ui.Toasts
 import io.github.hazymorning.balm.ui.dashboard.usesOf
 import io.github.hazymorning.balm.ui.settings.BackupQuestion
 import io.github.hazymorning.balm.ui.settings.icon
@@ -243,19 +246,24 @@ fun BlocksScreen(graph: AppGraph, kind: BlockKind, onBack: () -> Unit, onOpen: (
                 }
             }
         }
-        if (ready && blocks.isNotEmpty()) {
+        var bar by remember { mutableIntStateOf(0) }
+        val creating = ready && blocks.isNotEmpty()
+        if (creating) {
             PrimaryButton(
                 text = stringResource(kind.create),
                 onClick = ::create,
                 icon = Icons.Add,
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
+                    .onSizeChanged { bar = it.height }
                     .navigationBarsPadding()
                     .padding(Space.xl)
                     .testTag("new-block"),
             )
         }
-        Snackbars(snackbars, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 88.dp))
+        // Above the button while there is one, however tall the system's bar under it is.
+        val lift = with(LocalDensity.current) { (if (creating) bar else 0).toDp() }
+        Toasts(snackbars, Modifier.align(Alignment.BottomCenter).then(if (creating) Modifier.padding(bottom = lift) else Modifier.navigationBarsPadding()))
     }
 
     naming?.let { target ->

@@ -73,12 +73,12 @@ import io.github.hazymorning.balm.R
 import io.github.hazymorning.balm.data.BlockKind
 import io.github.hazymorning.balm.ha.ConnectionStatus
 import io.github.hazymorning.balm.ui.Route
-import io.github.hazymorning.balm.ui.Snackbars
 import io.github.hazymorning.balm.ui.StateMessage
+import io.github.hazymorning.balm.ui.Toasts
 import io.github.hazymorning.balm.ui.blocks.NameDialog
 import io.github.hazymorning.balm.ui.theme.BalmTheme
-import io.github.hazymorning.balm.ui.theme.Motion
 import io.github.hazymorning.balm.ui.theme.Icons
+import io.github.hazymorning.balm.ui.theme.Motion
 import io.github.hazymorning.balm.ui.theme.Space
 import io.github.hazymorning.balm.web.Insets
 import io.github.hazymorning.balm.web.PageBuilder
@@ -372,9 +372,9 @@ fun DashboardScreen(
                 }
             }
         }
-        Snackbars(
+        Toasts(
             snackbars,
-            Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = if (editing) ADD_ROOM.dp else SNACKBAR_LIFT),
+            Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = if (editing) ADD_ROOM.dp else 0.dp),
         )
     }
 
@@ -512,8 +512,6 @@ private const val OFFLINE_HINT_DELAY = 2_000L
 private const val PROBLEM_REPEAT = 4_000L
 // Longer than the fade of a screen that opens above the dashboard.
 private const val COVER_FADE = Motion.ENTER + 120L
-// Above a menu bar at the page's bottom.
-private val SNACKBAR_LIFT = 104.dp
 private const val BAR_MUTED = 0.55f
 // Room for the bar above the page while it is edited, in CSS pixels.
 private const val EDIT_ROOM = 84

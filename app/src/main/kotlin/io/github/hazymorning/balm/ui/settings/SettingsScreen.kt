@@ -55,7 +55,7 @@ import io.github.hazymorning.balm.ui.ListRow
 import io.github.hazymorning.balm.ui.QuietButton
 import io.github.hazymorning.balm.ui.Route
 import io.github.hazymorning.balm.ui.SectionTitle
-import io.github.hazymorning.balm.ui.Snackbars
+import io.github.hazymorning.balm.ui.Toasts
 import io.github.hazymorning.balm.ui.theme.Appearance
 import io.github.hazymorning.balm.ui.theme.BalmTheme
 import io.github.hazymorning.balm.ui.theme.Icons
@@ -252,7 +252,7 @@ fun SettingsScreen(graph: AppGraph, onBack: () -> Unit, onNavigate: (Route) -> U
                 modifier = Modifier.padding(horizontal = Space.screen + Space.xs),
             )
         }
-        Snackbars(snackbars, Modifier.align(Alignment.BottomCenter).navigationBarsPadding())
+        Toasts(snackbars, Modifier.align(Alignment.BottomCenter).navigationBarsPadding())
     }
 
     BackupQuestion(transfer, graph, ::say)
