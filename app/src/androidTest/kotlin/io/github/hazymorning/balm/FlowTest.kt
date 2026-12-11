@@ -39,7 +39,7 @@ class FlowTest {
         val fields = { app.device.findObjects(By.clazz("android.widget.EditText")).takeIf { it.size >= 2 } }
         // A letter typed before the tap has moved the focus would land in the field before.
         for ((index, text) in listOf(ha.username, ha.password).withIndex()) {
-            eventually("login field ${index + 1}", 60_000, fields)[index].click()
+            eventually("login field ${index + 1}", 60_000) { fields()?.get(index)?.also { it.click() } }
             until("the focus in login field ${index + 1}") { fields()?.get(index)?.isFocused == true }
             app.type(text)
         }
