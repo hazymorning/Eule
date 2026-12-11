@@ -16,6 +16,7 @@ env:
   HA_URL: http://localhost:8123
   HA_USERNAME: balm
   HA_PASSWORD: balm-test-password
+  PACKAGE: io.github.hazymorning.zuhause
 
 jobs:
   check:
@@ -24,6 +25,8 @@ jobs:
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -51,6 +54,8 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -87,62 +92,132 @@ jobs:
             app/build/outputs/androidTest-results
             logcat.txt
 
-  release:
-    name: Signed pre-release
+  # The release is built, signed, tried and published in separate jobs, so that no build code ever runs next to the
+  # signing key or with write access to the repository.
+  build:
+    name: Release build
     if: startsWith(github.ref, 'refs/tags/rewrite-')
-    needs: [check, e2e]
     runs-on: ubuntu-latest
-    timeout-minutes: 40
-    permissions:
-      contents: write
-    env:
-      GH_TOKEN: ${{ github.token }}
-      PACKAGE: io.github.hazymorning.zuhause
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 21
       - uses: gradle/actions/setup-gradle@v4
+      - name: Install the Android platform
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.2" "build-tools;36.0.0" > /dev/null
+      - name: Build the release
+        run: ./gradlew assembleRelease
+      - uses: actions/upload-artifact@v4
+        with:
+          name: unsigned
+          path: app/build/outputs/apk/release/app-release-unsigned.apk
+          if-no-files-found: error
+
+  sign:
+    name: Signing
+    needs: [check, e2e, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      # The key and the old app lie in draft releases, which only write access can read.
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: unsigned
+      - name: Install the build tools
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;36.0.0" > /dev/null
+      - name: Fetch the key, the old app and the previous own version
+        run: |
+          releases=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100")
+          fetch() {
+            id=$(echo "$releases" | jq -r --arg tag "$1" --arg name "$2" \
+              'first(.[] | select(.tag_name == $tag) | .assets[] | select(.name | endswith($name)) | .id)')
+            gh api "repos/$GITHUB_REPOSITORY/releases/assets/$id" -H "Accept: application/octet-stream" > "$3"
+          }
+          mkdir -p "$RUNNER_TEMP/key"
+          fetch release-keystore release.p12 "$RUNNER_TEMP/key/release.p12"
+          fetch release-keystore release.password "$RUNNER_TEMP/key/release.password"
+          old=$(echo "$releases" | jq -r 'first(.[] | select(.tag_name | startswith("v0.1.0-draft.")) | .tag_name)')
+          fetch "$old" .apk old.apk
+          previous=$(echo "$releases" | jq -r --arg tag "$GITHUB_REF_NAME" \
+            'first(.[] | select(.draft | not) | select(.tag_name | startswith("rewrite-")) | select(.tag_name != $tag) | .tag_name) // empty')
+          if [ -n "$previous" ]; then fetch "$previous" .apk previous.apk; fi
+          echo "Old app: $old, previous own version: ${previous:-none}"
+      - name: Sign with the key of the app it replaces
+        run: |
+          tools="$ANDROID_HOME/build-tools/36.0.0"
+          key="$RUNNER_TEMP/key"
+          apk="Balm-${GITHUB_REF_NAME#rewrite-}.apk"
+          "$tools/zipalign" -p -f 4 app-release-unsigned.apk "$RUNNER_TEMP/aligned.apk"
+          "$tools/apksigner" sign --ks "$key/release.p12" --ks-pass "file:$key/release.password" --ks-key-alias release \
+            --v4-signing-enabled false --out "$apk" "$RUNNER_TEMP/aligned.apk"
+          rm -rf "$key"
+          "$tools/apksigner" verify --print-certs "$apk"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: signed
+          path: Balm-*.apk
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: earlier
+          path: |
+            old.apk
+            previous.apk
+
+  install:
+    name: Install over earlier versions
+    needs: sign
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: signed
+      - uses: actions/download-artifact@v4
+        with:
+          name: earlier
       - name: Let the emulator use KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-      - name: Install the Android platform
-        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.2" "build-tools;36.0.0" > /dev/null
-      - name: Build the release
-        run: ./gradlew assembleRelease
-      - name: Sign with the key of the app it replaces
-        run: |
-          tools="$ANDROID_HOME/build-tools/36.0.0"
-          key="$RUNNER_TEMP/key"
-          gh release download release-keystore --pattern release.p12 --pattern release.password --dir "$key"
-          apk="Balm-${GITHUB_REF_NAME#rewrite-}.apk"
-          "$tools/zipalign" -p -f 4 app/build/outputs/apk/release/app-release-unsigned.apk "$RUNNER_TEMP/aligned.apk"
-          "$tools/apksigner" sign --ks "$key/release.p12" --ks-pass "file:$key/release.password" --ks-key-alias release \
-            --v4-signing-enabled false --out "$apk" "$RUNNER_TEMP/aligned.apk"
-          "$tools/apksigner" verify --print-certs "$apk"
-          rm -rf "$key"
-          echo "APK=$apk" >> "$GITHUB_ENV"
-      - name: Fetch the old app and the previous own version
-        run: |
-          releases=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100")
-          old=$(echo "$releases" | jq -r '[.[] | select(.tag_name | startswith("v0.1.0-draft."))][0].tag_name')
-          gh release download "$old" --pattern '*.apk' --output old.apk
-          previous=$(echo "$releases" | jq -r --arg tag "$GITHUB_REF_NAME" \
-            '[.[] | select(.draft | not) | select(.tag_name | startswith("rewrite-")) | select(.tag_name != $tag)][0].tag_name // empty')
-          if [ -n "$previous" ]; then gh release download "$previous" --pattern '*.apk' --output previous.apk; fi
-          echo "Old app: $old, previous own version: ${previous:-none}"
-      - name: Install over the old app and over the previous own version
+      - name: Start Home Assistant with demo entities
+        run: testing/home-assistant/start.sh
+      - name: Install over the old app and over the previous own version, then sign in and switch
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 35
           target: google_apis
           arch: x86_64
           profile: pixel_6
+          disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
-          script: testing/install-over.sh
+          script: python3 testing/install-over.py Balm-*.apk
+
+  publish:
+    name: Signed pre-release
+    needs: install
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: signed
       - name: Publish the pre-release
-        run: gh release create "$GITHUB_REF_NAME" "$APK" --prerelease --verify-tag --title "$GITHUB_REF_NAME" --notes ""
+        run: gh release create "$GITHUB_REF_NAME" Balm-*.apk --repo "$GITHUB_REPOSITORY" --prerelease --verify-tag --title "$GITHUB_REF_NAME" --notes ""
