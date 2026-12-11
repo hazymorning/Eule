@@ -89,6 +89,7 @@
     <string name="backup_saved">Backup saved</string>
     <string name="file_saved">File saved</string>
     <string name="file_write_failed">The file couldn’t be saved.</string>
+    <string name="save_failed">Changes can’t be saved right now. Free up some storage.</string>
     <string name="share_failed">Sharing didn’t work.</string>
     <string name="import_file">Import file</string>
     <string name="import_file_hint">A backup or a single .css, .html or .js file</string>

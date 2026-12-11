@@ -5,9 +5,19 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -16,11 +26,17 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.hazymorning.balm.AppGraph
+import io.github.hazymorning.balm.R
 import io.github.hazymorning.balm.Setup
 import io.github.hazymorning.balm.ui.blocks.BlocksScreen
 import io.github.hazymorning.balm.ui.dashboard.DashboardScreen
@@ -31,6 +47,8 @@ import io.github.hazymorning.balm.ui.onboarding.WelcomeScreen
 import io.github.hazymorning.balm.ui.settings.ConnectionScreen
 import io.github.hazymorning.balm.ui.settings.SettingsScreen
 import io.github.hazymorning.balm.ui.theme.BalmTheme
+import io.github.hazymorning.balm.ui.theme.Icons
+import io.github.hazymorning.balm.ui.theme.Space
 
 /**
  * The whole app: the login while no server is set up, otherwise the dashboard with the other screens above it.
@@ -45,6 +63,7 @@ fun BalmUi(
 ) {
     val signedIn by graph.signedIn.collectAsStateWithLifecycle()
     val setup by graph.setup.collectAsStateWithLifecycle()
+    val saveFailed by graph.library.saveFailed.collectAsStateWithLifecycle()
     val stack = rememberSaveable(saver = RouteStackSaver) { mutableStateListOf() }
     var stackOwner by rememberSaveable { mutableStateOf(signedIn) }
     LaunchedEffect(signedIn) {
@@ -98,6 +117,36 @@ fun BalmUi(
                     }
                 }
             }
+            AnimatedVisibility(
+                visible = saveFailed,
+                enter = fadeIn(),
+                exit = fadeOut(),
+                modifier = Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = Space.m),
+            ) {
+                SaveFailedNotice()
+            }
+        }
+    }
+}
+
+/** Stays while changes only live in memory; the next successful save takes it away. */
+@Composable
+private fun SaveFailedNotice() {
+    val palette = BalmTheme.palette
+    Surface(
+        shape = CircleShape,
+        color = palette.raised,
+        contentColor = palette.danger,
+        shadowElevation = palette.cardElevation,
+        modifier = Modifier.padding(horizontal = Space.l).semantics { liveRegion = LiveRegionMode.Polite },
+    ) {
+        Row(
+            Modifier.padding(horizontal = Space.l + Space.xs, vertical = Space.m),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Space.s + Space.xs),
+        ) {
+            Icon(Icons.Warning, contentDescription = null, modifier = Modifier.size(18.dp))
+            Text(stringResource(R.string.save_failed), style = MaterialTheme.typography.labelLarge)
         }
     }
 }

@@ -47,6 +47,6 @@ class ServerStore(file: File) {
         val next = transform(state.value)
         if (next == state.value) return
         state.value = next
-        if (next == null) json.delete() else json.write(next)
+        if (next == null) json.delete() else json.tryWrite(next)
     }
 }

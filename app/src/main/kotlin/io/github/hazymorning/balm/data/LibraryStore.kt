@@ -17,6 +17,8 @@ class LibraryStore(file: File, private val scope: CoroutineScope) {
     private val json = JsonFile(file, Library.serializer())
     private val state = MutableStateFlow(Library())
     private var pendingSave: Job? = null
+    /** Changes made before the saved library was read; they are applied to it once it is there. */
+    private val early = mutableListOf<(Library) -> Library>()
 
     val library: StateFlow<Library> = state.asStateFlow()
 
@@ -27,14 +29,22 @@ class LibraryStore(file: File, private val scope: CoroutineScope) {
     private val isLoaded = MutableStateFlow(false)
     val loaded: StateFlow<Boolean> = isLoaded.asStateFlow()
 
+    private val unsaved = MutableStateFlow(false)
+    /** True while the last change could not be written, for example because the storage is full. */
+    val saveFailed: StateFlow<Boolean> = unsaved.asStateFlow()
+
     fun load() {
         val stored = json.read()
         if (stored == null && json.exists()) {
             json.setAside("library-unreadable-${System.currentTimeMillis()}.json")
             unreadable.value = true
         }
-        state.value = stored ?: Library()
-        isLoaded.value = true
+        synchronized(early) {
+            state.value = early.fold(stored ?: Library()) { library, transform -> transform(library) }
+            isLoaded.value = true
+            if (early.isNotEmpty()) scheduleSave()
+            early.clear()
+        }
     }
 
     fun dismissLoadFailure() {
@@ -91,10 +101,15 @@ class LibraryStore(file: File, private val scope: CoroutineScope) {
         library.copy(blocks = library.blocks.map { if (it.kind == kind) reordered.next() else it })
     }
 
-    /** Writes now, when the app goes to the background. */
+    /** Writes now, when the app goes to the background; before the library was read there is nothing to write. */
     fun flush() {
+        if (!isLoaded.value) return
         pendingSave?.cancel()
-        json.write(state.value)
+        write()
+    }
+
+    private fun write() {
+        unsaved.value = !json.tryWrite(state.value)
     }
 
     private fun edit(id: String, transform: (Block) -> Block) = change { library ->
@@ -102,11 +117,21 @@ class LibraryStore(file: File, private val scope: CoroutineScope) {
     }
 
     private fun change(transform: (Library) -> Library) {
-        state.update(transform)
+        synchronized(early) {
+            state.update(transform)
+            if (!isLoaded.value) {
+                early += transform
+                return
+            }
+        }
+        scheduleSave()
+    }
+
+    private fun scheduleSave() {
         pendingSave?.cancel()
         pendingSave = scope.launch(Dispatchers.IO) {
             delay(SAVE_DELAY)
-            json.write(state.value)
+            write()
         }
     }
 

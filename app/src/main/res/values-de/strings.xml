@@ -86,6 +86,7 @@
     <string name="backup_saved">Sicherung gespeichert</string>
     <string name="file_saved">Datei gespeichert</string>
     <string name="file_write_failed">Die Datei ließ sich nicht speichern.</string>
+    <string name="save_failed">Änderungen lassen sich gerade nicht speichern. Mach etwas Speicher frei.</string>
     <string name="share_failed">Teilen hat nicht geklappt.</string>
     <string name="import_file">Datei importieren</string>
     <string name="import_file_hint">Eine Sicherung oder eine einzelne .css-, .html- oder .js-Datei</string>

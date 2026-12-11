@@ -73,7 +73,7 @@ class CatalogStore(file: File, private val connection: HaConnection, private val
             }.sortedBy { it.id },
         )
         state.value = catalog
-        scope.launch(Dispatchers.IO) { json.write(catalog) }
+        scope.launch(Dispatchers.IO) { json.tryWrite(catalog) }
         return catalog
     }
 

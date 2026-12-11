@@ -16,8 +16,16 @@ class JsonFile<T>(file: File, private val serializer: KSerializer<T>) {
         null
     }
 
+    /** Like [write], but a full or broken storage only costs this one write; the value stays in memory. */
+    fun tryWrite(value: T): Boolean = try {
+        write(value)
+        true
+    } catch (e: java.io.IOException) {
+        false
+    }
+
     @Synchronized
-    fun write(value: T) {
+    private fun write(value: T) {
         val stream = atomic.startWrite()
         try {
             stream.write(HaJson.encodeToString(serializer, value).encodeToByteArray())

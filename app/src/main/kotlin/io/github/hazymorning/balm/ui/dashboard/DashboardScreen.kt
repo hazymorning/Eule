@@ -90,6 +90,7 @@ fun DashboardScreen(
     val context = LocalContext.current
     val uiScope = rememberCoroutineScope()
     val library by graph.library.library.collectAsStateWithLifecycle()
+    val unreadable by graph.library.loadFailed.collectAsStateWithLifecycle()
     // The library and the last known states come from disk; until then there is nothing true to show.
     val loaded by graph.ready.collectAsStateWithLifecycle()
     val status by graph.connection.status.collectAsStateWithLifecycle()
@@ -190,6 +191,14 @@ fun DashboardScreen(
                 message = stringResource(R.string.webview_missing_message),
                 icon = Icons.Warning,
                 action = stringResource(R.string.webview_missing_action) to { openWebViewUpdate(context) },
+                modifier = Modifier.testTag("dashboard-error"),
+            )
+            empty && unreadable -> StateMessage(
+                title = stringResource(R.string.library_unreadable),
+                message = stringResource(R.string.library_unreadable_message),
+                icon = Icons.Warning,
+                action = stringResource(R.string.open_settings) to { onNavigate(Route.Settings) },
+                secondary = stringResource(R.string.action_dismiss) to graph.library::dismissLoadFailure,
                 modifier = Modifier.testTag("dashboard-error"),
             )
             empty -> StateMessage(

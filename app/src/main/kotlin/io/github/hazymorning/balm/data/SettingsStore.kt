@@ -29,6 +29,6 @@ class SettingsStore(file: File) {
         val next = transform(state.value)
         if (next == state.value) return
         state.value = next
-        json.write(next)
+        json.tryWrite(next)
     }
 }

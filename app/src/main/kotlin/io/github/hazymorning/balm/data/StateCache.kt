@@ -16,20 +16,26 @@ import java.io.File
 /** The last known states, so the dashboard can show them at once on the next start. */
 class StateCache(file: File, private val entities: EntityStore, scope: CoroutineScope) {
     private val json = JsonFile(file, MapSerializer(String.serializer(), EntityState.serializer()))
+    /** Until the stored states were read, the empty start must not replace them. */
+    @Volatile private var loaded = false
 
     init {
         @OptIn(FlowPreview::class)
         scope.launch(Dispatchers.IO) {
-            entities.snapshot.map { it.entities }.distinctUntilChanged().sample(SAVE_INTERVAL).collect { json.write(it) }
+            entities.snapshot.map { it.entities }.distinctUntilChanged().sample(SAVE_INTERVAL).collect { write(it) }
         }
     }
 
     fun load() {
         json.read()?.let(entities::seed)
+        loaded = true
     }
 
-    fun flush() {
-        json.write(entities.snapshot.value.entities)
+    fun flush() = write(entities.snapshot.value.entities)
+
+    // A cache that cannot be written only costs the instant start; the app goes on.
+    private fun write(states: Map<String, EntityState>) {
+        if (loaded) json.tryWrite(states)
     }
 
     fun clear() = json.delete()

@@ -78,7 +78,9 @@ object Transfer {
         }
         val backup = runCatching { HaJson.decodeFromString(Backup.serializer(), text) }.getOrNull() ?: return null
         if (backup.format != FORMAT) return null
-        return Imported.Everything(backup.blocks)
+        // An edited backup may name the same ID twice; lists need each one once.
+        val seen = HashSet<String>()
+        return Imported.Everything(backup.blocks.map { if (seen.add(it.id)) it else it.copy(id = UUID.randomUUID().toString()) })
     }
 
     /** Blocks to add next to existing ones get new identities, so nothing collides. */
