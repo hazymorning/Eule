@@ -18,6 +18,7 @@ object HomeStyle {
         "abd20a8fbf70bdc7d1882ae06c67a408238aab7e3be208d5683dedbdf22bdbb2",
         "7397c1f0c65b7ffe152fde093d7f44a781a3a733fac2ef74871d1c79fc8d5270",
         "2191e55d0e0a445fe52719bd59466730fff4e69db9522c2438031208357b27f5",
+        "2ecc86a133dd765a5bcfe2cf6c16d008497181a4e5dc28b3af50a56d2a82e89d",
     )
     private val EARLIER_SCRIPTS = setOf(
         "d792211cc2c6e9ba27748829088a86800f5c532e68279542f45cd306a483e485",
@@ -402,21 +403,7 @@ object HomeStyle {
         .board {
           grid-template-columns: repeat(2, minmax(0, 1fr));
           gap: var(--gap);
-          padding: 8px var(--edge) 0;
-        }
-
-        /* The way into the app's settings closes the page, as quiet as a chip; a menu bar keeps it clear. */
-        .balm-end button {
-          background: var(--tile);
-          color: var(--ink-muted);
-        }
-
-        .balm-end button:active {
-          background: var(--control);
-        }
-
-        .board:has(.dock) ~ .balm-end {
-          padding-bottom: 120px;
+          padding: 8px var(--edge) 120px;
         }
 
         .board > .module {

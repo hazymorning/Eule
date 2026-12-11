@@ -45,6 +45,7 @@ import kotlin.math.roundToInt
 const val WAIT = 20_000L
 private const val SETTINGS_WAIT = 60_000L
 private const val TAP_ANSWER = 5_000L
+private const val PULL_STEPS = 30
 private const val PRESS_LENGTH = 50L
 
 /** The dashboard's page, by the id that only it carries: the editor's preview is a page as well. */
@@ -104,13 +105,17 @@ class App : AutoCloseable {
     fun shell(command: String): String = device.executeShellCommand(command)
 
     /**
-     * Taps the way into the settings at the end of the dashboard, which the tap scrolls into view first. A busy emulator
-     * can take seconds to deliver a tap, while a page that is still loading moves under it; a tap that missed so is
-     * tried again.
+     * Pulls the dashboard up at the page's end, where the band behind it opens, and taps the band for the settings. A
+     * busy emulator can take seconds to answer a touch; a pull that came to nothing is tried again.
      */
     fun openSettings() {
-        eventually("the settings", SETTINGS_WAIT) {
-            if (!shows(By.res("open-module"))) tap("[data-balm-settings]")
+        eventually("the settings band", SETTINGS_WAIT) {
+            if (!shows(By.res("open-module"))) {
+                page("scrollTo(0, document.documentElement.scrollHeight); 0")
+                val x = device.displayWidth / 2
+                device.swipe(x, device.displayHeight * 3 / 4, x, device.displayHeight / 4, PULL_STEPS)
+                find(By.res("open-settings"), TAP_ANSWER).click()
+            }
             find(By.res("open-module"), TAP_ANSWER)
         }
     }

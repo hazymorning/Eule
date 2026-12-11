@@ -7,7 +7,7 @@ import androidx.compose.ui.graphics.vector.addPathNodes
 import androidx.compose.ui.unit.dp
 import io.github.hazymorning.balm.content.HomeStyle
 
-/** The gear of the settings, also drawn by the dashboard page at its end. */
+/** The gear of the settings. */
 const val SETTINGS_PATH =
     "M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-" +
     ".29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-" +
@@ -26,6 +26,7 @@ object Icons {
             ".9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z",
     )
     val Settings by icon(SETTINGS_PATH)
+    val PullUp by icon("M4 12l1.41 1.41L11 7.83V20h2V7.83l5.58 5.59L20 12l-8-8-8 8z")
     val DragHandle by icon("M20 9H4v2h16V9zM4 15h16v-2H4v2z")
     val Delete by icon(
         "M16 9v10H8V9h8m-1.5-6h-5l-1 1H5v2h14V4h-3.5l-1-1zM18 7H6v12c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7z",

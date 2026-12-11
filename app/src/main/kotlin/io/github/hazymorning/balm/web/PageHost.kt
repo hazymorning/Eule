@@ -85,8 +85,6 @@ class PageHost private constructor(
         fun onOrder(ids: List<String>) {}
         /** While the page is edited, a module was dropped on the bin. */
         fun onRemove(id: String) {}
-        /** The way into the settings at the page's end was tapped. */
-        fun onSettings() {}
     }
 
     @Volatile private var page: Page? = null
@@ -251,7 +249,6 @@ class PageHost private constructor(
             "module" -> message.text("id")?.let(listener::onModule)
             "popups" -> listener.onPopups((message["open"] as? JsonPrimitive)?.booleanOrNull == true)
             "view" -> listener.onView((message["away"] as? JsonPrimitive)?.booleanOrNull == true)
-            "settings" -> listener.onSettings()
             "drag" -> listener.onDrag(message.text("phase").orEmpty(), (message["bin"] as? JsonPrimitive)?.booleanOrNull == true)
             "order" -> {
                 val ids = (message["ids"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.contentOrNull }

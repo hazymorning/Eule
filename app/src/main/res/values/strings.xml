@@ -51,6 +51,7 @@
 
     <string name="dashboard_description" translatable="false">Dashboard</string>
     <string name="open_settings">Settings</string>
+    <string name="settings_pull_hint">Pull up at the end for the settings</string>
     <string name="hint_offline">Not connected · last known states</string>
     <string name="hint_login_required">Please sign in again</string>
     <string name="webview_missing_title">WebView is missing</string>

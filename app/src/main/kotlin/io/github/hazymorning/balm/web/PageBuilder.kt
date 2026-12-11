@@ -7,7 +7,6 @@ import io.github.hazymorning.balm.data.Library
 import io.github.hazymorning.balm.ha.EntitySnapshot
 import io.github.hazymorning.balm.ha.EntityState
 import io.github.hazymorning.balm.ha.HaJson
-import io.github.hazymorning.balm.ui.theme.SETTINGS_PATH
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
@@ -40,15 +39,7 @@ object PageBuilder {
     const val SCRIPT_PATH = "/_balm/script/"
     private const val LOAD_MARK = "<meta name=\"balm-load\" content=\"0\">"
 
-    /** The dashboard; it ends on the way into the app's [settings], under that name, when there is one. */
-    fun dashboard(
-        library: Library,
-        snapshot: EntitySnapshot,
-        insets: Insets,
-        language: String,
-        fonts: PageFonts = PageFonts(),
-        settings: String? = null,
-    ): Page = build(
+    fun dashboard(library: Library, snapshot: EntitySnapshot, insets: Insets, language: String, fonts: PageFonts = PageFonts()): Page = build(
         styles = library.enabled(BlockKind.STYLE),
         modules = library.enabled(BlockKind.MODULE),
         scripts = library.enabled(BlockKind.SCRIPT),
@@ -57,7 +48,6 @@ object PageBuilder {
         language = language,
         preview = false,
         fonts = fonts,
-        settings = settings,
     )
 
     /** The page as it would look with [draft] in place of its saved version. */
@@ -68,7 +58,7 @@ object PageBuilder {
             else -> library.of(kind).filter { it.enabled || it.id == draft.id }.map { if (it.id == draft.id) draft else it }
                 .ifEmpty { listOf(draft) }
         }
-        return build(list(BlockKind.STYLE), list(BlockKind.MODULE), list(BlockKind.SCRIPT), snapshot, Insets(), language, true, fonts, null)
+        return build(list(BlockKind.STYLE), list(BlockKind.MODULE), list(BlockKind.SCRIPT), snapshot, Insets(), language, true, fonts)
     }
 
     private fun build(
@@ -80,7 +70,6 @@ object PageBuilder {
         language: String,
         preview: Boolean,
         fonts: PageFonts,
-        settings: String?,
     ): Page {
         // Modules travel as data and are parsed one by one in the page; no "<" in it can end the script element.
         val boot = HaJson.encodeToString(
@@ -112,13 +101,7 @@ object PageBuilder {
                 append("<section class=\"module\" id=\"module-").append(module.id).append("\" data-module=\"")
                     .append(escape(module.name)).append("\"></section>\n")
             }
-            append("</main>\n")
-            if (settings != null) {
-                append("<footer class=\"balm-end\" id=\"balm-end\"><button type=\"button\" data-balm-settings>")
-                    .append("<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"").append(SETTINGS_PATH).append("\"/></svg>")
-                    .append("<span>").append(escape(settings)).append("</span></button></footer>\n")
-            }
-            append("</body>\n</html>\n")
+            append("</main>\n</body>\n</html>\n")
         }
         val shown = styles + modules + scripts
         val print = { blocks: List<Block> -> blocks.map { Triple(it.id, it.name, it.content) } }
