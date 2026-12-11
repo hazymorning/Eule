@@ -89,7 +89,7 @@ fun BalmUi(
 
     Surface(Modifier.fillMaxSize().semantics { testTagsAsResourceId = true }, color = BalmTheme.palette.canvas) {
         if (!signedIn) {
-            AnimatedContent(top, transitionSpec = { fadeIn() togetherWith fadeOut() }) { route ->
+            AnimatedContent(top, transitionSpec = { fadeIn() togetherWith fadeOut() }, contentKey = ::screenKey) { route ->
                 screens.SaveableStateProvider(route?.encode() ?: "welcome") {
                     if (route is Route.Login) {
                         LoginScreen(graph, route.url, onBack = back, onSignedIn = {})
@@ -109,7 +109,7 @@ fun BalmUi(
             if (setup != Setup.Done) {
                 SetupScreen(graph, setup)
             } else {
-                AnimatedContent(top, transitionSpec = { fadeIn() togetherWith fadeOut() }) { route ->
+                AnimatedContent(top, transitionSpec = { fadeIn() togetherWith fadeOut() }, contentKey = ::screenKey) { route ->
                     if (route != null) {
                         Surface(Modifier.fillMaxSize(), color = BalmTheme.palette.canvas) {
                             screens.SaveableStateProvider(route.encode()) { Screen(graph, route, navigate, back) }
@@ -150,6 +150,9 @@ private fun SaveFailedNotice() {
         }
     }
 }
+
+/** Keys the screens by text: some routes hash differently in each process, which would lose their saved state. */
+private fun screenKey(route: Route?): String? = route?.encode()
 
 @Composable
 private fun Screen(graph: AppGraph, route: Route, navigate: (Route) -> Unit, back: () -> Unit) {
