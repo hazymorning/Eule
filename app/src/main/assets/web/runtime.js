@@ -80,17 +80,22 @@
 
   // Bindings
 
-  function register(binding, ids) {
-    for (const id of ids) {
+  function attach(binding) {
+    binding.detached = false;
+    for (const id of binding.ids) {
       if (!bindings.has(id)) bindings.set(id, new Set());
       bindings.get(id).add(binding);
       need(id);
     }
+    update(binding);
+  }
+
+  function register(binding, ids) {
     binding.ids = ids;
     const node = binding.node;
     if (!elementBindings.has(node)) elementBindings.set(node, []);
     elementBindings.get(node).push(binding);
-    update(binding);
+    attach(binding);
   }
 
   function drop(binding) {
@@ -106,9 +111,23 @@
     bound.delete(node);
   }
 
+  // A node that leaves the page keeps its templates, so that it is live again when a script puts it back.
+  function detach(node) {
+    bound.delete(node);
+    for (const binding of elementBindings.get(node) || []) {
+      binding.detached = true;
+      for (const id of binding.ids) bindings.get(id)?.delete(binding);
+    }
+  }
+
   function bindText(node) {
     if (bound.has(node)) return;
     bound.add(node);
+    const kept = elementBindings.get(node);
+    if (kept && kept.length) {
+      for (const binding of [...kept]) if (binding.detached) attach(binding);
+      return;
+    }
     const parent = node.parentNode;
     if (!parent || parent.nodeName === "SCRIPT" || !node.data.includes("{{")) return;
     const template = parse(node.data);
@@ -125,7 +144,14 @@
   function bindElement(element) {
     if (bound.has(element)) return;
     bound.add(element);
-    for (const attribute of Array.from(element.attributes)) bindAttribute(element, attribute.name);
+    const kept = [...(elementBindings.get(element) || [])];
+    for (const attribute of Array.from(element.attributes)) {
+      const binding = kept.find((candidate) => candidate.kind === "attribute" && candidate.name === attribute.name);
+      if (!binding) bindAttribute(element, attribute.name);
+      else if (binding.detached) attach(binding);
+    }
+    // An attribute a script removed while the element was away takes its template with it.
+    for (const binding of kept) if (binding.kind === "attribute" && binding.detached) drop(binding);
     rebindEntity(element);
     makeOperable(element);
   }
@@ -148,15 +174,15 @@
   }
 
   function unbindTree(top) {
-    if (top.nodeType !== Node.ELEMENT_NODE) return unregister(top);
-    unregister(top);
+    detach(top);
+    if (top.nodeType !== Node.ELEMENT_NODE) return;
     const walker = document.createTreeWalker(top, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
-    for (let node = walker.nextNode(); node; node = walker.nextNode()) unregister(node);
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) detach(node);
   }
 
   // A value that differs from what was rendered last came from a script: the script's value wins.
   function update(binding) {
-    if (binding.dropped) return;
+    if (binding.dropped || binding.detached) return;
     const node = binding.node;
     if (binding.kind === "text") {
       if (binding.rendered !== undefined && node.data !== binding.rendered) return textChanged(node);
@@ -165,20 +191,68 @@
       if (node.data !== text) node.data = text;
       if (node.parentNode && node.parentNode.nodeName === "TEXTAREA") syncControl(node.parentNode, "value", text);
     } else if (binding.kind === "attribute") {
-      if (binding.rendered !== undefined && node.getAttribute(binding.name) !== binding.rendered) {
-        return attributeChanged(node, binding.name);
-      }
+      if (binding.rendered !== undefined && !holds(binding)) return attributeChanged(node, binding.name);
       const value = render(binding.template);
-      binding.rendered = value;
-      if (node.getAttribute(binding.name) !== value) node.setAttribute(binding.name, value);
+      writeAttribute(binding, value);
       if (binding.name === "data-entity") rebindEntity(node);
       else if (binding.name === "value") syncControl(node, "value", value);
+      else if (LIMITS.has(binding.name)) resyncValue(node);
     } else {
       const entity = current(binding.id);
       const state = entity ? entity.state : absent(binding.id) ? "missing" : null;
       if (state === null) node.removeAttribute("data-state");
       else if (node.getAttribute("data-state") !== state) node.setAttribute("data-state", state);
       if (entity) syncFromState(node, entity.state);
+    }
+  }
+
+  // In class and style, scripts add their own part next to the template's: only the template's part is its own.
+  const tokens = (value) => value.split(/\s+/).filter(Boolean);
+
+  function declarations(value) {
+    const style = document.createElement("div").style;
+    style.cssText = value;
+    const found = new Map();
+    for (let index = 0; index < style.length; index += 1) {
+      const property = style.item(index);
+      found.set(property, [style.getPropertyValue(property), style.getPropertyPriority(property)]);
+    }
+    return found;
+  }
+
+  /** Whether the attribute still carries what the template wrote last. */
+  function holds(binding) {
+    const element = binding.node;
+    const value = element.getAttribute(binding.name);
+    if (value === binding.rendered) return true;
+    if (value === null || value.includes("{{")) return false;
+    if (binding.name === "class") return tokens(binding.rendered).every((token) => element.classList.contains(token));
+    if (binding.name !== "style") return false;
+    return [...declarations(binding.rendered)].every(([property, [text, priority]]) =>
+      element.style.getPropertyValue(property) === text && element.style.getPropertyPriority(property) === priority);
+  }
+
+  function writeAttribute(binding, value) {
+    const element = binding.node;
+    const before = binding.rendered;
+    binding.rendered = value;
+    const attribute = element.getAttribute(binding.name);
+    if (before === undefined || attribute === before || (binding.name !== "class" && binding.name !== "style")) {
+      if (attribute !== value) element.setAttribute(binding.name, value);
+    } else if (binding.name === "class") {
+      const next = tokens(value);
+      const gone = tokens(before).filter((token) => !next.includes(token) && element.classList.contains(token));
+      const added = next.filter((token) => !element.classList.contains(token));
+      if (gone.length) element.classList.remove(...gone);
+      if (added.length) element.classList.add(...added);
+    } else {
+      const next = declarations(value);
+      for (const property of declarations(before).keys()) if (!next.has(property)) element.style.removeProperty(property);
+      for (const [property, [text, priority]] of next) {
+        if (element.style.getPropertyValue(property) !== text || element.style.getPropertyPriority(property) !== priority) {
+          element.style.setProperty(property, text, priority);
+        }
+      }
     }
   }
 
@@ -194,7 +268,7 @@
     const binding = (elementBindings.get(element) || [])
       .find((candidate) => candidate.kind === "attribute" && candidate.name === name);
     if (binding) {
-      if (element.getAttribute(name) === binding.rendered) return;
+      if (holds(binding)) return;
       drop(binding);
     }
     bindAttribute(element, name);
@@ -205,7 +279,10 @@
   function rebindEntity(element) {
     const id = (element.getAttribute("data-entity") || "").trim();
     const old = (elementBindings.get(element) || []).find((binding) => binding.kind === "entity");
-    if (old && old.id === id) return;
+    if (old && old.id === id) {
+      if (old.detached) attach(old);
+      return;
+    }
     if (old) drop(old);
     if (id) register({ kind: "entity", node: element, id }, new Set([id]));
     else if (old) element.removeAttribute("data-state");
@@ -236,6 +313,19 @@
     else syncControl(element, "value", state);
   }
 
+  const LIMITS = new Set(["min", "max", "step"]);
+
+  // A value set before its limits were known was cut to the defaults; it is set again once they are. A select whose
+  // options a script builds shows the state once they are there.
+  function resyncValue(element) {
+    if (!element || !isControl(element)) return;
+    for (const binding of elementBindings.get(element) || []) {
+      if (binding.detached || binding.dropped) continue;
+      if (binding.kind === "attribute" && binding.name === "value") syncControl(element, "value", binding.rendered);
+      else if (binding.kind === "entity" && current(binding.id)) syncFromState(element, current(binding.id).state);
+    }
+  }
+
   function syncControl(element, property, value) {
     if (!isControl(element)) return;
     if (isLocked(element)) {
@@ -256,7 +346,11 @@
   }
 
   function lock(element, duration) {
-    locks.set(element, duration === Infinity ? Infinity : performance.now() + duration);
+    const until = duration === Infinity ? Infinity : performance.now() + duration;
+    const held = locks.get(element);
+    // A shorter grace never cuts one that is still running.
+    if (held !== undefined && held !== Infinity && held > until) return;
+    locks.set(element, until);
     if (duration !== Infinity) setTimeout(() => release(element), duration + 20);
   }
 
@@ -289,8 +383,9 @@
   document.addEventListener("focusin", (event) => {
     if (isControl(event.target)) lock(event.target, Infinity);
   });
+  // After Enter in a text field the answer may still be on its way when the user leaves it.
   document.addEventListener("focusout", (event) => {
-    if (isControl(event.target) && event.target !== pressed) lock(event.target, 300);
+    if (isControl(event.target) && event.target !== pressed) lock(event.target, ECHO_GRACE);
   });
 
   // Actions
@@ -448,7 +543,7 @@
   function slide(element) {
     let slider = sliders.get(element);
     if (!slider) {
-      slider = { last: 0, timer: 0, sent: undefined };
+      slider = { last: -Infinity, timer: 0, sent: undefined };
       sliders.set(element, slider);
     }
     const now = performance.now();
@@ -493,10 +588,15 @@
       slide(element);
     }
   });
+  // Someone who pressed Enter in a text field may go on typing; the field stays theirs until they leave it.
+  const TYPED = new Set(["text", "search", "email", "tel", "url", "password", "number"]);
+  const typed = (element) => element instanceof HTMLTextAreaElement ||
+    (element instanceof HTMLInputElement && TYPED.has(element.type));
+
   document.addEventListener("change", (event) => {
     const element = event.target;
     if (!(element instanceof Element) || !element.hasAttribute("data-action") || !isControl(element)) return;
-    lock(element, ECHO_GRACE);
+    if (!typed(element) || document.activeElement !== element) lock(element, ECHO_GRACE);
     if (element.type === "range") settleSlider(element);
     else invoke(element, element.type === "checkbox" || element.type === "radio");
   });
@@ -726,6 +826,7 @@
       } else {
         for (const node of record.removedNodes) if (!node.isConnected) unbindTree(node);
         for (const node of record.addedNodes) if (node.isConnected) bindTree(node);
+        if (record.target instanceof Element && record.target.isConnected) resyncValue(record.target.closest("select"));
       }
     }
   });
