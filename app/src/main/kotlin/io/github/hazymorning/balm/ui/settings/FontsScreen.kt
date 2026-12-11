@@ -29,6 +29,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -117,8 +118,11 @@ fun FontsScreen(graph: AppGraph, onBack: () -> Unit) {
         }
     }
 
+    // The button at the bottom, measured with the system's bar under it: the list ends above it, and so do toasts.
+    var bar by remember { mutableIntStateOf(0) }
+    val above = with(LocalDensity.current) { bar.toDp() }
     Box(Modifier.fillMaxSize()) {
-        LazyColumn(Modifier.fillMaxSize().testTag("fonts"), contentPadding = PaddingValues(bottom = 132.dp)) {
+        LazyColumn(Modifier.fillMaxSize().testTag("fonts"), contentPadding = PaddingValues(bottom = above + Space.xl)) {
             item { Header(title = stringResource(R.string.fonts_title), subtitle = stringResource(R.string.fonts_hint), onBack = onBack) }
             if (fonts.isEmpty()) {
                 item {
@@ -134,7 +138,7 @@ fun FontsScreen(graph: AppGraph, onBack: () -> Unit) {
                 item {
                     Card(Modifier.padding(horizontal = Space.l).fillMaxWidth()) {
                         Column(Modifier.selectableGroup()) {
-                            FamilyRow(graph, stringResource(R.string.fonts_page_own), null, chosen == null) {
+                            FamilyRow(graph, stringResource(R.string.fonts_default), null, chosen == null) {
                                 graph.settings.update { it.copy(dashboardFont = null) }
                             }
                             for ((family, faces) in families) {
@@ -172,7 +176,6 @@ fun FontsScreen(graph: AppGraph, onBack: () -> Unit) {
                 }
             }
         }
-        var bar by remember { mutableIntStateOf(0) }
         PrimaryButton(
             text = stringResource(R.string.fonts_add),
             onClick = { pick.launch(FONT_TYPES) },
@@ -185,8 +188,7 @@ fun FontsScreen(graph: AppGraph, onBack: () -> Unit) {
                 .padding(horizontal = Space.l, vertical = Space.m)
                 .testTag("add-font"),
         )
-        // Above the button, however tall the system's bar under it is.
-        Toasts(snackbars, Modifier.align(Alignment.BottomCenter).padding(bottom = with(LocalDensity.current) { bar.toDp() }))
+        Toasts(snackbars, Modifier.align(Alignment.BottomCenter).padding(bottom = above))
     }
 }
 
@@ -243,14 +245,17 @@ private fun FontRow(graph: AppGraph, font: FontFile, onDelete: () -> Unit) {
 }
 
 /**
- * The font itself, to show its name in it. Android reads TrueType and OpenType; it is loaded here once, so that a file
- * it cannot read leaves the name in the app's own font.
+ * The font itself, to show its name in it. Android reads TrueType and OpenType; the file is read away from the main
+ * thread, as a large one takes a moment, and until then, or when Android cannot read it, the name shows in the app's
+ * own font.
  */
 @Composable
-private fun rememberFamily(graph: AppGraph, font: FontFile): FontFamily? = remember(font.id) {
-    if (font.format != "ttf" && font.format != "otf") return@remember null
-    runCatching { FontFamily(Typeface(android.graphics.Typeface.createFromFile(graph.fonts.file(font)))) }.getOrNull()
-}
+private fun rememberFamily(graph: AppGraph, font: FontFile): FontFamily? = produceState<FontFamily?>(null, font.id) {
+    if (font.format != "ttf" && font.format != "otf") return@produceState
+    value = withContext(Dispatchers.IO) {
+        runCatching { FontFamily(Typeface(android.graphics.Typeface.createFromFile(graph.fonts.file(font)))) }.getOrNull()
+    }
+}.value
 
 /** What the system's file picker offers: fonts under their many names, and files it does not know. */
 private val FONT_TYPES = arrayOf(

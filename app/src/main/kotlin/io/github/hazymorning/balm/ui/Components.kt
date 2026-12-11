@@ -174,7 +174,7 @@ fun ListRow(
 ) {
     val content: @Composable () -> Unit = {
         Row(
-            Modifier.fillMaxWidth().heightIn(min = 72.dp).padding(horizontal = Space.xl, vertical = Space.l),
+            Modifier.fillMaxWidth().heightIn(min = if (subtitle != null) 72.dp else 64.dp).padding(horizontal = Space.xl, vertical = Space.l),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (icon != null) {
@@ -199,6 +199,33 @@ fun ListRow(
     } else {
         Box(modifier) { content() }
     }
+}
+
+/** A row that opens a page: its icon and name and, quietly at its end, what is set there now. */
+@Composable
+fun NavRow(title: String, icon: ImageVector, onClick: () -> Unit, modifier: Modifier = Modifier, value: String? = null) {
+    val palette = BalmTheme.palette
+    ListRow(
+        title = title,
+        icon = icon,
+        onClick = onClick,
+        modifier = modifier,
+        trailing = {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.s)) {
+                if (value != null) {
+                    Text(
+                        value,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = palette.inkMuted,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.widthIn(max = 168.dp),
+                    )
+                }
+                Icon(Icons.ChevronRight, contentDescription = null, tint = palette.inkFaint)
+            }
+        },
+    )
 }
 
 @Composable

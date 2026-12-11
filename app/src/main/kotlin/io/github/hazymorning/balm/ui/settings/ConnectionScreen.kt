@@ -116,15 +116,17 @@ fun ConnectionScreen(graph: AppGraph, onBack: () -> Unit, onNavigate: (Route) ->
                 Header(title = server?.name ?: stringResource(R.string.connection_title), subtitle = server?.url, onBack = leave)
 
                 Card(Modifier.padding(horizontal = Space.l).fillMaxWidth()) {
+                    // Reconnecting happens by itself; the button is there for when waiting is not wanted.
                     ListRow(
                         title = statusText(status),
-                        subtitle = stringResource(R.string.connection_status_hint),
                         icon = Icons.Link,
-                        trailing = {
-                            if (status is ConnectionStatus.LoginRequired) {
-                                QuietButton(stringResource(R.string.connection_sign_in_again), { onNavigate(Route.Login()) })
-                            } else {
-                                QuietButton(stringResource(R.string.connection_retry), graph::connectNow)
+                        trailing = when (status) {
+                            is ConnectionStatus.Connected -> null
+                            ConnectionStatus.LoginRequired -> {
+                                { QuietButton(stringResource(R.string.connection_sign_in_again), { onNavigate(Route.Login()) }) }
+                            }
+                            else -> {
+                                { QuietButton(stringResource(R.string.connection_retry), graph::connectNow) }
                             }
                         },
                     )
@@ -132,7 +134,6 @@ fun ConnectionScreen(graph: AppGraph, onBack: () -> Unit, onNavigate: (Route) ->
 
                 SectionTitle(stringResource(R.string.connection_addresses))
                 Column(Modifier.padding(horizontal = Space.screen), verticalArrangement = Arrangement.spacedBy(Space.xl)) {
-                    Text(stringResource(R.string.connection_addresses_hint), style = MaterialTheme.typography.bodyMedium, color = palette.inkMuted)
                     Field(
                         value = internal,
                         onValueChange = {
@@ -164,13 +165,11 @@ fun ConnectionScreen(graph: AppGraph, onBack: () -> Unit, onNavigate: (Route) ->
                 Card(Modifier.padding(horizontal = Space.l).fillMaxWidth()) {
                     ListRow(
                         title = stringResource(R.string.connection_sign_in_again),
-                        subtitle = stringResource(R.string.connection_sign_in_again_hint),
                         icon = Icons.Refresh,
                         onClick = { onNavigate(Route.Login()) },
                     )
                     ListRow(
                         title = stringResource(R.string.connection_logout),
-                        subtitle = stringResource(R.string.connection_logout_hint),
                         icon = Icons.Logout,
                         onClick = { confirmLogout = true },
                         modifier = Modifier.testTag("logout"),

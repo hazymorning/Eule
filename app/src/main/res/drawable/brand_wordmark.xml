@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The name as the logo writes it: "balm" in one even, round-ended stroke, its bowls whole circles. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="68.5dp"
+    android:height="22.4dp"
+    android:viewportWidth="685"
+    android:viewportHeight="224">
+    <path
+        android:strokeColor="#FF000000"
+        android:strokeWidth="23"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M11.5,11.5L11.5,144M148.5,144A68.5,68.5 0,1 1,11.5 144A68.5,68.5 0,1 1,148.5 144M332.5,144A68.5,68.5 0,1 1,195.5 144A68.5,68.5 0,1 1,332.5 144M332.5,75.5L332.5,212.5M390.5,11.5L390.5,178.5A34,34 0,0 0,424.5 212.5M469.5,75.5L469.5,212.5M469.5,126.5A51,51 0,0 1,571.5 126.5L571.5,212.5M571.5,126.5A51,51 0,0 1,673.5 126.5L673.5,212.5" />
+</vector>

@@ -28,22 +28,22 @@
     <string name="address_required">Gib mindestens eine Adresse ein.</string>
     <string name="address_invalid">Das sieht nicht nach einer Adresse aus.</string>
     <string name="address_insecure">Nutze für diese Adresse https. Einfaches http geht nur im Heimnetz.</string>
-    <string name="address_unreachable">%1$s ist nicht erreichbar. Prüfe die Adresse und ob das Telefon im selben Netz ist.</string>
+    <string name="address_unreachable">%1$s ist nicht erreichbar. Prüfe die Adresse und ob das Handy im selben Netz ist.</string>
     <string name="address_not_home_assistant">%1$s antwortet, ist aber kein Home Assistant.</string>
     <string name="address_external_https">Adressen außerhalb des Heimnetzes brauchen https.</string>
 
     <string name="login_title">Anmelden</string>
     <string name="login_signing_in">Anmeldung läuft</string>
-    <string name="login_signing_in_message">Balm holt deinen Zugang ab.</string>
+    <string name="login_signing_in_message">Einen Moment.</string>
     <string name="login_page_failed">Die Anmeldeseite lädt nicht</string>
-    <string name="login_page_failed_message">Prüfe, ob das Telefon Home Assistant erreicht, und versuche es erneut.</string>
+    <string name="login_page_failed_message">Prüfe, ob das Handy Home Assistant erreicht, und versuche es erneut.</string>
     <string name="login_rejected">Anmeldung abgebrochen</string>
     <string name="login_rejected_message">Home Assistant hat keinen Zugang gewährt. Versuche es erneut oder geh zurück.</string>
     <string name="login_failed">Anmeldung nicht abgeschlossen</string>
     <string name="login_failed_message">Home Assistant hat den Zugang nicht übergeben. Versuche es erneut.</string>
 
     <string name="setup_running">Dein Dashboard entsteht</string>
-    <string name="setup_running_message">Balm baut ein paar Beispiele aus deinen Entitäten.</string>
+    <string name="setup_running_message">Balm legt Beispielkarten aus deinen Geräten an.</string>
     <string name="setup_failed">Die Beispiele ließen sich nicht anlegen</string>
     <string name="setup_failed_message">Home Assistant hat nicht rechtzeitig geantwortet. Versuche es erneut oder starte mit einem leeren Dashboard.</string>
     <string name="setup_skip">Leer starten</string>
@@ -55,7 +55,7 @@
     <string name="webview_missing_message">Das Dashboard braucht ein aktuelles Android System WebView.</string>
     <string name="webview_missing_action">Im Play Store öffnen</string>
     <string name="dashboard_empty_title">Noch ist hier nichts</string>
-    <string name="dashboard_empty_message">Karten zeigen deine Geräte. Füge eine aus einer Liste hinzu oder schalte in den Einstellungen ein vorhandenes Modul ein.</string>
+    <string name="dashboard_empty_message">Füge eine Karte hinzu oder schalte in den Einstellungen ein Modul ein.</string>
     <string name="dashboard_empty_action">Karte hinzufügen</string>
 
     <string name="problem_entity">%1$s gibt es in Home Assistant nicht.</string>
@@ -74,18 +74,16 @@
     <string name="problem_no_answer">Home Assistant hat nicht geantwortet.</string>
 
     <string name="settings_title">Einstellungen</string>
-    <string name="settings_dashboard">Dashboard</string>
     <string name="settings_edit_dashboard">Dashboard bearbeiten</string>
-    <string name="settings_edit_dashboard_hint">Karte antippen zum Ändern, halten zum Verschieben oder Löschen</string>
     <string name="settings_appearance">Darstellung</string>
     <string name="settings_theme">Design</string>
     <string name="settings_language">Sprache</string>
     <string name="fonts_title">Schriften</string>
-    <string name="fonts_hint">Eigene Schriften fürs Dashboard. Sie bleiben auf diesem Handy, nichts wird aus dem Internet geladen.</string>
+    <string name="fonts_default">Standard</string>
+    <string name="fonts_hint">Sie bleiben auf diesem Handy.</string>
     <string name="fonts_empty">Noch keine Schriften</string>
-    <string name="fonts_empty_message">Füge eine Schriftdatei von deinem Handy hinzu: TTF, OTF, WOFF oder WOFF2. Name, Stärke und Schräge stammen aus der Datei selbst.</string>
+    <string name="fonts_empty_message">TTF, OTF, WOFF oder WOFF2 von deinem Handy.</string>
     <string name="fonts_dashboard">Schrift des Dashboards</string>
-    <string name="fonts_page_own">Die des Dashboards</string>
     <string name="fonts_yours">Deine Schriften</string>
     <string name="fonts_add">Schrift hinzufügen</string>
     <string name="fonts_added">%1$s hinzugefügt</string>
@@ -93,7 +91,7 @@
     <string name="fonts_unreadable">Diese Datei ist keine Schrift, die das Dashboard nutzen kann</string>
     <string name="fonts_deleted">%1$s gelöscht</string>
     <string name="fonts_delete">%1$s löschen</string>
-    <string name="fonts_use" tools:ignore="TypographyDashes">In einem Stylesheet: font-family: "%1$s"; die Schrift des Dashboards ist var(--balm-font).</string>
+    <string name="fonts_use" tools:ignore="TypographyDashes">In Stylesheets: font-family: \"%1$s\" oder var(--balm-font)</string>
     <string name="fonts_italic">Kursiv</string>
     <string name="fonts_weight_100">Dünn</string>
     <string name="fonts_weight_200">Extraleicht</string>
@@ -104,18 +102,18 @@
     <string name="fonts_weight_700">Fett</string>
     <string name="fonts_weight_800">Extrafett</string>
     <string name="fonts_weight_900">Schwarz</string>
-    <string name="choice_system">System</string>
+    <string name="choice_system">Automatisch</string>
     <string name="choice_light">Hell</string>
     <string name="choice_dark">Dunkel</string>
     <string name="settings_templates">Vorlagen</string>
     <string name="settings_backup">Sicherung</string>
+    <string name="backup_what">Module, Stylesheets, Skripte und Schriften in einer Datei</string>
     <string name="settings_server">Home Assistant</string>
 
-    <string name="template_copy">KI-Vorlage kopieren</string>
-    <string name="template_copy_hint">Die Formatregeln und deine Entitäten, bereit zum Einfügen in einen Assistenten</string>
+    <string name="template_copy">Vorlage für KI kopieren</string>
     <string name="template_label">Balm-Vorlage</string>
     <string name="template_copied">Vorlage kopiert</string>
-    <string name="template_copied_without_entities">Vorlage ohne Entitäten kopiert. Die kommen, sobald Balm verbunden ist.</string>
+    <string name="template_copied_without_entities">Vorlage kopiert, noch ohne deine Geräte: Balm ist nicht verbunden.</string>
     <string name="template_unknown">unbekannt</string>
     <string name="template_no_fonts">noch keine</string>
     <string name="copy_failed">Konnte nicht in die Zwischenablage kopieren</string>
@@ -125,16 +123,13 @@
     </plurals>
 
     <string name="backup_export">Sicherung speichern</string>
-    <string name="backup_export_hint">Alle Stylesheets, Module und Skripte in einer Datei</string>
     <string name="backup_share">Sicherung teilen</string>
-    <string name="backup_share_hint">Die Datei an eine andere App senden</string>
     <string name="backup_saved">Sicherung gespeichert</string>
     <string name="file_saved">Datei gespeichert</string>
     <string name="file_write_failed">Die Datei ließ sich nicht speichern.</string>
     <string name="save_failed">Änderungen lassen sich gerade nicht speichern. Mach etwas Speicher frei.</string>
     <string name="share_failed">Teilen hat nicht geklappt.</string>
     <string name="import_file">Datei importieren</string>
-    <string name="import_file_hint">Eine Sicherung oder eine einzelne .css-, .html- oder .js-Datei</string>
     <string name="import_unknown">Diese Datei ist weder Stylesheet, Modul oder Skript noch eine Balm-Sicherung.</string>
     <string name="import_single">%2$s „%1$s“ hinzugefügt</string>
     <string name="import_replaced">Bibliothek ersetzt</string>
@@ -146,15 +141,16 @@
         <item quantity="other">%d Einträge hinzugefügt</item>
     </plurals>
     <plurals name="import_backup_message">
-        <item quantity="one">Die Sicherung enthält %d Eintrag. Zur Bibliothek hinzufügen oder alles damit ersetzen?</item>
-        <item quantity="other">Die Sicherung enthält %d Einträge. Zur Bibliothek hinzufügen oder alles damit ersetzen?</item>
+        <item quantity="one">Die Sicherung enthält %d Eintrag. Hinzufügen oder alles ersetzen?</item>
+        <item quantity="other">Die Sicherung enthält %d Einträge. Hinzufügen oder alles ersetzen?</item>
     </plurals>
 
     <string name="status_connected">Verbunden mit %1$s</string>
-    <string name="status_connecting">Verbinde</string>
-    <string name="status_offline">Offline, neuer Versuch folgt</string>
+    <string name="status_connecting">Verbindet …</string>
+    <string name="status_offline">Nicht verbunden</string>
     <string name="status_login_required">Anmeldung nötig</string>
     <string name="status_idle">Pausiert</string>
+    <string name="status_short_connected">Verbunden</string>
 
     <string name="kind_styles">Stylesheets</string>
     <string name="kind_modules">Module</string>
@@ -162,24 +158,10 @@
     <string name="kind_style">Stylesheet</string>
     <string name="kind_module">Modul</string>
     <string name="kind_script">Skript</string>
-    <plurals name="count_styles">
-        <item quantity="one">%d Stylesheet für das Aussehen</item>
-        <item quantity="other">%d Stylesheets für das Aussehen</item>
-    </plurals>
-    <plurals name="count_modules">
-        <item quantity="one">%d Karte auf dem Dashboard</item>
-        <item quantity="other">%d Karten auf dem Dashboard</item>
-    </plurals>
-    <plurals name="count_scripts">
-        <item quantity="one">%d Skript für das Verhalten</item>
-        <item quantity="other">%d Skripte für das Verhalten</item>
-    </plurals>
 
-    <string name="connection_title">Server</string>
-    <string name="connection_status_hint">Balm verbindet sich von selbst neu.</string>
-    <string name="connection_retry">Jetzt verbinden</string>
+    <string name="connection_title">Home Assistant</string>
+    <string name="connection_retry">Verbinden</string>
     <string name="connection_addresses">Adressen</string>
-    <string name="connection_addresses_hint">Balm nimmt die Adresse, die antwortet.</string>
     <string name="connection_internal">Im Heimnetz</string>
     <string name="connection_external">Von unterwegs</string>
     <string name="connection_external_hint">Braucht https</string>
@@ -187,11 +169,9 @@
     <string name="addresses_saved">Adressen gespeichert</string>
     <string name="connection_account">Konto</string>
     <string name="connection_sign_in_again">Neu anmelden</string>
-    <string name="connection_sign_in_again_hint">Öffnet die Anmeldeseite von Home Assistant</string>
     <string name="connection_logout">Abmelden</string>
-    <string name="connection_logout_hint">Zum Wechsel des Servers. Deine Stylesheets, Module und Skripte bleiben.</string>
     <string name="logout_title">Abmelden?</string>
-    <string name="logout_message">Balm trennt sich von diesem Server. Deine Stylesheets, Module und Skripte bleiben auf dem Telefon.</string>
+    <string name="logout_message">Deine Module, Stylesheets und Skripte bleiben auf diesem Handy.</string>
 
     <string name="library_unreadable">Die Bibliothek ließ sich nicht lesen</string>
     <string name="library_unreadable_message">Die Datei wurde beiseitegelegt und eine leere Bibliothek begonnen. Importiere eine Sicherung, um deine Einträge zurückzuholen.</string>
@@ -206,7 +186,7 @@
     <string name="block_move_down">Nach unten</string>
     <string name="block_duplicate">Duplizieren</string>
     <string name="edit_title">Dashboard bearbeiten</string>
-    <string name="edit_hint">Tippen ändert, Halten verschiebt</string>
+    <string name="edit_hint">Tippen zum Ändern, halten zum Verschieben</string>
     <string name="edit_done">Fertig</string>
     <string name="edit_bin">Zum Löschen hierher ziehen</string>
     <string name="edit_bin_release">Loslassen zum Löschen</string>
@@ -303,13 +283,12 @@
     <string name="lint_placeholder_in_style">Platzhalter wirken nur in Modulen.</string>
     <string name="lint_script_error">Skriptfehler: %1$s</string>
 
-    <string name="examples_use">Beispiel-Dashboard</string>
-    <string name="examples_use_hint">Kacheln, Regler, Medien und ein Menü aus deinen Entitäten</string>
-    <string name="examples_title">Beispiel-Dashboard verwenden?</string>
-    <string name="examples_message">Es tritt an die Stelle des Dashboards. Deine Stylesheets, Module und Skripte bleiben in ihren Listen, ausgeschaltet, und lassen sich jederzeit wieder einschalten.</string>
-    <string name="examples_confirm">Beispiele verwenden</string>
-    <string name="examples_done">Das Beispiel-Dashboard ist aktiv</string>
-    <string name="examples_failed">Die Beispiele brauchen eine Verbindung zu Home Assistant</string>
+    <string name="examples_use">Beispiel-Dashboard laden</string>
+    <string name="examples_title">Beispiel-Dashboard laden?</string>
+    <string name="examples_message">Es tritt an die Stelle deines Dashboards. Deine Module, Stylesheets und Skripte bleiben erhalten, ausgeschaltet.</string>
+    <string name="examples_confirm">Laden</string>
+    <string name="examples_done">Beispiel-Dashboard geladen</string>
+    <string name="examples_failed">Dafür braucht es eine Verbindung zu Home Assistant</string>
     <string name="example_style">Home-Stil</string>
     <string name="example_script">Home-Skript</string>
     <string name="example_title">Titel</string>

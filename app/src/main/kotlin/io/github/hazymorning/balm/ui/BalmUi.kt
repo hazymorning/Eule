@@ -46,12 +46,15 @@ import io.github.hazymorning.balm.ui.editor.EditorScreen
 import io.github.hazymorning.balm.ui.onboarding.LoginScreen
 import io.github.hazymorning.balm.ui.onboarding.SetupScreen
 import io.github.hazymorning.balm.ui.onboarding.WelcomeScreen
+import io.github.hazymorning.balm.ui.settings.AppearanceScreen
+import io.github.hazymorning.balm.ui.settings.BackupScreen
 import io.github.hazymorning.balm.ui.settings.ConnectionScreen
 import io.github.hazymorning.balm.ui.settings.FontsScreen
 import io.github.hazymorning.balm.ui.settings.SettingsScreen
+import io.github.hazymorning.balm.ui.settings.TemplatesScreen
 import io.github.hazymorning.balm.ui.theme.BalmTheme
-import io.github.hazymorning.balm.ui.theme.Motion
 import io.github.hazymorning.balm.ui.theme.Icons
+import io.github.hazymorning.balm.ui.theme.Motion
 import io.github.hazymorning.balm.ui.theme.Space
 
 /**
@@ -202,6 +205,9 @@ private fun Screen(graph: AppGraph, route: Route, moves: Moves) {
     val back = moves.back
     when (route) {
         Route.Settings -> SettingsScreen(graph, onBack = back, onNavigate = navigate, onEditDashboard = moves.editDashboard)
+        Route.Appearance -> AppearanceScreen(graph, onBack = back, onNavigate = navigate)
+        Route.Backup -> BackupScreen(graph, onBack = back)
+        Route.Templates -> TemplatesScreen(graph, onBack = back)
         is Route.Blocks -> BlocksScreen(
             graph,
             route.kind,
