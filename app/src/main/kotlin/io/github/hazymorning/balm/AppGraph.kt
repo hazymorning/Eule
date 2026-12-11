@@ -9,6 +9,7 @@ import androidx.lifecycle.ProcessLifecycleOwner
 import io.github.hazymorning.balm.content.Examples
 import io.github.hazymorning.balm.data.CatalogStore
 import io.github.hazymorning.balm.data.LegacyData
+import io.github.hazymorning.balm.data.DraftStore
 import io.github.hazymorning.balm.data.LibraryStore
 import io.github.hazymorning.balm.data.Server
 import io.github.hazymorning.balm.data.ServerStore
@@ -83,6 +84,7 @@ class AppGraph(private val app: Application) {
     val settings = SettingsStore(File(local, "settings.json"))
     val library = LibraryStore(File(shared, LIBRARY_FILE), scope)
     val stateCache = StateCache(File(local, "states.json"), entities, scope)
+    val drafts = DraftStore(File(local, "drafts.json"))
     private val networks = NetworkFingerprint(app.getSystemService(ConnectivityManager::class.java))
     private val credentials = object : Credentials {
         override suspend fun accessToken(base: HttpUrl, refresh: Boolean): String = token(base, refresh)
@@ -120,6 +122,7 @@ class AppGraph(private val app: Application) {
             stateCache.load()
             readyState.value = true
             catalog.load()
+            drafts.load()
             // The app may have ended between the login and the examples; they still come.
             if (signedIn.value && !settings.settings.value.examplesCreated) runSetup()
         }

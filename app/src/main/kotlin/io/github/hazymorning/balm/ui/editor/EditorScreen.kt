@@ -1,6 +1,7 @@
 package io.github.hazymorning.balm.ui.editor
 
 import android.view.ViewGroup
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -8,7 +9,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -40,7 +40,6 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -66,6 +65,8 @@ import io.github.hazymorning.balm.AppGraph
 import io.github.hazymorning.balm.R
 import io.github.hazymorning.balm.data.Block
 import io.github.hazymorning.balm.data.BlockKind
+import io.github.hazymorning.balm.ui.DiscardDialog
+import io.github.hazymorning.balm.ui.SaveBar
 import io.github.hazymorning.balm.ui.StateMessage
 import io.github.hazymorning.balm.ui.blocks.NameDialog
 import io.github.hazymorning.balm.ui.dashboard.rememberProblemText
@@ -83,6 +84,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 @Composable
@@ -114,11 +116,20 @@ private fun Editor(graph: AppGraph, initial: Block, onBack: () -> Unit) {
     val resources = LocalResources.current
     var selectionStart by rememberSaveable { mutableIntStateOf(0) }
     var selectionEnd by rememberSaveable { mutableIntStateOf(0) }
-    val state = remember { EditorState(initial.content, TextRange(selectionStart, selectionEnd).coerceTo(initial.content)) }
+    // A change that was not saved before the process ended comes back as it was: still not saved.
+    val state = remember {
+        val start = graph.drafts.get(id) ?: initial.content
+        EditorState(start, TextRange(selectionStart, selectionEnd).coerceTo(start))
+    }
     val text = state.value.text
     val catalog by graph.catalog.catalog.collectAsStateWithLifecycle()
     val library by graph.library.library.collectAsStateWithLifecycle()
     val name = library[id]?.name ?: initial.name
+    val saved = library[id]?.content ?: initial.content
+    val dirty = text != saved
+    var confirmDiscard by rememberSaveable { mutableStateOf(false) }
+    val leave = { if (dirty) confirmDiscard = true else onBack() }
+    BackHandler(enabled = dirty) { confirmDiscard = true }
     var showPreview by rememberSaveable { mutableStateOf(true) }
     var renaming by rememberSaveable { mutableStateOf(false) }
     var renameText by rememberSaveable { mutableStateOf(name) }
@@ -132,16 +143,22 @@ private fun Editor(graph: AppGraph, initial: Block, onBack: () -> Unit) {
         selectionStart = state.value.selection.start
         selectionEnd = state.value.selection.end
     }
-    LaunchedEffect(text) {
-        delay(SAVE_DELAY)
-        graph.library.setContent(id, text)
+    // Only saving applies a change; until then it waits on disk, so that the end of the process does not lose it.
+    LaunchedEffect(text, saved) {
+        delay(DRAFT_DELAY)
+        withContext(Dispatchers.IO) { if (text != saved) graph.drafts.put(id, text) else graph.drafts.remove(id) }
     }
-    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { graph.library.setContent(id, state.text) }
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
+        val unsaved = state.text.takeIf { it != saved }
+        graph.scope.launch(Dispatchers.IO) { if (unsaved != null) graph.drafts.put(id, unsaved) }
+    }
     DisposableEffect(Unit) {
-        onDispose {
-            graph.library.setContent(id, state.text)
-            graph.following.closeDraft(DRAFT)
-        }
+        onDispose { graph.following.closeDraft(DRAFT) }
+    }
+    fun save() {
+        val content = state.text
+        graph.library.setContent(id, content)
+        graph.scope.launch(Dispatchers.IO) { graph.drafts.remove(id) }
     }
     LaunchedEffect(text, catalog) {
         delay(LINT_DELAY)
@@ -167,7 +184,7 @@ private fun Editor(graph: AppGraph, initial: Block, onBack: () -> Unit) {
             Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = Space.s, vertical = Space.s).heightIn(min = 64.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            IconButton(onClick = onBack) { Icon(Icons.Back, contentDescription = stringResource(R.string.action_back)) }
+            IconButton(onClick = leave) { Icon(Icons.Back, contentDescription = stringResource(R.string.action_back)) }
             Column(
                 Modifier
                     .weight(1f)
@@ -257,6 +274,18 @@ private fun Editor(graph: AppGraph, initial: Block, onBack: () -> Unit) {
                 }
                 state.insert(symbol, caret)
             },
+        )
+        SaveBar(dirty, ::save, Modifier.navigationBarsPadding())
+    }
+
+    if (confirmDiscard) {
+        DiscardDialog(
+            onDiscard = {
+                confirmDiscard = false
+                graph.scope.launch(Dispatchers.IO) { graph.drafts.remove(id) }
+                onBack()
+            },
+            onKeep = { confirmDiscard = false },
         )
     }
 
@@ -412,7 +441,6 @@ private fun SuggestionBar(
     Row(
         Modifier
             .fillMaxWidth()
-            .navigationBarsPadding()
             .horizontalScroll(rememberScrollState())
             .padding(horizontal = Space.m, vertical = Space.s)
             .testTag("suggestions"),
@@ -509,7 +537,7 @@ private val BlockKind.placeholder: Int
     }
 
 private const val DRAFT = "editor"
-private const val SAVE_DELAY = 300L
+private const val DRAFT_DELAY = 300L
 private const val LINT_DELAY = 250L
 private const val PREVIEW_DELAY = 450L
 private const val MAX_RUNTIME_PROBLEMS = 20

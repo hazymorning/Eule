@@ -1,5 +1,11 @@
 package io.github.hazymorning.balm.ui.settings
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -35,12 +41,13 @@ import io.github.hazymorning.balm.ha.ConnectionStatus
 import io.github.hazymorning.balm.ha.LocalAddress
 import io.github.hazymorning.balm.ha.normalizeServerUrl
 import io.github.hazymorning.balm.ui.Card
+import io.github.hazymorning.balm.ui.DiscardDialog
 import io.github.hazymorning.balm.ui.Field
 import io.github.hazymorning.balm.ui.Header
 import io.github.hazymorning.balm.ui.ListRow
-import io.github.hazymorning.balm.ui.PrimaryButton
 import io.github.hazymorning.balm.ui.QuietButton
 import io.github.hazymorning.balm.ui.Route
+import io.github.hazymorning.balm.ui.SaveBar
 import io.github.hazymorning.balm.ui.SectionTitle
 import io.github.hazymorning.balm.ui.Snackbars
 import io.github.hazymorning.balm.ui.theme.BalmTheme
@@ -66,6 +73,9 @@ fun ConnectionScreen(graph: AppGraph, onBack: () -> Unit, onNavigate: (Route) ->
     var confirmLogout by rememberSaveable { mutableStateOf(false) }
     var leaving by remember { mutableStateOf(false) }
     val changed = internal.trim() != server?.internalUrl.orEmpty() || external.trim() != server?.externalUrl.orEmpty()
+    var confirmDiscard by rememberSaveable { mutableStateOf(false) }
+    val leave = { if (changed) confirmDiscard = true else onBack() }
+    BackHandler(enabled = changed) { confirmDiscard = true }
 
     fun save() {
         scope.launch {
@@ -96,77 +106,93 @@ fun ConnectionScreen(graph: AppGraph, onBack: () -> Unit, onNavigate: (Route) ->
         }
     }
 
-    Box(Modifier.fillMaxSize()) {
-        Column(
-            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).imePadding().navigationBarsPadding()
-                .padding(bottom = Space.xxl),
-        ) {
-            Header(title = server?.name ?: stringResource(R.string.connection_title), subtitle = server?.url, onBack = onBack)
+    Column(Modifier.fillMaxSize().imePadding()) {
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+            Column(
+                Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+                    .then(if (changed) Modifier else Modifier.navigationBarsPadding())
+                    .padding(bottom = Space.xxl),
+            ) {
+                Header(title = server?.name ?: stringResource(R.string.connection_title), subtitle = server?.url, onBack = leave)
 
-            Card(Modifier.padding(horizontal = Space.l).fillMaxWidth()) {
-                ListRow(
-                    title = statusText(status),
-                    subtitle = stringResource(R.string.connection_status_hint),
-                    icon = Icons.Link,
-                    trailing = {
-                        if (status is ConnectionStatus.LoginRequired) {
-                            QuietButton(stringResource(R.string.connection_sign_in_again), { onNavigate(Route.Login()) })
-                        } else {
-                            QuietButton(stringResource(R.string.connection_retry), graph::connectNow)
-                        }
-                    },
-                )
-            }
+                Card(Modifier.padding(horizontal = Space.l).fillMaxWidth()) {
+                    ListRow(
+                        title = statusText(status),
+                        subtitle = stringResource(R.string.connection_status_hint),
+                        icon = Icons.Link,
+                        trailing = {
+                            if (status is ConnectionStatus.LoginRequired) {
+                                QuietButton(stringResource(R.string.connection_sign_in_again), { onNavigate(Route.Login()) })
+                            } else {
+                                QuietButton(stringResource(R.string.connection_retry), graph::connectNow)
+                            }
+                        },
+                    )
+                }
 
-            SectionTitle(stringResource(R.string.connection_addresses))
-            Column(Modifier.padding(horizontal = Space.screen), verticalArrangement = Arrangement.spacedBy(Space.xl)) {
-                Text(stringResource(R.string.connection_addresses_hint), style = MaterialTheme.typography.bodyMedium, color = palette.inkMuted)
-                Field(
-                    value = internal,
-                    onValueChange = {
-                        internal = it
-                        internalError = null
-                    },
-                    label = stringResource(R.string.connection_internal),
-                    placeholder = stringResource(R.string.connection_internal_placeholder),
-                    error = internalError,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, autoCorrectEnabled = false),
-                    fieldModifier = Modifier.testTag("internal-url"),
-                )
-                Field(
-                    value = external,
-                    onValueChange = {
-                        external = it
-                        externalError = null
-                    },
-                    label = stringResource(R.string.connection_external),
-                    placeholder = stringResource(R.string.connection_external_placeholder),
-                    error = externalError,
-                    hint = stringResource(R.string.connection_external_hint),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, autoCorrectEnabled = false),
-                    fieldModifier = Modifier.testTag("external-url"),
-                )
-                PrimaryButton(stringResource(R.string.connection_save), ::save, enabled = changed)
-            }
+                SectionTitle(stringResource(R.string.connection_addresses))
+                Column(Modifier.padding(horizontal = Space.screen), verticalArrangement = Arrangement.spacedBy(Space.xl)) {
+                    Text(stringResource(R.string.connection_addresses_hint), style = MaterialTheme.typography.bodyMedium, color = palette.inkMuted)
+                    Field(
+                        value = internal,
+                        onValueChange = {
+                            internal = it
+                            internalError = null
+                        },
+                        label = stringResource(R.string.connection_internal),
+                        placeholder = stringResource(R.string.connection_internal_placeholder),
+                        error = internalError,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, autoCorrectEnabled = false),
+                        fieldModifier = Modifier.testTag("internal-url"),
+                    )
+                    Field(
+                        value = external,
+                        onValueChange = {
+                            external = it
+                            externalError = null
+                        },
+                        label = stringResource(R.string.connection_external),
+                        placeholder = stringResource(R.string.connection_external_placeholder),
+                        error = externalError,
+                        hint = stringResource(R.string.connection_external_hint),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, autoCorrectEnabled = false),
+                        fieldModifier = Modifier.testTag("external-url"),
+                    )
+                }
 
-            SectionTitle(stringResource(R.string.connection_account))
-            Card(Modifier.padding(horizontal = Space.l).fillMaxWidth()) {
-                ListRow(
-                    title = stringResource(R.string.connection_sign_in_again),
-                    subtitle = stringResource(R.string.connection_sign_in_again_hint),
-                    icon = Icons.Refresh,
-                    onClick = { onNavigate(Route.Login()) },
-                )
-                ListRow(
-                    title = stringResource(R.string.connection_logout),
-                    subtitle = stringResource(R.string.connection_logout_hint),
-                    icon = Icons.Logout,
-                    onClick = { confirmLogout = true },
-                    modifier = Modifier.testTag("logout"),
-                )
+                SectionTitle(stringResource(R.string.connection_account))
+                Card(Modifier.padding(horizontal = Space.l).fillMaxWidth()) {
+                    ListRow(
+                        title = stringResource(R.string.connection_sign_in_again),
+                        subtitle = stringResource(R.string.connection_sign_in_again_hint),
+                        icon = Icons.Refresh,
+                        onClick = { onNavigate(Route.Login()) },
+                    )
+                    ListRow(
+                        title = stringResource(R.string.connection_logout),
+                        subtitle = stringResource(R.string.connection_logout_hint),
+                        icon = Icons.Logout,
+                        onClick = { confirmLogout = true },
+                        modifier = Modifier.testTag("logout"),
+                    )
+                }
             }
+            Snackbars(snackbars, Modifier.align(Alignment.BottomCenter).then(if (changed) Modifier else Modifier.navigationBarsPadding()))
         }
-        Snackbars(snackbars, Modifier.align(Alignment.BottomCenter).navigationBarsPadding())
+        // Changed addresses apply only once saved, with the button at the screen's bottom.
+        AnimatedVisibility(visible = changed, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
+            SaveBar(dirty = true, onSave = ::save, modifier = Modifier.navigationBarsPadding(), label = stringResource(R.string.connection_save))
+        }
+    }
+
+    if (confirmDiscard) {
+        DiscardDialog(
+            onDiscard = {
+                confirmDiscard = false
+                onBack()
+            },
+            onKeep = { confirmDiscard = false },
+        )
     }
 
     if (confirmLogout) {

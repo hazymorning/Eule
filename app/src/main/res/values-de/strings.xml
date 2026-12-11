@@ -6,6 +6,12 @@
     <string name="action_delete">Löschen</string>
     <string name="action_dismiss">Ausblenden</string>
     <string name="action_rename">Umbenennen</string>
+    <string name="action_save">Speichern</string>
+    <string name="action_saved">Gespeichert</string>
+    <string name="action_discard">Verwerfen</string>
+    <string name="action_keep_editing">Weiter bearbeiten</string>
+    <string name="discard_title">Änderungen verwerfen?</string>
+    <string name="discard_message">Was du hier geändert hast, ist noch nicht gespeichert.</string>
     <string name="action_try_again">Erneut versuchen</string>
     <string name="action_undo">Rückgängig</string>
 

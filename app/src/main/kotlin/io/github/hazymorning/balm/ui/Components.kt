@@ -19,6 +19,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -40,6 +41,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.error
@@ -52,7 +55,6 @@ import io.github.hazymorning.balm.R
 import io.github.hazymorning.balm.ui.theme.BalmTheme
 import io.github.hazymorning.balm.ui.theme.Icons
 import io.github.hazymorning.balm.ui.theme.Space
-import androidx.compose.ui.res.stringResource
 
 /** The top of a screen: a way back, the title in plain type and room to breathe; no bar. */
 @Composable
@@ -191,6 +193,31 @@ fun PrimaryButton(
         }
         Text(text, style = MaterialTheme.typography.labelLarge)
     }
+}
+
+/** The one way to apply what a screen edits: a wide button at its bottom. */
+@Composable
+fun SaveBar(dirty: Boolean, onSave: () -> Unit, modifier: Modifier = Modifier, label: String? = null) {
+    Box(modifier.fillMaxWidth().padding(horizontal = Space.l, vertical = Space.m)) {
+        PrimaryButton(
+            text = if (dirty) label ?: stringResource(R.string.action_save) else stringResource(R.string.action_saved),
+            onClick = onSave,
+            enabled = dirty,
+            modifier = Modifier.fillMaxWidth().testTag("save"),
+        )
+    }
+}
+
+/** Asks before changes that were not saved are thrown away. */
+@Composable
+fun DiscardDialog(onDiscard: () -> Unit, onKeep: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onKeep,
+        title = { Text(stringResource(R.string.discard_title)) },
+        text = { Text(stringResource(R.string.discard_message)) },
+        confirmButton = { QuietButton(stringResource(R.string.action_discard), onDiscard, Modifier.testTag("discard")) },
+        dismissButton = { QuietButton(stringResource(R.string.action_keep_editing), onKeep) },
+    )
 }
 
 @Composable

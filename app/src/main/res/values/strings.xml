@@ -6,6 +6,12 @@
     <string name="action_delete">Delete</string>
     <string name="action_dismiss">Dismiss</string>
     <string name="action_rename">Rename</string>
+    <string name="action_save">Save</string>
+    <string name="action_saved">Saved</string>
+    <string name="action_discard">Discard</string>
+    <string name="action_keep_editing">Keep editing</string>
+    <string name="discard_title">Discard changes?</string>
+    <string name="discard_message">What you changed here is not saved yet.</string>
     <string name="action_try_again">Try again</string>
     <string name="action_undo">Undo</string>
 
