@@ -462,10 +462,11 @@ fun Toasts(state: SnackbarHostState, modifier: Modifier = Modifier) {
     LaunchedEffect(current, held) {
         if (current == null || held) return@LaunchedEffect
         val action = current.visuals.actionLabel != null
+        // No message waits for ever: Material makes one with an action wait until it is answered, which would leave
+        // an undo standing over the screen; it goes after a while like the others, only later.
         val wanted = when (current.visuals.duration) {
-            SnackbarDuration.Short -> if (action) TOAST_WITH_ACTION else TOAST_SHORT
             SnackbarDuration.Long -> TOAST_LONG
-            SnackbarDuration.Indefinite -> return@LaunchedEffect
+            else -> if (action) TOAST_WITH_ACTION else TOAST_SHORT
         }
         delay(accessibility?.calculateRecommendedTimeoutMillis(wanted, containsIcons = false, containsText = true, containsControls = action) ?: wanted)
         current.dismiss()
