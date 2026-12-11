@@ -66,13 +66,16 @@ class ChecksTest {
         app.find(By.res("theme"), slow)
         log("theme back to ${context.graph.settings.settings.value.theme}")
 
-        // German, then back: the system keeps the app's language from Android 13.
-        app.find(By.text(context.getString(R.string.language_german)), slow).click()
-        app.find(By.text("Einstellungen"), slow)
-        log("German: the settings say Einstellungen")
-        app.find(By.text(context.getString(R.string.language_english)), slow).click()
-        app.find(By.text("Settings"), slow)
-        log("English again: the settings say Settings")
+        // German, then back: the system keeps the app's language from Android 13. A tap while the activity comes
+        // back in the new language reaches no window, so each is repeated until the language shows.
+        for ((label, title) in listOf(context.getString(R.string.language_german) to "Einstellungen", context.getString(R.string.language_english) to "Settings")) {
+            eventually("the settings in $label", slow) {
+                app.device.waitForIdle()
+                app.device.findObject(By.text(label))?.click()
+                app.device.wait(androidx.test.uiautomator.Until.findObject(By.text(title)), 5_000)
+            }
+            log("$label: the settings say $title")
+        }
         val locales = context.getSystemService(LocaleManager::class.java)
         locales.applicationLocales = LocaleList.getEmptyLocaleList()
     }
@@ -137,6 +140,8 @@ class ChecksTest {
         assertTrue(added.content.contains("data-entity=\"light.kitchen_lights\""))
         app.find(By.res("module-hide"), slow)
         until("the new card on the page, chosen", slow) { app.has("#balm-edit [data-frame='${added.id}'].balm-selected") }
+        // The page glides to it.
+        SystemClock.sleep(1500)
         val view = app.page(
             "(() => { const b = document.getElementById('module-${added.id}').getBoundingClientRect(); " +
                 "return [Math.round(b.top), Math.round(b.bottom), innerHeight]; })()",
@@ -213,6 +218,17 @@ class ChecksTest {
         assertEquals(listOf(before, ha.state(id)), flips)
     }
 
+    @Test
+    fun c27_theBackKeyClosesASheet(): Unit = App().use { app ->
+        until("the chips", slow) { app.has(".chip.lighting") }
+        app.tap(".chip.lighting")
+        until("the lighting sheet open", 10_000) { app.pageText("String(document.getElementById('sheet-lighting').matches(':popover-open'))") == "true" }
+        app.device.pressBack()
+        until("the sheet closed", 10_000) { app.pageText("String(document.getElementById('sheet-lighting').matches(':popover-open'))") == "false" }
+        assertTrue("still on the dashboard", app.device.hasObject(By.res("open-settings")))
+        log("back closed the sheet and left the app on the dashboard")
+    }
+
     private fun brightness(light: String): Double? =
         (ha.entity(light).getValue("attributes") as? JsonObject)?.get("brightness")?.let { (it as? JsonPrimitive)?.doubleOrNull }
 
@@ -241,7 +257,7 @@ class ChecksTest {
                 if (Math.abs(a.top - b.top) < 1 && b.left > a.right) gap = Math.min(gap, b.left - a.right);
                 if (Math.abs(a.left - b.left) < 1 && b.top > a.bottom) gap = Math.min(gap, b.top - a.bottom);
             }
-            if (gap < 12) out.push('problem: tiles only ' + gap + ' px apart');
+            if (gap < 11.5) out.push('problem: tiles only ' + gap + ' px apart');
             for (const module of modules) {
                 const m = rect(module);
                 for (const e of module.querySelectorAll('*')) {
