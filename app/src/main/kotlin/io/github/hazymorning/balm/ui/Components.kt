@@ -146,7 +146,8 @@ fun ListRow(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (icon != null) {
-                Icon(icon, contentDescription = null, tint = BalmTheme.palette.accent)
+                // Quiet like the text beside it: blue is kept for what is chosen and for the main action.
+                Icon(icon, contentDescription = null, tint = BalmTheme.palette.inkMuted)
                 Spacer(Modifier.size(Space.l + Space.xs))
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
