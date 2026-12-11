@@ -11,7 +11,7 @@ except ET.ParseError:
     sys.exit()
 for n in root.iter('node'):
     if n.get('resource-id') == '$1' or ('$2' and n.get('text') == '$2'):
-        print(n.get('bounds'), '|', n.get('text'), '|', n.get('enabled'))
+        print(n.get('bounds'), '|', repr(n.get('text')), '|', n.get('enabled'))
         break
 "; }
 center() { python3 -c "

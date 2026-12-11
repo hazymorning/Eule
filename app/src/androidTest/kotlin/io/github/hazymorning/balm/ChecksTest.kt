@@ -62,8 +62,10 @@ class ChecksTest {
         app.tap(".dock a[href='#media']")
         until("the media section in view and marked", 10_000) {
             app.pageText(
-                "String(scrollY > 0 && document.getElementById('media').getBoundingClientRect().top < innerHeight / 2 && " +
-                    "document.querySelector(\".dock a[href='#media']\").getAttribute('aria-current') === 'true')",
+                "(() => { const header = document.getElementById('media').getBoundingClientRect(); " +
+                    "const dock = document.querySelector('.dock').getBoundingClientRect(); " +
+                    "return String(scrollY > 0 && header.top >= 0 && header.bottom <= dock.top && " +
+                    "document.querySelector(\".dock a[href='#media']\").getAttribute('aria-current') === 'true'); })()",
             ) == "true"
         }
         log("menu scrolled to media (scrollY ${app.pageText("String(scrollY)")}) and marked it")
