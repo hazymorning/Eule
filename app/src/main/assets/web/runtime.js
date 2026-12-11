@@ -16,6 +16,10 @@
   const PENDING_LIMIT = 10000;
   const OWN_ATTRIBUTES = new Set(["data-state", "data-pending", "data-error", "aria-pressed"]);
   const READ_ONLY = new Set(["weather.get_forecasts", "calendar.get_events", "todo.get_items"]);
+  // Modules of views out of sight are bound while the page is idle, as long as a little of the moment is left, and
+  // at the latest after a while.
+  const IDLE_LEFT = 4;
+  const IDLE_WAIT = 600;
 
   const native = window.balmNative;
   // A page that is being replaced may still talk; the app listens only to the one it loaded last.
@@ -173,10 +177,11 @@
   }
 
   function bindTree(top) {
+    if (waitsUnbound(top)) return;
     if (top.nodeType === Node.TEXT_NODE) return bindText(top);
     if (top.nodeType !== Node.ELEMENT_NODE) return;
     bindElement(top);
-    const walker = document.createTreeWalker(top, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
+    const walker = document.createTreeWalker(top, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, waiting.size ? passWaiting : null);
     for (let node = walker.nextNode(); node; node = walker.nextNode()) {
       if (node.nodeType === Node.TEXT_NODE) bindText(node);
       else bindElement(node);
@@ -1253,22 +1258,86 @@
   const observer = new MutationObserver((records) => {
     for (const record of records) {
       if (record.type === "attributes") {
-        if (record.target.isConnected) attributeChanged(record.target, record.attributeName);
+        if (record.attributeName === "hidden" && waiting.has(record.target)) {
+          if (!record.target.hidden) wake(record.target);
+        } else if (record.target.isConnected) {
+          attributeChanged(record.target, record.attributeName);
+        }
       } else if (record.type === "characterData") {
         if (record.target.isConnected && bound.has(record.target)) textChanged(record.target);
       } else {
-        for (const node of record.removedNodes) if (!node.isConnected) unbindTree(node);
+        for (const node of record.removedNodes) {
+          if (node.isConnected) continue;
+          waiting.delete(node);
+          unbindTree(node);
+        }
         for (const node of record.addedNodes) if (node.isConnected) bindTree(node);
         if (record.target instanceof Element && record.target.isConnected) resyncValue(record.target.closest("select"));
       }
     }
   });
 
+  // Views: a module whose own element names views in data-view shows in those only; in sight is the view that
+  // #name names, or else the first one a link with data-view-link leads to. The page's script may show them its own
+  // way too. A module of another view waits unbound until it shows or the page is idle, so that a large dashboard
+  // opens with what is in sight and readies the rest after its first frame.
+  const waiting = new Set();
+  const passWaiting = (node) => (waiting.has(node) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT);
+
+  function waitsUnbound(node) {
+    if (!waiting.size) return false;
+    const element = node.nodeType === Node.ELEMENT_NODE ? node : node.parentElement;
+    const section = element && element.closest("[data-module]");
+    return Boolean(section) && waiting.has(section);
+  }
+
+  function wake(section) {
+    if (!waiting.delete(section)) return;
+    if (section.isConnected) bindTree(section);
+  }
+
+  function viewInSight() {
+    const names = [...new Set(Array.from(document.querySelectorAll("[data-view-link]"), (link) => link.dataset.viewLink))];
+    if (!names.length) return null;
+    let named = location.hash.slice(1);
+    try {
+      named = decodeURIComponent(named);
+    } catch (error) {
+      named = "";
+    }
+    return names.includes(named) ? named : names[0];
+  }
+
+  function showView(holding) {
+    const name = viewInSight();
+    if (name === null) return;
+    for (const section of root.querySelectorAll(":scope > [data-module]")) {
+      const tagged = section.querySelector(":scope > [data-view]");
+      const hide = Boolean(tagged) && !tagged.dataset.view.split(/\s+/).includes(name);
+      if (section.hidden !== hide) section.hidden = hide;
+      if (hide && holding) waiting.add(section);
+      else if (!hide) wake(section);
+    }
+  }
+
+  function wakeWhenIdle() {
+    if (!waiting.size) return;
+    const idle = window.requestIdleCallback || ((callback) => setTimeout(() => callback({ didTimeout: true, timeRemaining: () => 0 }), 100));
+    idle((deadline) => {
+      for (const section of waiting) {
+        wake(section);
+        if (deadline.timeRemaining() < IDLE_LEFT) break;
+      }
+      wakeWhenIdle();
+    }, { timeout: IDLE_WAIT });
+  }
+
   // Binding starts once the document is parsed and before deferred scripts run, so that they find it live.
   function start() {
     if (root) return;
     root = document.querySelector("[data-balm-root]") || document.body;
     insertModules();
+    showView(true);
     // What scripts add outside the board, such as a dialog on the body, follows the same rules as the modules.
     bindTree(document.body);
     observer.observe(document.body, { childList: true, subtree: true, attributes: true, characterData: true });
@@ -1276,12 +1345,16 @@
 
   // A page that went to a view of its own (#name) returns to its start with the app's back key, before the app goes.
   const away = () => location.hash.length > 1;
-  addEventListener("hashchange", () => send({ t: "view", away: away() }));
+  addEventListener("hashchange", () => {
+    if (root) showView(false);
+    send({ t: "view", away: away() });
+  });
 
   function reveal() {
     start();
     document.documentElement.classList.add("balm-ready");
     send({ t: "ready", background: getComputedStyle(document.body).backgroundColor, away: away() });
+    wakeWhenIdle();
   }
 
   if (document.readyState === "loading") {

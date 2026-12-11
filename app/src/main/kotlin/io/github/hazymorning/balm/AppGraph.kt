@@ -45,6 +45,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -125,10 +126,9 @@ class AppGraph(private val app: Application) {
         settings.load()
         signedInState.value = servers.server.value != null && tokens.exists()
         scope.launch(Dispatchers.IO) {
-            library.load()
-            fonts.load()
-            stateCache.load()
-            drafts.load()
+            // Each lies in files of its own, so they are read side by side; the editor needs the drafts as soon as
+            // the dashboard needs the rest.
+            listOf(launch { library.load() }, launch { fonts.load() }, launch { stateCache.load() }, launch { drafts.load() }).joinAll()
             readyState.value = true
             catalog.load()
             // The app may have ended between the login and the examples; they still come.

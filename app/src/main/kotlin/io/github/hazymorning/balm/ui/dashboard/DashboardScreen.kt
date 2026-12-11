@@ -94,6 +94,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
 
 /** The start screen: the user's own page, edge to edge, with a way into the settings and a quiet connection hint. */
@@ -230,8 +231,12 @@ fun DashboardScreen(
     val font = graph.settings.settings.collectAsStateWithLifecycle().value.dashboardFont
     LaunchedEffect(host, library, language, loaded, fonts, font) {
         // Also while a screen covers the dashboard: coming back, the page is ready and does not load before the eyes.
+        // A large dashboard takes a moment to write, which the main thread does not wait for.
         if (host != null && loaded) {
-            host.show(PageBuilder.dashboard(library, graph.entities.snapshot.value, pageInsets, language, PageFonts(fonts, font)))
+            val snapshot = graph.entities.snapshot.value
+            val insets = pageInsets
+            val page = withContext(Dispatchers.Default) { PageBuilder.dashboard(library, snapshot, insets, language, PageFonts(fonts, font)) }
+            host.show(page)
         }
     }
     LaunchedEffect(host, pageInsets) { host?.setInsets(pageInsets) }

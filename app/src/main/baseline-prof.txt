@@ -1,0 +1,7 @@
+# Compiled ahead of time once the app is installed, so that a start does not wait for the interpreter.
+# The app's own code: its start, the dashboard and the screens over it.
+Lio/github/hazymorning/balm/**;
+HSPLio/github/hazymorning/balm/**->**(**)**
+# JSON, which every start reads and writes: the library, the last known states and the page's data.
+Lkotlinx/serialization/json/**;
+HSPLkotlinx/serialization/json/**->**(**)**

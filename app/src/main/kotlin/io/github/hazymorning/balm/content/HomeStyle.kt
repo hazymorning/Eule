@@ -1781,7 +1781,7 @@ object HomeStyle {
           const line = document.querySelector("[data-today]");
           if (!line) return;
           const options = { weekday: "long", day: "numeric", month: "long" };
-          line.textContent = new Intl.DateTimeFormat(document.documentElement.lang || undefined, options).format(new Date());
+          line.textContent = homeFormat("date", options).format(new Date());
         }
 
         // The menu bar scrolls to its section and marks the one in view.
@@ -1995,7 +1995,7 @@ object HomeStyle {
         function showForecasts() {
           for (const list of document.querySelectorAll("[data-forecast]")) {
             const id = list.dataset.forecast;
-            const day = new Intl.DateTimeFormat(document.documentElement.lang || undefined, { weekday: "short" });
+            const day = homeFormat("date", { weekday: "short" });
             const load = () => ha.call("weather.get_forecasts", { type: "daily" }, { entity_id: id }).then((answer) => {
               const days = ((answer && answer[id]) || {}).forecast || [];
               list.replaceChildren(...days.slice(0, 5).map((item) => {
@@ -2019,22 +2019,32 @@ object HomeStyle {
         }
 
         function when(value) {
-          const lang = document.documentElement.lang || undefined;
           if (/^\d{2}:\d{2}/.test(value)) return value.slice(0, 5);
           const date = new Date(value.includes("T") || value.length <= 10 ? value : value.replace(" ", "T"));
           if (Number.isNaN(date.getTime())) return value;
-          if (value.length <= 10) return new Intl.DateTimeFormat(lang, { day: "numeric", month: "long" }).format(date);
+          if (value.length <= 10) return homeFormat("date", { day: "numeric", month: "long" }).format(date);
           const today = new Date().toDateString() === date.toDateString();
           const options = today ? { hour: "2-digit", minute: "2-digit" } : { weekday: "short", hour: "2-digit", minute: "2-digit" };
-          return new Intl.DateTimeFormat(lang, options).format(date);
+          return homeFormat("date", options).format(date);
         }
 
         function percent(share) {
-          return new Intl.NumberFormat(document.documentElement.lang || undefined, { style: "percent" }).format(share);
+          return homeFormat("number", { style: "percent" }).format(share);
         }
 
         function decimal(value) {
-          return new Intl.NumberFormat(document.documentElement.lang || undefined, { maximumFractionDigits: 1 }).format(value);
+          return homeFormat("number", { maximumFractionDigits: 1 }).format(value);
+        }
+
+        // A format in the page's language, made once: making one takes long, and a page shows many numbers at once.
+        function homeFormat(kind, options) {
+          const made = homeFormat.made || (homeFormat.made = new Map());
+          const key = kind + JSON.stringify(options);
+          if (!made.has(key)) {
+            const lang = document.documentElement.lang || undefined;
+            made.set(key, kind === "number" ? new Intl.NumberFormat(lang, options) : new Intl.DateTimeFormat(lang, options));
+          }
+          return made.get(key);
         }
 
         showViews();
