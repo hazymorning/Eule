@@ -219,7 +219,7 @@ fun <T> ChoiceRow(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> 
     ) {
         options.forEach { (value, label) ->
             val chosen = value == selected
-            val background by animateColorAsState(if (chosen) palette.raised else palette.sunken, label = "choice")
+            val background by animateColorAsState(if (chosen) palette.raised else palette.sunken)
             Box(
                 Modifier
                     .weight(1f)

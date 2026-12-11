@@ -44,6 +44,13 @@ android {
         generateLocaleConfig = true
     }
 
+    // Before Android 13 the app switches its language itself, so every language ships in the base.
+    bundle {
+        language {
+            enableSplit = false
+        }
+    }
+
     testOptions {
         // Each step of the flow test starts the app in a new process, as a restart would.
         execution = "ANDROIDX_TEST_ORCHESTRATOR"
