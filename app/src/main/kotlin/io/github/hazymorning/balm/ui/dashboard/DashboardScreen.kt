@@ -324,7 +324,7 @@ fun DashboardScreen(
     val lightPage = ColorUtils.calculateLuminance(base) > 0.5
     val bandColor = Color(ColorUtils.blendARGB(base, android.graphics.Color.BLACK, if (lightPage) BAND_SHADE_LIGHT else BAND_SHADE_DARK))
     val bandInk = Color(ColorUtils.blendARGB(base, if (lightPage) android.graphics.Color.BLACK else android.graphics.Color.WHITE, BAND_INK))
-    val barInk = if (lightPage) palette.ink else Color(0xFFE4DFD8)
+    val barInk = if (lightPage) palette.ink else Color(0xFFE3E3E3)
     val barMuted = Color(ColorUtils.blendARGB(base, if (lightPage) android.graphics.Color.BLACK else android.graphics.Color.WHITE, BAR_MUTED))
     val dashboardShown = host != null && !hidden && !empty
 
