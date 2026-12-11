@@ -81,7 +81,11 @@ jobs:
           profile: pixel_6
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
-          script: ./gradlew connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.haUrl=http://10.0.2.2:8123 || (adb logcat -d > logcat.txt; exit 1)
+          # An app that hung while the emulator booted must not cover the app under test with its dialog.
+          script: |
+            adb shell settings put global hide_error_dialogs 1
+            adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS
+            ./gradlew connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.haUrl=http://10.0.2.2:8123 || (adb logcat -d > logcat.txt; exit 1)
       - name: Keep the reports
         if: failure()
         uses: actions/upload-artifact@v4
@@ -203,7 +207,10 @@ jobs:
           profile: pixel_6
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
-          script: python3 testing/install-over.py Balm-*.apk
+          script: |
+            adb shell settings put global hide_error_dialogs 1
+            adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS
+            python3 testing/install-over.py Balm-*.apk
 
   publish:
     name: Signed pre-release
