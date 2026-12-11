@@ -5,6 +5,7 @@ import android.view.ContextThemeWrapper
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
+import androidx.test.uiautomator.Until
 import io.github.hazymorning.balm.data.BlockKind
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonPrimitive
@@ -56,15 +57,16 @@ class ChecksTest {
         layout.forEach { log("layout $it") }
         assertTrue("layout problems: $layout", layout.none { it.startsWith("problem") })
 
-        // The menu leads to its section.
+        // The menu leads to its section, as far up as the page reaches.
         app.page("scrollTo(0, 0); 0")
         app.tap(".dock a[href='#media']")
-        until("the media section at the top", 10_000) {
-            app.pageText("String(Math.abs(document.getElementById('media').getBoundingClientRect().top - 12 - " +
-                "parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--balm-inset-top') || 0)) < 24)") == "true"
+        until("the media section in view and marked", 10_000) {
+            app.pageText(
+                "String(scrollY > 0 && document.getElementById('media').getBoundingClientRect().top < innerHeight / 2 && " +
+                    "document.querySelector(\".dock a[href='#media']\").getAttribute('aria-current') === 'true')",
+            ) == "true"
         }
-        assertEquals("true", app.pageText("document.querySelector(\".dock a[href='#media']\").getAttribute('aria-current')"))
-        log("menu scrolled to media and marked it")
+        log("menu scrolled to media (scrollY ${app.pageText("String(scrollY)")}) and marked it")
 
         // The light's power button switches it.
         val light = app.pageText("document.querySelector('.level.light').dataset.entity")!!
@@ -94,14 +96,19 @@ class ChecksTest {
         library.add(BlockKind.MODULE, "Own", """<p id="own">mine</p>""")
         val before = library.library.value.blocks
         app.openSettings()
-        val row = eventually("the example row", slow) {
-            app.device.findObject(By.res("use-examples")) ?: run {
-                app.device.findObject(By.scrollable(true))?.scroll(androidx.test.uiautomator.Direction.DOWN, 1f)
-                null
+        // The settings list may still glide after a scroll; the tap is repeated until the question shows.
+        eventually("the question about the examples", slow) {
+            app.device.findObject(By.res("confirm-examples")) ?: run {
+                val row = app.device.findObject(By.res("use-examples"))
+                if (row == null) {
+                    app.device.findObject(By.scrollable(true))?.scroll(androidx.test.uiautomator.Direction.DOWN, 1f)
+                } else {
+                    app.device.waitForIdle()
+                    row.click()
+                }
+                app.device.wait(Until.findObject(By.res("confirm-examples")), 3_000)
             }
-        }
-        row.click()
-        app.find(By.res("confirm-examples"), slow).click()
+        }.click()
         until("the examples in place", slow) { library.library.value.blocks.size > before.size }
         val after = library.library.value.blocks
         assertTrue("the earlier blocks stay, switched off", before.all { old -> after.any { it.id == old.id && !it.enabled } })

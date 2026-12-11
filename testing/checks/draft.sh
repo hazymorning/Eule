@@ -38,7 +38,7 @@ tap block-name
 $A shell input text "Kept%sdraft"
 tap confirm-name
 tap code
-$A shell input text "<p>Draft%stext</p>"
+$A shell input text "Draft%stext"
 sleep 2
 echo "typed: '$(node code | cut -d'|' -f2)', save: $(node save | cut -d'|' -f2-)"
 $A shell input keyevent KEYCODE_HOME
