@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
@@ -22,8 +23,11 @@ import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -41,6 +45,7 @@ import io.github.hazymorning.balm.ha.ConnectionStatus
 import io.github.hazymorning.balm.ui.Card
 import io.github.hazymorning.balm.ui.Header
 import io.github.hazymorning.balm.ui.ListRow
+import io.github.hazymorning.balm.ui.QuietButton
 import io.github.hazymorning.balm.ui.Route
 import io.github.hazymorning.balm.ui.SectionTitle
 import io.github.hazymorning.balm.ui.Snackbars
@@ -69,6 +74,7 @@ fun SettingsScreen(graph: AppGraph, onBack: () -> Unit, onNavigate: (Route) -> U
     }
 
     val transfer = rememberTransfer(graph, ::say)
+    var confirmExamples by rememberSaveable { mutableStateOf(false) }
     val exportBackup = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(Transfer.BACKUP_MIME)) { uri ->
         if (uri != null) {
             scope.launch {
@@ -149,6 +155,13 @@ fun SettingsScreen(graph: AppGraph, onBack: () -> Unit, onNavigate: (Route) -> U
                     icon = Icons.Upload,
                     onClick = transfer::pick,
                 )
+                ListRow(
+                    title = stringResource(R.string.examples_use),
+                    subtitle = stringResource(R.string.examples_use_hint),
+                    icon = Icons.Modules,
+                    onClick = { confirmExamples = true },
+                    modifier = Modifier.testTag("use-examples"),
+                )
             }
 
             SectionTitle(stringResource(R.string.settings_server))
@@ -175,6 +188,32 @@ fun SettingsScreen(graph: AppGraph, onBack: () -> Unit, onNavigate: (Route) -> U
     }
 
     BackupQuestion(transfer, graph, ::say)
+
+    if (confirmExamples) {
+        AlertDialog(
+            onDismissRequest = { confirmExamples = false },
+            title = { Text(stringResource(R.string.examples_title)) },
+            text = { Text(stringResource(R.string.examples_message)) },
+            confirmButton = {
+                QuietButton(stringResource(R.string.examples_confirm), {
+                    confirmExamples = false
+                    scope.launch {
+                        try {
+                            val previous = graph.useExamples()
+                            say(resources.getString(R.string.examples_done), resources.getString(R.string.action_undo)) {
+                                graph.library.replaceAll(previous)
+                            }
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (e: Exception) {
+                            say(resources.getString(R.string.examples_failed))
+                        }
+                    }
+                }, Modifier.testTag("confirm-examples"))
+            },
+            dismissButton = { QuietButton(stringResource(R.string.action_cancel), { confirmExamples = false }) },
+        )
+    }
 }
 
 @Composable

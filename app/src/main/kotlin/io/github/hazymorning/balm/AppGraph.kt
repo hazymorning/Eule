@@ -7,9 +7,10 @@ import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
 import io.github.hazymorning.balm.content.Examples
+import io.github.hazymorning.balm.data.Block
 import io.github.hazymorning.balm.data.CatalogStore
-import io.github.hazymorning.balm.data.LegacyData
 import io.github.hazymorning.balm.data.DraftStore
+import io.github.hazymorning.balm.data.LegacyData
 import io.github.hazymorning.balm.data.LibraryStore
 import io.github.hazymorning.balm.data.Server
 import io.github.hazymorning.balm.data.ServerStore
@@ -26,6 +27,7 @@ import io.github.hazymorning.balm.ha.HaConnection
 import io.github.hazymorning.balm.ha.HomeProbe
 import io.github.hazymorning.balm.ha.LocalAddress
 import io.github.hazymorning.balm.ha.NetworkFingerprint
+import io.github.hazymorning.balm.ha.NotConnectedException
 import io.github.hazymorning.balm.ha.httpClient
 import io.github.hazymorning.balm.ha.normalizeServerUrl
 import io.github.hazymorning.balm.web.Following
@@ -82,9 +84,9 @@ class AppGraph(private val app: Application) {
     val servers = ServerStore(File(local, "server.json"))
     val tokens = TokenStore(File(local, "login.bin"))
     val settings = SettingsStore(File(local, "settings.json"))
+    val drafts = DraftStore(File(local, "drafts.json"))
     val library = LibraryStore(File(shared, LIBRARY_FILE), scope)
     val stateCache = StateCache(File(local, "states.json"), entities, scope)
-    val drafts = DraftStore(File(local, "drafts.json"))
     private val networks = NetworkFingerprint(app.getSystemService(ConnectivityManager::class.java))
     private val credentials = object : Credentials {
         override suspend fun accessToken(base: HttpUrl, refresh: Boolean): String = token(base, refresh)
@@ -120,9 +122,9 @@ class AppGraph(private val app: Application) {
         scope.launch(Dispatchers.IO) {
             library.load()
             stateCache.load()
+            drafts.load()
             readyState.value = true
             catalog.load()
-            drafts.load()
             // The app may have ended between the login and the examples; they still come.
             if (signedIn.value && !settings.settings.value.examplesCreated) runSetup()
         }
@@ -221,10 +223,28 @@ class AppGraph(private val app: Application) {
             withTimeoutOrNull(CONNECT_WAIT) { connection.status.first { it is ConnectionStatus.Connected } }
             val known = catalog.refresh()
             catalogFetchedAt = System.currentTimeMillis()
-            library.addAll(Examples.create(app, known))
+            library.addAll(Examples.create(app, known, locationName()))
             library.flush()
         }
         settings.update { it.copy(examplesCreated = true) }
+    }
+
+    /**
+     * Puts the example dashboard in the dashboard's place; what was there stays in the lists, switched off. Gives the
+     * library from before, to undo it with.
+     */
+    suspend fun useExamples(): List<Block> {
+        val known = runCatching { catalog.refresh() }.getOrNull() ?: catalog.catalog.value ?: throw NotConnectedException()
+        val examples = Examples.create(app, known, locationName())
+        val previous = library.library.value.blocks
+        library.replaceAll(previous.map { it.copy(enabled = false) } + examples)
+        return previous
+    }
+
+    /** The name the server gives its home, for the dashboard's title. */
+    private suspend fun locationName(): String? {
+        val config = runCatching { connection.request(buildJsonObject { put("type", "get_config") }) as? JsonObject }.getOrNull()
+        return (config?.get("location_name") as? JsonPrimitive)?.contentOrNull?.takeIf { it.isNotBlank() } ?: servers.server.value?.name
     }
 
     private fun onStatus(status: ConnectionStatus) {

@@ -14,6 +14,19 @@ Bitte schreib Teile meines Home-Assistant-Dashboards für die Android-App Balm. 
 - Bilder und andere relative Pfade kommen von Home Assistant, zum Beispiel `<img src="{{ camera.front_door.entity_picture }}">` oder `/local/…`.
 - Stylesheets gestalten die ganze Seite: `.board` ist das Raster der Module, `.module` eine Karte. Nutze `@media (prefers-color-scheme: dark)` für das dunkle Design. `--balm-inset-top`, `--balm-inset-right`, `--balm-inset-bottom` und `--balm-inset-left` enthalten den Platz der Systemleisten.
 
+# Home-Stil
+
+Wenn mein Dashboard das Stylesheet Home-Stil nutzt, bau jedes Modul aus einem seiner Bausteine, damit es dazu passt:
+
+- Kachel, eine halbe Zeile, Tippen schaltet: `<button class="tile toggle" data-entity="switch.fan" data-action="switch.toggle" aria-label="{{ switch.fan.friendly_name }}"><span class="badge"><i class="icon icon-plug"></i></span><span class="text"><span class="name">{{ switch.fan.friendly_name }}</span><span class="status" data-on="An" data-off="Aus"></span></span></button>`. Eine Kachel für eine Szene oder ein Skript nutzt `class="tile starter"` und `data-action="scene.turn_on"`, mit einem einfachen `<span class="status">Szene</span>`.
+- Regler-Karte, eine ganze Zeile, Ziehen über die Karte setzt den Wert: `<div class="card level light" data-entity="light.kitchen"><span class="fill" style="--level: {{ light.kitchen.brightness }}; --min: 1; --max: 255"></span><span class="fill live" aria-hidden="true"></span><span class="badge"><i class="icon icon-bulb"></i></span><span class="text"><span class="name">{{ light.kitchen.friendly_name }}</span><span class="status" data-on="An" data-off="Aus"></span></span><input type="range" min="1" max="255" step="1" value="{{ light.kitchen.brightness }}" data-entity="light.kitchen" data-action="light.turn_on" data-params='{"brightness": $value}' aria-label="Helligkeit"><button class="power" data-entity="light.kitchen" data-action="light.toggle" aria-label="{{ light.kitchen.friendly_name }}"><i class="icon icon-power"></i></button></div>`. Ohne `light` in der Klasse bekommt sie einen kühlen Ton, für Lautstärke, Rollläden oder Zahlen.
+- Medienkarte, eine ganze Zeile: `<article class="card media" data-entity="media_player.living_room">` mit `.now` (`.art` mit einem `<img>`, `.text`, einem `.play`-Knopf), `.timeline` (zwei `.skip`-Knöpfe um `.track` mit `.progress`) und `.volume` mit einem Range-Input.
+- Abschnittstitel, eine ganze Zeile: `<header class="section-header" id="lights"><h2>Lichter</h2></header>`; der Titel der Seite: `<header class="page-header"><h1>Zuhause</h1></header>`.
+- Sheet, ein Popup von unten: `<div id="werte" class="sheet" popover><h2>…</h2>…<button class="pill" popovertarget="werte" popovertargetaction="hide">Schließen</button></div>`.
+- Menüleiste, fest am unteren Rand: `<nav class="dock"><a href="#lights"><span class="pill"><i class="icon icon-bulb"></i></span><span>Lichter</span></a>…</nav>`; jeder Link führt zur `id` eines Abschnittstitels.
+- Icons: `<i class="icon icon-bulb"></i>`, außerdem `power`, `toggle`, `plug`, `fan`, `tune`, `thermo`, `scene`, `music`, `play`, `pause`, `previous`, `next` und `volume`. Sie nehmen die Farbe des Texts an.
+- Farben gibt es als Variablen, zum Beispiel `var(--surface)`, `var(--ink)`, `var(--ink-muted)` und `var(--accent)`.
+
 # Meine Entitäten
 
 Entitäts-ID | Name | Zustand | Attribute

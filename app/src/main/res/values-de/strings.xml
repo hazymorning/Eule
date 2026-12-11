@@ -49,13 +49,13 @@
     <string name="setup_skip">Leer starten</string>
 
     <string name="open_settings">Einstellungen</string>
+    <string name="settings_pull_hint">Nach unten ziehen für Einstellungen</string>
     <string name="hint_offline">Nicht verbunden · letzte bekannte Werte</string>
     <string name="hint_login_required">Bitte neu anmelden</string>
     <string name="webview_missing_title">WebView fehlt</string>
     <string name="webview_missing_message">Das Dashboard braucht ein aktuelles Android System WebView.</string>
     <string name="webview_missing_action">Im Play Store öffnen</string>
     <string name="dashboard_empty_title">Noch ist hier nichts</string>
-    <string name="settings_pull_hint">Nach unten ziehen für Einstellungen</string>
     <string name="dashboard_empty_message">Module sind die Karten deines Dashboards. Lege eines in HTML an oder schalte ein vorhandenes ein.</string>
     <string name="dashboard_empty_action">Modul anlegen</string>
 
@@ -232,21 +232,36 @@
     <string name="lint_placeholder_in_style">Platzhalter wirken nur in Modulen.</string>
     <string name="lint_script_error">Skriptfehler: %1$s</string>
 
-    <string name="example_style">Ruhig</string>
-    <string name="example_switch">Schalter</string>
+    <string name="examples_use">Beispiel-Dashboard</string>
+    <string name="examples_use_hint">Kacheln, Regler, Medien und ein Menü aus deinen Entitäten</string>
+    <string name="examples_title">Beispiel-Dashboard verwenden?</string>
+    <string name="examples_message">Es tritt an die Stelle des Dashboards. Deine Stylesheets, Module und Skripte bleiben in ihren Listen, ausgeschaltet, und lassen sich jederzeit wieder einschalten.</string>
+    <string name="examples_confirm">Beispiele verwenden</string>
+    <string name="examples_done">Das Beispiel-Dashboard ist aktiv</string>
+    <string name="examples_failed">Die Beispiele brauchen eine Verbindung zu Home Assistant</string>
+    <string name="example_style">Home-Stil</string>
+    <string name="example_script">Home-Skript</string>
+    <string name="example_title">Titel</string>
+    <string name="example_home">Zuhause</string>
+    <string name="example_lights">Lichter</string>
+    <string name="example_devices">Geräte</string>
+    <string name="example_media">Medien</string>
+    <string name="example_scenes">Szenen</string>
+    <string name="example_menu">Menü</string>
+    <string name="example_sensors">Sensoren</string>
+    <string name="example_on">An</string>
+    <string name="example_off">Aus</string>
+    <string name="example_count_on">{n} an</string>
+    <string name="example_scene">Szene</string>
+    <string name="example_script_kind">Skript</string>
+    <string name="example_nothing_playing">Es läuft nichts</string>
+    <string name="example_play_pause">Wiedergabe oder Pause</string>
+    <string name="example_previous">Zurück</string>
+    <string name="example_next">Weiter</string>
     <string name="example_stand_in_name">Beispiel</string>
     <string name="example_stand_in">Keine passende Entität gefunden. Ersetze die Beispiel-Entität durch eine deiner Entitäten.</string>
-    <string name="example_glance">Auf einen Blick</string>
     <string name="example_brightness">Helligkeit</string>
     <string name="example_value">Wert</string>
     <string name="example_volume">Lautstärke</string>
-    <string name="example_position">Position</string>
-    <string name="example_speed">Geschwindigkeit</string>
-    <string name="example_popup">Überblick</string>
-    <string name="example_popup_open">Zeigen</string>
     <string name="example_popup_close">Schließen</string>
-    <plurals name="example_popup_summary">
-        <item quantity="one">%d Entität</item>
-        <item quantity="other">%d Entitäten</item>
-    </plurals>
 </resources>
