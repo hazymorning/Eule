@@ -2,6 +2,7 @@ package io.github.hazymorning.balm
 
 import android.app.Activity
 import android.graphics.Rect
+import android.os.Build
 import android.os.SystemClock
 import android.view.InputDevice
 import android.view.MotionEvent
@@ -12,9 +13,9 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.BySelector
+import androidx.test.uiautomator.Configurator
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
-import androidx.test.uiautomator.Until
 import io.github.hazymorning.balm.ha.HaJson
 import io.github.hazymorning.balm.web.PageBuilder
 import kotlinx.serialization.json.JsonElement
@@ -78,7 +79,22 @@ class App : AutoCloseable {
     override fun close() = scenario.close()
 
     fun find(selector: BySelector, timeout: Long = WAIT): UiObject2 =
-        device.wait(Until.findObject(selector), timeout) ?: throw AssertionError("not on screen: $selector")
+        eventually("$selector on screen", timeout) { fresh().findObject(selector) }
+
+    fun findAll(selector: BySelector): List<UiObject2> = fresh().findObjects(selector)
+
+    fun shows(selector: BySelector): Boolean = fresh().hasObject(selector)
+
+    /**
+     * The device looking at the screen as it is now. The system drops the events of a window it has not listed yet,
+     * and Compose sends none to the test's own accessibility client, so a tree read too early would stay cached.
+     */
+    private fun fresh(): UiDevice {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            instrumentation.getUiAutomation(Configurator.getInstance().uiAutomationFlags).clearCache()
+        }
+        return device
+    }
 
     fun shell(command: String): String = device.executeShellCommand(command)
 
@@ -89,7 +105,7 @@ class App : AutoCloseable {
         eventually("the settings band") {
             device.swipe(x, device.displayHeight / 4, x, device.displayHeight * 3 / 4, PULL_STEPS)
             find(By.res("open-settings")).click()
-            device.wait(Until.findObject(By.res("open-module")), WAIT)
+            find(By.res("open-module"))
         }
     }
 

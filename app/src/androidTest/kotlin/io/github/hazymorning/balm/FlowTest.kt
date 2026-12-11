@@ -36,7 +36,7 @@ class FlowTest {
     fun a_aFreshAppSignsInThroughTheLoginPageAndShowsExamples() = App().use { app ->
         app.find(By.res("server-address")).text = ha.url.toString()
         app.find(By.res("connect")).click()
-        val fields = { app.device.findObjects(By.clazz("android.widget.EditText")).takeIf { it.size >= 2 } }
+        val fields = { app.findAll(By.clazz("android.widget.EditText")).takeIf { it.size >= 2 } }
         // A letter typed before the tap has moved the focus would land in the field before.
         for ((index, text) in listOf(ha.username, ha.password).withIndex()) {
             eventually("login field ${index + 1}", 60_000) { fields()?.get(index)?.also { it.click() } }
@@ -156,7 +156,7 @@ class FlowTest {
         app.find(By.res("save")).click()
         until("saved") { app.graph.library.library.value.blocks.any { it.content.contains("in the workshop") } }
         repeat(5) {
-            if (!app.device.hasObject(By.res("open-settings"))) {
+            if (!app.shows(By.res("open-settings"))) {
                 app.device.pressBack()
                 SystemClock.sleep(600)
             }
@@ -186,7 +186,7 @@ class FlowTest {
                 val end = SystemClock.elapsedRealtime() + 5_000
                 var values: List<String?>? = null
                 while (values == null) {
-                    for (loading in LOADING) assertFalse("$loading on screen", app.device.hasObject(loading))
+                    for (loading in LOADING) assertFalse("$loading on screen", app.shows(loading))
                     values = try {
                         app.page(SHOWN_VALUES).jsonArray.map { it.jsonPrimitive.contentOrNull }.takeIf { null !in it }
                     } catch (e: AssertionError) {
