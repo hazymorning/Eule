@@ -37,6 +37,12 @@
   let root = null;
 
   const current = (id) => (overlays.has(id) ? overlays.get(id).entity : states.get(id));
+  // What a device had when it was last on: switched on again, it comes back with that.
+  const lastOn = new Map();
+  const remember = (id, entity) => {
+    if (entity && entity.state === "on") lastOn.set(id, entity.attributes);
+  };
+  for (const [id, entity] of states) remember(id, entity);
   const absent = (id) => !ENTITY_ID.test(id) || missing.has(id);
 
   // Placeholders
@@ -467,18 +473,28 @@
     const target = id && !("entity_id" in params) && !("target" in params) ? { entity_id: id } : undefined;
     if (tapped) send({ t: "tap" });
     const done = busy(element);
-    const undo = id ? predict(id, action, params) : null;
+    const undo = predictAll(id ? [id] : params.entity_id, action, params);
     call(action, params, target).then(
       () => {
         done();
-        if (undo) undo.settle();
+        undo.settle();
       },
       (error) => {
         done();
-        if (undo) undo.revert();
+        undo.revert();
         problem(element, "failed", action, error.message);
       },
     );
+  }
+
+  /** Every entity an action names shows what it will be, such as all lights off after "all off". */
+  function predictAll(ids, action, params) {
+    const list = (Array.isArray(ids) ? ids : [ids]).filter((id) => typeof id === "string" && ENTITY_ID.test(id));
+    const undos = list.map((id) => predict(id, action, params)).filter(Boolean);
+    return {
+      settle: () => undos.forEach((undo) => undo.settle()),
+      revert: () => undos.forEach((undo) => undo.revert()),
+    };
   }
 
   // Shows at once that something happens, but not for as long as an action may run.
@@ -499,32 +515,75 @@
   }
 
   /**
-   * The tapped element shows the expected state at once and keeps it until the server reports that state: states
-   * from before, which may still be on their way, do not pull it back for a moment. Only a failed action, or a device
-   * that stays silent too long, ends it early.
+   * What an entity will be once an action ran, for the actions whose outcome is plain: switching, choosing a mode or
+   * an option, and setting a level. Other actions show nothing ahead of Home Assistant.
+   */
+  function expect(entity, action, params) {
+    const [domain, service] = action.split(".");
+    const state = entity.state;
+    const number = (key) => typeof params[key] === "number";
+    if ((state === "on" || state === "off") && ["toggle", "turn_on", "turn_off"].includes(service)) {
+      let next = service === "toggle" ? (state === "on" ? "off" : "on") : service === "turn_on" ? "on" : "off";
+      // Home Assistant switches a light off that is asked for no brightness at all.
+      if (service === "turn_on" && (params.brightness === 0 || params.brightness_pct === 0)) next = "off";
+      const attributes = next === "on" ? { ...params } : {};
+      if (next === "on" && number("brightness_pct")) attributes.brightness = Math.round(params.brightness_pct * 2.55);
+      return { state: next, attributes, restore: next === "on" && state === "off" };
+    }
+    if (service === "set_hvac_mode" && typeof params.hvac_mode === "string") return { state: params.hvac_mode, attributes: {} };
+    if (service === "select_option" && typeof params.option === "string") return { state: params.option, attributes: {} };
+    if (service === "set_value" && (domain === "input_number" || domain === "number") && number("value")) {
+      return { state: String(params.value), attributes: {} };
+    }
+    if (service === "set_temperature" && number("temperature")) return { state, attributes: { temperature: params.temperature } };
+    if (domain === "fan" && service === "set_percentage" && number("percentage")) {
+      return { state: params.percentage > 0 ? "on" : "off", attributes: { percentage: params.percentage } };
+    }
+    if (domain === "media_player") {
+      if (service === "volume_set" && number("volume_level")) return { state, attributes: { volume_level: params.volume_level } };
+      const playing = state === "playing";
+      if (service === "media_play_pause" && (playing || state === "paused")) {
+        return { state: playing ? "paused" : "playing", attributes: {} };
+      }
+    }
+    return null;
+  }
+
+  /**
+   * The element shows the expected state at once and keeps it until the server reports that state: states from
+   * before, which may still be on their way, do not pull it back for a moment. Only a failed action, or a device that
+   * stays silent too long, ends it early.
    */
   function predict(id, action, params) {
     const entity = current(id);
-    if (!entity || (entity.state !== "on" && entity.state !== "off")) return null;
-    const service = action.split(".")[1];
-    let state;
-    if (service === "toggle") state = entity.state === "on" ? "off" : "on";
-    else if (service === "turn_on") state = "on";
-    else if (service === "turn_off") state = "off";
-    else return null;
+    const outcome = entity && expect(entity, action, params);
+    if (!outcome) return null;
     const attributes = { ...entity.attributes };
-    if (state === "on") for (const key of Object.keys(params)) if (key in attributes) attributes[key] = params[key];
+    // A light that comes back on shows its last brightness and color at once, as the device will.
+    if (outcome.restore) {
+      for (const [key, value] of Object.entries(lastOn.get(id) || {})) {
+        if (attributes[key] === null || attributes[key] === undefined) attributes[key] = value;
+      }
+    }
     const expected = {};
-    if (state === "on") for (const key of Object.keys(params)) if (key in attributes) expected[key] = params[key];
-    const overlay = { entity: { ...entity, state, attributes }, expected, timer: 0 };
+    for (const [key, value] of Object.entries(outcome.attributes)) {
+      if (!(key in attributes)) continue;
+      attributes[key] = value;
+      expected[key] = value;
+    }
+    const overlay = { entity: { ...entity, state: outcome.state, attributes }, expected, timer: 0 };
     const drop = () => {
       if (overlays.get(id) !== overlay) return;
       overlays.delete(id);
       changed([id]);
+      notify(id, overlay.entity);
     };
     overlay.timer = setTimeout(drop, OPTIMISTIC_TIMEOUT);
+    const before = current(id);
     overlays.set(id, overlay);
     changed([id]);
+    // Scripts see the expected state as the page shows it.
+    notify(id, before);
     return {
       settle() {
         clearTimeout(overlay.timer);
@@ -689,6 +748,7 @@
     for (const [id, entity] of Object.entries(message.changed || {})) {
       before.set(id, states.get(id));
       states.set(id, entity);
+      remember(id, entity);
       const overlay = overlays.get(id);
       if (overlay && agrees(overlay, entity)) {
         clearTimeout(overlay.timer);
@@ -712,16 +772,22 @@
     for (const id of touched) notify(id, before.get(id));
   }
 
-  // Devices round what they are sent: a brightness of 128 may come back as 127.
+  // Devices round what they are sent: a brightness of 128 may come back as 127, a color a few steps off.
   function agrees(overlay, entity) {
-    if (overlay.entity.state !== entity.state) return false;
-    return Object.entries(overlay.expected).every(([key, value]) => {
-      const actual = entity.attributes[key];
-      if (typeof value === "number" && typeof actual === "number") {
-        return Math.abs(actual - value) <= Math.max(1, Math.abs(value) * 0.02);
-      }
-      return format(actual) === format(value);
-    });
+    const expected = overlay.entity.state;
+    const numeric = expected !== "" && entity.state !== "" && !Number.isNaN(Number(expected)) && !Number.isNaN(Number(entity.state));
+    if (numeric ? !near(Number(expected), Number(entity.state), 1) : expected !== entity.state) return false;
+    return Object.entries(overlay.expected).every(([key, value]) => near(value, entity.attributes[key], 1));
+  }
+
+  function near(expected, actual, steps) {
+    if (typeof expected === "number" && typeof actual === "number") {
+      return Math.abs(actual - expected) <= Math.max(Number.isInteger(expected) ? steps : 0, Math.abs(expected) * 0.02);
+    }
+    if (Array.isArray(expected) && Array.isArray(actual) && expected.length === actual.length) {
+      return expected.every((value, index) => near(value, actual[index], 3));
+    }
+    return format(actual) === format(expected);
   }
 
   const copy = (entity) => (entity ? JSON.parse(JSON.stringify(entity)) : null);
@@ -812,9 +878,18 @@
         reportError(error);
         return Promise.reject(error);
       }
-      return call(action, data, target).catch((error) => {
-        throw refused(Error, `${action}: ${error.message}`, "failed", action, error.message);
-      });
+      const params = data && typeof data === "object" && !Array.isArray(data) ? data : {};
+      const undo = predictAll((target && target.entity_id) || params.entity_id, action, params);
+      return call(action, data, target).then(
+        (response) => {
+          undo.settle();
+          return response;
+        },
+        (error) => {
+          undo.revert();
+          throw refused(Error, `${action}: ${error.message}`, "failed", action, error.message);
+        },
+      );
     },
     on(ids, callback) {
       const list = (Array.isArray(ids) ? ids : [ids]).map((id) => (id === "*" ? id : checkId(id)));
