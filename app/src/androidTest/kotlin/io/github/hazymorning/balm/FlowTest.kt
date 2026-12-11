@@ -58,11 +58,19 @@ class FlowTest {
         until("module b showing $before") { app.shown("#b") == listOf(before, before, before) }
 
         val next = if (before == "on") "off" else "on"
-        val start = SystemClock.elapsedRealtime()
+        // The page notes the moment itself: a read from here waits for the app's main thread, which an emulator
+        // without a GPU can hold for seconds while it draws a frame.
+        app.page(
+            "(() => { const e = document.querySelector('#b'); window.changedAt = 0; new MutationObserver(() => { " +
+                "if (!window.changedAt && e.textContent === '$next' && e.getAttribute('title') === '$next' && " +
+                "e.dataset.state === '$next') window.changedAt = Date.now(); }).observe(e, " +
+                "{ attributes: true, characterData: true, childList: true, subtree: true }); return 0; })()",
+        )
+        val start = System.currentTimeMillis()
         ha.call("switch.turn_$next", id)
         until("module b showing $next", 5_000) { app.shown("#b") == listOf(next, next, next) }
-        val took = SystemClock.elapsedRealtime() - start
-        assertTrue("text, attribute and data-state took $took ms", took <= 1_000)
+        val took = app.pageText("String(window.changedAt)")!!.toLong() - start
+        assertTrue("text, attribute and data-state took $took ms", took in 0..1_000)
     }
 
     @Test
