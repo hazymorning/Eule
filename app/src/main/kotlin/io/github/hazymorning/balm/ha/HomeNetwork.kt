@@ -19,9 +19,10 @@ import java.net.InetAddress
 import java.security.MessageDigest
 
 /**
- * Plain http carries the login in the clear, so a server's http addresses are only used on its home networks:
- * where the user signed in over http, or where the local address proved to lead to the same server. Elsewhere
- * the same private address may belong to someone else's device.
+ * Plain http carries the login in the clear, so a server that also has an https address is reached over http only
+ * on its home networks: where the user signed in over http, or where the local address proved to lead to the same
+ * server. Elsewhere the same private address may belong to someone else's device. A server without https has no
+ * safer way, so its http addresses serve wherever they reach.
  */
 object AddressPolicy {
     /** The addresses to try, most preferred first; [home] says whether the phone is on one of the home networks. */
@@ -37,11 +38,13 @@ object AddressPolicy {
         }
     }
 
-    /** Where the refresh token may go to be renewed, in order: https first, http only at home. */
-    fun refreshBases(connected: HttpUrl, all: List<HttpUrl>, home: Boolean): List<HttpUrl> = buildList {
-        if (connected.isHttps) add(connected)
-        addAll(all.filter { it.isHttps && it != connected })
-        if (!connected.isHttps && home) add(connected)
+    /**
+     * Where the refresh token may go to be renewed, in order: https first, then the http address the connection
+     * uses, where http is used at all. The access token already goes there, and it can do as much as this one.
+     */
+    fun refreshBases(connected: HttpUrl, all: List<HttpUrl>, home: Boolean): List<HttpUrl> {
+        val secure = listOf(connected).filter { it.isHttps } + all.filter { it.isHttps && it != connected }
+        return if (!connected.isHttps && (home || secure.isEmpty())) secure + connected else secure
     }
 }
 

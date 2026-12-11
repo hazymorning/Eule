@@ -308,8 +308,6 @@ class AppGraph(private val app: Application) {
         if (!refresh && current.expiresAt - System.currentTimeMillis() > TOKEN_MARGIN) return current.accessToken
         val server = servers.server.value ?: throw AuthRejectedException("signed out")
         val targets = withContext(Dispatchers.IO) { refreshTargets(base, server) }
-        // Only an http server on a network not known as home is left: the refresh token must not go there.
-        if (targets.isEmpty()) throw AuthRejectedException("not at home")
         var failure: Exception = IOException("no address")
         for ((target, via) in targets) {
             try {
