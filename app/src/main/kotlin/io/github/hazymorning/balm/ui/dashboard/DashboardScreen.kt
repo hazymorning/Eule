@@ -122,12 +122,15 @@ fun DashboardScreen(
     // The module whose actions are open while the dashboard is edited.
     var chosen by rememberSaveable { mutableStateOf<String?>(null) }
     var naming by remember { mutableStateOf<Pair<String, String>?>(null) }
+    // A popup open on the page takes the back key and every drag, also one down from the page's top.
+    var popups by remember { mutableStateOf(false) }
     val resources = LocalResources.current
 
     val hostScope = remember(generation) { CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate) }
     val host = remember(generation) {
         PageHost.create(context, graph, hostScope, object : PageHost.Listener {
             override fun onReady(background: Int?) {
+                popups = false
                 pageColor = background
                 backgroundCallback(background)
                 readyCallback()
@@ -150,6 +153,10 @@ fun DashboardScreen(
 
             override fun onModule(id: String) {
                 chosen = id
+            }
+
+            override fun onPopups(open: Boolean) {
+                popups = open
             }
         })
     }
@@ -192,6 +199,7 @@ fun DashboardScreen(
     }
     LaunchedEffect(host, editing, chosen) { host?.setEditing(editing, chosen) }
     BackHandler(enabled = editing && !covered) { onEditingChange(false) }
+    BackHandler(enabled = popups && !editing && !covered) { host?.closePopups() }
     LaunchedEffect(host == null, empty) { if (host == null || empty) readyCallback() }
 
     val disconnected = status is ConnectionStatus.Offline || status is ConnectionStatus.Connecting
@@ -214,7 +222,7 @@ fun DashboardScreen(
         settle?.cancel()
         shown = if (talkBack && !covered && !editing) full else 0f
     }
-    val pullable by rememberUpdatedState(!editing)
+    val pullable by rememberUpdatedState(!editing && !popups)
     val pull = remember(full, quick) {
         object : Pull {
             override val shown: Float get() = shown

@@ -701,11 +701,13 @@
     const hide = (element) => {
       element.classList.remove("balm-popover-open");
       shown.delete(element);
+      reportPopups();
     };
     const show = (element) => {
       for (const other of shown) if (isAuto(other) && isAuto(element) && !other.contains(element)) hide(other);
       element.classList.add("balm-popover-open");
       shown.add(element);
+      reportPopups();
     };
     document.addEventListener("click", (event) => {
       const invoker = event.target instanceof Element && event.target.closest("[popovertarget]");
@@ -722,6 +724,36 @@
       if (event.key === "Escape") for (const element of [...shown]) if (isAuto(element)) hide(element);
     });
   }
+
+  // While a popup is open, the app holds back its own gestures and its back key closes the popup.
+  let popupsOpen = false;
+
+  function openPopups() {
+    const open = [...document.querySelectorAll(".balm-popover-open")];
+    try {
+      open.push(...document.querySelectorAll(":popover-open"));
+    } catch (error) {
+      // Without popovers only the fallback's count.
+    }
+    return open;
+  }
+
+  function reportPopups() {
+    const open = openPopups().length > 0;
+    if (open === popupsOpen) return;
+    popupsOpen = open;
+    send({ t: "popups", open });
+  }
+
+  function closePopups() {
+    for (const popup of openPopups()) {
+      if (popup.classList.contains("balm-popover-open")) popup.classList.remove("balm-popover-open");
+      else popup.hidePopover();
+    }
+    reportPopups();
+  }
+
+  document.addEventListener("toggle", reportPopups, true);
 
   // State flow
 
@@ -835,12 +867,7 @@
       return;
     }
     if (!editing) {
-      for (const open of document.querySelectorAll(".balm-popover-open")) open.classList.remove("balm-popover-open");
-      try {
-        for (const open of document.querySelectorAll(":popover-open")) open.hidePopover();
-      } catch (error) {
-        // Without popovers there is nothing open.
-      }
+      closePopups();
       // Outside the body, so that the page's own rules and observers leave it alone.
       const layer = document.createElement("div");
       layer.id = "balm-edit";
@@ -941,6 +968,7 @@
       else if (message.t === "result") settle(message);
       else if (message.t === "editing") edit(message);
       else if (message.t === "scroll") scrollTo({ top: message.top, behavior: "instant" });
+      else if (message.t === "close") closePopups();
     };
   }
 

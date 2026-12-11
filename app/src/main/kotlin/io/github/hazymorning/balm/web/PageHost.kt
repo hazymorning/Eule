@@ -34,6 +34,7 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.intOrNull
@@ -74,6 +75,8 @@ class PageHost private constructor(
         fun onGone() {}
         /** While the page is edited, a module was tapped. */
         fun onModule(id: String) {}
+        /** A popup opened on the page, or the last one closed. */
+        fun onPopups(open: Boolean) {}
     }
 
     @Volatile private var page: Page? = null
@@ -118,6 +121,11 @@ class PageHost private constructor(
         editing = on
         this.selected = selected
         if (reply != null) applyEditing()
+    }
+
+    /** Closes the page's popups, as the back key does on a phone. */
+    fun closePopups() {
+        reply?.postMessage(buildJsonObject { put("t", "close") }.toString())
     }
 
     private fun applyEditing() {
@@ -214,6 +222,7 @@ class PageHost private constructor(
             )
             "tap" -> webView.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
             "module" -> message.text("id")?.let(listener::onModule)
+            "popups" -> listener.onPopups((message["open"] as? JsonPrimitive)?.booleanOrNull == true)
         }
     }
 
