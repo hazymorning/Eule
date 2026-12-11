@@ -1,0 +1,15 @@
+homeassistant:
+  name: Balm Test
+  unit_system: metric
+  time_zone: Europe/Berlin
+  latitude: 52.52
+  longitude: 13.405
+  elevation: 34
+  country: DE
+  currency: EUR
+
+frontend:
+demo:
+
+logger:
+  default: warning

@@ -1,0 +1,515 @@
+package io.github.hazymorning.balm.ui.editor
+
+import android.view.ViewGroup
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconToggleButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.hazymorning.balm.AppGraph
+import io.github.hazymorning.balm.R
+import io.github.hazymorning.balm.data.Block
+import io.github.hazymorning.balm.data.BlockKind
+import io.github.hazymorning.balm.ui.StateMessage
+import io.github.hazymorning.balm.ui.blocks.NameDialog
+import io.github.hazymorning.balm.ui.dashboard.rememberProblemText
+import io.github.hazymorning.balm.ui.settings.singular
+import io.github.hazymorning.balm.ui.theme.BalmTheme
+import io.github.hazymorning.balm.ui.theme.CodeStyle
+import io.github.hazymorning.balm.ui.theme.Icons
+import io.github.hazymorning.balm.ui.theme.Space
+import io.github.hazymorning.balm.web.EntityRefs
+import io.github.hazymorning.balm.web.PageBuilder
+import io.github.hazymorning.balm.web.PageHost
+import io.github.hazymorning.balm.web.PageProblem
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
+
+@Composable
+fun EditorScreen(graph: AppGraph, id: String, onBack: () -> Unit) {
+    val ready by graph.ready.collectAsStateWithLifecycle()
+    val library by graph.library.library.collectAsStateWithLifecycle()
+    val block = library[id]
+    when {
+        !ready -> StateMessage(
+            title = stringResource(R.string.library_loading),
+            message = stringResource(R.string.library_loading_message),
+            loading = true,
+        )
+        block == null -> StateMessage(
+            title = stringResource(R.string.editor_missing),
+            message = stringResource(R.string.editor_missing_message),
+            icon = Icons.Warning,
+            action = stringResource(R.string.action_back) to onBack,
+        )
+        else -> key(id) { Editor(graph, block, onBack) }
+    }
+}
+
+@Composable
+private fun Editor(graph: AppGraph, initial: Block, onBack: () -> Unit) {
+    val id = initial.id
+    val kind = initial.kind
+    val palette = BalmTheme.palette
+    val resources = LocalResources.current
+    var selectionStart by rememberSaveable { mutableIntStateOf(0) }
+    var selectionEnd by rememberSaveable { mutableIntStateOf(0) }
+    val state = remember { EditorState(initial.content, TextRange(selectionStart, selectionEnd).coerceTo(initial.content)) }
+    val text = state.value.text
+    val catalog by graph.catalog.catalog.collectAsStateWithLifecycle()
+    val library by graph.library.library.collectAsStateWithLifecycle()
+    val name = library[id]?.name ?: initial.name
+    var showPreview by rememberSaveable { mutableStateOf(true) }
+    var renaming by rememberSaveable { mutableStateOf(false) }
+    var renameText by rememberSaveable { mutableStateOf(name) }
+    var problemsOpen by rememberSaveable { mutableStateOf(false) }
+    var lint by remember { mutableStateOf(emptyList<Diagnostic>()) }
+    val runtime = remember { mutableStateListOf<Diagnostic>() }
+    val focus = remember { FocusRequester() }
+    val scroll = rememberScrollState()
+
+    LaunchedEffect(state.value.selection) {
+        selectionStart = state.value.selection.start
+        selectionEnd = state.value.selection.end
+    }
+    LaunchedEffect(text) {
+        delay(SAVE_DELAY)
+        graph.library.setContent(id, text)
+    }
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { graph.library.setContent(id, state.text) }
+    DisposableEffect(Unit) {
+        onDispose {
+            graph.library.setContent(id, state.text)
+            graph.following.closeDraft(DRAFT)
+        }
+    }
+    LaunchedEffect(text, catalog) {
+        delay(LINT_DELAY)
+        lint = withContext(Dispatchers.Default) { Lint.check(kind, text, catalog) }
+        graph.following.draft(
+            DRAFT,
+            when (kind) {
+                BlockKind.MODULE -> EntityRefs.inModule(text, catalog)
+                BlockKind.SCRIPT -> EntityRefs.inScript(text, catalog)
+                BlockKind.STYLE -> emptySet()
+            },
+        )
+    }
+    LaunchedEffect(Unit) { graph.catalog.refreshInBackground() }
+
+    val problems = lint + runtime
+    val suggestions = remember(text, state.value.selection, catalog) {
+        if (state.value.selection.collapsed) Completion.suggest(kind, text, state.value.selection.start, catalog) else emptyList()
+    }
+
+    Column(Modifier.fillMaxSize().imePadding()) {
+        Row(
+            Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = Space.s, vertical = Space.s).heightIn(min = 64.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            IconButton(onClick = onBack) { Icon(Icons.Back, contentDescription = stringResource(R.string.action_back)) }
+            Column(
+                Modifier
+                    .weight(1f)
+                    .clickable(onClickLabel = stringResource(R.string.block_rename)) {
+                        renameText = name
+                        renaming = true
+                    }
+                    .padding(horizontal = Space.s, vertical = Space.xs),
+            ) {
+                Text(name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(stringResource(kind.singular), style = MaterialTheme.typography.bodyMedium, color = palette.inkMuted)
+            }
+            IconButton(onClick = state::undo, enabled = state.canUndo) {
+                Icon(Icons.Undo, contentDescription = stringResource(R.string.editor_undo))
+            }
+            IconButton(onClick = state::redo, enabled = state.canRedo) {
+                Icon(Icons.Redo, contentDescription = stringResource(R.string.editor_redo))
+            }
+            IconToggleButton(checked = showPreview, onCheckedChange = { showPreview = it }) {
+                Icon(
+                    Icons.Preview,
+                    contentDescription = stringResource(R.string.editor_preview),
+                    tint = if (showPreview) palette.accent else palette.inkFaint,
+                )
+            }
+        }
+
+        BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+            val wide = maxWidth > 720.dp
+            val code: @Composable (Modifier) -> Unit = { modifier ->
+                Surface(modifier, shape = MaterialTheme.shapes.large, color = palette.surface, shadowElevation = palette.cardElevation) {
+                    CodeEditor(
+                        state = state,
+                        kind = kind,
+                        problems = problems,
+                        scroll = scroll,
+                        focusRequester = focus,
+                        placeholder = stringResource(kind.placeholder),
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
+            }
+            val preview: @Composable (Modifier) -> Unit = { modifier ->
+                Preview(graph, initial.copy(content = text, name = name), modifier) { problem ->
+                    if (runtime.size < MAX_RUNTIME_PROBLEMS && runtime.none { it.argument == problem.argument }) runtime += problem
+                }
+            }
+            if (wide) {
+                Row(Modifier.fillMaxSize().padding(horizontal = Space.l), horizontalArrangement = Arrangement.spacedBy(Space.l)) {
+                    code(Modifier.weight(1f).fillMaxHeight().padding(bottom = Space.m))
+                    if (showPreview) preview(Modifier.weight(1f).fillMaxHeight().padding(bottom = Space.m))
+                }
+            } else {
+                Column(Modifier.fillMaxSize().padding(horizontal = Space.m), verticalArrangement = Arrangement.spacedBy(Space.m)) {
+                    if (showPreview) preview(Modifier.fillMaxWidth().weight(0.42f))
+                    code(Modifier.fillMaxWidth().weight(0.58f))
+                }
+            }
+        }
+
+        LaunchedEffect(text) { runtime.removeAll { it.issue == Issue.SCRIPT_ERROR || it.issue == Issue.PAGE_PROBLEM } }
+        ProblemBar(
+            problems = problems,
+            text = text,
+            open = problemsOpen,
+            onToggle = { problemsOpen = !problemsOpen },
+            onPick = { problem ->
+                if (problem.start >= 0) {
+                    state.select(problem.start, problem.end.coerceAtLeast(problem.start))
+                    focus.requestFocus()
+                }
+            },
+            describe = { describe(resources, it) },
+        )
+        SuggestionBar(
+            suggestions = suggestions,
+            symbols = Completion.symbols(kind),
+            onSuggestion = { state.replace(it.start, it.end, it.insert) },
+            onSymbol = { symbol ->
+                val caret = when {
+                    symbol == "{{  }}" -> 3
+                    symbol.endsWith("\"\"") -> symbol.length - 1
+                    symbol.endsWith("(\"\")") -> symbol.length - 2
+                    symbol.endsWith("'{}'") -> symbol.length - 2
+                    symbol == "var(--)" -> symbol.length - 1
+                    else -> symbol.length
+                }
+                state.insert(symbol, caret)
+            },
+        )
+    }
+
+    if (renaming) {
+        NameDialog(
+            title = stringResource(R.string.block_rename),
+            confirm = stringResource(R.string.action_rename),
+            value = renameText,
+            onValueChange = { renameText = it },
+            onConfirm = {
+                graph.library.rename(id, renameText.trim())
+                renaming = false
+            },
+            onDismiss = { renaming = false },
+        )
+    }
+}
+
+/** The draft on a page of its own, with real states; scripts in it call actions only on a tap. */
+@Composable
+private fun Preview(graph: AppGraph, draft: Block, modifier: Modifier, onProblem: (Diagnostic) -> Unit) {
+    val context = LocalContext.current
+    val palette = BalmTheme.palette
+    val problem by rememberUpdatedState(onProblem)
+    val describe = rememberProblemText()
+    var generation by remember { mutableIntStateOf(0) }
+    val scope = remember(generation) { CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate) }
+    val host = remember(generation) {
+        PageHost.create(context, graph, scope, object : PageHost.Listener {
+            override fun onProblem(problem: PageProblem) {
+                val line = problem.line
+                val inDraft = problem.source?.contains("${PageBuilder.SCRIPT_PATH}${draft.id}.js") == true
+                problem(
+                    if (problem.code == "script" && inDraft && line > 0) {
+                        Diagnostic(-line, -line, Severity.ERROR, Issue.SCRIPT_ERROR, problem.detail)
+                    } else {
+                        Diagnostic(-1, -1, Severity.ERROR, Issue.PAGE_PROBLEM, describe(problem))
+                    },
+                )
+            }
+
+            override fun onGone() {
+                generation += 1
+            }
+        })
+    }
+    DisposableEffect(host) {
+        onDispose {
+            scope.cancel()
+            host?.destroy()
+        }
+    }
+    val language = LocalConfiguration.current.locales[0].toLanguageTag()
+    LaunchedEffect(host, draft, language) {
+        delay(PREVIEW_DELAY)
+        host?.show(PageBuilder.preview(graph.library.library.value, draft, graph.entities.snapshot.value, language))
+    }
+    val description = stringResource(R.string.editor_preview)
+    Surface(modifier, shape = MaterialTheme.shapes.large, color = palette.canvas, shadowElevation = palette.cardElevation) {
+        if (host == null) {
+            StateMessage(
+                title = stringResource(R.string.webview_missing_title),
+                message = stringResource(R.string.webview_missing_message),
+                icon = Icons.Warning,
+            )
+        } else {
+            key(host) {
+                AndroidView(
+                    factory = {
+                        host.webView.apply {
+                            (parent as? ViewGroup)?.removeView(this)
+                            layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+                        }
+                    },
+                    modifier = Modifier.fillMaxSize().testTag("preview").semantics { contentDescription = description },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ProblemBar(
+    problems: List<Diagnostic>,
+    text: String,
+    open: Boolean,
+    onToggle: () -> Unit,
+    onPick: (Diagnostic) -> Unit,
+    describe: (Diagnostic) -> String,
+) {
+    if (problems.isEmpty()) return
+    val palette = BalmTheme.palette
+    val errors = problems.count { it.severity == Severity.ERROR }
+    Column(Modifier.fillMaxWidth().padding(horizontal = Space.m, vertical = Space.s)) {
+        Surface(
+            onClick = onToggle,
+            shape = MaterialTheme.shapes.medium,
+            color = if (errors > 0) palette.dangerSoft else palette.sunken,
+            contentColor = if (errors > 0) palette.onDangerSoft else palette.ink,
+            modifier = Modifier.fillMaxWidth().testTag("problems"),
+        ) {
+            Row(
+                Modifier.padding(horizontal = Space.l, vertical = Space.m),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Space.m),
+            ) {
+                Icon(Icons.Warning, contentDescription = null, modifier = Modifier.size(20.dp))
+                Text(
+                    pluralStringResource(R.plurals.editor_problems, problems.size, problems.size),
+                    style = MaterialTheme.typography.labelLarge,
+                    modifier = Modifier.weight(1f),
+                )
+                Icon(if (open) Icons.MoveDown else Icons.MoveUp, contentDescription = null, modifier = Modifier.size(20.dp))
+            }
+        }
+        AnimatedVisibility(open) {
+            LazyColumn(Modifier.fillMaxWidth().heightIn(max = 220.dp).padding(top = Space.s)) {
+                items(problems) { problem ->
+                    val line = lineOf(text, problem)
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .clickable { onPick(problem.located(text)) }
+                            .padding(horizontal = Space.l, vertical = Space.m),
+                        horizontalArrangement = Arrangement.spacedBy(Space.m),
+                    ) {
+                        Text(
+                            if (line > 0) stringResource(R.string.editor_line, line) else "",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = palette.inkFaint,
+                            modifier = Modifier.widthIn(min = 64.dp),
+                        )
+                        Text(
+                            describe(problem),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = if (problem.severity == Severity.ERROR) palette.danger else palette.warning,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SuggestionBar(
+    suggestions: List<Suggestion>,
+    symbols: List<String>,
+    onSuggestion: (Suggestion) -> Unit,
+    onSymbol: (String) -> Unit,
+) {
+    val palette = BalmTheme.palette
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .navigationBarsPadding()
+            .horizontalScroll(rememberScrollState())
+            .padding(horizontal = Space.m, vertical = Space.s)
+            .testTag("suggestions"),
+        horizontalArrangement = Arrangement.spacedBy(Space.s),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (suggestions.isNotEmpty()) {
+            suggestions.forEach { suggestion ->
+                Surface(
+                    onClick = { onSuggestion(suggestion) },
+                    shape = CircleShape,
+                    color = palette.accentSoft,
+                    contentColor = palette.onAccentSoft,
+                    modifier = Modifier.heightIn(min = 44.dp).testTag("suggestion"),
+                ) {
+                    Column(Modifier.padding(horizontal = Space.l, vertical = Space.s), verticalArrangement = Arrangement.Center) {
+                        Text(suggestion.label, style = CodeStyle)
+                        suggestion.detail?.let {
+                            Text(it, style = MaterialTheme.typography.bodySmall, color = palette.inkMuted, maxLines = 1)
+                        }
+                    }
+                }
+            }
+        } else {
+            symbols.forEach { symbol ->
+                Surface(
+                    onClick = { onSymbol(symbol) },
+                    shape = CircleShape,
+                    color = palette.sunken,
+                    modifier = Modifier.heightIn(min = 44.dp).widthIn(min = 44.dp),
+                ) {
+                    Box(Modifier.padding(horizontal = Space.m + Space.xs, vertical = Space.s), contentAlignment = Alignment.Center) {
+                        Text(symbol, style = CodeStyle)
+                    }
+                }
+            }
+        }
+        Spacer(Modifier.size(Space.s))
+    }
+}
+
+/** A problem known only by its line gets that line's range. */
+private fun Diagnostic.located(text: String): Diagnostic {
+    if (start >= 0 || start == -1) return this
+    val line = -start
+    var offset = 0
+    repeat(line - 1) { offset = text.indexOf('\n', offset).let { if (it < 0) text.length else it + 1 } }
+    val end = text.indexOf('\n', offset).let { if (it < 0) text.length else it }
+    return copy(start = offset, end = end)
+}
+
+private fun lineOf(text: String, problem: Diagnostic): Int = when {
+    problem.start >= 0 -> text.substring(0, problem.start.coerceAtMost(text.length)).count { it == '\n' } + 1
+    problem.start < -1 -> -problem.start
+    else -> 0
+}
+
+private fun describe(resources: android.content.res.Resources, problem: Diagnostic): String {
+    val argument = problem.argument
+    return when (problem.issue) {
+        Issue.PLACEHOLDER_OPEN -> resources.getString(R.string.lint_placeholder_open)
+        Issue.PLACEHOLDER_SHAPE -> resources.getString(R.string.lint_placeholder_shape, argument)
+        Issue.UNKNOWN_ENTITY -> resources.getString(R.string.lint_unknown_entity, argument)
+        Issue.UNKNOWN_ATTRIBUTE -> resources.getString(
+            R.string.lint_unknown_attribute, argument.substringBefore('|'), argument.substringAfter('|'),
+        )
+        Issue.ENTITY_SHAPE -> resources.getString(R.string.lint_entity_shape, argument)
+        Issue.ACTION_SHAPE -> if (argument.isBlank()) {
+            resources.getString(R.string.problem_action_empty)
+        } else {
+            resources.getString(R.string.lint_action_shape, argument)
+        }
+        Issue.UNKNOWN_ACTION -> resources.getString(R.string.lint_unknown_action, argument)
+        Issue.PARAMS_JSON -> resources.getString(R.string.lint_params_json, argument)
+        Issue.PARAMS_OBJECT -> resources.getString(R.string.lint_params_object)
+        Issue.TAG_UNCLOSED -> resources.getString(R.string.lint_tag_unclosed, argument)
+        Issue.TAG_UNEXPECTED -> resources.getString(R.string.lint_tag_unexpected, argument)
+        Issue.BRACE_UNCLOSED -> resources.getString(R.string.lint_brace_unclosed, argument)
+        Issue.BRACE_UNEXPECTED -> resources.getString(R.string.lint_brace_unexpected, argument)
+        Issue.COMMENT_OPEN -> resources.getString(R.string.lint_comment_open)
+        Issue.PLACEHOLDER_IN_STYLE -> resources.getString(R.string.lint_placeholder_in_style)
+        Issue.SCRIPT_ERROR -> resources.getString(R.string.lint_script_error, argument)
+        Issue.PAGE_PROBLEM -> argument
+    }
+}
+
+private fun TextRange.coerceTo(text: String) = TextRange(start.coerceIn(0, text.length), end.coerceIn(0, text.length))
+
+private val BlockKind.placeholder: Int
+    get() = when (this) {
+        BlockKind.STYLE -> R.string.editor_placeholder_style
+        BlockKind.MODULE -> R.string.editor_placeholder_module
+        BlockKind.SCRIPT -> R.string.editor_placeholder_script
+    }
+
+private const val DRAFT = "editor"
+private const val SAVE_DELAY = 300L
+private const val LINT_DELAY = 250L
+private const val PREVIEW_DELAY = 450L
+private const val MAX_RUNTIME_PROBLEMS = 20

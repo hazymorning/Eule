@@ -1,0 +1,282 @@
+package io.github.hazymorning.balm
+
+import android.app.Application
+import android.net.ConnectivityManager
+import android.net.Network
+import androidx.lifecycle.DefaultLifecycleObserver
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.ProcessLifecycleOwner
+import io.github.hazymorning.balm.content.Examples
+import io.github.hazymorning.balm.data.CatalogStore
+import io.github.hazymorning.balm.data.LegacyData
+import io.github.hazymorning.balm.data.LibraryStore
+import io.github.hazymorning.balm.data.Server
+import io.github.hazymorning.balm.data.ServerStore
+import io.github.hazymorning.balm.data.SettingsStore
+import io.github.hazymorning.balm.data.StateCache
+import io.github.hazymorning.balm.data.TokenStore
+import io.github.hazymorning.balm.ha.AuthRejectedException
+import io.github.hazymorning.balm.ha.ConnectionStatus
+import io.github.hazymorning.balm.ha.EntityStore
+import io.github.hazymorning.balm.ha.HaAuth
+import io.github.hazymorning.balm.ha.HaConnection
+import io.github.hazymorning.balm.ha.LocalAddress
+import io.github.hazymorning.balm.ha.httpClient
+import io.github.hazymorning.balm.ha.normalizeServerUrl
+import io.github.hazymorning.balm.web.Following
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.put
+import okhttp3.Cache
+import okhttp3.HttpUrl
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
+import okhttp3.OkHttpClient
+import java.io.File
+import java.io.IOException
+import java.util.concurrent.TimeUnit
+
+/** What happens right after the first login. */
+sealed interface Setup {
+    data object Done : Setup
+    data object Running : Setup
+    data object Failed : Setup
+}
+
+/** Everything the app holds while it runs; one instance per process. */
+class AppGraph(private val app: Application) {
+    val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val shared = File(app.filesDir, LegacyData.OWN)
+    private val local = File(app.noBackupFilesDir, LegacyData.OWN)
+
+    val http: OkHttpClient = httpClient()
+    val proxyHttp: OkHttpClient = http.newBuilder()
+        .pingInterval(0, TimeUnit.MILLISECONDS)
+        .cache(Cache(File(app.cacheDir, "${LegacyData.OWN}-http"), PROXY_CACHE_SIZE))
+        .build()
+    val auth = HaAuth(http)
+    val entities = EntityStore()
+    val servers = ServerStore(File(local, "server.json"))
+    val tokens = TokenStore(File(local, "login.bin"))
+    val settings = SettingsStore(File(local, "settings.json"))
+    val library = LibraryStore(File(shared, LIBRARY_FILE), scope)
+    val stateCache = StateCache(File(local, "states.json"), entities, scope)
+    val connection = HaConnection(http, scope, ::candidates, ::accessToken, entities)
+    val catalog = CatalogStore(File(local, "catalog.json"), connection, scope)
+    val following = Following(library, catalog, connection, scope)
+
+    private val signedInState = MutableStateFlow(false)
+    val signedIn: StateFlow<Boolean> = signedInState.asStateFlow()
+
+    private val setupState = MutableStateFlow<Setup>(Setup.Done)
+    val setup: StateFlow<Setup> = setupState.asStateFlow()
+
+    private val tokenLock = Mutex()
+    private var stopping: Job? = null
+    @Volatile private var catalogFetchedAt = 0L
+
+    private val readyState = MutableStateFlow(false)
+    /** The library and the last known states are loaded; the dashboard can be drawn. */
+    val ready: StateFlow<Boolean> = readyState.asStateFlow()
+
+    fun load() {
+        servers.load()
+        settings.load()
+        signedInState.value = servers.server.value != null && tokens.exists()
+        scope.launch(Dispatchers.IO) {
+            library.load()
+            stateCache.load()
+            readyState.value = true
+            catalog.load()
+        }
+        scope.launch { connection.status.collect(::onStatus) }
+        watchNetwork()
+        ProcessLifecycleOwner.get().lifecycle.addObserver(lifecycle)
+    }
+
+    /** The address pages fetch Home Assistant's files from. */
+    fun baseUrl(): HttpUrl? = (connection.status.value as? ConnectionStatus.Connected)?.baseUrl
+        ?: servers.server.value?.let { (it.lastUrl ?: it.url).toHttpUrlOrNull() }
+
+    /** Completes a login through the login page and starts the connection. */
+    suspend fun signIn(base: HttpUrl, code: String) {
+        val received = auth.exchange(base, code)
+        val switched = withContext(Dispatchers.IO) {
+            tokens.save(received)
+            var switched = false
+            servers.update { current ->
+                if (current != null && (current.url == base.toString() || base in current.candidates())) {
+                    current.copy(lastUrl = base.toString())
+                } else {
+                    switched = current != null
+                    Server(url = base.toString(), lastUrl = base.toString())
+                }
+            }
+            if (switched) {
+                stateCache.clear()
+                catalog.clear()
+            }
+            switched
+        }
+        if (switched) entities.clear()
+        connection.stop()
+        signedInState.value = true
+        connection.start()
+        if (!settings.settings.value.examplesCreated) runSetup()
+    }
+
+    /** Logs out and forgets the server; the stylesheets, modules and scripts stay. */
+    suspend fun signOut() {
+        val base = baseUrl()
+        connection.stop()
+        withContext(Dispatchers.IO) {
+            val stored = tokens.load()
+            if (base != null && stored != null) {
+                try {
+                    withTimeoutOrNull(REVOKE_TIMEOUT) { auth.revoke(base, stored.refreshToken) }
+                } catch (e: IOException) {
+                    // Signing out on this phone must not depend on the server hearing about it.
+                }
+            }
+            tokens.clear()
+            servers.update { null }
+            stateCache.clear()
+            catalog.clear()
+        }
+        entities.clear()
+        setupState.value = Setup.Done
+        signedInState.value = false
+    }
+
+    fun runSetup() {
+        if (setupState.value == Setup.Running) return
+        setupState.value = Setup.Running
+        scope.launch {
+            setupState.value = try {
+                createExamples()
+                Setup.Done
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Setup.Failed
+            }
+        }
+    }
+
+    fun skipSetup() {
+        settings.update { it.copy(examplesCreated = true) }
+        setupState.value = Setup.Done
+    }
+
+    private suspend fun createExamples() {
+        if (settings.settings.value.examplesCreated) return
+        if (library.library.value.blocks.isEmpty()) {
+            withTimeoutOrNull(CONNECT_WAIT) { connection.status.first { it is ConnectionStatus.Connected } }
+            val known = catalog.refresh()
+            catalogFetchedAt = System.currentTimeMillis()
+            library.addAll(Examples.create(app, known))
+            library.flush()
+        }
+        settings.update { it.copy(examplesCreated = true) }
+    }
+
+    private fun onStatus(status: ConnectionStatus) {
+        if (status !is ConnectionStatus.Connected) return
+        servers.update { it?.copy(lastUrl = status.baseUrl.toString()) }
+        scope.launch { refreshServerInfo() }
+        val now = System.currentTimeMillis()
+        if (catalog.catalog.value == null || now - catalogFetchedAt > CATALOG_INTERVAL) {
+            catalogFetchedAt = now
+            catalog.refreshInBackground()
+        }
+    }
+
+    /** Takes over the server's name and its internal and external URL where the user set none. */
+    private suspend fun refreshServerInfo() {
+        val config = runCatching {
+            connection.request(buildJsonObject { put("type", "get_config") }) as? JsonObject
+        }.getOrNull() ?: return
+        fun text(key: String) = (config[key] as? JsonPrimitive)?.contentOrNull?.takeIf { it.isNotBlank() }
+        servers.update { server ->
+            server?.copy(
+                name = text("location_name") ?: server.name,
+                internalUrl = server.internalUrl ?: text("internal_url")?.let(::normalizeServerUrl)?.toString(),
+                externalUrl = server.externalUrl ?: text("external_url")?.let(::normalizeServerUrl)?.toString(),
+            )
+        }
+    }
+
+    private suspend fun candidates(): List<HttpUrl> = withContext(Dispatchers.IO) {
+        servers.server.value?.candidates().orEmpty().filter(LocalAddress::allowed)
+    }
+
+    private suspend fun accessToken(base: HttpUrl, refresh: Boolean): String = tokenLock.withLock {
+        val current = withContext(Dispatchers.IO) { tokens.load() } ?: throw AuthRejectedException("signed out")
+        if (!refresh && current.expiresAt - System.currentTimeMillis() > TOKEN_MARGIN) return current.accessToken
+        val renewed = auth.refresh(base, current.refreshToken)
+        withContext(Dispatchers.IO) { tokens.save(renewed) }
+        renewed.accessToken
+    }
+
+    private val lifecycle = object : DefaultLifecycleObserver {
+        override fun onStart(owner: LifecycleOwner) {
+            stopping?.cancel()
+            if (signedIn.value) {
+                connection.start()
+                connection.retryNow()
+            }
+        }
+
+        override fun onStop(owner: LifecycleOwner) {
+            scope.launch(Dispatchers.IO) {
+                library.flush()
+                stateCache.flush()
+            }
+            stopping?.cancel()
+            stopping = scope.launch {
+                delay(BACKGROUND_GRACE)
+                connection.stop()
+            }
+        }
+    }
+
+    private fun watchNetwork() {
+        val connectivity = app.getSystemService(ConnectivityManager::class.java) ?: return
+        connectivity.registerDefaultNetworkCallback(object : ConnectivityManager.NetworkCallback() {
+            private var last: Network? = null
+
+            override fun onAvailable(network: Network) {
+                val previous = last
+                last = network
+                // A socket on the old network may look alive for a while; a new one also lets the local address win.
+                if (previous != null && previous != network) connection.reconnect() else connection.retryNow()
+            }
+        })
+    }
+
+    companion object {
+        const val LIBRARY_FILE = "library.json"
+        private const val PROXY_CACHE_SIZE = 32L * 1024 * 1024
+        private const val TOKEN_MARGIN = 60_000L
+        private const val REVOKE_TIMEOUT = 5_000L
+        private const val CONNECT_WAIT = 20_000L
+        private const val CATALOG_INTERVAL = 10 * 60_000L
+        private const val BACKGROUND_GRACE = 60_000L
+    }
+}

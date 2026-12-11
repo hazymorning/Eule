@@ -1,0 +1,354 @@
+package io.github.hazymorning.balm.web
+
+import android.annotation.SuppressLint
+import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.Intent
+import android.graphics.Color
+import android.view.HapticFeedbackConstants
+import android.view.View
+import android.webkit.RenderProcessGoneDetail
+import android.webkit.WebChromeClient
+import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
+import android.webkit.WebSettings
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import androidx.core.net.toUri
+import androidx.webkit.JavaScriptReplyProxy
+import androidx.webkit.WebSettingsCompat
+import androidx.webkit.WebViewCompat
+import androidx.webkit.WebViewFeature
+import io.github.hazymorning.balm.AppGraph
+import io.github.hazymorning.balm.R
+import io.github.hazymorning.balm.ha.EntitySnapshot
+import io.github.hazymorning.balm.ha.EntityState
+import io.github.hazymorning.balm.ha.HaError
+import io.github.hazymorning.balm.ha.HaJson
+import io.github.hazymorning.balm.ha.NotConnectedException
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.intOrNull
+import kotlinx.serialization.json.put
+import okhttp3.Request
+import java.io.ByteArrayInputStream
+import java.io.IOException
+import kotlin.math.roundToInt
+
+/** Something a page reported: a refused tap, a failed action or a script error. */
+data class PageProblem(
+    val code: String,
+    val detail: String,
+    val source: String? = null,
+    val line: Int = 0,
+)
+
+/**
+ * A WebView that shows a [Page]. The page comes from memory under its own origin; every other path is fetched from
+ * Home Assistant without credentials. Pages talk to the app only through a message channel that offers reading
+ * states and calling actions: the login never reaches them.
+ */
+// Only create() builds one, and it checks for WEB_MESSAGE_LISTENER first.
+@SuppressLint("SetJavaScriptEnabled", "RequiresFeature")
+class PageHost private constructor(
+    val webView: WebView,
+    private val graph: AppGraph,
+    private val scope: CoroutineScope,
+    private val listener: Listener,
+) {
+    interface Listener {
+        fun onReady(background: Int?) {}
+        fun onProblem(problem: PageProblem) {}
+        /** The renderer died; this host is unusable and must be replaced. */
+        fun onGone() {}
+    }
+
+    @Volatile private var page: Page? = null
+    private var reply: JavaScriptReplyProxy? = null
+    private var shown: Map<String, EntityState> = emptyMap()
+    private var shownMissing: Set<String> = emptySet()
+    private var insets = Insets()
+    private val context: Context get() = webView.context
+
+    init {
+        configure()
+        scope.launch { graph.entities.snapshot.collect(::push) }
+    }
+
+    /** Shows [next]; the WebView reloads only when the content differs from what it shows. */
+    fun show(next: Page) {
+        val current = page
+        page = next
+        if (current == null || current.fingerprint != next.fingerprint) load(next)
+    }
+
+    fun reload() {
+        page?.let(::load)
+    }
+
+    fun setInsets(next: Insets) {
+        if (next == insets) return
+        insets = next
+        val css = HaJson.encodeToString(JsonPrimitive.serializer(), JsonPrimitive(PageBuilder.insetsCss(next)))
+        webView.evaluateJavascript("(()=>{const s=document.getElementById('balm-insets');if(s)s.textContent=$css})()", null)
+    }
+
+    fun destroy() {
+        reply = null
+        webView.stopLoading()
+        (webView.parent as? android.view.ViewGroup)?.removeView(webView)
+        webView.destroy()
+    }
+
+    private fun load(next: Page) {
+        reply = null
+        shown = next.states
+        shownMissing = next.missing
+        webView.loadUrl("${PageBuilder.ORIGIN}/")
+    }
+
+    private fun configure() {
+        with(webView.settings) {
+            javaScriptEnabled = true
+            domStorageEnabled = true
+            allowFileAccess = false
+            allowContentAccess = false
+            mixedContentMode = WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
+            textZoom = (context.resources.configuration.fontScale * 100).roundToInt()
+            setSupportZoom(false)
+            offscreenPreRaster = true
+        }
+        if (WebViewFeature.isFeatureSupported(WebViewFeature.ALGORITHMIC_DARKENING)) {
+            WebSettingsCompat.setAlgorithmicDarkeningAllowed(webView.settings, false)
+        }
+        webView.setBackgroundColor(Color.TRANSPARENT)
+        webView.importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS
+        webView.webChromeClient = WebChromeClient()
+        webView.webViewClient = Client()
+        WebViewCompat.addWebMessageListener(webView, BRIDGE, setOf(PageBuilder.ORIGIN)) { _, message, _, isMainFrame, replyProxy ->
+            val data = message.data
+            if (isMainFrame && data != null) receive(data, replyProxy)
+        }
+    }
+
+    private fun receive(data: String, replyProxy: JavaScriptReplyProxy) {
+        val message = runCatching { HaJson.parseToJsonElement(data) as? JsonObject }.getOrNull() ?: return
+        when (message.text("t")) {
+            "ready" -> {
+                reply = replyProxy
+                push(graph.entities.snapshot.value)
+                listener.onReady(parseCssColor(message.text("background")))
+            }
+            "need" -> graph.following.ask(
+                (message["ids"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.contentOrNull },
+            )
+            "call" -> call(message, replyProxy)
+            "problem" -> listener.onProblem(PageProblem(message.text("code") ?: "failed", message.text("detail").orEmpty()))
+            "error" -> listener.onProblem(
+                PageProblem(
+                    code = "script",
+                    detail = message.text("message").orEmpty(),
+                    source = message.text("source"),
+                    line = (message["line"] as? JsonPrimitive)?.intOrNull ?: 0,
+                ),
+            )
+            "tap" -> webView.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+        }
+    }
+
+    private fun push(snapshot: EntitySnapshot) {
+        val proxy = reply ?: return
+        val changed = snapshot.entities.filter { (id, entity) -> shown[id] != entity }
+        val removed = shown.keys - snapshot.entities.keys
+        val missingChanged = snapshot.missing != shownMissing
+        if (changed.isEmpty() && removed.isEmpty() && !missingChanged) return
+        val message = buildJsonObject {
+            put("t", "states")
+            put("changed", JsonObject(changed.mapValues { HaJson.encodeToJsonElement(EntityState.serializer(), it.value) }))
+            put("removed", JsonArray(removed.map(::JsonPrimitive)))
+            if (missingChanged) put("missing", JsonArray(snapshot.missing.map(::JsonPrimitive)))
+        }
+        proxy.postMessage(message.toString())
+        shown = snapshot.entities
+        shownMissing = snapshot.missing
+    }
+
+    private fun call(message: JsonObject, proxy: JavaScriptReplyProxy) {
+        val id = (message["id"] as? JsonPrimitive)?.intOrNull ?: return
+        val action = message.text("action").orEmpty()
+        var data = message["data"] as? JsonObject ?: JsonObject(emptyMap())
+        var target = message["target"] as? JsonObject
+        if (target == null && data["target"] is JsonObject) {
+            target = data["target"] as JsonObject
+            data = JsonObject(data - "target")
+        }
+        scope.launch {
+            val answer = try {
+                val parts = action.split('.')
+                if (parts.size != 2) throw HaError("invalid_format", action)
+                val result = graph.connection.callService(parts[0], parts[1], data, target)
+                buildJsonObject {
+                    put("t", "result")
+                    put("id", id)
+                    put("ok", true)
+                    put("response", (result as? JsonObject)?.get("response") ?: JsonNull)
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                buildJsonObject {
+                    put("t", "result")
+                    put("id", id)
+                    put("ok", false)
+                    put("error", describe(e))
+                }
+            }
+            proxy.postMessage(answer.toString())
+        }
+    }
+
+    private fun describe(e: Exception): String = when (e) {
+        is HaError -> e.message ?: e.code
+        is NotConnectedException -> context.getString(R.string.problem_not_connected)
+        else -> context.getString(R.string.problem_no_answer)
+    }
+
+    private inner class Client : WebViewClient() {
+        override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
+            val url = request.url
+            if (url.host != PageBuilder.HOST) return null
+            val path = url.path.orEmpty()
+            val current = page
+            return when {
+                request.method != "GET" -> status(405, "Method Not Allowed")
+                path == "/" -> current?.let { text("text/html", it.html) } ?: status(404, "Not Found")
+                path == "/_balm/runtime.js" -> asset("web/runtime.js", "text/javascript")
+                path == "/_balm/base.css" -> asset("web/base.css", "text/css")
+                path.startsWith(PageBuilder.STYLE_PATH) ->
+                    current?.styles?.get(path.removePrefix(PageBuilder.STYLE_PATH).removeSuffix(".css"))
+                        ?.let { text("text/css", it) } ?: status(404, "Not Found")
+                path.startsWith(PageBuilder.SCRIPT_PATH) ->
+                    current?.scripts?.get(path.removePrefix(PageBuilder.SCRIPT_PATH).removeSuffix(".js"))
+                        ?.let { text("text/javascript", it) } ?: status(404, "Not Found")
+                path.startsWith("/_balm/") -> status(404, "Not Found")
+                else -> forward(request)
+            }
+        }
+
+        override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+            val url = request.url
+            if (!request.isForMainFrame) return false
+            if (url.host == PageBuilder.HOST && url.path.orEmpty().let { it.isEmpty() || it == "/" }) return false
+            val outside = when {
+                url.host == PageBuilder.HOST -> {
+                    val base = graph.baseUrl() ?: return true
+                    val resolved = base.resolve(url.encodedPath.orEmpty() + (url.encodedQuery?.let { "?$it" } ?: ""))
+                    (resolved?.toString() ?: return true).toUri()
+                }
+                url.scheme in EXTERNAL_SCHEMES -> url
+                else -> return true
+            }
+            try {
+                context.startActivity(Intent(Intent.ACTION_VIEW, outside).addCategory(Intent.CATEGORY_BROWSABLE))
+            } catch (e: ActivityNotFoundException) {
+                listener.onProblem(PageProblem("link", outside.toString()))
+            }
+            return true
+        }
+
+        override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
+            reply = null
+            listener.onGone()
+            return true
+        }
+    }
+
+    private fun forward(request: WebResourceRequest): WebResourceResponse {
+        val base = graph.baseUrl() ?: return status(404, "Not Found")
+        val url = request.url
+        val target = base.newBuilder()
+            .encodedPath(url.encodedPath?.takeIf { it.startsWith("/") } ?: "/")
+            .encodedQuery(url.encodedQuery)
+            .build()
+        val builder = Request.Builder().url(target)
+        for (name in FORWARDED_REQUEST_HEADERS) {
+            request.requestHeaders.entries.firstOrNull { it.key.equals(name, ignoreCase = true) }
+                ?.let { builder.header(name, it.value) }
+        }
+        return try {
+            val response = graph.proxyHttp.newCall(builder.build()).execute()
+            val code = if (response.code in 300..399) 502 else response.code
+            val type = response.body.contentType()
+            val headers = response.headers.names()
+                .filter { it.lowercase() in FORWARDED_RESPONSE_HEADERS }
+                .associateWith { response.headers.values(it).joinToString(", ") }
+            WebResourceResponse(
+                type?.let { "${it.type}/${it.subtype}" } ?: "application/octet-stream",
+                type?.charset()?.name(),
+                code,
+                response.message.ifBlank { if (code in 200..299) "OK" else "Error" },
+                headers,
+                response.body.byteStream(),
+            )
+        } catch (e: IOException) {
+            status(502, "Bad Gateway")
+        }
+    }
+
+    private fun text(type: String, content: String) = WebResourceResponse(
+        type, "utf-8", 200, "OK", NO_STORE, ByteArrayInputStream(content.encodeToByteArray()),
+    )
+
+    private fun asset(path: String, type: String) = WebResourceResponse(
+        type, "utf-8", 200, "OK", NO_STORE, context.assets.open(path),
+    )
+
+    private fun status(code: Int, reason: String) = WebResourceResponse(
+        "text/plain", "utf-8", code, reason, NO_STORE, ByteArrayInputStream(ByteArray(0)),
+    )
+
+    companion object {
+        private const val BRIDGE = "balmNative"
+        private val NO_STORE = mapOf("Cache-Control" to "no-store")
+        private val EXTERNAL_SCHEMES = setOf("http", "https", "mailto", "tel", "sms", "geo", "intent")
+        private val FORWARDED_REQUEST_HEADERS = listOf("Accept", "Range", "If-None-Match", "If-Modified-Since")
+        private val FORWARDED_RESPONSE_HEADERS =
+            setOf("cache-control", "content-range", "accept-ranges", "etag", "last-modified", "expires")
+
+        /** Whether this device's WebView can host pages; false means it is missing or too old. */
+        fun supported(): Boolean = try {
+            WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)
+        } catch (e: Exception) {
+            false
+        }
+
+        /** A new host, or null when this device has no usable WebView. */
+        fun create(context: Context, graph: AppGraph, scope: CoroutineScope, listener: Listener): PageHost? {
+            if (!supported()) return null
+            val webView = try {
+                WebView(context)
+            } catch (e: Exception) {
+                return null
+            }
+            return PageHost(webView, graph, scope, listener)
+        }
+
+        /** Reads `rgb(…)` and `rgba(…)` as the page reports its background; transparent counts as none. */
+        fun parseCssColor(value: String?): Int? {
+            val numbers = Regex("""[\d.]+""").findAll(value ?: return null).map { it.value.toFloat() }.toList()
+            if (numbers.size < 3) return null
+            val alpha = numbers.getOrNull(3) ?: 1f
+            if (alpha < 0.99f) return null
+            return Color.rgb(numbers[0].roundToInt(), numbers[1].roundToInt(), numbers[2].roundToInt())
+        }
+    }
+}
+
+private fun JsonObject.text(key: String): String? = (this[key] as? JsonPrimitive)?.contentOrNull

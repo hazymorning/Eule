@@ -1,0 +1,43 @@
+package io.github.hazymorning.balm.ui
+
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.snapshots.SnapshotStateList
+import androidx.compose.runtime.toMutableStateList
+import io.github.hazymorning.balm.data.BlockKind
+
+/** The screens above the dashboard and the login; kept as text so they survive process death. */
+sealed interface Route {
+    data object Settings : Route
+    data class Blocks(val kind: BlockKind) : Route
+    data class Editor(val id: String) : Route
+    data object Connection : Route
+    data class Login(val url: String) : Route
+
+    fun encode(): String = when (this) {
+        Settings -> "settings"
+        is Blocks -> "blocks:${kind.name}"
+        is Editor -> "editor:$id"
+        Connection -> "connection"
+        is Login -> "login:$url"
+    }
+
+    companion object {
+        fun decode(text: String): Route? {
+            val name = text.substringBefore(':')
+            val argument = text.substringAfter(':', "")
+            return when (name) {
+                "settings" -> Settings
+                "blocks" -> BlockKind.entries.firstOrNull { it.name == argument }?.let(::Blocks)
+                "editor" -> Editor(argument)
+                "connection" -> Connection
+                "login" -> Login(argument)
+                else -> null
+            }
+        }
+    }
+}
+
+val RouteStackSaver = Saver<SnapshotStateList<Route>, List<String>>(
+    save = { stack -> stack.map(Route::encode) },
+    restore = { saved -> saved.mapNotNull(Route::decode).toMutableStateList() },
+)

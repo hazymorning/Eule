@@ -1,0 +1,190 @@
+package io.github.hazymorning.balm.ha
+
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.put
+import okhttp3.FormBody
+import okhttp3.HttpUrl
+import okhttp3.HttpUrl.Companion.toHttpUrl
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
+import org.junit.FixMethodOrder
+import org.junit.Test
+import org.junit.runners.MethodSorters
+
+/** Runs against the Home Assistant that testing/home-assistant/start.sh starts. */
+@FixMethodOrder(MethodSorters.NAME_ASCENDING)
+class HomeAssistantTest {
+    private val url: HttpUrl = (System.getenv("HA_URL") ?: "http://localhost:8123").toHttpUrl()
+    private val username = System.getenv("HA_USERNAME") ?: "balm"
+    private val password = System.getenv("HA_PASSWORD") ?: "balm-test-password"
+    private val http = httpClient()
+    private val auth = HaAuth(http)
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val light = "light.bed_light"
+
+    @After
+    fun tearDown() {
+        scope.cancel()
+    }
+
+    @Test
+    fun a_loginYieldsTokensThatRenew(): Unit = runBlocking {
+        val tokens = auth.exchange(url, loginCode(HaAuth.CLIENT_ID, HaAuth.REDIRECT_URI))
+        assertEquals(200, get("/api/", tokens.accessToken).first)
+
+        delay(1_100) // a token minted in the same second as the first one would be identical
+        val renewed = auth.refresh(url, tokens.refreshToken)
+        assertTrue(renewed.accessToken != tokens.accessToken)
+        assertTrue(renewed.expiresAt > System.currentTimeMillis())
+        assertEquals(200, get("/api/", renewed.accessToken).first)
+
+        auth.revoke(url, tokens.refreshToken)
+        try {
+            auth.refresh(url, tokens.refreshToken)
+            fail("a revoked refresh token must not renew")
+        } catch (expected: AuthRejectedException) {
+        }
+    }
+
+    @Test
+    fun b_stateChangeArrivesThroughTheSubscription(): Unit = runBlocking {
+        val (connection, store) = connect()
+        connection.follow(setOf(light, "sensor.does_not_exist"))
+        val initial = withTimeout(10_000) { store.snapshot.first { it.live && light in it.entities } }
+        assertEquals(setOf("sensor.does_not_exist"), initial.missing)
+
+        val next = if (initial.entities.getValue(light).state == "on") "off" else "on"
+        service("light", "turn_$next", light)
+        val arrived = withTimeout(10_000) { store.snapshot.first { it.entities[light]?.state == next } }
+        assertEquals(next, arrived.entities.getValue(light).state)
+        if (next == "on") assertTrue(arrived.entities.getValue(light).attributes["brightness"] != null)
+    }
+
+    @Test
+    fun c_actionSwitches(): Unit = runBlocking {
+        val (connection, _) = connect()
+        val before = currentState(light)
+        connection.callService("light", "toggle", JsonObject(emptyMap()), buildJsonObject { put("entity_id", light) })
+        withTimeout(10_000) {
+            while (currentState(light) == before) delay(100)
+        }
+        try {
+            connection.callService("light", "does_not_exist", JsonObject(emptyMap()), null)
+            fail("an unknown action must fail")
+        } catch (expected: HaError) {
+            assertEquals("not_found", expected.code)
+        }
+    }
+
+    @Test
+    fun d_reconnectsAfterRestartAndDeliversChangesAgain(): Unit = runBlocking {
+        val (connection, store) = connect()
+        connection.follow(setOf(light))
+        withTimeout(10_000) { store.snapshot.first { it.live && light in it.entities } }
+
+        service("homeassistant", "restart", null)
+        withTimeout(60_000) { connection.status.first { it !is ConnectionStatus.Connected } }
+        withTimeout(240_000) { connection.status.first { it is ConnectionStatus.Connected } }
+        withTimeout(60_000) { store.snapshot.first { it.live && light in it.entities } }
+
+        val next = if (store.snapshot.value.entities.getValue(light).state == "on") "off" else "on"
+        service("light", "turn_$next", light)
+        withTimeout(10_000) { store.snapshot.first { it.entities[light]?.state == next } }
+    }
+
+    private suspend fun connect(): Pair<HaConnection, EntityStore> {
+        val tokens = auth.exchange(url, loginCode(HaAuth.CLIENT_ID, HaAuth.REDIRECT_URI))
+        var current = tokens
+        val store = EntityStore()
+        val connection = HaConnection(
+            http = http,
+            scope = scope,
+            endpoints = { listOf(url) },
+            credentials = { base, refresh ->
+                if (refresh) current = auth.refresh(base, current.refreshToken)
+                current.accessToken
+            },
+            entities = store,
+        )
+        connection.start()
+        withTimeout(20_000) { connection.status.first { it is ConnectionStatus.Connected } }
+        return connection to store
+    }
+
+    // The steps the Home Assistant login page takes, to get a code without a browser.
+    private fun loginCode(clientId: String, redirectUri: String): String {
+        val flow = postJson("/auth/login_flow", buildJsonObject {
+            put("client_id", clientId)
+            put("handler", kotlinx.serialization.json.buildJsonArray { add(JsonPrimitive("homeassistant")); add(kotlinx.serialization.json.JsonNull) })
+            put("redirect_uri", redirectUri)
+        }, null)
+        val flowId = flow.getValue("flow_id").jsonPrimitive.content
+        val done = postJson("/auth/login_flow/$flowId", buildJsonObject {
+            put("username", username)
+            put("password", password)
+            put("client_id", clientId)
+        }, null)
+        return done.getValue("result").jsonPrimitive.content
+    }
+
+    private val operatorToken: String by lazy {
+        val code = loginCode("$url", "$url?auth_callback=1")
+        val request = Request.Builder()
+            .url(url.newBuilder().encodedPath("/auth/token").build())
+            .post(FormBody.Builder().add("grant_type", "authorization_code").add("code", code).add("client_id", "$url").build())
+            .build()
+        http.newCall(request).execute().use { HaJson.parseToJsonElement(it.body.string()).jsonObject }
+            .getValue("access_token").jsonPrimitive.content
+    }
+
+    /** Changes Home Assistant from the outside, the way another app or an automation would. */
+    private suspend fun service(domain: String, service: String, entityId: String?) {
+        val body = if (entityId == null) JsonObject(emptyMap()) else buildJsonObject { put("entity_id", entityId) }
+        withTimeout(120_000) {
+            while (true) {
+                val code = runCatching { postJson("/api/services/$domain/$service", body, operatorToken, raw = true) }.isSuccess
+                if (code) break
+                delay(1_000)
+            }
+        }
+    }
+
+    private suspend fun currentState(entityId: String): String {
+        val (_, body) = get("/api/states/$entityId", operatorToken)
+        return HaJson.parseToJsonElement(body).jsonObject.getValue("state").jsonPrimitive.content
+    }
+
+    private fun get(path: String, token: String): Pair<Int, String> {
+        val request = Request.Builder().url(url.newBuilder().encodedPath(path).build())
+            .header("Authorization", "Bearer $token").build()
+        return http.newCall(request).execute().use { it.code to it.body.string() }
+    }
+
+    private fun postJson(path: String, body: JsonObject, token: String?, raw: Boolean = false): JsonObject {
+        val builder = Request.Builder().url(url.newBuilder().encodedPath(path).build())
+            .post(body.toString().toRequestBody("application/json".toMediaType()))
+        if (token != null) builder.header("Authorization", "Bearer $token")
+        http.newCall(builder.build()).execute().use { response ->
+            val text = response.body.string()
+            check(response.isSuccessful) { "$path: HTTP ${response.code} $text" }
+            return if (raw) JsonObject(emptyMap()) else HaJson.parseToJsonElement(text).jsonObject
+        }
+    }
+}

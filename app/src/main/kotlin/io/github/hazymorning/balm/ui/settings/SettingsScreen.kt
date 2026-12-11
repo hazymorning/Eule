@@ -1,0 +1,249 @@
+package io.github.hazymorning.balm.ui.settings
+
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.hazymorning.balm.AppGraph
+import io.github.hazymorning.balm.R
+import io.github.hazymorning.balm.content.AiTemplate
+import io.github.hazymorning.balm.content.Imported
+import io.github.hazymorning.balm.content.Transfer
+import io.github.hazymorning.balm.data.BlockKind
+import io.github.hazymorning.balm.ha.ConnectionStatus
+import io.github.hazymorning.balm.ui.Card
+import io.github.hazymorning.balm.ui.Header
+import io.github.hazymorning.balm.ui.ListRow
+import io.github.hazymorning.balm.ui.QuietButton
+import io.github.hazymorning.balm.ui.Route
+import io.github.hazymorning.balm.ui.SectionTitle
+import io.github.hazymorning.balm.ui.Snackbars
+import io.github.hazymorning.balm.ui.theme.BalmTheme
+import io.github.hazymorning.balm.ui.theme.Icons
+import io.github.hazymorning.balm.ui.theme.Space
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
+
+@Composable
+fun SettingsScreen(graph: AppGraph, onBack: () -> Unit, onNavigate: (Route) -> Unit) {
+    val context = LocalContext.current
+    val resources = LocalResources.current
+    val palette = BalmTheme.palette
+    val scope = rememberCoroutineScope()
+    val snackbars = remember { SnackbarHostState() }
+    val library by graph.library.library.collectAsStateWithLifecycle()
+    val server by graph.servers.server.collectAsStateWithLifecycle()
+    val status by graph.connection.status.collectAsStateWithLifecycle()
+    var pendingBackup by remember { mutableStateOf<Imported.Everything?>(null) }
+
+    fun say(text: String, action: String? = null, onAction: () -> Unit = {}) {
+        scope.launch {
+            snackbars.currentSnackbarData?.dismiss()
+            if (snackbars.showSnackbar(text, actionLabel = action, withDismissAction = false) == SnackbarResult.ActionPerformed) onAction()
+        }
+    }
+
+    val transfer = rememberTransfer(graph, ::say) { pendingBackup = it }
+    val exportBackup = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(Transfer.BACKUP_MIME)) { uri ->
+        if (uri != null) {
+            scope.launch {
+                val saved = runCatching { Transfer.write(context, uri, Transfer.backup(graph.library.library.value)) }.isSuccess
+                say(resources.getString(if (saved) R.string.backup_saved else R.string.file_write_failed))
+            }
+        }
+    }
+
+    Box(Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = Space.xxl)) {
+            Header(title = stringResource(R.string.settings_title), onBack = onBack)
+
+            SectionTitle(stringResource(R.string.settings_build))
+            Card(Modifier.padding(horizontal = Space.l).fillMaxWidth()) {
+                BlockKind.entries.forEach { kind ->
+                    val count = library.of(kind).size
+                    ListRow(
+                        title = stringResource(kind.title),
+                        subtitle = pluralStringResource(kind.count, count, count),
+                        icon = kind.icon,
+                        onClick = { onNavigate(Route.Blocks(kind)) },
+                        trailing = { Icon(Icons.ChevronRight, contentDescription = null, tint = palette.inkFaint) },
+                        modifier = Modifier.testTag("open-${kind.name.lowercase()}"),
+                    )
+                }
+            }
+
+            SectionTitle(stringResource(R.string.settings_tools))
+            Card(Modifier.padding(horizontal = Space.l).fillMaxWidth()) {
+                ListRow(
+                    title = stringResource(R.string.template_copy),
+                    subtitle = stringResource(R.string.template_copy_hint),
+                    icon = Icons.Copy,
+                    onClick = {
+                        val catalog = graph.catalog.catalog.value
+                        copyToClipboard(context, resources.getString(R.string.template_label), AiTemplate.build(context, catalog))
+                        say(resources.getString(if (catalog == null) R.string.template_copied_without_entities else R.string.template_copied))
+                    },
+                    modifier = Modifier.testTag("copy-template"),
+                )
+                ListRow(
+                    title = stringResource(R.string.backup_export),
+                    subtitle = stringResource(R.string.backup_export_hint),
+                    icon = Icons.Download,
+                    onClick = { exportBackup.launch(Transfer.backupName()) },
+                )
+                ListRow(
+                    title = stringResource(R.string.backup_share),
+                    subtitle = stringResource(R.string.backup_share_hint),
+                    icon = Icons.Share,
+                    onClick = {
+                        scope.launch {
+                            try {
+                                val intent = Transfer.shareIntent(
+                                    context, Transfer.backupName(), Transfer.BACKUP_MIME, Transfer.backup(graph.library.library.value),
+                                )
+                                context.startActivity(intent)
+                            } catch (e: CancellationException) {
+                                throw e
+                            } catch (e: Exception) {
+                                say(resources.getString(R.string.share_failed))
+                            }
+                        }
+                    },
+                )
+                ListRow(
+                    title = stringResource(R.string.import_file),
+                    subtitle = stringResource(R.string.import_file_hint),
+                    icon = Icons.Upload,
+                    onClick = transfer::pick,
+                )
+            }
+
+            SectionTitle(stringResource(R.string.settings_server))
+            Card(Modifier.padding(horizontal = Space.l).fillMaxWidth()) {
+                ListRow(
+                    title = server?.name ?: server?.url.orEmpty(),
+                    subtitle = statusText(status),
+                    icon = Icons.Home,
+                    onClick = { onNavigate(Route.Connection) },
+                    trailing = { Icon(Icons.ChevronRight, contentDescription = null, tint = palette.inkFaint) },
+                    modifier = Modifier.testTag("open-connection"),
+                )
+            }
+
+            Spacer(Modifier.size(Space.xl))
+            Text(
+                stringResource(R.string.settings_version, versionName(context)),
+                style = MaterialTheme.typography.bodyMedium,
+                color = palette.inkFaint,
+                modifier = Modifier.padding(horizontal = Space.screen + Space.xs),
+            )
+        }
+        Snackbars(snackbars, Modifier.align(Alignment.BottomCenter).navigationBarsPadding())
+    }
+
+    pendingBackup?.let { backup ->
+        ImportBackupDialog(
+            count = backup.blocks.size,
+            onReplace = {
+                pendingBackup = null
+                val previous = graph.library.library.value.blocks
+                graph.library.replaceAll(backup.blocks)
+                say(resources.getString(R.string.import_replaced), resources.getString(R.string.action_undo)) {
+                    graph.library.replaceAll(previous)
+                }
+            },
+            onAdd = {
+                pendingBackup = null
+                graph.library.addAll(Transfer.fresh(backup.blocks))
+                say(resources.getQuantityString(R.plurals.import_added, backup.blocks.size, backup.blocks.size))
+            },
+            onDismiss = { pendingBackup = null },
+        )
+    }
+}
+
+@Composable
+fun ImportBackupDialog(count: Int, onReplace: () -> Unit, onAdd: () -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.import_backup_title)) },
+        text = { Text(pluralStringResource(R.plurals.import_backup_message, count, count)) },
+        confirmButton = { QuietButton(stringResource(R.string.import_add), onAdd) },
+        dismissButton = {
+            Row(horizontalArrangement = Arrangement.spacedBy(Space.xs)) {
+                QuietButton(stringResource(R.string.action_cancel), onDismiss)
+                QuietButton(stringResource(R.string.import_replace), onReplace)
+            }
+        },
+    )
+}
+
+@Composable
+fun statusText(status: ConnectionStatus): String = when (status) {
+    is ConnectionStatus.Connected -> stringResource(R.string.status_connected, status.baseUrl.host)
+    ConnectionStatus.Connecting -> stringResource(R.string.status_connecting)
+    is ConnectionStatus.Offline -> stringResource(R.string.status_offline)
+    ConnectionStatus.LoginRequired -> stringResource(R.string.status_login_required)
+    ConnectionStatus.Idle -> stringResource(R.string.status_idle)
+}
+
+fun copyToClipboard(context: Context, label: String, text: String) {
+    context.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText(label, text))
+}
+
+private fun versionName(context: Context): String =
+    runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull().orEmpty()
+
+val BlockKind.title: Int
+    get() = when (this) {
+        BlockKind.STYLE -> R.string.kind_styles
+        BlockKind.MODULE -> R.string.kind_modules
+        BlockKind.SCRIPT -> R.string.kind_scripts
+    }
+
+val BlockKind.count: Int
+    get() = when (this) {
+        BlockKind.STYLE -> R.plurals.count_styles
+        BlockKind.MODULE -> R.plurals.count_modules
+        BlockKind.SCRIPT -> R.plurals.count_scripts
+    }
+
+val BlockKind.icon
+    get() = when (this) {
+        BlockKind.STYLE -> Icons.Palette
+        BlockKind.MODULE -> Icons.Modules
+        BlockKind.SCRIPT -> Icons.Code
+    }

@@ -1,0 +1,87 @@
+package io.github.hazymorning.balm.data
+
+import io.github.hazymorning.balm.ha.EntityState
+import io.github.hazymorning.balm.ha.HaConnection
+import io.github.hazymorning.balm.ha.HaJson
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.put
+import java.io.File
+
+@Serializable
+data class CatalogAction(val id: String, val name: String? = null, val fields: List<String> = emptyList())
+
+/** Every entity and action of the server, for completion, examples and the AI template. */
+@Serializable
+data class Catalog(val entities: List<EntityState> = emptyList(), val actions: List<CatalogAction> = emptyList()) {
+    val domains: Set<String> by lazy { entities.mapTo(HashSet()) { it.domain } }
+    private val byId: Map<String, EntityState> by lazy { entities.associateBy { it.entityId } }
+    private val actionIds: Set<String> by lazy { actions.mapTo(HashSet()) { it.id } }
+
+    fun entity(id: String): EntityState? = byId[id]
+    fun hasAction(id: String): Boolean = id in actionIds
+}
+
+class CatalogStore(file: File, private val connection: HaConnection, private val scope: CoroutineScope) {
+    private val json = JsonFile(file, Catalog.serializer())
+    private val state = MutableStateFlow<Catalog?>(null)
+    private var refreshing: Job? = null
+
+    val catalog: StateFlow<Catalog?> = state.asStateFlow()
+
+    /** Reads the stored catalog, unless a fresh one arrived in the meantime. */
+    fun load() {
+        val stored = json.read() ?: return
+        state.compareAndSet(null, stored)
+    }
+
+    /** Asks the server for the current catalog; throws when it cannot be reached. */
+    suspend fun refresh(): Catalog {
+        val states = connection.request(buildJsonObject { put("type", "get_states") }) as? JsonArray ?: JsonArray(emptyList())
+        val services = connection.request(buildJsonObject { put("type", "get_services") }) as? JsonObject ?: JsonObject(emptyMap())
+        val catalog = Catalog(
+            entities = HaJson.decodeFromJsonElement(ListSerializer(EntityState.serializer()), states).sortedBy { it.entityId },
+            actions = services.flatMap { (domain, list) ->
+                (list as? JsonObject).orEmpty().map { (service, description) ->
+                    val details = description as? JsonObject
+                    CatalogAction(
+                        id = "$domain.$service",
+                        name = (details?.get("name") as? JsonPrimitive)?.contentOrNull,
+                        fields = (details?.get("fields") as? JsonObject)?.keys?.sorted().orEmpty(),
+                    )
+                }
+            }.sortedBy { it.id },
+        )
+        state.value = catalog
+        scope.launch(Dispatchers.IO) { json.write(catalog) }
+        return catalog
+    }
+
+    fun refreshInBackground() {
+        if (refreshing?.isActive == true) return
+        refreshing = scope.launch {
+            try {
+                refresh()
+            } catch (e: Exception) {
+                // The stored catalog stays; the next connection tries again.
+            }
+        }
+    }
+
+    fun clear() {
+        state.value = null
+        json.delete()
+    }
+}

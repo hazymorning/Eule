@@ -1,0 +1,77 @@
+/* The least a dashboard needs. Stylesheets come after this file and override any of it. */
+:root {
+  color-scheme: light dark;
+  -webkit-text-size-adjust: 100%;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+}
+
+body {
+  min-height: 100vh;
+  padding: var(--balm-inset-top, 0) var(--balm-inset-right, 0) var(--balm-inset-bottom, 0) var(--balm-inset-left, 0);
+  -webkit-tap-highlight-color: transparent;
+}
+
+html:not(.balm-ready) [data-balm-root] {
+  visibility: hidden;
+}
+
+.board {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+  align-items: start;
+  gap: 1rem;
+  padding: 1rem 1rem 6rem;
+}
+
+:where([data-action]) {
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+:where([data-pending]) {
+  opacity: 0.72;
+  transition: opacity 120ms ease-out;
+}
+
+:where([data-state="unavailable"], [data-state="missing"]) {
+  opacity: 0.5;
+}
+
+:where([data-error]) {
+  animation: balm-refuse 320ms ease-in-out;
+}
+
+.balm-popover-fallback [popover]:not(.balm-popover-open) {
+  display: none;
+}
+
+.balm-popover-fallback [popover].balm-popover-open {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  width: fit-content;
+  height: fit-content;
+  max-width: calc(100vw - 2rem);
+  max-height: calc(100vh - 2rem);
+  margin: auto;
+  overflow: auto;
+}
+
+@keyframes balm-refuse {
+  0%, 100% { translate: 0; }
+  25% { translate: -4px; }
+  75% { translate: 4px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :where([data-error]) {
+    animation: none;
+  }
+}

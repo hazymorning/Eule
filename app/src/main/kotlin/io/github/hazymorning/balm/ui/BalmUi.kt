@@ -1,0 +1,114 @@
+package io.github.hazymorning.balm.ui
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.hazymorning.balm.AppGraph
+import io.github.hazymorning.balm.Setup
+import io.github.hazymorning.balm.ui.blocks.BlocksScreen
+import io.github.hazymorning.balm.ui.dashboard.DashboardScreen
+import io.github.hazymorning.balm.ui.editor.EditorScreen
+import io.github.hazymorning.balm.ui.onboarding.LoginScreen
+import io.github.hazymorning.balm.ui.onboarding.SetupScreen
+import io.github.hazymorning.balm.ui.onboarding.WelcomeScreen
+import io.github.hazymorning.balm.ui.settings.ConnectionScreen
+import io.github.hazymorning.balm.ui.settings.SettingsScreen
+import io.github.hazymorning.balm.ui.theme.BalmTheme
+
+/**
+ * The whole app: the login while no server is set up, otherwise the dashboard with the other screens above it.
+ * The dashboard stays alive underneath, so coming back to it is instant and keeps open popups.
+ */
+@Composable
+fun BalmUi(
+    graph: AppGraph,
+    onDashboardReady: () -> Unit,
+    onDashboardBackground: (Int?) -> Unit,
+    onDashboardVisible: (Boolean) -> Unit,
+) {
+    val signedIn by graph.signedIn.collectAsStateWithLifecycle()
+    val setup by graph.setup.collectAsStateWithLifecycle()
+    val stack = rememberSaveable(saver = RouteStackSaver) { mutableStateListOf() }
+    var stackOwner by rememberSaveable { mutableStateOf(signedIn) }
+    LaunchedEffect(signedIn) {
+        if (stackOwner != signedIn) {
+            stackOwner = signedIn
+            stack.clear()
+        }
+        if (!signedIn) onDashboardReady()
+    }
+    val top = stack.lastOrNull()
+    val screens = rememberSaveableStateHolder()
+    val navigate: (Route) -> Unit = { stack.add(it) }
+    val back: () -> Unit = {
+        if (stack.isNotEmpty()) {
+            val closed = stack.removeAt(stack.lastIndex)
+            if (closed !in stack) screens.removeState(closed.encode())
+        }
+    }
+    BackHandler(enabled = stack.isNotEmpty()) { back() }
+
+    val covered = top != null || setup != Setup.Done
+    LaunchedEffect(signedIn, covered) { onDashboardVisible(signedIn && !covered) }
+
+    Surface(Modifier.fillMaxSize().semantics { testTagsAsResourceId = true }, color = BalmTheme.palette.canvas) {
+        if (!signedIn) {
+            AnimatedContent(top, transitionSpec = { fadeIn() togetherWith fadeOut() }) { route ->
+                screens.SaveableStateProvider(route?.encode() ?: "welcome") {
+                    if (route is Route.Login) {
+                        LoginScreen(graph, route.url, onBack = back, onSignedIn = {})
+                    } else {
+                        WelcomeScreen(graph, onServer = { url -> navigate(Route.Login(url)) })
+                    }
+                }
+            }
+        } else Box(Modifier.fillMaxSize()) {
+            DashboardScreen(
+                graph = graph,
+                covered = covered,
+                onNavigate = navigate,
+                onReady = onDashboardReady,
+                onBackground = onDashboardBackground,
+            )
+            if (setup != Setup.Done) {
+                SetupScreen(graph, setup)
+            } else {
+                AnimatedContent(top, transitionSpec = { fadeIn() togetherWith fadeOut() }) { route ->
+                    if (route != null) {
+                        Surface(Modifier.fillMaxSize(), color = BalmTheme.palette.canvas) {
+                            screens.SaveableStateProvider(route.encode()) { Screen(graph, route, navigate, back) }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Screen(graph: AppGraph, route: Route, navigate: (Route) -> Unit, back: () -> Unit) {
+    when (route) {
+        Route.Settings -> SettingsScreen(graph, onBack = back, onNavigate = navigate)
+        is Route.Blocks -> BlocksScreen(graph, route.kind, onBack = back, onOpen = { navigate(Route.Editor(it)) })
+        is Route.Editor -> EditorScreen(graph, route.id, onBack = back)
+        Route.Connection -> ConnectionScreen(graph, onBack = back, onNavigate = navigate)
+        is Route.Login -> LoginScreen(graph, route.url, onBack = back, onSignedIn = back)
+    }
+}

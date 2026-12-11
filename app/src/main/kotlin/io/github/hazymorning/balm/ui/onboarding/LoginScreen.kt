@@ -1,0 +1,211 @@
+package io.github.hazymorning.balm.ui.onboarding
+
+import android.annotation.SuppressLint
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.view.ViewGroup
+import android.webkit.RenderProcessGoneDetail
+import android.webkit.WebResourceError
+import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
+import android.webkit.WebStorage
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.viewinterop.AndroidView
+import io.github.hazymorning.balm.AppGraph
+import io.github.hazymorning.balm.R
+import io.github.hazymorning.balm.ha.AuthRejectedException
+import io.github.hazymorning.balm.ui.Header
+import io.github.hazymorning.balm.ui.StateMessage
+import io.github.hazymorning.balm.ui.theme.BalmTheme
+import io.github.hazymorning.balm.ui.theme.Icons
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
+import java.io.ByteArrayInputStream
+import java.util.UUID
+import kotlin.math.roundToInt
+
+private enum class LoginPhase { LOADING, SHOWN, SIGNING_IN, PAGE_FAILED, REJECTED, FAILED }
+
+/** Home Assistant's own login page; the app only catches the redirect at its end. */
+@Composable
+fun LoginScreen(graph: AppGraph, url: String, onBack: () -> Unit, onSignedIn: () -> Unit) {
+    val base = remember(url) { url.toHttpUrlOrNull() }
+    val state = rememberSaveable { UUID.randomUUID().toString() }
+    var phase by remember { mutableStateOf(LoginPhase.LOADING) }
+    var attempt by remember { mutableIntStateOf(0) }
+    val scope = rememberCoroutineScope()
+    val signedIn by rememberUpdatedState(onSignedIn)
+    val palette = BalmTheme.palette
+
+    fun finish(result: Result<String>) {
+        if (phase == LoginPhase.SIGNING_IN || base == null) return
+        val code = result.getOrElse {
+            phase = LoginPhase.REJECTED
+            return
+        }
+        phase = LoginPhase.SIGNING_IN
+        scope.launch {
+            phase = try {
+                graph.signIn(base, code)
+                WebStorage.getInstance().deleteOrigin(base.newBuilder().encodedPath("/").build().toString().removeSuffix("/"))
+                signedIn()
+                LoginPhase.SIGNING_IN
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: AuthRejectedException) {
+                LoginPhase.REJECTED
+            } catch (e: Exception) {
+                LoginPhase.FAILED
+            }
+        }
+    }
+
+    Column(Modifier.fillMaxSize()) {
+        Header(
+            title = stringResource(R.string.login_title),
+            subtitle = base?.host,
+            onBack = onBack,
+        )
+        Box(Modifier.fillMaxWidth().weight(1f).imePadding().navigationBarsPadding()) {
+            if (base != null && phase != LoginPhase.PAGE_FAILED) {
+                LoginPage(
+                    key = attempt,
+                    start = graph.auth.authorizeUrl(base, state).toString(),
+                    host = base.host,
+                    onRedirect = { redirect -> graph.auth.codeFromRedirect(redirect, state) },
+                    onResult = ::finish,
+                    onShown = { if (phase == LoginPhase.LOADING) phase = LoginPhase.SHOWN },
+                    onFailed = { if (phase == LoginPhase.LOADING || phase == LoginPhase.SHOWN) phase = LoginPhase.PAGE_FAILED },
+                )
+            }
+            when (phase) {
+                LoginPhase.LOADING -> LinearProgressIndicator(
+                    color = palette.accent,
+                    trackColor = palette.sunken,
+                    modifier = Modifier.fillMaxWidth().align(Alignment.TopCenter),
+                )
+                LoginPhase.SHOWN -> Unit
+                LoginPhase.SIGNING_IN -> Surface(Modifier.fillMaxSize(), color = palette.canvas) {
+                    StateMessage(
+                        title = stringResource(R.string.login_signing_in),
+                        message = stringResource(R.string.login_signing_in_message),
+                        loading = true,
+                    )
+                }
+                else -> Surface(Modifier.fillMaxSize(), color = palette.canvas) {
+                    val (title, message) = when (phase) {
+                        LoginPhase.PAGE_FAILED -> R.string.login_page_failed to R.string.login_page_failed_message
+                        LoginPhase.REJECTED -> R.string.login_rejected to R.string.login_rejected_message
+                        else -> R.string.login_failed to R.string.login_failed_message
+                    }
+                    StateMessage(
+                        title = stringResource(title),
+                        message = stringResource(message),
+                        icon = Icons.Warning,
+                        action = stringResource(R.string.action_try_again) to {
+                            phase = LoginPhase.LOADING
+                            attempt += 1
+                        },
+                        secondary = stringResource(R.string.action_back) to onBack,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@SuppressLint("SetJavaScriptEnabled")
+@Composable
+private fun LoginPage(
+    key: Int,
+    start: String,
+    host: String,
+    onRedirect: (String) -> Result<String>?,
+    onResult: (Result<String>) -> Unit,
+    onShown: () -> Unit,
+    onFailed: () -> Unit,
+) {
+    val redirect by rememberUpdatedState(onRedirect)
+    val result by rememberUpdatedState(onResult)
+    val shown by rememberUpdatedState(onShown)
+    val failed by rememberUpdatedState(onFailed)
+    androidx.compose.runtime.key(key) {
+        AndroidView(
+            factory = { context ->
+                WebView(context).apply {
+                    layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+                    settings.javaScriptEnabled = true
+                    settings.domStorageEnabled = true
+                    settings.allowFileAccess = false
+                    settings.allowContentAccess = false
+                    settings.textZoom = (context.resources.configuration.fontScale * 100).roundToInt()
+                    webViewClient = object : WebViewClient() {
+                        override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+                            val target = request.url.toString()
+                            redirect(target)?.let {
+                                result(it)
+                                return true
+                            }
+                            if (request.isForMainFrame && request.url.host != host) {
+                                try {
+                                    view.context.startActivity(Intent(Intent.ACTION_VIEW, request.url))
+                                } catch (e: ActivityNotFoundException) {
+                                    // Nothing can open it; the login page stays.
+                                }
+                                return true
+                            }
+                            return false
+                        }
+
+                        // A redirect that skips the hook above still never reaches the network.
+                        override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
+                            val caught = redirect(request.url.toString()) ?: return null
+                            view.post { result(caught) }
+                            return WebResourceResponse("text/plain", "utf-8", 204, "No Content", emptyMap(), ByteArrayInputStream(ByteArray(0)))
+                        }
+
+                        override fun onPageFinished(view: WebView, url: String?) {
+                            shown()
+                        }
+
+                        override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
+                            if (request.isForMainFrame) failed()
+                        }
+
+                        // The failed state drops this WebView, which is unusable once its renderer is gone.
+                        override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
+                            failed()
+                            return true
+                        }
+                    }
+                    loadUrl(start)
+                }
+            },
+            onRelease = { it.destroy() },
+            modifier = Modifier.fillMaxSize().testTag("login-page"),
+        )
+    }
+}

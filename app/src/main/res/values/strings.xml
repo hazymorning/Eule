@@ -1,0 +1,238 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="action_back">Back</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_create">Create</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_dismiss">Dismiss</string>
+    <string name="action_rename">Rename</string>
+    <string name="action_try_again">Try again</string>
+    <string name="action_undo">Undo</string>
+
+    <string name="welcome_title">Welcome to Balm</string>
+    <string name="welcome_message">Balm shows your Home Assistant as a dashboard you design yourself.</string>
+    <string name="welcome_found">Found in your network</string>
+    <string name="welcome_searching">Looking in your network</string>
+    <string name="welcome_nothing_found">No Home Assistant found nearby. Enter its address below.</string>
+    <string name="welcome_address">Or enter the address</string>
+    <string name="address_label">Address</string>
+    <string name="address_placeholder" translatable="false">homeassistant.local:8123</string>
+    <string name="address_hint">In your home network http is fine, from outside it needs https.</string>
+    <string name="address_continue">Continue</string>
+    <string name="address_checking">Checking the address</string>
+    <string name="address_invalid">This doesn’t look like an address.</string>
+    <string name="address_insecure">Use https for this address. Plain http only works in your home network.</string>
+    <string name="address_unreachable">%1$s can’t be reached. Check the address and that this phone is in the same network.</string>
+    <string name="address_not_home_assistant">%1$s answers, but it isn’t Home Assistant.</string>
+    <string name="address_external_https">Addresses outside your home network need https.</string>
+
+    <string name="login_title">Sign in</string>
+    <string name="login_signing_in">Signing in</string>
+    <string name="login_signing_in_message">Balm is picking up your access.</string>
+    <string name="login_page_failed">The login page didn’t load</string>
+    <string name="login_page_failed_message">Check that this phone can reach Home Assistant, then try again.</string>
+    <string name="login_rejected">Sign-in was cancelled</string>
+    <string name="login_rejected_message">Home Assistant didn’t grant access. Try again or go back.</string>
+    <string name="login_failed">Sign-in didn’t finish</string>
+    <string name="login_failed_message">Home Assistant didn’t hand over the access. Try again.</string>
+
+    <string name="setup_running">Setting up your dashboard</string>
+    <string name="setup_running_message">Balm builds a few examples from your entities.</string>
+    <string name="setup_failed">The examples couldn’t be created</string>
+    <string name="setup_failed_message">Home Assistant didn’t answer in time. Try again, or start with an empty dashboard.</string>
+    <string name="setup_skip">Start empty</string>
+
+    <string name="dashboard_description" translatable="false">Dashboard</string>
+    <string name="open_settings">Settings</string>
+    <string name="hint_offline">Not connected · last known states</string>
+    <string name="hint_login_required">Please sign in again</string>
+    <string name="webview_missing_title">WebView is missing</string>
+    <string name="webview_missing_message">The dashboard needs an up-to-date Android System WebView.</string>
+    <string name="webview_missing_action">Open in Play Store</string>
+    <string name="dashboard_empty_title">Nothing here yet</string>
+    <string name="dashboard_empty_message">Modules are the cards of your dashboard. Create one in HTML, or switch on one you already have.</string>
+    <string name="dashboard_empty_action">Create a module</string>
+
+    <string name="problem_entity">%1$s doesn’t exist in Home Assistant.</string>
+    <string name="problem_unavailable">%1$s is unavailable right now.</string>
+    <string name="problem_params">data-params is broken: %1$s</string>
+    <string name="problem_action">“%1$s” isn’t an action.</string>
+    <string name="problem_action_empty">This element has data-action without an action.</string>
+    <string name="problem_failed">Home Assistant refused: %1$s</string>
+    <string name="problem_preview">The preview only runs %1$s after a tap.</string>
+    <string name="problem_script">Script error: %1$s</string>
+    <string name="problem_link">No app can open %1$s.</string>
+    <string name="problem_not_connected">Not connected. Try again in a moment.</string>
+    <string name="problem_no_answer">Home Assistant didn’t answer.</string>
+
+    <string name="settings_title">Settings</string>
+    <string name="settings_build">Workshop</string>
+    <string name="settings_tools">Tools</string>
+    <string name="settings_server">Server</string>
+    <string name="settings_version" translatable="false">Balm %1$s</string>
+
+    <string name="template_copy">Copy AI template</string>
+    <string name="template_copy_hint">The format rules and your entities, ready to paste into an assistant</string>
+    <string name="template_label">Balm template</string>
+    <string name="template_copied">Template copied</string>
+    <string name="template_copied_without_entities">Template copied without entities. They come once Balm is connected.</string>
+    <string name="template_unknown">unknown</string>
+
+    <string name="backup_export">Save backup</string>
+    <string name="backup_export_hint">All stylesheets, modules and scripts in one file</string>
+    <string name="backup_share">Share backup</string>
+    <string name="backup_share_hint">Send the file to another app</string>
+    <string name="backup_saved">Backup saved</string>
+    <string name="file_saved">File saved</string>
+    <string name="file_write_failed">The file couldn’t be saved.</string>
+    <string name="share_failed">Sharing didn’t work.</string>
+    <string name="import_file">Import file</string>
+    <string name="import_file_hint">A backup or a single .css, .html or .js file</string>
+    <string name="import_unknown">This file is neither a stylesheet, module or script nor a Balm backup.</string>
+    <string name="import_single">%2$s “%1$s” added</string>
+    <string name="import_replaced">Library replaced</string>
+    <string name="import_backup_title">Import backup</string>
+    <string name="import_add">Add</string>
+    <string name="import_replace">Replace all</string>
+    <plurals name="import_added">
+        <item quantity="one">%d entry added</item>
+        <item quantity="other">%d entries added</item>
+    </plurals>
+    <plurals name="import_backup_message">
+        <item quantity="one">The backup holds %d entry. Add it to your library, or replace everything with it?</item>
+        <item quantity="other">The backup holds %d entries. Add them to your library, or replace everything with them?</item>
+    </plurals>
+
+    <string name="status_connected">Connected to %1$s</string>
+    <string name="status_connecting">Connecting</string>
+    <string name="status_offline">Offline, trying again soon</string>
+    <string name="status_login_required">Sign-in needed</string>
+    <string name="status_idle">Paused</string>
+
+    <string name="kind_styles">Stylesheets</string>
+    <string name="kind_modules">Modules</string>
+    <string name="kind_scripts">Scripts</string>
+    <string name="kind_style">Stylesheet</string>
+    <string name="kind_module">Module</string>
+    <string name="kind_script">Script</string>
+    <plurals name="count_styles">
+        <item quantity="one">%d stylesheet</item>
+        <item quantity="other">%d stylesheets</item>
+    </plurals>
+    <plurals name="count_modules">
+        <item quantity="one">%d module</item>
+        <item quantity="other">%d modules</item>
+    </plurals>
+    <plurals name="count_scripts">
+        <item quantity="one">%d script</item>
+        <item quantity="other">%d scripts</item>
+    </plurals>
+
+    <string name="connection_title">Server</string>
+    <string name="connection_status_hint">Balm reconnects by itself.</string>
+    <string name="connection_retry">Connect now</string>
+    <string name="connection_addresses">Addresses</string>
+    <string name="connection_addresses_hint">Balm uses whichever address answers.</string>
+    <string name="connection_internal">In your home network</string>
+    <string name="connection_internal_placeholder" translatable="false">http://homeassistant.local:8123</string>
+    <string name="connection_external">From outside</string>
+    <string name="connection_external_placeholder" translatable="false">https://home.example.com</string>
+    <string name="connection_external_hint">Needs https</string>
+    <string name="connection_save">Save addresses</string>
+    <string name="addresses_saved">Addresses saved</string>
+    <string name="connection_account">Account</string>
+    <string name="connection_sign_in_again">Sign in again</string>
+    <string name="connection_sign_in_again_hint">Opens the Home Assistant login page</string>
+    <string name="connection_logout">Sign out</string>
+    <string name="connection_logout_hint">To switch servers. Your stylesheets, modules and scripts stay.</string>
+    <string name="logout_title">Sign out?</string>
+    <string name="logout_message">Balm disconnects from this server. Your stylesheets, modules and scripts stay on this phone.</string>
+
+    <string name="library_unreadable">The library couldn’t be read</string>
+    <string name="library_unreadable_message">The file was set aside and an empty library started. Import a backup to bring your entries back.</string>
+    <string name="library_loading">Opening your library</string>
+    <string name="library_loading_message">One moment.</string>
+
+    <string name="block_deleted">%1$s deleted</string>
+    <string name="block_copy_name">%1$s (copy)</string>
+    <string name="block_rename">Rename</string>
+    <string name="block_name">Name</string>
+    <string name="block_move_up">Move up</string>
+    <string name="block_move_down">Move down</string>
+    <string name="block_duplicate">Duplicate</string>
+    <string name="block_export">Save as file</string>
+    <string name="block_share">Share</string>
+    <string name="block_enabled">Use %1$s on the dashboard</string>
+    <string name="block_more">More for %1$s</string>
+    <string name="block_off">Off · %1$s</string>
+    <plurals name="block_lines">
+        <item quantity="one">%d line</item>
+        <item quantity="other">%d lines</item>
+    </plurals>
+
+    <string name="styles_description">Stylesheets give all modules their look, written in CSS.</string>
+    <string name="styles_empty">No stylesheets yet</string>
+    <string name="styles_empty_message">Without a stylesheet, modules appear in the plain browser style.</string>
+    <string name="styles_new">New stylesheet</string>
+    <string name="styles_default_name">Stylesheet %1$d</string>
+    <string name="styles_starter">/* Applies to every module. */\n</string>
+    <string name="modules_description">Each module is one card on your dashboard, written in HTML.</string>
+    <string name="modules_empty">No modules yet</string>
+    <string name="modules_empty_message">Create your first card, or import a file.</string>
+    <string name="modules_new">New module</string>
+    <string name="modules_default_name">Module %1$d</string>
+    <string name="modules_starter">&lt;h2>New module&lt;/h2>\n</string>
+    <string name="scripts_description">Scripts run on the dashboard and reach states and actions through window.ha.</string>
+    <string name="scripts_empty">No scripts yet</string>
+    <string name="scripts_empty_message">Scripts are optional. Add one when a module needs logic.</string>
+    <string name="scripts_new">New script</string>
+    <string name="scripts_default_name">Script %1$d</string>
+    <string name="scripts_starter">// Runs once when the dashboard opens.\n// ha.state(id), ha.attr(id, name), ha.on(id, callback) and ha.call(action, data) are at hand.\n</string>
+
+    <string name="editor_missing">This entry is gone</string>
+    <string name="editor_missing_message">It was deleted, perhaps by an import.</string>
+    <string name="editor_undo">Undo</string>
+    <string name="editor_redo">Redo</string>
+    <string name="editor_preview">Preview</string>
+    <string name="editor_line">Line %1$d</string>
+    <string name="editor_placeholder_style">CSS for all modules. Each module is a section with the class module.</string>
+    <string name="editor_placeholder_module">HTML for one card. {{ light.kitchen }} shows a state, {{ light.kitchen.brightness }} an attribute.</string>
+    <string name="editor_placeholder_script">JavaScript for the dashboard. window.ha reads states and calls actions.</string>
+    <plurals name="editor_problems">
+        <item quantity="one">%d problem</item>
+        <item quantity="other">%d problems</item>
+    </plurals>
+
+    <string name="lint_placeholder_open">This {{ is never closed with }}.</string>
+    <string name="lint_placeholder_shape">“%1$s” isn’t a placeholder. Write {{ entity_id }} or {{ entity_id.attribute }}.</string>
+    <string name="lint_unknown_entity">%1$s doesn’t exist in your Home Assistant.</string>
+    <string name="lint_unknown_attribute">%1$s has no attribute %2$s right now.</string>
+    <string name="lint_entity_shape">“%1$s” isn’t an entity ID. Write domain.name, for example light.kitchen.</string>
+    <string name="lint_action_shape">“%1$s” isn’t an action. Write domain.action, for example light.toggle.</string>
+    <string name="lint_unknown_action">%1$s isn’t an action of your Home Assistant.</string>
+    <string name="lint_params_json">data-params isn’t valid JSON: %1$s</string>
+    <string name="lint_params_object">data-params needs a JSON object, for example {\"brightness\": $value}.</string>
+    <string name="lint_tag_unclosed">&lt;%1$s> is never closed.</string>
+    <string name="lint_tag_unexpected">&lt;/%1$s> closes nothing.</string>
+    <string name="lint_brace_unclosed">“%1$s” is never closed.</string>
+    <string name="lint_brace_unexpected">“%1$s” closes nothing.</string>
+    <string name="lint_comment_open">This comment is never closed.</string>
+    <string name="lint_placeholder_in_style">Placeholders only work in modules.</string>
+    <string name="lint_script_error">Script error: %1$s</string>
+
+    <string name="example_style">Calm</string>
+    <string name="example_glance">At a glance</string>
+    <string name="example_slider" translatable="false">%1$s · %2$s</string>
+    <string name="example_brightness">Brightness</string>
+    <string name="example_value">Value</string>
+    <string name="example_volume">Volume</string>
+    <string name="example_position">Position</string>
+    <string name="example_speed">Speed</string>
+    <string name="example_popup">Overview</string>
+    <string name="example_popup_open">Show</string>
+    <string name="example_popup_close">Close</string>
+    <plurals name="example_popup_summary">
+        <item quantity="one">%d entity</item>
+        <item quantity="other">%d entities</item>
+    </plurals>
+</resources>

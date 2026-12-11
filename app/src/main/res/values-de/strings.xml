@@ -1,0 +1,232 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="action_back">Zurück</string>
+    <string name="action_cancel">Abbrechen</string>
+    <string name="action_create">Anlegen</string>
+    <string name="action_delete">Löschen</string>
+    <string name="action_dismiss">Ausblenden</string>
+    <string name="action_rename">Umbenennen</string>
+    <string name="action_try_again">Erneut versuchen</string>
+    <string name="action_undo">Rückgängig</string>
+
+    <string name="welcome_title">Willkommen bei Balm</string>
+    <string name="welcome_message">Balm zeigt dein Home Assistant als Dashboard, das du selbst gestaltest.</string>
+    <string name="welcome_found">In deinem Netz gefunden</string>
+    <string name="welcome_searching">Suche in deinem Netz</string>
+    <string name="welcome_nothing_found">Kein Home Assistant in der Nähe gefunden. Gib unten die Adresse ein.</string>
+    <string name="welcome_address">Oder Adresse eingeben</string>
+    <string name="address_label">Adresse</string>
+    <string name="address_hint">Im Heimnetz reicht http, von unterwegs braucht es https.</string>
+    <string name="address_continue">Weiter</string>
+    <string name="address_checking">Adresse wird geprüft</string>
+    <string name="address_invalid">Das sieht nicht nach einer Adresse aus.</string>
+    <string name="address_insecure">Nutze für diese Adresse https. Einfaches http geht nur im Heimnetz.</string>
+    <string name="address_unreachable">%1$s ist nicht erreichbar. Prüfe die Adresse und ob das Telefon im selben Netz ist.</string>
+    <string name="address_not_home_assistant">%1$s antwortet, ist aber kein Home Assistant.</string>
+    <string name="address_external_https">Adressen außerhalb des Heimnetzes brauchen https.</string>
+
+    <string name="login_title">Anmelden</string>
+    <string name="login_signing_in">Anmeldung läuft</string>
+    <string name="login_signing_in_message">Balm holt deinen Zugang ab.</string>
+    <string name="login_page_failed">Die Anmeldeseite lädt nicht</string>
+    <string name="login_page_failed_message">Prüfe, ob das Telefon Home Assistant erreicht, und versuche es erneut.</string>
+    <string name="login_rejected">Anmeldung abgebrochen</string>
+    <string name="login_rejected_message">Home Assistant hat keinen Zugang gewährt. Versuche es erneut oder geh zurück.</string>
+    <string name="login_failed">Anmeldung nicht abgeschlossen</string>
+    <string name="login_failed_message">Home Assistant hat den Zugang nicht übergeben. Versuche es erneut.</string>
+
+    <string name="setup_running">Dein Dashboard entsteht</string>
+    <string name="setup_running_message">Balm baut ein paar Beispiele aus deinen Entitäten.</string>
+    <string name="setup_failed">Die Beispiele ließen sich nicht anlegen</string>
+    <string name="setup_failed_message">Home Assistant hat nicht rechtzeitig geantwortet. Versuche es erneut oder starte mit einem leeren Dashboard.</string>
+    <string name="setup_skip">Leer starten</string>
+
+    <string name="open_settings">Einstellungen</string>
+    <string name="hint_offline">Nicht verbunden · letzte bekannte Werte</string>
+    <string name="hint_login_required">Bitte neu anmelden</string>
+    <string name="webview_missing_title">WebView fehlt</string>
+    <string name="webview_missing_message">Das Dashboard braucht ein aktuelles Android System WebView.</string>
+    <string name="webview_missing_action">Im Play Store öffnen</string>
+    <string name="dashboard_empty_title">Noch ist hier nichts</string>
+    <string name="dashboard_empty_message">Module sind die Karten deines Dashboards. Lege eines in HTML an oder schalte ein vorhandenes ein.</string>
+    <string name="dashboard_empty_action">Modul anlegen</string>
+
+    <string name="problem_entity">%1$s gibt es in Home Assistant nicht.</string>
+    <string name="problem_unavailable">%1$s ist gerade nicht verfügbar.</string>
+    <string name="problem_params">data-params ist fehlerhaft: %1$s</string>
+    <string name="problem_action">„%1$s“ ist keine Aktion.</string>
+    <string name="problem_action_empty">Dieses Element hat data-action ohne Aktion.</string>
+    <string name="problem_failed">Home Assistant lehnt ab: %1$s</string>
+    <string name="problem_preview">Die Vorschau führt %1$s nur nach einem Tippen aus.</string>
+    <string name="problem_script">Skriptfehler: %1$s</string>
+    <string name="problem_link">Keine App kann %1$s öffnen.</string>
+    <string name="problem_not_connected">Nicht verbunden. Versuche es gleich noch einmal.</string>
+    <string name="problem_no_answer">Home Assistant hat nicht geantwortet.</string>
+
+    <string name="settings_title">Einstellungen</string>
+    <string name="settings_build">Baukasten</string>
+    <string name="settings_tools">Werkzeuge</string>
+    <string name="settings_server">Server</string>
+
+    <string name="template_copy">KI-Vorlage kopieren</string>
+    <string name="template_copy_hint">Die Formatregeln und deine Entitäten, bereit zum Einfügen in einen Assistenten</string>
+    <string name="template_label">Balm-Vorlage</string>
+    <string name="template_copied">Vorlage kopiert</string>
+    <string name="template_copied_without_entities">Vorlage ohne Entitäten kopiert. Die kommen, sobald Balm verbunden ist.</string>
+    <string name="template_unknown">unbekannt</string>
+
+    <string name="backup_export">Sicherung speichern</string>
+    <string name="backup_export_hint">Alle Stylesheets, Module und Skripte in einer Datei</string>
+    <string name="backup_share">Sicherung teilen</string>
+    <string name="backup_share_hint">Die Datei an eine andere App senden</string>
+    <string name="backup_saved">Sicherung gespeichert</string>
+    <string name="file_saved">Datei gespeichert</string>
+    <string name="file_write_failed">Die Datei ließ sich nicht speichern.</string>
+    <string name="share_failed">Teilen hat nicht geklappt.</string>
+    <string name="import_file">Datei importieren</string>
+    <string name="import_file_hint">Eine Sicherung oder eine einzelne .css-, .html- oder .js-Datei</string>
+    <string name="import_unknown">Diese Datei ist weder Stylesheet, Modul oder Skript noch eine Balm-Sicherung.</string>
+    <string name="import_single">%2$s „%1$s“ hinzugefügt</string>
+    <string name="import_replaced">Bibliothek ersetzt</string>
+    <string name="import_backup_title">Sicherung importieren</string>
+    <string name="import_add">Hinzufügen</string>
+    <string name="import_replace">Alles ersetzen</string>
+    <plurals name="import_added">
+        <item quantity="one">%d Eintrag hinzugefügt</item>
+        <item quantity="other">%d Einträge hinzugefügt</item>
+    </plurals>
+    <plurals name="import_backup_message">
+        <item quantity="one">Die Sicherung enthält %d Eintrag. Zur Bibliothek hinzufügen oder alles damit ersetzen?</item>
+        <item quantity="other">Die Sicherung enthält %d Einträge. Zur Bibliothek hinzufügen oder alles damit ersetzen?</item>
+    </plurals>
+
+    <string name="status_connected">Verbunden mit %1$s</string>
+    <string name="status_connecting">Verbinde</string>
+    <string name="status_offline">Offline, neuer Versuch folgt</string>
+    <string name="status_login_required">Anmeldung nötig</string>
+    <string name="status_idle">Pausiert</string>
+
+    <string name="kind_styles">Stylesheets</string>
+    <string name="kind_modules">Module</string>
+    <string name="kind_scripts">Skripte</string>
+    <string name="kind_style">Stylesheet</string>
+    <string name="kind_module">Modul</string>
+    <string name="kind_script">Skript</string>
+    <plurals name="count_styles">
+        <item quantity="one">%d Stylesheet</item>
+        <item quantity="other">%d Stylesheets</item>
+    </plurals>
+    <plurals name="count_modules">
+        <item quantity="one">%d Modul</item>
+        <item quantity="other">%d Module</item>
+    </plurals>
+    <plurals name="count_scripts">
+        <item quantity="one">%d Skript</item>
+        <item quantity="other">%d Skripte</item>
+    </plurals>
+
+    <string name="connection_title">Server</string>
+    <string name="connection_status_hint">Balm verbindet sich von selbst neu.</string>
+    <string name="connection_retry">Jetzt verbinden</string>
+    <string name="connection_addresses">Adressen</string>
+    <string name="connection_addresses_hint">Balm nimmt die Adresse, die antwortet.</string>
+    <string name="connection_internal">Im Heimnetz</string>
+    <string name="connection_external">Von unterwegs</string>
+    <string name="connection_external_hint">Braucht https</string>
+    <string name="connection_save">Adressen speichern</string>
+    <string name="addresses_saved">Adressen gespeichert</string>
+    <string name="connection_account">Konto</string>
+    <string name="connection_sign_in_again">Neu anmelden</string>
+    <string name="connection_sign_in_again_hint">Öffnet die Anmeldeseite von Home Assistant</string>
+    <string name="connection_logout">Abmelden</string>
+    <string name="connection_logout_hint">Zum Wechsel des Servers. Deine Stylesheets, Module und Skripte bleiben.</string>
+    <string name="logout_title">Abmelden?</string>
+    <string name="logout_message">Balm trennt sich von diesem Server. Deine Stylesheets, Module und Skripte bleiben auf dem Telefon.</string>
+
+    <string name="library_unreadable">Die Bibliothek ließ sich nicht lesen</string>
+    <string name="library_unreadable_message">Die Datei wurde beiseitegelegt und eine leere Bibliothek begonnen. Importiere eine Sicherung, um deine Einträge zurückzuholen.</string>
+    <string name="library_loading">Bibliothek wird geöffnet</string>
+    <string name="library_loading_message">Einen Moment.</string>
+
+    <string name="block_deleted">%1$s gelöscht</string>
+    <string name="block_copy_name">%1$s (Kopie)</string>
+    <string name="block_rename">Umbenennen</string>
+    <string name="block_name">Name</string>
+    <string name="block_move_up">Nach oben</string>
+    <string name="block_move_down">Nach unten</string>
+    <string name="block_duplicate">Duplizieren</string>
+    <string name="block_export">Als Datei speichern</string>
+    <string name="block_share">Teilen</string>
+    <string name="block_enabled">%1$s im Dashboard verwenden</string>
+    <string name="block_more">Mehr zu %1$s</string>
+    <string name="block_off">Aus · %1$s</string>
+    <plurals name="block_lines">
+        <item quantity="one">%d Zeile</item>
+        <item quantity="other">%d Zeilen</item>
+    </plurals>
+
+    <string name="styles_description">Stylesheets geben allen Modulen ihr Aussehen, geschrieben in CSS.</string>
+    <string name="styles_empty">Noch keine Stylesheets</string>
+    <string name="styles_empty_message">Ohne Stylesheet erscheinen Module im schlichten Browser-Stil.</string>
+    <string name="styles_new">Neues Stylesheet</string>
+    <string name="styles_default_name">Stylesheet %1$d</string>
+    <string name="styles_starter">/* Gilt für jedes Modul. */\n</string>
+    <string name="modules_description">Jedes Modul ist eine Karte im Dashboard, geschrieben in HTML.</string>
+    <string name="modules_empty">Noch keine Module</string>
+    <string name="modules_empty_message">Lege deine erste Karte an oder importiere eine Datei.</string>
+    <string name="modules_new">Neues Modul</string>
+    <string name="modules_default_name">Modul %1$d</string>
+    <string name="modules_starter">&lt;h2>Neues Modul&lt;/h2>\n</string>
+    <string name="scripts_description">Skripte laufen im Dashboard und erreichen über window.ha Zustände und Aktionen.</string>
+    <string name="scripts_empty">Noch keine Skripte</string>
+    <string name="scripts_empty_message">Skripte sind optional. Leg eines an, wenn ein Modul Logik braucht.</string>
+    <string name="scripts_new">Neues Skript</string>
+    <string name="scripts_default_name">Skript %1$d</string>
+    <string name="scripts_starter">// Läuft einmal, wenn das Dashboard öffnet.\n// ha.state(id), ha.attr(id, name), ha.on(id, callback) und ha.call(action, data) stehen bereit.\n</string>
+
+    <string name="editor_missing">Dieser Eintrag ist weg</string>
+    <string name="editor_missing_message">Er wurde gelöscht, vielleicht durch einen Import.</string>
+    <string name="editor_undo">Rückgängig</string>
+    <string name="editor_redo">Wiederholen</string>
+    <string name="editor_preview">Vorschau</string>
+    <string name="editor_line">Zeile %1$d</string>
+    <string name="editor_placeholder_style">CSS für alle Module. Jedes Modul ist ein section-Element mit der Klasse module.</string>
+    <string name="editor_placeholder_module">HTML für eine Karte. {{ light.kitchen }} zeigt einen Zustand, {{ light.kitchen.brightness }} ein Attribut.</string>
+    <string name="editor_placeholder_script">JavaScript für das Dashboard. window.ha liest Zustände und ruft Aktionen auf.</string>
+    <plurals name="editor_problems">
+        <item quantity="one">%d Problem</item>
+        <item quantity="other">%d Probleme</item>
+    </plurals>
+
+    <string name="lint_placeholder_open">Dieses {{ wird nie mit }} geschlossen.</string>
+    <string name="lint_placeholder_shape">„%1$s“ ist kein Platzhalter. Schreibe {{ entity_id }} oder {{ entity_id.attribut }}.</string>
+    <string name="lint_unknown_entity">%1$s gibt es in deinem Home Assistant nicht.</string>
+    <string name="lint_unknown_attribute">%1$s hat gerade kein Attribut %2$s.</string>
+    <string name="lint_entity_shape">„%1$s“ ist keine Entitäts-ID. Schreibe domäne.name, etwa light.kitchen.</string>
+    <string name="lint_action_shape">„%1$s“ ist keine Aktion. Schreibe domäne.aktion, etwa light.toggle.</string>
+    <string name="lint_unknown_action">%1$s ist keine Aktion deines Home Assistant.</string>
+    <string name="lint_params_json">data-params ist kein gültiges JSON: %1$s</string>
+    <string name="lint_params_object">data-params braucht ein JSON-Objekt, etwa {\"brightness\": $value}.</string>
+    <string name="lint_tag_unclosed">&lt;%1$s> wird nie geschlossen.</string>
+    <string name="lint_tag_unexpected">&lt;/%1$s> schließt nichts.</string>
+    <string name="lint_brace_unclosed">„%1$s“ wird nie geschlossen.</string>
+    <string name="lint_brace_unexpected">„%1$s“ schließt nichts.</string>
+    <string name="lint_comment_open">Dieser Kommentar wird nie geschlossen.</string>
+    <string name="lint_placeholder_in_style">Platzhalter wirken nur in Modulen.</string>
+    <string name="lint_script_error">Skriptfehler: %1$s</string>
+
+    <string name="example_style">Ruhig</string>
+    <string name="example_glance">Auf einen Blick</string>
+    <string name="example_brightness">Helligkeit</string>
+    <string name="example_value">Wert</string>
+    <string name="example_volume">Lautstärke</string>
+    <string name="example_position">Position</string>
+    <string name="example_speed">Geschwindigkeit</string>
+    <string name="example_popup">Überblick</string>
+    <string name="example_popup_open">Zeigen</string>
+    <string name="example_popup_close">Schließen</string>
+    <plurals name="example_popup_summary">
+        <item quantity="one">%d Entität</item>
+        <item quantity="other">%d Entitäten</item>
+    </plurals>
+</resources>
