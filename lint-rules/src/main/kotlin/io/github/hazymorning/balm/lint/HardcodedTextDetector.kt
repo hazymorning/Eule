@@ -62,18 +62,22 @@ class HardcodedTextDetector : Detector(), SourceCodeScanner {
         )
     }
 
-    /** The literal characters of a string expression, interpolated parts left out. */
+    /**
+     * The literal characters of a string expression, interpolated parts left out. Parts are searched in depth: Kotlin
+     * wraps a literal in a template, and a label may travel as the first half of a "text to action" pair.
+     */
     private fun literalText(expression: UExpression): String? = when (expression) {
         is ULiteralExpression -> expression.value as? String
-        is UPolyadicExpression -> expression.operands.mapNotNull { (it as? ULiteralExpression)?.value as? String }
-            .joinToString("")
+        is UPolyadicExpression -> expression.operands.mapNotNull(::literalText).joinToString("")
         else -> ConstantEvaluator.evaluateString(null, expression, false)
     }
 
     companion object {
+        // Also the app's own: subtitles, error texts, confirm labels and the label of a "text to action" pair.
         private val TEXT_PARAMETERS = setOf(
             "text", "contentDescription", "label", "title", "message", "placeholder", "actionLabel",
             "stateDescription", "onClickLabel", "onLongClickLabel", "supportingText", "hint",
+            "subtitle", "error", "confirm", "action", "secondary",
         )
         private val SEMANTIC_PROPERTIES = setOf("contentDescription", "stateDescription", "paneTitle")
         private val UI_PACKAGES = listOf("androidx.compose.", "android.widget.", "android.app.")
