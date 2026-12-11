@@ -86,6 +86,8 @@ fun DashboardScreen(
     val context = LocalContext.current
     val uiScope = rememberCoroutineScope()
     val library by graph.library.library.collectAsStateWithLifecycle()
+    // The library and the last known states come from disk; until then there is nothing true to show.
+    val loaded by graph.ready.collectAsStateWithLifecycle()
     val status by graph.connection.status.collectAsStateWithLifecycle()
     val server by graph.servers.server.collectAsStateWithLifecycle()
     val snackbars = remember { SnackbarHostState() }
@@ -136,11 +138,11 @@ fun DashboardScreen(
         left = (safe.getLeft(density, direction) / density.density).roundToInt(),
     )
     val language = LocalConfiguration.current.locales[0].toLanguageTag()
-    val empty = library.enabled(BlockKind.MODULE).isEmpty()
+    val empty = loaded && library.enabled(BlockKind.MODULE).isEmpty()
 
-    LaunchedEffect(host, library, covered, language) {
+    LaunchedEffect(host, library, covered, language, loaded) {
         // While a screen covers the dashboard, edits pile up; the page is rebuilt once it is visible again.
-        if (host != null && !covered) {
+        if (host != null && !covered && loaded) {
             host.show(PageBuilder.dashboard(library, graph.entities.snapshot.value, insets, language))
         }
     }

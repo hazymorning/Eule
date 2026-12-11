@@ -19,6 +19,7 @@ android {
         targetSdk = 36
         versionCode = 100
         versionName = "1.0.0"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     buildTypes {
@@ -36,6 +37,12 @@ android {
 
     buildFeatures {
         compose = true
+    }
+
+    testOptions {
+        // Each step of the flow test starts the app in a new process, as a restart would.
+        execution = "ANDROIDX_TEST_ORCHESTRATOR"
+        animationsDisabled = true
     }
 
     lint {
@@ -57,7 +64,7 @@ kotlin {
     }
 }
 
-val jsTest by tasks.registering(Exec::class) {
+tasks.register<Exec>("jsTest") {
     description = "Runs the dashboard format tests in Node."
     group = "verification"
     workingDir = file("src/test/js")
@@ -81,5 +88,10 @@ dependencies {
     lintChecks(project(":lint-rules"))
 
     testImplementation(libs.junit)
-    testImplementation(libs.kotlinx.coroutines.test)
+
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.androidx.test.ext.junit)
+    androidTestImplementation(libs.androidx.test.uiautomator)
+    androidTestUtil(libs.androidx.test.orchestrator)
+    androidTestUtil(libs.androidx.test.services)
 }

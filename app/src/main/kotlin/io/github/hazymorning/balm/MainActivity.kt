@@ -56,6 +56,11 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onStop() {
+        super.onStop()
+        graph.save()
+    }
+
     /** Keeps the window as it is until the dashboard has drawn its page, so the first frame is the real one. */
     private fun holdFirstFrame() {
         val content = findViewById<View>(android.R.id.content)

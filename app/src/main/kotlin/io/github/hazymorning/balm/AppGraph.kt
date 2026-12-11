@@ -234,6 +234,14 @@ class AppGraph(private val app: Application) {
         renewed.accessToken
     }
 
+    /** Writes the library and the last known states now; the screen calls it as soon as it is left. */
+    fun save() {
+        scope.launch(Dispatchers.IO) {
+            library.flush()
+            stateCache.flush()
+        }
+    }
+
     private val lifecycle = object : DefaultLifecycleObserver {
         override fun onStart(owner: LifecycleOwner) {
             stopping?.cancel()
@@ -244,10 +252,6 @@ class AppGraph(private val app: Application) {
         }
 
         override fun onStop(owner: LifecycleOwner) {
-            scope.launch(Dispatchers.IO) {
-                library.flush()
-                stateCache.flush()
-            }
             stopping?.cancel()
             stopping = scope.launch {
                 delay(BACKGROUND_GRACE)
