@@ -4,7 +4,7 @@ Code under `app/src/main/kotlin/io/github/hazymorning/balm/` is named by its pat
 
 Checks in the repository: `format.test.mjs` (Node with jsdom), `HomeAssistantTest` a–d (a real Home Assistant in a container), `FlowTest` a–g (emulator against the same instance), lint, and `testing/install-over.py` (the signed release over the old app and the previous own version).
 
-One-off checks ran on an emulator in CI (job "One-off feature checks") and left the repository afterwards: c01–c07 in run 48745495540, c08, `death.sh` and `states.sh` in run 48759741072, c09 and c10 in run 48772457561. Checks in jsdom against `runtime.js` ran once as well (inputs, taps, unavailable entities, an element added to the body), and one against the Home Assistant container (a restart).
+One-off checks ran on an emulator in CI (job "One-off feature checks") and left the repository afterwards: c01–c07 in run 48745495540, c08, `death.sh` and `states.sh` in run 48759741072, c09 and c10 in run 48772457561, c11 to c15 and `draft.sh` in run 48793563043. Checks in jsdom against `runtime.js` ran once as well (inputs, taps, unavailable entities, an element added to the body, the examples' Home script), and one against the Home Assistant container (a restart).
 
 ## Format
 
@@ -28,22 +28,22 @@ One-off checks ran on an emulator in CI (job "One-off feature checks") and left 
 
 ## Dashboard
 
-- [x] Start screen, edge to edge, no app bar, settings easy to find — `ui/dashboard/DashboardScreen.kt`, `ui/BalmUi.kt`; FlowTest a, f
-- [x] Visible at once with the last known states, then live; no network wait before the first frame — `MainActivity.kt` (holdFirstFrame), `data/StateCache.kt`, `ui/dashboard/DashboardScreen.kt`; FlowTest g
+- [x] Start screen, edge to edge, no app bar, settings easy to find — `ui/dashboard/DashboardScreen.kt`, `ui/BalmUi.kt`, `ui/dashboard/SettingsPull.kt` (the band behind the dashboard, a pull at the page's top opens it; a hint until it was used once; open with TalkBack); FlowTest a, f, one-off check c11
+- [x] Visible at once with the last known states, then live; no network wait before the first frame — `MainActivity.kt` (holdFirstFrame, fadeIn), `res/values-v31/themes.xml` (a start without logo), `data/StateCache.kt`, `ui/dashboard/DashboardScreen.kt`; FlowTest g, one-off check c15
 - [x] A tap gives visible feedback at once — `runtime.js` (busy, predict), `base.css` (`[data-pending]`), `web/PageHost.kt` (haptics); one-off jsdom check: pending mark, expected state and haptics before any answer
 - [x] Connection loss is shown quietly and heals by itself (network change, restart, long background) — `ha/HaConnection.kt` (run, running), `ha/EntityStore.kt` (settle), `AppGraph.kt` (watchNetwork, lifecycle), `ui/dashboard/DashboardScreen.kt` (ConnectionHint); HomeAssistantTest d, one-off check c07, one-off check against the container: while Home Assistant started after a restart, 106 of 128 entities were not there yet and none counted as missing
 
 ## Workshop
 
 - [x] Three lists: create, name, reorder by dragging, enable and disable, duplicate, delete with undo — `ui/blocks/BlocksScreen.kt`, `ui/blocks/Reorder.kt`, `data/LibraryStore.kt`; FlowTest f, one-off check c02
-- [x] Editor with highlighting, undo and redo, completion for real entities and actions, error marks, live preview with real data — `ui/editor/`; one-off check c03
+- [x] Editor with highlighting, undo and redo, completion for real entities and actions, error marks, live preview with real data — `ui/editor/`, `ui/Components.kt` (SaveBar, DiscardDialog: a change applies only when saved); FlowTest f, one-off checks c03 and `draft.sh`
 - [x] Import and export as files, single entries and full backup; sharing through the share sheet — `content/Transfer.kt`, `ui/settings/TransferUi.kt`, `ui/settings/SettingsScreen.kt`, `ui/blocks/BlocksScreen.kt`; one-off check c05
 - [x] "Copy AI template": format rules and entity list to the clipboard — `content/AiTemplate.kt`, `res/raw/ai_template.md`, `ui/settings/SettingsScreen.kt`; one-off check c05
-- [x] After the first login: an example stylesheet and modules from the user's entities, with a switch, a slider and a popup — `content/Examples.kt`, `AppGraph.kt` (createExamples); FlowTest a
+- [x] After the first login: an example stylesheet and modules from the user's entities, with a switch, a slider and a popup — `content/Examples.kt` (Home style: tiles, level cards, a media card, section headers, a sheet and a menu bar, with the Home script), `AppGraph.kt` (createExamples, useExamples), `ui/settings/SettingsScreen.kt` (the example dashboard again); FlowTest a, c, one-off checks c13 and c14, one-off jsdom check of the Home script
 
 ## Throughout
 
 - [x] Every view has an empty, loading and error state with clear text and a next step — `ui/Components.kt` (StateMessage) and its uses in the dashboard, workshop, editor, setup and login; one-off checks c01 and `states.sh`
-- [x] German and English by system language, light and dark design, large text, screen reader labels — `res/values`, `res/values-de`, `res/raw-de`, `ui/theme/Theme.kt`, content descriptions in `ui/`; lint (MissingTranslation, HardcodedText, ComposeHardcodedText as errors; the last one also for subtitles, error texts and action labels), one-off check c06
-- [x] Rotation, background and process death lose no input — `AndroidManifest.xml` (configChanges), saveable state in `ui/`, `ui/BalmUi.kt` (screenKey), `ui/settings/TransferUi.kt` (WaitingBackup), `ui/editor/EditorScreen.kt` (autosave); one-off check `death.sh`
+- [x] German and English by system language (English first: `res/resources.properties`, the app's own language from Android 13 on), light and dark design, large text, screen reader labels — `res/values`, `res/values-de`, `res/raw-de`, `ui/theme/Theme.kt`, content descriptions in `ui/`; lint (MissingTranslation, HardcodedText, ComposeHardcodedText as errors; the last one also for subtitles, error texts and action labels), one-off check c06
+- [x] Rotation, background and process death lose no input — `AndroidManifest.xml` (configChanges), saveable state in `ui/`, `ui/BalmUi.kt` (screenKey), `ui/settings/TransferUi.kt` (WaitingBackup), `ui/editor/EditorScreen.kt` and `data/DraftStore.kt` (what is not saved yet waits on disk); one-off checks `death.sh` and `draft.sh`
 - [x] Own design instead of the template look — `ui/theme/Theme.kt`, `ui/Components.kt`
