@@ -52,6 +52,10 @@ jobs:
     name: Flow on an emulator
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        attempt: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -90,7 +94,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: e2e-reports
+          name: e2e-reports-${{ matrix.attempt }}
           path: |
             app/build/reports/androidTests
             app/build/outputs/androidTest-results
