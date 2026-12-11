@@ -75,6 +75,8 @@ class AppGraph(private val app: Application) {
         .cache(Cache(File(app.cacheDir, "${LegacyData.OWN}-http"), PROXY_CACHE_SIZE))
         .build()
     val auth = HaAuth(http)
+    // At home an https address that does not answer at once is left for the http address after it.
+    private val quickAuth = HaAuth(http.newBuilder().connectTimeout(QUICK_CONNECT_TIMEOUT, TimeUnit.MILLISECONDS).build())
     val entities = EntityStore()
     val servers = ServerStore(File(local, "server.json"))
     val tokens = TokenStore(File(local, "login.bin"))
@@ -163,14 +165,21 @@ class AppGraph(private val app: Application) {
     /** Logs out and forgets the server; the stylesheets, modules and scripts stay. */
     suspend fun signOut() {
         val base = baseUrl()
+        val server = servers.server.value
         connection.stop()
         withContext(Dispatchers.IO) {
             val stored = tokens.load()
-            if (base != null && stored != null) {
-                try {
-                    withTimeoutOrNull(REVOKE_TIMEOUT) { auth.revoke(base, stored.refreshToken) }
-                } catch (e: IOException) {
-                    // Signing out on this phone must not depend on the server hearing about it.
+            if (base != null && server != null && stored != null) {
+                // Signing out on this phone must not depend on the server hearing about it.
+                withTimeoutOrNull(REVOKE_TIMEOUT) {
+                    for ((target, via) in refreshTargets(base, server)) {
+                        try {
+                            via.revoke(target, stored.refreshToken)
+                            break
+                        } catch (e: IOException) {
+                            continue
+                        }
+                    }
                 }
             }
             tokens.clear()
@@ -248,6 +257,13 @@ class AppGraph(private val app: Application) {
         }
     }
 
+    /** Where the refresh token may go, in order, each with the client to send it with. */
+    private fun refreshTargets(base: HttpUrl, server: Server): List<Pair<HttpUrl, HaAuth>> {
+        val bases = AddressPolicy.refreshBases(base, server.candidates().filter(LocalAddress::allowed), atHome(server))
+        val fallback = bases.any { !it.isHttps }
+        return bases.map { it to if (fallback && it.isHttps) quickAuth else auth }
+    }
+
     /** Whether the phone is on one of the server's home networks right now. */
     private fun atHome(server: Server): Boolean = networks.current()?.id?.let { it in server.homeNetworks } == true
 
@@ -291,15 +307,13 @@ class AppGraph(private val app: Application) {
         val current = withContext(Dispatchers.IO) { tokens.load() } ?: throw AuthRejectedException("signed out")
         if (!refresh && current.expiresAt - System.currentTimeMillis() > TOKEN_MARGIN) return current.accessToken
         val server = servers.server.value ?: throw AuthRejectedException("signed out")
-        val bases = withContext(Dispatchers.IO) {
-            AddressPolicy.refreshBases(base, server.candidates().filter(LocalAddress::allowed), atHome(server))
-        }
+        val targets = withContext(Dispatchers.IO) { refreshTargets(base, server) }
         // Only an http server on a network not known as home is left: the refresh token must not go there.
-        if (bases.isEmpty()) throw AuthRejectedException("not at home")
+        if (targets.isEmpty()) throw AuthRejectedException("not at home")
         var failure: Exception = IOException("no address")
-        for (target in bases) {
+        for ((target, via) in targets) {
             try {
-                val renewed = auth.refresh(target, current.refreshToken)
+                val renewed = via.refresh(target, current.refreshToken)
                 withContext(Dispatchers.IO) { tokens.save(renewed) }
                 return renewed.accessToken
             } catch (e: AuthRejectedException) {
@@ -366,6 +380,7 @@ class AppGraph(private val app: Application) {
         private const val PROXY_CACHE_SIZE = 32L * 1024 * 1024
         private const val TOKEN_MARGIN = 60_000L
         private const val REVOKE_TIMEOUT = 5_000L
+        private const val QUICK_CONNECT_TIMEOUT = 2_000L
         private const val CONNECT_WAIT = 20_000L
         private const val CATALOG_INTERVAL = 10 * 60_000L
         private const val BACKGROUND_GRACE = 60_000L
