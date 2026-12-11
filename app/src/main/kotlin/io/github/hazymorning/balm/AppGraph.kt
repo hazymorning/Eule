@@ -7,6 +7,7 @@ import android.net.Network
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
+import io.github.hazymorning.balm.content.Cards
 import io.github.hazymorning.balm.content.Examples
 import io.github.hazymorning.balm.data.Block
 import io.github.hazymorning.balm.data.CatalogStore
@@ -225,7 +226,7 @@ class AppGraph(private val app: Application) {
             withTimeoutOrNull(CONNECT_WAIT) { connection.status.first { it is ConnectionStatus.Connected } }
             val known = catalog.refresh()
             catalogFetchedAt = System.currentTimeMillis()
-            library.addAll(Examples.create(texts(), known, locationName()))
+            library.addAll(Examples.create(Cards.Texts(texts()), known, locationName()))
             library.flush()
         }
         settings.update { it.copy(examplesCreated = true) }
@@ -237,7 +238,7 @@ class AppGraph(private val app: Application) {
      */
     suspend fun useExamples(): List<Block> {
         val known = runCatching { catalog.refresh() }.getOrNull() ?: catalog.catalog.value ?: throw NotConnectedException()
-        val examples = Examples.create(texts(), known, locationName())
+        val examples = Examples.create(Cards.Texts(texts()), known, locationName())
         val previous = library.library.value.blocks
         library.replaceAll(previous.map { it.copy(enabled = false) } + examples)
         return previous
