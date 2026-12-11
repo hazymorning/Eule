@@ -15,7 +15,9 @@
   const OWN_ATTRIBUTES = new Set(["data-state", "data-pending", "data-error"]);
 
   const native = window.balmNative;
-  const send = (message) => native && native.postMessage(JSON.stringify(message));
+  // A page that is being replaced may still talk; the app listens only to the one it loaded last.
+  const load = Number(new URLSearchParams(location.search).get("load")) || 0;
+  const send = (message) => native && native.postMessage(JSON.stringify({ ...message, load }));
 
   const boot = document.getElementById("balm-boot");
   const initial = boot ? JSON.parse(boot.textContent) : {};

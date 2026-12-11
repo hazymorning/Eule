@@ -22,6 +22,7 @@ async function dashboard(modules, { states = {}, missing = [] } = {}) {
       modules.map((_, index) => `<section class="module" data-module="Module ${index}"></section>`).join("") +
       `</main></body></html>`,
     {
+      url: "https://balm.localhost/?load=1",
       runScripts: "dangerously",
       pretendToBeVisual: true,
       beforeParse(window) {
@@ -95,7 +96,7 @@ test("a tap calls the action for data-entity with data-params", async () => {
   );
   page.$("#toggle").click();
   assert.deepEqual(page.calls(), [
-    { t: "call", id: 1, action: "light.toggle", data: { transition: 2 }, target: { entity_id: "light.kitchen" } },
+    { t: "call", id: 1, action: "light.toggle", data: { transition: 2 }, target: { entity_id: "light.kitchen" }, load: 1 },
   ]);
   assert.ok(page.$("#toggle").hasAttribute("data-pending"), "feedback before the server answers");
   assert.equal(page.$("#toggle").getAttribute("data-state"), "on", "the expected state shows at once");

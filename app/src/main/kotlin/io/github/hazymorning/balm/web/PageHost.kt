@@ -78,6 +78,8 @@ class PageHost private constructor(
     private val key = "page-${counter.incrementAndGet()}"
     /** Until the page that is loading names what it uses, the last page's entities stay followed. */
     private var fresh = false
+    /** Counts the loads, so that a page being replaced cannot answer for the one that replaces it. */
+    private var generation = 0
     private var reply: JavaScriptReplyProxy? = null
     private var shown: Map<String, EntityState> = emptyMap()
     private var shownMissing: Set<String> = emptySet()
@@ -120,11 +122,12 @@ class PageHost private constructor(
     }
 
     private fun load(next: Page) {
+        generation++
         reply = null
         fresh = true
         shown = next.states
         shownMissing = next.missing
-        webView.loadUrl("${PageBuilder.ORIGIN}/")
+        webView.loadUrl("${PageBuilder.ORIGIN}/?load=$generation")
     }
 
     private fun configure() {
@@ -153,6 +156,7 @@ class PageHost private constructor(
 
     private fun receive(data: String, replyProxy: JavaScriptReplyProxy) {
         val message = runCatching { HaJson.parseToJsonElement(data) as? JsonObject }.getOrNull() ?: return
+        if ((message["load"] as? JsonPrimitive)?.intOrNull != generation) return
         when (message.text("t")) {
             "ready" -> {
                 reply = replyProxy
