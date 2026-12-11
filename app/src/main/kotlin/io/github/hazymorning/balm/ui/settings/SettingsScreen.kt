@@ -113,8 +113,16 @@ fun SettingsScreen(graph: AppGraph, onBack: () -> Unit, onNavigate: (Route) -> U
                     icon = Icons.Copy,
                     onClick = {
                         val catalog = graph.catalog.catalog.value
-                        copyToClipboard(context, resources.getString(R.string.template_label), AiTemplate.build(context, catalog))
-                        say(resources.getString(if (catalog == null) R.string.template_copied_without_entities else R.string.template_copied))
+                        val copied = copyToClipboard(context, resources.getString(R.string.template_label), AiTemplate.build(context, catalog))
+                        say(
+                            resources.getString(
+                                when {
+                                    !copied -> R.string.copy_failed
+                                    catalog == null -> R.string.template_copied_without_entities
+                                    else -> R.string.template_copied
+                                },
+                            ),
+                        )
                     },
                     modifier = Modifier.testTag("copy-template"),
                 )
@@ -220,8 +228,13 @@ fun statusText(status: ConnectionStatus): String = when (status) {
     ConnectionStatus.Idle -> stringResource(R.string.status_idle)
 }
 
-fun copyToClipboard(context: Context, label: String, text: String) {
-    context.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText(label, text))
+/** False when the system did not take the text. */
+fun copyToClipboard(context: Context, label: String, text: String): Boolean = try {
+    val clipboard = context.getSystemService(ClipboardManager::class.java)
+    clipboard?.setPrimaryClip(ClipData.newPlainText(label, text))
+    clipboard != null
+} catch (e: RuntimeException) {
+    false
 }
 
 private fun versionName(context: Context): String =

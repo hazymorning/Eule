@@ -81,6 +81,11 @@
     <string name="template_copied">Template copied</string>
     <string name="template_copied_without_entities">Template copied without entities. They come once Balm is connected.</string>
     <string name="template_unknown">unknown</string>
+    <string name="copy_failed">Couldn’t copy to the clipboard</string>
+    <plurals name="template_more_entities">
+        <item quantity="one">- … and %d more entity, too many for one template</item>
+        <item quantity="other">- … and %d more entities, too many for one template</item>
+    </plurals>
 
     <string name="backup_export">Save backup</string>
     <string name="backup_export_hint">All stylesheets, modules and scripts in one file</string>

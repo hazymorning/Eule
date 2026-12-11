@@ -78,6 +78,11 @@
     <string name="template_copied">Vorlage kopiert</string>
     <string name="template_copied_without_entities">Vorlage ohne Entitäten kopiert. Die kommen, sobald Balm verbunden ist.</string>
     <string name="template_unknown">unbekannt</string>
+    <string name="copy_failed">Konnte nicht in die Zwischenablage kopieren</string>
+    <plurals name="template_more_entities">
+        <item quantity="one">- … und %d weitere Entität, zu viele für eine Vorlage</item>
+        <item quantity="other">- … und %d weitere Entitäten, zu viele für eine Vorlage</item>
+    </plurals>
 
     <string name="backup_export">Sicherung speichern</string>
     <string name="backup_export_hint">Alle Stylesheets, Module und Skripte in einer Datei</string>
