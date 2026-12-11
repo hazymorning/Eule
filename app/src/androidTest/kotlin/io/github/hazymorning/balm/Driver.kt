@@ -39,6 +39,9 @@ import kotlin.math.roundToInt
 
 const val WAIT = 20_000L
 
+/** Until the runtime is ready, the page keeps its modules hidden and taps go nowhere. */
+const val READY = "document.documentElement.classList.contains('balm-ready')"
+
 /** Retries [check] until it holds; the last failure explains a timeout. */
 fun <T : Any> eventually(what: String, timeout: Long = WAIT, check: () -> T?): T {
     val end = SystemClock.elapsedRealtime() + timeout
@@ -91,7 +94,7 @@ class App : AutoCloseable {
 
     fun pageText(script: String): String? = (page(script) as? JsonPrimitive)?.contentOrNull
 
-    fun has(selector: String): Boolean = pageText("String(document.querySelector(${quote(selector)}) !== null)") == "true"
+    fun has(selector: String): Boolean = pageText("String($READY && document.querySelector(${quote(selector)}) !== null)") == "true"
 
     /** Taps the middle of the element that [selector] picks, after scrolling it into view. */
     fun tap(selector: String) {

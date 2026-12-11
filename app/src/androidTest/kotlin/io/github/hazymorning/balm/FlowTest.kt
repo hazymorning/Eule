@@ -98,7 +98,7 @@ class FlowTest {
     fun d_aScriptReadsAndCallsThroughWindowHaButCannotReachTheToken() = App().use { app ->
         val id = AC
         val before = ha.state(id)
-        app.graph.library.add(BlockKind.SCRIPT, "Flow d", PROBE_SCRIPT.replace("ENTITY", id))
+        val probe = app.graph.library.add(BlockKind.SCRIPT, "Flow d", PROBE_SCRIPT.replace("ENTITY", id))
         val report = eventually("the script's report") { app.pageText("document.body.dataset.report ?? null") }
         val result = HaJson.parseToJsonElement(report).jsonObject
         assertEquals(before, result.getValue("state").jsonPrimitive.content)
@@ -110,6 +110,8 @@ class FlowTest {
         val reachable = report + app.pageText("document.documentElement.outerHTML")
         assertFalse("the access token reached the page", reachable.contains(tokens.accessToken))
         assertFalse("the refresh token reached the page", reachable.contains(tokens.refreshToken))
+        // Enabled, the probe would switch the air conditioner again with every later page load.
+        app.graph.library.setEnabled(probe.id, false)
     }
 
     @Test
@@ -146,14 +148,14 @@ class FlowTest {
         }
         app.find(By.res("open-settings"))
         until("module f on the dashboard") {
-            app.pageText("document.querySelector('#f')?.textContent ?? null") == "${ha.state(AC)} in the workshop"
+            app.pageText("($READY && document.querySelector('#f')?.textContent) || null") == "${ha.state(AC)} in the workshop"
         }
     }
 
     @Test
     fun f2_theModuleIsStillThereAfterARestart() = App().use { app ->
         until("module f after the restart") {
-            app.pageText("document.querySelector('#f')?.textContent ?? null") == "${ha.state(AC)} in the workshop"
+            app.pageText("($READY && document.querySelector('#f')?.textContent) || null") == "${ha.state(AC)} in the workshop"
         }
     }
 
@@ -188,7 +190,7 @@ class FlowTest {
     }
 
     private fun App.shown(selector: String) = page(
-        "(() => { const e = document.querySelector('$selector'); " +
+        "(() => { const e = $READY && document.querySelector('$selector'); " +
             "return e && [e.textContent, e.getAttribute('title'), e.dataset.state]; })()",
     ).let { if (it is JsonArray) it.map { value -> value.jsonPrimitive.contentOrNull } else null }
 
@@ -217,7 +219,8 @@ class FlowTest {
 
         const val POPUP_OPEN = "String(document.querySelector('#e-popup').matches(':popover-open'))"
 
-        const val SHOWN_VALUES = "[document.querySelector('#b')?.textContent ?? null, document.querySelector('#f')?.textContent ?? null]"
+        const val SHOWN_VALUES = "$READY ? [document.querySelector('#b')?.textContent ?? null, " +
+            "document.querySelector('#f')?.textContent ?? null] : [null, null]"
 
         val LOADING = listOf(
             By.res("dashboard-empty"),
