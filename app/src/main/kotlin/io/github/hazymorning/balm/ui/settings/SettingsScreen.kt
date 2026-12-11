@@ -5,10 +5,8 @@ import android.content.ClipboardManager
 import android.content.Context
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -17,7 +15,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
@@ -25,10 +22,8 @@ import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -40,14 +35,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.hazymorning.balm.AppGraph
 import io.github.hazymorning.balm.R
 import io.github.hazymorning.balm.content.AiTemplate
-import io.github.hazymorning.balm.content.Imported
 import io.github.hazymorning.balm.content.Transfer
 import io.github.hazymorning.balm.data.BlockKind
 import io.github.hazymorning.balm.ha.ConnectionStatus
 import io.github.hazymorning.balm.ui.Card
 import io.github.hazymorning.balm.ui.Header
 import io.github.hazymorning.balm.ui.ListRow
-import io.github.hazymorning.balm.ui.QuietButton
 import io.github.hazymorning.balm.ui.Route
 import io.github.hazymorning.balm.ui.SectionTitle
 import io.github.hazymorning.balm.ui.Snackbars
@@ -67,7 +60,6 @@ fun SettingsScreen(graph: AppGraph, onBack: () -> Unit, onNavigate: (Route) -> U
     val library by graph.library.library.collectAsStateWithLifecycle()
     val server by graph.servers.server.collectAsStateWithLifecycle()
     val status by graph.connection.status.collectAsStateWithLifecycle()
-    var pendingBackup by remember { mutableStateOf<Imported.Everything?>(null) }
 
     fun say(text: String, action: String? = null, onAction: () -> Unit = {}) {
         scope.launch {
@@ -76,7 +68,7 @@ fun SettingsScreen(graph: AppGraph, onBack: () -> Unit, onNavigate: (Route) -> U
         }
     }
 
-    val transfer = rememberTransfer(graph, ::say) { pendingBackup = it }
+    val transfer = rememberTransfer(graph, ::say)
     val exportBackup = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(Transfer.BACKUP_MIME)) { uri ->
         if (uri != null) {
             scope.launch {
@@ -182,41 +174,7 @@ fun SettingsScreen(graph: AppGraph, onBack: () -> Unit, onNavigate: (Route) -> U
         Snackbars(snackbars, Modifier.align(Alignment.BottomCenter).navigationBarsPadding())
     }
 
-    pendingBackup?.let { backup ->
-        ImportBackupDialog(
-            count = backup.blocks.size,
-            onReplace = {
-                pendingBackup = null
-                val previous = graph.library.library.value.blocks
-                graph.library.replaceAll(backup.blocks)
-                say(resources.getString(R.string.import_replaced), resources.getString(R.string.action_undo)) {
-                    graph.library.replaceAll(previous)
-                }
-            },
-            onAdd = {
-                pendingBackup = null
-                graph.library.addAll(Transfer.fresh(backup.blocks))
-                say(resources.getQuantityString(R.plurals.import_added, backup.blocks.size, backup.blocks.size))
-            },
-            onDismiss = { pendingBackup = null },
-        )
-    }
-}
-
-@Composable
-fun ImportBackupDialog(count: Int, onReplace: () -> Unit, onAdd: () -> Unit, onDismiss: () -> Unit) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.import_backup_title)) },
-        text = { Text(pluralStringResource(R.plurals.import_backup_message, count, count)) },
-        confirmButton = { QuietButton(stringResource(R.string.import_add), onAdd) },
-        dismissButton = {
-            Row(horizontalArrangement = Arrangement.spacedBy(Space.xs)) {
-                QuietButton(stringResource(R.string.action_cancel), onDismiss)
-                QuietButton(stringResource(R.string.import_replace), onReplace)
-            }
-        },
-    )
+    BackupQuestion(transfer, graph, ::say)
 }
 
 @Composable

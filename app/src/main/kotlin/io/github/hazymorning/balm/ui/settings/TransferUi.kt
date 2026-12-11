@@ -1,42 +1,83 @@
 package io.github.hazymorning.balm.ui.settings
 
+import android.content.Context
+import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.core.net.toUri
 import io.github.hazymorning.balm.AppGraph
 import io.github.hazymorning.balm.R
 import io.github.hazymorning.balm.content.Imported
 import io.github.hazymorning.balm.content.Transfer
+import io.github.hazymorning.balm.ui.QuietButton
+import io.github.hazymorning.balm.ui.theme.Space
 import kotlinx.coroutines.launch
 
-/** Opens a file picker; single files go straight into the library, backups ask first. */
-class TransferPicker(private val open: () -> Unit) {
+/** Opens a file picker; single files go straight into the library, backups wait in [waiting] for an answer. */
+class TransferPicker(private val open: () -> Unit, val waiting: WaitingBackup) {
     fun pick() = open()
 }
 
+/** A picked backup until the user decided about it; kept by its address, so that the question outlives the process. */
+@Stable
+class WaitingBackup(uri: MutableState<String?>) {
+    private var uri by uri
+    var backup by mutableStateOf<Imported.Everything?>(null)
+        private set
+
+    fun offer(from: Uri, found: Imported.Everything) {
+        uri = from.toString()
+        backup = found
+    }
+
+    fun done() {
+        uri = null
+        backup = null
+    }
+
+    /** After the process ended, the backup is read again from where it was picked. */
+    suspend fun restore(context: Context) {
+        val saved = uri ?: return
+        if (backup != null) return
+        backup = runCatching { Transfer.read(context, saved.toUri()) }.getOrNull() as? Imported.Everything
+        if (backup == null) uri = null
+    }
+}
+
 @Composable
-fun rememberTransfer(
-    graph: AppGraph,
-    say: (String, String?, () -> Unit) -> Unit,
-    onBackup: (Imported.Everything) -> Unit,
-): TransferPicker {
+fun rememberTransfer(graph: AppGraph, say: (String, String?, () -> Unit) -> Unit): TransferPicker {
     val context = LocalContext.current
     val resources = LocalResources.current
     val scope = rememberCoroutineScope()
     val message by rememberUpdatedState(say)
-    val backup by rememberUpdatedState(onBackup)
+    val saved = rememberSaveable { mutableStateOf<String?>(null) }
+    val waiting = remember { WaitingBackup(saved) }
+    LaunchedEffect(waiting) { waiting.restore(context) }
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
         scope.launch {
             when (val imported = runCatching { Transfer.read(context, uri) }.getOrNull()) {
                 null -> message(resources.getString(R.string.import_unknown), null) {}
-                is Imported.Everything -> backup(imported)
+                is Imported.Everything -> waiting.offer(uri, imported)
                 is Imported.Single -> {
                     val block = imported.block
                     graph.library.addAll(listOf(block))
@@ -48,7 +89,40 @@ fun rememberTransfer(
             }
         }
     }
-    return remember(launcher) { TransferPicker { launcher.launch(arrayOf("*/*")) } }
+    return remember(launcher) { TransferPicker({ launcher.launch(arrayOf("*/*")) }, waiting) }
+}
+
+/** Asks whether a picked backup replaces the library or joins it. */
+@Composable
+fun BackupQuestion(transfer: TransferPicker, graph: AppGraph, say: (String, String?, () -> Unit) -> Unit) {
+    val resources = LocalResources.current
+    val waiting = transfer.waiting
+    val backup = waiting.backup ?: return
+    AlertDialog(
+        onDismissRequest = waiting::done,
+        title = { Text(stringResource(R.string.import_backup_title)) },
+        text = { Text(pluralStringResource(R.plurals.import_backup_message, backup.blocks.size, backup.blocks.size)) },
+        confirmButton = {
+            QuietButton(stringResource(R.string.import_add), {
+                waiting.done()
+                graph.library.addAll(Transfer.fresh(backup.blocks))
+                say(resources.getQuantityString(R.plurals.import_added, backup.blocks.size, backup.blocks.size), null) {}
+            })
+        },
+        dismissButton = {
+            Row(horizontalArrangement = Arrangement.spacedBy(Space.xs)) {
+                QuietButton(stringResource(R.string.action_cancel), waiting::done)
+                QuietButton(stringResource(R.string.import_replace), {
+                    waiting.done()
+                    val previous = graph.library.library.value.blocks
+                    graph.library.replaceAll(backup.blocks)
+                    say(resources.getString(R.string.import_replaced), resources.getString(R.string.action_undo)) {
+                        graph.library.replaceAll(previous)
+                    }
+                })
+            }
+        },
+    )
 }
 
 val io.github.hazymorning.balm.data.BlockKind.singular: Int

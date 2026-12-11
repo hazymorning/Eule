@@ -59,7 +59,6 @@ import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.hazymorning.balm.AppGraph
 import io.github.hazymorning.balm.R
-import io.github.hazymorning.balm.content.Imported
 import io.github.hazymorning.balm.content.Transfer
 import io.github.hazymorning.balm.data.Block
 import io.github.hazymorning.balm.data.BlockKind
@@ -70,7 +69,7 @@ import io.github.hazymorning.balm.ui.PrimaryButton
 import io.github.hazymorning.balm.ui.QuietButton
 import io.github.hazymorning.balm.ui.Snackbars
 import io.github.hazymorning.balm.ui.StateMessage
-import io.github.hazymorning.balm.ui.settings.ImportBackupDialog
+import io.github.hazymorning.balm.ui.settings.BackupQuestion
 import io.github.hazymorning.balm.ui.settings.icon
 import io.github.hazymorning.balm.ui.settings.rememberTransfer
 import io.github.hazymorning.balm.ui.settings.title
@@ -98,7 +97,6 @@ fun BlocksScreen(graph: AppGraph, kind: BlockKind, onBack: () -> Unit, onOpen: (
     var namingText by rememberSaveable { mutableStateOf("") }
     // The file picker may outlive this process; the entry is found again by its ID.
     var exporting by rememberSaveable { mutableStateOf<String?>(null) }
-    var pendingBackup by remember { mutableStateOf<Imported.Everything?>(null) }
 
     fun say(text: String, action: String? = null, onAction: () -> Unit = {}) {
         scope.launch {
@@ -107,7 +105,7 @@ fun BlocksScreen(graph: AppGraph, kind: BlockKind, onBack: () -> Unit, onOpen: (
         }
     }
 
-    val transfer = rememberTransfer(graph, ::say) { pendingBackup = it }
+    val transfer = rememberTransfer(graph, ::say)
     val exportFile = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(kind.mimeType)) { uri ->
         val block = exporting?.let { graph.library.library.value[it] }
         exporting = null
@@ -276,25 +274,7 @@ fun BlocksScreen(graph: AppGraph, kind: BlockKind, onBack: () -> Unit, onOpen: (
         )
     }
 
-    pendingBackup?.let { backup ->
-        ImportBackupDialog(
-            count = backup.blocks.size,
-            onReplace = {
-                pendingBackup = null
-                val previous = graph.library.library.value.blocks
-                graph.library.replaceAll(backup.blocks)
-                say(resources.getString(R.string.import_replaced), resources.getString(R.string.action_undo)) {
-                    graph.library.replaceAll(previous)
-                }
-            },
-            onAdd = {
-                pendingBackup = null
-                graph.library.addAll(Transfer.fresh(backup.blocks))
-                say(resources.getQuantityString(R.plurals.import_added, backup.blocks.size, backup.blocks.size))
-            },
-            onDismiss = { pendingBackup = null },
-        )
-    }
+    BackupQuestion(transfer, graph, ::say)
 }
 
 @Composable
