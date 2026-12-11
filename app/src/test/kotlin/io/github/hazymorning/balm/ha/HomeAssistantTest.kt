@@ -111,9 +111,17 @@ class HomeAssistantTest {
         service("homeassistant", "restart", null)
         withTimeout(60_000) { connection.status.first { it !is ConnectionStatus.Connected } }
         withTimeout(240_000) { connection.status.first { it is ConnectionStatus.Connected } }
-        withTimeout(60_000) { store.snapshot.first { it.live && light in it.entities } }
+        // While it starts, Home Assistant lacks the light and the client keeps the last value; it follows once it is back.
+        val restored = withTimeout(120_000) {
+            var state: String? = null
+            while (state == null) {
+                state = runCatching { currentState(light) }.getOrNull() ?: run { delay(1_000); null }
+            }
+            state
+        }
+        withTimeout(60_000) { store.snapshot.first { it.live && it.entities[light]?.state == restored } }
 
-        val next = if (store.snapshot.value.entities.getValue(light).state == "on") "off" else "on"
+        val next = if (restored == "on") "off" else "on"
         service("light", "turn_$next", light)
         withTimeout(10_000) { store.snapshot.first { it.entities[light]?.state == next } }
     }
