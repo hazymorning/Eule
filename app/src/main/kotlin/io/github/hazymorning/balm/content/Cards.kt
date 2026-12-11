@@ -223,7 +223,8 @@ object Cards {
         val id = entity.entityId
         val sheet = sheetId(id)
         val modes = (entity.attributes["hvac_modes"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.contentOrNull }
-        val names = modesJson(texts, modes)
+        // Words for every mode a thermostat may have, where its own are not known yet.
+        val names = modesJson(texts, modes.ifEmpty { texts.modes.keys.toList() })
         val buttons = modes.joinToString("") { mode ->
             "\n    <button class=\"mode\" data-entity=\"$id\" data-action=\"climate.set_hvac_mode\" " +
                 "data-params='{\"hvac_mode\": \"${escapeJson(mode)}\"}' data-mode=\"${escape(mode)}\">" +
@@ -245,7 +246,7 @@ object Cards {
             |    </span>
             |    ${close(sheet, texts)}
             |  </header>
-            |  ${dial(id, texts)}${if (buttons.isEmpty()) "" else "\n  <div class=\"modes\">$buttons\n  </div>"}
+            |  ${dial(id, texts)}${if (buttons.isEmpty()) "\n  <div class=\"modes\" data-modes-of=\"$id\" data-labels='${modesJson(texts, texts.modes.keys.toList())}'></div>" else "\n  <div class=\"modes\">$buttons\n  </div>"}
             |</div>
         """.trimMargin()
     }
@@ -495,6 +496,17 @@ object Cards {
             |<div class="card choice" data-entity="$id">
             |  <span class="choice-title"><i class="icon icon-$icon"></i><span class="name">{{ $id.friendly_name }}</span></span>
             |  <div class="options" data-options="$id"></div>
+            |</div>
+        """.trimMargin()
+    }
+
+    /** A player's sources, such as a television's apps or an amplifier's inputs, one button each. */
+    fun sources(entity: EntityState, icon: String = "apps"): String {
+        val id = entity.entityId
+        return """
+            |<div class="card choice" data-entity="$id">
+            |  <span class="choice-title"><i class="icon icon-$icon"></i><span class="name">{{ $id.friendly_name }}</span></span>
+            |  <div class="options" data-options="$id" data-list="source_list" data-choose="media_player.select_source" data-key="source" data-current="source"></div>
             |</div>
         """.trimMargin()
     }

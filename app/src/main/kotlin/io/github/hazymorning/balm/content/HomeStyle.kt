@@ -243,6 +243,29 @@ object HomeStyle {
             "360q-17 0-28.5 11.5T520-320q0 17 11.5 28.5T560-280ZM400-160q17 0 28.5-11.5T440-200q0-17-11.5-28." +
             "5T400-240q-17 0-28.5 11.5T360-200q0 17 11.5 28.5T400-160Zm160 0q17 0 28.5-11.5T600-200q0-17-11.5" +
             "-28.5T560-240q-17 0-28.5 11.5T520-200q0 17 11.5 28.5T560-160Zm-240 40v-720 720Z",
+        "up" to "M480-528 296-344l-56-56 240-240 240 240-56 56-184-184Z",
+        "down" to "M480-344 240-584l56-56 184 184 184-184 56 56-240 240Z",
+        "left" to "M560-240 320-480l240-240 56 56-184 184 184 184-56 56Z",
+        "right" to "M504-480 320-664l56-56 240 240-240 240-56-56 184-184Z",
+        "back" to "m313-440 224 224-57 56-320-320 320-320 57 56-224 224h487v80H313Z",
+        "ok" to "M480-280q83 0 141.5-58.5T680-480q0-83-58.5-141.5T480-680q-83 0-141.5 58.5T280-480q0 83 58.5 141." +
+            "5T480-280Zm0 200q-83 0-156-31.5T197-197q-54-54-85.5-127T80-480q0-83 31.5-156T197-763q54-54 127-8" +
+            "5.5T480-880q83 0 156 31.5T763-763q54 54 85.5 127T880-480q0 83-31.5 156T763-197q-54 54-127 85.5T4" +
+            "80-80Zm0-80q134 0 227-93t93-227q0-134-93-227t-227-93q-134 0-227 93t-93 227q0 134 93 227t227 93Zm" +
+            "0-320Z",
+        "apps" to "M240-160q-33 0-56.5-23.5T160-240q0-33 23.5-56.5T240-320q33 0 56.5 23.5T320-240q0 33-23.5 56.5T24" +
+            "0-160Zm240 0q-33 0-56.5-23.5T400-240q0-33 23.5-56.5T480-320q33 0 56.5 23.5T560-240q0 33-23.5 56." +
+            "5T480-160Zm240 0q-33 0-56.5-23.5T640-240q0-33 23.5-56.5T720-320q33 0 56.5 23.5T800-240q0 33-23.5" +
+            " 56.5T720-160ZM240-400q-33 0-56.5-23.5T160-480q0-33 23.5-56.5T240-560q33 0 56.5 23.5T320-480q0 3" +
+            "3-23.5 56.5T240-400Zm240 0q-33 0-56.5-23.5T400-480q0-33 23.5-56.5T480-560q33 0 56.5 23.5T560-480" +
+            "q0 33-23.5 56.5T480-400Zm240 0q-33 0-56.5-23.5T640-480q0-33 23.5-56.5T720-560q33 0 56.5 23.5T800" +
+            "-480q0 33-23.5 56.5T720-400ZM240-640q-33 0-56.5-23.5T160-720q0-33 23.5-56.5T240-800q33 0 56.5 23" +
+            ".5T320-720q0 33-23.5 56.5T240-640Zm240 0q-33 0-56.5-23.5T400-720q0-33 23.5-56.5T480-800q33 0 56." +
+            "5 23.5T560-720q0 33-23.5 56.5T480-640Zm240 0q-33 0-56.5-23.5T640-720q0-33 23.5-56.5T720-800q33 0" +
+            " 56.5 23.5T800-720q0 33-23.5 56.5T720-640Z",
+        "source" to "M160-160q-33 0-56.5-23.5T80-240v-120h80v120h640v-480H160v120H80v-120q0-33 23.5-56.5T160-800h640q" +
+            "33 0 56.5 23.5T880-720v480q0 33-23.5 56.5T800-160H160Zm300-140-56-58 83-82H80v-80h407l-83-82 56-" +
+            "58 180 180-180 180Z",
     )
 
     /** Each icon as a variable, so that a rule can swap one for another, and as a class that draws it. */
@@ -1376,6 +1399,28 @@ object HomeStyle {
           color: var(--on-blue);
         }
 
+        /* A remote's pad: round keys in a cross, and the keys beside it */
+
+        .pad {
+          display: grid;
+          grid-template-columns: repeat(3, 64px);
+          justify-content: center;
+          gap: 12px;
+          padding: 20px;
+        }
+
+        .pad .step:nth-child(1) {
+          grid-column: 2;
+        }
+
+        .pad .step:nth-child(2) {
+          grid-column: 1;
+        }
+
+        .pad .step:nth-child(5) {
+          grid-column: 2;
+        }
+
         /* People, small pills in a row */
 
         .people {
@@ -1581,7 +1626,9 @@ object HomeStyle {
               }
               if (Number.isNaN(Number(value))) return;
               const unit = ha.attr(id, "unit_of_measurement");
-              line.textContent = decimal(Number(value)) + (unit ? (unit === "%" ? "" : " ") + unit : "");
+              // English writes 48%, German 48 %.
+              const tight = unit === "%" && !/^de/.test(document.documentElement.lang);
+              line.textContent = decimal(Number(value)) + (unit ? (tight ? "" : " ") + unit : "");
             };
             show();
             ha.on(id, show);
@@ -1615,6 +1662,31 @@ object HomeStyle {
             };
             show();
             ha.on(id, show);
+          }
+          // Where the modes were not known when the card was made, they come from the thermostat itself.
+          for (const box of document.querySelectorAll("[data-modes-of]")) {
+            const id = box.dataset.modesOf;
+            const names = JSON.parse(box.dataset.labels || "{}");
+            let offered = "";
+            const build = () => {
+              const modes = ha.attr(id, "hvac_modes") || [];
+              if (JSON.stringify(modes) !== offered) {
+                offered = JSON.stringify(modes);
+                box.replaceChildren(...modes.map((mode) => {
+                  const button = document.createElement("button");
+                  button.className = "mode";
+                  button.textContent = names[mode] || mode;
+                  button.dataset.entity = id;
+                  button.dataset.action = "climate.set_hvac_mode";
+                  button.dataset.params = JSON.stringify({ hvac_mode: mode });
+                  button.dataset.modeOf = mode;
+                  return button;
+                }));
+              }
+              for (const button of box.children) button.setAttribute("aria-pressed", String(ha.state(id) === button.dataset.modeOf));
+            };
+            build();
+            ha.on(id, build);
           }
           for (const button of document.querySelectorAll("[data-mode]")) {
             const id = button.dataset.entity;
@@ -1878,14 +1950,18 @@ object HomeStyle {
           if (ids.length) ha.on(ids, fit);
         }
 
-        // A helper's choices as buttons, made from what Home Assistant offers; the chosen one stands out.
+        // A helper's choices as buttons, made from what Home Assistant offers; the chosen one stands out. A player's
+        // sources work the same: data-list names the attribute with the choices, data-choose the action, data-key its
+        // field and data-current the attribute with the chosen one.
         function showChoices() {
           for (const box of document.querySelectorAll("[data-options]")) {
             const id = box.dataset.options;
-            const service = id.split(".")[0] + ".select_option";
+            const service = box.dataset.choose || id.split(".")[0] + ".select_option";
+            const key = box.dataset.key || "option";
+            const chosen = () => (box.dataset.current ? ha.attr(id, box.dataset.current) : ha.state(id));
             let offered = "";
             const show = () => {
-              const options = ha.attr(id, "options") || [];
+              const options = ha.attr(id, box.dataset.list || "options") || [];
               if (JSON.stringify(options) !== offered) {
                 offered = JSON.stringify(options);
                 box.replaceChildren(...options.map((option) => {
@@ -1894,12 +1970,12 @@ object HomeStyle {
                   button.textContent = option;
                   button.dataset.entity = id;
                   button.dataset.action = service;
-                  button.dataset.params = JSON.stringify({ option });
+                  button.dataset.params = JSON.stringify({ [key]: option });
                   button.dataset.option = option;
                   return button;
                 }));
               }
-              for (const button of box.children) button.setAttribute("aria-pressed", String(button.dataset.option === ha.state(id)));
+              for (const button of box.children) button.setAttribute("aria-pressed", String(button.dataset.option === chosen()));
             };
             show();
             ha.on(id, show);

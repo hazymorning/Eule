@@ -550,6 +550,7 @@
     }
     if (domain === "media_player") {
       if (service === "volume_set" && number("volume_level")) return { state, attributes: { volume_level: params.volume_level } };
+      if (service === "select_source" && typeof params.source === "string") return { state, attributes: { source: params.source } };
       const playing = state === "playing";
       if (service === "media_play_pause" && (playing || state === "paused")) {
         return { state: playing ? "paused" : "playing", attributes: {} };
