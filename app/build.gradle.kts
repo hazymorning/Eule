@@ -17,8 +17,8 @@ android {
         applicationId = "io.github.hazymorning.zuhause"
         minSdk = 29
         targetSdk = 36
-        versionCode = 100
-        versionName = "1.0.0"
+        versionCode = 101
+        versionName = "0.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -37,6 +37,11 @@ android {
 
     buildFeatures {
         compose = true
+    }
+
+    // English first, German second; Android 13 and newer also offer the choice per app.
+    androidResources {
+        generateLocaleConfig = true
     }
 
     testOptions {
