@@ -37,10 +37,12 @@ class FlowTest {
         app.find(By.res("server-address")).text = ha.url.toString()
         app.find(By.res("connect")).click()
         val fields = { app.device.findObjects(By.clazz("android.widget.EditText")).takeIf { it.size >= 2 } }
-        eventually("the login form", 60_000, fields)[0].click()
-        app.type(ha.username)
-        eventually("the password field", check = fields)[1].click()
-        app.type(ha.password)
+        // A letter typed before the tap has moved the focus would land in the field before.
+        for ((index, text) in listOf(ha.username, ha.password).withIndex()) {
+            eventually("login field ${index + 1}", 60_000, fields)[index].click()
+            until("the focus in login field ${index + 1}") { fields()?.get(index)?.isFocused == true }
+            app.type(text)
+        }
         app.device.pressEnter()
 
         until("the examples on the dashboard", 120_000) { app.pageText(EXAMPLES) == "true" }

@@ -111,14 +111,19 @@ def sign_in():
     wait("the connect button", tagged("connect"))
     adb("shell", "input", "keyevent", "KEYCODE_ENTER")
 
-    def fields(root):
-        found = [node for node in in_page(root) if node.get("class") == "android.widget.EditText"]
-        return found if len(found) >= 2 else None
+    # A letter typed before the tap has moved the focus would land in the field before.
+    for index, text in enumerate((USERNAME, PASSWORD)):
+        def field(root):
+            found = [node for node in in_page(root) if node.get("class") == "android.widget.EditText"]
+            return found[index] if len(found) >= 2 else None
 
-    tap(wait("the login form", fields)[0])
-    adb("shell", "input", "text", USERNAME)
-    tap(wait("the password field", fields)[1])
-    adb("shell", "input", "text", PASSWORD)
+        def focused(root):
+            node = field(root)
+            return node if node is not None and node.get("focused") == "true" else None
+
+        tap(wait(f"login field {index + 1}", field))
+        wait(f"the focus in login field {index + 1}", focused, 30)
+        adb("shell", "input", "text", text)
     adb("shell", "input", "keyevent", "KEYCODE_ENTER")
 
 
