@@ -71,6 +71,12 @@ class LibraryStore(file: File, private val scope: CoroutineScope) {
 
     fun setContent(id: String, content: String) = edit(id) { it.copy(content = content) }
 
+    /** Gives every block the text that [renewal] has for it, if any, and saves only when one changed. */
+    fun renew(renewal: (String) -> String?) {
+        if (state.value.blocks.none { renewal(it.content) != null }) return
+        change { library -> library.copy(blocks = library.blocks.map { block -> renewal(block.content)?.let { block.copy(content = it) } ?: block }) }
+    }
+
     fun setEnabled(id: String, enabled: Boolean) = edit(id) { it.copy(enabled = enabled) }
 
     fun duplicate(id: String, name: String): Block? {

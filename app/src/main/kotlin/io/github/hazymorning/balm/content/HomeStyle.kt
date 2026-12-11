@@ -1,10 +1,46 @@
 package io.github.hazymorning.balm.content
 
+import java.security.MessageDigest
+
 /**
  * The stylesheet and the script of the Home style: flat tiles and cards in quiet tones, sheets that open from the
  * bottom and a menu bar, for day and night.
  */
 object HomeStyle {
+    /**
+     * The stylesheet and the script as earlier versions of the app wrote them into libraries, by the SHA-256 of their
+     * text. A block that is still one of them, never changed by its owner, takes the current version when the app
+     * starts, so that the default design and its fixes reach dashboards made before. When the stylesheet or the script
+     * changes, the hash of the version it replaces joins these.
+     */
+    private val EARLIER_STYLESHEETS = setOf(
+        "86786cc49b693bb11ba6a9a8b09d0352e7003a5f2a89232783e6f189d3093456",
+        "abd20a8fbf70bdc7d1882ae06c67a408238aab7e3be208d5683dedbdf22bdbb2",
+        "7397c1f0c65b7ffe152fde093d7f44a781a3a733fac2ef74871d1c79fc8d5270",
+        "2191e55d0e0a445fe52719bd59466730fff4e69db9522c2438031208357b27f5",
+    )
+    private val EARLIER_SCRIPTS = setOf(
+        "d792211cc2c6e9ba27748829088a86800f5c532e68279542f45cd306a483e485",
+        "99e19493d9ff530494feab2b1bf8ca3e6962377e8f37b54e03ea4337c3c263a8",
+        "72a8b51c24eea2727082a297644efd79e3618eb0cdfd6347b338bbb3dc14be45",
+        "3da66ce958a672c6e23a3589c01cedde1abd082f02396d64addc1176f053a5b4",
+        "879d3d04b019a253f06669e1e8d6329ee05b9fc1dbb931d245588aaa5b1be590",
+    )
+
+    /** The current text for [content] when it is an earlier version of the stylesheet or the script, unchanged. */
+    fun renewal(content: String): String? {
+        if (!content.startsWith(STYLESHEET_START) && !content.startsWith(SCRIPT_START)) return null
+        val hash = MessageDigest.getInstance("SHA-256").digest(content.toByteArray()).joinToString("") { "%02x".format(it) }
+        return when (hash) {
+            in EARLIER_STYLESHEETS -> STYLESHEET
+            in EARLIER_SCRIPTS -> SCRIPT
+            else -> null
+        }?.takeIf { it != content }
+    }
+
+    private const val STYLESHEET_START = "/*\n * Home style:"
+    private const val SCRIPT_START = "// Home script:"
+
     /** Material Symbols, outlined, and filled where a device that is on shows the filled one; the app shows them too. */
     val ICONS = mapOf(
         "lightbulb" to "M480-80q-33 0-56.5-23.5T400-160h160q0 33-23.5 56.5T480-80ZM320-200v-80h320v80H320Zm10-120q-69-41" +

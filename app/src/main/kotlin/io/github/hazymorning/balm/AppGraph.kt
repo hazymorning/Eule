@@ -9,6 +9,7 @@ import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
 import io.github.hazymorning.balm.content.Cards
 import io.github.hazymorning.balm.content.Examples
+import io.github.hazymorning.balm.content.HomeStyle
 import io.github.hazymorning.balm.data.Block
 import io.github.hazymorning.balm.data.CatalogStore
 import io.github.hazymorning.balm.data.DraftStore
@@ -129,6 +130,7 @@ class AppGraph(private val app: Application) {
             // Each lies in files of its own, so they are read side by side; the editor needs the drafts as soon as
             // the dashboard needs the rest.
             listOf(launch { library.load() }, launch { fonts.load() }, launch { stateCache.load() }, launch { drafts.load() }).joinAll()
+            library.renew(HomeStyle::renewal)
             readyState.value = true
             catalog.load()
             // The app may have ended between the login and the examples; they still come.
