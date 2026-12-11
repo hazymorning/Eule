@@ -31,6 +31,10 @@ def adb(*args):
 
 def fail(message):
     print(run("logcat", "-d", "-t", "300").stdout, file=sys.stderr)
+    print(run("logcat", "-d", "-b", "crash").stdout, file=sys.stderr)
+    shown = [" / ".join(filter(None, (node.get("resource-id"), node.get("text"), node.get("content-desc"))))
+             for node in screen().iter("node")]
+    print("On the screen: " + "; ".join(filter(None, shown)), file=sys.stderr)
     sys.exit(message)
 
 
@@ -66,7 +70,7 @@ def wait(what, find, seconds=120):
     end = time.monotonic() + seconds
     while time.monotonic() < end:
         found = find(screen())
-        if found:
+        if found is not None:
             return found
         time.sleep(1)
     fail(f"{what} did not appear within {seconds} s")
@@ -101,7 +105,9 @@ def start(label):
 def sign_in():
     tap(wait("the address field", tagged("server-address")))
     adb("shell", "input", "text", HA_ON_DEVICE)
-    tap(wait("the connect button", tagged("connect")))
+    # The keyboard covers the button below the field, so this connects the way a person would here: with its Go key.
+    wait("the connect button", tagged("connect"))
+    adb("shell", "input", "keyevent", "KEYCODE_ENTER")
 
     def fields(root):
         found = [node for node in in_page(root) if node.get("class") == "android.widget.EditText"]
