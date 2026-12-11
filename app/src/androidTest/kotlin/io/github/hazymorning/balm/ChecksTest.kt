@@ -81,7 +81,7 @@ class ChecksTest {
     }
 
     @Test
-    fun c01_emptyStates() = App().use { app ->
+    fun c01_emptyStates(): Unit = App().use { app ->
         app.settings()
         app.find(By.res("open-script"), slow).click()
         app.find(By.text(str(R.string.scripts_empty)), slow)
@@ -102,7 +102,7 @@ class ChecksTest {
     }
 
     @Test
-    fun c02_lists() = App().use { app ->
+    fun c02_lists(): Unit = App().use { app ->
         app.settings()
         for (kind in listOf("style", "script")) {
             app.find(By.res("open-$kind"), slow).click()
@@ -161,7 +161,7 @@ class ChecksTest {
     }
 
     @Test
-    fun c03_editor() = App().use { app ->
+    fun c03_editor(): Unit = App().use { app ->
         val block = app.graph.library.add(BlockKind.MODULE, "Check editor", "<p>start</p>")
         app.settings()
         app.find(By.res("open-module"), slow).click()
@@ -203,7 +203,7 @@ class ChecksTest {
     }
 
     @Test
-    fun c04_messagesAndImages() = App().use { app ->
+    fun c04_messagesAndImages(): Unit = App().use { app ->
         val block = app.graph.library.add(
             BlockKind.MODULE, "Check messages",
             """<p id="m-text">{{ light.nope }}</p><button id="m-missing" data-entity="light.nope" data-action="light.toggle">missing</button>""" +
@@ -234,7 +234,7 @@ class ChecksTest {
     }
 
     @Test
-    fun c05_files() = App().use { app ->
+    fun c05_files(): Unit = App().use { app ->
         app.settings()
         app.find(By.res("copy-template"), slow).click()
         app.find(By.text(str(R.string.template_copied)), slow)
@@ -374,7 +374,7 @@ class ChecksTest {
     }
 
     @Test
-    fun c07_connection() = App().use { app ->
+    fun c07_connection(): Unit = App().use { app ->
         app.settings()
         app.find(By.res("open-connection"), slow).click()
         app.find(By.res("internal-url"), slow).text = "http://10.0.2.99:8123"

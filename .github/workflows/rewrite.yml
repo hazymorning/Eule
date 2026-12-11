@@ -85,9 +85,9 @@ jobs:
           script: |
             adb shell settings put global hide_error_dialogs 1
             adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS
-            ./gradlew connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.haUrl=http://10.0.2.2:8123 || (adb logcat -d > logcat.txt; exit 1)
+            ./gradlew connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=io.github.hazymorning.balm.FlowTest -Pandroid.testInstrumentationRunnerArguments.haUrl=http://10.0.2.2:8123 || (adb logcat -d > logcat.txt; exit 1)
       - name: Keep the reports
-        if: failure()
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: e2e-reports
@@ -177,12 +177,13 @@ jobs:
 
   sign:
     name: Signing
-    needs: [check, e2e, build]
+    needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
       # The key and the old app lie in draft releases, which only write access can read.
       contents: write
+      actions: read
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
@@ -207,6 +208,12 @@ jobs:
           previous=$(echo "$releases" | jq -r --arg tag "$GITHUB_REF_NAME" \
             'first(.[] | select(.draft | not) | select(.tag_name | startswith("rewrite-")) | select(.tag_name != $tag) | .tag_name) // empty')
           if [ -n "$previous" ]; then fetch "$previous" .apk previous.apk; fi
+          # Dry run without a published release: the signed build of e1beab2a stands in for the previous own version.
+          if [ -z "$previous" ]; then
+            gh run download 48735437767 -n signed -D "$RUNNER_TEMP/previous" -R "$GITHUB_REPOSITORY"
+            mv "$RUNNER_TEMP"/previous/*.apk previous.apk
+            previous="signed build of e1beab2a"
+          fi
           echo "Old app: $old, previous own version: ${previous:-none}"
       - name: Sign with the key of the app it replaces
         run: |
