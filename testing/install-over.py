@@ -30,7 +30,9 @@ def adb(*args):
 
 
 def fail(message):
-    print(run("logcat", "-d", "-t", "300").stdout, file=sys.stderr)
+    pid = run("shell", "pidof", PACKAGE).stdout.strip()
+    if pid:
+        print(run("logcat", "-d", "--pid", pid).stdout, file=sys.stderr)
     print(run("logcat", "-d", "-b", "crash").stdout, file=sys.stderr)
     shown = [" / ".join(filter(None, (node.get("resource-id"), node.get("text"), node.get("content-desc"))))
              for node in screen().iter("node")]
@@ -153,6 +155,8 @@ def main():
         if entity["entity_id"].split(".")[0] in SWITCHABLE and "friendly_name" in entity["attributes"]:
             names.setdefault(entity["attributes"]["friendly_name"], []).append(entity["entity_id"])
 
+    # Room for the app's own lines next to everything else the system logs.
+    run("logcat", "-G", "16M")
     run("uninstall", PACKAGE)
     adb("install", "old.apk")
     start("the old app")

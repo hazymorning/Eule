@@ -105,6 +105,7 @@ class PageHost private constructor(
 
     fun setInsets(next: Insets) {
         if (next == insets) return
+        diag("insets $next, page ready ${reply != null}")
         insets = next
         if (reply != null) applyInsets()
     }
@@ -124,6 +125,7 @@ class PageHost private constructor(
 
     private fun load(next: Page) {
         generation++
+        diag("load $generation")
         reply = null
         fresh = true
         shown = next.states

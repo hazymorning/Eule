@@ -15,6 +15,9 @@ import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
 import androidx.test.runner.lifecycle.Stage
 import androidx.test.uiautomator.By
+import androidx.test.uiautomator.BySelector
+import androidx.test.uiautomator.Direction
+import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
 import io.github.hazymorning.balm.data.BlockKind
 import io.github.hazymorning.balm.ha.ConnectionStatus
@@ -70,6 +73,27 @@ class ChecksTest {
         find(By.res("open-module"), slow)
     }
 
+    /** The settings keep the server at their end, below the first screen. */
+    private fun App.openConnection() {
+        val list = find(By.scrollable(true), slow)
+        for (step in 1..6) if (!list.scroll(Direction.DOWN, 1f)) break
+        find(By.res("open-connection"), slow).click()
+    }
+
+    /** Taps a page element until [shown] appears, and logs where each tap went: a page can still move under a tap. */
+    private fun App.tapFor(selector: String, shown: BySelector): UiObject2 {
+        for (attempt in 1..3) {
+            val box = bounds(selector)
+            log("tap $selector at $box, page height ${pageText("String(document.documentElement.scrollHeight)")}, scrolled ${pageText("String(scrollY)")}")
+            press(box.centerX(), box.centerY())
+            device.wait(Until.findObject(shown), 10_000)?.let { found ->
+                if (attempt > 1) log("$selector needed $attempt taps")
+                return found
+            }
+        }
+        throw AssertionError("not on screen after three taps on $selector: $shown")
+    }
+
     private fun App.backToDashboard() {
         repeat(6) {
             if (!device.hasObject(By.res("open-settings"))) {
@@ -104,9 +128,10 @@ class ChecksTest {
     @Test
     fun c02_lists(): Unit = App().use { app ->
         app.settings()
-        for (kind in listOf("style", "script")) {
+        for ((kind, create) in listOf("style" to R.string.styles_new, "script" to R.string.scripts_new)) {
             app.find(By.res("open-$kind"), slow).click()
-            app.find(By.res("new-block"), slow).click()
+            // An empty list offers this action in its message instead of the button at the bottom.
+            app.find(By.text(str(create)), slow).click()
             app.find(By.res("block-name"), slow).text = "Check $kind"
             app.find(By.res("confirm-name"), slow).click()
             app.find(By.res("code"), slow)
@@ -209,18 +234,23 @@ class ChecksTest {
             """<p id="m-text">{{ light.nope }}</p><button id="m-missing" data-entity="light.nope" data-action="light.toggle">missing</button>""" +
                 """<button id="m-params" data-entity="switch.ac" data-action="switch.turn_on" data-params='{broken'>params</button>""" +
                 """<button id="m-fail" data-entity="switch.ac" data-action="homeassistant.does_not_exist">fail</button><p id="m-bad">{{ sensor.temp_ }}</p>""" +
-                """<img id="m-img" src="/static/icons/favicon-192x192.png" alt=""><img id="m-cam" src="{{ camera.demo_camera.entity_picture }}" alt="">""",
+                """<img id="m-img" src="/static/icons/favicon-192x192.png" alt="" width="48" height="48"><img id="m-cam" src="{{ camera.demo_camera.entity_picture }}" alt="" width="64" height="48">""",
         )
+        try {
+            messages(app)
+        } finally {
+            app.graph.library.delete(block.id)
+        }
+    }
+
+    private fun messages(app: App) {
         until("module", slow) { app.has("#m-missing") }
         log("missing: text=" + app.pageText("document.querySelector('#m-text').textContent") + " state=" + app.pageText("document.querySelector('#m-missing').dataset.state"))
-        app.tap("#m-missing")
-        app.find(By.text(str(R.string.problem_entity, "light.nope")), slow)
+        app.tapFor("#m-missing", By.text(str(R.string.problem_entity, "light.nope")))
         log("missing message ok")
-        app.tap("#m-params")
-        app.find(By.text(str(R.string.problem_params_json, "switch.turn_on")), slow)
+        app.tapFor("#m-params", By.text(str(R.string.problem_params_json, "switch.turn_on")))
         log("params message ok")
-        app.tap("#m-fail")
-        val failed = app.find(By.textStartsWith(str(R.string.problem_failed, "homeassistant.does_not_exist", "").trim()), slow)
+        val failed = app.tapFor("#m-fail", By.textStartsWith(str(R.string.problem_failed, "homeassistant.does_not_exist", "").trim()))
         log("failed action message: " + failed.text)
         assertTrue(failed.text.length > str(R.string.problem_failed, "homeassistant.does_not_exist", "").length)
         log("bad id: text=" + app.pageText("document.querySelector('#m-bad').textContent"))
@@ -230,21 +260,11 @@ class ChecksTest {
         log("camera src=" + app.pageText("document.querySelector('#m-cam').getAttribute('src')") + " width=" + app.pageText("String(document.querySelector('#m-cam').naturalWidth)"))
         until("camera image", slow) { app.pageText("String(document.querySelector('#m-cam').naturalWidth)")?.toIntOrNull()?.let { it > 0 } == true }
         log("camera image ok")
-        app.graph.library.delete(block.id)
     }
 
     @Test
     fun c05_files(): Unit = App().use { app ->
         app.settings()
-        app.find(By.res("copy-template"), slow).click()
-        app.find(By.text(str(R.string.template_copied)), slow)
-        var clip = ""
-        instrumentation.runOnMainSync {
-            clip = context.getSystemService(ClipboardManager::class.java).primaryClip?.getItemAt(0)?.text?.toString().orEmpty()
-        }
-        log("template: ${clip.length} chars, has switch.ac: ${clip.contains("switch.ac")}, has data-action: ${clip.contains("data-action")}")
-        assertTrue(clip.contains("data-action") && clip.contains("{{") && clip.contains("switch.ac") && clip.contains("light.turn_on"))
-
         app.find(By.text(str(R.string.backup_share)), slow).click()
         val chooser = app.device.wait(Until.hasObject(By.pkg(Pattern.compile("com.android.intentresolver|android"))), slow)
         log("share sheet: $chooser, title shown: " + app.device.hasObject(By.textStartsWith("balm-backup")))
@@ -274,6 +294,18 @@ class ChecksTest {
         assertEquals("<p id=\"x\">exported</p>", imported.content)
         app.find(By.textContains("added"), slow)
         app.graph.library.delete(imported.id)
+
+        // Last: Android then shows its own clipboard preview over the lower part of the screen.
+        app.backToDashboard()
+        app.settings()
+        app.find(By.res("copy-template"), slow).click()
+        app.find(By.text(str(R.string.template_copied)), slow)
+        var clip = ""
+        instrumentation.runOnMainSync {
+            clip = context.getSystemService(ClipboardManager::class.java).primaryClip?.getItemAt(0)?.text?.toString().orEmpty()
+        }
+        log("template: ${clip.length} chars, has switch.ac: ${clip.contains("switch.ac")}, has data-action: ${clip.contains("data-action")}")
+        assertTrue(clip.contains("data-action") && clip.contains("{{") && clip.contains("switch.ac") && clip.contains("light.turn_on"))
     }
 
     @Test
@@ -302,9 +334,11 @@ class ChecksTest {
                 until("page", slow) { app.has("section.module") }
                 val before = app.pageText("String(document.querySelector('section.module').getBoundingClientRect().height)")!!.toDouble()
                 app.settings()
-                val titleBefore = app.find(By.text(str(R.string.settings_title)), slow).visibleBounds.height()
-                app.shell("settings put system font_scale 1.6")
-                until("bigger settings text", slow) { app.find(By.text(str(R.string.settings_title)), slow).visibleBounds.height() > titleBefore * 1.3 }
+                val section = By.text(str(R.string.settings_build))
+                val textBefore = app.find(section, slow).visibleBounds.height()
+                app.shell("settings put system font_scale 2.0")
+                until("bigger settings text", slow) { app.find(section, slow).visibleBounds.height() > textBefore * 1.3 }
+                log("settings text: $textBefore px, then ${app.find(section, slow).visibleBounds.height()} px")
                 app.backToDashboard()
                 until("bigger page text", slow) {
                     (app.pageText("String(document.querySelector('section.module').getBoundingClientRect().height)")?.toDouble() ?: 0.0) > before * 1.2
@@ -338,7 +372,7 @@ class ChecksTest {
             app.device.pressBack()
             app.find(By.res("new-block"), slow)
             app.device.pressBack()
-            app.find(By.res("open-connection"), slow).click()
+            app.openConnection()
             app.find(By.res("logout"), slow)
             audit("connection")
             log("a11y ok: $screens")
@@ -376,7 +410,7 @@ class ChecksTest {
     @Test
     fun c07_connection(): Unit = App().use { app ->
         app.settings()
-        app.find(By.res("open-connection"), slow).click()
+        app.openConnection()
         app.find(By.res("internal-url"), slow).text = "http://10.0.2.99:8123"
         app.find(By.res("external-url"), slow).text = "http://example.com"
         app.find(By.text(str(R.string.connection_save)), slow).click()
@@ -453,7 +487,7 @@ class ChecksTest {
         val count = context.graph.library.library.value.blocks.size
         App().use { app ->
             app.settings()
-            app.find(By.res("open-connection"), slow).click()
+            app.openConnection()
             app.find(By.res("logout"), slow).click()
             val title = app.find(By.text(str(R.string.logout_title)), slow)
             val confirm = app.device.findObjects(By.text(str(R.string.connection_logout)))

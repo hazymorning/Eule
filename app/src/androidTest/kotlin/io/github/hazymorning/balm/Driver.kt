@@ -3,6 +3,8 @@ package io.github.hazymorning.balm
 import android.app.Activity
 import android.graphics.Rect
 import android.os.SystemClock
+import android.view.InputDevice
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.webkit.WebView
@@ -38,6 +40,7 @@ import java.util.concurrent.TimeUnit
 import kotlin.math.roundToInt
 
 const val WAIT = 20_000L
+private const val PRESS_LENGTH = 50L
 
 /** Until the runtime is ready, the page keeps its modules hidden and taps go nowhere. */
 const val READY = "document.documentElement.classList.contains('balm-ready')"
@@ -99,7 +102,23 @@ class App : AutoCloseable {
     /** Taps the middle of the element that [selector] picks, after scrolling it into view. */
     fun tap(selector: String) {
         val box = bounds(selector)
-        device.click(box.centerX(), box.centerY())
+        press(box.centerX(), box.centerY())
+    }
+
+    /**
+     * A short touch at one point. UiDevice.click lifts the finger only once the app has taken the press, so on a busy
+     * emulator the touch can last long enough to count as a long press, which a page does not take as a click.
+     */
+    fun press(x: Int, y: Int) {
+        val down = SystemClock.uptimeMillis()
+        for (action in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP)) {
+            val time = if (action == MotionEvent.ACTION_DOWN) down else down + PRESS_LENGTH
+            if (action == MotionEvent.ACTION_UP) SystemClock.sleep(PRESS_LENGTH)
+            val event = MotionEvent.obtain(down, time, action, x.toFloat(), y.toFloat(), 0)
+            event.source = InputDevice.SOURCE_TOUCHSCREEN
+            check(instrumentation.uiAutomation.injectInputEvent(event, false)) { "the touch at $x, $y was refused" }
+            event.recycle()
+        }
     }
 
     /** Scrolls the element into the middle of the page and gives its place on screen in pixels. */

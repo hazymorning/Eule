@@ -416,6 +416,7 @@ class HaConnection(
 
         private fun onEvent(id: Int, event: JsonObject) {
             if (id == active) {
+                diag("event $id: " + listOf("a", "c", "r").joinToString { key -> "$key=" + ((event[key] as? JsonObject)?.keys ?: (event[key] as? kotlinx.serialization.json.JsonArray)?.size) })
                 entities.apply(event)
                 return
             }
