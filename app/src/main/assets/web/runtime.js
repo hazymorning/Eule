@@ -14,7 +14,7 @@
   const CONFIRM_WAIT = 6000;
   const ERROR_FLAG_TIME = 2500;
   const PENDING_LIMIT = 10000;
-  const OWN_ATTRIBUTES = new Set(["data-state", "data-pending", "data-error"]);
+  const OWN_ATTRIBUTES = new Set(["data-state", "data-pending", "data-error", "aria-pressed"]);
 
   const native = window.balmNative;
   // A page that is being replaced may still talk; the app listens only to the one it loaded last.
@@ -212,7 +212,15 @@
       if (state === null) node.removeAttribute("data-state");
       else if (node.getAttribute("data-state") !== state) node.setAttribute("data-state", state);
       if (entity) syncFromState(node, entity.state);
+      markPressed(node, state);
     }
+  }
+
+  // A button that toggles its entity says whether it is on, so that a screen reader can tell.
+  function markPressed(element, state) {
+    if (isControl(element) || !/\.toggle$/.test(element.getAttribute("data-action") || "")) return;
+    if (state === "on" || state === "off") element.setAttribute("aria-pressed", String(state === "on"));
+    else element.removeAttribute("aria-pressed");
   }
 
   // In class and style, scripts add their own part next to the template's: only the template's part is its own.

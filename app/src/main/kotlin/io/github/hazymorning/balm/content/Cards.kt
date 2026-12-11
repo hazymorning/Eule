@@ -79,7 +79,7 @@ object Cards {
         val tile = """
             |<div class="tile light" data-entity="$id" data-drag="x"${if (withSheet) " data-sheet=\"$sheet\"" else ""}>
             |  <span class="fill" style="--level: {{ $id.brightness }}; --max: 255"></span>
-            |  <button class="toggle" data-entity="$id" data-action="light.toggle">
+            |  <button class="toggle" data-entity="$id" data-action="light.toggle" aria-label="{{ $id.friendly_name }}">
             |    <i class="icon icon-lightbulb"></i>
             |    <span class="text">
             |      <span class="name">{{ $id.friendly_name }}</span>
@@ -138,7 +138,7 @@ object Cards {
             else -> "toggle"
         }
         return """
-            |<button class="tile toggle" data-entity="$id" data-action="${entity.domain}.toggle">
+            |<button class="tile toggle" data-entity="$id" data-action="${entity.domain}.toggle" aria-label="{{ $id.friendly_name }}">
             |  <i class="icon icon-$icon"></i>
             |  <span class="text">
             |    <span class="name">{{ $id.friendly_name }}</span>
