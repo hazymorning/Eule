@@ -87,6 +87,162 @@ object HomeStyle {
             "q54-54 127-85.5T480-880q83 0 156 31.5T763-763q54 54 85.5 127T880-480q0 83-31.5 156T763-197q-54 54-127" +
             " 85.5T480-80Zm0-80q134 0 227-93t93-227q0-134-93-227t-227-93q-134 0-227 93t-93 227q0 134 93 227t227 93" +
             "Zm0-320Z",
+        "tv" to "M320-120v-80H160q-33 0-56.5-23.5T80-280v-480q0-33 23.5-56.5T160-840h640q33 0 56.5 23.5T880-760v4" +
+            "80q0 33-23.5 56.5T800-200H640v80H320ZM160-280h640v-480H160v480Zm0 0v-480 480Z",
+        "speaker" to "M680-80H280q-33 0-56.5-23.5T200-160v-640q0-33 23.5-56.5T280-880h400q33 0 56.5 23.5T760-800v640q0" +
+            " 33-23.5 56.5T680-80Zm0-80v-640H280v640h400ZM480-600q33 0 56.5-23.5T560-680q0-33-23.5-56.5T480-7" +
+            "60q-33 0-56.5 23.5T400-680q0 33 23.5 56.5T480-600Zm0 400q66 0 113-47t47-113q0-66-47-113t-113-47q" +
+            "-66 0-113 47t-47 113q0 66 47 113t113 47Zm0-80q-33 0-56.5-23.5T400-360q0-33 23.5-56.5T480-440q33 " +
+            "0 56.5 23.5T560-360q0 33-23.5 56.5T480-280ZM280-800v640-640Z",
+        "window" to "M240-80q-33 0-56.5-23.5T160-160v-640q0-33 23.5-56.5T240-880h480q33 0 56.5 23.5T800-800v640q0 33-" +
+            "23.5 56.5T720-80H240Zm0-440h160v-40h160v40h160v-280H240v280Zm0 80v280h480v-280H240Zm0 280h480-48" +
+            "0Z",
+        "door" to "M160-80v-720q0-33 23.5-56.5T240-880h480q33 0 56.5 23.5T800-800v720H160Zm80-80h480v-640H240v640Zm" +
+            "380-260q25 0 42.5-17.5T680-480q0-25-17.5-42.5T620-540q-25 0-42.5 17.5T560-480q0 25 17.5 42.5T620" +
+            "-420ZM240-160v-640 640Z",
+        "motion" to "M160-80q-33 0-56.5-23.5T80-160v-160h80v160h160v80H160ZM80-640v-160q0-33 23.5-56.5T160-880h160v80" +
+            "H160v160H80Zm360 436q-92-14-157-79t-79-157h80q12 59 54.5 101.5T440-284v80ZM204-520q14-92 79-157." +
+            "5T440-756v80q-59 12-101.5 54.5T284-520h-80Zm276 120q-33 0-56.5-23.5T400-480q0-34 23.5-57t56.5-23" +
+            "q34 0 57 23t23 57q0 33-23 56.5T480-400Zm40 196v-80q59-12 101.5-54.5T676-440h80q-13 92-78.5 157T5" +
+            "20-204Zm156-316q-12-59-54.5-101.5T520-676v-80q92 14 157.5 79T756-520h-80ZM640-80v-80h160v-160h80" +
+            "v160q0 33-23.5 56.5T800-80H640Zm160-560v-160H640v-80h160q33 0 56.5 23.5T880-800v160h-80Z",
+        "timer" to "M360-840v-80h240v80H360Zm80 440h80v-240h-80v240Zm40 320q-74 0-139.5-28.5T226-186q-49-49-77.5-114" +
+            ".5T120-440q0-74 28.5-139.5T226-694q49-49 114.5-77.5T480-800q62 0 119 20t107 58l56-56 56 56-56 56" +
+            "q38 50 58 107t20 119q0 74-28.5 139.5T734-186q-49 49-114.5 77.5T480-80Zm0-80q116 0 198-82t82-198q" +
+            "0-116-82-198t-198-82q-116 0-198 82t-82 198q0 116 82 198t198 82Zm0-280Z",
+        "schedule" to "m612-292 56-56-148-148v-184h-80v216l172 172ZM480-80q-83 0-156-31.5T197-197q-54-54-85.5-127T80-48" +
+            "0q0-83 31.5-156T197-763q54-54 127-85.5T480-880q83 0 156 31.5T763-763q54 54 85.5 127T880-480q0 83" +
+            "-31.5 156T763-197q-54 54-127 85.5T480-80Zm0-400Zm0 320q133 0 226.5-93.5T800-480q0-133-93.5-226.5" +
+            "T480-800q-133 0-226.5 93.5T160-480q0 133 93.5 226.5T480-160Z",
+        "calendar" to "M200-80q-33 0-56.5-23.5T120-160v-560q0-33 23.5-56.5T200-800h40v-80h80v80h320v-80h80v80h40q33 0 5" +
+            "6.5 23.5T840-720v560q0 33-23.5 56.5T760-80H200Zm0-80h560v-400H200v400Zm0-480h560v-80H200v80Zm0 0" +
+            "v-80 80Z",
+        "person" to "M480-480q-66 0-113-47t-47-113q0-66 47-113t113-47q66 0 113 47t47 113q0 66-47 113t-113 47ZM160-160" +
+            "v-112q0-34 17.5-62.5T224-378q62-31 126-46.5T480-440q66 0 130 15.5T736-378q29 15 46.5 43.5T800-27" +
+            "2v112H160Zm80-80h480v-32q0-11-5.5-20T700-306q-54-27-109-40.5T480-360q-56 0-111 13.5T260-306q-9 5" +
+            "-14.5 14t-5.5 20v32Zm240-320q33 0 56.5-23.5T560-640q0-33-23.5-56.5T480-720q-33 0-56.5 23.5T400-6" +
+            "40q0 33 23.5 56.5T480-560Zm0-80Zm0 400Z",
+        "sunny" to "M440-760v-160h80v160h-80Zm266 110-55-55 112-115 56 57-113 113Zm54 210v-80h160v80H760ZM440-40v-16" +
+            "0h80v160h-80ZM254-652 140-763l57-56 113 113-56 54Zm508 512L651-255l54-54 114 110-57 59ZM40-440v-" +
+            "80h160v80H40Zm157 300-56-57 112-112 29 27 29 28-114 114Zm283-100q-100 0-170-70t-70-170q0-100 70-" +
+            "170t170-70q100 0 170 70t70 170q0 100-70 170t-170 70Zm0-80q66 0 113-47t47-113q0-66-47-113t-113-47" +
+            "q-66 0-113 47t-47 113q0 66 47 113t113 47Zm0-160Z",
+        "partly-cloudy" to "M440-760v-160h80v160h-80Zm266 110-56-56 113-114 56 57-113 113Zm54 210v-80h160v80H760Zm3 299L650-" +
+            "254l56-56 114 112-57 57ZM254-650 141-763l57-57 112 114-56 56Zm-14 450h180q25 0 42.5-17.5T480-260" +
+            "q0-25-17-42.5T421-320h-51l-20-48q-14-33-44-52.5T240-440q-50 0-85 35t-35 85q0 50 35 85t85 35Zm0 8" +
+            "0q-83 0-141.5-58.5T40-320q0-83 58.5-141.5T240-520q60 0 109.5 32.5T423-400q58 0 97.5 43T560-254q-" +
+            "2 57-42.5 95.5T420-120H240Zm320-134q-5-20-10-39t-10-39q45-19 72.5-59t27.5-89q0-66-47-113t-113-47" +
+            "q-60 0-105 39t-53 99q-20-5-41-9t-41-9q14-88 82.5-144T480-720q100 0 170 70t70 170q0 77-44 138.5T5" +
+            "60-254Zm-79-226Z",
+        "cloudy" to "M260-160q-91 0-155.5-63T40-377q0-78 47-139t123-78q25-92 100-149t170-57q117 0 198.5 81.5T760-520q" +
+            "69 8 114.5 59.5T920-340q0 75-52.5 127.5T740-160H260Zm0-80h480q42 0 71-29t29-71q0-42-29-71t-71-29" +
+            "h-60v-80q0-83-58.5-141.5T480-720q-83 0-141.5 58.5T280-520h-20q-58 0-99 41t-41 99q0 58 41 99t99 4" +
+            "1Zm220-240Z",
+        "rainy" to "M558-84q-15 8-30.5 2.5T504-102l-60-120q-8-15-2.5-30.5T462-276q15-8 30.5-2.5T516-258l60 120q8 15 " +
+            "2.5 30.5T558-84Zm240 0q-15 8-30.5 2.5T744-102l-60-120q-8-15-2.5-30.5T702-276q15-8 30.5-2.5T756-2" +
+            "58l60 120q8 15 2.5 30.5T798-84Zm-480 0q-15 8-30.5 2.5T264-102l-60-120q-8-15-2.5-30.5T222-276q15-" +
+            "8 30.5-2.5T276-258l60 120q8 15 2.5 30.5T318-84Zm-18-236q-91 0-155.5-64.5T80-540q0-83 55-145t136-" +
+            "73q32-57 87.5-89.5T480-880q90 0 156.5 57.5T717-679q69 6 116 57t47 122q0 75-52.5 127.5T700-320H30" +
+            "0Zm0-80h400q42 0 71-29t29-71q0-42-29-71t-71-29h-60v-40q0-66-47-113t-113-47q-48 0-87.5 26T333-704" +
+            "l-10 24h-25q-57 2-97.5 42.5T160-540q0 58 41 99t99 41Zm180-200Z",
+        "snowy" to "M260-200q-21 0-35.5-14.5T210-250q0-21 14.5-35.5T260-300q21 0 35.5 14.5T310-250q0 21-14.5 35.5T26" +
+            "0-200ZM380-80q-21 0-35.5-14.5T330-130q0-21 14.5-35.5T380-180q21 0 35.5 14.5T430-130q0 21-14.5 35" +
+            ".5T380-80Zm120-120q-21 0-35.5-14.5T450-250q0-21 14.5-35.5T500-300q21 0 35.5 14.5T550-250q0 21-14" +
+            ".5 35.5T500-200Zm240 0q-21 0-35.5-14.5T690-250q0-21 14.5-35.5T740-300q21 0 35.5 14.5T790-250q0 2" +
+            "1-14.5 35.5T740-200ZM620-80q-21 0-35.5-14.5T570-130q0-21 14.5-35.5T620-180q21 0 35.5 14.5T670-13" +
+            "0q0 21-14.5 35.5T620-80ZM300-360q-91 0-155.5-64.5T80-580q0-83 55-145t136-73q32-57 87.5-89.5T480-" +
+            "920q90 0 156.5 57.5T717-719q69 6 116 57t47 122q0 75-52.5 127.5T700-360H300Zm0-80h400q42 0 71-29t" +
+            "29-71q0-42-29-71t-71-29h-60v-40q0-66-47-113t-113-47q-48 0-87.5 26T333-744l-10 24h-25q-57 2-97.5 " +
+            "42.5T160-580q0 58 41 99t99 41Zm180-100Z",
+        "lightning" to "m462 0 94-107-80-40 116-133h106l-94 107 80 40L568 0H462ZM222 0l94-107-80-40 116-133h106l-94 107 " +
+            "80 40L328 0H222Zm78-320q-91 0-155.5-64.5T80-540q0-83 55-145t136-73q32-57 87.5-89.5T480-880q90 0 " +
+            "156.5 57.5T717-679q69 6 116 57t47 122q0 75-52.5 127.5T700-320H300Zm0-80h400q42 0 71-29t29-71q0-4" +
+            "2-29-71t-71-29h-60v-40q0-66-47-113t-113-47q-48 0-87.5 26T333-704l-10 24h-25q-57 2-97.5 42.5T160-" +
+            "540q0 58 41 99t99 41Zm180-200Z",
+        "fog" to "M720-200q-17 0-28.5-11.5T680-240q0-17 11.5-28.5T720-280q17 0 28.5 11.5T760-240q0 17-11.5 28.5T72" +
+            "0-200ZM280-80q-17 0-28.5-11.5T240-120q0-17 11.5-28.5T280-160q17 0 28.5 11.5T320-120q0 17-11.5 28" +
+            ".5T280-80Zm-40-120q-17 0-28.5-11.5T200-240q0-17 11.5-28.5T240-280h360q17 0 28.5 11.5T640-240q0 1" +
+            "7-11.5 28.5T600-200H240ZM400-80q-17 0-28.5-11.5T360-120q0-17 11.5-28.5T400-160h280q17 0 28.5 11." +
+            "5T720-120q0 17-11.5 28.5T680-80H400ZM300-320q-91 0-155.5-64.5T80-540q0-83 55-145t136-73q32-57 87" +
+            ".5-89.5T480-880q90 0 156.5 57.5T717-679q69 6 116 57t47 122q0 75-52.5 127.5T700-320H300Zm0-80h400" +
+            "q42 0 71-29t29-71q0-42-29-71t-71-29h-60v-40q0-66-47-113t-113-47q-48 0-87.5 26T333-704l-10 24h-25" +
+            "q-57 2-97.5 42.5T160-540q0 58 41 99t99 41Zm180-200Z",
+        "clear-night" to "M524-40q-84 0-157.5-32t-128-86.5Q184-213 152-286.5T120-444q0-146 93-257.5T450-840q-18 99 11 193." +
+            "5T561-481q71 71 165.5 100T920-370q-26 144-138 237T524-40Zm0-80q88 0 163-44t118-121q-86-8-163-43." +
+            "5T504-425q-61-61-97-138t-43-163q-77 43-120.5 118.5T200-444q0 135 94.5 229.5T524-120Zm-20-305Z",
+        "devices" to "M120-520v-320h320v320H120Zm0 400v-320h320v320H120Zm400-400v-320h320v320H520Zm0 400v-320h320v320H" +
+            "520ZM200-600h160v-160H200v160Zm400 0h160v-160H600v160Zm0 400h160v-160H600v160Zm-400 0h160v-160H2" +
+            "00v160Zm400-400Zm0 240Zm-240 0Zm0-240Z",
+        "star" to "m354-287 126-76 126 77-33-144 111-96-146-13-58-136-58 135-146 13 111 97-33 143ZM233-120l65-281L8" +
+            "0-590l288-25 112-265 112 265 288 25-218 189 65 281-247-149-247 149Zm247-350Z",
+        "star-on" to "m233-120 65-281L80-590l288-25 112-265 112 265 288 25-218 189 65 281-247-149-247 149Z",
+        "vacuum" to "M160-80q-50 0-85-35t-35-85q0-50 35-85t85-35q50 0 85 35t35 85q0 50-35 85t-85 35Zm0-80q17 0 28.5-1" +
+            "1.5T200-200q0-17-11.5-28.5T160-240q-17 0-28.5 11.5T120-200q0 17 11.5 28.5T160-160Zm160 80q14-18 " +
+            "22.5-37.5T356-160h84v-280q0-33-23.5-56.5T360-520H160v120q-21 0-41.5 4T80-384v-216h120v-136q0-77 " +
+            "53.5-130.5T384-920q56 0 102 30.5t68 81.5l273 648h93v80H640v-80h100L481-776q-12-29-38.5-46.5T384-" +
+            "840q-44 0-74 30t-30 74v136h80q66 0 113 47t47 113v360H320Zm-20-260Z",
+        "air-purifier" to "M120-120v-600q0-50 35-85t85-35h160q50 0 85 35t35 85v600H120Zm280-240h40v-200h-40v200ZM200-200h24" +
+            "0v-80h-40q-33 0-56.5-23.5T320-360v-200q0-33 23.5-56.5T400-640h40v-80q0-17-11.5-28.5T400-760H240q" +
+            "-17 0-28.5 11.5T200-720v520Zm488-217q-26 0-51-7t-49-18l25-76q20 9 39.5 15t36.5 6q12 0 24-4t25-12" +
+            "q24-17 48-23t46-6q25 0 51.5 6.5T933-518l-25 76q-23-8-42.5-14t-33.5-6q-12 0-26.5 4.5T775-442q-21 " +
+            "14-42.5 19.5T688-417Zm1-156q-26 0-52-7t-49-18l25-76q26 11 44 16t32 5q12 0 24-3.5t25-12.5q25-17 4" +
+            "8.5-23t45.5-6q25 0 50 6.5t51 17.5l-25 76q-26-9-44-14.5t-32-5.5q-13 0-26.5 4T775-598q-18 13-40.5 " +
+            "19t-45.5 6Zm0 312q-26 0-51.5-7T588-286l25-76q22 10 41 15.5t35 5.5q12 0 24-3.5t25-12.5q23-16 49-2" +
+            "2.5t46-6.5q25 0 51 7t49 17l-25 76q-26-9-44.5-14.5T832-306q-14 0-28.5 4.5T775-286q-17 12-39.5 18." +
+            "5T689-261Zm-249 61v-528.5 8.5-8.5V-200Z",
+        "candle" to "M240-160h480q17 0 28.5-11.5T760-200H200q0 17 11.5 28.5T240-160Zm240-480q-48 0-80-33.5T370-755q2-" +
+            "52 36.5-91.5T480-920q39 34 73.5 73.5T590-755q2 48-30 81.5T480-640Zm-40 360h80v-240h-80v240Zm40-4" +
+            "40q13 0 21.5-9t8.5-22q0-17-9.5-31T480-809q-11 13-20.5 27t-9.5 31q0 13 8.5 22t21.5 9Zm330 440q13 " +
+            "0 21.5-8.5T840-310q0-13-8.5-21.5T810-340q-13 0-21.5 8.5T780-310q0 13 8.5 21.5T810-280ZM720-80H24" +
+            "0q-50 0-85-35t-35-85v-80h240v-240q0-33 23.5-56.5T440-600h80q33 0 56.5 23.5T600-520v240h104q-2-8-" +
+            "3-15t-1-15q0-46 32-78t78-32q46 0 78 32t32 78q0 38-22.5 67T840-204v4q0 50-35 85t-85 35Zm-240-80Zm" +
+            "-40-120h80-80Zm40-484Z",
+        "warning" to "m40-120 440-760 440 760H40Zm138-80h604L480-720 178-200Zm302-40q17 0 28.5-11.5T520-280q0-17-11.5-" +
+            "28.5T480-320q-17 0-28.5 11.5T440-280q0 17 11.5 28.5T480-240Zm-40-120h80v-200h-80v200Zm40-100Z",
+        "memory" to "M360-360v-240h240v240H360Zm80-80h80v-80h-80v80Zm-80 320v-80h-80q-33 0-56.5-23.5T200-280v-80h-80v" +
+            "-80h80v-80h-80v-80h80v-80q0-33 23.5-56.5T280-760h80v-80h80v80h80v-80h80v80h80q33 0 56.5 23.5T760" +
+            "-680v80h80v80h-80v80h80v80h-80v80q0 33-23.5 56.5T680-200h-80v80h-80v-80h-80v80h-80Zm320-160v-400" +
+            "H280v400h400ZM480-480Z",
+        "storage" to "M160-280h640v-240H160v240Zm520-60q25 0 42.5-17.5T740-400q0-25-17.5-42.5T680-460q-25 0-42.5 17.5T" +
+            "620-400q0 25 17.5 42.5T680-340Zm200-260H767l-80-80H273l-80 80H80l137-137q11-11 25.5-17t30.5-6h41" +
+            "4q16 0 30.5 6t25.5 17l137 137ZM160-200q-33 0-56.5-23.5T80-280v-320h800v320q0 33-23.5 56.5T800-20" +
+            "0H160Z",
+        "backup" to "M260-160q-91 0-155.5-63T40-377q0-78 47-139t123-78q25-92 100-149t170-57q117 0 198.5 81.5T760-520q" +
+            "69 8 114.5 59.5T920-340q0 75-52.5 127.5T740-160H520q-33 0-56.5-23.5T440-240v-206l-64 62-56-56 16" +
+            "0-160 160 160-56 56-64-62v206h220q42 0 71-29t29-71q0-42-29-71t-71-29h-60v-80q0-83-58.5-141.5T480" +
+            "-720q-83 0-141.5 58.5T280-520h-20q-58 0-99 41t-41 99q0 58 41 99t99 41h100v80H260Zm220-280Z",
+        "dinner" to "M280-80v-366q-51-14-85.5-56T160-600v-280h80v280h40v-280h80v280h40v-280h80v280q0 56-34.5 98T360-4" +
+            "46v366h-80Zm400 0v-320H560v-280q0-83 58.5-141.5T760-880v800h-80Z",
+        "oven" to "M200-120q-33 0-56.5-23.5T120-200v-560q0-33 23.5-56.5T200-840h560q33 0 56.5 23.5T840-760v560q0 33" +
+            "-23.5 56.5T760-120H200Zm0-360v280h560v-280h-80v200H280v-200h-80Zm160 120h240v-120H360v120ZM200-5" +
+            "60h560v-200H200v200Zm120-80q-17 0-28.5-11.5T280-680q0-17 11.5-28.5T320-720q17 0 28.5 11.5T360-68" +
+            "0q0 17-11.5 28.5T320-640Zm160 0q-17 0-28.5-11.5T440-680q0-17 11.5-28.5T480-720q17 0 28.5 11.5T52" +
+            "0-680q0 17-11.5 28.5T480-640Zm160 0q-17 0-28.5-11.5T600-680q0-17 11.5-28.5T640-720q17 0 28.5 11." +
+            "5T680-680q0 17-11.5 28.5T640-640Z",
+        "shower" to "M320-240q-17 0-28.5-11.5T280-280q0-17 11.5-28.5T320-320q17 0 28.5 11.5T360-280q0 17-11.5 28.5T32" +
+            "0-240Zm160 0q-17 0-28.5-11.5T440-280q0-17 11.5-28.5T480-320q17 0 28.5 11.5T520-280q0 17-11.5 28." +
+            "5T480-240Zm160 0q-17 0-28.5-11.5T600-280q0-17 11.5-28.5T640-320q17 0 28.5 11.5T680-280q0 17-11.5" +
+            " 28.5T640-240ZM200-400v-80q0-106 68-184t172-92v-84h80v84q104 14 172 92t68 184v80H200Zm80-80h400q" +
+            "0-83-58.5-141.5T480-680q-83 0-141.5 58.5T280-480Zm40 360q-17 0-28.5-11.5T280-160q0-17 11.5-28.5T" +
+            "320-200q17 0 28.5 11.5T360-160q0 17-11.5 28.5T320-120Zm160 0q-17 0-28.5-11.5T440-160q0-17 11.5-2" +
+            "8.5T480-200q17 0 28.5 11.5T520-160q0 17-11.5 28.5T480-120Zm160 0q-17 0-28.5-11.5T600-160q0-17 11" +
+            ".5-28.5T640-200q17 0 28.5 11.5T680-160q0 17-11.5 28.5T640-120ZM480-480Z",
+        "plant" to "M342-160h276l40-160H302l40 160Zm0 80q-28 0-49-17t-28-44l-45-179h520l-45 179q-7 27-28 44t-49 17H3" +
+            "42ZM200-400h560v-80H200v80Zm280-240q0-100 70-170t170-70q0 90-57 156t-143 80v84h320v160q0 33-23.5" +
+            " 56.5T760-320H200q-33 0-56.5-23.5T120-400v-160h320v-84q-86-14-143-80t-57-156q100 0 170 70t70 170" +
+            "Z",
+        "tune" to "M440-120v-240h80v80h320v80H520v80h-80Zm-320-80v-80h240v80H120Zm160-160v-80H120v-80h160v-80h80v24" +
+            "0h-80Zm160-80v-80h400v80H440Zm160-160v-240h80v80h160v80H680v80h-80Zm-480-80v-80h400v80H120Z",
+        "remote" to "M320-40q-33 0-56.5-23.5T240-120v-720q0-33 23.5-56.5T320-920h320q33 0 56.5 23.5T720-840v720q0 33-" +
+            "23.5 56.5T640-40H320Zm0-80h320v-720H320v720Zm160-440q50 0 85-35t35-85q0-50-35-85t-85-35q-50 0-85" +
+            " 35t-35 85q0 50 35 85t85 35Zm0-80q-17 0-28.5-11.5T440-680q0-17 11.5-28.5T480-720q17 0 28.5 11.5T" +
+            "520-680q0 17-11.5 28.5T480-640Zm-80 240q17 0 28.5-11.5T440-440q0-17-11.5-28.5T400-480q-17 0-28.5" +
+            " 11.5T360-440q0 17 11.5 28.5T400-400Zm160 0q17 0 28.5-11.5T600-440q0-17-11.5-28.5T560-480q-17 0-" +
+            "28.5 11.5T520-440q0 17 11.5 28.5T560-400ZM400-280q17 0 28.5-11.5T440-320q0-17-11.5-28.5T400-360q" +
+            "-17 0-28.5 11.5T360-320q0 17 11.5 28.5T400-280Zm160 0q17 0 28.5-11.5T600-320q0-17-11.5-28.5T560-" +
+            "360q-17 0-28.5 11.5T520-320q0 17 11.5 28.5T560-280ZM400-160q17 0 28.5-11.5T440-200q0-17-11.5-28." +
+            "5T400-240q-17 0-28.5 11.5T360-200q0 17 11.5 28.5T400-160Zm160 0q17 0 28.5-11.5T600-200q0-17-11.5" +
+            "-28.5T560-240q-17 0-28.5 11.5T520-200q0 17 11.5 28.5T560-160Zm-240 40v-720 720Z",
     )
 
     /** Each icon as a variable, so that a rule can swap one for another, and as a class that draws it. */
@@ -94,6 +250,18 @@ object HomeStyle {
         "  --icon-$name: url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 -960 960 960'%3E" +
             "%3Cpath d='$path'/%3E%3C/svg%3E\");"
     } + "\n}\n\n" + ICONS.keys.filterNot { it.endsWith("-on") }.joinToString("\n") { ".icon-$it { --icon: var(--icon-$it); }" }
+
+    /** Home Assistant's weather conditions and the icon each shows. */
+    private val WEATHER = mapOf(
+        "clear-night" to "clear-night", "cloudy" to "cloudy", "exceptional" to "warning", "fog" to "fog", "hail" to "snowy",
+        "lightning" to "lightning", "lightning-rainy" to "lightning", "partlycloudy" to "partly-cloudy", "pouring" to "rainy",
+        "rainy" to "rainy", "snowy" to "snowy", "snowy-rainy" to "snowy", "sunny" to "sunny", "windy" to "cloudy",
+        "windy-variant" to "cloudy",
+    )
+
+    private fun weatherIcons() = WEATHER.entries.joinToString("\n\n        ") { (state, icon) ->
+        "[data-state=\"$state\"] .icon-weather,\n        .icon-weather[data-condition=\"$state\"] {\n          --icon: var(--icon-$icon);\n        }"
+    }
 
     val STYLESHEET = """
         /*
@@ -113,6 +281,8 @@ object HomeStyle {
           --yellow: #fef3cd;
           --yellow-fill: #fde293;
           --peach: #ffdbcb;
+          --peach-fill: #ffc2a9;
+          --blue-fill: #a8c7fa;
           --accent: #0b57d0;
           --sheet: #ffffff;
           --dock: #f0f4f9;
@@ -122,7 +292,7 @@ object HomeStyle {
           --radius: 22px;
           --gap: 12px;
           --edge: 16px;
-          font: 16px/1.45 system-ui, sans-serif;
+          font: 16px/1.45 var(--balm-font, system-ui), sans-serif;
           color: var(--ink);
           background: var(--page);
           scroll-behavior: smooth;
@@ -141,6 +311,8 @@ object HomeStyle {
             --yellow: #2f2e26;
             --yellow-fill: #5b5527;
             --peach: #5b3a2e;
+            --peach-fill: #7a4b39;
+            --blue-fill: #4a5f8a;
             --accent: #a8c7fa;
             --sheet: #1e1f20;
             --dock: #1e1f20;
@@ -341,6 +513,11 @@ object HomeStyle {
           transition: scale 150ms ease-out;
         }
 
+        a.chip {
+          color: var(--ink);
+          text-decoration: none;
+        }
+
         .chip.lighting {
           background: var(--yellow);
         }
@@ -353,8 +530,45 @@ object HomeStyle {
           background: var(--blue);
         }
 
+        /* The chip of the view in sight: its own tone, filled stronger. */
+        .chip[aria-current="true"] {
+          background: var(--control);
+        }
+
+        .chip.lighting[aria-current="true"] {
+          background: var(--yellow-fill);
+        }
+
+        .chip.climate[aria-current="true"] {
+          background: var(--peach-fill);
+        }
+
+        .chip.cameras[aria-current="true"] {
+          background: var(--blue-fill);
+        }
+
         .chip .text {
           display: grid;
+        }
+
+        /*
+         * Views, as the dashboards of a home app: favorites, all devices, lighting, climate. A module whose first
+         * element names views in data-view shows in those only; chips with data-view-link choose one, and a swipe
+         * across the page moves to the view beside.
+         */
+        html[data-view] .board {
+          touch-action: pan-y;
+        }
+
+        .board.view-enter > .module:not([hidden]) {
+          animation: view-enter 260ms cubic-bezier(0.2, 0, 0, 1);
+        }
+
+        @keyframes view-enter {
+          from {
+            opacity: 0;
+            translate: var(--view-from, 0) 0;
+          }
         }
 
         .chip .name {
@@ -452,6 +666,37 @@ object HomeStyle {
 
         .tile.started {
           background: var(--blue);
+        }
+
+        /* A device with more states than on and off, such as a television or a vacuum, is on while not off. */
+        .tile.device:not([data-state="off"], [data-state="standby"], [data-state="docked"], [data-state="idle"],
+          [data-state="unavailable"], [data-state="missing"]) {
+          background: var(--blue);
+        }
+
+        .tile.device:not([data-state="off"], [data-state="standby"], [data-state="docked"], [data-state="idle"],
+          [data-state="unavailable"], [data-state="missing"]) .icon {
+          color: var(--on-blue);
+        }
+
+        .tile.device:not([data-state="off"], [data-state="standby"]) > .text > .status[data-on]::after {
+          content: attr(data-on);
+        }
+
+        /* An open window or door, a vacuum in trouble: a warm tone that asks for a look. */
+        .tile.alert[data-state="on"],
+        .tile.device[data-state="error"] {
+          background: var(--peach);
+        }
+
+        .tile.alert[data-state="on"] .icon,
+        .tile.device[data-state="error"] .icon {
+          color: var(--ink);
+        }
+
+        /* A light that cannot dim shows no fill. */
+        .tile.plain > .fill {
+          display: none;
         }
 
         :is(button.tile, .chip, .tile:has(> .toggle)):active:not(.dragging) {
@@ -1010,6 +1255,165 @@ object HomeStyle {
           --icon: var(--icon-home-on);
         }
 
+        /* A sheet's main actions: round buttons with a word under each */
+
+        .actions {
+          display: flex;
+          justify-content: center;
+          gap: 28px;
+          margin: 8px 0 28px;
+        }
+
+        .actions button {
+          display: grid;
+          justify-items: center;
+          gap: 8px;
+          font-size: 13px;
+          color: var(--ink-muted);
+        }
+
+        .actions .icon {
+          box-sizing: content-box;
+          padding: 20px;
+          border-radius: 50%;
+          background: var(--tile);
+          color: var(--ink);
+          transition: scale 150ms ease-out;
+        }
+
+        .actions button:active .icon {
+          scale: 0.92;
+        }
+
+        .sheet .map {
+          display: block;
+          width: 100%;
+          margin-top: 24px;
+          border-radius: 18px;
+          background: var(--tile);
+        }
+
+        /* Weather card: now, and the days ahead */
+
+        .weather {
+          display: grid;
+          gap: 18px;
+          padding: 18px 20px;
+        }
+
+        .weather .now {
+          display: flex;
+          align-items: center;
+          gap: 16px;
+        }
+
+        .weather .now .icon {
+          width: 40px;
+          height: 40px;
+        }
+
+        .weather .degrees {
+          font-size: 32px;
+          font-weight: 400;
+          line-height: 40px;
+        }
+
+        .forecast {
+          display: grid;
+          grid-template-columns: repeat(5, minmax(0, 1fr));
+          gap: 8px;
+          margin: 0;
+          padding: 0;
+          list-style: none;
+          text-align: center;
+          font-size: 13px;
+          color: var(--ink-muted);
+        }
+
+        .forecast li {
+          display: grid;
+          justify-items: center;
+          gap: 6px;
+        }
+
+        .forecast strong {
+          font-weight: 500;
+          color: var(--ink);
+        }
+
+        .icon-weather {
+          --icon: var(--icon-partly-cloudy);
+        }
+
+        ${weatherIcons()}
+
+        /* A helper with a few choices, such as a phase or a mode */
+
+        .choice {
+          display: grid;
+          gap: 14px;
+          padding: 18px 20px;
+        }
+
+        .choice-title {
+          display: flex;
+          align-items: center;
+          gap: 16px;
+        }
+
+        .options {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 8px;
+        }
+
+        .options .mode {
+          background: var(--page);
+        }
+
+        .mode[aria-pressed="true"] {
+          background: var(--blue);
+          color: var(--on-blue);
+        }
+
+        /* People, small pills in a row */
+
+        .people {
+          display: flex;
+          flex-wrap: wrap;
+          justify-content: center;
+          gap: 8px;
+        }
+
+        .person {
+          display: inline-flex;
+          align-items: center;
+          gap: 8px;
+          min-height: 36px;
+          padding: 0 16px 0 12px;
+          border-radius: 18px;
+          background: var(--tile);
+          font-size: 14px;
+          font-weight: 500;
+          transition: background-color 200ms ease-out;
+        }
+
+        .person .icon {
+          width: 20px;
+          height: 20px;
+        }
+
+        .person[data-state="home"] {
+          background: var(--blue);
+          color: var(--on-blue);
+        }
+
+        .person .status {
+          font-size: 13px;
+          color: inherit;
+          opacity: 0.8;
+        }
+
         @media (prefers-reduced-motion: reduce) {
           :root {
             scroll-behavior: auto;
@@ -1021,6 +1425,10 @@ object HomeStyle {
 
           .fill {
             transition: none;
+          }
+
+          .board.view-enter > .module:not([hidden]) {
+            animation: none;
           }
         }
     """.trimIndent().replace("/* ICONS */", ICON_CSS)
@@ -1071,7 +1479,7 @@ object HomeStyle {
             if (!surface) return;
             const held = {
               surface,
-              input: surface.hasAttribute("data-drag") ? surface.querySelector("input[type=range]") : null,
+              input: surface.hasAttribute("data-drag") && !surface.classList.contains("plain") ? surface.querySelector("input[type=range]") : null,
               pointer: event.pointerId,
               x: event.clientX,
               y: event.clientY,
@@ -1166,7 +1574,12 @@ object HomeStyle {
             const id = line.dataset.reading;
             const show = () => {
               const value = ha.state(id);
-              if (value === undefined || value === "" || Number.isNaN(Number(value))) return;
+              if (value === undefined || value === "") return;
+              if (/^\d{4}-\d{2}-\d{2}([ T]\d{2}:\d{2})?|^\d{2}:\d{2}(:\d{2})?$/.test(value)) {
+                line.textContent = when(value);
+                return;
+              }
+              if (Number.isNaN(Number(value))) return;
               const unit = ha.attr(id, "unit_of_measurement");
               line.textContent = decimal(Number(value)) + (unit ? (unit === "%" ? "" : " ") + unit : "");
             };
@@ -1336,6 +1749,201 @@ object HomeStyle {
           pick();
         }
 
+        // Views: the module whose first element names views in data-view shows in those only. The chips that lead
+        // to #name choose one, the back key returns to the first, and a swipe across the page moves to the one beside.
+        function showViews() {
+          const links = Array.from(document.querySelectorAll("[data-view-link]"));
+          const names = [...new Set(links.map((link) => link.dataset.viewLink))];
+          const board = document.querySelector("[data-balm-root]");
+          if (!names.length || !board) return;
+          const named = () => decodeURIComponent(location.hash.slice(1));
+          const current = () => (names.includes(named()) ? named() : names[0]);
+          let shown = null;
+          const apply = () => {
+            const name = current();
+            const step = shown === null ? 0 : names.indexOf(name) - names.indexOf(shown);
+            shown = name;
+            document.documentElement.dataset.view = name;
+            for (const section of board.querySelectorAll(":scope > [data-module]")) {
+              const tagged = section.querySelector(":scope > [data-view]");
+              const hide = Boolean(tagged) && !tagged.dataset.view.split(/\s+/).includes(name);
+              if (section.hidden !== hide) section.hidden = hide;
+            }
+            for (const link of links) link.setAttribute("aria-current", String(link.dataset.viewLink === name));
+            if (!step) return;
+            board.style.setProperty("--view-from", step > 0 ? "40px" : "-40px");
+            board.classList.remove("view-enter");
+            void board.offsetWidth;
+            board.classList.add("view-enter");
+          };
+          addEventListener("hashchange", () => {
+            const before = shown;
+            apply();
+            if (shown !== before) scrollTo({ top: 0, behavior: "instant" });
+          });
+          board.addEventListener("animationend", (event) => {
+            if (event.animationName === "view-enter") board.classList.remove("view-enter");
+          });
+          apply();
+
+          let swipe = null;
+          addEventListener("pointerdown", (event) => {
+            const editing = document.documentElement.classList.contains("balm-editing");
+            const own = event.target.closest && event.target.closest("[data-drag], .chips, input, select, textarea, [popover]");
+            swipe = !event.isPrimary || editing || own ? null : { x: event.clientX, y: event.clientY, time: performance.now(), pointer: event.pointerId };
+          });
+          addEventListener("pointercancel", () => {
+            swipe = null;
+          });
+          addEventListener("pointerup", (event) => {
+            const start = swipe;
+            swipe = null;
+            if (!start || event.pointerId !== start.pointer) return;
+            const dx = event.clientX - start.x;
+            const dy = event.clientY - start.y;
+            if (performance.now() - start.time > 700 || Math.abs(dx) < 72 || Math.abs(dx) < Math.abs(dy) * 2) return;
+            const next = names[names.indexOf(current()) + (dx < 0 ? 1 : -1)];
+            if (next) location.hash = next === names[0] ? "" : next;
+          });
+        }
+
+        // A state in words of the page's language: data-labels holds a word for each state, such as "docked".
+        function showLabels() {
+          for (const line of document.querySelectorAll("[data-label]")) {
+            const id = line.dataset.label;
+            const words = JSON.parse(line.dataset.labels || "{}");
+            const show = () => {
+              const state = ha.state(id);
+              line.textContent = state === undefined ? "" : words[state] || state;
+            };
+            show();
+            ha.on(id, show);
+          }
+        }
+
+        // A timer counts down while it runs; idle, it says so.
+        function showTimers() {
+          const lines = Array.from(document.querySelectorAll("[data-timer]"));
+          if (!lines.length) return;
+          const clock = (seconds) => {
+            const total = Math.max(0, Math.round(seconds));
+            const hours = Math.floor(total / 3600);
+            const rest = [Math.floor((total % 3600) / 60), total % 60].map((part) => String(part).padStart(2, "0")).join(":");
+            return hours ? hours + ":" + rest : rest;
+          };
+          const span = (text) => (text || "0:00:00").split(":").reduce((sum, part) => sum * 60 + Number(part), 0);
+          const tick = () => {
+            for (const line of lines) {
+              const id = line.dataset.timer;
+              const state = ha.state(id);
+              if (state === "active" && ha.attr(id, "finishes_at")) line.textContent = clock((Date.parse(ha.attr(id, "finishes_at")) - Date.now()) / 1000);
+              else if (state === "paused") line.textContent = clock(span(ha.attr(id, "remaining")));
+              else line.textContent = line.dataset.idle || "";
+            }
+          };
+          tick();
+          setInterval(tick, 1000);
+        }
+
+        // A date and time, such as an event's start: data-time names an entity and, after a space, its attribute.
+        function showTimes() {
+          for (const line of document.querySelectorAll("[data-time]")) {
+            const [id, attribute] = line.dataset.time.split(" ");
+            const show = () => {
+              const value = attribute ? ha.attr(id, attribute) : ha.state(id);
+              line.textContent = value ? when(String(value)) : line.dataset.none || "";
+            };
+            show();
+            ha.on(id, show);
+          }
+        }
+
+        // Lights tell what they can: one that cannot dim has no fill to drag, and whites and colors show where they work.
+        function fitLights() {
+          const fit = () => {
+            for (const surface of document.querySelectorAll("[data-drag][data-entity^='light.']")) {
+              const modes = ha.attr(surface.dataset.entity, "supported_color_modes");
+              if (Array.isArray(modes)) surface.classList.toggle("plain", !modes.some((mode) => mode !== "onoff"));
+            }
+            for (const row of document.querySelectorAll("[data-needs][data-for]")) {
+              const modes = ha.attr(row.dataset.for, "supported_color_modes");
+              if (!Array.isArray(modes)) continue;
+              const wanted = row.dataset.needs === "color" ? ["hs", "rgb", "rgbw", "rgbww", "xy"] : [row.dataset.needs];
+              row.hidden = !modes.some((mode) => wanted.includes(mode));
+            }
+          };
+          const ids = [...new Set(Array.from(document.querySelectorAll("[data-drag][data-entity^='light.'], [data-needs][data-for]"),
+            (element) => element.dataset.entity || element.dataset.for))];
+          fit();
+          if (ids.length) ha.on(ids, fit);
+        }
+
+        // A helper's choices as buttons, made from what Home Assistant offers; the chosen one stands out.
+        function showChoices() {
+          for (const box of document.querySelectorAll("[data-options]")) {
+            const id = box.dataset.options;
+            const service = id.split(".")[0] + ".select_option";
+            let offered = "";
+            const show = () => {
+              const options = ha.attr(id, "options") || [];
+              if (JSON.stringify(options) !== offered) {
+                offered = JSON.stringify(options);
+                box.replaceChildren(...options.map((option) => {
+                  const button = document.createElement("button");
+                  button.className = "mode";
+                  button.textContent = option;
+                  button.dataset.entity = id;
+                  button.dataset.action = service;
+                  button.dataset.params = JSON.stringify({ option });
+                  button.dataset.option = option;
+                  return button;
+                }));
+              }
+              for (const button of box.children) button.setAttribute("aria-pressed", String(button.dataset.option === ha.state(id)));
+            };
+            show();
+            ha.on(id, show);
+          }
+        }
+
+        // The days ahead, asked from Home Assistant now and then.
+        function showForecasts() {
+          for (const list of document.querySelectorAll("[data-forecast]")) {
+            const id = list.dataset.forecast;
+            const day = new Intl.DateTimeFormat(document.documentElement.lang || undefined, { weekday: "short" });
+            const load = () => ha.call("weather.get_forecasts", { type: "daily" }, { entity_id: id }).then((answer) => {
+              const days = ((answer && answer[id]) || {}).forecast || [];
+              list.replaceChildren(...days.slice(0, 5).map((item) => {
+                const entry = document.createElement("li");
+                const icon = document.createElement("i");
+                icon.className = "icon icon-weather";
+                icon.dataset.condition = item.condition || "";
+                const name = document.createElement("span");
+                name.textContent = day.format(new Date(item.datetime));
+                const high = document.createElement("strong");
+                high.textContent = Math.round(item.temperature) + "°";
+                const low = document.createElement("span");
+                low.textContent = typeof item.templow === "number" ? Math.round(item.templow) + "°" : "";
+                entry.append(name, icon, high, low);
+                return entry;
+              }));
+            }, () => list.replaceChildren());
+            load();
+            setInterval(load, 30 * 60 * 1000);
+          }
+        }
+
+        function when(value) {
+          const lang = document.documentElement.lang || undefined;
+          if (/^\d{2}:\d{2}/.test(value)) return value.slice(0, 5);
+          const date = new Date(value.includes("T") || value.length <= 10 ? value : value.replace(" ", "T"));
+          if (Number.isNaN(date.getTime())) return value;
+          if (value.length <= 10) return new Intl.DateTimeFormat(lang, { day: "numeric", month: "long" }).format(date);
+          const today = new Date().toDateString() === date.toDateString();
+          const options = today ? { hour: "2-digit", minute: "2-digit" } : { weekday: "short", hour: "2-digit", minute: "2-digit" };
+          return new Intl.DateTimeFormat(lang, options).format(date);
+        }
+
         function percent(share) {
           return new Intl.NumberFormat(document.documentElement.lang || undefined, { style: "percent" }).format(share);
         }
@@ -1344,8 +1952,15 @@ object HomeStyle {
           return new Intl.NumberFormat(document.documentElement.lang || undefined, { maximumFractionDigits: 1 }).format(value);
         }
 
+        showViews();
         followFingers();
+        fitLights();
         showBrightness();
+        showLabels();
+        showTimers();
+        showTimes();
+        showChoices();
+        showForecasts();
         showReadings();
         countOn();
         showClimate();

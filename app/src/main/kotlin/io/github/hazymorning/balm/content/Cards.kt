@@ -33,7 +33,6 @@ object Cards {
         val countOn: String = string(R.string.example_count_on)
         val noneOn: String = string(R.string.example_none_on)
         val turnAllOff: String = string(R.string.example_turn_all_off)
-        val readings: String = string(R.string.example_readings)
         val whites: List<Pair<String, String>> = listOf(
             string(R.string.example_warm_white) to "2700",
             string(R.string.example_neutral_white) to "4000",
@@ -56,6 +55,46 @@ object Cards {
             "fan_only" to string(R.string.example_mode_fan),
         )
 
+        val open: String = string(R.string.example_open)
+        val closed: String = string(R.string.example_closed)
+        val detected: String = string(R.string.example_detected)
+        val clear: String = string(R.string.example_clear)
+        val idle: String = string(R.string.example_idle)
+        val noEvents: String = string(R.string.example_no_events)
+        val start: String = string(R.string.example_start)
+        val pause: String = string(R.string.example_pause)
+        val dock: String = string(R.string.example_dock)
+        val vacuum: Map<String, String> = mapOf(
+            "cleaning" to string(R.string.example_vacuum_cleaning),
+            "docked" to string(R.string.example_vacuum_docked),
+            "returning" to string(R.string.example_vacuum_returning),
+            "idle" to string(R.string.example_vacuum_idle),
+            "paused" to string(R.string.example_vacuum_paused),
+            "error" to string(R.string.example_vacuum_error),
+            "unavailable" to unavailable,
+        )
+        val presence: Map<String, String> = mapOf(
+            "home" to string(R.string.example_home_present),
+            "not_home" to string(R.string.example_away),
+        )
+        val weather: Map<String, String> = mapOf(
+            "clear-night" to string(R.string.example_weather_clear_night),
+            "cloudy" to string(R.string.example_weather_cloudy),
+            "exceptional" to string(R.string.example_weather_exceptional),
+            "fog" to string(R.string.example_weather_fog),
+            "hail" to string(R.string.example_weather_hail),
+            "lightning" to string(R.string.example_weather_lightning),
+            "lightning-rainy" to string(R.string.example_weather_lightning_rainy),
+            "partlycloudy" to string(R.string.example_weather_partlycloudy),
+            "pouring" to string(R.string.example_weather_pouring),
+            "rainy" to string(R.string.example_weather_rainy),
+            "snowy" to string(R.string.example_weather_snowy),
+            "snowy-rainy" to string(R.string.example_weather_snowy_rainy),
+            "sunny" to string(R.string.example_weather_sunny),
+            "windy" to string(R.string.example_weather_windy),
+            "windy-variant" to string(R.string.example_weather_windy),
+        )
+
         fun cameras(count: Int): String = plural(R.plurals.example_camera_count, count)
     }
 
@@ -70,6 +109,34 @@ object Cards {
     """.trimIndent()
 
     fun sectionTitle(id: String, title: String) = "<h2 class=\"section-title\" id=\"${escape(id)}\">${escape(title)}</h2>"
+
+    /** One of the page's views, as a chip at the top; the first view is the page's start. */
+    class View(val name: String, val title: String, val icon: String, val kind: String = "", val status: String = "")
+
+    /** The chips that choose a view; each module names its views with [inViews]. */
+    fun views(label: String, views: List<View>): String {
+        val chips = views.mapIndexed { index, view ->
+            val href = if (index == 0) "#" else "#${escape(view.name)}"
+            val kind = if (view.kind.isEmpty()) "" else " ${view.kind}"
+            "  <a class=\"chip$kind\" href=\"$href\" data-view-link=\"${escape(view.name)}\">\n" +
+                "    <i class=\"icon icon-${view.icon}\"></i>\n" +
+                "    <span class=\"text\"><span class=\"name\">${escape(view.title)}</span>${view.status}</span>\n  </a>"
+        }
+        return "<nav class=\"chips\" aria-label=\"${escape(label)}\">\n${chips.joinToString("\n")}\n</nav>"
+    }
+
+    /** The module shows in these views only: the first element of its HTML names them. */
+    fun inViews(html: String, views: List<String>): String {
+        val tag = Regex("""<([a-zA-Z][\w-]*)""").find(html.replace(Regex("""<!--.*?-->""", RegexOption.DOT_MATCHES_ALL)) { " ".repeat(it.value.length) })
+            ?: return html
+        val at = tag.range.last + 1
+        return html.substring(0, at) + " data-view=\"${views.joinToString(" ") { escape(it) }}\"" + html.substring(at)
+    }
+
+    /** A count of what is on, such as "3 on", for a chip or a heading. */
+    fun countOn(ids: List<String>, texts: Texts) =
+        "<span class=\"status\" data-count=\"${ids.joinToString(" ")}\" data-count-text=\"${escape(texts.countOn)}\" " +
+            "data-count-none=\"${escape(texts.noneOn)}\"></span>"
 
     /** A light that dims: tap to switch, drag across to dim, and hold for its sheet. Others become a plain tile. */
     fun light(entity: EntityState, texts: Texts, withSheet: Boolean = true): String {
@@ -90,16 +157,17 @@ object Cards {
             |</div>
         """.trimMargin()
         if (!withSheet) return tile
+        val modes = entity.colorModes()
         val swatches = buildString {
-            if (entity.colorModes().contains("color_temp")) {
-                append("\n  <div class=\"swatches\">")
+            if (modes.isEmpty() || modes.contains("color_temp")) {
+                append("\n  <div class=\"swatches\" data-needs=\"color_temp\" data-for=\"$id\">")
                 for ((name, kelvin) in texts.whites) {
                     append("\n    ").append(swatch(id, name, WHITE_SWATCHES.getValue(kelvin), "\"color_temp_kelvin\": $kelvin"))
                 }
                 append("\n  </div>")
             }
-            if (entity.colorModes().any { it in COLOR_MODES }) {
-                append("\n  <div class=\"swatches\">")
+            if (modes.isEmpty() || modes.any { it in COLOR_MODES }) {
+                append("\n  <div class=\"swatches\" data-needs=\"color\" data-for=\"$id\">")
                 for ((name, rgb) in texts.colors) {
                     append("\n    ").append(swatch(id, name, "rgb($rgb)", "\"rgb_color\": [$rgb]"))
                 }
@@ -129,17 +197,19 @@ object Cards {
     }
 
     /** A device that switches on and off with a tap. */
-    fun toggle(entity: EntityState, texts: Texts): String {
+    fun toggle(entity: EntityState, texts: Texts, icon: String? = null): String {
         val id = entity.entityId
-        val icon = when (entity.domain) {
-            "light" -> "lightbulb"
+        val shown = icon ?: when (entity.domain) {
+            "light", "group" -> "lightbulb"
             "fan" -> "fan"
             "switch" -> "power"
             else -> "toggle"
         }
+        // A group has no toggle of its own; Home Assistant's switches any entity.
+        val action = if (entity.domain == "group") "homeassistant.toggle" else "${entity.domain}.toggle"
         return """
-            |<button class="tile toggle" data-entity="$id" data-action="${entity.domain}.toggle" aria-label="{{ $id.friendly_name }}">
-            |  <i class="icon icon-$icon"></i>
+            |<button class="tile toggle" data-entity="$id" data-action="$action" aria-label="{{ $id.friendly_name }}">
+            |  <i class="icon icon-$shown"></i>
             |  <span class="text">
             |    <span class="name">{{ $id.friendly_name }}</span>
             |    ${status(texts)}
@@ -180,17 +250,28 @@ object Cards {
         """.trimMargin()
     }
 
-    /** What a sensor reads, in the numbers of the page's language; a binary sensor says on or off. */
-    fun reading(entity: EntityState, texts: Texts): String {
+    /**
+     * What a sensor reads, in the numbers of the page's language, or a time or a text as it comes; a binary sensor
+     * says what it means, such as open or closed, and an open window or door asks for a look.
+     */
+    fun reading(entity: EntityState, texts: Texts, icon: String? = null): String {
         val id = entity.entityId
-        val status = if (entity.domain == "binary_sensor") {
-            status(texts)
-        } else {
-            "<span class=\"status\" data-reading=\"$id\">${readingText(entity)}</span>"
+        val kind = entity.deviceClass()
+        val opening = kind in OPENINGS
+        val status = when {
+            entity.domain == "binary_sensor" || entity.domain == "schedule" -> {
+                val (on, off) = when {
+                    opening -> texts.open to texts.closed
+                    kind in PRESENCE -> texts.detected to texts.clear
+                    else -> texts.on to texts.off
+                }
+                "<span class=\"status\" data-on=\"${escape(on)}\" data-off=\"${escape(off)}\" data-unavailable=\"${escape(texts.unavailable)}\"></span>"
+            }
+            else -> "<span class=\"status\" data-reading=\"$id\">${readingText(entity)}</span>"
         }
         return """
-            |<div class="tile reading" data-entity="$id">
-            |  <i class="icon icon-${readingIcon(entity)}"></i>
+            |<div class="tile reading${if (opening) " alert" else ""}" data-entity="$id">
+            |  <i class="icon icon-${icon ?: readingIcon(entity)}"></i>
             |  <span class="text">
             |    <span class="name">{{ $id.friendly_name }}</span>
             |    $status
@@ -257,84 +338,6 @@ object Cards {
         """.trimMargin()
     }
 
-    /** The row of areas under the title, each opening its sheet: all lights, the climate, the cameras. */
-    fun areas(
-        label: String,
-        lighting: Pair<String, List<EntityState>>?,
-        climate: Triple<String, List<EntityState>, List<EntityState>>?,
-        cameras: Pair<String, List<EntityState>>?,
-        texts: Texts,
-    ): String = buildString {
-        append("<nav class=\"chips\" aria-label=\"").append(escape(label)).append("\">")
-        val sheets = StringBuilder()
-        if (lighting != null) {
-            val (title, lights) = lighting
-            val ids = lights.joinToString(" ") { it.entityId }
-            val count = "data-count=\"$ids\" data-count-text=\"${escape(texts.countOn)}\" data-count-none=\"${escape(texts.noneOn)}\""
-            append(chip("lighting", "lightbulb", title, "<span class=\"status\" $count></span>", "sheet-lighting"))
-            val all = lights.joinToString(", ") { "\"${it.entityId}\"" }
-            sheets.append("\n<div class=\"sheet\" id=\"sheet-lighting\" popover>\n")
-                .append(sheetHeader(title, "<span class=\"status\" $count></span>", "sheet-lighting", texts))
-                .append("\n  <div class=\"grid\">\n")
-                .append(lights.joinToString("\n") { indent(light(it, texts, withSheet = false), 4) })
-                .append("\n  </div>\n")
-                .append("  <button class=\"action\" data-action=\"light.turn_off\" data-params='{\"entity_id\": [$all]}'>")
-                .append(escape(texts.turnAllOff)).append("</button>\n</div>")
-        }
-        if (climate != null) {
-            val (title, thermostats, readings) = climate
-            val status = readings.firstOrNull { it.deviceClass() == "temperature" }?.let { first ->
-                "<span class=\"status\" data-reading=\"${first.entityId}\">${readingText(first)}</span>"
-            } ?: thermostats.firstOrNull()?.let { "<span class=\"status\" data-climate=\"${it.entityId}\" data-modes='{}'></span>" }
-                ?: "<span class=\"status\"></span>"
-            append(chip("climate", "thermostat", title, status, "sheet-climate"))
-            sheets.append("\n<div class=\"sheet\" id=\"sheet-climate\" popover>\n")
-                .append(sheetHeader(title, "", "sheet-climate", texts))
-            for (thermostat in thermostats) {
-                sheets.append("\n  <h3>{{ ${thermostat.entityId}.friendly_name }}</h3>\n  ").append(dial(thermostat.entityId, texts))
-            }
-            if (readings.isNotEmpty()) {
-                if (thermostats.isNotEmpty()) sheets.append("\n  <h3>").append(escape(texts.readings)).append("</h3>")
-                sheets.append("\n  <ul class=\"readings\">")
-                for (reading in readings) {
-                    val id = reading.entityId
-                    sheets.append("\n    <li data-entity=\"$id\"><i class=\"icon icon-${readingIcon(reading)}\"></i>")
-                        .append("<span>{{ $id.friendly_name }}</span><strong data-reading=\"$id\">${readingText(reading)}</strong></li>")
-                }
-                sheets.append("\n  </ul>")
-            }
-            sheets.append("\n</div>")
-        }
-        if (cameras != null) {
-            val (title, list) = cameras
-            val count = "<span class=\"status\">${escape(texts.cameras(list.size))}</span>"
-            append(chip("cameras", "camera", title, count, "sheet-cameras"))
-            sheets.append("\n<div class=\"sheet\" id=\"sheet-cameras\" popover>\n")
-                .append(sheetHeader(title, count, "sheet-cameras", texts)).append("\n")
-                .append(list.joinToString("\n") { indent(camera(it), 2) })
-                .append("\n</div>")
-        }
-        append("\n</nav>").append(sheets)
-    }
-
-    class MenuItem(val target: String, val icon: String, val title: String)
-
-    fun menu(items: List<MenuItem>, label: String): String {
-        val links = items.joinToString("\n") { item ->
-            "  <a href=\"#${item.target}\"><span class=\"indicator\"><i class=\"icon icon-${item.icon}\"></i></span>" +
-                "<span>${escape(item.title)}</span></a>"
-        }
-        return "<nav class=\"dock\" aria-label=\"${escape(label)}\">\n$links\n</nav>"
-    }
-
-    private fun chip(kind: String, icon: String, title: String, status: String, sheet: String) =
-        "\n  <button class=\"chip $kind\" popovertarget=\"$sheet\">\n    <i class=\"icon icon-$icon\"></i>\n" +
-            "    <span class=\"text\"><span class=\"name\">${escape(title)}</span>$status</span>\n  </button>"
-
-    private fun sheetHeader(title: String, status: String, sheet: String, texts: Texts) =
-        "  <header class=\"sheet-header\">\n    <span class=\"text\"><h2>${escape(title)}</h2>$status</span>\n" +
-            "    ${close(sheet, texts)}\n  </header>"
-
     private fun close(sheet: String, texts: Texts) =
         "<button class=\"close\" popovertarget=\"$sheet\" popovertargetaction=\"hide\" aria-label=\"${escape(texts.close)}\">" +
             "<i class=\"icon icon-close\"></i></button>"
@@ -375,18 +378,152 @@ object Cards {
     private fun readingIcon(entity: EntityState) = when (entity.deviceClass()) {
         "temperature" -> "temperature"
         "humidity" -> "humidity"
-        else -> "sensor"
+        "door", "garage_door" -> "door"
+        "window", "opening" -> "window"
+        "motion", "occupancy", "presence" -> "motion"
+        else -> if (entity.domain == "input_datetime") "schedule" else "sensor"
+    }
+
+    /**
+     * A device with more states than on and off, such as a television: a tap switches it, and it is on while it is not
+     * off.
+     */
+    fun device(entity: EntityState, texts: Texts, icon: String): String {
+        val id = entity.entityId
+        return """
+            |<button class="tile device toggle" data-entity="$id" data-action="${entity.domain}.toggle" aria-label="{{ $id.friendly_name }}">
+            |  <i class="icon icon-$icon"></i>
+            |  <span class="text">
+            |    <span class="name">{{ $id.friendly_name }}</span>
+            |    ${status(texts)}
+            |  </span>
+            |</button>
+        """.trimMargin()
+    }
+
+    /** A timer that counts down while it runs. */
+    fun timer(entity: EntityState, texts: Texts, icon: String = "timer"): String {
+        val id = entity.entityId
+        return """
+            |<div class="tile reading" data-entity="$id">
+            |  <i class="icon icon-$icon"></i>
+            |  <span class="text">
+            |    <span class="name">{{ $id.friendly_name }}</span>
+            |    <span class="status" data-timer="$id" data-idle="${escape(texts.idle)}"></span>
+            |  </span>
+            |</div>
+        """.trimMargin()
+    }
+
+    /** The next event of a calendar, and when it starts. */
+    fun calendar(entity: EntityState, texts: Texts): String {
+        val id = entity.entityId
+        return """
+            |<div class="tile reading" data-entity="$id">
+            |  <i class="icon icon-calendar"></i>
+            |  <span class="text">
+            |    <span class="name">{{ $id.message }}</span>
+            |    <span class="status" data-time="$id start_time" data-none="${escape(texts.noEvents)}"></span>
+            |  </span>
+            |</div>
+        """.trimMargin()
+    }
+
+    /**
+     * A vacuum: its state on a tile, and a sheet to start, pause and send it home, with what it reports and its map.
+     * [readings] are the vacuum's own sensors, such as its battery; [map] an image entity of its map.
+     */
+    fun vacuum(entity: EntityState, texts: Texts, readings: List<EntityState> = emptyList(), map: String? = null): String {
+        val id = entity.entityId
+        val sheet = sheetId(id)
+        val words = labelsJson(texts.vacuum)
+        val action = { service: String, icon: String, word: String ->
+            "<button data-entity=\"$id\" data-action=\"vacuum.$service\"><i class=\"icon icon-$icon\"></i><span>${escape(word)}</span></button>"
+        }
+        val rows = readings.joinToString("") { reading ->
+            "\n    <li data-entity=\"${reading.entityId}\"><i class=\"icon icon-${readingIcon(reading)}\"></i>" +
+                "<span>{{ ${reading.entityId}.friendly_name }}</span><strong data-reading=\"${reading.entityId}\">${readingText(reading)}</strong></li>"
+        }
+        val list = if (rows.isEmpty()) "" else "\n  <ul class=\"readings\">$rows\n  </ul>"
+        val picture = map?.let { "\n  <img class=\"map\" src=\"{{ $it.entity_picture }}\" alt=\"\" data-camera=\"$it\">" }.orEmpty()
+        return """
+            |<button class="tile device vacuum" data-entity="$id" popovertarget="$sheet">
+            |  <i class="icon icon-vacuum"></i>
+            |  <span class="text">
+            |    <span class="name">{{ $id.friendly_name }}</span>
+            |    <span class="status" data-label="$id" data-labels='$words'></span>
+            |  </span>
+            |</button>
+            |<div class="sheet" id="$sheet" popover>
+            |  <header class="sheet-header">
+            |    <span class="text">
+            |      <h2>{{ $id.friendly_name }}</h2>
+            |      <span class="status" data-label="$id" data-labels='$words'></span>
+            |    </span>
+            |    ${close(sheet, texts)}
+            |  </header>
+            |  <div class="actions">
+            |    ${action("start", "play", texts.start)}
+            |    ${action("pause", "pause", texts.pause)}
+            |    ${action("return_to_base", "home", texts.dock)}
+            |  </div>$list$picture
+            |</div>
+        """.trimMargin()
+    }
+
+    /** The weather now, and the next days as Home Assistant forecasts them. */
+    fun weather(entity: EntityState, texts: Texts): String {
+        val id = entity.entityId
+        return """
+            |<article class="card weather" data-entity="$id">
+            |  <div class="now">
+            |    <i class="icon icon-weather"></i>
+            |    <span class="text">
+            |      <span class="degrees">{{ $id.temperature }}°</span>
+            |      <span class="status" data-label="$id" data-labels='${labelsJson(texts.weather)}'></span>
+            |    </span>
+            |  </div>
+            |  <ol class="forecast" data-forecast="$id"></ol>
+            |</article>
+        """.trimMargin()
+    }
+
+    /** A helper with a few choices, such as a phase: one button each, made from what Home Assistant offers. */
+    fun choice(entity: EntityState, icon: String = "tune"): String {
+        val id = entity.entityId
+        return """
+            |<div class="card choice" data-entity="$id">
+            |  <span class="choice-title"><i class="icon icon-$icon"></i><span class="name">{{ $id.friendly_name }}</span></span>
+            |  <div class="options" data-options="$id"></div>
+            |</div>
+        """.trimMargin()
+    }
+
+    /** The people of the home, each saying whether they are there. */
+    fun people(entities: List<EntityState>, texts: Texts): String {
+        val words = labelsJson(texts.presence)
+        val pills = entities.joinToString("\n") { person ->
+            val id = person.entityId
+            "  <span class=\"person\" data-entity=\"$id\"><i class=\"icon icon-person\"></i>{{ $id.friendly_name }}" +
+                "<span class=\"status\" data-label=\"$id\" data-labels='$words'></span></span>"
+        }
+        return "<div class=\"people\">\n$pills\n</div>"
     }
 
     private fun sheetId(id: String) = "sheet-" + id.replace('.', '-').replace('_', '-')
 
-    private fun indent(text: String, spaces: Int) = text.lines().joinToString("\n") { " ".repeat(spaces) + it }
+    /** Words for states as JSON, for an attribute in single quotes. */
+    private fun labelsJson(words: Map<String, String>): String {
+        val json = "{" + words.entries.joinToString(", ") { (state, word) -> "\"${escapeJson(state)}\": \"${escapeJson(word)}\"" } + "}"
+        return json.replace("&", "&amp;").replace("'", "&#39;")
+    }
 
     fun escape(text: String) = text.replace("&", "&amp;").replace("\"", "&quot;").replace("<", "&lt;")
 
     private fun escapeJson(text: String) = text.replace("\\", "\\\\").replace("\"", "\\\"")
 
-    fun EntityState.dims(): Boolean = colorModes().any { it != "onoff" }
+    /** Whether a light dims; one whose modes are not known yet is taken to, and the page finds out. */
+    fun EntityState.dims(): Boolean = colorModes().let { modes -> modes.isEmpty() || modes.any { it != "onoff" } }
 
     fun EntityState.colorModes(): List<String> =
         (attributes["supported_color_modes"] as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull }.orEmpty()
@@ -394,4 +531,6 @@ object Cards {
     fun EntityState.deviceClass(): String? = (attributes["device_class"] as? JsonPrimitive)?.contentOrNull
 
     private val COLOR_MODES = setOf("hs", "rgb", "rgbw", "rgbww", "xy")
+    private val OPENINGS = setOf("door", "window", "opening", "garage_door")
+    private val PRESENCE = setOf("motion", "occupancy", "presence")
 }

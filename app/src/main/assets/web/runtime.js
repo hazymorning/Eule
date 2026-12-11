@@ -15,6 +15,7 @@
   const ERROR_FLAG_TIME = 2500;
   const PENDING_LIMIT = 10000;
   const OWN_ATTRIBUTES = new Set(["data-state", "data-pending", "data-error", "aria-pressed"]);
+  const READ_ONLY = new Set(["weather.get_forecasts", "calendar.get_events", "todo.get_items"]);
 
   const native = window.balmNative;
   // A page that is being replaced may still talk; the app listens only to the one it loaded last.
@@ -1190,8 +1191,9 @@
       if (typeof action !== "string" || !ACTION.test(action)) {
         return Promise.reject(refused(TypeError, `Not an action: ${action}`, "action", action));
       }
-      // The preview reloads while the user types; a script must not switch the house on every keystroke.
-      if (initial.preview && !(navigator.userActivation && navigator.userActivation.isActive)) {
+      // The preview reloads while the user types; a script must not switch the house on every keystroke. Actions
+      // that only read, such as a forecast, change nothing and run.
+      if (initial.preview && !READ_ONLY.has(action) && !(navigator.userActivation && navigator.userActivation.isActive)) {
         const error = refused(Error, `Runs in the preview only after a tap: ${action}`, "preview", action);
         reportError(error);
         return Promise.reject(error);

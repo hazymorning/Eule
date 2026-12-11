@@ -292,7 +292,6 @@
     <string name="example_home">Zuhause</string>
     <string name="example_media">Medien</string>
     <string name="example_scenes">Szenen</string>
-    <string name="example_menu">Menü</string>
     <string name="example_on">An</string>
     <string name="example_off">Aus</string>
     <string name="example_count_on">{n} an</string>
@@ -307,7 +306,6 @@
     <string name="example_brightness">Helligkeit</string>
     <string name="example_volume">Lautstärke</string>
     <string name="example_popup_close">Schließen</string>
-    <string name="example_areas">Bereiche</string>
     <string name="example_favorites">Favoriten</string>
     <string name="example_lighting">Beleuchtung</string>
     <string name="example_climate">Klima</string>
@@ -316,7 +314,6 @@
         <item quantity="one">%d Kamera</item>
         <item quantity="other">%d Kameras</item>
     </plurals>
-    <string name="example_readings">Messwerte</string>
     <string name="example_unavailable">Nicht verfügbar</string>
     <string name="example_none_on">Alle aus</string>
     <string name="example_turn_all_off">Alle ausschalten</string>
@@ -336,4 +333,38 @@
     <string name="example_mode_auto">Automatisch</string>
     <string name="example_mode_dry">Entfeuchten</string>
     <string name="example_mode_fan">Lüften</string>
+    <string name="example_all_devices">Alle Geräte</string>
+    <string name="example_switches">Schalter</string>
+    <string name="example_views">Ansichten</string>
+    <string name="example_open">Offen</string>
+    <string name="example_closed">Geschlossen</string>
+    <string name="example_detected">Erkannt</string>
+    <string name="example_clear">Frei</string>
+    <string name="example_idle">Läuft nicht</string>
+    <string name="example_no_events">Keine Termine</string>
+    <string name="example_start">Starten</string>
+    <string name="example_pause">Pause</string>
+    <string name="example_dock">Station</string>
+    <string name="example_vacuum_cleaning">Saugt</string>
+    <string name="example_vacuum_docked">In der Station</string>
+    <string name="example_vacuum_returning">Fährt zurück</string>
+    <string name="example_vacuum_idle">Bereit</string>
+    <string name="example_vacuum_paused">Pausiert</string>
+    <string name="example_vacuum_error">Fehler</string>
+    <string name="example_home_present">Zuhause</string>
+    <string name="example_away">Unterwegs</string>
+    <string name="example_weather_clear_night">Klar</string>
+    <string name="example_weather_cloudy">Bewölkt</string>
+    <string name="example_weather_exceptional">Ungewöhnlich</string>
+    <string name="example_weather_fog">Nebel</string>
+    <string name="example_weather_hail">Hagel</string>
+    <string name="example_weather_lightning">Gewitter</string>
+    <string name="example_weather_lightning_rainy">Gewitter und Regen</string>
+    <string name="example_weather_partlycloudy">Teils bewölkt</string>
+    <string name="example_weather_pouring">Starkregen</string>
+    <string name="example_weather_rainy">Regen</string>
+    <string name="example_weather_snowy">Schnee</string>
+    <string name="example_weather_snowy_rainy">Schneeregen</string>
+    <string name="example_weather_sunny">Sonnig</string>
+    <string name="example_weather_windy">Windig</string>
 </resources>
