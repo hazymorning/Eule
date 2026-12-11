@@ -73,7 +73,8 @@ fun BalmUi(
         }
         if (!signedIn) onDashboardReady()
     }
-    val top = stack.lastOrNull()
+    // Until the effect above clears it, the stack still holds the screens from before signing in or out.
+    val top = stack.lastOrNull().takeIf { stackOwner == signedIn }
     val screens = rememberSaveableStateHolder()
     val navigate: (Route) -> Unit = { stack.add(it) }
     val back: () -> Unit = {
