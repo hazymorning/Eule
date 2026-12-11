@@ -3,12 +3,13 @@ package io.github.hazymorning.balm.web
 import io.github.hazymorning.balm.data.BlockKind
 import io.github.hazymorning.balm.data.Catalog
 import io.github.hazymorning.balm.data.Library
+import io.github.hazymorning.balm.ha.EntityIdPattern
 
 /** Finds the entities that modules and scripts use, so that exactly those are followed. */
 object EntityRefs {
-    private val placeholder = Regex("""\{\{\s*([a-z_][a-z0-9_]*\.[a-z0-9_]+)""")
-    private val entityAttribute = Regex("""data-entity\s*=\s*["']?\s*([a-z_][a-z0-9_]*\.[a-z0-9_]+)""")
-    private val mention = Regex("""(?<![\w.$])([a-z_][a-z0-9_]*)\.([a-z0-9_]+)(?![\w(])""")
+    private val placeholder = Regex("""\{\{\s*([a-z0-9_]+\.[a-z0-9_]+)""")
+    private val entityAttribute = Regex("""data-entity\s*=\s*["']?\s*([a-z0-9_]+\.[a-z0-9_]+)""")
+    private val mention = Regex("""(?<![\w.$])([a-z0-9_]+)\.([a-z0-9_]+)(?![\w(])""")
 
     /** Entity domains of Home Assistant, used until the server's own list is known. */
     val commonDomains = setOf(
@@ -23,7 +24,7 @@ object EntityRefs {
         placeholder.findAll(html).forEach { add(it.groupValues[1]) }
         entityAttribute.findAll(html).forEach { add(it.groupValues[1]) }
         addAll(mentioned(html, catalog))
-    }
+    }.filterTo(HashSet()) { EntityIdPattern.matches(it) }
 
     /** Scripts name entities in strings; anything shaped like an ID in a known domain counts. */
     fun inScript(source: String, catalog: Catalog?): Set<String> = mentioned(source, catalog)
@@ -38,6 +39,7 @@ object EntityRefs {
         return mention.findAll(source)
             .filter { it.groupValues[1] in domains }
             .map { it.value }
+            .filter { EntityIdPattern.matches(it) }
             .filter { catalog == null || catalog.entity(it) != null }
             .toSet()
     }

@@ -66,7 +66,8 @@ class HomeAssistantTest {
     @Test
     fun b_stateChangeArrivesThroughTheSubscription(): Unit = runBlocking {
         val (connection, store) = connect()
-        connection.follow(setOf(light, "sensor.does_not_exist"))
+        // Home Assistant refuses the whole subscription for one malformed ID; it must not cost the others.
+        connection.follow(setOf(light, "sensor.does_not_exist", "sensor.malformed_"))
         val initial = withTimeout(10_000) { store.snapshot.first { it.live && light in it.entities } }
         assertEquals(setOf("sensor.does_not_exist"), initial.missing)
 

@@ -1,7 +1,9 @@
 "use strict";
 (() => {
-  const ENTITY_ID = /^[a-z_][a-z0-9_]*\.[a-z0-9_]+$/;
-  const ACTION = /^[a-z_][a-z0-9_]*\.[a-z0-9_]+$/;
+  // Home Assistant's own rule: an ID it would refuse must never reach a subscription.
+  const ENTITY_ID = /^(?!.+__)(?!_)[\da-z_]+(?<!_)\.(?!_)[\da-z_]+(?<!_)$/;
+  const ACTION = ENTITY_ID;
+  const SEGMENT = /^[\w-]+$/;
   const PLACEHOLDER = /\{\{\s*([^{}]*?)\s*\}\}/g;
   const INACTIVE = new Set(["off", "closed", "locked", "idle", "standby", "paused", "docked", "not_home",
     "disarmed", "unavailable", "unknown", "false", "0", ""]);
@@ -9,12 +11,16 @@
   const ECHO_GRACE = 1500;
   const OPTIMISTIC_TIMEOUT = 5000;
   const ERROR_FLAG_TIME = 2500;
+  const PENDING_LIMIT = 10000;
+  const OWN_ATTRIBUTES = new Set(["data-state", "data-pending", "data-error"]);
 
   const native = window.balmNative;
   const send = (message) => native && native.postMessage(JSON.stringify(message));
 
-  const states = new Map();
-  const missing = new Set();
+  const boot = document.getElementById("balm-boot");
+  const initial = boot ? JSON.parse(boot.textContent) : {};
+  const states = new Map(Object.entries(initial.states || {}));
+  const missing = new Set(initial.missing || []);
   const overlays = new Map();
   const requested = new Set();
   const bindings = new Map();
@@ -24,8 +30,10 @@
   const locks = new WeakMap();
   const pendingCalls = new Map();
   let callId = 0;
+  let root = null;
 
   const current = (id) => (overlays.has(id) ? overlays.get(id).entity : states.get(id));
+  const absent = (id) => !ENTITY_ID.test(id) || missing.has(id);
 
   // Placeholders
 
@@ -35,10 +43,12 @@
     let last = 0;
     for (const match of source.matchAll(PLACEHOLDER)) {
       const path = match[1].split(".");
-      const id = path.length >= 2 ? `${path[0]}.${path[1]}` : "";
-      if (!ENTITY_ID.test(id) || path.slice(2).some((key) => key === "")) continue;
+      if (path.length < 2 || !SEGMENT.test(path[0]) || !SEGMENT.test(path[1]) || path.slice(2).some((key) => key === "")) {
+        continue;
+      }
+      const id = `${path[0]}.${path[1]}`;
       if (match.index > last) parts.push(source.slice(last, match.index));
-      parts.push({ id, path: path.slice(2), source: match[0] });
+      parts.push({ id, path: path.slice(2), source: match[1] });
       ids.add(id);
       last = match.index + match[0].length;
     }
@@ -54,7 +64,7 @@
 
   function resolve(ref) {
     const entity = current(ref.id);
-    if (!entity) return missing.has(ref.id) ? `⚠ ${ref.source.slice(2, -2).trim()}` : "";
+    if (!entity) return absent(ref.id) ? `⚠ ${ref.source}` : "";
     if (!ref.path.length) return entity.state;
     let value = entity.attributes;
     for (const key of ref.path) {
@@ -81,10 +91,15 @@
     update(binding);
   }
 
+  function drop(binding) {
+    binding.dropped = true;
+    for (const id of binding.ids) bindings.get(id)?.delete(binding);
+    const list = elementBindings.get(binding.node);
+    if (list && list.includes(binding)) list.splice(list.indexOf(binding), 1);
+  }
+
   function unregister(node) {
-    for (const binding of elementBindings.get(node) || []) {
-      for (const id of binding.ids) bindings.get(id)?.delete(binding);
-    }
+    for (const binding of [...(elementBindings.get(node) || [])]) drop(binding);
     elementBindings.delete(node);
     bound.delete(node);
   }
@@ -98,70 +113,100 @@
     if (template) register({ kind: "text", node, template }, template.ids);
   }
 
+  function bindAttribute(element, name) {
+    const value = element.getAttribute(name);
+    if (value === null || !value.includes("{{")) return;
+    const template = parse(value);
+    if (template) register({ kind: "attribute", node: element, name, template }, template.ids);
+  }
+
   function bindElement(element) {
     if (bound.has(element)) return;
     bound.add(element);
-    for (const attribute of Array.from(element.attributes)) {
-      if (!attribute.value.includes("{{")) continue;
-      const template = parse(attribute.value);
-      if (template) register({ kind: "attribute", node: element, name: attribute.name, template }, template.ids);
-    }
-    const id = (element.getAttribute("data-entity") || "").trim();
-    if (id) register({ kind: "entity", node: element, id }, new Set([id]));
-    if (element.hasAttribute("data-action") && !isNativelyInteractive(element)) {
-      if (!element.hasAttribute("role")) element.setAttribute("role", "button");
-      if (!element.hasAttribute("tabindex")) element.setAttribute("tabindex", "0");
-    }
+    for (const attribute of Array.from(element.attributes)) bindAttribute(element, attribute.name);
+    rebindEntity(element);
+    makeOperable(element);
   }
 
-  function bindTree(root) {
-    if (root.nodeType === Node.TEXT_NODE) return bindText(root);
-    if (root.nodeType !== Node.ELEMENT_NODE) return;
-    bindElement(root);
-    const walker = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
+  function makeOperable(element) {
+    if (!element.hasAttribute("data-action") || isNativelyInteractive(element)) return;
+    if (!element.hasAttribute("role")) element.setAttribute("role", "button");
+    if (!element.hasAttribute("tabindex")) element.setAttribute("tabindex", "0");
+  }
+
+  function bindTree(top) {
+    if (top.nodeType === Node.TEXT_NODE) return bindText(top);
+    if (top.nodeType !== Node.ELEMENT_NODE) return;
+    bindElement(top);
+    const walker = document.createTreeWalker(top, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
     for (let node = walker.nextNode(); node; node = walker.nextNode()) {
       if (node.nodeType === Node.TEXT_NODE) bindText(node);
       else bindElement(node);
     }
   }
 
-  function unbindTree(root) {
-    if (root.nodeType !== Node.ELEMENT_NODE) return unregister(root);
-    unregister(root);
-    const walker = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
+  function unbindTree(top) {
+    if (top.nodeType !== Node.ELEMENT_NODE) return unregister(top);
+    unregister(top);
+    const walker = document.createTreeWalker(top, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
     for (let node = walker.nextNode(); node; node = walker.nextNode()) unregister(node);
   }
 
+  // A value that differs from what was rendered last came from a script: the script's value wins.
   function update(binding) {
+    if (binding.dropped) return;
     const node = binding.node;
     if (binding.kind === "text") {
+      if (binding.rendered !== undefined && node.data !== binding.rendered) return textChanged(node);
       const text = render(binding.template);
+      binding.rendered = text;
       if (node.data !== text) node.data = text;
       if (node.parentNode && node.parentNode.nodeName === "TEXTAREA") syncControl(node.parentNode, "value", text);
     } else if (binding.kind === "attribute") {
+      if (binding.rendered !== undefined && node.getAttribute(binding.name) !== binding.rendered) {
+        return attributeChanged(node, binding.name);
+      }
       const value = render(binding.template);
+      binding.rendered = value;
       if (node.getAttribute(binding.name) !== value) node.setAttribute(binding.name, value);
       if (binding.name === "data-entity") rebindEntity(node);
       else if (binding.name === "value") syncControl(node, "value", value);
     } else {
       const entity = current(binding.id);
-      const state = entity ? entity.state : missing.has(binding.id) ? "missing" : null;
+      const state = entity ? entity.state : absent(binding.id) ? "missing" : null;
       if (state === null) node.removeAttribute("data-state");
       else if (node.getAttribute("data-state") !== state) node.setAttribute("data-state", state);
       if (entity) syncFromState(node, entity.state);
     }
   }
 
+  function textChanged(node) {
+    const binding = (elementBindings.get(node) || []).find((candidate) => candidate.kind === "text");
+    if (binding && node.data === binding.rendered) return;
+    unregister(node);
+    bindText(node);
+  }
+
+  function attributeChanged(element, name) {
+    if (OWN_ATTRIBUTES.has(name) || !bound.has(element)) return;
+    const binding = (elementBindings.get(element) || [])
+      .find((candidate) => candidate.kind === "attribute" && candidate.name === name);
+    if (binding) {
+      if (element.getAttribute(name) === binding.rendered) return;
+      drop(binding);
+    }
+    bindAttribute(element, name);
+    if (name === "data-entity") rebindEntity(element);
+    else if (name === "data-action") makeOperable(element);
+  }
+
   function rebindEntity(element) {
     const id = (element.getAttribute("data-entity") || "").trim();
-    const list = elementBindings.get(element) || [];
-    const old = list.find((binding) => binding.kind === "entity");
+    const old = (elementBindings.get(element) || []).find((binding) => binding.kind === "entity");
     if (old && old.id === id) return;
-    if (old) {
-      for (const key of old.ids) bindings.get(key)?.delete(old);
-      list.splice(list.indexOf(old), 1);
-    }
+    if (old) drop(old);
     if (id) register({ kind: "entity", node: element, id }, new Set([id]));
+    else if (old) element.removeAttribute("data-state");
   }
 
   const hasTemplate = (element, name) =>
@@ -266,7 +311,6 @@
     for (let i = 0; i < source.length;) {
       const char = source[i];
       if (source.startsWith("$value", i)) {
-        if (value === undefined) throw new Error("$value");
         out += inString ? JSON.stringify(String(value)).slice(1, -1) : JSON.stringify(value);
         i += 6;
         continue;
@@ -283,28 +327,30 @@
     return out;
   }
 
+  /** The data of an element's action, or the code of what is wrong with its data-params. */
   function readParams(element) {
     const source = element.getAttribute("data-params");
-    if (source === null || source.trim() === "") return {};
+    if (source === null || source.trim() === "") return { params: {} };
+    const value = valueOf(element);
+    if (value === undefined && source.includes("$value")) return { problem: "params_value" };
     let params;
     try {
-      params = JSON.parse(substituteValue(source, valueOf(element)));
+      params = JSON.parse(substituteValue(source, value));
     } catch (error) {
-      throw Object.assign(new Error(error.message === "$value" ? "value" : error.message), { code: "params" });
+      return { problem: "params_json" };
     }
-    if (params === null || typeof params !== "object" || Array.isArray(params)) {
-      throw Object.assign(new Error("object"), { code: "params" });
-    }
-    return params;
+    if (params === null || typeof params !== "object" || Array.isArray(params)) return { problem: "params_object" };
+    return { params };
   }
 
-  function problem(element, code, detail) {
+  /** Tells the app, which words it in the user's language; the element shows data-error for a moment. */
+  function problem(element, code, detail, message) {
     if (element) {
       element.setAttribute("data-error", code);
       clearTimeout(element.balmErrorTimer);
       element.balmErrorTimer = setTimeout(() => element.removeAttribute("data-error"), ERROR_FLAG_TIME);
     }
-    send({ t: "problem", code, detail: String(detail) });
+    send({ t: "problem", code, detail: String(detail), message: message === undefined ? "" : String(message) });
   }
 
   function invoke(element, tapped) {
@@ -312,30 +358,44 @@
     const id = (element.getAttribute("data-entity") || "").trim();
     if (!ACTION.test(action)) return problem(element, "action", action);
     if (id) {
-      if (!ENTITY_ID.test(id) || missing.has(id)) return problem(element, "entity", id);
+      if (absent(id)) return problem(element, "entity", id);
       if (current(id)?.state === "unavailable") return problem(element, "unavailable", id);
     }
-    let params;
-    try {
-      params = readParams(element);
-    } catch (error) {
-      return problem(element, "params", `${action}: ${error.message}`);
-    }
+    const read = readParams(element);
+    if (read.problem) return problem(element, read.problem, action);
+    const params = read.params;
     const target = id && !("entity_id" in params) && !("target" in params) ? { entity_id: id } : undefined;
-    element.setAttribute("data-pending", "");
     if (tapped) send({ t: "tap" });
+    const done = busy(element);
     const undo = id ? predict(id, action, params) : null;
     call(action, params, target).then(
       () => {
-        element.removeAttribute("data-pending");
+        done();
         if (undo) undo.settle();
       },
       (error) => {
-        element.removeAttribute("data-pending");
+        done();
         if (undo) undo.revert();
-        problem(element, "failed", `${action}: ${error.message}`);
+        problem(element, "failed", action, error.message);
       },
     );
+  }
+
+  // Shows at once that something happens, but not for as long as an action may run.
+  function busy(element) {
+    element.balmBusy = (element.balmBusy || 0) + 1;
+    element.setAttribute("data-pending", "");
+    let open = true;
+    let limit = 0;
+    const done = () => {
+      if (!open) return;
+      open = false;
+      clearTimeout(limit);
+      element.balmBusy -= 1;
+      if (element.balmBusy <= 0) element.removeAttribute("data-pending");
+    };
+    limit = setTimeout(done, PENDING_LIMIT);
+    return done;
   }
 
   // The tapped element shows the expected state at once; the server's next word replaces it.
@@ -474,8 +534,9 @@
 
   let needQueue = null;
 
+  // Every ID in use is reported once per page, so that the app follows exactly what this page needs.
   function need(id) {
-    if (states.has(id) || missing.has(id) || requested.has(id) || !ENTITY_ID.test(id)) return;
+    if (requested.has(id) || !ENTITY_ID.test(id)) return;
     requested.add(id);
     if (!needQueue) {
       needQueue = new Set();
@@ -562,6 +623,13 @@
   }
 
   function reportError(error, source, line, column) {
+    const refusal = error && error.balm;
+    if (refusal) {
+      if (refusal.reported) return;
+      refusal.reported = true;
+      send({ t: "problem", code: refusal.code, detail: refusal.detail, message: refusal.message });
+      return;
+    }
     send({
       t: "error",
       source: source || "",
@@ -577,8 +645,13 @@
   });
   window.addEventListener("unhandledrejection", (event) => reportError(event.reason));
 
+  /** An error for scripts that also carries what the app shows, in the user's language, if nobody catches it. */
+  function refused(Type, text, code, detail, message) {
+    return Object.assign(new Type(text), { balm: { code, detail: String(detail), message: message || "", reported: false } });
+  }
+
   function checkId(id) {
-    if (typeof id !== "string" || !ENTITY_ID.test(id)) throw new TypeError(`Not an entity ID: ${id}`);
+    if (typeof id !== "string" || !ENTITY_ID.test(id)) throw refused(TypeError, `Not an entity ID: ${id}`, "entity_id", id);
     need(id);
     return id;
   }
@@ -598,14 +671,17 @@
     },
     call(action, data, target) {
       if (typeof action !== "string" || !ACTION.test(action)) {
-        return Promise.reject(new TypeError(`Not an action: ${action}`));
+        return Promise.reject(refused(TypeError, `Not an action: ${action}`, "action", action));
       }
       // The preview reloads while the user types; a script must not switch the house on every keystroke.
       if (initial.preview && !(navigator.userActivation && navigator.userActivation.isActive)) {
-        send({ t: "problem", code: "preview", detail: action });
-        return Promise.reject(new Error(`Only after a tap in the preview: ${action}`));
+        const error = refused(Error, `Runs in the preview only after a tap: ${action}`, "preview", action);
+        reportError(error);
+        return Promise.reject(error);
       }
-      return call(action, data, target);
+      return call(action, data, target).catch((error) => {
+        throw refused(Error, `${action}: ${error.message}`, "failed", action, error.message);
+      });
     },
     on(ids, callback) {
       const list = (Array.isArray(ids) ? ids : [ids]).map((id) => (id === "*" ? id : checkId(id)));
@@ -619,24 +695,58 @@
 
   // Boot
 
-  const boot = document.getElementById("balm-boot");
-  const initial = boot ? JSON.parse(boot.textContent) : {};
-  for (const [id, entity] of Object.entries(initial.states || {})) states.set(id, entity);
-  for (const id of initial.missing || []) missing.add(id);
+  // Each module is parsed on its own, so that an unclosed comment or tag cannot swallow the modules after it.
+  function insertModules() {
+    const sections = Array.from(root.children).filter((element) => element.hasAttribute("data-module"));
+    (initial.modules || []).forEach((html, index) => {
+      const section = sections[index];
+      if (!section) return;
+      const range = document.createRange();
+      range.selectNodeContents(section);
+      section.append(range.createContextualFragment(html));
+    });
+  }
 
-  const root = document.querySelector("[data-balm-root]") || document.body;
-  bindTree(root);
-  new MutationObserver((records) => {
+  // Module scripts run after the page was parsed, where document.write would replace the whole dashboard.
+  const write = (text) => {
+    const script = document.currentScript;
+    if (script && root && root.contains(script)) script.insertAdjacentHTML("beforebegin", text);
+  };
+  document.write = (...parts) => write(parts.join(""));
+  document.writeln = (...parts) => write(`${parts.join("")}\n`);
+
+  const observer = new MutationObserver((records) => {
     for (const record of records) {
-      for (const node of record.removedNodes) if (!node.isConnected) unbindTree(node);
-      for (const node of record.addedNodes) if (node.isConnected) bindTree(node);
+      if (record.type === "attributes") {
+        if (record.target.isConnected) attributeChanged(record.target, record.attributeName);
+      } else if (record.type === "characterData") {
+        if (record.target.isConnected && bound.has(record.target)) textChanged(record.target);
+      } else {
+        for (const node of record.removedNodes) if (!node.isConnected) unbindTree(node);
+        for (const node of record.addedNodes) if (node.isConnected) bindTree(node);
+      }
     }
-  }).observe(root, { childList: true, subtree: true });
+  });
 
-  const reveal = () => {
+  // Binding starts once the document is parsed and before deferred scripts run, so that they find it live.
+  function start() {
+    if (root) return;
+    root = document.querySelector("[data-balm-root]") || document.body;
+    insertModules();
+    bindTree(root);
+    observer.observe(root, { childList: true, subtree: true, attributes: true, characterData: true });
+  }
+
+  function reveal() {
+    start();
     document.documentElement.classList.add("balm-ready");
     send({ t: "ready", background: getComputedStyle(document.body).backgroundColor });
-  };
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", reveal, { once: true });
-  else reveal();
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("readystatechange", start, { once: true });
+    document.addEventListener("DOMContentLoaded", reveal, { once: true });
+  } else {
+    reveal();
+  }
 })();

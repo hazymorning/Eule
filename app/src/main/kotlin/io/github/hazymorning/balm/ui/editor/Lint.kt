@@ -26,8 +26,7 @@ data class Diagnostic(
 /** Checks a draft against the format and the server's real entities and actions. */
 object Lint {
     private val placeholder = Regex("""\{\{(.*?)\}\}""")
-    private val expression = Regex("""^[a-z_][a-z0-9_]*\.[a-z0-9_]+(\.[^\s.{}]+)*$""")
-    private val action = Regex("""^[a-z_][a-z0-9_]*\.[a-z0-9_]+$""")
+    private val expression = Regex("""^[a-z0-9_]+\.[a-z0-9_]+(\.[^\s.{}]+)*$""")
     private val attribute = Regex("""([a-zA-Z_:][-a-zA-Z0-9_:.]*)\s*=\s*("([^"]*)"|'([^']*)')""")
     private val voidTags = setOf(
         "area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr",
@@ -55,7 +54,7 @@ object Lint {
                 "data-action" -> if (!value.contains("{{")) {
                     val trimmed = value.trim()
                     when {
-                        !action.matches(trimmed) -> found += Diagnostic(start, end, Severity.ERROR, Issue.ACTION_SHAPE, trimmed)
+                        !EntityIdPattern.matches(trimmed) -> found += Diagnostic(start, end, Severity.ERROR, Issue.ACTION_SHAPE, trimmed)
                         catalog != null && catalog.actions.isNotEmpty() && !catalog.hasAction(trimmed) ->
                             found += Diagnostic(start, end, Severity.ERROR, Issue.UNKNOWN_ACTION, trimmed)
                     }
@@ -64,7 +63,19 @@ object Lint {
             }
         }
         tags(text, found)
+        openComment(text)?.let { found += Diagnostic(it, it + 4, Severity.ERROR, Issue.COMMENT_OPEN) }
         return found
+    }
+
+    /** Where a comment starts that never ends; it hides the rest of the module. */
+    private fun openComment(text: String): Int? {
+        var start = text.indexOf("<!--")
+        while (start >= 0) {
+            val end = text.indexOf("-->", start + 4)
+            if (end < 0) return start
+            start = text.indexOf("<!--", end + 3)
+        }
+        return null
     }
 
     private fun placeholders(text: String, catalog: Catalog?, found: MutableList<Diagnostic>) {
@@ -88,6 +99,7 @@ object Lint {
                 val id = "${parts[0]}.${parts[1]}"
                 val known = catalog?.takeIf { it.entities.isNotEmpty() }
                 when {
+                    !EntityIdPattern.matches(id) -> found += Diagnostic(open, end, Severity.ERROR, Issue.ENTITY_SHAPE, id)
                     known == null -> Unit
                     known.entity(id) == null -> found += Diagnostic(open, end, Severity.ERROR, Issue.UNKNOWN_ENTITY, id)
                     parts.size > 2 && !known.entity(id)!!.attributes.containsKey(parts[2]) ->

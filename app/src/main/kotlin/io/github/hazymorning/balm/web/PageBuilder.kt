@@ -13,10 +13,9 @@ import kotlinx.serialization.builtins.serializer
 /** Space taken by system bars and cutouts, in CSS pixels. */
 data class Insets(val top: Int = 0, val right: Int = 0, val bottom: Int = 0, val left: Int = 0)
 
-/** A document for the dashboard WebView, with the stylesheets and scripts it links to. */
+/** A document for the dashboard WebView, with the scripts it links to. */
 class Page(
     val html: String,
-    val styles: Map<String, String>,
     val scripts: Map<String, String>,
     val states: Map<String, EntityState>,
     val missing: Set<String>,
@@ -27,7 +26,6 @@ class Page(
 object PageBuilder {
     const val HOST = "balm.localhost"
     const val ORIGIN = "https://$HOST"
-    const val STYLE_PATH = "/_balm/style/"
     const val SCRIPT_PATH = "/_balm/script/"
 
     fun dashboard(library: Library, snapshot: EntitySnapshot, insets: Insets, language: String): Page = build(
@@ -60,37 +58,39 @@ object PageBuilder {
         language: String,
         preview: Boolean,
     ): Page {
-        val boot = HaJson.encodeToString(Boot.serializer(), Boot(snapshot.entities, snapshot.missing.sorted(), preview))
-            .replace("<", "\\u003c")
+        // Modules travel as data and are parsed one by one in the page; no "<" in it can end the script element.
+        val boot = HaJson.encodeToString(
+            Boot.serializer(),
+            Boot(snapshot.entities, snapshot.missing.sorted(), modules.map { it.content }, preview),
+        ).replace("<", "\\u003c")
         val html = buildString {
             append("<!doctype html>\n<html lang=\"").append(escape(language)).append("\">\n<head>\n")
             append("<meta charset=\"utf-8\">\n")
             append("<meta name=\"viewport\" content=\"width=device-width, initial-scale=1, viewport-fit=cover\">\n")
             append("<style id=\"balm-insets\">").append(insetsCss(insets)).append("</style>\n")
             append("<link rel=\"stylesheet\" href=\"/_balm/base.css\">\n")
+            // Inline, relative URLs in stylesheets resolve against the page and so reach Home Assistant.
             for (style in styles) {
-                append("<link rel=\"stylesheet\" href=\"").append(STYLE_PATH).append(style.id).append(".css?v=")
-                    .append(style.content.hashCode().toUInt()).append("\" data-stylesheet=\"").append(escape(style.name))
-                    .append("\">\n")
+                append("<style data-stylesheet=\"").append(escape(style.name)).append("\">\n")
+                    .append(styleEnd.replace(style.content) { "<\\/" + it.value.substring(2) }).append("\n</style>\n")
+            }
+            append("<script id=\"balm-boot\" type=\"application/json\">").append(boot).append("</script>\n")
+            append("<script src=\"/_balm/runtime.js\"></script>\n")
+            for (script in scripts) {
+                append("<script defer src=\"").append(SCRIPT_PATH).append(script.id).append(".js?v=")
+                    .append(script.content.hashCode().toUInt()).append("\" data-script=\"").append(escape(script.name))
+                    .append("\"></script>\n")
             }
             append("</head>\n<body>\n<main class=\"board\" data-balm-root>\n")
             for (module in modules) {
                 append("<section class=\"module\" id=\"module-").append(module.id).append("\" data-module=\"")
-                    .append(escape(module.name)).append("\">\n").append(module.content).append("\n</section>\n")
+                    .append(escape(module.name)).append("\"></section>\n")
             }
-            append("</main>\n<script id=\"balm-boot\" type=\"application/json\">").append(boot).append("</script>\n")
-            append("<script src=\"/_balm/runtime.js\"></script>\n")
-            for (script in scripts) {
-                append("<script src=\"").append(SCRIPT_PATH).append(script.id).append(".js?v=")
-                    .append(script.content.hashCode().toUInt()).append("\" data-script=\"").append(escape(script.name))
-                    .append("\"></script>\n")
-            }
-            append("</body>\n</html>\n")
+            append("</main>\n</body>\n</html>\n")
         }
         val shown = styles + modules + scripts
         return Page(
             html = html,
-            styles = styles.associate { it.id to it.content },
             scripts = scripts.associate { it.id to it.content },
             states = snapshot.entities,
             missing = snapshot.missing,
@@ -104,10 +104,13 @@ object PageBuilder {
 
     private fun escape(text: String) = text.replace("&", "&amp;").replace("\"", "&quot;").replace("<", "&lt;")
 
+    private val styleEnd = Regex("</style", RegexOption.IGNORE_CASE)
+
     @Serializable
     private class Boot(
         @Serializable(with = StatesSerializer::class) val states: Map<String, EntityState>,
         val missing: List<String>,
+        val modules: List<String>,
         val preview: Boolean,
     )
 

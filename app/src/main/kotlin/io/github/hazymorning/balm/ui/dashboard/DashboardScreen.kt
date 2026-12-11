@@ -277,8 +277,11 @@ fun rememberProblemText(): (PageProblem) -> String {
         { problem ->
             when (problem.code) {
                 "entity" -> resources.getString(R.string.problem_entity, problem.detail)
+                "entity_id" -> resources.getString(R.string.problem_entity_id, problem.detail)
                 "unavailable" -> resources.getString(R.string.problem_unavailable, problem.detail)
-                "params" -> resources.getString(R.string.problem_params, problem.detail)
+                "params_json" -> resources.getString(R.string.problem_params_json, problem.detail)
+                "params_object" -> resources.getString(R.string.problem_params_object, problem.detail)
+                "params_value" -> resources.getString(R.string.problem_params_value, problem.detail)
                 "action" -> if (problem.detail.isBlank()) {
                     resources.getString(R.string.problem_action_empty)
                 } else {
@@ -287,7 +290,11 @@ fun rememberProblemText(): (PageProblem) -> String {
                 "preview" -> resources.getString(R.string.problem_preview, problem.detail)
                 "script" -> resources.getString(R.string.problem_script, problem.detail)
                 "link" -> resources.getString(R.string.problem_link, problem.detail)
-                else -> resources.getString(R.string.problem_failed, problem.detail)
+                else -> resources.getString(
+                    R.string.problem_failed,
+                    problem.detail,
+                    problem.message.ifBlank { resources.getString(R.string.problem_no_answer) },
+                )
             }
         }
     }

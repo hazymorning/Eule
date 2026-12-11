@@ -321,8 +321,10 @@ class HaConnection(
             }
         }
 
-        /** Follows exactly [wanted]: a new subscription takes over once its first message arrived. */
-        fun follow(wanted: Set<String>) {
+        /** Follows exactly [entityIds]: a new subscription takes over once its first message arrived. */
+        fun follow(entityIds: Set<String>) {
+            // One ID that Home Assistant refuses would cost the whole subscription.
+            val wanted = entityIds.filterTo(HashSet()) { EntityIdPattern.matches(it) }
             if (wanted == requested) return
             requested = wanted
             if (wanted.isEmpty()) {

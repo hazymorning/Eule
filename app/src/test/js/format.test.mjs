@@ -1,4 +1,4 @@
-import { test } from "node:test";
+import { after, test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { JSDOM } from "jsdom";
@@ -9,32 +9,48 @@ function light(state, brightness) {
   return { entity_id: "light.kitchen", state, attributes: { brightness, friendly_name: "Kitchen" } };
 }
 
-/** A dashboard page as the app builds it, with the runtime running against a recording stand-in for the app. */
-function dashboard(modules, { states = {}, missing = [] } = {}) {
-  const boot = JSON.stringify({ states, missing }).replaceAll("<", "\\u003c");
+/**
+ * A dashboard page as the app builds it: modules as data in the head, parsed one by one into their sections, with
+ * the runtime talking to a recording stand-in for the app. Resolves once the page reported that it is ready.
+ */
+async function dashboard(modules, { states = {}, missing = [] } = {}) {
+  const boot = JSON.stringify({ states, missing, modules, preview: false }).replaceAll("<", "\\u003c");
+  const sent = [];
   const dom = new JSDOM(
-    `<!doctype html><html><body><main class="board" data-balm-root>` +
-      modules.map((html) => `<section class="module">${html}</section>`).join("") +
-      `</main><script id="balm-boot" type="application/json">${boot}</script></body></html>`,
-    { runScripts: "outside-only", pretendToBeVisual: true },
+    `<!doctype html><html><head><script id="balm-boot" type="application/json">${boot}</script>` +
+      `<script>${runtime}</script></head><body><main class="board" data-balm-root>` +
+      modules.map((_, index) => `<section class="module" data-module="Module ${index}"></section>`).join("") +
+      `</main></body></html>`,
+    {
+      runScripts: "dangerously",
+      pretendToBeVisual: true,
+      beforeParse(window) {
+        window.balmNative = { postMessage: (message) => sent.push(JSON.parse(message)), onmessage: null };
+      },
+    },
   );
   const window = dom.window;
-  const sent = [];
-  window.balmNative = { postMessage: (message) => sent.push(JSON.parse(message)), onmessage: null };
-  window.eval(runtime);
+  opened.push(window);
+  while (!sent.some((message) => message.t === "ready")) await settle();
   return {
     window,
     document: window.document,
     sent,
     calls: () => sent.filter((message) => message.t === "call"),
     problems: () => sent.filter((message) => message.t === "problem"),
+    needed: () => sent.filter((message) => message.t === "need").flatMap((message) => message.ids),
     push: (message) => window.balmNative.onmessage({ data: JSON.stringify({ t: "states", ...message }) }),
     $: (selector) => window.document.querySelector(selector),
   };
 }
 
+const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+const opened = [];
+after(() => opened.forEach((window) => window.close()));
+
 test("placeholders show state and attributes in text and attribute values, and stay live", async () => {
-  const page = dashboard(
+  const page = await dashboard(
     [
       `<p id="text">Inside {{ sensor.temperature }} °C, lamp {{light.kitchen.brightness}}</p>`,
       `<div id="card" class="lamp {{ light.kitchen }}" title="{{ light.kitchen.brightness }}"
@@ -60,7 +76,7 @@ test("placeholders show state and attributes in text and attribute values, and s
     subtree: true, childList: true, attributes: true, characterData: true,
   });
   page.push({ changed: { "light.kitchen": light("off", null) } });
-  await new Promise((resolve) => setTimeout(resolve, 0));
+  await settle();
 
   assert.equal(page.$("#text").textContent, "Inside 21.5 °C, lamp ");
   assert.equal(page.$("#text").firstChild, textNode, "the text node is updated in place");
@@ -72,8 +88,8 @@ test("placeholders show state and attributes in text and attribute values, and s
   assert.ok(mutations.every((record) => !page.$("#other").contains(record.target)), "unaffected parts stay untouched");
 });
 
-test("a tap calls the action for data-entity with data-params", () => {
-  const page = dashboard(
+test("a tap calls the action for data-entity with data-params", async () => {
+  const page = await dashboard(
     [`<button id="toggle" data-entity="light.kitchen" data-action="light.toggle" data-params='{"transition": 2}'>Toggle</button>`],
     { states: { "light.kitchen": light("off", null) } },
   );
@@ -85,8 +101,8 @@ test("a tap calls the action for data-entity with data-params", () => {
   assert.equal(page.$("#toggle").getAttribute("data-state"), "on", "the expected state shows at once");
 });
 
-test("$value stands for the current value of an input element", () => {
-  const page = dashboard(
+test("$value stands for the current value of an input element", async () => {
+  const page = await dashboard(
     [
       `<input id="slider" type="range" min="0" max="255" value="{{ light.kitchen.brightness }}"
               data-entity="light.kitchen" data-action="light.turn_on" data-params='{"brightness": $value}'>`,
@@ -125,22 +141,31 @@ test("$value stands for the current value of an input element", () => {
   ]);
 });
 
-test("broken data-params are refused visibly and nothing is called", () => {
-  const page = dashboard(
-    [`<button id="bad" data-entity="light.kitchen" data-action="light.turn_on" data-params='{brightness: 10}'>On</button>`],
+test("broken data-params are refused visibly and nothing is called", async () => {
+  const page = await dashboard(
+    [
+      `<button id="json" data-entity="light.kitchen" data-action="light.turn_on" data-params='{brightness: 10}'>On</button>`,
+      `<button id="list" data-entity="light.kitchen" data-action="light.turn_on" data-params='[10]'>On</button>`,
+      `<span id="value" data-entity="light.kitchen" data-action="light.turn_on" data-params='{"brightness": $value}'>On</span>`,
+    ],
     { states: { "light.kitchen": light("off", null) } },
   );
-  page.$("#bad").click();
+  for (const id of ["#json", "#list", "#value"]) page.$(id).click();
   assert.equal(page.calls().length, 0);
-  assert.equal(page.problems()[0].code, "params");
-  assert.equal(page.$("#bad").getAttribute("data-error"), "params");
+  assert.deepEqual(page.problems().map((problem) => [problem.code, problem.detail]), [
+    ["params_json", "light.turn_on"],
+    ["params_object", "light.turn_on"],
+    ["params_value", "light.turn_on"],
+  ]);
+  assert.equal(page.$("#json").getAttribute("data-error"), "params_json");
 });
 
-test("an unknown entity is marked where it is used and cannot be switched", () => {
-  const page = dashboard(
+test("an unknown entity is marked where it is used and cannot be switched", async () => {
+  const page = await dashboard(
     [
       `<p id="text">{{ sensor.ghost }} / {{ sensor.ghost.unit_of_measurement }}</p>`,
       `<button id="ghost" data-entity="switch.ghost" data-action="switch.toggle" title="{{ switch.ghost }}">Ghost</button>`,
+      `<p id="malformed">{{ sensor.temp_ }}</p><button id="upper" data-entity="Switch.Hall" data-action="switch.toggle">Hall</button>`,
     ],
     { missing: ["sensor.ghost", "switch.ghost"] },
   );
@@ -150,4 +175,54 @@ test("an unknown entity is marked where it is used and cannot be switched", () =
   page.$("#ghost").click();
   assert.equal(page.calls().length, 0);
   assert.deepEqual(page.problems().map((problem) => [problem.code, problem.detail]), [["entity", "switch.ghost"]]);
+
+  // Home Assistant refuses a whole subscription for one malformed ID, so such IDs count as unknown and are never asked for.
+  assert.equal(page.$("#malformed").textContent, "⚠ sensor.temp_");
+  assert.equal(page.$("#upper").getAttribute("data-state"), "missing");
+  assert.deepEqual(page.needed().sort(), ["sensor.ghost", "switch.ghost"]);
+});
+
+test("each module is parsed on its own, so a broken one cannot swallow the next", async () => {
+  const page = await dashboard(
+    [
+      `<p id="first">{{ light.kitchen }}</p><!-- never closed`,
+      `<p id="second">{{ light.kitchen }}</p><textarea>never closed`,
+      `<p id="third">{{ light.kitchen }}</p>`,
+    ],
+    { states: { "light.kitchen": light("on", 100) } },
+  );
+  assert.equal(page.$("#first").textContent, "on");
+  assert.equal(page.$("#second").textContent, "on");
+  assert.equal(page.$("#third").textContent, "on");
+  assert.equal(page.document.querySelectorAll("[data-module]").length, 3);
+});
+
+test("elements that scripts add or change later follow the same rules", async () => {
+  const page = await dashboard(
+    [`<div id="card" class="lamp {{ light.kitchen }}">Lamp</div><div id="later"></div>`],
+    {
+      states: {
+        "light.kitchen": light("on", 100),
+        "switch.fan": { entity_id: "switch.fan", state: "off", attributes: {} },
+      },
+    },
+  );
+  const { document } = page;
+  const added = document.createElement("button");
+  added.setAttribute("data-entity", "light.kitchen");
+  added.setAttribute("data-action", "light.toggle");
+  added.textContent = "{{ light.kitchen.brightness }}";
+  page.$("#later").append(added);
+  page.$("#card").setAttribute("data-entity", "switch.fan");
+  await settle();
+  assert.equal(added.getAttribute("data-state"), "on");
+  assert.equal(added.textContent, "100");
+  assert.equal(page.$("#card").getAttribute("data-state"), "off");
+
+  page.$("#card").setAttribute("class", "lamp chosen-by-script");
+  await settle();
+  page.push({ changed: { "light.kitchen": light("off", null) } });
+  await settle();
+  assert.equal(page.$("#card").getAttribute("class"), "lamp chosen-by-script", "the script's value wins");
+  assert.equal(added.getAttribute("data-state"), "off");
 });

@@ -40,12 +40,15 @@ import kotlinx.serialization.json.put
 import okhttp3.Request
 import java.io.ByteArrayInputStream
 import java.io.IOException
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.math.roundToInt
 
 /** Something a page reported: a refused tap, a failed action or a script error. */
 data class PageProblem(
     val code: String,
     val detail: String,
+    /** What went wrong in words from elsewhere: Home Assistant's answer or the text of a script error. */
+    val message: String = "",
     val source: String? = null,
     val line: Int = 0,
 )
@@ -71,6 +74,9 @@ class PageHost private constructor(
     }
 
     @Volatile private var page: Page? = null
+    private val key = "page-${counter.incrementAndGet()}"
+    /** Until the page that is loading names what it uses, the last page's entities stay followed. */
+    private var fresh = false
     private var reply: JavaScriptReplyProxy? = null
     private var shown: Map<String, EntityState> = emptyMap()
     private var shownMissing: Set<String> = emptySet()
@@ -96,12 +102,17 @@ class PageHost private constructor(
     fun setInsets(next: Insets) {
         if (next == insets) return
         insets = next
-        val css = HaJson.encodeToString(JsonPrimitive.serializer(), JsonPrimitive(PageBuilder.insetsCss(next)))
+        if (reply != null) applyInsets()
+    }
+
+    private fun applyInsets() {
+        val css = HaJson.encodeToString(JsonPrimitive.serializer(), JsonPrimitive(PageBuilder.insetsCss(insets)))
         webView.evaluateJavascript("(()=>{const s=document.getElementById('balm-insets');if(s)s.textContent=$css})()", null)
     }
 
     fun destroy() {
         reply = null
+        graph.following.pageUses(key, emptySet(), replace = true)
         webView.stopLoading()
         (webView.parent as? android.view.ViewGroup)?.removeView(webView)
         webView.destroy()
@@ -109,6 +120,7 @@ class PageHost private constructor(
 
     private fun load(next: Page) {
         reply = null
+        fresh = true
         shown = next.states
         shownMissing = next.missing
         webView.loadUrl("${PageBuilder.ORIGIN}/")
@@ -143,14 +155,22 @@ class PageHost private constructor(
         when (message.text("t")) {
             "ready" -> {
                 reply = replyProxy
+                // The page was built with the insets of its time; they may have changed while it loaded.
+                applyInsets()
+                if (fresh) graph.following.pageUses(key, emptySet(), replace = true)
+                fresh = false
                 push(graph.entities.snapshot.value)
                 listener.onReady(parseCssColor(message.text("background")))
             }
-            "need" -> graph.following.ask(
-                (message["ids"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.contentOrNull },
-            )
+            "need" -> {
+                val ids = (message["ids"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.contentOrNull }
+                graph.following.pageUses(key, ids.toSet(), replace = fresh)
+                fresh = false
+            }
             "call" -> call(message, replyProxy)
-            "problem" -> listener.onProblem(PageProblem(message.text("code") ?: "failed", message.text("detail").orEmpty()))
+            "problem" -> listener.onProblem(
+                PageProblem(message.text("code") ?: "failed", message.text("detail").orEmpty(), message.text("message").orEmpty()),
+            )
             "error" -> listener.onProblem(
                 PageProblem(
                     code = "script",
@@ -231,9 +251,6 @@ class PageHost private constructor(
                 path == "/" -> current?.let { text("text/html", it.html) } ?: status(404, "Not Found")
                 path == "/_balm/runtime.js" -> asset("web/runtime.js", "text/javascript")
                 path == "/_balm/base.css" -> asset("web/base.css", "text/css")
-                path.startsWith(PageBuilder.STYLE_PATH) ->
-                    current?.styles?.get(path.removePrefix(PageBuilder.STYLE_PATH).removeSuffix(".css"))
-                        ?.let { text("text/css", it) } ?: status(404, "Not Found")
                 path.startsWith(PageBuilder.SCRIPT_PATH) ->
                     current?.scripts?.get(path.removePrefix(PageBuilder.SCRIPT_PATH).removeSuffix(".js"))
                         ?.let { text("text/javascript", it) } ?: status(404, "Not Found")
@@ -316,6 +333,7 @@ class PageHost private constructor(
 
     companion object {
         private const val BRIDGE = "balmNative"
+        private val counter = AtomicInteger()
         private val NO_STORE = mapOf("Cache-Control" to "no-store")
         private val EXTERNAL_SCHEMES = setOf("http", "https", "mailto", "tel", "sms", "geo", "intent")
         private val FORWARDED_REQUEST_HEADERS = listOf("Accept", "Range", "If-None-Match", "If-Modified-Since")

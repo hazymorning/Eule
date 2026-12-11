@@ -55,10 +55,13 @@
 
     <string name="problem_entity">%1$s doesn’t exist in Home Assistant.</string>
     <string name="problem_unavailable">%1$s is unavailable right now.</string>
-    <string name="problem_params">data-params is broken: %1$s</string>
+    <string name="problem_params_json">%1$s: data-params isn’t valid JSON.</string>
+    <string name="problem_params_object">%1$s: data-params must be a JSON object such as {\"brightness\": 128}.</string>
+    <string name="problem_params_value">%1$s: data-params uses $value, but this element has no value.</string>
+    <string name="problem_entity_id">“%1$s” isn’t an entity ID.</string>
     <string name="problem_action">“%1$s” isn’t an action.</string>
     <string name="problem_action_empty">This element has data-action without an action.</string>
-    <string name="problem_failed">Home Assistant refused: %1$s</string>
+    <string name="problem_failed">%1$s didn’t work: %2$s</string>
     <string name="problem_preview">The preview only runs %1$s after a tap.</string>
     <string name="problem_script">Script error: %1$s</string>
     <string name="problem_link">No app can open %1$s.</string>

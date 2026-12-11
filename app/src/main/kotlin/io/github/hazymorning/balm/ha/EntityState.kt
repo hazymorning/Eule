@@ -33,8 +33,8 @@ data class EntityState(
     fun attribute(name: String): String? = (attributes[name] as? JsonPrimitive)?.contentOrNull
 }
 
-/** Entity IDs have exactly this shape in Home Assistant. */
-val EntityIdPattern = Regex("^[a-z_][a-z0-9_]*\\.[a-z0-9_]+$")
+/** Home Assistant's own rule for entity IDs; it refuses a whole subscription for one ID that breaks it. */
+val EntityIdPattern = Regex("^(?!.+__)(?!_)[0-9a-z_]+(?<!_)\\.(?!_)[0-9a-z_]+(?<!_)$")
 
 /**
  * Applies the compact messages of Home Assistant's `subscribe_entities`: `a` adds whole entities, `c` changes

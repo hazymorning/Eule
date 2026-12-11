@@ -16,7 +16,7 @@ import kotlinx.coroutines.launch
 
 /**
  * Decides which entities the connection follows: those that enabled modules and scripts use, those of a draft
- * open in the editor, and those that scripts ask for while they run.
+ * open in the editor, and those that the pages on screen use while they run.
  */
 class Following(
     library: LibraryStore,
@@ -25,15 +25,15 @@ class Following(
     scope: CoroutineScope,
 ) {
     private val drafts = MutableStateFlow<Map<String, Set<String>>>(emptyMap())
-    private val asked = MutableStateFlow<Set<String>>(emptySet())
+    private val pages = MutableStateFlow<Map<String, Set<String>>>(emptyMap())
 
     init {
         @OptIn(FlowPreview::class)
         scope.launch {
             // Following nothing before the library is known would throw away the last known states.
             library.loaded.first { it }
-            combine(library.library, catalog.catalog, drafts, asked) { blocks, known, open, extra ->
-                EntityRefs.inLibrary(blocks, known) + open.values.flatten() + extra
+            combine(library.library, catalog.catalog, drafts, pages) { blocks, known, open, running ->
+                EntityRefs.inLibrary(blocks, known) + open.values.flatten() + running.values.flatten()
             }.distinctUntilChanged().debounce(DEBOUNCE).collect(connection::follow)
         }
     }
@@ -42,9 +42,13 @@ class Following(
 
     fun closeDraft(key: String) = drafts.update { it - key }
 
-    fun ask(ids: Collection<String>) {
-        val valid = ids.filter { EntityIdPattern.matches(it) }
-        if (valid.isNotEmpty()) asked.update { it + valid }
+    /** What the page [key] uses: in addition to what it named before, or instead of it after a reload. */
+    fun pageUses(key: String, ids: Set<String>, replace: Boolean) {
+        val valid = ids.filterTo(HashSet()) { EntityIdPattern.matches(it) }
+        pages.update { all ->
+            val next = if (replace) valid else all[key].orEmpty() + valid
+            if (next.isEmpty()) all - key else all + (key to next)
+        }
     }
 
     private companion object {
