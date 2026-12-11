@@ -118,6 +118,8 @@ class AppGraph(private val app: Application) {
             stateCache.load()
             readyState.value = true
             catalog.load()
+            // The app may have ended between the login and the examples; they still come.
+            if (signedIn.value && !settings.settings.value.examplesCreated) runSetup()
         }
         scope.launch { connection.status.collect(::onStatus) }
         watchNetwork()

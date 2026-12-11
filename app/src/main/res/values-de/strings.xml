@@ -221,6 +221,9 @@
     <string name="lint_script_error">Skriptfehler: %1$s</string>
 
     <string name="example_style">Ruhig</string>
+    <string name="example_switch">Schalter</string>
+    <string name="example_stand_in_name">Beispiel</string>
+    <string name="example_stand_in">Keine passende Entität gefunden. Ersetze die Beispiel-Entität durch eine deiner Entitäten.</string>
     <string name="example_glance">Auf einen Blick</string>
     <string name="example_brightness">Helligkeit</string>
     <string name="example_value">Wert</string>

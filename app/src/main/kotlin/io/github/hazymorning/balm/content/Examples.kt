@@ -28,17 +28,29 @@ object Examples {
             blocks += module(text.getString(R.string.example_glance), glanceModule(glance.entityId))
         }
 
+        // A switch, a slider and a popup always come; without a fitting entity they name a stand-in to replace.
+        val hint = text.getString(R.string.example_stand_in)
         val switch = switchDomains.firstNotNullOfOrNull { domain ->
             usable.firstOrNull { it.domain == domain && (it.state == "on" || it.state == "off") }
-        }
-        if (switch != null) {
-            blocks += module(switch.friendlyName, switchModule(switch))
+        } ?: switchDomains.firstNotNullOfOrNull { domain -> catalog.entities.firstOrNull { it.domain == domain } }
+        blocks += if (switch != null) {
+            module(switch.friendlyName, switchModule(switch.entityId, switch.domain))
+        } else {
+            module(text.getString(R.string.example_switch), "<!-- $hint -->\n" + switchModule(STAND_IN_SWITCH, "input_boolean"))
         }
 
-        val slider = sliderFor(usable.filter { it.entityId != switch?.entityId }) ?: sliderFor(usable)
+        val slider = sliderFor(usable.filter { it.entityId != switch?.entityId }) ?: sliderFor(catalog.entities)
         if (slider != null) {
             val label = text.getString(slider.label)
-            blocks += module(text.getString(R.string.example_slider, slider.entity.friendlyName, label), sliderModule(slider, label))
+            blocks += module(text.getString(R.string.example_slider, slider.name, label), sliderModule(slider, label))
+        } else {
+            val label = text.getString(R.string.example_value)
+            val standIn = Slider(
+                STAND_IN_SLIDER, text.getString(R.string.example_stand_in_name), "input_number.set_value", "value",
+                "{{ $STAND_IN_SLIDER }}", "{{ $STAND_IN_SLIDER.min }}", "{{ $STAND_IN_SLIDER.max }}",
+                "{{ $STAND_IN_SLIDER.step }}", R.string.example_value,
+            )
+            blocks += module(text.getString(R.string.example_slider, standIn.name, label), "<!-- $hint -->\n" + sliderModule(standIn, label))
         }
 
         val listed = (usable.filter { it.domain == "sensor" && it.isNumber() } +
@@ -46,19 +58,17 @@ object Examples {
             usable.filter { it.domain !in switchDomains && it.domain != "sensor" && it.domain != "binary_sensor" })
             .distinctBy { it.entityId }
             .take(POPUP_ENTRIES)
-        if (listed.isNotEmpty()) {
-            val title = text.getString(R.string.example_popup)
-            blocks += module(
-                title,
-                popupModule(
-                    title = title,
-                    summary = text.getQuantityString(R.plurals.example_popup_summary, listed.size, listed.size),
-                    open = text.getString(R.string.example_popup_open),
-                    close = text.getString(R.string.example_popup_close),
-                    entities = listed,
-                ),
-            )
-        }
+            .map { it.entityId to it.attributes.containsKey("unit_of_measurement") }
+            .ifEmpty { listOf(STAND_IN_SENSOR to false) }
+        val title = text.getString(R.string.example_popup)
+        val popup = popupModule(
+            title = title,
+            summary = text.getQuantityString(R.plurals.example_popup_summary, listed.size, listed.size),
+            open = text.getString(R.string.example_popup_open),
+            close = text.getString(R.string.example_popup_close),
+            entities = listed,
+        )
+        blocks += module(title, if (listed.first().first == STAND_IN_SENSOR) "<!-- $hint -->\n$popup" else popup)
         return blocks
     }
 
@@ -69,21 +79,19 @@ object Examples {
         <p class="big">{{ $id }}<span class="unit">{{ $id.unit_of_measurement }}</span></p>
     """.trimIndent()
 
-    private fun switchModule(entity: EntityState): String {
-        val id = entity.entityId
-        return """
-            <div class="row">
-              <div class="stack">
-                <h2>{{ $id.friendly_name }}</h2>
-                <p class="muted">{{ $id }}</p>
-              </div>
-              <button class="switch" data-entity="$id" data-action="${entity.domain}.toggle" aria-label="{{ $id.friendly_name }}"></button>
-            </div>
-        """.trimIndent()
-    }
+    private fun switchModule(id: String, domain: String): String = """
+        <div class="row">
+          <div class="stack">
+            <h2>{{ $id.friendly_name }}</h2>
+            <p class="muted">{{ $id }}</p>
+          </div>
+          <button class="switch" data-entity="$id" data-action="$domain.toggle" aria-label="{{ $id.friendly_name }}"></button>
+        </div>
+    """.trimIndent()
 
     private class Slider(
-        val entity: EntityState,
+        val entity: String,
+        val name: String,
         val action: String,
         val parameter: String,
         val value: String,
@@ -93,35 +101,36 @@ object Examples {
         val label: Int,
     )
 
+    /** The first entity that a slider can set, by what it supports rather than by what it shows right now. */
     private fun sliderFor(entities: List<EntityState>): Slider? {
         entities.firstOrNull { it.domain == "light" && it.dims() }?.let {
             val id = it.entityId
-            return Slider(it, "light.turn_on", "brightness", "{{ $id.brightness }}", "0", "255", "1", R.string.example_brightness)
+            return Slider(id, it.friendlyName, "light.turn_on", "brightness", "{{ $id.brightness }}", "0", "255", "1", R.string.example_brightness)
         }
         entities.firstOrNull { it.domain == "input_number" || it.domain == "number" }?.let {
             val id = it.entityId
             return Slider(
-                it, "${it.domain}.set_value", "value", "{{ $id }}",
+                id, it.friendlyName, "${it.domain}.set_value", "value", "{{ $id }}",
                 "{{ $id.min }}", "{{ $id.max }}", "{{ $id.step }}", R.string.example_value,
             )
         }
-        entities.firstOrNull { it.domain == "media_player" && it.attributes.containsKey("volume_level") }?.let {
+        entities.firstOrNull { it.domain == "media_player" && it.supports(MEDIA_VOLUME_SET) }?.let {
             val id = it.entityId
-            return Slider(it, "media_player.volume_set", "volume_level", "{{ $id.volume_level }}", "0", "1", "0.01", R.string.example_volume)
+            return Slider(id, it.friendlyName, "media_player.volume_set", "volume_level", "{{ $id.volume_level }}", "0", "1", "0.01", R.string.example_volume)
         }
-        entities.firstOrNull { it.domain == "cover" && it.attributes.containsKey("current_position") }?.let {
+        entities.firstOrNull { it.domain == "cover" && it.supports(COVER_SET_POSITION) }?.let {
             val id = it.entityId
-            return Slider(it, "cover.set_cover_position", "position", "{{ $id.current_position }}", "0", "100", "1", R.string.example_position)
+            return Slider(id, it.friendlyName, "cover.set_cover_position", "position", "{{ $id.current_position }}", "0", "100", "1", R.string.example_position)
         }
-        entities.firstOrNull { it.domain == "fan" && it.attributes.containsKey("percentage") }?.let {
+        entities.firstOrNull { it.domain == "fan" && it.supports(FAN_SET_SPEED) }?.let {
             val id = it.entityId
-            return Slider(it, "fan.set_percentage", "percentage", "{{ $id.percentage }}", "0", "100", "1", R.string.example_speed)
+            return Slider(id, it.friendlyName, "fan.set_percentage", "percentage", "{{ $id.percentage }}", "0", "100", "1", R.string.example_speed)
         }
         return null
     }
 
     private fun sliderModule(slider: Slider, label: String): String {
-        val id = slider.entity.entityId
+        val id = slider.entity
         return """
             <h2>{{ $id.friendly_name }}</h2>
             <div class="row">
@@ -134,10 +143,15 @@ object Examples {
         """.trimIndent()
     }
 
-    private fun popupModule(title: String, summary: String, open: String, close: String, entities: List<EntityState>): String {
-        val items = entities.joinToString("\n") { entity ->
-            val id = entity.entityId
-            val unit = if (entity.attributes.containsKey("unit_of_measurement")) " {{ $id.unit_of_measurement }}" else ""
+    private fun popupModule(
+        title: String,
+        summary: String,
+        open: String,
+        close: String,
+        entities: List<Pair<String, Boolean>>,
+    ): String {
+        val items = entities.joinToString("\n") { (id, hasUnit) ->
+            val unit = if (hasUnit) " {{ $id.unit_of_measurement }}" else ""
             "    <li><span>{{ $id.friendly_name }}</span><strong>{{ $id }}$unit</strong></li>"
         }
         return """
@@ -160,12 +174,21 @@ object Examples {
 
     private fun EntityState.isNumber() = state.toDoubleOrNull() != null
 
+    private fun EntityState.supports(feature: Int): Boolean =
+        ((attributes["supported_features"] as? JsonPrimitive)?.contentOrNull?.toIntOrNull() ?: 0) and feature != 0
+
     private fun EntityState.dims(): Boolean {
         val modes = (attributes["supported_color_modes"] as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull }
         return modes != null && modes.any { it != "onoff" }
     }
 
     private const val POPUP_ENTRIES = 6
+    private const val STAND_IN_SWITCH = "input_boolean.example"
+    private const val STAND_IN_SLIDER = "input_number.example"
+    private const val STAND_IN_SENSOR = "sensor.example"
+    private const val MEDIA_VOLUME_SET = 4
+    private const val COVER_SET_POSITION = 4
+    private const val FAN_SET_SPEED = 1
 
     private val STYLESHEET = """
         /* Calm colors, room to breathe, cards that stand out by their tone. */

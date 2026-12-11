@@ -227,6 +227,9 @@
 
     <string name="example_style">Calm</string>
     <string name="example_glance">At a glance</string>
+    <string name="example_switch">Switch</string>
+    <string name="example_stand_in_name">Example</string>
+    <string name="example_stand_in">No fitting entity was found. Replace the example entity with one of yours.</string>
     <string name="example_slider" translatable="false">%1$s · %2$s</string>
     <string name="example_brightness">Brightness</string>
     <string name="example_value">Value</string>
