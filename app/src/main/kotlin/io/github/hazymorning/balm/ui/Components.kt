@@ -48,6 +48,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -213,6 +214,8 @@ fun SaveBar(dirty: Boolean, onSave: () -> Unit, modifier: Modifier = Modifier, l
 fun DiscardDialog(onDiscard: () -> Unit, onKeep: () -> Unit) {
     AlertDialog(
         onDismissRequest = onKeep,
+        // A dialog is a window of its own, outside the root that exposes test tags.
+        modifier = Modifier.semantics { testTagsAsResourceId = true },
         title = { Text(stringResource(R.string.discard_title)) },
         text = { Text(stringResource(R.string.discard_message)) },
         confirmButton = { QuietButton(stringResource(R.string.action_discard), onDiscard, Modifier.testTag("discard")) },
