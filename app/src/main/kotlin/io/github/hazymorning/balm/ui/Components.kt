@@ -499,6 +499,7 @@ private fun Toast(data: SnackbarData, onHold: (Boolean) -> Unit) {
             modifier = Modifier
                 .widthIn(max = 560.dp)
                 .fillMaxWidth()
+                .testTag("toast")
                 .onSizeChanged { width = it.width.coerceAtLeast(1) }
                 // Outside the layer that moves, so that the finger is measured on the screen.
                 .pointerInput(data) {
