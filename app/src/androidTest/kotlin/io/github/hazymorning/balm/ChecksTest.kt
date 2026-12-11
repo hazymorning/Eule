@@ -62,11 +62,11 @@ class ChecksTest {
             app.find(By.res("confirm-examples")).click()
         }
         load()
-        val undo = app.find(By.text("Undo"))
-        val toast = undo.parent ?: undo
-        val box = toast.visibleBounds
-        log("a toast with its action: ${toast.visibleBounds}")
-        app.device.swipe(box.left + box.width() / 4, box.centerY(), box.right + box.width() / 2, box.centerY(), 12)
+        app.find(By.text("Undo"))
+        val box = app.find(By.res("toast")).visibleBounds
+        log("a toast with its action: $box")
+        // A finger across most of its width, as a person sends a toast off; slow enough that its speed does not decide.
+        app.device.swipe(box.left + box.width() / 5, box.centerY(), box.right - 8, box.centerY(), 40)
         val swiped = SystemClock.uptimeMillis()
         until("the toast gone after the swipe", 3_000) { !app.shows(By.text("Undo")) }
         log("swiped away, gone after ${SystemClock.uptimeMillis() - swiped} ms")
