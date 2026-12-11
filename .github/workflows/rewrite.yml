@@ -96,6 +96,60 @@ jobs:
             app/build/outputs/androidTest-results
             logcat.txt
 
+  checks:
+    name: One-off feature checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Let the emulator use KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Install the Android platform
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.2" "build-tools;36.0.0" > /dev/null
+      - name: Start Home Assistant with demo entities
+        run: testing/home-assistant/start.sh
+      - name: Build the app and the checks
+        run: ./gradlew assembleDebug assembleDebugAndroidTest
+      - name: Run the checks
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          script: |
+            adb shell settings put global hide_error_dialogs 1
+            adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS
+            adb install -r app/build/outputs/apk/debug/app-debug.apk
+            adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+            adb shell am instrument -w -e class io.github.hazymorning.balm.FlowTest#a_aFreshAppSignsInThroughTheLoginPageAndShowsExamples -e haUrl http://10.0.2.2:8123 io.github.hazymorning.zuhause.test/androidx.test.runner.AndroidJUnitRunner | tee flow-a.txt
+            adb shell am instrument -w -e class io.github.hazymorning.balm.ChecksTest -e haUrl http://10.0.2.2:8123 io.github.hazymorning.zuhause.test/androidx.test.runner.AndroidJUnitRunner | tee checks.txt
+            bash testing/checks/death.sh 2>&1 | tee death.txt
+            bash testing/checks/states.sh 2>&1 | tee states.txt
+            adb logcat -d > logcat.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: checks
+          path: |
+            flow-a.txt
+            checks.txt
+            death.txt
+            states.txt
+            logcat.txt
+
   # The release is built, signed, tried and published in separate jobs, so that no build code ever runs next to the
   # signing key or with write access to the repository.
   build:
