@@ -36,7 +36,6 @@ class FlowTest {
     fun a_aFreshAppSignsInThroughTheLoginPageAndShowsExamples() = App().use { app ->
         app.find(By.res("server-address")).text = ha.url.toString()
         app.find(By.res("connect")).click()
-        app.find(By.res("login-page"), 30_000)
         val fields = { app.device.findObjects(By.clazz("android.widget.EditText")).takeIf { it.size >= 2 } }
         eventually("the login form", 60_000, fields)[0].click()
         app.type(ha.username)

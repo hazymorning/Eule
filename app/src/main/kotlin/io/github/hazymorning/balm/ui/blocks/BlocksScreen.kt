@@ -96,7 +96,8 @@ fun BlocksScreen(graph: AppGraph, kind: BlockKind, onBack: () -> Unit, onOpen: (
     val reorder = rememberReorderState(listState, blocks.map { it.id }) { from, to -> graph.library.move(kind, from, to) }
     var naming by rememberSaveable { mutableStateOf<String?>(null) }
     var namingText by rememberSaveable { mutableStateOf("") }
-    var exporting by remember { mutableStateOf<Block?>(null) }
+    // The file picker may outlive this process; the entry is found again by its ID.
+    var exporting by rememberSaveable { mutableStateOf<String?>(null) }
     var pendingBackup by remember { mutableStateOf<Imported.Everything?>(null) }
 
     fun say(text: String, action: String? = null, onAction: () -> Unit = {}) {
@@ -108,7 +109,7 @@ fun BlocksScreen(graph: AppGraph, kind: BlockKind, onBack: () -> Unit, onOpen: (
 
     val transfer = rememberTransfer(graph, ::say) { pendingBackup = it }
     val exportFile = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(kind.mimeType)) { uri ->
-        val block = exporting
+        val block = exporting?.let { graph.library.library.value[it] }
         exporting = null
         if (uri != null && block != null) {
             scope.launch {
@@ -231,7 +232,7 @@ fun BlocksScreen(graph: AppGraph, kind: BlockKind, onBack: () -> Unit, onOpen: (
                             graph.library.duplicate(block.id, resources.getString(R.string.block_copy_name, block.name))
                         },
                         onExport = {
-                            exporting = block
+                            exporting = block.id
                             exportFile.launch(Transfer.fileName(block))
                         },
                         onShare = { share(block) },
