@@ -42,6 +42,8 @@ import java.util.concurrent.TimeUnit
 import kotlin.math.roundToInt
 
 const val WAIT = 20_000L
+private const val SETTINGS_WAIT = 60_000L
+private const val TAP_ANSWER = 5_000L
 private const val PRESS_LENGTH = 50L
 
 /** Until the runtime is ready, the page keeps its modules hidden and taps go nowhere. */
@@ -97,11 +99,15 @@ class App : AutoCloseable {
 
     fun shell(command: String): String = device.executeShellCommand(command)
 
-    /** Taps the way into the settings at the end of the dashboard, which the tap scrolls into view first. */
+    /**
+     * Taps the way into the settings at the end of the dashboard, which the tap scrolls into view first. A busy emulator
+     * can take seconds to deliver a tap, while a page that is still loading moves under it; a tap that missed so is
+     * tried again.
+     */
     fun openSettings() {
-        eventually("the settings") {
-            tap("[data-balm-settings]")
-            find(By.res("open-module"))
+        eventually("the settings", SETTINGS_WAIT) {
+            if (!shows(By.res("open-module"))) tap("[data-balm-settings]")
+            find(By.res("open-module"), TAP_ANSWER)
         }
     }
 
