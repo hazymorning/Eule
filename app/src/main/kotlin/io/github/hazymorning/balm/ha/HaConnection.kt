@@ -231,7 +231,18 @@ class HaConnection(
             })
             session.value = live
             mutableStatus.value = ConnectionStatus.Connected(opened.base, answer.string("ha_version").orEmpty())
-            val following = launch { followed.collect { ids -> if (ids != null) live.follow(ids) } }
+            val following = launch {
+                // Right after a start Home Assistant takes connections before its integrations added their entities.
+                val running = running(live)
+                entities.settle(running)
+                if (!running) {
+                    launch {
+                        do { delay(STARTUP_CHECK) } while (!running(live))
+                        entities.settle(true)
+                    }
+                }
+                followed.collect { ids -> if (ids != null) live.follow(ids) }
+            }
             for (message in opened.messages) live.dispatch(message)
             following.cancel()
             End.Closed(afterConnecting = true, cause = opened.closeCause ?: "closed")
@@ -240,6 +251,16 @@ class HaConnection(
         } finally {
             session.value = null
             live.close()
+    /** Whether Home Assistant has started; one that cannot say counts as running. */
+    private suspend fun running(live: Session): Boolean = try {
+        val config = live.request(buildJsonObject { put("type", "get_config") }, REQUEST_TIMEOUT) as? JsonObject
+        config?.string("state").let { it == null || it == "RUNNING" }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        true
+    }
+
         }
     }
 
@@ -447,6 +468,7 @@ class HaConnection(
 
     private companion object {
         const val HEAD_START = 400L
+        const val STARTUP_CHECK = 2_000L
         const val RECONNECT_PAUSE = 250L
         const val HANDSHAKE_TIMEOUT = 10_000L
         const val REQUEST_TIMEOUT = 15_000L
