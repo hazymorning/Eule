@@ -45,7 +45,9 @@ object Examples {
         val tiles = mutableListOf<Block>()
         lights.take(MAX_LIGHTS).forEach { tiles += module(it.friendlyName, Cards.light(it, texts)) }
         thermostats.take(1).forEach { tiles += module(it.friendlyName, Cards.climate(it, texts)) }
-        usable.filter { it.domain in TOGGLES && (it.state == "on" || it.state == "off") }.take(MAX_TOGGLES)
+        // Switches first, then helpers and fans, so that a home with many fans still shows its switches.
+        TOGGLES.flatMap { domain -> usable.filter { it.domain == domain && (it.state == "on" || it.state == "off") } }
+            .take(MAX_TOGGLES)
             .forEach { tiles += module(it.friendlyName, Cards.toggle(it, texts)) }
         readings.take(MAX_READING_TILES).forEach { tiles += module(it.friendlyName, Cards.reading(it, texts)) }
         if (tiles.isEmpty()) {
@@ -92,7 +94,7 @@ object Examples {
     private const val FAVORITES = "favorites"
     private const val MEDIA = "media"
     private const val SCENES = "scenes"
-    private val TOGGLES = setOf("switch", "input_boolean", "fan")
+    private val TOGGLES = listOf("switch", "input_boolean", "fan")
     private val ROOM_READINGS = setOf("temperature", "humidity")
     private const val MAX_LIGHTS = 4
     private const val MAX_TOGGLES = 4
