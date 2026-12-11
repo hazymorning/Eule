@@ -186,10 +186,10 @@ class PageHost private constructor(
                 }
                 // The page was built with the insets of its time; they may have changed while it loaded.
                 applyInsets()
-                if (editing) applyEditing()
-                // The same dashboard, rebuilt, stays where it was.
-                if (scrollTo > 0) webView.evaluateJavascript("scrollTo({ top: $scrollTo, behavior: 'instant' })", null)
+                // The same dashboard, rebuilt, stays where it was; then a chosen module comes into view.
+                if (scrollTo > 0) replyProxy.postMessage(buildJsonObject { put("t", "scroll"); put("top", scrollTo) }.toString())
                 scrollTo = 0
+                if (editing) applyEditing()
                 if (fresh) graph.following.pageUses(key, emptySet(), replace = true)
                 fresh = false
                 push(graph.entities.snapshot.value)

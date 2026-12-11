@@ -46,9 +46,9 @@ class FlowTest {
         app.device.pressEnter()
 
         until("the examples on the dashboard", 120_000) { app.pageText(EXAMPLES) == "true" }
-        val switch = app.pageText("document.querySelector('button.toggle').dataset.entity")!!
+        val switch = app.pageText("document.querySelector('$TILE').dataset.entity")!!
         until("the example switch showing the state in Home Assistant") {
-            app.pageText("document.querySelector('button.toggle').dataset.state") == ha.state(switch)
+            app.pageText("document.querySelector('$TILE').dataset.state") == ha.state(switch)
         }
     }
 
@@ -77,13 +77,14 @@ class FlowTest {
 
     @Test
     fun c_tappingTheSwitchAndMovingTheSliderChangeHomeAssistant() = App().use { app ->
-        until("the example switch") { app.has("button.toggle[data-entity]") }
-        val switch = app.pageText("document.querySelector('button.toggle').dataset.entity")!!
+        until("the example switch") { app.has(TILE) }
+        val switch = app.pageText("document.querySelector('$TILE').dataset.entity")!!
         val before = ha.state(switch)
-        app.tap("button.toggle[data-entity]")
+        app.tap(TILE)
         until("$switch switched in Home Assistant") { ha.state(switch) == if (before == "on") "off" else "on" }
 
-        val slider = "input[type=range][data-entity]"
+        // The first slider in sight: a light's tile keeps its own out of sight, under the finger that drags across it.
+        val slider = "input[type=range][data-entity]:not(.level)"
         val info = app.page(
             "(() => { const e = document.querySelector('$slider'); " +
                 "return [e.dataset.entity, e.dataset.params, e.min, e.max, e.value]; })()",
@@ -147,6 +148,7 @@ class FlowTest {
         app.openSettings()
         app.find(By.res("open-module")).click()
         app.find(By.res("new-block")).click()
+        app.find(By.res("card-own")).click()
         app.find(By.res("block-name")).text = "Flow f"
         app.find(By.res("confirm-name")).click()
         app.find(By.res("code")).text = """<p id="f">{{ $AC }} in the workshop</p>"""
@@ -220,6 +222,8 @@ class FlowTest {
 
     private companion object {
         const val DECORATIVE = "switch.decorative_lights"
+        // The first tile that switches on the page itself, not in a closed sheet.
+        const val TILE = "button.toggle[data-entity]:not([popover] *)"
         const val AC = "switch.ac"
 
         const val EXAMPLES = """String(document.documentElement.classList.contains("balm-ready")

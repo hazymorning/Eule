@@ -47,7 +47,7 @@ object Examples {
         thermostats.take(1).forEach { tiles += module(it.friendlyName, Cards.climate(it, texts)) }
         usable.filter { it.domain in TOGGLES && (it.state == "on" || it.state == "off") }.take(MAX_TOGGLES)
             .forEach { tiles += module(it.friendlyName, Cards.toggle(it, texts)) }
-        readings.take(MAX_READING_TILES).forEach { tiles += module(it.friendlyName, Cards.reading(it)) }
+        readings.take(MAX_READING_TILES).forEach { tiles += module(it.friendlyName, Cards.reading(it, texts)) }
         if (tiles.isEmpty()) {
             val standIn = EntityState(STAND_IN_TOGGLE, "off")
             tiles += module(

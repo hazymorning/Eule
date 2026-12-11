@@ -180,15 +180,20 @@ object Cards {
         """.trimMargin()
     }
 
-    /** What a sensor reads, in the numbers of the page's language. */
-    fun reading(entity: EntityState): String {
+    /** What a sensor reads, in the numbers of the page's language; a binary sensor says on or off. */
+    fun reading(entity: EntityState, texts: Texts): String {
         val id = entity.entityId
+        val status = if (entity.domain == "binary_sensor") {
+            status(texts)
+        } else {
+            "<span class=\"status\" data-reading=\"$id\">${readingText(entity)}</span>"
+        }
         return """
             |<div class="tile reading" data-entity="$id">
             |  <i class="icon icon-${readingIcon(entity)}"></i>
             |  <span class="text">
             |    <span class="name">{{ $id.friendly_name }}</span>
-            |    <span class="status" data-reading="$id">${readingText(entity)}</span>
+            |    $status
             |  </span>
             |</div>
         """.trimMargin()

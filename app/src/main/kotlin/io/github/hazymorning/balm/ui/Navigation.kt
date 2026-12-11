@@ -10,6 +10,8 @@ sealed interface Route {
     data object Settings : Route
     data class Blocks(val kind: BlockKind) : Route
     data class Editor(val id: String) : Route
+    /** The card picker; the new card goes right after the module [after], or else at the end. */
+    data class AddCard(val after: String? = null) : Route
     data object Connection : Route
     /** The login page at [url]; without one, the signed-in server's, at whichever of its addresses answers. */
     data class Login(val url: String? = null) : Route
@@ -18,6 +20,7 @@ sealed interface Route {
         Settings -> "settings"
         is Blocks -> "blocks:${kind.name}"
         is Editor -> "editor:$id"
+        is AddCard -> "add:${after.orEmpty()}"
         Connection -> "connection"
         is Login -> "login:${url.orEmpty()}"
     }
@@ -30,6 +33,7 @@ sealed interface Route {
                 "settings" -> Settings
                 "blocks" -> BlockKind.entries.firstOrNull { it.name == argument }?.let(::Blocks)
                 "editor" -> Editor(argument)
+                "add" -> AddCard(argument.ifEmpty { null })
                 "connection" -> Connection
                 "login" -> Login(argument.ifEmpty { null })
                 else -> null

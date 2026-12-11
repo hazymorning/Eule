@@ -139,7 +139,8 @@ class App : AutoCloseable {
         val edges = page(
             """(() => {
                 const element = document.querySelector(${quote(selector)});
-                element.scrollIntoView({ block: "center" });
+                // At once: a page that scrolls smoothly would still be on its way when the box is measured.
+                element.scrollIntoView({ block: "center", behavior: "instant" });
                 const box = element.getBoundingClientRect();
                 return [box.left, box.top, box.right, box.bottom];
             })()""",

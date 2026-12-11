@@ -5,8 +5,8 @@ package io.github.hazymorning.balm.content
  * bottom and a menu bar, for day and night.
  */
 object HomeStyle {
-    /** Material Symbols, outlined, and filled where a device that is on shows the filled one. */
-    private val ICONS = mapOf(
+    /** Material Symbols, outlined, and filled where a device that is on shows the filled one; the app shows them too. */
+    val ICONS = mapOf(
         "lightbulb" to "M480-80q-33 0-56.5-23.5T400-160h160q0 33-23.5 56.5T480-80ZM320-200v-80h320v80H320Zm10-120q-69-41" +
             "-109.5-110T180-580q0-125 87.5-212.5T480-880q125 0 212.5 87.5T780-580q0 81-40.5 150T630-320H330Zm" +
             "24-80h252q45-32 69.5-79T700-580q0-92-64-156t-156-64q-92 0-156 64t-64 156q0 54 24.5 101t69.5 79Zm" +

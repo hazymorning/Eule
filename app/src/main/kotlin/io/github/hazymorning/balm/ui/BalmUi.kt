@@ -2,10 +2,10 @@ package io.github.hazymorning.balm.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -38,7 +38,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.hazymorning.balm.AppGraph
 import io.github.hazymorning.balm.R
 import io.github.hazymorning.balm.Setup
+import io.github.hazymorning.balm.data.Block
 import io.github.hazymorning.balm.ui.blocks.BlocksScreen
+import io.github.hazymorning.balm.ui.cards.AddCardScreen
 import io.github.hazymorning.balm.ui.dashboard.DashboardScreen
 import io.github.hazymorning.balm.ui.editor.EditorScreen
 import io.github.hazymorning.balm.ui.onboarding.LoginScreen
@@ -87,7 +89,26 @@ fun BalmUi(
 
     // The dashboard is edited in place, under the screens it opens on the way, such as the code of a module.
     var editing by rememberSaveable { mutableStateOf(false) }
+    // A card just added from the picker, which the dashboard shows chosen.
+    var added by rememberSaveable { mutableStateOf<String?>(null) }
     LaunchedEffect(signedIn) { if (!signedIn) editing = false }
+    val editDashboard: () -> Unit = {
+        while (stack.isNotEmpty()) back()
+        editing = true
+    }
+    val cardAdded: (Block) -> Unit = { block ->
+        // From the list of modules the list shows it; from the dashboard the dashboard does.
+        if (stack.getOrNull(stack.lastIndex - 1) is Route.Blocks) {
+            back()
+        } else {
+            editDashboard()
+            added = block.id
+        }
+    }
+    val ownCard: (Block) -> Unit = { block ->
+        back()
+        navigate(Route.Editor(block.id))
+    }
     val covered = top != null || setup != Setup.Done
     LaunchedEffect(signedIn, covered) { onDashboardVisible(signedIn && !covered) }
 
@@ -108,6 +129,8 @@ fun BalmUi(
                 covered = covered,
                 editing = editing,
                 onEditingChange = { editing = it },
+                focus = added,
+                onFocused = { added = null },
                 onNavigate = navigate,
                 onReady = onDashboardReady,
                 onBackground = onDashboardBackground,
@@ -119,11 +142,7 @@ fun BalmUi(
                     if (route != null) {
                         Surface(Modifier.fillMaxSize(), color = BalmTheme.palette.canvas) {
                             screens.SaveableStateProvider(route.encode()) {
-                                Screen(graph, route, navigate, back) {
-                                    // Back to the dashboard, which frames its modules.
-                                    while (stack.isNotEmpty()) back()
-                                    editing = true
-                                }
+                                Screen(graph, route, Moves(navigate, back, editDashboard, cardAdded, ownCard))
                             }
                         }
                     }
@@ -166,11 +185,29 @@ private fun SaveFailedNotice() {
 /** Keys the screens by text: some routes hash differently in each process, which would lose their saved state. */
 private fun screenKey(route: Route?): String? = route?.encode()
 
+/** The ways from one screen to another. */
+private class Moves(
+    val navigate: (Route) -> Unit,
+    val back: () -> Unit,
+    val editDashboard: () -> Unit,
+    val cardAdded: (Block) -> Unit,
+    val ownCard: (Block) -> Unit,
+)
+
 @Composable
-private fun Screen(graph: AppGraph, route: Route, navigate: (Route) -> Unit, back: () -> Unit, editDashboard: () -> Unit) {
+private fun Screen(graph: AppGraph, route: Route, moves: Moves) {
+    val navigate = moves.navigate
+    val back = moves.back
     when (route) {
-        Route.Settings -> SettingsScreen(graph, onBack = back, onNavigate = navigate, onEditDashboard = editDashboard)
-        is Route.Blocks -> BlocksScreen(graph, route.kind, onBack = back, onOpen = { navigate(Route.Editor(it)) })
+        Route.Settings -> SettingsScreen(graph, onBack = back, onNavigate = navigate, onEditDashboard = moves.editDashboard)
+        is Route.Blocks -> BlocksScreen(
+            graph,
+            route.kind,
+            onBack = back,
+            onOpen = { navigate(Route.Editor(it)) },
+            onAddCard = { navigate(Route.AddCard()) },
+        )
+        is Route.AddCard -> AddCardScreen(graph, route.after, onBack = back, onAdded = moves.cardAdded, onOwn = moves.ownCard)
         is Route.Editor -> EditorScreen(graph, route.id, onBack = back)
         Route.Connection -> ConnectionScreen(graph, onBack = back, onNavigate = navigate)
         is Route.Login -> LoginScreen(graph, route.url, onBack = back, onSignedIn = back)

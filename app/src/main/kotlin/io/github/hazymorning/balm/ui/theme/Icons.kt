@@ -5,6 +5,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.addPathNodes
 import androidx.compose.ui.unit.dp
+import io.github.hazymorning.balm.content.HomeStyle
 
 /** The few icons the app needs, drawn from path data instead of a whole icon library. */
 object Icons {
@@ -99,6 +100,17 @@ object Icons {
             ".59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 " +
             "14 9.5 14z",
     )
+
+    private val symbols = HashMap<String, ImageVector>()
+
+    /** An icon of the Home style, the same the dashboard shows; its paths are drawn on a 960 square above zero. */
+    fun symbol(name: String): ImageVector = symbols.getOrPut(name) {
+        ImageVector.Builder(defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 960f, viewportHeight = 960f)
+            .addGroup(translationY = 960f)
+            .addPath(addPathNodes(HomeStyle.ICONS.getValue(name)), fill = SolidColor(Color.Black))
+            .clearGroup()
+            .build()
+    }
 
     private fun icon(path: String) = lazy {
         ImageVector.Builder(defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f)

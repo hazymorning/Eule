@@ -98,6 +98,8 @@ fun DashboardScreen(
     covered: Boolean,
     editing: Boolean,
     onEditingChange: (Boolean) -> Unit,
+    focus: String?,
+    onFocused: () -> Unit,
     onNavigate: (Route) -> Unit,
     onReady: () -> Unit,
     onBackground: (Int?) -> Unit,
@@ -168,8 +170,8 @@ fun DashboardScreen(
         bottom = (safe.getBottom(density) / density.density).roundToInt(),
         left = (safe.getLeft(density, direction) / density.density).roundToInt(),
     )
-    // While the dashboard is edited, the page makes room for the bar above it.
-    val pageInsets = if (editing) insets.copy(top = insets.top + EDIT_ROOM) else insets
+    // While the dashboard is edited, the page makes room for the bars above and below it.
+    val pageInsets = if (editing) insets.copy(top = insets.top + EDIT_ROOM, bottom = insets.bottom + ADD_ROOM) else insets
     val language = LocalConfiguration.current.locales[0].toLanguageTag()
     val empty = loaded && library.enabled(BlockKind.MODULE).isEmpty()
 
@@ -181,6 +183,13 @@ fun DashboardScreen(
     }
     LaunchedEffect(host, pageInsets) { host?.setInsets(pageInsets) }
     LaunchedEffect(editing) { if (!editing) chosen = null }
+    // A card just added shows chosen, with what can be done with it.
+    LaunchedEffect(focus, covered) {
+        if (focus != null && !covered) {
+            chosen = focus
+            onFocused()
+        }
+    }
     LaunchedEffect(host, editing, chosen) { host?.setEditing(editing, chosen) }
     BackHandler(enabled = editing && !covered) { onEditingChange(false) }
     LaunchedEffect(host == null, empty) { if (host == null || empty) readyCallback() }
@@ -291,7 +300,7 @@ fun DashboardScreen(
                 title = stringResource(R.string.dashboard_empty_title),
                 message = stringResource(R.string.dashboard_empty_message),
                 icon = Icons.Modules,
-                action = stringResource(R.string.dashboard_empty_action) to { onNavigate(Route.Blocks(BlockKind.MODULE)) },
+                action = stringResource(R.string.dashboard_empty_action) to { onNavigate(Route.AddCard()) },
                 secondary = stringResource(R.string.open_settings) to openSettings,
                 modifier = Modifier.testTag("dashboard-empty"),
             )
@@ -306,6 +315,14 @@ fun DashboardScreen(
             modifier = Modifier.align(Alignment.TopCenter),
         ) {
             EditBar(Color(base), barInk, barMuted) { onEditingChange(false) }
+        }
+        AnimatedVisibility(
+            visible = editing && !covered,
+            enter = fadeIn() + slideInVertically { it / 2 },
+            exit = fadeOut() + slideOutVertically { it / 2 },
+            modifier = Modifier.align(Alignment.BottomCenter),
+        ) {
+            AddBar(Color(base)) { onNavigate(Route.AddCard()) }
         }
         if (!covered && !editing) {
             Column(
@@ -336,7 +353,10 @@ fun DashboardScreen(
                 }
             }
         }
-        Snackbars(snackbars, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = SNACKBAR_LIFT))
+        Snackbars(
+            snackbars,
+            Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = if (editing) ADD_ROOM.dp else SNACKBAR_LIFT),
+        )
     }
 
     val block = chosen?.let { library[it] }
@@ -356,6 +376,10 @@ fun DashboardScreen(
             onEdit = {
                 chosen = null
                 onNavigate(Route.Editor(block.id))
+            },
+            onAddBelow = {
+                chosen = null
+                onNavigate(Route.AddCard(block.id))
             },
             onRename = {
                 naming = block.id to block.name
@@ -501,3 +525,4 @@ private const val BAND_INK = 0.62f
 private const val BAR_MUTED = 0.55f
 // Room for the bar above the page while it is edited, in CSS pixels.
 private const val EDIT_ROOM = 84
+private const val ADD_ROOM = 88

@@ -51,9 +51,15 @@ class LibraryStore(file: File, private val scope: CoroutineScope) {
         unreadable.value = false
     }
 
-    fun add(kind: BlockKind, name: String, content: String): Block {
+    /** Adds a block at the end, or right after the block [after]. */
+    fun add(kind: BlockKind, name: String, content: String, after: String? = null): Block {
         val block = Block(kind = kind, name = name, content = content)
-        change { it.copy(blocks = it.blocks + block) }
+        change { library ->
+            val at = after?.let { id -> library.blocks.indexOfFirst { it.id == id } } ?: -1
+            val blocks = library.blocks.toMutableList()
+            if (at < 0) blocks += block else blocks.add(at + 1, block)
+            library.copy(blocks = blocks)
+        }
         return block
     }
 

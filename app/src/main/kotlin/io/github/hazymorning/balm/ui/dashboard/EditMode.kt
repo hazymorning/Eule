@@ -34,6 +34,7 @@ import io.github.hazymorning.balm.AppGraph
 import io.github.hazymorning.balm.R
 import io.github.hazymorning.balm.data.Block
 import io.github.hazymorning.balm.data.BlockKind
+import io.github.hazymorning.balm.ui.PrimaryButton
 import io.github.hazymorning.balm.ui.theme.BalmTheme
 import io.github.hazymorning.balm.ui.theme.Icons
 import io.github.hazymorning.balm.ui.theme.Space
@@ -80,6 +81,24 @@ internal fun EditBar(background: Color, ink: Color, muted: Color, onDone: () -> 
     }
 }
 
+/** Below the dashboard while it is edited: the way to a new card. */
+@Composable
+internal fun AddBar(background: Color, onAdd: () -> Unit) {
+    val palette = BalmTheme.palette
+    Surface(color = background, shadowElevation = if (palette.isDark) 0.dp else 2.dp) {
+        PrimaryButton(
+            text = stringResource(R.string.card_add),
+            onClick = onAdd,
+            icon = Icons.Add,
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(horizontal = Space.l, vertical = Space.m)
+                .testTag("add-card"),
+        )
+    }
+}
+
 /** What can be done with one module of the dashboard, from changing its code to deleting it. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -89,6 +108,7 @@ internal fun ModuleSheet(
     canMoveUp: Boolean,
     canMoveDown: Boolean,
     onEdit: () -> Unit,
+    onAddBelow: () -> Unit,
     onRename: () -> Unit,
     onMove: (up: Boolean) -> Unit,
     onDuplicate: () -> Unit,
@@ -135,6 +155,7 @@ internal fun ModuleSheet(
                 }
             }
             SheetRow(stringResource(R.string.module_edit), Icons.Edit, onEdit, Modifier.testTag("module-edit"))
+            SheetRow(stringResource(R.string.module_add_below), Icons.Add, onAddBelow, Modifier.testTag("module-add-below"))
             SheetRow(stringResource(R.string.block_rename), Icons.Rename, onRename, Modifier.testTag("module-rename"))
             SheetRow(stringResource(R.string.block_duplicate), Icons.Copy, onDuplicate, Modifier.testTag("module-duplicate"))
             SheetRow(stringResource(R.string.module_hide), Icons.Hide, onHide, Modifier.testTag("module-hide"))

@@ -851,7 +851,19 @@
       document.documentElement.classList.add("balm-editing");
       follow();
     }
-    editing.selected = message.selected || null;
+    const selected = message.selected || null;
+    if (selected && selected !== editing.selected) reveal(selected);
+    editing.selected = selected;
+  }
+
+  // The chosen module comes into view above the app's sheet, which covers the lower part of the page.
+  function reveal(id) {
+    const section = document.getElementById(`module-${id}`);
+    const box = section && bounds(section);
+    if (!box || getComputedStyle(section.firstElementChild || section).position === "fixed") return;
+    const top = innerHeight * 0.16;
+    if (box.top >= top * 0.5 && box.bottom <= innerHeight * 0.45) return;
+    scrollBy({ top: box.top - top, behavior: "smooth" });
   }
 
   // The frames follow their modules as the page scrolls and changes, frame by frame.
@@ -920,6 +932,7 @@
       if (message.t === "states") apply(message);
       else if (message.t === "result") settle(message);
       else if (message.t === "editing") edit(message);
+      else if (message.t === "scroll") scrollTo({ top: message.top, behavior: "instant" });
     };
   }
 

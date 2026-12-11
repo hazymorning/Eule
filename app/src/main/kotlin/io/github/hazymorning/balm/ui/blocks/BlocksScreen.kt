@@ -69,6 +69,7 @@ import io.github.hazymorning.balm.ui.PrimaryButton
 import io.github.hazymorning.balm.ui.QuietButton
 import io.github.hazymorning.balm.ui.Snackbars
 import io.github.hazymorning.balm.ui.StateMessage
+import io.github.hazymorning.balm.ui.dashboard.usesOf
 import io.github.hazymorning.balm.ui.settings.BackupQuestion
 import io.github.hazymorning.balm.ui.settings.icon
 import io.github.hazymorning.balm.ui.settings.rememberTransfer
@@ -82,7 +83,7 @@ import kotlinx.coroutines.launch
 
 /** One of the three lists of the workshop: stylesheets, modules or scripts. */
 @Composable
-fun BlocksScreen(graph: AppGraph, kind: BlockKind, onBack: () -> Unit, onOpen: (String) -> Unit) {
+fun BlocksScreen(graph: AppGraph, kind: BlockKind, onBack: () -> Unit, onOpen: (String) -> Unit, onAddCard: () -> Unit) {
     val context = LocalContext.current
     val resources = LocalResources.current
     val scope = rememberCoroutineScope()
@@ -117,7 +118,9 @@ fun BlocksScreen(graph: AppGraph, kind: BlockKind, onBack: () -> Unit, onOpen: (
         }
     }
 
+    // A module is added as a card from the picker, which also offers HTML of one's own.
     fun create() {
+        if (kind == BlockKind.MODULE) return onAddCard()
         naming = NEW
         namingText = resources.getString(kind.defaultName, blocks.size + 1)
     }
@@ -202,6 +205,7 @@ fun BlocksScreen(graph: AppGraph, kind: BlockKind, onBack: () -> Unit, onOpen: (
                     val dragging = reorder.dragging == block.id
                     BlockRow(
                         block = block,
+                        uses = if (kind == BlockKind.MODULE) remember(block.content) { usesOf(graph, block) } else null,
                         dragging = dragging,
                         modifier = Modifier
                             .then(if (dragging) Modifier.zIndex(1f) else Modifier.animateItem())
@@ -280,6 +284,7 @@ fun BlocksScreen(graph: AppGraph, kind: BlockKind, onBack: () -> Unit, onOpen: (
 @Composable
 private fun BlockRow(
     block: Block,
+    uses: String?,
     dragging: Boolean,
     modifier: Modifier,
     handle: Modifier,
@@ -329,14 +334,14 @@ private fun BlockRow(
             Spacer(Modifier.size(Space.xs))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
                 Text(block.name, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                // A module says what it shows; stylesheets and scripts say how long they are.
+                val about = uses ?: pluralStringResource(R.plurals.block_lines, lines, lines)
                 Text(
-                    if (block.enabled) {
-                        pluralStringResource(R.plurals.block_lines, lines, lines)
-                    } else {
-                        stringResource(R.string.block_off, pluralStringResource(R.plurals.block_lines, lines, lines))
-                    },
+                    if (block.enabled) about else stringResource(R.string.block_off, about),
                     style = MaterialTheme.typography.bodyMedium,
                     color = palette.inkMuted,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
             Spacer(Modifier.size(Space.s))
