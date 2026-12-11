@@ -83,6 +83,7 @@ object Icons {
             "2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z",
     )
     val Home by icon("M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z")
+    val PullDown by icon("M20 12l-1.41-1.41L13 16.17V4h-2v12.17l-5.58-5.59L4 12l8 8 8-8z")
     val MoveUp by icon("M7.41 15.41L12 10.83l4.59 4.58L18 14l-6-6-6 6z")
     val MoveDown by icon("M7.41 8.59L12 13.17l4.59-4.58L18 10l-6 6-6-6 1.41-1.41z")
     val Search by icon(

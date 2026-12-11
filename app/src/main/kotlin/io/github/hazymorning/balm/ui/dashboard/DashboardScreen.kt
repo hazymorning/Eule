@@ -4,25 +4,25 @@ import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.view.View
 import android.view.ViewGroup
-import androidx.core.net.toUri
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animate
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.exclude
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.shape.CircleShape
@@ -36,6 +36,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -44,6 +45,9 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -55,6 +59,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.graphics.ColorUtils
+import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.hazymorning.balm.AppGraph
 import io.github.hazymorning.balm.R
@@ -72,6 +78,7 @@ import io.github.hazymorning.balm.web.PageHost
 import io.github.hazymorning.balm.web.PageProblem
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
@@ -99,12 +106,14 @@ fun DashboardScreen(
     val readyCallback by rememberUpdatedState(onReady)
     val backgroundCallback by rememberUpdatedState(onBackground)
     var generation by remember { mutableIntStateOf(0) }
+    var pageColor by remember { mutableStateOf(graph.settings.settings.value.dashboardBackground) }
     var lastProblem by remember { mutableStateOf("" to 0L) }
 
     val hostScope = remember(generation) { CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate) }
     val host = remember(generation) {
         PageHost.create(context, graph, hostScope, object : PageHost.Listener {
             override fun onReady(background: Int?) {
+                pageColor = background
                 backgroundCallback(background)
                 readyCallback()
             }
@@ -165,20 +174,65 @@ fun DashboardScreen(
         }
     }
 
+    val talkBack = touchExploration()
+    val full = with(density) { SettingsBandHeight.toPx() }
+    val quick = with(density) { QUICK_FLING.toPx() }
+    var shown by remember { mutableFloatStateOf(0f) }
+    var settle by remember { mutableStateOf<Job?>(null) }
+    LaunchedEffect(talkBack, covered, full) {
+        settle?.cancel()
+        shown = if (talkBack && !covered) full else 0f
+    }
+    val pull = remember(full, quick) {
+        object : Pull {
+            override val shown: Float get() = shown
+
+            override fun drag(by: Float) {
+                settle?.cancel()
+                shown = (shown + by).coerceIn(0f, full)
+            }
+
+            override fun release(velocity: Float) {
+                val target = when {
+                    velocity > quick -> full
+                    velocity < -quick -> 0f
+                    shown > full / 2 -> full
+                    else -> 0f
+                }
+                settle?.cancel()
+                settle = uiScope.launch { animate(shown, target) { value, _ -> shown = value } }
+            }
+        }
+    }
+    val settingsFound = graph.settings.settings.collectAsStateWithLifecycle().value.settingsFound
+    val openSettings = {
+        graph.settings.update { it.copy(settingsFound = true) }
+        onNavigate(Route.Settings)
+    }
+    val palette = BalmTheme.palette
+    val base = pageColor ?: palette.canvas.toArgb()
+    val lightPage = ColorUtils.calculateLuminance(base) > 0.5
+    val bandColor = Color(ColorUtils.blendARGB(base, android.graphics.Color.BLACK, if (lightPage) BAND_SHADE_LIGHT else BAND_SHADE_DARK))
+    val bandInk = Color(ColorUtils.blendARGB(base, if (lightPage) android.graphics.Color.BLACK else android.graphics.Color.WHITE, BAND_INK))
+    val dashboardShown = host != null && !covered && !empty
+
     Box(Modifier.fillMaxSize()) {
         if (host != null) {
             val description = stringResource(R.string.dashboard_description)
             key(host) {
                 AndroidView(
-                    factory = {
-                        host.webView.apply {
-                            (parent as? ViewGroup)?.removeView(this)
-                            layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+                    factory = { context ->
+                        PullFrame(context, pull).apply {
+                            val page = host.webView
+                            (page.parent as? ViewGroup)?.removeView(page)
+                            addView(page, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
                         }
                     },
                     modifier = Modifier
                         .fillMaxSize()
                         .imePadding()
+                        // With TalkBack the band stays open above the page, which cannot be pulled then.
+                        .then(if (talkBack) Modifier.padding(top = SettingsBandHeight) else Modifier.graphicsLayer { translationY = shown })
                         .semantics { contentDescription = description },
                     update = { it.visibility = if (covered || empty) View.INVISIBLE else View.VISIBLE },
                 )
@@ -190,13 +244,14 @@ fun DashboardScreen(
                 message = stringResource(R.string.webview_missing_message),
                 icon = Icons.Warning,
                 action = stringResource(R.string.webview_missing_action) to { openWebViewUpdate(context) },
+                secondary = stringResource(R.string.open_settings) to openSettings,
                 modifier = Modifier.testTag("dashboard-error"),
             )
             empty && unreadable -> StateMessage(
                 title = stringResource(R.string.library_unreadable),
                 message = stringResource(R.string.library_unreadable_message),
                 icon = Icons.Warning,
-                action = stringResource(R.string.open_settings) to { onNavigate(Route.Settings) },
+                action = stringResource(R.string.open_settings) to openSettings,
                 secondary = stringResource(R.string.action_dismiss) to graph.library::dismissLoadFailure,
                 modifier = Modifier.testTag("dashboard-error"),
             )
@@ -205,20 +260,29 @@ fun DashboardScreen(
                 message = stringResource(R.string.dashboard_empty_message),
                 icon = Icons.Modules,
                 action = stringResource(R.string.dashboard_empty_action) to { onNavigate(Route.Blocks(BlockKind.MODULE)) },
+                secondary = stringResource(R.string.open_settings) to openSettings,
                 modifier = Modifier.testTag("dashboard-empty"),
             )
         }
+        if (dashboardShown) {
+            SettingsBand({ shown }, full, insets.top.dp, bandColor, bandInk, openSettings)
+        }
         if (!covered) {
-            Row(
+            Column(
                 Modifier
-                    .align(Alignment.BottomCenter)
-                    .fillMaxWidth()
-                    .navigationBarsPadding()
-                    .imePadding()
-                    .padding(horizontal = Space.l + Space.xs, vertical = Space.l + Space.xs),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(Space.m),
+                    .align(Alignment.TopCenter)
+                    .statusBarsPadding()
+                    .padding(horizontal = Space.l, vertical = Space.m)
+                    .graphicsLayer {
+                        translationY = if (talkBack) 0f else shown
+                        alpha = if (talkBack) 1f else 1f - (shown / full).coerceIn(0f, 1f)
+                    },
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(Space.s),
             ) {
+                AnimatedVisibility(visible = dashboardShown && !settingsFound && !talkBack, enter = fadeIn(), exit = fadeOut()) {
+                    PullHint(onClick = openSettings)
+                }
                 AnimatedVisibility(
                     visible = status is ConnectionStatus.LoginRequired || showOffline,
                     enter = fadeIn(),
@@ -230,28 +294,31 @@ fun DashboardScreen(
                         onSignIn = { onNavigate(Route.Login()) },
                     )
                 }
-                Spacer(Modifier.weight(1f))
-                SettingsButton(onClick = { onNavigate(Route.Settings) })
             }
         }
-        Snackbars(snackbars, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 76.dp))
+        Snackbars(snackbars, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = SNACKBAR_LIFT))
     }
 }
 
+/** Until the band behind the dashboard was used once, this says where the settings are. */
 @Composable
-private fun SettingsButton(onClick: () -> Unit) {
+private fun PullHint(onClick: () -> Unit) {
     val palette = BalmTheme.palette
-    val label = stringResource(R.string.open_settings)
     Surface(
         onClick = onClick,
         shape = CircleShape,
         color = palette.raised,
-        contentColor = palette.ink,
+        contentColor = palette.inkMuted,
         shadowElevation = if (palette.isDark) 0.dp else 3.dp,
-        modifier = Modifier.size(52.dp).testTag("open-settings").semantics { contentDescription = label },
+        modifier = Modifier.heightIn(min = 48.dp).testTag("settings-hint"),
     ) {
-        Box(contentAlignment = Alignment.Center) {
-            Icon(Icons.Settings, contentDescription = null, modifier = Modifier.size(24.dp))
+        Row(
+            Modifier.padding(horizontal = Space.l + Space.xs, vertical = Space.m),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Space.s + Space.xs),
+        ) {
+            Icon(Icons.PullDown, contentDescription = null, modifier = Modifier.size(18.dp))
+            Text(stringResource(R.string.settings_pull_hint), style = MaterialTheme.typography.labelLarge)
         }
     }
 }
@@ -330,3 +397,10 @@ private fun openWebViewUpdate(context: android.content.Context) {
 
 private const val OFFLINE_HINT_DELAY = 2_000L
 private const val PROBLEM_REPEAT = 4_000L
+private val QUICK_FLING = 400.dp
+// Above a menu bar at the page's bottom.
+private val SNACKBAR_LIFT = 104.dp
+// The band is a little darker than the page; on a dark page it takes more to show at all.
+private const val BAND_SHADE_LIGHT = 0.06f
+private const val BAND_SHADE_DARK = 0.3f
+private const val BAND_INK = 0.62f

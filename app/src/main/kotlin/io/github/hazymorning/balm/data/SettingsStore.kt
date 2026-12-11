@@ -12,6 +12,8 @@ data class Settings(
     val examplesCreated: Boolean = false,
     /** The dashboard's background, so that the window matches it before the page is drawn. */
     val dashboardBackground: Int? = null,
+    /** The settings were opened from the band behind the dashboard once; until then a hint tells of it. */
+    val settingsFound: Boolean = false,
 )
 
 class SettingsStore(file: File) {

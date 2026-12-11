@@ -49,6 +49,7 @@
     <string name="webview_missing_message">Das Dashboard braucht ein aktuelles Android System WebView.</string>
     <string name="webview_missing_action">Im Play Store öffnen</string>
     <string name="dashboard_empty_title">Noch ist hier nichts</string>
+    <string name="settings_pull_hint">Nach unten ziehen für Einstellungen</string>
     <string name="dashboard_empty_message">Module sind die Karten deines Dashboards. Lege eines in HTML an oder schalte ein vorhandenes ein.</string>
     <string name="dashboard_empty_action">Modul anlegen</string>
 

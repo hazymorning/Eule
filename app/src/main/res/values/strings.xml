@@ -51,6 +51,7 @@
     <string name="webview_missing_message">The dashboard needs an up-to-date Android System WebView.</string>
     <string name="webview_missing_action">Open in Play Store</string>
     <string name="dashboard_empty_title">Nothing here yet</string>
+    <string name="settings_pull_hint">Pull down for settings</string>
     <string name="dashboard_empty_message">Modules are the cards of your dashboard. Create one in HTML, or switch on one you already have.</string>
     <string name="dashboard_empty_action">Create a module</string>
 
