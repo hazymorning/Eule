@@ -854,8 +854,9 @@
     if (root) return;
     root = document.querySelector("[data-balm-root]") || document.body;
     insertModules();
-    bindTree(root);
-    observer.observe(root, { childList: true, subtree: true, attributes: true, characterData: true });
+    // What scripts add outside the board, such as a dialog on the body, follows the same rules as the modules.
+    bindTree(document.body);
+    observer.observe(document.body, { childList: true, subtree: true, attributes: true, characterData: true });
   }
 
   function reveal() {
