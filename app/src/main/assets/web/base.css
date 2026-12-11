@@ -82,6 +82,13 @@ html.balm-editing body {
   padding-bottom: calc(var(--balm-inset-bottom, 0px) + 50vh);
 }
 
+/* While the dashboard is edited, a finger that holds or drags a card never selects text, whatever a module sets. */
+html.balm-editing,
+html.balm-editing * {
+  -webkit-user-select: none !important;
+  user-select: none !important;
+}
+
 /* While the dashboard is edited, each module wears a frame with its name. */
 #balm-edit {
   all: initial;

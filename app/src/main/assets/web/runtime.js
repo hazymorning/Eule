@@ -887,6 +887,7 @@
       document.documentElement.append(layer);
       editing = { layer, frames: new Map(), frame: 0, selected: null };
       document.documentElement.classList.add("balm-editing");
+      getSelection()?.removeAllRanges();
       follow();
     }
     const selected = message.selected || null;
@@ -999,6 +1000,7 @@
     }
     Object.assign(held, { section, lifted: true, moved: false, bin: false, dx: 0, dy: 0, offsetX: held.x - box.left, offsetY: held.y - box.top });
     section.classList.add("balm-lifted");
+    getSelection()?.removeAllRanges();
     try {
       held.frame.setPointerCapture(held.pointer);
     } catch (error) {
@@ -1126,6 +1128,10 @@
     if (grab && grab.lifted) event.preventDefault();
   }, { passive: false });
   addEventListener("contextmenu", (event) => {
+    if (editing) event.preventDefault();
+  });
+  // Nor does a long press start a selection that the drag would then stretch.
+  document.addEventListener("selectstart", (event) => {
     if (editing) event.preventDefault();
   });
 
