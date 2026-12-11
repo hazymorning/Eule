@@ -154,6 +154,10 @@ def switch_it(names, token):
 
 def main():
     apk = sys.argv[1]
+    # Both earlier versions are part of the check; without one of them it proves nothing.
+    for earlier in ("old.apk", "previous.apk"):
+        if not os.path.exists(earlier):
+            sys.exit(f"{earlier} is missing: there is nothing to install over")
     token = ha_token()
     names = {}
     for entity in ha("/api/states", token=token):
@@ -170,15 +174,14 @@ def main():
     sign_in()
     switch_it(names, token)
 
-    if os.path.exists("previous.apk"):
-        run("uninstall", PACKAGE)
-        adb("install", "previous.apk")
-        start("the previous own version")
-        sign_in()
-        example_switch(names)
-        adb("install", "-r", apk)
-        start(f"{apk} over the previous own version")
-        switch_it(names, token)
+    run("uninstall", PACKAGE)
+    adb("install", "previous.apk")
+    start("the previous own version")
+    sign_in()
+    example_switch(names)
+    adb("install", "-r", apk)
+    start(f"{apk} over the previous own version")
+    switch_it(names, token)
 
 
 main()
