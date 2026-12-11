@@ -61,6 +61,7 @@ object Cards {
         val clear: String = string(R.string.example_clear)
         val idle: String = string(R.string.example_idle)
         val noEvents: String = string(R.string.example_no_events)
+        val noChoices: String = string(R.string.example_no_choices)
         val start: String = string(R.string.example_start)
         val pause: String = string(R.string.example_pause)
         val dock: String = string(R.string.example_dock)
@@ -490,23 +491,23 @@ object Cards {
     }
 
     /** A helper with a few choices, such as a phase: one button each, made from what Home Assistant offers. */
-    fun choice(entity: EntityState, icon: String = "tune"): String {
+    fun choice(entity: EntityState, texts: Texts, icon: String = "tune"): String {
         val id = entity.entityId
         return """
             |<div class="card choice" data-entity="$id">
             |  <span class="choice-title"><i class="icon icon-$icon"></i><span class="name">{{ $id.friendly_name }}</span></span>
-            |  <div class="options" data-options="$id"></div>
+            |  <div class="options" data-options="$id" data-none="${escape(texts.noChoices)}"></div>
             |</div>
         """.trimMargin()
     }
 
     /** A player's sources, such as a television's apps or an amplifier's inputs, one button each. */
-    fun sources(entity: EntityState, icon: String = "apps"): String {
+    fun sources(entity: EntityState, texts: Texts, icon: String = "apps"): String {
         val id = entity.entityId
         return """
             |<div class="card choice" data-entity="$id">
             |  <span class="choice-title"><i class="icon icon-$icon"></i><span class="name">{{ $id.friendly_name }}</span></span>
-            |  <div class="options" data-options="$id" data-list="source_list" data-choose="media_player.select_source" data-key="source" data-current="source"></div>
+            |  <div class="options" data-options="$id" data-list="source_list" data-choose="media_player.select_source" data-key="source" data-current="source" data-none="${escape(texts.noChoices)}"></div>
             |</div>
         """.trimMargin()
     }

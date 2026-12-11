@@ -374,6 +374,7 @@
     <string name="example_clear">Clear</string>
     <string name="example_idle">Not running</string>
     <string name="example_no_events">No events</string>
+    <string name="example_no_choices">Nothing to choose from</string>
     <string name="example_start">Start</string>
     <string name="example_pause">Pause</string>
     <string name="example_dock">Dock</string>

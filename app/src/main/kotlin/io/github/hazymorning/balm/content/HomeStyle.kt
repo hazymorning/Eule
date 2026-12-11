@@ -1965,6 +1965,14 @@ object HomeStyle {
               const options = ha.attr(id, box.dataset.list || "options") || [];
               if (JSON.stringify(options) !== offered) {
                 offered = JSON.stringify(options);
+                // Nothing to choose from, such as a player that names no sources: the card says so.
+                if (!options.length) {
+                  const none = document.createElement("span");
+                  none.className = "status";
+                  none.textContent = box.dataset.none || "";
+                  box.replaceChildren(none);
+                  return;
+                }
                 box.replaceChildren(...options.map((option) => {
                   const button = document.createElement("button");
                   button.className = "mode";
