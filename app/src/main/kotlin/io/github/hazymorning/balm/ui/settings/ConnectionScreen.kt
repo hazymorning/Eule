@@ -110,9 +110,7 @@ fun ConnectionScreen(graph: AppGraph, onBack: () -> Unit, onNavigate: (Route) ->
                     icon = Icons.Link,
                     trailing = {
                         if (status is ConnectionStatus.LoginRequired) {
-                            QuietButton(stringResource(R.string.connection_sign_in_again), {
-                                server?.let { onNavigate(Route.Login(it.url)) }
-                            })
+                            QuietButton(stringResource(R.string.connection_sign_in_again), { onNavigate(Route.Login()) })
                         } else {
                             QuietButton(stringResource(R.string.connection_retry), graph::connectNow)
                         }
@@ -157,7 +155,7 @@ fun ConnectionScreen(graph: AppGraph, onBack: () -> Unit, onNavigate: (Route) ->
                     title = stringResource(R.string.connection_sign_in_again),
                     subtitle = stringResource(R.string.connection_sign_in_again_hint),
                     icon = Icons.Refresh,
-                    onClick = { server?.let { onNavigate(Route.Login(it.url)) } },
+                    onClick = { onNavigate(Route.Login()) },
                 )
                 ListRow(
                     title = stringResource(R.string.connection_logout),

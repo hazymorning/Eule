@@ -11,14 +11,15 @@ sealed interface Route {
     data class Blocks(val kind: BlockKind) : Route
     data class Editor(val id: String) : Route
     data object Connection : Route
-    data class Login(val url: String) : Route
+    /** The login page at [url]; without one, the signed-in server's, at whichever of its addresses answers. */
+    data class Login(val url: String? = null) : Route
 
     fun encode(): String = when (this) {
         Settings -> "settings"
         is Blocks -> "blocks:${kind.name}"
         is Editor -> "editor:$id"
         Connection -> "connection"
-        is Login -> "login:$url"
+        is Login -> "login:${url.orEmpty()}"
     }
 
     companion object {
@@ -30,7 +31,7 @@ sealed interface Route {
                 "blocks" -> BlockKind.entries.firstOrNull { it.name == argument }?.let(::Blocks)
                 "editor" -> Editor(argument)
                 "connection" -> Connection
-                "login" -> Login(argument)
+                "login" -> Login(argument.ifEmpty { null })
                 else -> null
             }
         }

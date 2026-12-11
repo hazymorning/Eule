@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -48,19 +49,33 @@ import kotlin.math.roundToInt
 
 private enum class LoginPhase { LOADING, SHOWN, SIGNING_IN, PAGE_FAILED, REJECTED, FAILED }
 
-/** Home Assistant's own login page; the app only catches the redirect at its end. */
+/**
+ * Home Assistant's own login page; the app only catches the redirect at its end. Without [url] it signs in again to
+ * the server it knows, through the first of its addresses that answers now: away from home that is rarely the one
+ * of the first login.
+ */
 @Composable
-fun LoginScreen(graph: AppGraph, url: String, onBack: () -> Unit, onSignedIn: () -> Unit) {
-    val base = remember(url) { url.toHttpUrlOrNull() }
+fun LoginScreen(graph: AppGraph, url: String?, onBack: () -> Unit, onSignedIn: () -> Unit) {
+    var base by remember(url) { mutableStateOf(url?.toHttpUrlOrNull()) }
     val state = rememberSaveable { UUID.randomUUID().toString() }
     var phase by remember { mutableStateOf(LoginPhase.LOADING) }
     var attempt by remember { mutableIntStateOf(0) }
+    if (url == null) {
+        LaunchedEffect(attempt) {
+            base = null
+            base = graph.candidates().firstNotNullOfOrNull { address ->
+                (ServerCheck.check(graph.http, address.toString()) as? ServerCheck.Result.Ok)?.url
+            }
+            if (base == null) phase = LoginPhase.PAGE_FAILED
+        }
+    }
     val scope = rememberCoroutineScope()
     val signedIn by rememberUpdatedState(onSignedIn)
     val palette = BalmTheme.palette
 
     fun finish(result: Result<String>) {
-        if (phase == LoginPhase.SIGNING_IN || base == null) return
+        val address = base ?: return
+        if (phase == LoginPhase.SIGNING_IN) return
         val code = result.getOrElse {
             phase = LoginPhase.REJECTED
             return
@@ -68,8 +83,8 @@ fun LoginScreen(graph: AppGraph, url: String, onBack: () -> Unit, onSignedIn: ()
         phase = LoginPhase.SIGNING_IN
         scope.launch {
             phase = try {
-                graph.signIn(base, code)
-                WebStorage.getInstance().deleteOrigin(base.newBuilder().encodedPath("/").build().toString().removeSuffix("/"))
+                graph.signIn(address, code)
+                WebStorage.getInstance().deleteOrigin(address.newBuilder().encodedPath("/").build().toString().removeSuffix("/"))
                 signedIn()
                 LoginPhase.SIGNING_IN
             } catch (e: CancellationException) {
@@ -82,18 +97,19 @@ fun LoginScreen(graph: AppGraph, url: String, onBack: () -> Unit, onSignedIn: ()
         }
     }
 
+    val address = base
     Column(Modifier.fillMaxSize()) {
         Header(
             title = stringResource(R.string.login_title),
-            subtitle = base?.host,
+            subtitle = address?.host,
             onBack = onBack,
         )
         Box(Modifier.fillMaxWidth().weight(1f).imePadding().navigationBarsPadding()) {
-            if (base != null && phase != LoginPhase.PAGE_FAILED) {
+            if (address != null && phase != LoginPhase.PAGE_FAILED) {
                 LoginPage(
                     key = attempt,
-                    start = graph.auth.authorizeUrl(base, state).toString(),
-                    host = base.host,
+                    start = graph.auth.authorizeUrl(address, state).toString(),
+                    host = address.host,
                     onRedirect = { redirect -> graph.auth.codeFromRedirect(redirect, state) },
                     onResult = ::finish,
                     onShown = { if (phase == LoginPhase.LOADING) phase = LoginPhase.SHOWN },

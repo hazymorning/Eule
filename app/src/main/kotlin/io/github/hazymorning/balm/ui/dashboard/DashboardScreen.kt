@@ -94,7 +94,6 @@ fun DashboardScreen(
     // The library and the last known states come from disk; until then there is nothing true to show.
     val loaded by graph.ready.collectAsStateWithLifecycle()
     val status by graph.connection.status.collectAsStateWithLifecycle()
-    val server by graph.servers.server.collectAsStateWithLifecycle()
     val snackbars = remember { SnackbarHostState() }
     val describe = rememberProblemText()
     val readyCallback by rememberUpdatedState(onReady)
@@ -228,7 +227,7 @@ fun DashboardScreen(
                     ConnectionHint(
                         status = status,
                         onRetry = graph.connection::retryNow,
-                        onSignIn = { server?.let { onNavigate(Route.Login(it.url)) } },
+                        onSignIn = { onNavigate(Route.Login()) },
                     )
                 }
                 Spacer(Modifier.weight(1f))

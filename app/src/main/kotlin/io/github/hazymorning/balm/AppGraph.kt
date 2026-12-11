@@ -294,7 +294,8 @@ class AppGraph(private val app: Application) {
         }
     }
 
-    private suspend fun candidates(): List<HttpUrl> = withContext(Dispatchers.IO) {
+    /** The server's addresses in the order to try them on the network the phone is on now. */
+    suspend fun candidates(): List<HttpUrl> = withContext(Dispatchers.IO) {
         val server = servers.server.value ?: return@withContext emptyList()
         AddressPolicy.candidates(
             all = server.candidates().filter(LocalAddress::allowed),
