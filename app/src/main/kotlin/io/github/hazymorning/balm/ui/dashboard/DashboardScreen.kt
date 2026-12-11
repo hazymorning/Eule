@@ -218,9 +218,20 @@ fun DashboardScreen(
     val quick = with(density) { QUICK_FLING.toPx() }
     var shown by remember { mutableFloatStateOf(0f) }
     var settle by remember { mutableStateOf<Job?>(null) }
-    LaunchedEffect(talkBack, covered, full, editing) {
+    // A screen that opens fades in over the dashboard as it is; only once it covers it whole does the page go out of
+    // sight and back to its place, so that nothing jumps under the fade.
+    var hidden by remember { mutableStateOf(covered) }
+    LaunchedEffect(covered) {
+        if (covered) {
+            delay(COVER_FADE)
+            hidden = true
+        } else {
+            hidden = false
+        }
+    }
+    LaunchedEffect(talkBack, hidden, full, editing) {
         settle?.cancel()
-        shown = if (talkBack && !covered && !editing) full else 0f
+        shown = if (talkBack && !hidden && !editing) full else 0f
     }
     val pullable by rememberUpdatedState(!editing && !popups)
     val pull = remember(full, quick) {
@@ -257,7 +268,7 @@ fun DashboardScreen(
     val bandInk = Color(ColorUtils.blendARGB(base, if (lightPage) android.graphics.Color.BLACK else android.graphics.Color.WHITE, BAND_INK))
     val barInk = if (lightPage) palette.ink else Color(0xFFE3E3E3)
     val barMuted = Color(ColorUtils.blendARGB(base, if (lightPage) android.graphics.Color.BLACK else android.graphics.Color.WHITE, BAR_MUTED))
-    val dashboardShown = host != null && !covered && !empty
+    val dashboardShown = host != null && !hidden && !empty
 
     Box(Modifier.fillMaxSize()) {
         if (host != null) {
@@ -283,7 +294,7 @@ fun DashboardScreen(
                             },
                         )
                         .semantics { contentDescription = description },
-                    update = { it.visibility = if (covered || empty) View.INVISIBLE else View.VISIBLE },
+                    update = { it.visibility = if (hidden || empty) View.INVISIBLE else View.VISIBLE },
                 )
             }
         }
@@ -523,6 +534,8 @@ private fun openWebViewUpdate(context: android.content.Context) {
 
 private const val OFFLINE_HINT_DELAY = 2_000L
 private const val PROBLEM_REPEAT = 4_000L
+// Longer than the fade of a screen that opens above the dashboard.
+private const val COVER_FADE = 450L
 private val QUICK_FLING = 400.dp
 // Above a menu bar at the page's bottom.
 private val SNACKBAR_LIFT = 104.dp
