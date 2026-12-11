@@ -61,7 +61,9 @@ import io.github.hazymorning.balm.ui.theme.BalmTheme
 import io.github.hazymorning.balm.ui.theme.Icons
 import io.github.hazymorning.balm.ui.theme.Space
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @Composable
 fun SettingsScreen(graph: AppGraph, onBack: () -> Unit, onNavigate: (Route) -> Unit, onEditDashboard: () -> Unit) {
@@ -88,7 +90,7 @@ fun SettingsScreen(graph: AppGraph, onBack: () -> Unit, onNavigate: (Route) -> U
     val exportBackup = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(Transfer.BACKUP_MIME)) { uri ->
         if (uri != null) {
             scope.launch {
-                val saved = runCatching { Transfer.write(context, uri, Transfer.backup(graph.library.library.value)) }.isSuccess
+                val saved = runCatching { Transfer.write(context, uri, everything(graph)) }.isSuccess
                 say(resources.getString(if (saved) R.string.backup_saved else R.string.file_write_failed))
             }
         }
@@ -151,6 +153,14 @@ fun SettingsScreen(graph: AppGraph, onBack: () -> Unit, onNavigate: (Route) -> U
                         )
                     }
                 }
+                ListRow(
+                    title = stringResource(R.string.fonts_title),
+                    subtitle = settings.dashboardFont ?: stringResource(R.string.fonts_page_own),
+                    icon = Icons.Fonts,
+                    onClick = { onNavigate(Route.Fonts) },
+                    trailing = { Icon(Icons.ChevronRight, contentDescription = null, tint = palette.inkFaint) },
+                    modifier = Modifier.testTag("open-fonts"),
+                )
             }
 
             SectionTitle(stringResource(R.string.settings_templates))
@@ -168,7 +178,11 @@ fun SettingsScreen(graph: AppGraph, onBack: () -> Unit, onNavigate: (Route) -> U
                     icon = Icons.Copy,
                     onClick = {
                         val catalog = graph.catalog.catalog.value
-                        val copied = copyToClipboard(context, resources.getString(R.string.template_label), AiTemplate.build(context, catalog))
+                        val copied = copyToClipboard(
+                            context,
+                            resources.getString(R.string.template_label),
+                            AiTemplate.build(context, catalog, graph.fonts.fonts.value),
+                        )
                         say(
                             resources.getString(
                                 when {
@@ -199,7 +213,7 @@ fun SettingsScreen(graph: AppGraph, onBack: () -> Unit, onNavigate: (Route) -> U
                         scope.launch {
                             try {
                                 val intent = Transfer.shareIntent(
-                                    context, Transfer.backupName(), Transfer.BACKUP_MIME, Transfer.backup(graph.library.library.value),
+                                    context, Transfer.backupName(), Transfer.BACKUP_MIME, everything(graph),
                                 )
                                 context.startActivity(intent)
                             } catch (e: CancellationException) {
@@ -278,6 +292,11 @@ private fun Choice(title: String, content: @Composable () -> Unit) {
         Text(title, style = MaterialTheme.typography.titleMedium)
         content()
     }
+}
+
+/** The whole library with the user's fonts, made away from the main thread: fonts can be large. */
+private suspend fun everything(graph: AppGraph): String = withContext(Dispatchers.IO) {
+    Transfer.backup(graph.library.library.value, graph.fonts.fonts.value.mapNotNull { font -> runCatching { font to graph.fonts.bytes(font) }.getOrNull() })
 }
 
 @Composable

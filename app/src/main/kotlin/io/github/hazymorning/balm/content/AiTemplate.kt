@@ -3,6 +3,7 @@ package io.github.hazymorning.balm.content
 import android.content.Context
 import io.github.hazymorning.balm.R
 import io.github.hazymorning.balm.data.Catalog
+import io.github.hazymorning.balm.data.FontFile
 import io.github.hazymorning.balm.ha.EntityState
 
 /** The format rules and the user's entities, as a prompt for an AI assistant that writes modules. */
@@ -13,7 +14,7 @@ object AiTemplate {
     private const val MAX_LENGTH = 200_000
     private const val NOTE_ROOM = 200
 
-    fun build(context: Context, catalog: Catalog?): String {
+    fun build(context: Context, catalog: Catalog?, fonts: List<FontFile> = emptyList()): String {
         val rules = context.resources.openRawResource(R.raw.ai_template).use { it.readBytes().decodeToString() }
         val none = context.getString(R.string.template_unknown)
         val domains = catalog?.domains.orEmpty() + setOf("homeassistant", "notify", "scene", "script")
@@ -40,7 +41,11 @@ object AiTemplate {
             if (left > 0) kept += context.resources.getQuantityString(R.plurals.template_more_entities, left, left)
             kept.joinToString("\n")
         }
-        return rules.replace("[[entities]]", entities).replace("[[actions]]", actions)
+        // Each family once, with the weights and slants it has, such as "Inter (400, 700 italic)".
+        val families = fonts.groupBy { it.family }.entries.joinToString(", ") { (family, faces) ->
+            family + faces.joinToString(", ", " (", ")") { if (it.italic) "${it.weight} italic" else "${it.weight}" }
+        }.ifEmpty { context.getString(R.string.template_no_fonts) }
+        return rules.replace("[[entities]]", entities).replace("[[actions]]", actions).replace("[[fonts]]", families)
     }
 
     private fun line(entity: EntityState, attributes: Boolean): String = buildString {

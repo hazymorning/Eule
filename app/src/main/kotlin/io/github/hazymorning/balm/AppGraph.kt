@@ -12,6 +12,7 @@ import io.github.hazymorning.balm.content.Examples
 import io.github.hazymorning.balm.data.Block
 import io.github.hazymorning.balm.data.CatalogStore
 import io.github.hazymorning.balm.data.DraftStore
+import io.github.hazymorning.balm.data.FontStore
 import io.github.hazymorning.balm.data.LegacyData
 import io.github.hazymorning.balm.data.LibraryStore
 import io.github.hazymorning.balm.data.Server
@@ -89,6 +90,7 @@ class AppGraph(private val app: Application) {
     val settings = SettingsStore(File(local, "settings.json"))
     val drafts = DraftStore(File(local, "drafts.json"))
     val library = LibraryStore(File(shared, LIBRARY_FILE), scope)
+    val fonts = FontStore(File(shared, "fonts"))
     val stateCache = StateCache(File(local, "states.json"), entities, scope)
     private val networks = NetworkFingerprint(app.getSystemService(ConnectivityManager::class.java))
     private val credentials = object : Credentials {
@@ -124,6 +126,7 @@ class AppGraph(private val app: Application) {
         signedInState.value = servers.server.value != null && tokens.exists()
         scope.launch(Dispatchers.IO) {
             library.load()
+            fonts.load()
             stateCache.load()
             drafts.load()
             readyState.value = true

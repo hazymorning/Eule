@@ -12,6 +12,7 @@ Please write parts of my Home Assistant dashboard for the Android app Balm. Balm
 - Unknown entities show `⚠ entity_id` and refuse taps; taps on `unavailable` entities and taps with broken `data-params` are refused with a short notice.
 - Scripts are plain JavaScript for the whole dashboard. `window.ha` offers `ha.state(id)`, `ha.attr(id, name)`, `ha.entity(id)`, `ha.call("light.turn_on", {brightness: 120}, {entity_id: "light.kitchen"})` (returns a promise) and `ha.on("light.kitchen", (entity, previous) => …)` or `ha.on("*", …)` (returns a function that stops listening).
 - Images and other relative paths load from Home Assistant, for example `<img src="{{ camera.front_door.entity_picture }}">` or `/local/…`.
+- My own fonts are on the phone and usable by their names in `font-family`: [[fonts]]. The font chosen for the dashboard is `var(--balm-font)`.
 - Stylesheets style the whole page: `.board` is the grid of modules, `.module` one card. Use `@media (prefers-color-scheme: dark)` for the dark design. `--balm-inset-top`, `--balm-inset-right`, `--balm-inset-bottom` and `--balm-inset-left` hold the space taken by the system bars.
 
 # Home style

@@ -84,6 +84,7 @@ import io.github.hazymorning.balm.ui.theme.Icons
 import io.github.hazymorning.balm.ui.theme.Space
 import io.github.hazymorning.balm.web.Insets
 import io.github.hazymorning.balm.web.PageBuilder
+import io.github.hazymorning.balm.web.PageFonts
 import io.github.hazymorning.balm.web.PageHost
 import io.github.hazymorning.balm.web.PageProblem
 import kotlinx.coroutines.CoroutineScope
@@ -225,10 +226,12 @@ fun DashboardScreen(
     val language = LocalConfiguration.current.locales[0].toLanguageTag()
     val empty = loaded && library.enabled(BlockKind.MODULE).isEmpty()
 
-    LaunchedEffect(host, library, language, loaded) {
+    val fonts by graph.fonts.fonts.collectAsStateWithLifecycle()
+    val font = graph.settings.settings.collectAsStateWithLifecycle().value.dashboardFont
+    LaunchedEffect(host, library, language, loaded, fonts, font) {
         // Also while a screen covers the dashboard: coming back, the page is ready and does not load before the eyes.
         if (host != null && loaded) {
-            host.show(PageBuilder.dashboard(library, graph.entities.snapshot.value, pageInsets, language))
+            host.show(PageBuilder.dashboard(library, graph.entities.snapshot.value, pageInsets, language, PageFonts(fonts, font)))
         }
     }
     LaunchedEffect(host, pageInsets) { host?.setInsets(pageInsets) }

@@ -85,6 +85,7 @@ import io.github.hazymorning.balm.ui.theme.Icons
 import io.github.hazymorning.balm.ui.theme.Space
 import io.github.hazymorning.balm.web.EntityRefs
 import io.github.hazymorning.balm.web.PageBuilder
+import io.github.hazymorning.balm.web.PageFonts
 import io.github.hazymorning.balm.web.PageHost
 import io.github.hazymorning.balm.web.PageProblem
 import kotlinx.coroutines.CoroutineScope
@@ -358,9 +359,11 @@ private fun Preview(graph: AppGraph, draft: Block, modifier: Modifier, onProblem
         }
     }
     val language = LocalConfiguration.current.locales[0].toLanguageTag()
-    LaunchedEffect(host, draft, language) {
+    val fonts by graph.fonts.fonts.collectAsStateWithLifecycle()
+    val font = graph.settings.settings.collectAsStateWithLifecycle().value.dashboardFont
+    LaunchedEffect(host, draft, language, fonts, font) {
         delay(PREVIEW_DELAY)
-        host?.show(PageBuilder.preview(graph.library.library.value, draft, graph.entities.snapshot.value, language))
+        host?.show(PageBuilder.preview(graph.library.library.value, draft, graph.entities.snapshot.value, language, PageFonts(fonts, font)))
     }
     val description = stringResource(R.string.editor_preview)
     Surface(modifier, shape = MaterialTheme.shapes.large, color = palette.canvas, shadowElevation = palette.cardElevation) {

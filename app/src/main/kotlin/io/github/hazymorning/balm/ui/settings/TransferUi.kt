@@ -30,6 +30,7 @@ import io.github.hazymorning.balm.content.Imported
 import io.github.hazymorning.balm.content.Transfer
 import io.github.hazymorning.balm.ui.QuietButton
 import io.github.hazymorning.balm.ui.theme.Space
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
 /** Opens a file picker; single files go straight into the library, backups wait in [waiting] for an answer. */
@@ -105,6 +106,7 @@ fun BackupQuestion(transfer: TransferPicker, graph: AppGraph, say: (String, Stri
         confirmButton = {
             QuietButton(stringResource(R.string.import_add), {
                 waiting.done()
+                installFonts(graph, backup)
                 graph.library.addAll(Transfer.fresh(backup.blocks))
                 say(resources.getQuantityString(R.plurals.import_added, backup.blocks.size, backup.blocks.size), null) {}
             })
@@ -114,6 +116,7 @@ fun BackupQuestion(transfer: TransferPicker, graph: AppGraph, say: (String, Stri
                 QuietButton(stringResource(R.string.action_cancel), waiting::done)
                 QuietButton(stringResource(R.string.import_replace), {
                     waiting.done()
+                    installFonts(graph, backup)
                     val previous = graph.library.library.value.blocks
                     graph.library.replaceAll(backup.blocks)
                     say(resources.getString(R.string.import_replaced), resources.getString(R.string.action_undo)) {
@@ -123,6 +126,14 @@ fun BackupQuestion(transfer: TransferPicker, graph: AppGraph, say: (String, Stri
             }
         },
     )
+}
+
+/** The fonts that came with a backup join the user's own; one that is there already stays once. */
+private fun installFonts(graph: AppGraph, backup: Imported.Everything) {
+    if (backup.fonts.isEmpty()) return
+    graph.scope.launch(Dispatchers.IO) {
+        for ((name, bytes) in Transfer.unpack(backup.fonts)) graph.fonts.add(bytes, name)
+    }
 }
 
 val io.github.hazymorning.balm.data.BlockKind.singular: Int

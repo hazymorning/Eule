@@ -47,6 +47,7 @@ import io.github.hazymorning.balm.ui.onboarding.LoginScreen
 import io.github.hazymorning.balm.ui.onboarding.SetupScreen
 import io.github.hazymorning.balm.ui.onboarding.WelcomeScreen
 import io.github.hazymorning.balm.ui.settings.ConnectionScreen
+import io.github.hazymorning.balm.ui.settings.FontsScreen
 import io.github.hazymorning.balm.ui.settings.SettingsScreen
 import io.github.hazymorning.balm.ui.theme.BalmTheme
 import io.github.hazymorning.balm.ui.theme.Icons
@@ -210,6 +211,7 @@ private fun Screen(graph: AppGraph, route: Route, moves: Moves) {
         is Route.AddCard -> AddCardScreen(graph, route.after, onBack = back, onAdded = moves.cardAdded, onOwn = moves.ownCard)
         is Route.Editor -> EditorScreen(graph, route.id, onBack = back)
         Route.Connection -> ConnectionScreen(graph, onBack = back, onNavigate = navigate)
+        Route.Fonts -> FontsScreen(graph, onBack = back)
         is Route.Login -> LoginScreen(graph, route.url, onBack = back, onSignedIn = back)
     }
 }

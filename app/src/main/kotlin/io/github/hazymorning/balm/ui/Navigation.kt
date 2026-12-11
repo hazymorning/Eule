@@ -13,6 +13,7 @@ sealed interface Route {
     /** The card picker; the new card goes right after the module [after], or else at the end. */
     data class AddCard(val after: String? = null) : Route
     data object Connection : Route
+    data object Fonts : Route
     /** The login page at [url]; without one, the signed-in server's, at whichever of its addresses answers. */
     data class Login(val url: String? = null) : Route
 
@@ -22,6 +23,7 @@ sealed interface Route {
         is Editor -> "editor:$id"
         is AddCard -> "add:${after.orEmpty()}"
         Connection -> "connection"
+        Fonts -> "fonts"
         is Login -> "login:${url.orEmpty()}"
     }
 
@@ -35,6 +37,7 @@ sealed interface Route {
                 "editor" -> Editor(argument)
                 "add" -> AddCard(argument.ifEmpty { null })
                 "connection" -> Connection
+                "fonts" -> Fonts
                 "login" -> Login(argument.ifEmpty { null })
                 else -> null
             }

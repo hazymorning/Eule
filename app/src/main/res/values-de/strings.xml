@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="action_back">Zurück</string>
     <string name="action_cancel">Abbrechen</string>
     <string name="action_create">Anlegen</string>
@@ -81,6 +81,30 @@
     <string name="settings_appearance">Darstellung</string>
     <string name="settings_theme">Design</string>
     <string name="settings_language">Sprache</string>
+    <string name="fonts_title">Schriften</string>
+    <string name="fonts_hint">Eigene Schriften fürs Dashboard. Sie bleiben auf diesem Handy, nichts wird aus dem Internet geladen.</string>
+    <string name="fonts_empty">Noch keine Schriften</string>
+    <string name="fonts_empty_message">Füge eine Schriftdatei von deinem Handy hinzu: TTF, OTF, WOFF oder WOFF2. Name, Stärke und Schräge stammen aus der Datei selbst.</string>
+    <string name="fonts_dashboard">Schrift des Dashboards</string>
+    <string name="fonts_page_own">Die des Dashboards</string>
+    <string name="fonts_yours">Deine Schriften</string>
+    <string name="fonts_add">Schrift hinzufügen</string>
+    <string name="fonts_added">%1$s hinzugefügt</string>
+    <string name="fonts_known">%1$s ist schon da</string>
+    <string name="fonts_unreadable">Diese Datei ist keine Schrift, die das Dashboard nutzen kann</string>
+    <string name="fonts_deleted">%1$s gelöscht</string>
+    <string name="fonts_delete">%1$s löschen</string>
+    <string name="fonts_use" tools:ignore="TypographyDashes">In einem Stylesheet: font-family: "%1$s"; die Schrift des Dashboards ist var(--balm-font).</string>
+    <string name="fonts_italic">Kursiv</string>
+    <string name="fonts_weight_100">Dünn</string>
+    <string name="fonts_weight_200">Extraleicht</string>
+    <string name="fonts_weight_300">Leicht</string>
+    <string name="fonts_weight_400">Normal</string>
+    <string name="fonts_weight_500">Mittel</string>
+    <string name="fonts_weight_600">Halbfett</string>
+    <string name="fonts_weight_700">Fett</string>
+    <string name="fonts_weight_800">Extrafett</string>
+    <string name="fonts_weight_900">Schwarz</string>
     <string name="choice_system">System</string>
     <string name="choice_light">Hell</string>
     <string name="choice_dark">Dunkel</string>
@@ -94,6 +118,7 @@
     <string name="template_copied">Vorlage kopiert</string>
     <string name="template_copied_without_entities">Vorlage ohne Entitäten kopiert. Die kommen, sobald Balm verbunden ist.</string>
     <string name="template_unknown">unbekannt</string>
+    <string name="template_no_fonts">noch keine</string>
     <string name="copy_failed">Konnte nicht in die Zwischenablage kopieren</string>
     <plurals name="template_more_entities">
         <item quantity="one">- … und %d weitere Entität, zu viele für eine Vorlage</item>

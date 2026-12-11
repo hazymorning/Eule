@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="action_back">Back</string>
     <string name="action_cancel">Cancel</string>
     <string name="action_create">Create</string>
@@ -85,6 +85,30 @@
     <string name="settings_appearance">Appearance</string>
     <string name="settings_theme">Theme</string>
     <string name="settings_language">Language</string>
+    <string name="fonts_title">Fonts</string>
+    <string name="fonts_hint">Your own fonts for the dashboard. They stay on this phone; nothing is loaded from the internet.</string>
+    <string name="fonts_empty">No fonts yet</string>
+    <string name="fonts_empty_message">Add a font file from your phone: TTF, OTF, WOFF or WOFF2. Its name, weight and slant come from the file itself.</string>
+    <string name="fonts_dashboard">Font of the dashboard</string>
+    <string name="fonts_page_own">The dashboard\'s own</string>
+    <string name="fonts_yours">Your fonts</string>
+    <string name="fonts_add">Add font</string>
+    <string name="fonts_added">%1$s added</string>
+    <string name="fonts_known">%1$s is already there</string>
+    <string name="fonts_unreadable">This file is not a font the dashboard can use</string>
+    <string name="fonts_deleted">%1$s deleted</string>
+    <string name="fonts_delete">Delete %1$s</string>
+    <string name="fonts_use" tools:ignore="TypographyDashes">In a stylesheet: font-family: "%1$s"; the font of the dashboard is var(--balm-font).</string>
+    <string name="fonts_italic">Italic</string>
+    <string name="fonts_weight_100">Thin</string>
+    <string name="fonts_weight_200">Extra light</string>
+    <string name="fonts_weight_300">Light</string>
+    <string name="fonts_weight_400">Regular</string>
+    <string name="fonts_weight_500">Medium</string>
+    <string name="fonts_weight_600">Semibold</string>
+    <string name="fonts_weight_700">Bold</string>
+    <string name="fonts_weight_800">Extra bold</string>
+    <string name="fonts_weight_900">Black</string>
     <string name="choice_system">System</string>
     <string name="choice_light">Light</string>
     <string name="choice_dark">Dark</string>
@@ -99,6 +123,7 @@
     <string name="template_copied">Template copied</string>
     <string name="template_copied_without_entities">Template copied without entities. They come once Balm is connected.</string>
     <string name="template_unknown">unknown</string>
+    <string name="template_no_fonts">none yet</string>
     <string name="copy_failed">Couldn’t copy to the clipboard</string>
     <plurals name="template_more_entities">
         <item quantity="one">- … and %d more entity, too many for one template</item>

@@ -2,6 +2,7 @@ package io.github.hazymorning.balm.web
 
 import io.github.hazymorning.balm.data.Block
 import io.github.hazymorning.balm.data.BlockKind
+import io.github.hazymorning.balm.data.FontFile
 import io.github.hazymorning.balm.data.Library
 import io.github.hazymorning.balm.ha.EntitySnapshot
 import io.github.hazymorning.balm.ha.EntityState
@@ -12,6 +13,9 @@ import kotlinx.serialization.builtins.serializer
 
 /** Space taken by system bars and cutouts, in CSS pixels. */
 data class Insets(val top: Int = 0, val right: Int = 0, val bottom: Int = 0, val left: Int = 0)
+
+/** The user's fonts for a page, and the family chosen for the whole dashboard, if any. */
+class PageFonts(val faces: List<FontFile> = emptyList(), val chosen: String? = null)
 
 /** A document for the dashboard WebView, with the scripts it links to. */
 class Page(
@@ -32,7 +36,7 @@ object PageBuilder {
     const val SCRIPT_PATH = "/_balm/script/"
     private const val LOAD_MARK = "<meta name=\"balm-load\" content=\"0\">"
 
-    fun dashboard(library: Library, snapshot: EntitySnapshot, insets: Insets, language: String): Page = build(
+    fun dashboard(library: Library, snapshot: EntitySnapshot, insets: Insets, language: String, fonts: PageFonts = PageFonts()): Page = build(
         styles = library.enabled(BlockKind.STYLE),
         modules = library.enabled(BlockKind.MODULE),
         scripts = library.enabled(BlockKind.SCRIPT),
@@ -40,17 +44,18 @@ object PageBuilder {
         insets = insets,
         language = language,
         preview = false,
+        fonts = fonts,
     )
 
     /** The page as it would look with [draft] in place of its saved version. */
-    fun preview(library: Library, draft: Block, snapshot: EntitySnapshot, language: String): Page {
+    fun preview(library: Library, draft: Block, snapshot: EntitySnapshot, language: String, fonts: PageFonts = PageFonts()): Page {
         fun list(kind: BlockKind): List<Block> = when {
             draft.kind != kind -> library.enabled(kind)
             kind == BlockKind.MODULE -> listOf(draft)
             else -> library.of(kind).filter { it.enabled || it.id == draft.id }.map { if (it.id == draft.id) draft else it }
                 .ifEmpty { listOf(draft) }
         }
-        return build(list(BlockKind.STYLE), list(BlockKind.MODULE), list(BlockKind.SCRIPT), snapshot, Insets(), language, true)
+        return build(list(BlockKind.STYLE), list(BlockKind.MODULE), list(BlockKind.SCRIPT), snapshot, Insets(), language, true, fonts)
     }
 
     private fun build(
@@ -61,6 +66,7 @@ object PageBuilder {
         insets: Insets,
         language: String,
         preview: Boolean,
+        fonts: PageFonts,
     ): Page {
         // Modules travel as data and are parsed one by one in the page; no "<" in it can end the script element.
         val boot = HaJson.encodeToString(
@@ -73,6 +79,7 @@ object PageBuilder {
             append(LOAD_MARK).append("\n")
             append("<meta name=\"viewport\" content=\"width=device-width, initial-scale=1, viewport-fit=cover\">\n")
             append("<style id=\"balm-insets\">").append(insetsCss(insets)).append("</style>\n")
+            if (fonts.faces.isNotEmpty() || fonts.chosen != null) append("<style id=\"balm-fonts\">").append(fontsCss(fonts)).append("</style>\n")
             append("<link rel=\"stylesheet\" href=\"/_balm/base.css\">\n")
             // Inline, relative URLs in stylesheets resolve against the page and so reach Home Assistant.
             for (style in styles) {
@@ -100,9 +107,9 @@ object PageBuilder {
             scripts = scripts.associate { it.id to it.content },
             states = snapshot.entities,
             missing = snapshot.missing,
-            fingerprint = (print(shown) to language).hashCode(),
+            fingerprint = (print(shown) to language to fontsCss(fonts)).hashCode(),
             modules = modules.map { it.id },
-            content = (listOf(print(styles), print(modules.sortedBy { it.id }), print(scripts)) to language).hashCode(),
+            content = (listOf(print(styles), print(modules.sortedBy { it.id }), print(scripts)) to language to fontsCss(fonts)).hashCode(),
         )
     }
 
@@ -112,6 +119,30 @@ object PageBuilder {
      */
     fun forLoad(html: String, load: Int): String =
         html.replaceFirst(LOAD_MARK, "<meta name=\"balm-load\" content=\"$load\">")
+
+    const val FONT_PATH = "/_balm/font/"
+
+    /**
+     * The user's fonts under their own names, for every stylesheet; the chosen one is the page's font and
+     * var(--balm-font), which the Home style follows.
+     */
+    fun fontsCss(fonts: PageFonts): String = buildString {
+        for (face in fonts.faces) {
+            append("@font-face{font-family:").append(cssString(face.family))
+                .append(";src:url(\"").append(FONT_PATH).append(face.id).append('.').append(face.format)
+                .append("\") format(\"").append(FORMATS[face.format] ?: face.format).append("\");font-weight:").append(face.weight)
+                .append(";font-style:").append(if (face.italic) "italic" else "normal").append(";font-display:block}")
+        }
+        fonts.chosen?.let { family ->
+            append(":root{--balm-font:").append(cssString(family)).append(";font-family:").append(cssString(family))
+                .append(",system-ui,sans-serif}")
+        }
+    }
+
+    private fun cssString(text: String) =
+        "\"" + text.replace("\\", "\\\\").replace("\"", "\\\"").replace("<", "\\3c ").replace("\n", " ") + "\""
+
+    private val FORMATS = mapOf("ttf" to "truetype", "otf" to "opentype", "woff" to "woff", "woff2" to "woff2")
 
     fun insetsCss(insets: Insets) =
         ":root{--balm-inset-top:${insets.top}px;--balm-inset-right:${insets.right}px;" +

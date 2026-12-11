@@ -12,6 +12,7 @@ Bitte schreib Teile meines Home-Assistant-Dashboards für die Android-App Balm. 
 - Unbekannte Entitäten zeigen `⚠ entity_id` und lehnen Tippen ab; Tippen auf Entitäten mit `unavailable` und Tippen mit kaputten `data-params` wird mit einem kurzen Hinweis abgelehnt.
 - Skripte sind einfaches JavaScript für das ganze Dashboard. `window.ha` bietet `ha.state(id)`, `ha.attr(id, name)`, `ha.entity(id)`, `ha.call("light.turn_on", {brightness: 120}, {entity_id: "light.kitchen"})` (gibt ein Promise zurück) und `ha.on("light.kitchen", (entity, previous) => …)` oder `ha.on("*", …)` (gibt eine Funktion zurück, die das Zuhören beendet).
 - Bilder und andere relative Pfade kommen von Home Assistant, zum Beispiel `<img src="{{ camera.front_door.entity_picture }}">` oder `/local/…`.
+- Meine eigenen Schriften liegen auf dem Handy und sind mit ihrem Namen in `font-family` nutzbar: [[fonts]]. Die fürs Dashboard gewählte Schrift ist `var(--balm-font)`.
 - Stylesheets gestalten die ganze Seite: `.board` ist das Raster der Module, `.module` eine Karte. Nutze `@media (prefers-color-scheme: dark)` für das dunkle Design. `--balm-inset-top`, `--balm-inset-right`, `--balm-inset-bottom` und `--balm-inset-left` enthalten den Platz der Systemleisten.
 
 # Home-Stil

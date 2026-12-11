@@ -25,6 +25,8 @@ data class Settings(
     val theme: ThemeChoice = ThemeChoice.SYSTEM,
     /** Only before Android 13, which keeps the app's language itself. */
     val language: LanguageChoice = LanguageChoice.SYSTEM,
+    /** The family of one of the user's fonts that the dashboard uses, or none for the page's own. */
+    val dashboardFont: String? = null,
 ) {
     fun dashboardBackground(dark: Boolean): Int? = dashboardBackground?.takeIf { dashboardBackgroundDark == dark }
 }

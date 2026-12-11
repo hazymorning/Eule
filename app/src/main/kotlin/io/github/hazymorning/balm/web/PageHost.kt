@@ -333,6 +333,7 @@ class PageHost private constructor(
                 path == "/" -> current?.let { serve(it, request.isForMainFrame) } ?: status(404, "Not Found")
                 path == "/_balm/runtime.js" -> asset("web/runtime.js", "text/javascript")
                 path == "/_balm/base.css" -> asset("web/base.css", "text/css")
+                path.startsWith(PageBuilder.FONT_PATH) -> font(path.removePrefix(PageBuilder.FONT_PATH).substringBefore('.'))
                 path.startsWith(PageBuilder.SCRIPT_PATH) ->
                     current?.scripts?.get(path.removePrefix(PageBuilder.SCRIPT_PATH).removeSuffix(".js"))
                         ?.let { text("text/javascript", it) } ?: status(404, "Not Found")
@@ -408,6 +409,14 @@ class PageHost private constructor(
             fresh = true
         }
         return text("text/html", PageBuilder.forLoad(current.html, generation))
+    }
+
+    /** A font from the phone; it never changes under its ID, so the page may keep it. */
+    private fun font(id: String): WebResourceResponse {
+        val face = graph.fonts.fonts.value.firstOrNull { it.id == id } ?: return status(404, "Not Found")
+        val file = graph.fonts.file(face)
+        if (!file.exists()) return status(404, "Not Found")
+        return WebResourceResponse("font/${face.format}", null, 200, "OK", mapOf("Cache-Control" to "max-age=31536000, immutable"), file.inputStream())
     }
 
     private fun text(type: String, content: String) = WebResourceResponse(
