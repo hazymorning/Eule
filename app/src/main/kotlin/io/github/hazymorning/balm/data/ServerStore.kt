@@ -18,14 +18,19 @@ data class Server(
     val name: String? = null,
     /** The address that answered last time, tried first. */
     val lastUrl: String? = null,
+    /** Networks where this server's http addresses are known to lead to it; see AddressPolicy. */
+    val homeNetworks: List<String> = emptyList(),
+    /** The user set the addresses; the server's own idea of them no longer replaces them. */
+    val addressesSet: Boolean = false,
 ) {
-    /** Every address of the server, the local ones first, the one that worked last at the front. */
-    fun candidates(): List<HttpUrl> {
-        val all = listOfNotNull(internalUrl, url, externalUrl).mapNotNull { it.toHttpUrlOrNull() }.distinct()
-        val last = lastUrl?.toHttpUrlOrNull()
-        return if (last != null && last in all) listOf(last) + (all - last) else all
-    }
+    /** Every address of the server, the local ones first. */
+    fun candidates(): List<HttpUrl> =
+        listOfNotNull(internalUrl, url, externalUrl).mapNotNull { it.toHttpUrlOrNull() }.distinct()
+
+    fun withHomeNetwork(id: String): Server = copy(homeNetworks = (listOf(id) + (homeNetworks - id)).take(MAX_HOME_NETWORKS))
 }
+
+private const val MAX_HOME_NETWORKS = 8
 
 class ServerStore(file: File) {
     private val json = JsonFile(file, Server.serializer())

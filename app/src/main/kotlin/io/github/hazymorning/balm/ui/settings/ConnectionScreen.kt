@@ -31,6 +31,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.hazymorning.balm.AppGraph
 import io.github.hazymorning.balm.R
+import io.github.hazymorning.balm.ha.ConnectionStatus
 import io.github.hazymorning.balm.ha.LocalAddress
 import io.github.hazymorning.balm.ha.normalizeServerUrl
 import io.github.hazymorning.balm.ui.Card
@@ -71,6 +72,7 @@ fun ConnectionScreen(graph: AppGraph, onBack: () -> Unit, onNavigate: (Route) ->
             val local = internal.trim().takeIf { it.isNotEmpty() }?.let(::normalizeServerUrl)
             val outside = external.trim().takeIf { it.isNotEmpty() }?.let(::normalizeServerUrl)
             internalError = when {
+                internal.isBlank() && external.isBlank() -> resources.getString(R.string.address_required)
                 internal.isNotBlank() && local == null -> resources.getString(R.string.address_invalid)
                 local != null && !withContext(Dispatchers.IO) { LocalAddress.allowed(local) } ->
                     resources.getString(R.string.address_insecure)
@@ -82,10 +84,14 @@ fun ConnectionScreen(graph: AppGraph, onBack: () -> Unit, onNavigate: (Route) ->
                 else -> null
             }
             if (internalError != null || externalError != null) return@launch
-            graph.servers.update { it?.copy(internalUrl = local?.toString(), externalUrl = outside?.toString()) }
+            // The address used to sign in becomes one of these two, so that every address is the user's choice.
+            val main = (local ?: outside)?.toString() ?: return@launch
+            graph.servers.update {
+                it?.copy(url = main, internalUrl = local?.toString(), externalUrl = outside?.toString(), addressesSet = true)
+            }
             internal = local?.toString().orEmpty()
             external = outside?.toString().orEmpty()
-            graph.connection.reconnect()
+            graph.connectNow()
             snackbars.showSnackbar(resources.getString(R.string.addresses_saved))
         }
     }
@@ -102,7 +108,15 @@ fun ConnectionScreen(graph: AppGraph, onBack: () -> Unit, onNavigate: (Route) ->
                     title = statusText(status),
                     subtitle = stringResource(R.string.connection_status_hint),
                     icon = Icons.Link,
-                    trailing = { QuietButton(stringResource(R.string.connection_retry), graph.connection::reconnect) },
+                    trailing = {
+                        if (status is ConnectionStatus.LoginRequired) {
+                            QuietButton(stringResource(R.string.connection_sign_in_again), {
+                                server?.let { onNavigate(Route.Login(it.url)) }
+                            })
+                        } else {
+                            QuietButton(stringResource(R.string.connection_retry), graph::connectNow)
+                        }
+                    },
                 )
             }
 

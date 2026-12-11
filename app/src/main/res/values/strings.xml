@@ -25,6 +25,7 @@
     <string name="address_unreachable">%1$s can’t be reached. Check the address and that this phone is in the same network.</string>
     <string name="address_not_home_assistant">%1$s answers, but it isn’t Home Assistant.</string>
     <string name="address_external_https">Addresses outside your home network need https.</string>
+    <string name="address_required">Enter at least one address.</string>
 
     <string name="login_title">Sign in</string>
     <string name="login_signing_in">Signing in</string>

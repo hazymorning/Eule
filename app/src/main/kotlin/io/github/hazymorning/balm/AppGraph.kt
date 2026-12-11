@@ -15,12 +15,16 @@ import io.github.hazymorning.balm.data.ServerStore
 import io.github.hazymorning.balm.data.SettingsStore
 import io.github.hazymorning.balm.data.StateCache
 import io.github.hazymorning.balm.data.TokenStore
+import io.github.hazymorning.balm.ha.AddressPolicy
 import io.github.hazymorning.balm.ha.AuthRejectedException
 import io.github.hazymorning.balm.ha.ConnectionStatus
+import io.github.hazymorning.balm.ha.Credentials
 import io.github.hazymorning.balm.ha.EntityStore
 import io.github.hazymorning.balm.ha.HaAuth
 import io.github.hazymorning.balm.ha.HaConnection
+import io.github.hazymorning.balm.ha.HomeProbe
 import io.github.hazymorning.balm.ha.LocalAddress
+import io.github.hazymorning.balm.ha.NetworkFingerprint
 import io.github.hazymorning.balm.ha.httpClient
 import io.github.hazymorning.balm.ha.normalizeServerUrl
 import io.github.hazymorning.balm.web.Following
@@ -77,9 +81,19 @@ class AppGraph(private val app: Application) {
     val settings = SettingsStore(File(local, "settings.json"))
     val library = LibraryStore(File(shared, LIBRARY_FILE), scope)
     val stateCache = StateCache(File(local, "states.json"), entities, scope)
-    val connection = HaConnection(http, scope, ::candidates, ::accessToken, entities)
+    private val networks = NetworkFingerprint(app.getSystemService(ConnectivityManager::class.java))
+    private val credentials = object : Credentials {
+        override suspend fun accessToken(base: HttpUrl, refresh: Boolean): String = token(base, refresh)
+
+        override fun refused(base: HttpUrl) {
+            // A foreign server under the same private address; at home the token would have been accepted.
+            if (!base.isHttps) leaveHome()
+        }
+    }
+    val connection = HaConnection(http, scope, ::candidates, credentials, entities)
     val catalog = CatalogStore(File(local, "catalog.json"), connection, scope)
     val following = Following(library, catalog, connection, scope)
+    private val probe = HomeProbe(http, connection)
 
     private val signedInState = MutableStateFlow(false)
     val signedIn: StateFlow<Boolean> = signedInState.asStateFlow()
@@ -120,13 +134,16 @@ class AppGraph(private val app: Application) {
         val switched = withContext(Dispatchers.IO) {
             tokens.save(received)
             var switched = false
+            // Signing in over http on this network is the user's word that it is the server's home.
+            val network = if (base.isHttps) null else networks.current()?.id
             servers.update { current ->
-                if (current != null && (current.url == base.toString() || base in current.candidates())) {
+                val server = if (current != null && (current.url == base.toString() || base in current.candidates())) {
                     current.copy(lastUrl = base.toString())
                 } else {
                     switched = current != null
                     Server(url = base.toString(), lastUrl = base.toString())
                 }
+                if (network != null) server.withHomeNetwork(network) else server
             }
             if (switched) {
                 stateCache.clear()
@@ -199,7 +216,10 @@ class AppGraph(private val app: Application) {
     private fun onStatus(status: ConnectionStatus) {
         if (status !is ConnectionStatus.Connected) return
         servers.update { it?.copy(lastUrl = status.baseUrl.toString()) }
-        scope.launch { refreshServerInfo() }
+        scope.launch {
+            refreshServerInfo()
+            if (status.baseUrl.isHttps) findHome()
+        }
         val now = System.currentTimeMillis()
         if (catalog.catalog.value == null || now - catalogFetchedAt > CATALOG_INTERVAL) {
             catalogFetchedAt = now
@@ -214,24 +234,89 @@ class AppGraph(private val app: Application) {
         }.getOrNull() ?: return
         fun text(key: String) = (config[key] as? JsonPrimitive)?.contentOrNull?.takeIf { it.isNotBlank() }
         servers.update { server ->
-            server?.copy(
-                name = text("location_name") ?: server.name,
-                internalUrl = server.internalUrl ?: text("internal_url")?.let(::normalizeServerUrl)?.toString(),
-                externalUrl = server.externalUrl ?: text("external_url")?.let(::normalizeServerUrl)?.toString(),
-            )
+            when {
+                server == null -> null
+                server.addressesSet -> server.copy(name = text("location_name") ?: server.name)
+                else -> server.copy(
+                    name = text("location_name") ?: server.name,
+                    internalUrl = server.internalUrl ?: text("internal_url")?.let(::normalizeServerUrl)?.toString(),
+                    externalUrl = server.externalUrl ?: text("external_url")?.let(::normalizeServerUrl)?.toString(),
+                )
+            }
+        }
+    }
+
+    /** Whether the phone is on one of the server's home networks right now. */
+    private fun atHome(server: Server): Boolean = networks.current()?.id?.let { it in server.homeNetworks } == true
+
+    private fun leaveHome() {
+        val network = networks.current()?.id ?: return
+        servers.update { it?.copy(homeNetworks = it.homeNetworks - network) }
+    }
+
+    /** Connected over https on a network not known as home: if a local address leads to the same server, it is. */
+    private suspend fun findHome() {
+        val server = servers.server.value ?: return
+        val network = withContext(Dispatchers.IO) { networks.current() } ?: return
+        if (network.cellular || network.id in server.homeNetworks) return
+        val local = withContext(Dispatchers.IO) { server.candidates().filter { !it.isHttps && LocalAddress.allowed(it) } }
+        for (base in local) {
+            val same = try {
+                probe.sameServer(base)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                false
+            }
+            if (same) {
+                servers.update { it?.withHomeNetwork(network.id) }
+                connection.reconnect()
+                return
+            }
         }
     }
 
     private suspend fun candidates(): List<HttpUrl> = withContext(Dispatchers.IO) {
-        servers.server.value?.candidates().orEmpty().filter(LocalAddress::allowed)
+        val server = servers.server.value ?: return@withContext emptyList()
+        AddressPolicy.candidates(
+            all = server.candidates().filter(LocalAddress::allowed),
+            home = atHome(server),
+            last = server.lastUrl?.toHttpUrlOrNull(),
+        )
     }
 
-    private suspend fun accessToken(base: HttpUrl, refresh: Boolean): String = tokenLock.withLock {
+    private suspend fun token(base: HttpUrl, refresh: Boolean): String = tokenLock.withLock {
         val current = withContext(Dispatchers.IO) { tokens.load() } ?: throw AuthRejectedException("signed out")
         if (!refresh && current.expiresAt - System.currentTimeMillis() > TOKEN_MARGIN) return current.accessToken
-        val renewed = auth.refresh(base, current.refreshToken)
-        withContext(Dispatchers.IO) { tokens.save(renewed) }
-        renewed.accessToken
+        val server = servers.server.value ?: throw AuthRejectedException("signed out")
+        val bases = withContext(Dispatchers.IO) {
+            AddressPolicy.refreshBases(base, server.candidates().filter(LocalAddress::allowed), atHome(server))
+        }
+        // Only an http server on a network not known as home is left: the refresh token must not go there.
+        if (bases.isEmpty()) throw AuthRejectedException("not at home")
+        var failure: Exception = IOException("no address")
+        for (target in bases) {
+            try {
+                val renewed = auth.refresh(target, current.refreshToken)
+                withContext(Dispatchers.IO) { tokens.save(renewed) }
+                return renewed.accessToken
+            } catch (e: AuthRejectedException) {
+                if (target.isHttps) throw e
+                // Over http this may be another server; the next attempt goes through https.
+                leaveHome()
+                failure = IOException("refused over http")
+            } catch (e: IOException) {
+                failure = e
+            }
+        }
+        throw failure
+    }
+
+    /** Connects again right away, also after the connection gave up because the login was refused. */
+    fun connectNow() {
+        if (!signedIn.value) return
+        connection.start()
+        connection.reconnect()
     }
 
     /** Writes the library and the last known states now; the screen calls it as soon as it is left. */

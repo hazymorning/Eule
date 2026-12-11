@@ -19,6 +19,7 @@
     <string name="address_hint">Im Heimnetz reicht http, von unterwegs braucht es https.</string>
     <string name="address_continue">Weiter</string>
     <string name="address_checking">Adresse wird geprüft</string>
+    <string name="address_required">Gib mindestens eine Adresse ein.</string>
     <string name="address_invalid">Das sieht nicht nach einer Adresse aus.</string>
     <string name="address_insecure">Nutze für diese Adresse https. Einfaches http geht nur im Heimnetz.</string>
     <string name="address_unreachable">%1$s ist nicht erreichbar. Prüfe die Adresse und ob das Telefon im selben Netz ist.</string>

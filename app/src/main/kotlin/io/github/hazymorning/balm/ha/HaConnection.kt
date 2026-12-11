@@ -53,6 +53,9 @@ fun interface Endpoints {
 fun interface Credentials {
     /** A valid access token; a fresh one when [refresh]. Throws [AuthRejectedException] when only a login helps. */
     suspend fun accessToken(base: HttpUrl, refresh: Boolean): String
+
+    /** [base] refused the access token: it may not be this server at all. */
+    fun refused(base: HttpUrl) {}
 }
 
 class HaError(val code: String, message: String, val translationKey: String? = null) : Exception(message)
@@ -216,7 +219,10 @@ class HaConnection(
             val token = credentials.accessToken(opened.base, refreshToken)
             opened.socket.send(buildJsonObject { put("type", "auth"); put("access_token", token) }.toString())
             val answer = withTimeout(HANDSHAKE_TIMEOUT) { opened.messages.receive() }
-            if (answer.type == "auth_invalid") return@coroutineScope End.TokenRefused
+            if (answer.type == "auth_invalid") {
+                credentials.refused(opened.base)
+                return@coroutineScope End.TokenRefused
+            }
             if (answer.type != "auth_ok") return@coroutineScope End.Failed("unexpected ${answer.type}")
 
             live.send(buildJsonObject {
