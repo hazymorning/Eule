@@ -74,11 +74,11 @@ class ChecksTest {
     fun c10_signInAgain(): Unit = App().use { app ->
         val again = context.getString(R.string.connection_sign_in_again)
         app.find(By.res("open-settings"), slow).click()
-        app.scrollTo(By.res("open-connection")).click()
-        app.scrollTo(By.text(again)).click()
+        app.scrollToAndTap(By.res("open-connection"))
+        app.scrollToAndTap(By.text(again))
         val fields = { app.device.findObjects(By.clazz("android.widget.EditText")).takeIf { it.size >= 2 } }
         for ((index, text) in listOf(ha.username, ha.password).withIndex()) {
-            eventually("login field ${index + 1}", slow, fields)[index].click()
+            eventually("login field ${index + 1}", slow) { fields()?.get(index)?.also { it.click() } }
             until("the focus in login field ${index + 1}") { fields()?.get(index)?.isFocused == true }
             app.type(text)
         }
@@ -91,11 +91,18 @@ class ChecksTest {
         log("signed in again: ${app.graph.connection.status.value}")
     }
 
-    /** Scrolls the screen until [target] shows; a screen that is still changing gets searched afresh. */
-    private fun App.scrollTo(target: androidx.test.uiautomator.BySelector) = eventually("$target", slow) {
-        device.findObject(target) ?: run {
-            device.findObject(By.scrollable(true))?.scroll(Direction.DOWN, 1f)
-            null
+    /** Scrolls the screen until [target] shows, then taps it; a screen that is still moving gets searched afresh. */
+    private fun App.scrollToAndTap(target: androidx.test.uiautomator.BySelector) {
+        eventually("$target", slow) {
+            val found = device.findObject(target)
+            if (found == null) {
+                device.findObject(By.scrollable(true))?.scroll(Direction.DOWN, 1f)
+                device.waitForIdle()
+                null
+            } else {
+                found.click()
+                true
+            }
         }
     }
 }
