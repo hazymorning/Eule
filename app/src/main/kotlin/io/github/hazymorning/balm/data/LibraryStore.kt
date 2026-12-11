@@ -98,6 +98,14 @@ class LibraryStore(file: File, private val scope: CoroutineScope) {
         library.copy(blocks = blocks)
     }
 
+    /** Puts the blocks of [kind] that [ids] names in that order, in the places they held; the others stay put. */
+    fun reorder(kind: BlockKind, ids: List<String>) = change { library ->
+        val named = ids.distinct().mapNotNull { id -> library[id]?.takeIf { it.kind == kind } }
+        val places = named.mapTo(HashSet()) { it.id }
+        val next = named.iterator()
+        library.copy(blocks = library.blocks.map { if (it.id in places) next.next() else it })
+    }
+
     /** Moves the block at [from] to [to], both counted among the blocks of [kind]. */
     fun move(kind: BlockKind, from: Int, to: Int) = change { library ->
         val ofKind = library.of(kind).toMutableList()

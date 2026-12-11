@@ -21,6 +21,9 @@ class Page(
     val missing: Set<String>,
     /** What the page shows, to tell whether a rebuilt page would differ. */
     val fingerprint: Int,
+    /** The modules in their order, and what the page shows apart from that order. */
+    val modules: List<String> = emptyList(),
+    val content: Int = fingerprint,
 )
 
 object PageBuilder {
@@ -91,12 +94,15 @@ object PageBuilder {
             append("</main>\n</body>\n</html>\n")
         }
         val shown = styles + modules + scripts
+        val print = { blocks: List<Block> -> blocks.map { Triple(it.id, it.name, it.content) } }
         return Page(
             html = html,
             scripts = scripts.associate { it.id to it.content },
             states = snapshot.entities,
             missing = snapshot.missing,
-            fingerprint = (shown.map { Triple(it.id, it.name, it.content) } to language).hashCode(),
+            fingerprint = (print(shown) to language).hashCode(),
+            modules = modules.map { it.id },
+            content = (listOf(print(styles), print(modules.sortedBy { it.id }), print(scripts)) to language).hashCode(),
         )
     }
 

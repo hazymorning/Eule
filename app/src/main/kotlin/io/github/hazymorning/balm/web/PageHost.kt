@@ -77,6 +77,14 @@ class PageHost private constructor(
         fun onModule(id: String) {}
         /** A popup opened on the page, or the last one closed. */
         fun onPopups(open: Boolean) {}
+        /** The page went to a view of its own, such as #lighting, or came back to its start. */
+        fun onView(away: Boolean) {}
+        /** While the page is edited, a card was lifted ("start"), moved over or off the bin ("over"), or put down ("end"). */
+        fun onDrag(phase: String, bin: Boolean) {}
+        /** While the page is edited, its modules were moved into this order. */
+        fun onOrder(ids: List<String>) {}
+        /** While the page is edited, a module was dropped on the bin. */
+        fun onRemove(id: String) {}
     }
 
     @Volatile private var page: Page? = null
@@ -92,6 +100,8 @@ class PageHost private constructor(
     private var shownMissing: Set<String> = emptySet()
     private var insets = Insets()
     private var editing = false
+    /** The order the page moved its modules into, until the library follows. */
+    @Volatile private var arranged: List<String>? = null
     private var selected: String? = null
     /** Where the page was scrolled before it was replaced, in CSS pixels; the new page starts there. */
     private var scrollTo = 0
@@ -106,7 +116,12 @@ class PageHost private constructor(
     fun show(next: Page) {
         val current = page
         page = next
-        if (current == null || current.fingerprint != next.fingerprint) load(next)
+        val moved = arranged
+        arranged = null
+        if (current != null && current.fingerprint == next.fingerprint) return
+        // Cards moved by a finger already stand where the rebuilt page would put them.
+        if (current != null && moved != null && next.modules == moved && next.content == current.content) return
+        load(next)
     }
 
     fun setInsets(next: Insets) {
@@ -154,7 +169,14 @@ class PageHost private constructor(
         generation++
         if (reply != null) scrollTo = (webView.scrollY / context.resources.displayMetrics.density).roundToInt()
         reply = null
-        webView.loadUrl("${PageBuilder.ORIGIN}/")
+        // The same dashboard, rebuilt, opens in the view it showed.
+        val view = webView.url?.substringAfter('#', "").orEmpty()
+        webView.loadUrl("${PageBuilder.ORIGIN}/" + if (view.isEmpty()) "" else "#$view")
+    }
+
+    /** Back to the page's start from a view of its own, as the back key does on a phone. */
+    fun back() {
+        reply?.postMessage(buildJsonObject { put("t", "back") }.toString())
     }
 
     private fun configure() {
@@ -204,6 +226,7 @@ class PageHost private constructor(
                 fresh = false
                 push(graph.entities.snapshot.value)
                 listener.onReady(parseCssColor(message.text("background")))
+                listener.onView((message["away"] as? JsonPrimitive)?.booleanOrNull == true)
             }
             "need" -> {
                 val ids = (message["ids"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.contentOrNull }
@@ -225,6 +248,14 @@ class PageHost private constructor(
             "tap" -> webView.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
             "module" -> message.text("id")?.let(listener::onModule)
             "popups" -> listener.onPopups((message["open"] as? JsonPrimitive)?.booleanOrNull == true)
+            "view" -> listener.onView((message["away"] as? JsonPrimitive)?.booleanOrNull == true)
+            "drag" -> listener.onDrag(message.text("phase").orEmpty(), (message["bin"] as? JsonPrimitive)?.booleanOrNull == true)
+            "order" -> {
+                val ids = (message["ids"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.contentOrNull }
+                arranged = ids
+                listener.onOrder(ids)
+            }
+            "remove" -> message.text("id")?.let(listener::onRemove)
         }
     }
 

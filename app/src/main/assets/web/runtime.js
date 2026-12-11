@@ -873,8 +873,9 @@
       layer.id = "balm-edit";
       layer.addEventListener("click", (event) => {
         const frame = event.target instanceof Element && event.target.closest("[data-frame]");
-        if (frame) send({ t: "module", id: frame.dataset.frame });
+        if (frame && performance.now() > quietUntil) send({ t: "module", id: frame.dataset.frame });
       });
+      layer.addEventListener("pointerdown", holdCard);
       layer.addEventListener("keydown", (event) => {
         if ((event.key === "Enter" || event.key === " ") && event.target.dataset.frame) {
           event.preventDefault();
@@ -937,6 +938,7 @@
       frame.style.width = `${box.width}px`;
       frame.style.height = `${box.height}px`;
       frame.classList.toggle("balm-selected", id === editing.selected);
+      frame.classList.toggle("balm-pass", section.querySelector("[data-view-link], a[href^='#']") !== null);
     }
     for (const [id, frame] of editing.frames) {
       if (seen.has(id)) continue;
@@ -966,6 +968,165 @@
     return left === Infinity ? null : { left, top, width: right - left, height: bottom - top };
   }
 
+  // Held for a moment, a card follows the finger: the others make room, and the drop puts it there. Dropped on the
+  // app's bin at the bottom, it goes.
+  const HOLD_TO_DRAG = 380;
+  const EDGE = 72;
+  let grab = null;
+  let quietUntil = 0;
+
+  const inset = (side) => parseFloat(getComputedStyle(document.documentElement).getPropertyValue(`--balm-inset-${side}`)) || 0;
+  const binTop = () => innerHeight - inset("bottom");
+
+  function holdCard(event) {
+    const frame = event.target instanceof Element && event.target.closest("[data-frame]");
+    if (!frame || !event.isPrimary || event.button > 0) return;
+    const held = { frame, id: frame.dataset.frame, pointer: event.pointerId, x: event.clientX, y: event.clientY, startX: event.clientX, startY: event.clientY };
+    held.timer = setTimeout(() => liftCard(held), HOLD_TO_DRAG);
+    grab = held;
+  }
+
+  function liftCard(held) {
+    if (grab !== held || !editing) return;
+    const section = document.getElementById(`module-${held.id}`);
+    const box = section && section.getBoundingClientRect();
+    // A module without a box of its own, such as a bar fixed to the screen, keeps its place.
+    if (!box || !box.width || !box.height) {
+      grab = null;
+      return;
+    }
+    Object.assign(held, { section, lifted: true, moved: false, bin: false, dx: 0, dy: 0, offsetX: held.x - box.left, offsetY: held.y - box.top });
+    section.classList.add("balm-lifted");
+    try {
+      held.frame.setPointerCapture(held.pointer);
+    } catch (error) {
+      // The finger already left; the drop follows at once.
+    }
+    send({ t: "tap" });
+    send({ t: "drag", phase: "start" });
+    held.loop = requestAnimationFrame(() => glideCard(held));
+  }
+
+  // Where a card lies, without the shift that keeps it under the finger.
+  function layoutBox(section) {
+    const shift = section.style.translate;
+    section.style.translate = "";
+    const box = section.getBoundingClientRect();
+    section.style.translate = shift;
+    return box;
+  }
+
+  function cardAt(x, y, dragged) {
+    for (const section of root.querySelectorAll(":scope > [data-module]:not([hidden])")) {
+      if (section === dragged) continue;
+      const box = section.getBoundingClientRect();
+      if (!box.width || !box.height || x < box.left || x > box.right || y < box.top || y > box.bottom) continue;
+      const wide = box.width > root.clientWidth * 0.6;
+      return { section, after: wide ? y > box.top + box.height / 2 : x > box.left + box.width / 2 };
+    }
+    return null;
+  }
+
+  // The card moves in the page at once; the others glide from where they were to where they are now.
+  function reorderCards(held, before) {
+    const others = Array.from(root.querySelectorAll(":scope > [data-module]:not([hidden])")).filter((section) => section !== held.section);
+    const from = new Map(others.map((section) => [section, section.getBoundingClientRect()]));
+    for (const section of others) for (const animation of section.getAnimations()) animation.cancel();
+    root.insertBefore(held.section, before);
+    for (const section of others) {
+      const was = from.get(section);
+      const now = section.getBoundingClientRect();
+      const dx = was.left - now.left;
+      const dy = was.top - now.top;
+      if (dx || dy) section.animate([{ translate: `${dx}px ${dy}px` }, { translate: "0 0" }], { duration: 200, easing: "cubic-bezier(0.2, 0, 0, 1)" });
+    }
+    held.moved = true;
+  }
+
+  function placeCard(held) {
+    const section = held.section;
+    const target = cardAt(held.x, held.y, section);
+    if (target) {
+      const before = target.after ? target.section.nextElementSibling : target.section;
+      if (before !== section && section.nextElementSibling !== before) reorderCards(held, before);
+    }
+    const box = layoutBox(section);
+    held.dx = held.x - held.offsetX - box.left;
+    held.dy = held.y - held.offsetY - box.top;
+    section.style.translate = `${held.dx}px ${held.dy}px`;
+    const bin = held.y > binTop();
+    if (bin !== held.bin) {
+      held.bin = bin;
+      section.classList.toggle("balm-binned", bin);
+      send({ t: "drag", phase: "over", bin });
+    }
+  }
+
+  // Near the top or the bottom the page scrolls along, faster the closer the finger is to the edge.
+  function glideCard(held) {
+    if (grab !== held) return;
+    const top = inset("top") + EDGE;
+    const bottom = binTop() - EDGE;
+    let speed = 0;
+    if (held.y < top) speed = -Math.ceil((top - held.y) / 5);
+    else if (held.y > bottom && !held.bin) speed = Math.ceil((held.y - bottom) / 5);
+    if (speed) {
+      const before = scrollY;
+      scrollBy(0, speed);
+      if (scrollY !== before) placeCard(held);
+    }
+    held.loop = requestAnimationFrame(() => glideCard(held));
+  }
+
+  function dropCard(event, cancelled) {
+    const held = grab;
+    if (!held || event.pointerId !== held.pointer) return;
+    grab = null;
+    clearTimeout(held.timer);
+    if (!held.lifted) return;
+    cancelAnimationFrame(held.loop);
+    // The click that ends a drag does not open the card's actions.
+    quietUntil = performance.now() + 300;
+    const section = held.section;
+    section.classList.remove("balm-lifted", "balm-binned");
+    if (held.bin && !cancelled) {
+      section.hidden = true;
+      section.style.translate = "";
+      send({ t: "remove", id: held.id });
+    } else {
+      const shift = section.style.translate;
+      section.style.translate = "";
+      if (shift) section.animate([{ translate: shift }, { translate: "0 0" }], { duration: 180, easing: "cubic-bezier(0.2, 0, 0, 1)" });
+      if (held.moved) send({ t: "order", ids: Array.from(root.querySelectorAll(":scope > [data-module]"), (each) => each.id.replace(/^module-/, "")) });
+    }
+    send({ t: "drag", phase: "end" });
+  }
+
+  addEventListener("pointermove", (event) => {
+    const held = grab;
+    if (!held || event.pointerId !== held.pointer) return;
+    if (!held.lifted) {
+      // A finger that moves before the card lifts scrolls the page.
+      if (Math.hypot(event.clientX - held.startX, event.clientY - held.startY) > 10) {
+        clearTimeout(held.timer);
+        grab = null;
+      }
+      return;
+    }
+    held.x = event.clientX;
+    held.y = event.clientY;
+    placeCard(held);
+  });
+  addEventListener("pointerup", (event) => dropCard(event, false));
+  addEventListener("pointercancel", (event) => dropCard(event, true));
+  // A lifted card takes the finger: the page does not scroll under it, and no menu comes up.
+  document.addEventListener("touchmove", (event) => {
+    if (grab && grab.lifted) event.preventDefault();
+  }, { passive: false });
+  addEventListener("contextmenu", (event) => {
+    if (editing) event.preventDefault();
+  });
+
   if (native) {
     native.onmessage = (event) => {
       const message = JSON.parse(event.data);
@@ -974,6 +1135,7 @@
       else if (message.t === "editing") edit(message);
       else if (message.t === "scroll") scrollTo({ top: message.top, behavior: "instant" });
       else if (message.t === "close") closePopups();
+      else if (message.t === "back") location.replace("#");
     };
   }
 
@@ -1103,10 +1265,14 @@
     observer.observe(document.body, { childList: true, subtree: true, attributes: true, characterData: true });
   }
 
+  // A page that went to a view of its own (#name) returns to its start with the app's back key, before the app goes.
+  const away = () => location.hash.length > 1;
+  addEventListener("hashchange", () => send({ t: "view", away: away() }));
+
   function reveal() {
     start();
     document.documentElement.classList.add("balm-ready");
-    send({ t: "ready", background: getComputedStyle(document.body).backgroundColor });
+    send({ t: "ready", background: getComputedStyle(document.body).backgroundColor, away: away() });
   }
 
   if (document.readyState === "loading") {

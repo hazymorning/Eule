@@ -81,7 +81,7 @@
     <string name="language_german" translatable="false">Deutsch</string>
     <string name="settings_dashboard">Dashboard</string>
     <string name="settings_edit_dashboard">Edit dashboard</string>
-    <string name="settings_edit_dashboard_hint">Tap a card to change, move or hide it</string>
+    <string name="settings_edit_dashboard_hint">Tap a card to change it, hold it to move or delete it</string>
     <string name="settings_appearance">Appearance</string>
     <string name="settings_theme">Theme</string>
     <string name="settings_language">Language</string>
@@ -189,8 +189,10 @@
     <string name="block_move_down">Move down</string>
     <string name="block_duplicate">Duplicate</string>
     <string name="edit_title">Edit dashboard</string>
-    <string name="edit_hint">Tap a card to change it</string>
+    <string name="edit_hint">Tap to change, hold to move</string>
     <string name="edit_done">Done</string>
+    <string name="edit_bin">Drag here to delete</string>
+    <string name="edit_bin_release">Release to delete</string>
     <string name="module_edit">Edit code</string>
     <string name="module_hide">Hide</string>
     <string name="module_hidden">%1$s hidden</string>

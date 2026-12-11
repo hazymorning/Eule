@@ -2,15 +2,18 @@ package io.github.hazymorning.balm.ui.dashboard
 
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.view.HapticFeedbackConstants
 import android.view.View
 import android.view.ViewGroup
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -58,6 +61,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -124,7 +128,28 @@ fun DashboardScreen(
     var naming by remember { mutableStateOf<Pair<String, String>?>(null) }
     // A popup open on the page takes the back key and every drag, also one down from the page's top.
     var popups by remember { mutableStateOf(false) }
+    // A view the page went to, such as its lighting, takes the back key next.
+    var pageBack by remember { mutableStateOf(false) }
+    // A card held while the dashboard is edited, and whether it is over the bin.
+    var dragging by remember { mutableStateOf(false) }
+    var overBin by remember { mutableStateOf(false) }
     val resources = LocalResources.current
+    val view = LocalView.current
+    val removeModule = { id: String ->
+        val name = graph.library.library.value[id]?.name.orEmpty()
+        val removed = graph.library.delete(id)
+        if (removed != null) {
+            uiScope.launch {
+                snackbars.currentSnackbarData?.dismiss()
+                val answer = snackbars.showSnackbar(
+                    resources.getString(R.string.block_deleted, name),
+                    actionLabel = resources.getString(R.string.action_undo),
+                    withDismissAction = false,
+                )
+                if (answer == SnackbarResult.ActionPerformed) graph.library.restore(removed)
+            }
+        }
+    }
 
     val hostScope = remember(generation) { CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate) }
     val host = remember(generation) {
@@ -157,6 +182,24 @@ fun DashboardScreen(
 
             override fun onPopups(open: Boolean) {
                 popups = open
+            }
+
+            override fun onView(away: Boolean) {
+                pageBack = away
+            }
+
+            override fun onDrag(phase: String, bin: Boolean) {
+                dragging = phase != "end"
+                if (bin && !overBin) view.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
+                overBin = dragging && bin
+            }
+
+            override fun onOrder(ids: List<String>) {
+                graph.library.reorder(BlockKind.MODULE, ids)
+            }
+
+            override fun onRemove(id: String) {
+                removeModule(id)
             }
         })
     }
@@ -199,6 +242,8 @@ fun DashboardScreen(
     }
     LaunchedEffect(host, editing, chosen) { host?.setEditing(editing, chosen) }
     BackHandler(enabled = editing && !covered) { onEditingChange(false) }
+    BackHandler(enabled = pageBack && !editing && !covered) { host?.back() }
+    // Registered last, so that an open popup closes before the page goes back.
     BackHandler(enabled = popups && !editing && !covered) { host?.closePopups() }
     LaunchedEffect(host == null, empty) { if (host == null || empty) readyCallback() }
 
@@ -341,7 +386,9 @@ fun DashboardScreen(
             exit = fadeOut() + slideOutVertically { it / 2 },
             modifier = Modifier.align(Alignment.BottomCenter),
         ) {
-            AddBar(Color(base)) { onNavigate(Route.AddCard()) }
+            AnimatedContent(dragging, transitionSpec = { fadeIn() togetherWith fadeOut() }) { held ->
+                if (held) BinBar(Color(base), overBin) else AddBar(Color(base)) { onNavigate(Route.AddCard()) }
+            }
         }
         if (!covered && !editing) {
             Column(
@@ -414,8 +461,7 @@ fun DashboardScreen(
             },
             onDelete = {
                 chosen = null
-                val removed = graph.library.delete(block.id)
-                if (removed != null) say(resources.getString(R.string.block_deleted, block.name)) { graph.library.restore(removed) }
+                removeModule(block.id)
             },
             onDismiss = { chosen = null },
         )

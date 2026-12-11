@@ -1,6 +1,8 @@
 package io.github.hazymorning.balm.ui.dashboard
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -20,6 +22,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -96,6 +99,36 @@ internal fun AddBar(background: Color, onAdd: () -> Unit) {
                 .padding(horizontal = Space.l, vertical = Space.m)
                 .testTag("add-card"),
         )
+    }
+}
+
+/** In place of the way to a new card while a card is held: the bin, which says when a drop deletes. */
+@Composable
+internal fun BinBar(background: Color, over: Boolean) {
+    val palette = BalmTheme.palette
+    val tone by animateColorAsState(if (over) palette.dangerSoft else palette.surface)
+    Surface(color = background, shadowElevation = if (palette.isDark) 0.dp else 2.dp) {
+        Box(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = Space.l, vertical = Space.m)) {
+            Surface(
+                shape = CircleShape,
+                color = tone,
+                contentColor = if (over) palette.onDangerSoft else palette.inkMuted,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).testTag("bin"),
+            ) {
+                Row(
+                    Modifier.padding(horizontal = Space.xl, vertical = Space.m),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center,
+                ) {
+                    Icon(Icons.Delete, contentDescription = null, modifier = Modifier.size(20.dp))
+                    Spacer(Modifier.size(Space.s + Space.xs))
+                    Text(
+                        stringResource(if (over) R.string.edit_bin_release else R.string.edit_bin),
+                        style = MaterialTheme.typography.labelLarge,
+                    )
+                }
+            }
+        }
     }
 }
 

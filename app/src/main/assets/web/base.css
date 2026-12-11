@@ -29,6 +29,11 @@ html:not(.balm-ready) [data-balm-root] {
   opacity: 0;
 }
 
+/* A module that a script hides, as a view of the page does, takes no room. */
+[data-balm-root] > [data-module][hidden] {
+  display: none !important;
+}
+
 .board {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
@@ -92,6 +97,9 @@ html.balm-editing body {
   top: 0;
   left: 0;
   box-sizing: border-box;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
   border-radius: 18px;
   background: rgb(11 87 208 / 0.1);
   pointer-events: auto;
@@ -102,6 +110,28 @@ html.balm-editing body {
 
 .balm-frame.balm-selected {
   background: rgb(11 87 208 / 0.24);
+}
+
+/* A card held to be moved rises above the others; over the bin it fades. */
+.balm-lifted {
+  position: relative;
+  z-index: 2147483000;
+  filter: drop-shadow(0 12px 24px rgb(0 0 0 / 0.22));
+  transition: opacity 160ms ease-out;
+}
+
+.balm-lifted.balm-binned {
+  opacity: 0.45;
+}
+
+/* A module that leads elsewhere, such as the chips of a page's views, stays usable; its name opens its actions. */
+.balm-frame.balm-pass {
+  pointer-events: none;
+}
+
+.balm-frame.balm-pass > span {
+  pointer-events: auto;
+  cursor: pointer;
 }
 
 .balm-frame[hidden] {

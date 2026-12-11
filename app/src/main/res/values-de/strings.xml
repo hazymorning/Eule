@@ -77,7 +77,7 @@
     <string name="settings_title">Einstellungen</string>
     <string name="settings_dashboard">Dashboard</string>
     <string name="settings_edit_dashboard">Dashboard bearbeiten</string>
-    <string name="settings_edit_dashboard_hint">Tippe auf eine Karte, um sie zu ändern, zu verschieben oder auszublenden</string>
+    <string name="settings_edit_dashboard_hint">Karte antippen zum Ändern, halten zum Verschieben oder Löschen</string>
     <string name="settings_appearance">Darstellung</string>
     <string name="settings_theme">Design</string>
     <string name="settings_language">Sprache</string>
@@ -182,8 +182,10 @@
     <string name="block_move_down">Nach unten</string>
     <string name="block_duplicate">Duplizieren</string>
     <string name="edit_title">Dashboard bearbeiten</string>
-    <string name="edit_hint">Tippe auf eine Karte, um sie zu ändern</string>
+    <string name="edit_hint">Tippen ändert, Halten verschiebt</string>
     <string name="edit_done">Fertig</string>
+    <string name="edit_bin">Zum Löschen hierher ziehen</string>
+    <string name="edit_bin_release">Loslassen zum Löschen</string>
     <string name="module_edit">Code bearbeiten</string>
     <string name="module_hide">Ausblenden</string>
     <string name="module_hidden">%1$s ausgeblendet</string>
