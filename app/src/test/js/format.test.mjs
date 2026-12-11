@@ -17,12 +17,13 @@ async function dashboard(modules, { states = {}, missing = [] } = {}) {
   const boot = JSON.stringify({ states, missing, modules, preview: false }).replaceAll("<", "\\u003c");
   const sent = [];
   const dom = new JSDOM(
-    `<!doctype html><html><head><script id="balm-boot" type="application/json">${boot}</script>` +
+    `<!doctype html><html><head><meta name="balm-load" content="1">` +
+      `<script id="balm-boot" type="application/json">${boot}</script>` +
       `<script>${runtime}</script></head><body><main class="board" data-balm-root>` +
       modules.map((_, index) => `<section class="module" data-module="Module ${index}"></section>`).join("") +
       `</main></body></html>`,
     {
-      url: "https://balm.localhost/?load=1",
+      url: "https://balm.localhost/",
       runScripts: "dangerously",
       pretendToBeVisual: true,
       beforeParse(window) {

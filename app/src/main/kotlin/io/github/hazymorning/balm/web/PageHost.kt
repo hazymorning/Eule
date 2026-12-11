@@ -75,11 +75,13 @@ class PageHost private constructor(
     }
 
     @Volatile private var page: Page? = null
+    /** The page the WebView received last; a document starts out with its states. */
+    @Volatile private var served: Page? = null
     private val key = "page-${counter.incrementAndGet()}"
     /** Until the page that is loading names what it uses, the last page's entities stay followed. */
-    private var fresh = false
+    @Volatile private var fresh = false
     /** Counts the loads, so that a page being replaced cannot answer for the one that replaces it. */
-    private var generation = 0
+    @Volatile private var generation = 0
     private var reply: JavaScriptReplyProxy? = null
     private var shown: Map<String, EntityState> = emptyMap()
     private var shownMissing: Set<String> = emptySet()
@@ -96,10 +98,6 @@ class PageHost private constructor(
         val current = page
         page = next
         if (current == null || current.fingerprint != next.fingerprint) load(next)
-    }
-
-    fun reload() {
-        page?.let(::load)
     }
 
     fun setInsets(next: Insets) {
@@ -124,10 +122,7 @@ class PageHost private constructor(
     private fun load(next: Page) {
         generation++
         reply = null
-        fresh = true
-        shown = next.states
-        shownMissing = next.missing
-        webView.loadUrl("${PageBuilder.ORIGIN}/?load=$generation")
+        webView.loadUrl("${PageBuilder.ORIGIN}/")
     }
 
     private fun configure() {
@@ -160,6 +155,11 @@ class PageHost private constructor(
         when (message.text("t")) {
             "ready" -> {
                 reply = replyProxy
+                // A reload starts again from the states the page was served with, not from what was sent since.
+                served?.let {
+                    shown = it.states
+                    shownMissing = it.missing
+                }
                 // The page was built with the insets of its time; they may have changed while it loaded.
                 applyInsets()
                 if (fresh) graph.following.pageUses(key, emptySet(), replace = true)
@@ -259,7 +259,7 @@ class PageHost private constructor(
             val current = page
             return when {
                 request.method != "GET" -> status(405, "Method Not Allowed")
-                path == "/" -> current?.let { text("text/html", it.html) } ?: status(404, "Not Found")
+                path == "/" -> current?.let { serve(it, request.isForMainFrame) } ?: status(404, "Not Found")
                 path == "/_balm/runtime.js" -> asset("web/runtime.js", "text/javascript")
                 path == "/_balm/base.css" -> asset("web/base.css", "text/css")
                 path.startsWith(PageBuilder.SCRIPT_PATH) ->
@@ -328,6 +328,15 @@ class PageHost private constructor(
         } catch (e: IOException) {
             status(502, "Bad Gateway")
         }
+    }
+
+    /** The page for a document the WebView loads, also after a reload or a link within the page. */
+    private fun serve(current: Page, mainFrame: Boolean): WebResourceResponse {
+        if (mainFrame) {
+            served = current
+            fresh = true
+        }
+        return text("text/html", PageBuilder.forLoad(current.html, generation))
     }
 
     private fun text(type: String, content: String) = WebResourceResponse(

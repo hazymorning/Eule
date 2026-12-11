@@ -16,7 +16,7 @@
 
   const native = window.balmNative;
   // A page that is being replaced may still talk; the app listens only to the one it loaded last.
-  const load = Number(new URLSearchParams(location.search).get("load")) || 0;
+  const load = Number(document.querySelector('meta[name="balm-load"]')?.content) || 0;
   const send = (message) => native && native.postMessage(JSON.stringify({ ...message, load }));
 
   const boot = document.getElementById("balm-boot");

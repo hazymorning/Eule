@@ -27,6 +27,7 @@ object PageBuilder {
     const val HOST = "balm.localhost"
     const val ORIGIN = "https://$HOST"
     const val SCRIPT_PATH = "/_balm/script/"
+    private const val LOAD_MARK = "<meta name=\"balm-load\" content=\"0\">"
 
     fun dashboard(library: Library, snapshot: EntitySnapshot, insets: Insets, language: String): Page = build(
         styles = library.enabled(BlockKind.STYLE),
@@ -66,6 +67,7 @@ object PageBuilder {
         val html = buildString {
             append("<!doctype html>\n<html lang=\"").append(escape(language)).append("\">\n<head>\n")
             append("<meta charset=\"utf-8\">\n")
+            append(LOAD_MARK).append("\n")
             append("<meta name=\"viewport\" content=\"width=device-width, initial-scale=1, viewport-fit=cover\">\n")
             append("<style id=\"balm-insets\">").append(insetsCss(insets)).append("</style>\n")
             append("<link rel=\"stylesheet\" href=\"/_balm/base.css\">\n")
@@ -97,6 +99,13 @@ object PageBuilder {
             fingerprint = (shown.map { Triple(it.id, it.name, it.content) } to language).hashCode(),
         )
     }
+
+    /**
+     * The page as it is served for load [load]. Every document the WebView loads gets the number, also after a
+     * reload or a link within the page, and the runtime sends it along, so that the app can tell its pages apart.
+     */
+    fun forLoad(html: String, load: Int): String =
+        html.replaceFirst(LOAD_MARK, "<meta name=\"balm-load\" content=\"$load\">")
 
     fun insetsCss(insets: Insets) =
         ":root{--balm-inset-top:${insets.top}px;--balm-inset-right:${insets.right}px;" +
