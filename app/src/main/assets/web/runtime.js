@@ -887,15 +887,15 @@
       follow();
     }
     const selected = message.selected || null;
-    if (selected && selected !== editing.selected) reveal(selected);
+    if (selected && selected !== editing.selected) bringIntoView(selected);
     editing.selected = selected;
   }
 
   // The chosen module comes into view above the app's sheet, which covers the lower part of the page. A page out of
   // sight, as behind the card list, glides there once it shows.
-  function reveal(id) {
+  function bringIntoView(id) {
     if (document.hidden) {
-      document.addEventListener("visibilitychange", () => editing && editing.selected === id && reveal(id), { once: true });
+      document.addEventListener("visibilitychange", () => editing && editing.selected === id && bringIntoView(id), { once: true });
       return;
     }
     const section = document.getElementById(`module-${id}`);

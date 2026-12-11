@@ -16,8 +16,8 @@ body {
   min-height: 100vh;
   padding: var(--balm-inset-top, 0) var(--balm-inset-right, 0) var(--balm-inset-bottom, 0) var(--balm-inset-left, 0);
   -webkit-tap-highlight-color: transparent;
-  /* The page makes room for the app's bars while it is edited. */
-  transition: padding-top 220ms ease-out, padding-bottom 220ms ease-out;
+  /* The page makes room for the app's bar above it while it is edited; the room below needs no motion. */
+  transition: padding-top 220ms ease-out;
 }
 
 [data-balm-root] {
@@ -70,6 +70,11 @@ html:not(.balm-ready) [data-balm-root] {
   max-height: calc(100vh - 2rem);
   margin: auto;
   overflow: auto;
+}
+
+/* While the dashboard is edited, even its last card can scroll up above the app's sheet. */
+html.balm-editing body {
+  padding-bottom: calc(var(--balm-inset-bottom, 0px) + 50vh);
 }
 
 /* While the dashboard is edited, each module wears a frame with its name. */
