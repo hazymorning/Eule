@@ -174,7 +174,6 @@ fun DashboardScreen(
                     modifier = Modifier
                         .fillMaxSize()
                         .imePadding()
-                        .testTag("dashboard")
                         .semantics { contentDescription = description },
                     update = { it.visibility = if (covered || empty) View.INVISIBLE else View.VISIBLE },
                 )

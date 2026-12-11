@@ -331,7 +331,7 @@ private fun Preview(graph: AppGraph, draft: Block, modifier: Modifier, onProblem
                             layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
                         }
                     },
-                    modifier = Modifier.fillMaxSize().testTag("preview").semantics { contentDescription = description },
+                    modifier = Modifier.fillMaxSize().semantics { contentDescription = description },
                 )
             }
         }
