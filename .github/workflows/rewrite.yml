@@ -179,7 +179,8 @@ jobs:
         run: |
           tools="$ANDROID_HOME/build-tools/36.0.0"
           key="$RUNNER_TEMP/key"
-          apk="Balm-${GITHUB_REF_NAME#rewrite-}.apk"
+          version=$("$tools/aapt2" dump badging app-release-unsigned.apk | sed -n "s/.*versionName='\([^']*\)'.*/\1/p")
+          apk="Balm-$version.apk"
           "$tools/zipalign" -p -f 4 app-release-unsigned.apk "$RUNNER_TEMP/aligned.apk"
           "$tools/apksigner" sign --ks "$key/release.p12" --ks-pass "file:$key/release.password" --ks-key-alias release \
             --v4-signing-enabled false --out "$apk" "$RUNNER_TEMP/aligned.apk"
