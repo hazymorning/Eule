@@ -16,6 +16,8 @@ HA_ON_DEVICE = "http://10.0.2.2:8123"
 USERNAME = os.environ["HA_USERNAME"]
 PASSWORD = os.environ["HA_PASSWORD"]
 SWITCHABLE = ("light", "switch", "input_boolean", "fan")
+# A button that says whether it is on reaches the accessibility tree as a toggle button.
+BUTTONS = ("android.widget.Button", "android.widget.ToggleButton")
 
 
 def run(*args):
@@ -131,7 +133,7 @@ def example_switch(names):
     def find(root):
         return next(
             (node for node in in_page(root)
-             if node.get("class") == "android.widget.Button" and {node.get("text"), node.get("content-desc")} & names.keys()),
+             if node.get("class") in BUTTONS and {node.get("text"), node.get("content-desc")} & names.keys()),
             None,
         )
 
