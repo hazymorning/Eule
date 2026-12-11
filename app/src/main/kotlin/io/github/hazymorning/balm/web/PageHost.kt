@@ -172,6 +172,8 @@ class PageHost private constructor(
             WebSettingsCompat.setAlgorithmicDarkeningAllowed(webView.settings, false)
         }
         webView.setBackgroundColor(Color.TRANSPARENT)
+        // Covered by another screen, the page still loads and answers: the system must not freeze its renderer then.
+        webView.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, false)
         webView.importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS
         webView.webChromeClient = WebChromeClient()
         webView.webViewClient = Client()

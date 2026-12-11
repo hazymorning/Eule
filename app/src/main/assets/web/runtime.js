@@ -891,8 +891,13 @@
     editing.selected = selected;
   }
 
-  // The chosen module comes into view above the app's sheet, which covers the lower part of the page.
+  // The chosen module comes into view above the app's sheet, which covers the lower part of the page. A page out of
+  // sight, as behind the card list, glides there once it shows.
   function reveal(id) {
+    if (document.hidden) {
+      document.addEventListener("visibilitychange", () => editing && editing.selected === id && reveal(id), { once: true });
+      return;
+    }
     const section = document.getElementById(`module-${id}`);
     const box = section && bounds(section);
     if (!box || getComputedStyle(section.firstElementChild || section).position === "fixed") return;
