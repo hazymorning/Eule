@@ -21,17 +21,24 @@ import kotlinx.serialization.json.put
 import java.io.File
 
 @Serializable
-data class CatalogAction(val id: String, val name: String? = null, val fields: List<String> = emptyList())
+data class CatalogAction(
+    val id: String,
+    val name: String? = null,
+    val fields: List<String> = emptyList(),
+    /** Whether the action can return data; some must be asked for it. */
+    val responds: Boolean = false,
+)
 
 /** Every entity and action of the server, for completion, examples and the AI template. */
 @Serializable
 data class Catalog(val entities: List<EntityState> = emptyList(), val actions: List<CatalogAction> = emptyList()) {
     val domains: Set<String> by lazy { entities.mapTo(HashSet()) { it.domain } }
     private val byId: Map<String, EntityState> by lazy { entities.associateBy { it.entityId } }
-    private val actionIds: Set<String> by lazy { actions.mapTo(HashSet()) { it.id } }
+    private val actionsById: Map<String, CatalogAction> by lazy { actions.associateBy { it.id } }
 
     fun entity(id: String): EntityState? = byId[id]
-    fun hasAction(id: String): Boolean = id in actionIds
+    fun action(id: String): CatalogAction? = actionsById[id]
+    fun hasAction(id: String): Boolean = id in actionsById
 }
 
 class CatalogStore(file: File, private val connection: HaConnection, private val scope: CoroutineScope) {
@@ -60,6 +67,7 @@ class CatalogStore(file: File, private val connection: HaConnection, private val
                         id = "$domain.$service",
                         name = (details?.get("name") as? JsonPrimitive)?.contentOrNull,
                         fields = (details?.get("fields") as? JsonObject)?.keys?.sorted().orEmpty(),
+                        responds = details?.get("response") is JsonObject,
                     )
                 }
             }.sortedBy { it.id },

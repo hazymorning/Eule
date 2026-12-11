@@ -82,10 +82,18 @@ class HomeAssistantTest {
     fun c_actionSwitches(): Unit = runBlocking {
         val (connection, _) = connect()
         val before = currentState(light)
-        connection.callService("light", "toggle", JsonObject(emptyMap()), buildJsonObject { put("entity_id", light) })
+        // A stale catalog may claim a response where there is none, or the other way round; both still work.
+        connection.callService(
+            "light", "toggle", JsonObject(emptyMap()), buildJsonObject { put("entity_id", light) }, returnResponse = true,
+        )
         withTimeout(10_000) {
             while (currentState(light) == before) delay(100)
         }
+        val forecast = connection.callService(
+            "weather", "get_forecasts", buildJsonObject { put("type", "daily") },
+            buildJsonObject { put("entity_id", "weather.demo_weather_south") }, returnResponse = false,
+        ) as JsonObject
+        assertTrue(forecast.getValue("response").jsonObject.containsKey("weather.demo_weather_south"))
         try {
             connection.callService("light", "does_not_exist", JsonObject(emptyMap()), null)
             fail("an unknown action must fail")

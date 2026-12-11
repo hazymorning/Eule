@@ -30,6 +30,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -213,7 +214,7 @@ class PageHost private constructor(
             val answer = try {
                 val parts = action.split('.')
                 if (parts.size != 2) throw HaError("invalid_format", action)
-                val result = graph.connection.callService(parts[0], parts[1], data, target)
+                val result = callAction(parts[0], parts[1], data, target)
                 buildJsonObject {
                     put("t", "result")
                     put("id", id)
@@ -232,6 +233,12 @@ class PageHost private constructor(
             }
             proxy.postMessage(answer.toString())
         }
+    }
+
+    /** Asks for the response of actions that give one, so that scripts receive it. */
+    private suspend fun callAction(domain: String, service: String, data: JsonObject, target: JsonObject?): JsonElement? {
+        val responds = graph.catalog.catalog.value?.action("$domain.$service")?.responds == true
+        return graph.connection.callService(domain, service, data, target, responds)
     }
 
     private fun describe(e: Exception): String = when (e) {

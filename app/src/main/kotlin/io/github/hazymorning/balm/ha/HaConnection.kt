@@ -55,7 +55,7 @@ fun interface Credentials {
     suspend fun accessToken(base: HttpUrl, refresh: Boolean): String
 }
 
-class HaError(val code: String, message: String) : Exception(message)
+class HaError(val code: String, message: String, val translationKey: String? = null) : Exception(message)
 
 class NotConnectedException : IOException("not connected")
 
@@ -109,19 +109,48 @@ class HaConnection(
         followed.value = ids
     }
 
-    /** Runs an action; waits a moment for a connection that is being set up. */
-    suspend fun callService(domain: String, service: String, data: JsonObject, target: JsonObject?): JsonElement? =
-        request(buildJsonObject {
+    /**
+     * Runs an action; waits a moment for a connection that is being set up. Actions such as scripts may run for
+     * minutes, so only a lost connection ends the wait for the answer. [returnResponse] asks for the data the action
+     * returns; when Home Assistant says the action works the other way, it is asked once more that way.
+     */
+    suspend fun callService(
+        domain: String,
+        service: String,
+        data: JsonObject,
+        target: JsonObject?,
+        returnResponse: Boolean = false,
+    ): JsonElement? = try {
+        callServiceOnce(domain, service, data, target, returnResponse)
+    } catch (e: HaError) {
+        when (e.translationKey) {
+            "service_lacks_response_request" -> callServiceOnce(domain, service, data, target, true)
+            "service_does_not_support_response" -> callServiceOnce(domain, service, data, target, false)
+            else -> throw e
+        }
+    }
+
+    private suspend fun callServiceOnce(
+        domain: String,
+        service: String,
+        data: JsonObject,
+        target: JsonObject?,
+        returnResponse: Boolean,
+    ): JsonElement? = request(
+        buildJsonObject {
             put("type", "call_service")
             put("domain", domain)
             put("service", service)
             put("service_data", data)
             if (target != null) put("target", target)
-        })
+            if (returnResponse) put("return_response", true)
+        },
+        timeout = null,
+    )
 
-    suspend fun request(command: JsonObject): JsonElement? {
+    suspend fun request(command: JsonObject, timeout: Long? = REQUEST_TIMEOUT): JsonElement? {
         val live = withTimeoutOrNull(CONNECT_WAIT) { session.first { it != null } } ?: throw NotConnectedException()
-        return live.request(command)
+        return live.request(command, timeout)
     }
 
     private suspend fun run() {
@@ -303,17 +332,25 @@ class HaConnection(
             return id
         }
 
-        suspend fun request(command: JsonObject): JsonElement? {
+        suspend fun request(command: JsonObject, timeout: Long?): JsonElement? {
             val answer = CompletableDeferred<JsonObject>()
             val id = ids.incrementAndGet()
             pending[id] = answer
             try {
                 if (!socket.send(JsonObject(command + ("id" to JsonPrimitive(id))).toString())) throw NotConnectedException()
-                val result = withTimeoutOrNull(REQUEST_TIMEOUT) { answer.await() } ?: throw IOException("timeout")
+                val result = if (timeout == null) {
+                    answer.await()
+                } else {
+                    withTimeoutOrNull(timeout) { answer.await() } ?: throw IOException("timeout")
+                }
                 if (result.type == "pong") return null
                 if (result["success"] != JsonPrimitive(true)) {
                     val error = result["error"] as? JsonObject
-                    throw HaError(error?.string("code") ?: "unknown", error?.string("message") ?: "failed")
+                    throw HaError(
+                        error?.string("code") ?: "unknown",
+                        error?.string("message") ?: "failed",
+                        error?.string("translation_key"),
+                    )
                 }
                 return result["result"]
             } finally {
