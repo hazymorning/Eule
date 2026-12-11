@@ -3,19 +3,27 @@ package io.github.hazymorning.balm.ui.editor
 import android.view.ViewGroup
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -108,6 +116,7 @@ fun EditorScreen(graph: AppGraph, id: String, onBack: () -> Unit) {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun Editor(graph: AppGraph, initial: Block, onBack: () -> Unit) {
     val id = initial.id
@@ -214,6 +223,7 @@ private fun Editor(graph: AppGraph, initial: Block, onBack: () -> Unit) {
 
         BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
             val wide = maxWidth > 720.dp
+            val previewHeight = maxHeight * PREVIEW_SHARE
             val code: @Composable (Modifier) -> Unit = { modifier ->
                 Surface(modifier, shape = MaterialTheme.shapes.large, color = palette.surface, shadowElevation = palette.cardElevation) {
                     CodeEditor(
@@ -238,9 +248,18 @@ private fun Editor(graph: AppGraph, initial: Block, onBack: () -> Unit) {
                     if (showPreview) preview(Modifier.weight(1f).fillMaxHeight().padding(bottom = Space.m))
                 }
             } else {
-                Column(Modifier.fillMaxSize().padding(horizontal = Space.m), verticalArrangement = Arrangement.spacedBy(Space.m)) {
-                    if (showPreview) preview(Modifier.fillMaxWidth().weight(0.42f))
-                    code(Modifier.fillMaxWidth().weight(0.58f))
+                // On a phone the keyboard takes half the screen: while it is open the code has all the room left, and the
+                // preview comes back with the result once it closes.
+                val typing = WindowInsets.isImeVisible
+                Column(Modifier.fillMaxSize().padding(horizontal = Space.m)) {
+                    AnimatedVisibility(
+                        visible = showPreview && !typing,
+                        enter = fadeIn() + expandVertically(),
+                        exit = fadeOut() + shrinkVertically(),
+                    ) {
+                        preview(Modifier.fillMaxWidth().height(previewHeight).padding(bottom = Space.m))
+                    }
+                    code(Modifier.fillMaxWidth().weight(1f))
                 }
             }
         }
@@ -541,3 +560,5 @@ private const val DRAFT_DELAY = 300L
 private const val LINT_DELAY = 250L
 private const val PREVIEW_DELAY = 450L
 private const val MAX_RUNTIME_PROBLEMS = 20
+// The share of a phone's height that the preview takes above the code.
+private const val PREVIEW_SHARE = 0.42f
