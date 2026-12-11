@@ -5,9 +5,9 @@ import android.os.SystemClock
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
+import androidx.test.uiautomator.UiDevice
 import io.github.hazymorning.balm.data.BlockKind
 import io.github.hazymorning.balm.ha.HaJson
-import androidx.test.uiautomator.UiDevice
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.doubleOrNull
@@ -46,9 +46,9 @@ class FlowTest {
         app.device.pressEnter()
 
         until("the examples on the dashboard", 120_000) { app.pageText(EXAMPLES) == "true" }
-        val switch = app.pageText("document.querySelector('button.switch').dataset.entity")!!
+        val switch = app.pageText("document.querySelector('button.toggle').dataset.entity")!!
         until("the example switch showing the state in Home Assistant") {
-            app.pageText("document.querySelector('button.switch').dataset.state") == ha.state(switch)
+            app.pageText("document.querySelector('button.toggle').dataset.state") == ha.state(switch)
         }
     }
 
@@ -77,10 +77,10 @@ class FlowTest {
 
     @Test
     fun c_tappingTheSwitchAndMovingTheSliderChangeHomeAssistant() = App().use { app ->
-        until("the example switch") { app.has("button.switch[data-entity]") }
-        val switch = app.pageText("document.querySelector('button.switch').dataset.entity")!!
+        until("the example switch") { app.has("button.toggle[data-entity]") }
+        val switch = app.pageText("document.querySelector('button.toggle').dataset.entity")!!
         val before = ha.state(switch)
-        app.tap("button.switch[data-entity]")
+        app.tap("button.toggle[data-entity]")
         until("$switch switched in Home Assistant") { ha.state(switch) == if (before == "on") "off" else "on" }
 
         val slider = "input[type=range][data-entity]"
@@ -144,12 +144,15 @@ class FlowTest {
 
     @Test
     fun f1_aModuleBuiltInTheWorkshopAppearsOnTheDashboard() = App().use { app ->
-        app.find(By.res("open-settings")).click()
+        app.openSettings()
         app.find(By.res("open-module")).click()
         app.find(By.res("new-block")).click()
         app.find(By.res("block-name")).text = "Flow f"
         app.find(By.res("confirm-name")).click()
         app.find(By.res("code")).text = """<p id="f">{{ $AC }} in the workshop</p>"""
+        // Nothing applies before it is saved.
+        app.find(By.res("save")).click()
+        until("saved") { app.graph.library.library.value.blocks.any { it.content.contains("in the workshop") } }
         repeat(5) {
             if (!app.device.hasObject(By.res("open-settings"))) {
                 app.device.pressBack()
@@ -221,7 +224,7 @@ class FlowTest {
 
         const val EXAMPLES = """String(document.documentElement.classList.contains("balm-ready")
             && document.querySelectorAll("section.module").length >= 3
-            && document.querySelector("button.switch[data-entity][data-action][data-state]") !== null
+            && document.querySelector("button.toggle[data-entity][data-action][data-state]") !== null
             && document.querySelector("input[type=range][data-entity][data-action][data-params]") !== null
             && document.querySelector("[popovertarget]") !== null
             && document.querySelector("[popover]") !== null

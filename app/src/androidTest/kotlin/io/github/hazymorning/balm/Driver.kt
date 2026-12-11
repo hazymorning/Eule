@@ -10,6 +10,7 @@ import android.view.ViewGroup
 import android.webkit.WebView
 import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.uiautomator.By
 import androidx.test.uiautomator.BySelector
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
@@ -41,6 +42,7 @@ import kotlin.math.roundToInt
 
 const val WAIT = 20_000L
 private const val PRESS_LENGTH = 50L
+private const val PULL_STEPS = 30
 
 /** Until the runtime is ready, the page keeps its modules hidden and taps go nowhere. */
 const val READY = "document.documentElement.classList.contains('balm-ready')"
@@ -79,6 +81,17 @@ class App : AutoCloseable {
         device.wait(Until.findObject(selector), timeout) ?: throw AssertionError("not on screen: $selector")
 
     fun shell(command: String): String = device.executeShellCommand(command)
+
+    /** Pulls the dashboard down at the page's top, where the band behind it opens, and taps the band for the settings. */
+    fun openSettings() {
+        page("scrollTo(0, 0); 0")
+        val x = device.displayWidth / 2
+        eventually("the settings band") {
+            device.swipe(x, device.displayHeight / 4, x, device.displayHeight * 3 / 4, PULL_STEPS)
+            find(By.res("open-settings")).click()
+            device.wait(Until.findObject(By.res("open-module")), WAIT)
+        }
+    }
 
     /** Types into the focused field with key events. */
     fun type(text: String) {
