@@ -327,9 +327,9 @@ class HaConnection(
         private val ids = AtomicInteger(0)
         private val pending = ConcurrentHashMap<Int, CompletableDeferred<JsonObject>>()
         private val subscriptions = ConcurrentHashMap<Int, Set<String>>()
-        @Volatile private var active: Int? = null
-        @Volatile private var activeIds: Set<String> = emptySet()
-        @Volatile private var requested: Set<String>? = null
+        private var active: Int? = null
+        private var activeIds: Set<String> = emptySet()
+        private var requested: Set<String>? = null
 
         fun send(command: JsonObject): Int {
             val id = ids.incrementAndGet()
@@ -364,7 +364,11 @@ class HaConnection(
             }
         }
 
-        /** Follows exactly [entityIds]: a new subscription takes over once its first message arrived. */
+        /**
+         * Follows exactly [entityIds]: a new subscription takes over once its first message arrived. Runs apart from
+         * [dispatch], whose thread would otherwise meet that first message before the subscription is known.
+         */
+        @Synchronized
         fun follow(entityIds: Set<String>) {
             // One ID that Home Assistant refuses would cost the whole subscription.
             val wanted = entityIds.filterTo(HashSet()) { EntityIdPattern.matches(it) }
@@ -372,7 +376,8 @@ class HaConnection(
             requested = wanted
             if (wanted.isEmpty()) {
                 // An empty list would subscribe to every entity.
-                active?.let(::unsubscribe)
+                (listOfNotNull(active) + subscriptions.keys).forEach(::unsubscribe)
+                subscriptions.clear()
                 active = null
                 activeIds = emptySet()
                 entities.replace(emptySet(), JsonObject(emptyMap()))
@@ -385,6 +390,7 @@ class HaConnection(
             subscriptions[id] = wanted
         }
 
+        @Synchronized
         fun dispatch(message: JsonObject) {
             val id = message["id"]?.let { (it as? JsonPrimitive)?.intOrNull } ?: return
             when (message.type) {
