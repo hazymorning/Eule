@@ -34,6 +34,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
+        // No veil of the system's own behind its buttons: the dashboard gives that bar its tone, other screens their ground.
+        window.isNavigationBarContrastEnforced = false
         super.onCreate(savedInstanceState)
         val graph = graph
         val night = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES

@@ -293,25 +293,26 @@ object HomeStyle {
          * the classes are the same everywhere.
          */
         :root {
-          --page: #ffffff;
-          --tile: #eef1f6;
-          --control: #dde3ea;
-          --ink: #1f1f1f;
-          --ink-muted: #444746;
-          --ink-faint: #747775;
-          --blue: #d3e3fd;
-          --on-blue: #041e49;
-          --yellow: #fef3cd;
-          --yellow-fill: #fde293;
-          --peach: #ffdbcb;
-          --peach-fill: #ffc2a9;
-          --blue-fill: #a8c7fa;
+          --page: #fbfaf8;
+          --tile: #f1efeb;
+          --control: #e4e1db;
+          --ink: #24221f;
+          --ink-muted: #5f5a53;
+          --ink-faint: #8a847b;
+          --blue: #dfe5ea;
+          --on-blue: #1f2a33;
+          --yellow: #f6f0de;
+          --yellow-fill: #ece0b5;
+          --peach: #f4e3dc;
+          --peach-fill: #e8cabd;
+          --blue-fill: #c3ced8;
           --accent: #0b57d0;
-          --sheet: #ffffff;
-          --dock: #f0f4f9;
+          --sheet: #fdfcfa;
+          --dock: #f1efeb;
+          --bar: #f1efeb;
           --scrim: rgb(0 0 0 / 0.32);
-          --shadow: 0 1px 2px rgb(31 31 31 / 0.06), 0 1px 4px rgb(31 31 31 / 0.04);
-          --dock-shadow: 0 -1px 6px rgb(31 31 31 / 0.05);
+          --shadow: 0 1px 2px rgb(36 34 31 / 0.06), 0 1px 4px rgb(36 34 31 / 0.04);
+          --dock-shadow: 0 -1px 6px rgb(36 34 31 / 0.05);
           --radius: 22px;
           --gap: 12px;
           --edge: 16px;
@@ -323,22 +324,23 @@ object HomeStyle {
 
         @media (prefers-color-scheme: dark) {
           :root {
-            --page: #131314;
-            --tile: #2d2f33;
-            --control: #3d4045;
-            --ink: #e3e3e3;
-            --ink-muted: #c4c7c5;
-            --ink-faint: #8e918f;
-            --blue: #364159;
-            --on-blue: #d3e3fd;
-            --yellow: #2f2e26;
-            --yellow-fill: #5b5527;
-            --peach: #5b3a2e;
-            --peach-fill: #7a4b39;
-            --blue-fill: #4a5f8a;
+            --page: #1a1918;
+            --tile: #252422;
+            --control: #34322e;
+            --ink: #e4dfd8;
+            --ink-muted: #9c968d;
+            --ink-faint: #78736b;
+            --blue: #343c42;
+            --on-blue: #d5dde3;
+            --yellow: #2c2a26;
+            --yellow-fill: #4a4538;
+            --peach: #4a3a36;
+            --peach-fill: #5f4943;
+            --blue-fill: #46525b;
             --accent: #a8c7fa;
-            --sheet: #1e1f20;
-            --dock: #1e1f20;
+            --sheet: #22211f;
+            --dock: #201f1d;
+            --bar: #201f1d;
             --scrim: rgb(0 0 0 / 0.5);
             --shadow: none;
             --dock-shadow: none;
@@ -347,6 +349,17 @@ object HomeStyle {
 
         body {
           background: var(--page);
+        }
+
+        /* Behind the phone's own buttons at the bottom, where it has them, a bar in a tone of its own. */
+        body::after {
+          content: "";
+          position: fixed;
+          inset: auto 0 0 0;
+          z-index: 20;
+          height: var(--balm-bar-bottom, 0px);
+          background: var(--bar);
+          pointer-events: none;
         }
 
         /* Two columns on a phone, more where there is room; headings, cards and modules of your own span the row. */

@@ -12,8 +12,11 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
 
-/** Space taken by system bars and cutouts, in CSS pixels. */
-data class Insets(val top: Int = 0, val right: Int = 0, val bottom: Int = 0, val left: Int = 0)
+/**
+ * Space taken by system bars and cutouts, in CSS pixels; [bar] is the part at the bottom where the phone shows buttons
+ * of its own, which a page may give a tone of its own, and none where a gesture line takes their place.
+ */
+data class Insets(val top: Int = 0, val right: Int = 0, val bottom: Int = 0, val left: Int = 0, val bar: Int = 0)
 
 /** The user's fonts for a page, and the family chosen for the whole dashboard, if any. */
 class PageFonts(val faces: List<FontFile> = emptyList(), val chosen: String? = null)
@@ -163,7 +166,7 @@ object PageBuilder {
 
     fun insetsCss(insets: Insets) =
         ":root{--balm-inset-top:${insets.top}px;--balm-inset-right:${insets.right}px;" +
-            "--balm-inset-bottom:${insets.bottom}px;--balm-inset-left:${insets.left}px}"
+            "--balm-inset-bottom:${insets.bottom}px;--balm-inset-left:${insets.left}px;--balm-bar-bottom:${insets.bar}px}"
 
     private fun escape(text: String) = text.replace("&", "&amp;").replace("\"", "&quot;").replace("<", "&lt;")
 

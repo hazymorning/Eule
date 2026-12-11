@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.tappableElement
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
@@ -223,6 +224,7 @@ fun DashboardScreen(
         right = (safe.getRight(density, direction) / density.density).roundToInt(),
         bottom = (safe.getBottom(density) / density.density).roundToInt(),
         left = (safe.getLeft(density, direction) / density.density).roundToInt(),
+        bar = (WindowInsets.tappableElement.getBottom(density) / density.density).roundToInt(),
     )
     // While the dashboard is edited, the page makes room for the bars above and below it.
     val pageInsets = if (editing) insets.copy(top = insets.top + EDIT_ROOM, bottom = insets.bottom + ADD_ROOM) else insets
@@ -286,7 +288,7 @@ fun DashboardScreen(
     val palette = BalmTheme.palette
     val base = pageColor ?: palette.canvas.toArgb()
     val lightPage = ColorUtils.calculateLuminance(base) > 0.5
-    val barInk = if (lightPage) palette.ink else Color(0xFFE3E3E3)
+    val barInk = if (lightPage) palette.ink else Color(0xFFE4DFD8)
     val barMuted = Color(ColorUtils.blendARGB(base, if (lightPage) android.graphics.Color.BLACK else android.graphics.Color.WHITE, BAR_MUTED))
 
     Box(Modifier.fillMaxSize()) {
