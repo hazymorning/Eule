@@ -330,27 +330,34 @@ class HaConnection(
 
     /** One authenticated connection. */
     private inner class Session(private val socket: WebSocket) {
-        private val ids = AtomicInteger(0)
+        private val sending = Any()
+        private var lastId = 0
         private val pending = ConcurrentHashMap<Int, CompletableDeferred<JsonObject>>()
         private val subscriptions = ConcurrentHashMap<Int, Set<String>>()
         private var active: Int? = null
         private var activeIds: Set<String> = emptySet()
         private var requested: Set<String>? = null
 
-        fun send(command: JsonObject): Int {
-            val id = ids.incrementAndGet()
-            val message = JsonObject(command + ("id" to JsonPrimitive(id)))
-            if (!socket.send(message.toString())) throw NotConnectedException()
-            return id
+        /**
+         * Sends [command] under the next ID. Home Assistant refuses an ID lower than one it already saw, so taking
+         * the ID and sending are one step; [register] runs in it, before an answer can arrive.
+         */
+        fun send(command: JsonObject, register: (Int) -> Unit = {}): Int = synchronized(sending) {
+            val id = ++lastId
+            register(id)
+            if (!socket.send(JsonObject(command + ("id" to JsonPrimitive(id))).toString())) throw NotConnectedException()
+            id
         }
 
         suspend fun request(command: JsonObject, timeout: Long?): JsonElement? {
             val answer = CompletableDeferred<JsonObject>()
-            val id = ids.incrementAndGet()
-            pending[id] = answer
-            diag("request $id ${command["type"]}")
+            var id = 0
             try {
-                if (!socket.send(JsonObject(command + ("id" to JsonPrimitive(id))).toString())) throw NotConnectedException()
+                send(command) {
+                    id = it
+                    pending[it] = answer
+                }
+                diag("request $id ${command["type"]}")
                 val result = if (timeout == null) {
                     answer.await()
                 } else {
