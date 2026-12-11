@@ -1862,7 +1862,8 @@ object HomeStyle {
           addEventListener("pointerdown", (event) => {
             const editing = document.documentElement.classList.contains("balm-editing");
             const own = event.target.closest && event.target.closest("[data-drag], .chips, input, select, textarea, [popover]");
-            swipe = !event.isPrimary || editing || own ? null : { x: event.clientX, y: event.clientY, time: performance.now(), pointer: event.pointerId };
+            // Times of the touches themselves: a page that is busy for a moment does not make a quick swipe slow.
+            swipe = !event.isPrimary || editing || own ? null : { x: event.clientX, y: event.clientY, time: event.timeStamp, pointer: event.pointerId };
           });
           addEventListener("pointercancel", () => {
             swipe = null;
@@ -1873,7 +1874,7 @@ object HomeStyle {
             if (!start || event.pointerId !== start.pointer) return;
             const dx = event.clientX - start.x;
             const dy = event.clientY - start.y;
-            if (performance.now() - start.time > 700 || Math.abs(dx) < 72 || Math.abs(dx) < Math.abs(dy) * 2) return;
+            if (event.timeStamp - start.time > 700 || Math.abs(dx) < 72 || Math.abs(dx) < Math.abs(dy) * 2) return;
             const next = names[names.indexOf(current()) + (dx < 0 ? 1 : -1)];
             if (next) location.hash = next === names[0] ? "" : next;
           });
