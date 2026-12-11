@@ -119,6 +119,7 @@ fun DashboardScreen(
     val describe = rememberProblemText()
     val readyCallback by rememberUpdatedState(onReady)
     val navigateCallback by rememberUpdatedState(onNavigate)
+    val coveredNow by rememberUpdatedState(covered)
     val backgroundCallback by rememberUpdatedState(onBackground)
     var generation by remember { mutableIntStateOf(0) }
     val dark = BalmTheme.palette.isDark
@@ -199,8 +200,9 @@ fun DashboardScreen(
                 graph.library.reorder(BlockKind.MODULE, ids)
             }
 
+            // Only from the dashboard in sight: a second tap while the settings come does not open them twice.
             override fun onSettings() {
-                if (!popups) navigateCallback(Route.Settings)
+                if (!popups && !coveredNow) navigateCallback(Route.Settings)
             }
 
             override fun onRemove(id: String) {
