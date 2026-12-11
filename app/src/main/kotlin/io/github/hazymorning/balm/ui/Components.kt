@@ -194,32 +194,6 @@ fun PrimaryButton(
 }
 
 @Composable
-fun SoftButton(
-    text: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    icon: ImageVector? = null,
-    enabled: Boolean = true,
-) {
-    val palette = BalmTheme.palette
-    Button(
-        onClick = onClick,
-        modifier = modifier.heightIn(min = 52.dp),
-        enabled = enabled,
-        shape = CircleShape,
-        colors = ButtonDefaults.buttonColors(containerColor = palette.accentSoft, contentColor = palette.onAccentSoft),
-        contentPadding = PaddingValues(horizontal = Space.xl, vertical = Space.m + Space.xs),
-        elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp, pressedElevation = 0.dp),
-    ) {
-        if (icon != null) {
-            Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp))
-            Spacer(Modifier.size(Space.s + Space.xs))
-        }
-        Text(text, style = MaterialTheme.typography.labelLarge)
-    }
-}
-
-@Composable
 fun QuietButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
     TextButton(
         onClick = onClick,

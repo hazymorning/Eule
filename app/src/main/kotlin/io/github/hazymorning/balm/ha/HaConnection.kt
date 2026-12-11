@@ -39,8 +39,8 @@ sealed interface ConnectionStatus {
     data object Idle : ConnectionStatus
     data object Connecting : ConnectionStatus
     data class Connected(val baseUrl: HttpUrl, val version: String) : ConnectionStatus
-    /** No connection right now; the next attempt starts at [retryAt] (epoch milliseconds). */
-    data class Offline(val retryAt: Long, val cause: String) : ConnectionStatus
+    /** No connection right now; the next attempt follows by itself. */
+    data object Offline : ConnectionStatus
     /** The server no longer accepts the login. */
     data object LoginRequired : ConnectionStatus
 }
@@ -72,7 +72,6 @@ class HaConnection(
     private val endpoints: Endpoints,
     private val credentials: Credentials,
     private val entities: EntityStore,
-    private val clock: () -> Long = System::currentTimeMillis,
 ) {
     private val mutableStatus = MutableStateFlow<ConnectionStatus>(ConnectionStatus.Idle)
     val status: StateFlow<ConnectionStatus> = mutableStatus.asStateFlow()
@@ -168,7 +167,7 @@ class HaConnection(
             } catch (e: AuthRejectedException) {
                 End.Rejected
             } catch (e: Exception) {
-                End.Failed(e.message ?: e.javaClass.simpleName)
+                End.Failed
             }
             entities.offline()
             when (end) {
@@ -184,18 +183,16 @@ class HaConnection(
                     refreshToken = true
                     continue
                 }
-                is End.Closed -> {
+                End.Closed -> {
                     refreshToken = false
-                    failures = if (end.afterConnecting) 0 else failures + 1
-                    val wait = if (end.afterConnecting) RECONNECT_PAUSE else backoff(failures)
-                    mutableStatus.value = ConnectionStatus.Offline(clock() + wait, end.cause)
-                    pause(wait)
+                    failures = 0
+                    mutableStatus.value = ConnectionStatus.Offline
+                    pause(RECONNECT_PAUSE)
                 }
-                is End.Failed -> {
+                End.Failed -> {
                     failures += 1
-                    val wait = backoff(failures)
-                    mutableStatus.value = ConnectionStatus.Offline(clock() + wait, end.cause)
-                    pause(wait)
+                    mutableStatus.value = ConnectionStatus.Offline
+                    pause(backoff(failures))
                 }
             }
         }
@@ -210,12 +207,12 @@ class HaConnection(
 
     private suspend fun connect(refreshToken: Boolean): End = coroutineScope {
         val candidates = endpoints.candidates()
-        if (candidates.isEmpty()) return@coroutineScope End.Failed("no address")
+        if (candidates.isEmpty()) return@coroutineScope End.Failed
         val opened = open(candidates)
         val live = Session(opened.socket)
         try {
             val hello = withTimeout(HANDSHAKE_TIMEOUT) { opened.messages.receive() }
-            if (hello.type != "auth_required") return@coroutineScope End.Failed("unexpected ${hello.type}")
+            if (hello.type != "auth_required") return@coroutineScope End.Failed
             val token = credentials.accessToken(opened.base, refreshToken)
             opened.socket.send(buildJsonObject { put("type", "auth"); put("access_token", token) }.toString())
             val answer = withTimeout(HANDSHAKE_TIMEOUT) { opened.messages.receive() }
@@ -223,7 +220,7 @@ class HaConnection(
                 credentials.refused(opened.base)
                 return@coroutineScope End.TokenRefused
             }
-            if (answer.type != "auth_ok") return@coroutineScope End.Failed("unexpected ${answer.type}")
+            if (answer.type != "auth_ok") return@coroutineScope End.Failed
 
             live.send(buildJsonObject {
                 put("type", "supported_features")
@@ -245,12 +242,15 @@ class HaConnection(
             }
             for (message in opened.messages) live.dispatch(message)
             following.cancel()
-            End.Closed(afterConnecting = true, cause = opened.closeCause ?: "closed")
+            End.Closed
         } catch (e: kotlinx.coroutines.TimeoutCancellationException) {
-            End.Failed("timeout")
+            End.Failed
         } finally {
             session.value = null
             live.close()
+        }
+    }
+
     /** Whether Home Assistant has started; one that cannot say counts as running. */
     private suspend fun running(live: Session): Boolean = try {
         val config = live.request(buildJsonObject { put("type", "get_config") }, REQUEST_TIMEOUT) as? JsonObject
@@ -259,9 +259,6 @@ class HaConnection(
         throw e
     } catch (e: Exception) {
         true
-    }
-
-        }
     }
 
     /** Opens a socket to the first address that answers; later addresses start a little later. */
@@ -307,7 +304,6 @@ class HaConnection(
 
             override fun onClosing(webSocket: WebSocket, code: Int, reason: String) {
                 webSocket.close(1000, null)
-                connection.closeCause = "closed $code"
                 connection.messages.close()
             }
 
@@ -316,7 +312,6 @@ class HaConnection(
             }
 
             override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
-                connection.closeCause = t.message ?: t.javaClass.simpleName
                 opened.completeExceptionally(t)
                 connection.messages.close()
             }
@@ -333,14 +328,15 @@ class HaConnection(
     private class Opened(val base: HttpUrl) {
         val messages = Channel<JsonObject>(Channel.UNLIMITED)
         lateinit var socket: WebSocket
-        @Volatile var closeCause: String? = null
     }
 
     private sealed interface End {
         data object Rejected : End
         data object TokenRefused : End
-        data class Closed(val afterConnecting: Boolean, val cause: String) : End
-        data class Failed(val cause: String) : End
+        /** The connection ended after it was up. */
+        data object Closed : End
+        /** No connection came about. */
+        data object Failed : End
     }
 
     /** One authenticated connection. */
@@ -468,11 +464,11 @@ class HaConnection(
 
     private companion object {
         const val HEAD_START = 400L
-        const val STARTUP_CHECK = 2_000L
         const val RECONNECT_PAUSE = 250L
         const val HANDSHAKE_TIMEOUT = 10_000L
         const val REQUEST_TIMEOUT = 15_000L
         const val CONNECT_WAIT = 5_000L
+        const val STARTUP_CHECK = 2_000L
         val BACKOFF = longArrayOf(500, 1_000, 2_000, 4_000, 7_000, 10_000)
 
         fun backoff(failures: Int): Long = BACKOFF[(failures - 1).coerceIn(0, BACKOFF.lastIndex)]
