@@ -40,9 +40,10 @@ html:not(.balm-ready) [data-balm-root] {
   touch-action: manipulation;
 }
 
+/* The expected state shows at once; only an action that takes long dims its element, so that nothing flickers. */
 :where([data-pending]) {
   opacity: 0.72;
-  transition: opacity 120ms ease-out;
+  transition: opacity 160ms ease-out 600ms;
 }
 
 :where([data-state="unavailable"], [data-state="missing"]) {

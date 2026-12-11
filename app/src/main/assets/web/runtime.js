@@ -10,6 +10,8 @@
   const SLIDER_INTERVAL = 250;
   const ECHO_GRACE = 1500;
   const OPTIMISTIC_TIMEOUT = 5000;
+  // After Home Assistant took an action, a slow device may report its new state seconds later.
+  const CONFIRM_WAIT = 6000;
   const ERROR_FLAG_TIME = 2500;
   const PENDING_LIMIT = 10000;
   const OWN_ATTRIBUTES = new Set(["data-state", "data-pending", "data-error"]);
@@ -496,7 +498,11 @@
     return done;
   }
 
-  // The tapped element shows the expected state at once; the server's next word replaces it.
+  /**
+   * The tapped element shows the expected state at once and keeps it until the server reports that state: states
+   * from before, which may still be on their way, do not pull it back for a moment. Only a failed action, or a device
+   * that stays silent too long, ends it early.
+   */
   function predict(id, action, params) {
     const entity = current(id);
     if (!entity || (entity.state !== "on" && entity.state !== "off")) return null;
@@ -522,7 +528,7 @@
     return {
       settle() {
         clearTimeout(overlay.timer);
-        overlay.timer = setTimeout(drop, ECHO_GRACE);
+        overlay.timer = setTimeout(drop, CONFIRM_WAIT);
       },
       revert() {
         clearTimeout(overlay.timer);
@@ -706,9 +712,16 @@
     for (const id of touched) notify(id, before.get(id));
   }
 
+  // Devices round what they are sent: a brightness of 128 may come back as 127.
   function agrees(overlay, entity) {
     if (overlay.entity.state !== entity.state) return false;
-    return Object.entries(overlay.expected).every(([key, value]) => format(entity.attributes[key]) === format(value));
+    return Object.entries(overlay.expected).every(([key, value]) => {
+      const actual = entity.attributes[key];
+      if (typeof value === "number" && typeof actual === "number") {
+        return Math.abs(actual - value) <= Math.max(1, Math.abs(value) * 0.02);
+      }
+      return format(actual) === format(value);
+    });
   }
 
   const copy = (entity) => (entity ? JSON.parse(JSON.stringify(entity)) : null);
