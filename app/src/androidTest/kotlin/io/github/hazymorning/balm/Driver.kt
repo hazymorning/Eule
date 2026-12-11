@@ -38,6 +38,7 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import java.util.concurrent.ArrayBlockingQueue
+import java.util.regex.Pattern
 import java.util.concurrent.TimeUnit
 import kotlin.math.roundToInt
 
@@ -45,6 +46,9 @@ const val WAIT = 20_000L
 private const val SETTINGS_WAIT = 60_000L
 private const val TAP_ANSWER = 5_000L
 private const val PRESS_LENGTH = 50L
+
+/** The dashboard's page, by the id that only it carries: the editor's preview is a page as well. */
+val DASHBOARD: BySelector = By.res(Pattern.compile(".*:id/dashboard"))
 
 /** Until the runtime is ready, the page keeps its modules hidden and taps go nowhere. */
 const val READY = "document.documentElement.classList.contains('balm-ready')"

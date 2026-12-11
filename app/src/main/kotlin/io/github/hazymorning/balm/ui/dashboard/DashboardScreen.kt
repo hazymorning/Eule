@@ -5,6 +5,7 @@ import android.content.Intent
 import android.view.HapticFeedbackConstants
 import android.view.View
 import android.view.ViewGroup
+import android.widget.FrameLayout
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -298,13 +299,18 @@ fun DashboardScreen(
             val description = stringResource(R.string.dashboard_description)
             key(host) {
                 AndroidView(
-                    factory = { _ ->
-                        host.webView.also { page -> (page.parent as? ViewGroup)?.removeView(page) }
+                    // In a frame of its own, with an id that only the dashboard's page has.
+                    factory = { context ->
+                        FrameLayout(context).apply {
+                            id = R.id.dashboard
+                            val page = host.webView
+                            (page.parent as? ViewGroup)?.removeView(page)
+                            addView(page, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+                        }
                     },
                     modifier = Modifier
                         .fillMaxSize()
                         .imePadding()
-                        .testTag("dashboard")
                         .semantics { contentDescription = description },
                     update = { it.visibility = if (hidden || empty) View.INVISIBLE else View.VISIBLE },
                 )

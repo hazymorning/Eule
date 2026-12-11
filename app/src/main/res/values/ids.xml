@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The dashboard's page, which checks find by this id. -->
+    <item name="dashboard" type="id" />
+</resources>

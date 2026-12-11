@@ -156,12 +156,12 @@ class FlowTest {
         app.find(By.res("save")).click()
         until("saved") { app.graph.library.library.value.blocks.any { it.content.contains("in the workshop") } }
         repeat(5) {
-            if (!app.shows(By.res("dashboard"))) {
+            if (!app.shows(DASHBOARD)) {
                 app.device.pressBack()
                 SystemClock.sleep(600)
             }
         }
-        app.find(By.res("dashboard"))
+        app.find(DASHBOARD)
         until("module f on the dashboard") {
             app.pageText("($READY && document.querySelector('#f')?.textContent) || null") == "${ha.state(AC)} in the workshop"
         }
