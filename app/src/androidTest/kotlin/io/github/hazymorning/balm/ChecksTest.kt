@@ -485,64 +485,98 @@ class ChecksTest {
     @Test
     fun c08_logoutKeepsLibraryAndDiscovery() {
         val count = context.graph.library.library.value.blocks.size
+        val nsd = context.getSystemService(NsdManager::class.java)
+        val info = NsdServiceInfo().apply {
+            serviceName = "Balm Check"
+            serviceType = "_home-assistant._tcp"
+            port = 8123
+            setAttribute("location_name", "Check Home")
+            setAttribute("internal_url", "http://homeassistant.local:8123")
+            setAttribute("version", "2026.12.2")
+        }
+        val registered = java.util.concurrent.CountDownLatch(1)
+        val registration = object : NsdManager.RegistrationListener {
+            override fun onRegistrationFailed(serviceInfo: NsdServiceInfo, errorCode: Int) { log("nsd registration failed $errorCode") }
+            override fun onUnregistrationFailed(serviceInfo: NsdServiceInfo, errorCode: Int) = Unit
+            override fun onServiceRegistered(serviceInfo: NsdServiceInfo) {
+                log("nsd registered ${serviceInfo.serviceName}")
+                registered.countDown()
+            }
+            override fun onServiceUnregistered(serviceInfo: NsdServiceInfo) = Unit
+        }
+        log("networks: " + instrumentation.uiAutomation.let { ui ->
+            ByteArrayOutputStream().also { out ->
+                android.os.ParcelFileDescriptor.AutoCloseInputStream(ui.executeShellCommand("cmd wifi status")).use { it.copyTo(out) }
+            }.toString()
+        })
+        nsd.registerService(info, NsdManager.PROTOCOL_DNS_SD, registration)
+        var failure: Throwable? = null
         App().use { app ->
-            app.settings()
-            app.openConnection()
-            app.find(By.res("logout"), slow).click()
-            val title = app.find(By.text(str(R.string.logout_title)), slow)
-            val confirm = app.device.findObjects(By.text(str(R.string.connection_logout)))
-                .filter { it.visibleBounds.centerY() > title.visibleBounds.centerY() }
-                .minBy { it.visibleBounds.centerY() - title.visibleBounds.centerY() }
-            confirm.click()
-            app.find(By.res("server-address"), slow)
-            assertEquals(count, app.graph.library.library.value.blocks.size)
-            log("logout ok, library kept: $count")
-
-            app.find(By.res("server-address"), slow).text = "http://8.8.8.8:8123"
-            app.find(By.res("connect"), slow).click()
-            app.find(By.text(str(R.string.address_insecure)), slow)
-            app.find(By.res("server-address"), slow).text = "http://10.0.2.2:9"
-            app.find(By.res("connect"), slow).click()
-            app.find(By.textContains("can’t be reached"), slow)
-            log("address errors ok")
-
-            val nsd = context.getSystemService(NsdManager::class.java)
-            val info = NsdServiceInfo().apply {
-                serviceName = "Balm Check"
-                serviceType = "_home-assistant._tcp"
-                port = 8123
-                setAttribute("location_name", "Check Home")
-                setAttribute("internal_url", "http://homeassistant.local:8123")
-                setAttribute("version", "2026.12.2")
-            }
-            val registration = object : NsdManager.RegistrationListener {
-                override fun onRegistrationFailed(serviceInfo: NsdServiceInfo, errorCode: Int) { log("nsd registration failed $errorCode") }
-                override fun onUnregistrationFailed(serviceInfo: NsdServiceInfo, errorCode: Int) = Unit
-                override fun onServiceRegistered(serviceInfo: NsdServiceInfo) { log("nsd registered ${serviceInfo.serviceName}") }
-                override fun onServiceUnregistered(serviceInfo: NsdServiceInfo) = Unit
-            }
-            nsd.registerService(info, NsdManager.PROTOCOL_DNS_SD, registration)
             try {
-                val found = app.find(By.res("found-server"), slow)
-                log("found: " + (found.text ?: found.findObject(By.textContains("Check"))?.text) + " / " + app.device.findObject(By.textContains("Check Home"))?.text)
-                app.find(By.textContains("Check Home"), slow)
-                log("discovery ok")
+                assertTrue("the service was not registered", registered.await(60, TimeUnit.SECONDS))
+                app.settings()
+                app.openConnection()
+                app.find(By.res("logout"), slow).click()
+                val title = app.find(By.text(str(R.string.logout_title)), slow)
+                val confirm = app.device.findObjects(By.text(str(R.string.connection_logout)))
+                    .filter { it.visibleBounds.centerY() > title.visibleBounds.centerY() }
+                    .minBy { it.visibleBounds.centerY() - title.visibleBounds.centerY() }
+                confirm.click()
+                app.find(By.res("server-address"), slow)
+                assertEquals(count, app.graph.library.library.value.blocks.size)
+                log("logout ok, library kept: $count")
+
+                try {
+                    app.find(By.textContains("Check Home"), slow)
+                    log("found: " + app.device.findObjects(By.res("found-server")).size + " / " + app.device.findObject(By.textContains("Check Home"))?.text)
+                    log("discovery ok")
+                } catch (e: Throwable) {
+                    dumpLines("dumpsys servicediscovery")
+                    dumpLines("ip addr")
+                    throw e
+                }
+
+                app.find(By.res("server-address"), slow).text = "http://8.8.8.8:8123"
+                app.find(By.res("connect"), slow).click()
+                app.find(By.text(str(R.string.address_insecure)), slow)
+                app.find(By.res("server-address"), slow).text = "http://10.0.2.2:9"
+                app.find(By.res("connect"), slow).click()
+                app.find(By.textContains("can’t be reached"), slow)
+                log("address errors ok")
+            } catch (e: Throwable) {
+                failure = e
+                throw e
             } finally {
                 nsd.unregisterService(registration)
+                try {
+                    if (app.device.findObject(By.res("server-address")) != null) signInAgain(app)
+                } catch (e: Throwable) {
+                    if (failure == null) throw e
+                    log("signing in again failed too: $e")
+                }
             }
-            app.find(By.res("server-address"), slow).text = ha.url.toString().removeSuffix("/")
-            app.find(By.res("connect"), slow).click()
-            val fields = eventually("login form", slow) { app.device.findObjects(By.clazz("android.widget.EditText")).takeIf { it.size >= 2 } }
-            fields[0].click()
-            app.type(ha.username)
-            app.device.findObjects(By.clazz("android.widget.EditText"))[1].click()
-            app.type(ha.password)
-            app.device.pressEnter()
-            app.find(By.res("open-settings"), slow)
-            until("modules again", slow) { app.has("section.module") }
             assertEquals(count, app.graph.library.library.value.blocks.size)
             log("signed in again, library unchanged: $count")
         }
+    }
+
+    private fun signInAgain(app: App) {
+        app.find(By.res("server-address"), slow).text = ha.url.toString().removeSuffix("/")
+        app.find(By.res("connect"), slow).click()
+        val fields = eventually("login form", slow) { app.device.findObjects(By.clazz("android.widget.EditText")).takeIf { it.size >= 2 } }
+        fields[0].click()
+        app.type(ha.username)
+        app.device.findObjects(By.clazz("android.widget.EditText"))[1].click()
+        app.type(ha.password)
+        app.device.pressEnter()
+        app.find(By.res("open-settings"), slow)
+        until("modules again", slow) { app.has("section.module") }
+    }
+
+    private fun dumpLines(command: String) {
+        val out = ByteArrayOutputStream()
+        android.os.ParcelFileDescriptor.AutoCloseInputStream(instrumentation.uiAutomation.executeShellCommand(command)).use { it.copyTo(out) }
+        out.toString().lineSequence().forEach { Log.i("BalmCheck", "$command | $it") }
     }
 
     /** Home Assistant's REST API with a login of its own. */

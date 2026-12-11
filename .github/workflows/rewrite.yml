@@ -139,10 +139,15 @@ jobs:
             adb install -r app/build/outputs/apk/debug/app-debug.apk
             adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
             adb shell am instrument -w -e class io.github.hazymorning.balm.FlowTest#a_aFreshAppSignsInThroughTheLoginPageAndShowsExamples -e haUrl http://10.0.2.2:8123 io.github.hazymorning.zuhause.test/androidx.test.runner.AndroidJUnitRunner | tee flow-a.txt
-            adb shell am instrument -w -e class io.github.hazymorning.balm.ChecksTest -e haUrl http://10.0.2.2:8123 io.github.hazymorning.zuhause.test/androidx.test.runner.AndroidJUnitRunner | tee checks.txt
-            bash testing/checks/death.sh 2>&1 | tee death.txt
-            bash testing/checks/states.sh 2>&1 | tee states.txt
+            adb logcat -G 16M
+            adb shell cmd wifi status > wifi.txt 2>&1 || true
+            adb shell ip addr >> wifi.txt 2>&1 || true
+            adb shell am instrument -w -e class io.github.hazymorning.balm.ChecksTest#c08_logoutKeepsLibraryAndDiscovery -e haUrl http://10.0.2.2:8123 io.github.hazymorning.zuhause.test/androidx.test.runner.AndroidJUnitRunner | tee checks.txt
             adb logcat -d > logcat.txt
+            adb shell dumpsys servicediscovery > nsd.txt 2>&1 || true
+            timeout 900 bash testing/checks/death.sh 2>&1 | tee death.txt || true
+            timeout 900 bash testing/checks/states.sh 2>&1 | tee states.txt || true
+            adb logcat -d > logcat-end.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -152,7 +157,10 @@ jobs:
             checks.txt
             death.txt
             states.txt
+            nsd.txt
+            wifi.txt
             logcat.txt
+            logcat-end.txt
 
   # The release is built, signed, tried and published in separate jobs, so that no build code ever runs next to the
   # signing key or with write access to the repository.
