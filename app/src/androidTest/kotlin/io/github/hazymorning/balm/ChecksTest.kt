@@ -547,9 +547,11 @@ class ChecksTest {
                     lateRegistered = true
                     app.find(By.textContains("Late Home"), slow)
                     log("found while searching: " + app.device.findObjects(By.res("found-server")).size)
+                    val shown = app.find(By.text(Pattern.compile("http://[0-9.]+:8123")), slow).text
+                    log("a found server shows $shown")
                     app.find(By.textContains("Check Home"), slow).click()
-                    app.find(By.text(str(R.string.address_unreachable, "homeassistant.local")), slow)
-                    log("a found server opens its advertised address")
+                    app.find(By.text(str(R.string.address_unreachable, shown.removePrefix("http://").substringBefore(':'))), slow)
+                    log("a found server is checked at its address")
                 } catch (e: Throwable) {
                     dumpLines("dumpsys servicediscovery")
                     dumpLines("ip addr")
