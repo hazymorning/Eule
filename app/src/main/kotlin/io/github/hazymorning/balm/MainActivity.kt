@@ -1,5 +1,6 @@
 package io.github.hazymorning.balm
 
+import android.os.Build
 import android.os.Bundle
 import android.view.View
 import android.view.ViewTreeObserver
@@ -13,8 +14,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.toArgb
-import androidx.core.graphics.drawable.toDrawable
 import androidx.core.graphics.ColorUtils
+import androidx.core.graphics.drawable.toDrawable
 import androidx.core.view.WindowCompat
 import io.github.hazymorning.balm.ui.BalmUi
 import io.github.hazymorning.balm.ui.theme.BalmTheme
@@ -28,6 +29,7 @@ class MainActivity : ComponentActivity() {
         val graph = graph
         val savedBackground = graph.settings.settings.value.dashboardBackground
         if (graph.signedIn.value && savedBackground != null) window.setBackgroundDrawable(savedBackground.toDrawable())
+        fadeIn()
         holdFirstFrame()
         setContent {
             BalmTheme {
@@ -61,6 +63,20 @@ class MainActivity : ComponentActivity() {
         graph.save()
     }
 
+    /**
+     * The app appears in one soft fade from a plain surface: on Android 12 and newer the system's start screen, which
+     * shows no logo here, fades out over the first frame; before that the first frame fades in over the window.
+     */
+    private fun fadeIn() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            splashScreen.setOnExitAnimationListener { splash ->
+                splash.animate().alpha(0f).setDuration(FADE_IN).withEndAction(splash::remove).start()
+            }
+        } else {
+            findViewById<View>(android.R.id.content).alpha = 0f
+        }
+    }
+
     /** Keeps the window as it is until the dashboard has drawn its page, so the first frame is the real one. */
     private fun holdFirstFrame() {
         val content = findViewById<View>(android.R.id.content)
@@ -77,10 +93,13 @@ class MainActivity : ComponentActivity() {
     private fun releaseFirstFrame() {
         if (firstFrameReady) return
         firstFrameReady = true
-        findViewById<View>(android.R.id.content).invalidate()
+        val content = findViewById<View>(android.R.id.content)
+        content.invalidate()
+        if (content.alpha < 1f) content.animate().alpha(1f).setDuration(FADE_IN).start()
     }
 
     private companion object {
         const val FIRST_FRAME_LIMIT = 900L
+        const val FADE_IN = 220L
     }
 }

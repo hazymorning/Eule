@@ -18,8 +18,13 @@ body {
   -webkit-tap-highlight-color: transparent;
 }
 
+[data-balm-root] {
+  transition: opacity 180ms ease-out;
+}
+
 html:not(.balm-ready) [data-balm-root] {
   visibility: hidden;
+  opacity: 0;
 }
 
 .board {
@@ -73,5 +78,9 @@ html:not(.balm-ready) [data-balm-root] {
 @media (prefers-reduced-motion: reduce) {
   :where([data-error]) {
     animation: none;
+  }
+
+  [data-balm-root] {
+    transition: none;
   }
 }
