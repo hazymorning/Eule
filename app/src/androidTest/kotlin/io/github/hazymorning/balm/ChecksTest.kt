@@ -78,7 +78,11 @@ class ChecksTest {
     @Test
     fun c32_dragCardsAndDropOneOnTheBin(): Unit = App().use { app ->
         until("the dashboard", slow) { app.has(".board .tile") }
-        app.openSettings()
+        // Right after its start the emulator takes seconds for one touch; the first pull waits until it is calm.
+        app.device.waitForIdle()
+        SystemClock.sleep(3000)
+        val hint = app.device.findObject(By.res("settings-hint"))
+        if (hint != null) hint.click() else app.openSettings()
         app.find(By.res("edit-dashboard"), slow).click()
         app.find(By.res("edit-done"), slow)
         until("frames over the cards", slow) { app.has("#balm-edit .balm-frame") }

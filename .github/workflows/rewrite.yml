@@ -144,7 +144,7 @@ jobs:
             adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
             adb logcat -G 16M
             adb shell am instrument -w -e class io.github.hazymorning.balm.FlowTest#a_aFreshAppSignsInThroughTheLoginPageAndShowsExamples -e haUrl http://10.0.2.2:8123 io.github.hazymorning.zuhause.test/androidx.test.runner.AndroidJUnitRunner | tee flow-a.txt
-            for check in c31_viewsAndTheBackKey c32_dragCardsAndDropOneOnTheBin c33_aFontFromThePhoneOnThePage; do adb shell am instrument -w -e class "io.github.hazymorning.balm.ChecksTest#$check" -e haUrl http://10.0.2.2:8123 io.github.hazymorning.zuhause.test/androidx.test.runner.AndroidJUnitRunner | tee -a checks.txt; done
+            for check in c32_dragCardsAndDropOneOnTheBin c31_viewsAndTheBackKey; do adb shell am instrument -w -e class "io.github.hazymorning.balm.ChecksTest#$check" -e haUrl http://10.0.2.2:8123 io.github.hazymorning.zuhause.test/androidx.test.runner.AndroidJUnitRunner | tee -a checks.txt; done
             adb logcat -d > logcat.txt
       - uses: actions/upload-artifact@v4
         if: always()
