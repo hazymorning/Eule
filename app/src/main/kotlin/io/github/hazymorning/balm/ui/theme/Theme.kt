@@ -1,5 +1,9 @@
 package io.github.hazymorning.balm.ui.theme
 
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.FastOutLinearInEasing
+import androidx.compose.animation.core.FiniteAnimationSpec
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ColorScheme
@@ -168,6 +172,17 @@ private val BalmShapes = Shapes(
     large = RoundedCornerShape(26.dp),
     extraLarge = RoundedCornerShape(30.dp),
 )
+
+/** Motion, soft but quick: what comes slows into place, what goes leaves a little faster. */
+object Motion {
+    const val ENTER = 220
+    const val EXIT = 160
+    private val Settle = CubicBezierEasing(0.2f, 0f, 0f, 1f)
+
+    fun <T> enter(): FiniteAnimationSpec<T> = tween(ENTER, easing = Settle)
+
+    fun <T> exit(): FiniteAnimationSpec<T> = tween(EXIT, easing = FastOutLinearInEasing)
+}
 
 /** Spacing steps; screens breathe, nothing sits tight. */
 object Space {

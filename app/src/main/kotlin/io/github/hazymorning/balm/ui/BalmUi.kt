@@ -50,6 +50,7 @@ import io.github.hazymorning.balm.ui.settings.ConnectionScreen
 import io.github.hazymorning.balm.ui.settings.FontsScreen
 import io.github.hazymorning.balm.ui.settings.SettingsScreen
 import io.github.hazymorning.balm.ui.theme.BalmTheme
+import io.github.hazymorning.balm.ui.theme.Motion
 import io.github.hazymorning.balm.ui.theme.Icons
 import io.github.hazymorning.balm.ui.theme.Space
 
@@ -115,7 +116,7 @@ fun BalmUi(
 
     Surface(Modifier.fillMaxSize().semantics { testTagsAsResourceId = true }, color = BalmTheme.palette.canvas) {
         if (!signedIn) {
-            AnimatedContent(top, transitionSpec = { fadeIn() togetherWith fadeOut() }, contentKey = ::screenKey) { route ->
+            AnimatedContent(top, transitionSpec = { fadeIn(Motion.enter()) togetherWith fadeOut(Motion.exit()) }, contentKey = ::screenKey) { route ->
                 screens.SaveableStateProvider(route?.encode() ?: "welcome") {
                     if (route is Route.Login) {
                         LoginScreen(graph, route.url, onBack = back, onSignedIn = {})
@@ -139,7 +140,7 @@ fun BalmUi(
             if (setup != Setup.Done) {
                 SetupScreen(graph, setup)
             } else {
-                AnimatedContent(top, transitionSpec = { fadeIn() togetherWith fadeOut() }, contentKey = ::screenKey) { route ->
+                AnimatedContent(top, transitionSpec = { fadeIn(Motion.enter()) togetherWith fadeOut(Motion.exit()) }, contentKey = ::screenKey) { route ->
                     if (route != null) {
                         Surface(Modifier.fillMaxSize(), color = BalmTheme.palette.canvas) {
                             screens.SaveableStateProvider(route.encode()) {

@@ -1350,8 +1350,24 @@
     send({ t: "view", away: away() });
   });
 
+  // The way into the app's settings, at the page's end, comes into sight softly: from when half of it shows until
+  // none of it does, so that it comes anew each time the page is scrolled down to it.
+  function watchEnd() {
+    const end = document.getElementById("balm-end");
+    if (!end) return;
+    end.addEventListener("click", (event) => {
+      if (!editing && event.target.closest("[data-balm-settings]")) send({ t: "settings" });
+    });
+    if (!window.IntersectionObserver) return end.classList.add("balm-seen");
+    new IntersectionObserver(([entry]) => {
+      if (entry.intersectionRatio >= 0.5) end.classList.add("balm-seen");
+      else if (!entry.isIntersecting) end.classList.remove("balm-seen");
+    }, { threshold: [0, 0.5] }).observe(end);
+  }
+
   function reveal() {
     start();
+    watchEnd();
     document.documentElement.classList.add("balm-ready");
     send({ t: "ready", background: getComputedStyle(document.body).backgroundColor, away: away() });
     wakeWhenIdle();

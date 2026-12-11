@@ -353,7 +353,21 @@ object HomeStyle {
         .board {
           grid-template-columns: repeat(2, minmax(0, 1fr));
           gap: var(--gap);
-          padding: 8px var(--edge) 120px;
+          padding: 8px var(--edge) 0;
+        }
+
+        /* The way into the app's settings closes the page, as quiet as a chip; a menu bar keeps it clear. */
+        .balm-end button {
+          background: var(--tile);
+          color: var(--ink-muted);
+        }
+
+        .balm-end button:active {
+          background: var(--control);
+        }
+
+        .board:has(.dock) ~ .balm-end {
+          padding-bottom: 120px;
         }
 
         .board > .module {

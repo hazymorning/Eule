@@ -43,7 +43,6 @@ import kotlin.math.roundToInt
 
 const val WAIT = 20_000L
 private const val PRESS_LENGTH = 50L
-private const val PULL_STEPS = 30
 
 /** Until the runtime is ready, the page keeps its modules hidden and taps go nowhere. */
 const val READY = "document.documentElement.classList.contains('balm-ready')"
@@ -98,13 +97,10 @@ class App : AutoCloseable {
 
     fun shell(command: String): String = device.executeShellCommand(command)
 
-    /** Pulls the dashboard down at the page's top, where the band behind it opens, and taps the band for the settings. */
+    /** Taps the way into the settings at the end of the dashboard, which the tap scrolls into view first. */
     fun openSettings() {
-        page("scrollTo(0, 0); 0")
-        val x = device.displayWidth / 2
-        eventually("the settings band") {
-            device.swipe(x, device.displayHeight / 4, x, device.displayHeight * 3 / 4, PULL_STEPS)
-            find(By.res("open-settings")).click()
+        eventually("the settings") {
+            tap("[data-balm-settings]")
             find(By.res("open-module"))
         }
     }
