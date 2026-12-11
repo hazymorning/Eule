@@ -33,7 +33,6 @@ import okhttp3.WebSocketListener
 import java.io.IOException
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
-import io.github.hazymorning.balm.diag
 
 sealed interface ConnectionStatus {
     /** Not started, or no server set up. */
@@ -153,7 +152,7 @@ class HaConnection(
     )
 
     suspend fun request(command: JsonObject, timeout: Long? = REQUEST_TIMEOUT): JsonElement? {
-        val live = withTimeoutOrNull(CONNECT_WAIT) { session.first { it != null } } ?: run { diag("request ${command["type"]}: no session"); throw NotConnectedException() }
+        val live = withTimeoutOrNull(CONNECT_WAIT) { session.first { it != null } } ?: throw NotConnectedException()
         return live.request(command, timeout)
     }
 
@@ -211,19 +210,15 @@ class HaConnection(
 
     private suspend fun connect(refreshToken: Boolean): End = coroutineScope {
         val candidates = endpoints.candidates()
-        diag("connect to $candidates, refresh $refreshToken")
         if (candidates.isEmpty()) return@coroutineScope End.Failed("no address")
         val opened = open(candidates)
-        diag("opened ${opened.base}")
         val live = Session(opened.socket)
         try {
             val hello = withTimeout(HANDSHAKE_TIMEOUT) { opened.messages.receive() }
-            diag("hello ${hello.type}")
             if (hello.type != "auth_required") return@coroutineScope End.Failed("unexpected ${hello.type}")
             val token = credentials.accessToken(opened.base, refreshToken)
             opened.socket.send(buildJsonObject { put("type", "auth"); put("access_token", token) }.toString())
             val answer = withTimeout(HANDSHAKE_TIMEOUT) { opened.messages.receive() }
-            diag("auth answer ${answer.type}")
             if (answer.type == "auth_invalid") {
                 credentials.refused(opened.base)
                 return@coroutineScope End.TokenRefused
@@ -243,7 +238,6 @@ class HaConnection(
         } catch (e: kotlinx.coroutines.TimeoutCancellationException) {
             End.Failed("timeout")
         } finally {
-            diag("session over")
             session.value = null
             live.close()
         }
@@ -357,7 +351,6 @@ class HaConnection(
                     id = it
                     pending[it] = answer
                 }
-                diag("request $id ${command["type"]}")
                 val result = if (timeout == null) {
                     answer.await()
                 } else {
@@ -402,7 +395,6 @@ class HaConnection(
                 put("entity_ids", buildJsonArray { wanted.sorted().forEach { add(JsonPrimitive(it)) } })
             })
             subscriptions[id] = wanted
-            diag("subscribe $id for ${wanted.size} entities")
         }
 
         @Synchronized
@@ -423,7 +415,6 @@ class HaConnection(
 
         private fun onEvent(id: Int, event: JsonObject) {
             if (id == active) {
-                diag("event $id: " + listOf("a", "c", "r").joinToString { key -> "$key=" + ((event[key] as? JsonObject)?.keys ?: (event[key] as? kotlinx.serialization.json.JsonArray)?.size) })
                 entities.apply(event)
                 return
             }
@@ -435,7 +426,6 @@ class HaConnection(
             }
             val previous = active
             active = id
-            diag("subscription $id active, previous $previous")
             activeIds = wanted
             entities.replace(wanted, event)
             previous?.let(::unsubscribe)

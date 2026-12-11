@@ -123,7 +123,7 @@ class AppGraph(private val app: Application) {
             // The app may have ended between the login and the examples; they still come.
             if (signedIn.value && !settings.settings.value.examplesCreated) runSetup()
         }
-        scope.launch { connection.status.collect { diag("status $it"); onStatus(it) } }
+        scope.launch { connection.status.collect(::onStatus) }
         watchNetwork()
         ProcessLifecycleOwner.get().lifecycle.addObserver(lifecycle)
     }
@@ -345,7 +345,6 @@ class AppGraph(private val app: Application) {
 
     private val lifecycle = object : DefaultLifecycleObserver {
         override fun onStart(owner: LifecycleOwner) {
-            diag("process start, signed in ${signedIn.value}")
             stopping?.cancel()
             if (signedIn.value) {
                 connection.start()
@@ -354,7 +353,6 @@ class AppGraph(private val app: Application) {
         }
 
         override fun onStop(owner: LifecycleOwner) {
-            diag("process stop")
             stopping?.cancel()
             stopping = scope.launch {
                 delay(BACKGROUND_GRACE)
@@ -369,7 +367,6 @@ class AppGraph(private val app: Application) {
             private var last: Network? = null
 
             override fun onAvailable(network: Network) {
-                diag("network available $network, last $last")
                 val previous = last
                 last = network
                 // A socket on the old network may look alive for a while; a new one also lets the local address win.

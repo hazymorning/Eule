@@ -20,7 +20,6 @@ import androidx.webkit.WebSettingsCompat
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
 import io.github.hazymorning.balm.AppGraph
-import io.github.hazymorning.balm.diag
 import io.github.hazymorning.balm.R
 import io.github.hazymorning.balm.ha.EntitySnapshot
 import io.github.hazymorning.balm.ha.EntityState
@@ -105,7 +104,6 @@ class PageHost private constructor(
 
     fun setInsets(next: Insets) {
         if (next == insets) return
-        diag("insets $next, page ready ${reply != null}")
         insets = next
         if (reply != null) applyInsets()
     }
@@ -125,7 +123,6 @@ class PageHost private constructor(
 
     private fun load(next: Page) {
         generation++
-        diag("load $generation")
         reply = null
         fresh = true
         shown = next.states
@@ -159,7 +156,6 @@ class PageHost private constructor(
 
     private fun receive(data: String, replyProxy: JavaScriptReplyProxy) {
         val message = runCatching { HaJson.parseToJsonElement(data) as? JsonObject }.getOrNull() ?: return
-        diag("page says ${message.text("t")} load ${message["load"]} generation $generation")
         if ((message["load"] as? JsonPrimitive)?.intOrNull != generation) return
         when (message.text("t")) {
             "ready" -> {
@@ -193,7 +189,7 @@ class PageHost private constructor(
     }
 
     private fun push(snapshot: EntitySnapshot) {
-        val proxy = reply ?: run { diag("push skipped: page not ready"); return }
+        val proxy = reply ?: return
         val changed = snapshot.entities.filter { (id, entity) -> shown[id] != entity }
         val removed = shown.keys - snapshot.entities.keys
         val missingChanged = snapshot.missing != shownMissing
@@ -204,7 +200,6 @@ class PageHost private constructor(
             put("removed", JsonArray(removed.map(::JsonPrimitive)))
             if (missingChanged) put("missing", JsonArray(snapshot.missing.map(::JsonPrimitive)))
         }
-        diag("push ${changed.keys.take(8)} (${changed.size} changed)")
         proxy.postMessage(message.toString())
         shown = snapshot.entities
         shownMissing = snapshot.missing
