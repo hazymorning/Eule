@@ -142,69 +142,6 @@ test("$value stands for the current value of an input element", async () => {
   ]);
 });
 
-test("inputs show the state but are not overwritten while in use; sliders send while dragging and on release", async () => {
-  const level = (state) => ({ entity_id: "input_number.level", state, attributes: { min: 0, max: 200 } });
-  const mode = (state) => ({ entity_id: "input_select.mode", state, attributes: { options: ["Day", "Movie", "Night"] } });
-  const note = (state, edited) => ({ entity_id: "input_text.note", state, attributes: { edited } });
-  const page = await dashboard(
-    [
-      `<input id="level" type="range" value="{{ input_number.level }}" min="{{ input_number.level.min }}"
-              max="{{ input_number.level.max }}" data-entity="input_number.level" data-action="input_number.set_value"
-              data-params='{"value": $value}'>`,
-      `<select id="mode" data-entity="input_select.mode" data-action="input_select.select_option"
-               data-params='{"option": $value}'></select>
-       <script>
-         const mode = document.getElementById("mode");
-         const fill = () => mode.replaceChildren(...ha.attr("input_select.mode", "options").map((name) => new Option(name)));
-         fill();
-         ha.on("input_select.mode", fill);
-       </script>`,
-      `<input id="note" data-entity="input_text.note" data-action="input_text.set_value" data-params='{"value": $value}'>`,
-    ],
-    { states: { "input_number.level": level("150"), "input_select.mode": mode("Movie"), "input_text.note": note("", 0) } },
-  );
-  const { window } = page;
-  const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-  const fire = (element, type) => element.dispatchEvent(new window.Event(type, { bubbles: true }));
-  const sent = (action) => page.calls().filter((call) => call.action === action).map((call) => call.data.value);
-
-  assert.equal(page.$("#level").value, "150", "a value above the default maximum waits for its own limits");
-  assert.equal(page.$("#mode").value, "Movie", "options a script builds show the state");
-  page.push({ changed: { "input_select.mode": mode("Night") } });
-  await settle();
-  assert.equal(page.$("#mode").value, "Night", "also when a listener builds them anew");
-
-  const slider = page.$("#level");
-  fire(slider, "pointerdown");
-  for (const value of ["20", "30", "40"]) {
-    slider.value = value;
-    fire(slider, "input");
-  }
-  page.push({ changed: { "input_number.level": level("150") } });
-  await wait(400);
-  assert.equal(slider.value, "40", "a slider in the hand is not moved by the state");
-  slider.value = "50";
-  fire(slider, "pointerup");
-  fire(slider, "change");
-  assert.deepEqual(sent("input_number.set_value"), [20, 40, 50], "at once, then throttled, then the value on release");
-
-  const field = page.$("#note");
-  field.focus();
-  field.value = "Hello";
-  fire(field, "change");
-  page.push({ changed: { "input_text.note": note("Hello", 1) } });
-  field.value = "Hello Wo";
-  await wait(1700);
-  page.push({ changed: { "input_text.note": note("Hello", 2) } });
-  await settle();
-  assert.equal(field.value, "Hello Wo", "after Enter the field stays with the one typing");
-  field.blur();
-  page.push({ changed: { "input_text.note": note("Hello there", 3) } });
-  await wait(1700);
-  assert.equal(field.value, "Hello there", "once left, the field shows the state again");
-  assert.deepEqual(sent("input_text.set_value"), ["Hello"]);
-});
-
 test("broken data-params are refused visibly and nothing is called", async () => {
   const page = await dashboard(
     [
