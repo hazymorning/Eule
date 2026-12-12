@@ -436,12 +436,12 @@ private const val FULL_TURN = 360f
 
 // The mandala's size, a line's width and the name's, and how far the name rises into its place.
 private val ART = 119.dp
-private val LINE = 0.5.dp
+private val LINE = 0.6.dp
 private val NAME = 52.dp
 private val RISE = 8.dp
 
-// How strong its lines are, as faint as a watermark over the page, and how much stronger where its light passes.
-private const val ART_STRENGTH = 0.14f
+// How strong its lines are, quiet over the page yet clearly there, and how much stronger where its light passes.
+private const val ART_STRENGTH = 0.24f
 private const val SHEEN = 0.8f
 
 // Its coming, in milliseconds, on a curve that starts as softly as it ends, while it turns the last degrees into its

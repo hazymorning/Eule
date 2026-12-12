@@ -13,8 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -23,10 +21,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.hazymorning.balm.AppGraph
 import io.github.hazymorning.balm.R
@@ -38,7 +34,6 @@ import io.github.hazymorning.balm.ui.Header
 import io.github.hazymorning.balm.ui.ListRow
 import io.github.hazymorning.balm.ui.NavRow
 import io.github.hazymorning.balm.ui.Route
-import io.github.hazymorning.balm.ui.theme.BalmTheme
 import io.github.hazymorning.balm.ui.theme.Icons
 import io.github.hazymorning.balm.ui.theme.Space
 
@@ -50,12 +45,9 @@ import io.github.hazymorning.balm.ui.theme.Space
  */
 @Composable
 fun SettingsScreen(graph: AppGraph, onBack: () -> Unit, onNavigate: (Route) -> Unit, onEditDashboard: () -> Unit) {
-    val context = LocalContext.current
-    val palette = BalmTheme.palette
     val library by graph.library.library.collectAsStateWithLifecycle()
     val status by graph.connection.status.collectAsStateWithLifecycle()
     val settings by graph.settings.settings.collectAsStateWithLifecycle()
-    val version = remember { versionName(context) }
     var signOffShown by remember { mutableStateOf(false) }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = Space.xxl)) {
@@ -125,14 +117,6 @@ fun SettingsScreen(graph: AppGraph, onBack: () -> Unit, onNavigate: (Route) -> U
                 }
             },
         )
-        Spacer(Modifier.size(Space.l))
-        Text(
-            stringResource(R.string.settings_version, version),
-            style = MaterialTheme.typography.bodyMedium,
-            color = palette.inkFaint,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth(),
-        )
     }
 }
 
@@ -170,9 +154,6 @@ fun copyToClipboard(context: Context, label: String, text: String): Boolean = tr
 } catch (e: RuntimeException) {
     false
 }
-
-private fun versionName(context: Context): String =
-    runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull().orEmpty()
 
 val BlockKind.title: Int
     get() = when (this) {

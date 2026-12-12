@@ -114,7 +114,6 @@
     <string name="settings_backup">Backup</string>
     <string name="backup_what">Modules, stylesheets, scripts and fonts in one file</string>
     <string name="settings_server">Home Assistant</string>
-    <string name="settings_version" translatable="false">Version %1$s</string>
 
     <string name="template_copy">Copy template for an AI</string>
     <string name="template_label">Balm template</string>
