@@ -43,7 +43,7 @@ class HomeReadsTest {
             state(word, 1_700_000_000.0 + i * 2)
         }
         val kept = thinned("sensor.power", states)
-        assertTrue(kept.size <= HomeReads.MOST_POINTS + 2)
+        assertTrue(kept.size <= HomeReads.MOST_POINTS)
         assertEquals(states.first(), kept.first())
         assertEquals(states.last(), kept.last())
         assertTrue(states[20_000] in kept)
@@ -58,11 +58,56 @@ class HomeReadsTest {
     }
 
     @Test
-    fun aLongPastOfWordsKeepsEveryChange() {
-        val states = List(6_000) { i -> state(if (i / 3 % 2 == 0) "on" else "off", 1_700_000_000.0 + i * 10) }
+    fun aLongPastOfNumbersThatOftenDropOutStaysWithinTheMost() {
+        // A sensor that is unavailable every other time it reports, every ten seconds for a week, with one spike, one
+        // dip and an outage of six hours.
+        val states = List(60_480) { i ->
+            val word = when {
+                i == 20_000 -> "990.5"
+                i == 30_000 -> "-40"
+                i in 40_000 until 42_160 || i % 2 == 1 -> "unavailable"
+                else -> (100 + 50 * sin(i / 3000.0)).toString()
+            }
+            state(word, 1_700_000_000.0 + i * 10)
+        }
+        val kept = thinned("sensor.flaky", states)
+        assertTrue(kept.size <= HomeReads.MOST_POINTS)
+        assertEquals(states.first(), kept.first())
+        assertEquals(states.last(), kept.last())
+        assertTrue(states[20_000] in kept)
+        assertTrue(states[30_000] in kept)
+        // The outage shows as one gap, from where it starts to where it ends.
+        val end = kept.indexOf(states[42_160])
+        assertTrue(end > 0)
+        assertEquals(states[39_999], kept[end - 1])
+        val times = kept.map { it.jsonObject.getValue("lu").jsonPrimitive.double }
+        assertEquals(times.sorted(), times)
+    }
+
+    @Test
+    fun aLongPastOfWordsKeepsEveryChangeThatFits() {
+        val states = List(6_000) { i -> state(if (i / 5 % 2 == 0) "on" else "off", 1_700_000_000.0 + i * 10) }
         val changes = states.filterIndexed { i, item ->
             i == 0 || i == states.lastIndex || item.jsonObject["s"] != states[i - 1].jsonObject["s"]
         }
         assertEquals(changes, thinned("binary_sensor.motion", states).toList())
+    }
+
+    @Test
+    fun aPastOfWordsThatChangedTooOftenKeepsEachBurstAndTheCalmBetween() {
+        // A week in which a motion sensor flickers thirty times at the start of every hour and then stays off.
+        val start = 1_700_000_000.0
+        val states = List(168 * 30) { i -> state(if (i % 2 == 0) "on" else "off", start + i / 30 * 3600 + i % 30 * 2) }
+        val kept = thinned("binary_sensor.motion", states)
+        assertTrue(kept.size <= HomeReads.MOST_POINTS)
+        assertEquals(states.first(), kept.first())
+        assertEquals(states.last(), kept.last())
+        val past = kept.map { it.jsonObject.getValue("lu").jsonPrimitive.double to it.jsonObject.getValue("s").jsonPrimitive.content }
+        assertEquals(past.sortedBy { it.first }, past)
+        for (hour in 0 until 168) {
+            val from = start + hour * 3600
+            assertTrue(past.any { (at, word) -> word == "on" && at >= from && at < from + 60 })
+            assertEquals("off", past.last { it.first <= from + 1800 }.second)
+        }
     }
 }

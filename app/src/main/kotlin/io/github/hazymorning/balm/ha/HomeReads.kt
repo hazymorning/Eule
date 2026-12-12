@@ -57,26 +57,44 @@ object HomeReads {
     }
 
     /**
-     * Each entity's states in a past as Home Assistant gives it, at most [most] of them. Of words, such as on and off,
-     * every change stays and only repeats go; of numbers, each stretch of time keeps its lowest and its highest value.
-     * The first and the last state always stay, and so do the edges of a gap in the numbers.
+     * Each entity's states in a past as Home Assistant gives it, at most [most] of them, in their order; the first and
+     * the last state always stay. Of words, such as on and off, every change stays as long as they fit, else the first
+     * and the last change within each short stretch of time. Of numbers, each stretch keeps its lowest and its highest
+     * value, and the edges of a gap stay as long as they fit, else the first and the last edge within each stretch.
      */
     fun thin(answer: JsonElement?, most: Int = MOST_POINTS): JsonElement? {
+        require(most >= 6) { "A past cannot be thinned to fewer than 6 states" }
         val past = answer as? JsonObject ?: return answer
         return JsonObject(past.mapValues { (_, states) -> if (states is JsonArray && states.size > most) thinned(states, most) else states })
     }
 
     private fun thinned(states: JsonArray, most: Int): JsonArray {
         val last = states.lastIndex
-        val values = states.map { word(it)?.toDoubleOrNull()?.takeIf(Double::isFinite) }
-        if (values.count { it != null } * 2 < states.size) {
-            return JsonArray(states.filterIndexed { i, item -> i == 0 || i == last || word(item) != word(states[i - 1]) })
+        val words = states.map(::word)
+        val values = words.map { it?.toDoubleOrNull()?.takeIf(Double::isFinite) }
+        // A past of numbers is one where at least half of what the entity said was a number; the words Home Assistant
+        // gives while it knows nothing are gaps and do not count against them.
+        val said = words.count { it != "unavailable" && it != "unknown" }
+        val numbers = values.count { it != null }.let { it > 0 && it * 2 >= said }
+        // What has to show: of words, where they change; of numbers, where a gap starts and where it ends.
+        val marked = BooleanArray(states.size) { i ->
+            i in 1 until last && if (numbers) (values[i] == null) != (values[i - 1] == null) else words[i] != words[i - 1]
+        }
+        val marks = marked.count { it }
+        // Besides the first and the last state, each stretch of time has room for two states: numbers fill it with
+        // their low and high, and marks that fit stay all. Where too many marks would leave too few stretches,
+        // each stretch keeps only its first and its last mark.
+        val room = most - 2
+        val everyMark = marks <= if (numbers) room / 2 else room
+        val stretches = when {
+            !numbers -> room / 2
+            everyMark -> (room - marks) / 2
+            else -> room / 4
         }
         // Where every state says when it came, the stretches are of equal time; otherwise of equal count.
         val times = states.map(::time).takeIf { list -> list.all { it != null } }?.map { it!! }
         val start = times?.first() ?: 0.0
         val length = times?.let { it.last() - start }?.takeIf { it > 0 }
-        val stretches = ((most - 2) / 2).coerceAtLeast(1)
         val stretchOf = { i: Int ->
             val share = if (times != null && length != null) (times[i] - start) / length else i.toDouble() / last
             (share * stretches).toInt().coerceIn(0, stretches - 1)
@@ -84,20 +102,25 @@ object HomeReads {
         val keep = BooleanArray(states.size)
         keep[0] = true
         keep[last] = true
-        val low = IntArray(stretches) { -1 }
-        val high = IntArray(stretches) { -1 }
-        for (i in 1 until last) {
-            val value = values[i]
-            // The edges of a gap in the numbers stay, so that it shows where it starts and where it ends.
-            if ((value == null) != (values[i - 1] == null)) keep[i] = true
-            if (value == null) continue
-            val stretch = stretchOf(i)
-            if (low[stretch] < 0 || value < values[low[stretch]]!!) low[stretch] = i
-            if (high[stretch] < 0 || value > values[high[stretch]]!!) high[stretch] = i
+        // Of each stretch, the state that best fits [better] among those [counts].
+        fun keepBest(counts: (Int) -> Boolean, better: (Int, Int) -> Boolean) {
+            val best = IntArray(stretches) { -1 }
+            for (i in 1 until last) {
+                if (!counts(i)) continue
+                val stretch = stretchOf(i)
+                if (best[stretch] < 0 || better(i, best[stretch])) best[stretch] = i
+            }
+            best.forEach { if (it >= 0) keep[it] = true }
         }
-        for (stretch in 0 until stretches) {
-            if (low[stretch] >= 0) keep[low[stretch]] = true
-            if (high[stretch] >= 0) keep[high[stretch]] = true
+        if (everyMark) {
+            for (i in 1 until last) if (marked[i]) keep[i] = true
+        } else {
+            keepBest({ marked[it] }) { _, _ -> false }
+            keepBest({ marked[it] }) { _, _ -> true }
+        }
+        if (numbers) {
+            keepBest({ values[it] != null }) { i, best -> values[i]!! < values[best]!! }
+            keepBest({ values[it] != null }) { i, best -> values[i]!! > values[best]!! }
         }
         return JsonArray(states.filterIndexed { i, _ -> keep[i] })
     }
