@@ -368,6 +368,32 @@ test("a page reads the areas, a past and a scene's settings through the app", as
   await assert.rejects(failed);
 });
 
+test("a button of the page's own script ticks under the finger like an action, only right after a touch", async () => {
+  const page = await dashboard([`<button id="all-off">All off</button>`]);
+  const ticks = () => page.sent.filter((message) => message.t === "tap").length;
+  page.$("#all-off").addEventListener("click", () => page.window.ha.haptic());
+  page.$("#all-off").click();
+  assert.equal(ticks(), 1);
+  assert.equal(page.calls().length, 0, "the tick switches nothing");
+
+  // A script that ticks on its own, long after the last touch, as from a timer, stays still.
+  const touch = { isActive: false };
+  Object.defineProperty(page.window.navigator, "userActivation", { value: touch, configurable: true });
+  page.window.ha.haptic();
+  assert.equal(ticks(), 1);
+  touch.isActive = true;
+  page.window.ha.haptic();
+  assert.equal(ticks(), 2);
+
+  // While the dashboard is edited, nothing ticks.
+  native(page, { t: "editing", on: true });
+  page.window.ha.haptic();
+  assert.equal(ticks(), 2);
+  native(page, { t: "editing", on: false });
+  page.window.ha.haptic();
+  assert.equal(ticks(), 3);
+});
+
 test("the app's back key returns to the start, unless the page takes it itself", async () => {
   const page = await dashboard([`<a href="#lights" data-view-link="lights">Lights</a>`]);
   page.window.location.hash = "#lights";

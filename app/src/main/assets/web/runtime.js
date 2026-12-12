@@ -1535,6 +1535,11 @@
       return () => list.forEach((id) => listeners.get(id)?.delete(callback));
     },
   });
+    // The short tick under the finger that a tap on an action gives, for a button that the page's own script handles;
+    // only right after a touch, so that no script ticks on its own, and not while the dashboard is edited.
+    haptic() {
+      if (!editing && (!navigator.userActivation || navigator.userActivation.isActive)) send({ t: "tap" });
+    },
 
   // Boot
 
