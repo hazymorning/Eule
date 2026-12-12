@@ -300,6 +300,39 @@ test("while the dashboard is edited, nothing on the page reacts but the links be
   assert.equal(page.calls().length, 1, "after editing, the lamp switches again");
 });
 
+test("while the dashboard is edited, an action on or inside a link keeps still, and so does the end of a gesture", async () => {
+  const page = await dashboard(
+    [`<a id="evening" href="#" data-entity="scene.evening" data-action="scene.turn_on">Evening</a>
+      <a id="kitchen" href="#kitchen" data-view-link="kitchen">Kitchen
+        <button id="inner" data-entity="light.kitchen" data-action="light.toggle">Lamp</button></a>
+      <div id="lamp" class="lamp">Lamp</div>`],
+    { states: { "light.kitchen": light("off", null), "scene.evening": { entity_id: "scene.evening", state: "unknown", attributes: {} } } },
+  );
+  let heard = 0;
+  for (const type of ["pointerup", "mouseup", "touchend", "contextmenu", "keyup"]) {
+    page.$("#lamp").addEventListener(type, () => heard++);
+  }
+  native(page, { t: "editing", on: true });
+
+  page.$("#evening").click();
+  page.$("#inner").click();
+  for (const type of ["pointerup", "mouseup", "touchend", "contextmenu", "keyup"]) {
+    page.$("#lamp").dispatchEvent(new page.window.Event(type, { bubbles: true, cancelable: true }));
+  }
+  await settle();
+  assert.equal(page.calls().length, 0, "neither the scene nor the lamp inside the link switches");
+  assert.equal(heard, 0, "the page's own script hears no end of a gesture");
+  assert.notEqual(page.window.location.hash, "#kitchen", "a tap on the lamp inside the link does not follow it");
+
+  page.$("#kitchen").click();
+  await settle();
+  assert.equal(page.window.location.hash, "#kitchen", "the link itself still leads to its view");
+
+  native(page, { t: "editing", on: false });
+  page.$("#evening").click();
+  assert.equal(page.calls().length, 1, "after editing, the scene starts again");
+});
+
 test("a page reads the areas, a past and a scene's settings through the app", async () => {
   const scene = { entity_id: "scene.evening", state: "2026-01-01T18:00:00+00:00", attributes: { id: "1700" } };
   const page = await dashboard([`<p>Home</p>`], { states: { "scene.evening": scene } });

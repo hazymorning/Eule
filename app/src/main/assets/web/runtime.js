@@ -476,6 +476,8 @@
   }
 
   function invoke(element, tapped) {
+    // While the dashboard is edited, no action of the page runs, however the page was touched.
+    if (editing) return;
     const action = (element.getAttribute("data-action") || "").trim();
     const id = (element.getAttribute("data-entity") || "").trim();
     if (!ACTION.test(action)) return problem(element, "action", action);
@@ -1020,14 +1022,28 @@
   }
 
   // While the dashboard is edited, nothing on the page reacts to a finger or a key but the links between its views; a
-  // tap elsewhere in a module chooses it, as a tap on its frame does.
+  // tap elsewhere in a module chooses it, as a tap on its frame does. A control inside such a link, and a link that is an
+  // action itself, keep still as well.
   const LEADS = "a[href^='#'], [data-view-link]";
+  const CONTROLS = "[data-action], button, input, select, textarea, [popovertarget]";
+  // The ends of a gesture, which a card being held still needs.
+  const ENDS = new Set(["pointerup", "mouseup", "touchend"]);
+
+  function leads(target) {
+    const lead = target.closest(LEADS);
+    if (!lead || lead.hasAttribute("data-action") || target.closest(SETTINGS)) return false;
+    const control = target.closest(CONTROLS);
+    return !control || control === lead || !lead.contains(control);
+  }
 
   function stillWhileEdited(event) {
     if (!editing || !document.body) return;
     const target = event.target instanceof Element ? event.target : event.target && event.target.parentElement;
-    if (!target || !document.body.contains(target) || (target.closest(LEADS) && !target.closest(SETTINGS))) return;
+    if (!target || !document.body.contains(target) || leads(target)) return;
+    if (ENDS.has(event.type) && grab) return;
     event.stopImmediatePropagation();
+    // The menu that a long press brings up stays away as well.
+    if (event.type === "contextmenu") event.preventDefault();
     if (event.type !== "click") return;
     event.preventDefault();
     const section = target.closest("[data-module]");
@@ -1036,8 +1052,9 @@
     }
   }
 
-  for (const type of ["click", "dblclick", "auxclick", "pointerdown", "mousedown", "touchstart", "keydown", "input", "change"]) {
-    addEventListener(type, stillWhileEdited, { capture: true, passive: type === "touchstart" });
+  for (const type of ["click", "dblclick", "auxclick", "contextmenu", "pointerdown", "pointerup", "mousedown", "mouseup",
+    "touchstart", "touchend", "keydown", "keyup", "input", "change"]) {
+    addEventListener(type, stillWhileEdited, { capture: true, passive: type === "touchstart" || type === "touchend" });
   }
 
   // Held for a moment, a card follows the finger: the others make room, and the drop puts it there. Dropped on the
