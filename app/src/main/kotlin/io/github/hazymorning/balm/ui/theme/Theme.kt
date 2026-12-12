@@ -284,20 +284,29 @@ private fun paletteOf(look: DashboardLook): Palette? {
     if (contrast(ink, canvas) < INK_CONTRAST) return null
     val surface = apart(Color(look.surface ?: return null), ink, listOf(canvas), from = 0)
     val darkTones = ink.lightness() > canvas.lightness()
-    val raised = look.raised?.let(::Color) ?: if (darkTones) {
+    val lift = look.raised?.let(::Color) ?: if (darkTones) {
         apart(surface, ink, listOf(canvas, surface))
     } else {
         lerp(if (canvas.lightness() > surface.lightness()) canvas else surface, Color.White, RAISED_LIGHT)
     }
-    val inkMuted = look.inkMuted?.let(::Color) ?: readable(ink, canvas, MUTED_SHARE, MUTED_CONTRAST)
-    val tones = listOf(canvas, surface, raised)
+    val tones = listOf(canvas, surface, lift)
     val sunk = if (darkTones) sunkAtNight(canvas, surface, tones) else null
+    // By day, and at night where nothing below stands apart, a calm step from the surface toward the ink.
+    val track = sunk ?: apart(surface, ink, tones)
+    // What is chosen lifts above its track. At night, where the track ends above a raised tone the look leaves out, as
+    // when the page and its cards are black and nothing lies below them, the two trade places.
+    val (sunken, raised) =
+        if (darkTones && look.raised == null && track.lightness() > lift.lightness()) lift to track else track to lift
+    // A quieter ink that cannot be read on each tone it lies on, the page, its cards and what lifts or sinks among them,
+    // comes from the ink, as one the look leaves out.
+    val inkMuted = look.inkMuted?.let(::Color)
+        ?.takeIf { muted -> listOf(canvas, surface, raised, sunken).all { contrast(muted, it) >= INK_CONTRAST } }
+        ?: readable(ink, canvas, MUTED_SHARE, MUTED_CONTRAST)
     return (if (darkTones) Dark else Light).copy(
         canvas = canvas,
         surface = surface,
         raised = raised,
-        // By day, and at night where nothing below stands apart, a calm step from the surface toward the ink.
-        sunken = sunk ?: apart(surface, ink, tones),
+        sunken = sunken,
         ink = ink,
         inkMuted = inkMuted,
         inkFaint = readable(inkMuted, canvas, FAINT_SHARE, FAINT_CONTRAST),
@@ -318,7 +327,9 @@ private fun sunkAtNight(canvas: Color, surface: Color, tones: List<Color>): Colo
 
 /**
  * No blue: what is on or chosen, and the main action, take the ink, dark on a light page and light on a dark one. So
- * do the editor's tags, in the quieter ink, and its placeholders, which were blue and purple; its other colors stay.
+ * do the editor's tags and keywords, which were blue, and its placeholders, which were purple: the editor sets them
+ * apart by a heavier weight and by the soft tone they lie on, while its punctuation keeps the quieter ink. Its other
+ * colors stay.
  */
 private fun Palette.monochrome(): Palette = copy(
     accent = ink,
@@ -326,8 +337,9 @@ private fun Palette.monochrome(): Palette = copy(
     accentSoft = apart(surface, ink, listOf(canvas, surface, raised, sunken), from = 2),
     onAccentSoft = ink,
     toastAction = onToast,
-    codeTag = inkMuted,
+    codeTag = ink,
     codePlaceholder = ink,
+    codePunctuation = inkMuted,
 )
 
 /**

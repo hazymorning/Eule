@@ -8,6 +8,7 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.dp
 import io.github.hazymorning.balm.data.DashboardLook
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.math.abs
@@ -37,6 +38,13 @@ class SettingsThemeTest {
         dark = true,
     )
 
+    // Two grays on the day's page, just below and just above the least contrast that is still read, and two more such
+    // grays on the darkest tone of the day, the track of a choice.
+    private val faint = Color(0xFF909090)
+    private val readable = Color(0xFF8C8C8C)
+    private val faintOnTrack = Color(0xFF808080)
+    private val readableOnTrack = Color(0xFF7D7D7D)
+
     private fun Color.lightness() = convert(ColorSpaces.Oklab).red
 
     /** How colorful a color is: none for a gray, much for a clear blue. */
@@ -51,15 +59,19 @@ class SettingsThemeTest {
     private fun assertApart(a: Color, b: Color) = assertTrue("$a and $b look alike", abs(a.lightness() - b.lightness()) >= 0.025f)
 
     /**
-     * What is on or chosen, and the main action, take the ink on the page's tone, and so do the editor's tags and
-     * placeholders; none of it is colored, least of all blue.
+     * What is on or chosen, and the main action, take the ink on the page's tone, and so do the editor's tags, keywords
+     * and placeholders; none of it is colored, least of all blue. The tags stay apart from the punctuation, which keeps
+     * the quieter ink, and the placeholders from the text around them by the soft tone they lie on, which stands apart
+     * from the surface the code lies on.
      */
     private fun assertMonochrome(palette: Palette) {
         assertEquals(palette.ink, palette.accent)
         assertEquals(palette.canvas, palette.onAccent)
         assertEquals(palette.ink, palette.onAccentSoft)
         assertEquals(palette.onToast, palette.toastAction)
-        assertEquals(palette.inkMuted, palette.codeTag)
+        assertEquals(palette.ink, palette.codeTag)
+        assertEquals(palette.inkMuted, palette.codePunctuation)
+        assertNotEquals(palette.codeTag, palette.codePunctuation)
         assertEquals(palette.ink, palette.codePlaceholder)
         val neutral = listOf(palette.accent, palette.onAccent, palette.accentSoft, palette.onAccentSoft, palette.toastAction, palette.codeTag, palette.codePlaceholder)
         for (color in neutral) assertTrue("$color is colored", color.chroma() < 0.03f)
@@ -134,13 +146,23 @@ class SettingsThemeTest {
             assertTrue(palette.sunken.lightness() < palette.surface.lightness())
             // The chosen option, raised, is lighter than the track it lies in.
             assertTrue(palette.surface.lightness() < palette.raised.lightness())
+            assertTrue(palette.sunken.lightness() < palette.raised.lightness())
             for (tone in listOf(palette.canvas, palette.surface, palette.raised)) assertApart(palette.sunken, tone)
         }
         // On a page that is black already, nothing lies below it; what is sunk lies between the page and the cards.
         val black = settingsPalette(night.copy(page = 0xFF000000.toInt(), surface = 0xFF201F1D.toInt(), raised = 0xFF2E2C29.toInt()), dark = true)
         assertTrue(black.sunken.lightness() > black.canvas.lightness())
         assertTrue(black.sunken.lightness() < black.surface.lightness())
+        assertTrue(black.sunken.lightness() < black.raised.lightness())
         for (tone in listOf(black.canvas, black.surface, black.raised)) assertApart(black.sunken, tone)
+        // Where the cards are black too, or all but black, not even that leaves room: the track lies a calm step above
+        // the cards, and what lifts, which the look leaves out, still lifts above the track.
+        for (cards in listOf(0xFF000000, 0xFF010101, 0xFF020202)) {
+            val blackCards = settingsPalette(night.copy(page = 0xFF000000.toInt(), surface = cards.toInt(), raised = null), dark = true)
+            assertTrue(blackCards.surface.lightness() < blackCards.sunken.lightness())
+            assertTrue(blackCards.sunken.lightness() < blackCards.raised.lightness())
+            for (tone in listOf(blackCards.canvas, blackCards.surface, blackCards.raised)) assertApart(blackCards.sunken, tone)
+        }
         // By day it still lies a calm step from the cards toward the ink, below what lifts.
         val light = settingsPalette(day, dark = false)
         assertTrue(abs(light.sunken.lightness() - light.ink.lightness()) < abs(light.surface.lightness() - light.ink.lightness()))
@@ -154,14 +176,48 @@ class SettingsThemeTest {
         assertEquals(settingsPalette(null, dark = false), settingsPalette(day.copy(ink = day.page), dark = false))
         assertEquals(settingsPalette(null, dark = true), settingsPalette(night.copy(ink = day.ink), dark = true))
         // A contrast of 3 is the least that is still read: a gray of 2.9 on the day's page is not worn, one of 3.1 is.
-        val faint = Color(0xFF909090)
-        val readable = Color(0xFF8C8C8C)
         val page = Color(day.page!!)
         assertTrue(contrast(faint, page) < 3f && contrast(readable, page) > 3f)
         assertEquals(settingsPalette(null, dark = false), settingsPalette(day.copy(ink = faint.toArgb()), dark = false))
         val worn = settingsPalette(day.copy(ink = readable.toArgb()), dark = false)
         assertEquals(readable, worn.ink)
         assertEquals(page, worn.canvas)
+    }
+
+    @Test
+    fun aQuieterInkThatCannotBeReadWhereItLiesComesFromTheInk() {
+        // A dark design that kept the light design's quieter ink, which it forgot to change, and one that set it to
+        // the page itself: each is taken as left out, and comes from the ink, read on the page.
+        for (look in listOf(night.copy(inkMuted = day.inkMuted), day.copy(inkMuted = day.page))) {
+            assertTrue(contrast(Color(look.inkMuted!!), Color(look.page!!)) < 3f)
+            val palette = settingsPalette(look, look.dark)
+            assertEquals(settingsPalette(look.copy(inkMuted = null), look.dark), palette)
+            assertEquals(Color(look.ink!!), palette.ink)
+            assertTrue(contrast(palette.inkMuted, palette.canvas) >= 4.5f)
+            assertTrue(contrast(palette.inkFaint, palette.canvas) >= 3f)
+        }
+        // The same forgotten ink on a black page still reads there, but not on the cards, the choices and the dialogs
+        // that lie lighter on it, where the settings show most of their quieter text: it comes from the ink too.
+        for (cards in listOf(0xFF252422.toInt(), 0xFF1F1F1F.toInt())) {
+            val look = night.copy(page = 0xFF000000.toInt(), surface = cards, inkMuted = day.inkMuted)
+            assertTrue(contrast(Color(look.inkMuted!!), Color(look.page!!)) >= 3f)
+            val palette = settingsPalette(look, dark = true)
+            assertEquals(settingsPalette(look.copy(inkMuted = null), dark = true), palette)
+            assertTrue(contrast(palette.inkMuted, palette.canvas) >= 4.5f)
+            for (tone in listOf(palette.surface, palette.raised, palette.sunken)) {
+                assertTrue("${palette.inkMuted} on $tone", contrast(palette.inkMuted, tone) >= 3f)
+            }
+        }
+        // As for the ink, a contrast of 3 is the least that is still read, here on the track, the darkest tone of the
+        // day, while the page would still carry both.
+        val track = settingsPalette(day, dark = false).sunken
+        assertTrue(contrast(faintOnTrack, track) < 3f && contrast(readableOnTrack, track) >= 3f)
+        assertTrue(contrast(faintOnTrack, Color(day.page!!)) >= 3f)
+        assertNotEquals(faintOnTrack, settingsPalette(day.copy(inkMuted = faintOnTrack.toArgb()), dark = false).inkMuted)
+        assertEquals(readableOnTrack, settingsPalette(day.copy(inkMuted = readableOnTrack.toArgb()), dark = false).inkMuted)
+        // The user's own quieter inks read everywhere and stay.
+        assertEquals(Color(day.inkMuted!!), settingsPalette(day, dark = false).inkMuted)
+        assertEquals(Color(night.inkMuted!!), settingsPalette(night, dark = true).inkMuted)
     }
 
     @Test

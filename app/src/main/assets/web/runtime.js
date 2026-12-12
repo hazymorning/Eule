@@ -846,8 +846,9 @@
   }
 
   // The look follows light and dark at once, and a moment later what else may change it: the root's attributes, the
-  // body's classes or style, which :root:has() may follow, and stylesheets as they come, go, change or load. Those in
-  // the body, as modules hold them, reach it through the observer that binds the body (restyles).
+  // body's classes or style, which :root:has() may follow, and the <style> and <link> elements as they come or go,
+  // their text or attributes change, or they load; a sheet changed only through the CSSOM goes unseen. Those in the
+  // body, as modules hold them, reach it through the observer that binds the body (restyles).
   function watchLook() {
     if (darkScheme && darkScheme.addEventListener) darkScheme.addEventListener("change", reportLook);
     new MutationObserver(lookLater).observe(document.documentElement, { attributes: true });
@@ -1534,12 +1535,12 @@
       }
       return () => list.forEach((id) => listeners.get(id)?.delete(callback));
     },
-  });
     // The short tick under the finger that a tap on an action gives, for a button that the page's own script handles;
     // only right after a touch, so that no script ticks on its own, and not while the dashboard is edited.
     haptic() {
       if (!editing && (!navigator.userActivation || navigator.userActivation.isActive)) send({ t: "tap" });
     },
+  });
 
   // Boot
 

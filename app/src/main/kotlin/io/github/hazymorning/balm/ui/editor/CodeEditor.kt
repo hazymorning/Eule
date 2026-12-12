@@ -223,6 +223,14 @@ fun CodeEditor(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(start = gutterWidth, end = 16.dp, top = 12.dp, bottom = 48.dp)
+                // The soft tone placeholders lie on, drawn before the field draws its selection and text over it.
+                .drawBehind {
+                    val result = layout ?: return@drawBehind
+                    val laid = result.layoutInput.text
+                    for (ground in laid.getStringAnnotations(Highlighter.GROUND, 0, laid.length)) {
+                        drawPath(result.getPathForRange(ground.start, ground.end), palette.accentSoft)
+                    }
+                }
                 .focusRequester(focusRequester)
                 .testTag("code")
                 .onPreviewKeyEvent { event ->

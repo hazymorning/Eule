@@ -3,6 +3,7 @@ package io.github.hazymorning.balm.ui.editor
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import io.github.hazymorning.balm.data.BlockKind
 import io.github.hazymorning.balm.ui.theme.Palette
@@ -14,6 +15,12 @@ data class Span(val start: Int, val end: Int, val token: Token)
 
 /** Colors HTML, CSS and JavaScript with a single pass each; good enough for the small files of a dashboard. */
 object Highlighter {
+    /**
+     * Marks what lies on a soft tone of its own, the placeholders once they are whole. The editor lays that tone under
+     * the text, since a span's own background would cover the selection.
+     */
+    const val GROUND = "ground"
+
     private val jsKeywords = setOf(
         "async", "await", "break", "case", "catch", "class", "const", "continue", "default", "delete", "do", "else",
         "export", "extends", "false", "finally", "for", "from", "function", "if", "import", "in", "instanceof", "let",
@@ -30,17 +37,22 @@ object Highlighter {
     fun annotate(text: String, spans: List<Span>, problems: List<Diagnostic>, palette: Palette): AnnotatedString {
         val builder = AnnotatedString.Builder(text)
         for (span in spans) {
+            val start = span.start.coerceIn(0, text.length)
+            val end = span.end.coerceIn(0, text.length)
             val style = when (span.token) {
-                Token.TAG -> SpanStyle(color = palette.codeTag)
+                // Heavier than the text, so that they stand out in its ink as well.
+                Token.TAG, Token.KEYWORD -> SpanStyle(color = palette.codeTag, fontWeight = FontWeight.SemiBold)
                 Token.ATTRIBUTE -> SpanStyle(color = palette.codeAttribute)
                 Token.STRING -> SpanStyle(color = palette.codeString)
                 Token.NUMBER -> SpanStyle(color = palette.codeNumber)
                 Token.COMMENT -> SpanStyle(color = palette.codeComment, fontStyle = FontStyle.Italic)
                 Token.PLACEHOLDER -> SpanStyle(color = palette.codePlaceholder)
                 Token.PUNCTUATION -> SpanStyle(color = palette.codePunctuation)
-                Token.KEYWORD -> SpanStyle(color = palette.codeTag)
             }
-            builder.addStyle(style, span.start.coerceIn(0, text.length), span.end.coerceIn(0, text.length))
+            builder.addStyle(style, start, end)
+            // Only a whole placeholder lies on its tone: one still being typed runs on to the end or to the close of the
+            // next one, and the tone would lie over all between.
+            if (span.token == Token.PLACEHOLDER && whole(text, start, end)) builder.addStringAnnotation(GROUND, "", start, end)
         }
         for (problem in problems) {
             val start = problem.start.coerceIn(0, text.length)
@@ -124,6 +136,15 @@ object Highlighter {
             i++
         }
         return i
+    }
+
+    /**
+     * Whether the placeholder from [start] until [end] is whole: a word such as `ha`, or as the page reads one, `{{` and
+     * `}}` with no brace between them.
+     */
+    private fun whole(text: String, start: Int, end: Int): Boolean {
+        if (!text.startsWith("{{", start)) return true
+        return end - start >= 4 && text.startsWith("}}", end - 2) && (start + 2 until end - 2).none { text[it] in "{}" }
     }
 
     private fun placeholder(text: String, from: Int, spans: MutableList<Span>, limit: Int = text.length): Int {
