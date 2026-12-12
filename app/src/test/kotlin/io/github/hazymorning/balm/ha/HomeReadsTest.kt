@@ -85,6 +85,22 @@ class HomeReadsTest {
     }
 
     @Test
+    fun aLongPastOfNumbersKeepsEveryGapEdgeThatFits() {
+        // A week of reports every hundred seconds, with 375 short drop-outs: 750 gap edges, the most that can all stay
+        // in a past thinned to 1500 states.
+        val dropOuts = (0 until 375).map { 3_001 + it * 2 }.toSet()
+        val states = List(6_048) { i ->
+            state(if (i in dropOuts) "unavailable" else (20 + 5 * sin(i / 300.0)).toString(), 1_700_000_000.0 + i * 100)
+        }
+        val kept = thinned("sensor.flaky", states)
+        assertTrue(kept.size <= HomeReads.MOST_POINTS)
+        for (i in dropOuts) {
+            assertTrue(states[i] in kept)
+            assertTrue(states[i + 1] in kept)
+        }
+    }
+
+    @Test
     fun aLongPastOfWordsKeepsEveryChangeThatFits() {
         val states = List(6_000) { i -> state(if (i / 5 % 2 == 0) "on" else "off", 1_700_000_000.0 + i * 10) }
         val changes = states.filterIndexed { i, item ->

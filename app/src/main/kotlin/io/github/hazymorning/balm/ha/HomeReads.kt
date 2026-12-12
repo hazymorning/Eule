@@ -82,10 +82,10 @@ object HomeReads {
         }
         val marks = marked.count { it }
         // Besides the first and the last state, each stretch of time has room for two states: numbers fill it with
-        // their low and high, and marks that fit stay all. Where too many marks would leave too few stretches,
-        // each stretch keeps only its first and its last mark.
+        // their low and high, and marks that fit stay all. Where keeping every mark would leave fewer stretches than
+        // keeping only the first and the last mark of each, numbers keep only those.
         val room = most - 2
-        val everyMark = marks <= if (numbers) room / 2 else room
+        val everyMark = marks <= if (numbers) room - 2 * (room / 4) else room
         val stretches = when {
             !numbers -> room / 2
             everyMark -> (room - marks) / 2
