@@ -13,9 +13,10 @@ import kotlinx.serialization.builtins.serializer
 
 /**
  * Space taken by system bars and cutouts, in CSS pixels; [bar] is the part at the bottom where the phone shows buttons
- * of its own, which a page may give a tone of its own, and none where a gesture line takes their place.
+ * of its own, which a page may give a tone of its own, and none where a gesture line takes their place. [room] is the
+ * part of [bottom] kept for the app's button for the settings, which steps aside while a popup is open.
  */
-data class Insets(val top: Int = 0, val right: Int = 0, val bottom: Int = 0, val left: Int = 0, val bar: Int = 0)
+data class Insets(val top: Int = 0, val right: Int = 0, val bottom: Int = 0, val left: Int = 0, val bar: Int = 0, val room: Int = 0)
 
 /** The user's fonts for a page, and the family chosen for the whole dashboard, if any. */
 class PageFonts(val faces: List<FontFile> = emptyList(), val chosen: String? = null)
@@ -147,9 +148,11 @@ object PageBuilder {
 
     private val FORMATS = mapOf("ttf" to "truetype", "otf" to "opentype", "woff" to "woff", "woff2" to "woff2")
 
+    // A popup shows while the button for the settings is away, so within it the room for the button is left out.
     fun insetsCss(insets: Insets) =
         ":root{--balm-inset-top:${insets.top}px;--balm-inset-right:${insets.right}px;" +
-            "--balm-inset-bottom:${insets.bottom}px;--balm-inset-left:${insets.left}px;--balm-bar-bottom:${insets.bar}px}"
+            "--balm-inset-bottom:${insets.bottom}px;--balm-inset-left:${insets.left}px;--balm-bar-bottom:${insets.bar}px}" +
+            "[popover]{--balm-inset-bottom:${insets.bottom - insets.room}px}"
 
     private fun escape(text: String) = text.replace("&", "&amp;").replace("\"", "&quot;").replace("<", "&lt;")
 

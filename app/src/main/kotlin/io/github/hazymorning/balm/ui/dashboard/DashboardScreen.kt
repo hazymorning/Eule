@@ -243,7 +243,7 @@ fun DashboardScreen(
     // element of its own for the settings, for the app's button for them at its bottom.
     val pageInsets = when {
         editing -> insets.copy(top = insets.top + EDIT_ROOM, bottom = insets.bottom + ADD_ROOM)
-        !ownSettings -> insets.copy(bottom = insets.bottom + SETTINGS_ROOM)
+        !ownSettings -> insets.copy(bottom = insets.bottom + SETTINGS_ROOM, room = SETTINGS_ROOM)
         else -> insets
     }
     val language = LocalConfiguration.current.locales[0].toLanguageTag()

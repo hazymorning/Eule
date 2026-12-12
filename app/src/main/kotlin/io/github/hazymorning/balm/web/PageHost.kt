@@ -30,7 +30,11 @@ import io.github.hazymorning.balm.ha.HomeReads
 import io.github.hazymorning.balm.ha.NotConnectedException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
@@ -338,9 +342,8 @@ class PageHost private constructor(
                         if (ids.isEmpty()) JsonObject(emptyMap()) else HomeReads.history(graph.connection, ids, hours)
                     }
                     "scene" -> {
-                        val scene = message.text("scene")?.takeIf { it.startsWith("scene.") }
-                        val configId = scene?.let { graph.entities.snapshot.value.entities[it]?.attribute("id") }
-                        configId?.let { graph.sceneSettings(it) }
+                        val scene = message.text("scene")?.takeIf { it.startsWith("scene.") && EntityIdPattern.matches(it) }
+                        scene?.let { sceneConfigId(it) }?.let { graph.sceneSettings(it) }
                     }
                     else -> throw HaError("unknown_read", what.orEmpty())
                 }
@@ -360,8 +363,23 @@ class PageHost private constructor(
                     put("error", describe(e))
                 }
             }
-            proxy.postMessage(answer.toString())
+            // A long past makes a long text; it is written away from the main thread.
+            val text = withContext(Dispatchers.Default) { answer.toString() }
+            proxy.postMessage(text)
         }
+    }
+
+    /**
+     * The ID that a scene has in Home Assistant's editor, from its state. A scene the app does not follow yet, such as
+     * one a script names only as it runs, is followed first; null where Home Assistant does not know the scene.
+     */
+    private suspend fun sceneConfigId(scene: String): String? {
+        graph.entities.snapshot.value.entities[scene]?.let { return it.attribute("id") }
+        graph.following.pageUses(key, setOf(scene), replace = false)
+        val snapshot = withTimeoutOrNull(SCENE_WAIT) {
+            graph.entities.snapshot.first { scene in it.entities || scene in it.missing }
+        } ?: throw NotConnectedException()
+        return snapshot.entities[scene]?.attribute("id")
     }
 
     /** Asks for the response of actions that give one, so that scripts receive it. */
@@ -489,6 +507,8 @@ class PageHost private constructor(
         private const val BRIDGE = "balmNative"
         /** The past a page reads when it names no span, in hours. */
         private const val DEFAULT_HOURS = 24
+        /** How long a page's question about a scene waits for the app to follow it, in milliseconds. */
+        private const val SCENE_WAIT = 10_000L
         private val counter = AtomicInteger()
         private val NO_STORE = mapOf("Cache-Control" to "no-store")
         private val EXTERNAL_SCHEMES = setOf("http", "https", "mailto", "tel", "sms", "geo", "intent")
