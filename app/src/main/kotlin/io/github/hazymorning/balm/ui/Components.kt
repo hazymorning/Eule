@@ -32,7 +32,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
@@ -178,7 +177,7 @@ fun ListRow(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (icon != null) {
-                // Quiet like the text beside it: blue is kept for what is chosen and for the main action.
+                // Quiet like the text beside it: the accent is kept for what is chosen and for the main action.
                 Icon(icon, contentDescription = null, tint = BalmTheme.palette.inkMuted)
                 Spacer(Modifier.size(Space.l + Space.xs))
             }
@@ -374,7 +373,7 @@ fun Field(
             placeholder = placeholder?.let { { Text(it, color = palette.inkFaint) } },
             keyboardOptions = keyboardOptions,
             keyboardActions = keyboardActions,
-            shape = RoundedCornerShape(18.dp),
+            shape = BalmTheme.fieldShape,
             textStyle = MaterialTheme.typography.bodyLarge,
             colors = TextFieldDefaults.colors(
                 focusedContainerColor = palette.sunken,
@@ -493,7 +492,7 @@ private fun Toast(data: SnackbarData, onHold: (Boolean) -> Unit) {
     val dismiss = stringResource(R.string.action_dismiss)
     Box(Modifier.fillMaxWidth().padding(horizontal = Space.l, vertical = Space.m), contentAlignment = Alignment.BottomCenter) {
         Surface(
-            shape = RoundedCornerShape(20.dp),
+            shape = MaterialTheme.shapes.medium,
             color = palette.toast,
             contentColor = palette.onToast,
             shadowElevation = if (palette.isDark) 0.dp else 6.dp,

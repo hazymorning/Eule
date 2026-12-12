@@ -21,6 +21,7 @@ import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
 import io.github.hazymorning.balm.AppGraph
 import io.github.hazymorning.balm.R
+import io.github.hazymorning.balm.data.DashboardLook
 import io.github.hazymorning.balm.ha.EntitySnapshot
 import io.github.hazymorning.balm.ha.EntityIdPattern
 import io.github.hazymorning.balm.ha.EntityState
@@ -44,6 +45,7 @@ import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.doubleOrNull
+import kotlinx.serialization.json.floatOrNull
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.put
 import okhttp3.Request
@@ -96,6 +98,8 @@ class PageHost private constructor(
         fun onSettings() {}
         /** Whether the page has an element of its own for the settings, so that the app needs no button for them. */
         fun onOwnSettings(own: Boolean) {}
+        /** The look the page declares in its light or [dark] design for the app's screens above it, or none (null). */
+        fun onLook(look: DashboardLook?, dark: Boolean) {}
     }
 
     @Volatile private var page: Page? = null
@@ -265,6 +269,7 @@ class PageHost private constructor(
             "tap" -> webView.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
             "module" -> message.text("id")?.let(listener::onModule)
             "popups" -> listener.onPopups((message["open"] as? JsonPrimitive)?.booleanOrNull == true)
+            "look" -> listener.onLook(readLook(message), (message["dark"] as? JsonPrimitive)?.booleanOrNull == true)
             "view" -> listener.onView((message["away"] as? JsonPrimitive)?.booleanOrNull == true)
             "drag" -> listener.onDrag(message.text("phase").orEmpty(), (message["bin"] as? JsonPrimitive)?.booleanOrNull == true)
             "order" -> {
@@ -534,13 +539,33 @@ class PageHost private constructor(
             return PageHost(webView, graph, scope, listener)
         }
 
-        /** Reads `rgb(…)` and `rgba(…)` as the page reports its background; transparent counts as none. */
+        /** Reads `rgb(…)` and `rgba(…)` as the page reports its colors, as ARGB; transparent counts as none. */
         fun parseCssColor(value: String?): Int? {
-            val numbers = Regex("""[\d.]+""").findAll(value ?: return null).map { it.value.toFloat() }.toList()
+            val numbers = Regex("""[\d.]+""").findAll(value ?: return null).mapNotNull { it.value.toFloatOrNull() }.toList()
             if (numbers.size < 3) return null
             val alpha = numbers.getOrNull(3) ?: 1f
             if (alpha < 0.99f) return null
-            return Color.rgb(numbers[0].roundToInt(), numbers[1].roundToInt(), numbers[2].roundToInt())
+            val (red, green, blue) = numbers.take(3).map { it.roundToInt().coerceIn(0, 255) }
+            return (0xFF shl 24) or (red shl 16) or (green shl 8) or blue
+        }
+
+        /**
+         * The look a page reported ({t: "look", dark, look}): what it declares on its :root for the app's screens
+         * above the dashboard. Null where it declares nothing the app can use.
+         */
+        fun readLook(message: JsonObject): DashboardLook? {
+            val look = message["look"] as? JsonObject ?: return null
+            fun color(key: String) = parseCssColor((look[key] as? JsonPrimitive)?.contentOrNull)
+            val read = DashboardLook(
+                page = color("page"),
+                surface = color("surface"),
+                raised = color("raised"),
+                ink = color("ink"),
+                inkMuted = color("inkMuted"),
+                radius = (look["radius"] as? JsonPrimitive)?.floatOrNull?.takeIf { it.isFinite() && it >= 0f },
+                dark = (message["dark"] as? JsonPrimitive)?.booleanOrNull == true,
+            )
+            return read.takeIf { it.colored || it.radius != null }
         }
     }
 }

@@ -25,8 +25,43 @@ data class Settings(
     val language: LanguageChoice = LanguageChoice.SYSTEM,
     /** The family of one of the user's fonts that the dashboard uses, or none for the page's own. */
     val dashboardFont: String? = null,
+    /**
+     * The looks the dashboard's page declared last, by day and at night, so that the screens above it wear the one of
+     * the moment from the start, also right after light and dark changed.
+     */
+    val dashboardLooks: List<DashboardLook> = emptyList(),
 ) {
     fun dashboardBackground(dark: Boolean): Int? = dashboardBackground?.takeIf { dashboardBackgroundDark == dark }
+
+    fun dashboardLook(dark: Boolean): DashboardLook? = dashboardLooks.firstOrNull { it.dark == dark }
+
+    /**
+     * With [look] as what the page declares in its light or [dark] design, or nothing there where it is null; day
+     * before night, so that the same look told again changes nothing.
+     */
+    fun withDashboardLook(look: DashboardLook?, dark: Boolean): Settings {
+        val looks = dashboardLooks.filter { it.dark != dark } + listOfNotNull(look?.copy(dark = dark))
+        return copy(dashboardLooks = looks.sortedBy { it.dark })
+    }
+}
+
+/**
+ * The colors and corners a dashboard declares for the app's screens above it, such as the settings: its page,
+ * the calm surface of what belongs together, a surface that lifts, its ink and its quieter ink as ARGB colors, the
+ * corner radius of its cards in CSS pixels, and whether the page showed its dark design then.
+ */
+@Serializable
+data class DashboardLook(
+    val page: Int? = null,
+    val surface: Int? = null,
+    val raised: Int? = null,
+    val ink: Int? = null,
+    val inkMuted: Int? = null,
+    val radius: Float? = null,
+    val dark: Boolean = false,
+) {
+    /** Whether it says enough to color a screen: a page, a surface and an ink. */
+    val colored: Boolean get() = page != null && surface != null && ink != null
 }
 
 class SettingsStore(file: File) {

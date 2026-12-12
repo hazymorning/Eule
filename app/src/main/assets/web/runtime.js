@@ -795,6 +795,186 @@
 
   document.addEventListener("toggle", reportPopups, true);
 
+  // Look: the app's own screens above the dashboard, such as its settings, take the page's colors and the corner
+  // radius of its cards where the page declares them on :root. The page's own CSS engine resolves what the page
+  // writes, so any color it knows reaches the app as sRGB bytes; a value the app cannot use is left out, and a page
+  // that declares none says so, which clears an earlier look.
+  const LOOK_COLORS = [
+    ["page", "--balm-page"], ["surface", "--balm-surface"], ["raised", "--balm-raised"],
+    ["ink", "--balm-ink"], ["inkMuted", "--balm-ink-muted"],
+  ];
+  // An ink must be whole, as must the page: text that lets the page show through may not be read on it. A color with
+  // less alpha than this lets what lies under it show, as the app reads colors too.
+  const LOOK_INKS = new Set(["ink", "inkMuted"]);
+  const WHOLE = 0.99;
+  // A script that switches the page's design changes it in bursts. The look is read a moment after the first change,
+  // when the burst has mostly passed, and as often as that while changes keep coming, as from a clock on the root.
+  const LOOK_SETTLE = 200;
+  // Where stylesheets come from, in the head and in modules.
+  const SHEETS = "style, link";
+  const RGB = /^rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)\s*(?:[,/]\s*([\d.]+)(%?)\s*)?\)$/;
+  const SRGB = /^color\(\s*srgb\s+([\d.e+-]+)\s+([\d.e+-]+)\s+([\d.e+-]+)\s*(?:\/\s*([\d.]+)(%?)\s*)?\)$/;
+  let darkScheme = null;
+  try {
+    darkScheme = matchMedia("(prefers-color-scheme: dark)");
+  } catch (error) {
+    // Without media queries the page counts as light.
+  }
+  let lookSent = null;
+  let lookTimer = 0;
+  let canvas;
+
+  function reportLook() {
+    clearTimeout(lookTimer);
+    lookTimer = 0;
+    let look = null;
+    try {
+      look = readLook();
+    } catch (error) {
+      // What cannot be read declares nothing.
+    }
+    const dark = Boolean(darkScheme && darkScheme.matches);
+    const text = JSON.stringify([dark, look]);
+    if (text === lookSent) return;
+    lookSent = text;
+    send({ t: "look", dark, look });
+  }
+
+  // A change that comes while a read is waiting waits for that read, which takes it in.
+  function lookLater() {
+    if (!lookTimer) lookTimer = setTimeout(reportLook, LOOK_SETTLE);
+  }
+
+  // The look follows light and dark at once, and a moment later what else may change it: the root's attributes, the
+  // body's classes or style, which :root:has() may follow, and stylesheets as they come, go, change or load. Those in
+  // the body, as modules hold them, reach it through the observer that binds the body (restyles).
+  function watchLook() {
+    if (darkScheme && darkScheme.addEventListener) darkScheme.addEventListener("change", reportLook);
+    new MutationObserver(lookLater).observe(document.documentElement, { attributes: true });
+    new MutationObserver(lookLater).observe(document.body, { attributes: true, attributeFilter: ["class", "style"] });
+    if (document.head) {
+      new MutationObserver(lookLater).observe(document.head, { childList: true, subtree: true, characterData: true, attributes: true });
+    }
+    // A load does not bubble, but it passes the document on its way to a stylesheet that has come in.
+    document.addEventListener("load", (event) => {
+      if (event.target instanceof Element && event.target.matches(SHEETS)) lookLater();
+    }, true);
+  }
+
+  const holdsSheets = (node) => node.nodeType === Node.ELEMENT_NODE && (node.matches(SHEETS) || Boolean(node.querySelector(SHEETS)));
+
+  // Whether a change in the body adds, removes or rewrites a stylesheet, as a module may hold one.
+  function restyles(record) {
+    const target = record.target;
+    if (record.type === "characterData") return target.parentNode?.localName === "style";
+    if (record.type === "attributes") return target.matches(SHEETS);
+    return target.localName === "style" || [...record.addedNodes, ...record.removedNodes].some(holdsSheets);
+  }
+
+  function readLook() {
+    const declared = getComputedStyle(document.documentElement);
+    const names = [...LOOK_COLORS, ["radius", "--balm-radius"]];
+    const values = new Map(names.map(([key, name]) => [key, declared.getPropertyValue(name).trim()]));
+    // Most pages declare nothing, and so cost nothing more.
+    if (![...values.values()].some(Boolean)) return null;
+    // An element of its own resolves each value, out of sight and outside the board, where no transition reaches it.
+    const probe = document.createElement("balm-probe");
+    probe.style.cssText = "display:none!important;transition:none!important;animation:none!important";
+    document.documentElement.append(probe);
+    try {
+      const look = {};
+      let page = null;
+      for (const [key] of LOOK_COLORS) {
+        let color = colorOf(probe, values.get(key));
+        if (!color) continue;
+        // A translucent surface shows mixed with the page under it; a translucent page or ink is left out.
+        const alpha = color[3];
+        if (alpha < WHOLE) {
+          if (!page || LOOK_INKS.has(key)) continue;
+          const over = color;
+          color = page.map((under, index) => (index < 3 ? over[index] * alpha + under * (1 - alpha) : 1));
+        }
+        if (key === "page") page = color;
+        look[key] = `rgb(${color.slice(0, 3).map(Math.round).join(", ")})`;
+      }
+      const radius = pixelsOf(probe, values.get("radius"));
+      if (radius !== null) look.radius = radius;
+      return Object.keys(look).length ? look : null;
+    } finally {
+      probe.remove();
+    }
+  }
+
+  // Red, green and blue from 0 to 255 and the alpha from 0 to 1, or null where the page's engine knows no such color.
+  function colorOf(probe, text) {
+    if (!text) return null;
+    try {
+      probe.style.removeProperty("color");
+      probe.style.setProperty("color", text, "important");
+      if (!probe.style.getPropertyValue("color")) return null;
+      const resolved = getComputedStyle(probe).color;
+      return channels(resolved) || painted(resolved);
+    } catch (error) {
+      return null;
+    }
+  }
+
+  function channels(text) {
+    let match = RGB.exec(text);
+    let scale = 1;
+    if (!match) {
+      match = SRGB.exec(text);
+      scale = 255;
+    }
+    if (!match) return null;
+    const alpha = match[4] === undefined ? 1 : Number(match[4]) / (match[5] ? 100 : 1);
+    const color = [Number(match[1]) * scale, Number(match[2]) * scale, Number(match[3]) * scale, alpha];
+    if (!color.every(Number.isFinite)) return null;
+    return color.map((channel, index) => Math.min(Math.max(channel, 0), index < 3 ? 255 : 1));
+  }
+
+  // A color in a space of its own, such as oklch(), comes out of a 1×1 canvas as sRGB bytes.
+  function painted(text) {
+    if (canvas === undefined) {
+      canvas = null;
+      try {
+        const element = document.createElement("canvas");
+        element.width = 1;
+        element.height = 1;
+        canvas = element.getContext("2d", { willReadFrequently: true });
+      } catch (error) {
+        // Without a canvas such a color stays out.
+      }
+    }
+    if (!canvas) return null;
+    // A color the canvas cannot read leaves the one before it; two different ones before tell.
+    canvas.fillStyle = "#000";
+    canvas.fillStyle = text;
+    const read = canvas.fillStyle;
+    canvas.fillStyle = "#fff";
+    canvas.fillStyle = text;
+    if (canvas.fillStyle !== read) return null;
+    canvas.clearRect(0, 0, 1, 1);
+    canvas.fillRect(0, 0, 1, 1);
+    const [r, g, b, a] = canvas.getImageData(0, 0, 1, 1).data;
+    return [r, g, b, a / 255];
+  }
+
+  // A length in CSS pixels, however the page writes it, or null where it is none or less than nothing. A very long
+  // one comes in exponent notation, such as 1e+06px for a million or more, which the app rounds off as any other.
+  function pixelsOf(probe, text) {
+    if (!text) return null;
+    try {
+      probe.style.removeProperty("width");
+      probe.style.setProperty("width", text, "important");
+      if (!probe.style.getPropertyValue("width")) return null;
+      const match = /^([\d.]+(?:e[+-]?\d+)?)px$/i.exec(getComputedStyle(probe).width);
+      return match ? Math.round(Number(match[1]) * 100) / 100 : null;
+    } catch (error) {
+      return null;
+    }
+  }
+
   // State flow
 
   let needQueue = null;
@@ -1401,6 +1581,8 @@
     if (ownSettings !== null && records.some((record) => record.type === "childList" || record.attributeName === "class" || record.attributeName === "id")) {
       reportSettings();
     }
+    // Once the page told its look, a module's stylesheet may change it.
+    if (lookSent !== null && records.some(restyles)) lookLater();
   });
 
   // Views: a module whose own element names views in data-view shows in those only; in sight is the view that
@@ -1481,6 +1663,8 @@
     document.documentElement.classList.add("balm-ready");
     ownSettings = hasOwnSettings();
     send({ t: "ready", background: getComputedStyle(document.body).backgroundColor, away: away(), settings: ownSettings });
+    reportLook();
+    watchLook();
     wakeWhenIdle();
   }
 

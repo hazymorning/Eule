@@ -49,7 +49,9 @@ class MainActivity : ComponentActivity() {
                 val dark = isSystemInDarkTheme()
                 var dashboardVisible by remember { mutableStateOf(false) }
                 var pageBackground by remember { mutableStateOf(savedBackground) }
-                val barsBackground = if (dashboardVisible) pageBackground else null
+                var screenGround by remember { mutableStateOf<Int?>(null) }
+                // The bars lie on the dashboard's page, on the ground of a screen above it, or on the app's own.
+                val barsBackground = if (dashboardVisible) pageBackground else screenGround
                 val lightBars = barsBackground?.let { ColorUtils.calculateLuminance(it) > 0.5 } ?: !dark
                 SideEffect {
                     val controller = WindowCompat.getInsetsController(window, window.decorView)
@@ -65,6 +67,7 @@ class MainActivity : ComponentActivity() {
                         if (color != null) graph.settings.update { it.copy(dashboardBackground = color, dashboardBackgroundDark = dark) }
                     },
                     onDashboardVisible = { dashboardVisible = it },
+                    onScreenGround = { screenGround = it },
                 )
             }
         }

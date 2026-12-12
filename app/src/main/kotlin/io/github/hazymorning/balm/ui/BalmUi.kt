@@ -6,6 +6,7 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -28,6 +29,7 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
@@ -55,11 +57,14 @@ import io.github.hazymorning.balm.ui.settings.TemplatesScreen
 import io.github.hazymorning.balm.ui.theme.BalmTheme
 import io.github.hazymorning.balm.ui.theme.Icons
 import io.github.hazymorning.balm.ui.theme.Motion
+import io.github.hazymorning.balm.ui.theme.SettingsTheme
 import io.github.hazymorning.balm.ui.theme.Space
+import io.github.hazymorning.balm.ui.theme.rememberSettingsPalette
 
 /**
  * The whole app: the login while no server is set up, otherwise the dashboard with the other screens above it.
- * The dashboard stays alive underneath, so coming back to it is instant and keeps open popups.
+ * The dashboard stays alive underneath, so coming back to it is instant and keeps open popups. The screens above it
+ * wear the look its page declares; [onScreenGround] hears their ground while one shows, and null otherwise.
  */
 @Composable
 fun BalmUi(
@@ -67,10 +72,12 @@ fun BalmUi(
     onDashboardReady: () -> Unit,
     onDashboardBackground: (Int?) -> Unit,
     onDashboardVisible: (Boolean) -> Unit,
+    onScreenGround: (Int?) -> Unit,
 ) {
     val signedIn by graph.signedIn.collectAsStateWithLifecycle()
     val setup by graph.setup.collectAsStateWithLifecycle()
     val saveFailed by graph.library.saveFailed.collectAsStateWithLifecycle()
+    val look = graph.settings.settings.collectAsStateWithLifecycle().value.dashboardLook(isSystemInDarkTheme())
     val stack = rememberSaveable(saver = RouteStackSaver) { mutableStateListOf() }
     var stackOwner by rememberSaveable { mutableStateOf(signedIn) }
     LaunchedEffect(signedIn) {
@@ -116,6 +123,10 @@ fun BalmUi(
     }
     val covered = top != null || setup != Setup.Done
     LaunchedEffect(signedIn, covered) { onDashboardVisible(signedIn && !covered) }
+    // A screen above the dashboard may wear a look darker or lighter than the app's; the system's bars follow it.
+    val ground = rememberSettingsPalette(look).canvas.toArgb()
+    val screenGround = ground.takeIf { signedIn && setup == Setup.Done && top != null }
+    LaunchedEffect(screenGround) { onScreenGround(screenGround) }
 
     Surface(Modifier.fillMaxSize().semantics { testTagsAsResourceId = true }, color = BalmTheme.palette.canvas) {
         if (!signedIn) {
@@ -143,11 +154,13 @@ fun BalmUi(
             if (setup != Setup.Done) {
                 SetupScreen(graph, setup)
             } else {
-                AnimatedContent(top, transitionSpec = { (fadeIn(Motion.enter()) togetherWith fadeOut(Motion.exit())) using null }, contentKey = ::screenKey) { route ->
-                    if (route != null) {
-                        Surface(Modifier.fillMaxSize(), color = BalmTheme.palette.canvas) {
-                            screens.SaveableStateProvider(route.encode()) {
-                                Screen(graph, route, Moves(navigate, back, editDashboard, cardAdded, ownCard))
+                SettingsTheme(look) {
+                    AnimatedContent(top, transitionSpec = { (fadeIn(Motion.enter()) togetherWith fadeOut(Motion.exit())) using null }, contentKey = ::screenKey) { route ->
+                        if (route != null) {
+                            Surface(Modifier.fillMaxSize(), color = BalmTheme.palette.canvas) {
+                                screens.SaveableStateProvider(route.encode()) {
+                                    Screen(graph, route, Moves(navigate, back, editDashboard, cardAdded, ownCard))
+                                }
                             }
                         }
                     }

@@ -73,6 +73,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.hazymorning.balm.AppGraph
 import io.github.hazymorning.balm.R
 import io.github.hazymorning.balm.data.BlockKind
+import io.github.hazymorning.balm.data.DashboardLook
 import io.github.hazymorning.balm.ha.ConnectionStatus
 import io.github.hazymorning.balm.ui.Route
 import io.github.hazymorning.balm.ui.StateMessage
@@ -213,6 +214,11 @@ fun DashboardScreen(
 
             override fun onOwnSettings(own: Boolean) {
                 reportedOwn = own
+            }
+
+            // Only the dashboard's own page dresses the screens above it; what it declares is kept for the next start.
+            override fun onLook(look: DashboardLook?, dark: Boolean) {
+                graph.settings.update { it.withDashboardLook(look, dark) }
             }
         })
     }

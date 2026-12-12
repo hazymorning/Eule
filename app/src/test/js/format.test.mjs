@@ -1,7 +1,7 @@
 import { after, test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { JSDOM } from "jsdom";
+import { JSDOM, requestInterceptor } from "jsdom";
 
 const runtime = readFileSync(new URL("../../main/assets/web/runtime.js", import.meta.url), "utf8");
 
@@ -10,14 +10,17 @@ function light(state, brightness) {
 }
 
 /**
- * A dashboard page as the app builds it: modules as data in the head, parsed one by one into their sections, with
- * the runtime talking to a recording stand-in for the app. Resolves once the page reported that it is ready.
+ * A dashboard page as the app builds it: its stylesheet and modules as data in the head, parsed one by one into their
+ * sections, with the runtime talking to a recording stand-in for the app; [stub] lends the window what jsdom lacks,
+ * and [serve] answers what the page loads, such as a stylesheet a module links. Resolves once the page reported that
+ * it is ready.
  */
-async function dashboard(modules, { states = {}, missing = [] } = {}) {
+async function dashboard(modules, { states = {}, missing = [], styles = "", stub = () => {}, serve = null } = {}) {
   const boot = JSON.stringify({ states, missing, modules, preview: false }).replaceAll("<", "\\u003c");
   const sent = [];
   const dom = new JSDOM(
     `<!doctype html><html><head><meta name="balm-load" content="1">` +
+      (styles ? `<style>${styles}</style>` : "") +
       `<script id="balm-boot" type="application/json">${boot}</script>` +
       `<script>${runtime}</script></head><body><main class="board" data-balm-root>` +
       modules.map((_, index) => `<section class="module" id="module-m${index}" data-module="Module ${index}"></section>`).join("") +
@@ -26,8 +29,10 @@ async function dashboard(modules, { states = {}, missing = [] } = {}) {
       url: "https://balm.localhost/",
       runScripts: "dangerously",
       pretendToBeVisual: true,
+      ...(serve && { resources: { interceptors: [requestInterceptor(serve)] } }),
       beforeParse(window) {
         window.balmNative = { postMessage: (message) => sent.push(JSON.parse(message)), onmessage: null };
+        stub(window);
       },
     },
   );
@@ -47,6 +52,7 @@ async function dashboard(modules, { states = {}, missing = [] } = {}) {
 }
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 const opened = [];
 after(() => opened.forEach((window) => window.close()));
@@ -376,4 +382,180 @@ test("the app's back key returns to the start, unless the page takes it itself",
   native(page, { t: "back" });
   await settle();
   assert.equal(page.window.location.hash, "#lights");
+});
+
+test("the page tells the app the look it declares for the app's own screens, and again when it changes", async () => {
+  // What jsdom lacks: a color scheme that can change, and a canvas that paints, here the one color it knows.
+  const scheme = Object.assign(new EventTarget(), { matches: false });
+  const painted = { "oklch(0.94 0.01 80)": [239, 234, 226, 255] };
+  const page = await dashboard([`<p>Home</p>`], {
+    styles: `:root { --page: #f7f5f1; --balm-page: var(--page); --balm-surface: oklch(0.94 0.01 80);
+      --balm-raised: color-mix(in srgb, #efe9e1 50%, white); --balm-ink: hsl(36 9% 11%);
+      --balm-ink-muted: color(srgb 0.4 0.38 0.353); --balm-radius: calc(1rem + 8px); }
+      :root.calm { --balm-surface: #ece7de; }`,
+    stub(window) {
+      window.matchMedia = () => scheme;
+      window.HTMLCanvasElement.prototype.getContext = () => {
+        let style = "#000000";
+        return {
+          get fillStyle() {
+            return style;
+          },
+          set fillStyle(value) {
+            if (value in painted || value.startsWith("#")) style = value;
+          },
+          clearRect() {},
+          fillRect() {},
+          getImageData: () => ({ data: painted[style] || [0, 0, 0, 0] }),
+        };
+      };
+    },
+  });
+  const looks = () => page.sent.filter((message) => message.t === "look");
+  const ready = page.sent.findIndex((message) => message.t === "ready");
+  assert.equal(page.sent[ready + 1]?.t, "look", "the look comes right after the page is ready");
+  assert.deepEqual(looks(), [{
+    t: "look",
+    dark: false,
+    look: {
+      page: "rgb(247, 245, 241)",
+      surface: "rgb(239, 234, 226)",
+      raised: "rgb(247, 244, 240)",
+      ink: "rgb(31, 29, 26)",
+      inkMuted: "rgb(102, 97, 90)",
+      radius: 24,
+    },
+    load: 1,
+  }]);
+
+  // At night the page declares its dark design; what the app cannot use stays out.
+  page.$("style").textContent = `:root { --balm-page: #1a1918; --balm-surface: #252422; --balm-raised: dimgray;
+    --balm-ink: #e4dfd8; --balm-ink-muted: lab(60% 2 5 / 0.5) nonsense; --balm-radius: -4px; }
+    :root.calm { --balm-surface: #2e2c29; }`;
+  scheme.matches = true;
+  scheme.dispatchEvent(new Event("change"));
+  assert.deepEqual(looks().at(-1), {
+    t: "look",
+    dark: true,
+    look: { page: "rgb(26, 25, 24)", surface: "rgb(37, 36, 34)", raised: "rgb(105, 105, 105)", ink: "rgb(228, 223, 216)" },
+    load: 1,
+  });
+  scheme.dispatchEvent(new Event("change"));
+  // The stylesheet that was rewritten is read again a moment later, and tells nothing new.
+  await wait(300);
+  assert.equal(looks().length, 2, "the same look is told once");
+
+  // A script that switches the design through the root's classes changes the look too, a moment later.
+  page.document.documentElement.classList.add("calm");
+  await wait(300);
+  assert.equal(looks().length, 3);
+  assert.equal(looks().at(-1).look.surface, "rgb(46, 44, 41)");
+});
+
+test("an ink that lets the page show through is left out, while a translucent surface shows over the page", async () => {
+  const looks = (page) => page.sent.filter((message) => message.t === "look").map((message) => message.look);
+  // Without an ink the look colors nothing, and the app keeps its own colors; without a quieter ink, it finds one itself.
+  const clear = await dashboard([`<p>Home</p>`], {
+    styles: `:root { --balm-page: #f7f5f1; --balm-surface: rgb(255 255 255 / 0.5); --balm-raised: #fff;
+      --balm-ink: transparent; --balm-ink-muted: rgb(0 0 0 / 0.5); }`,
+  });
+  assert.deepEqual(looks(clear), [{ page: "rgb(247, 245, 241)", surface: "rgb(251, 250, 248)", raised: "rgb(255, 255, 255)" }]);
+  // Nearly whole is not whole; whole as the app reads colors is.
+  const nearly = await dashboard([`<p>Home</p>`], {
+    styles: `:root { --balm-page: #f7f5f1; --balm-surface: #efeae2; --balm-ink: rgb(31 29 26 / 0.98);
+      --balm-ink-muted: rgb(102 97 90 / 99.5%); }`,
+  });
+  assert.deepEqual(looks(nearly), [{ page: "rgb(247, 245, 241)", surface: "rgb(239, 234, 226)", inkMuted: "rgb(102, 97, 90)" }]);
+});
+
+test("a radius that the page's engine writes in exponent notation still reaches the app", async () => {
+  const page = await dashboard([`<p>Home</p>`], {
+    styles: ":root { --balm-page: #f7f5f1; --balm-surface: #efeae2; --balm-ink: #1f1d1a; --balm-radius: 1e6px; }",
+    stub(window) {
+      // Chrome writes a computed length of a million pixels or more in exponent notation, as for calc(infinity * 1px);
+      // jsdom writes it in full.
+      const computed = window.getComputedStyle.bind(window);
+      window.getComputedStyle = (element) => {
+        const style = computed(element);
+        return element.localName === "balm-probe" ? { color: style.color, width: style.width.replace(/^1000000px$/, "1e+06px") } : style;
+      };
+    },
+  });
+  // The app rounds it off to corners it can use, as any other.
+  assert.deepEqual(page.sent.filter((message) => message.t === "look").map((message) => message.look.radius), [1000000]);
+});
+
+test("a page that keeps changing its root still has its look read while it does", async () => {
+  const page = await dashboard([`<p>Home</p>`], {
+    styles: `:root { --balm-page: #f7f5f1; --balm-surface: #efeae2; --balm-ink: #1f1d1a; }
+      :root.night { --balm-page: #1a1918; --balm-surface: #252422; --balm-ink: #e4dfd8; }`,
+  });
+  const root = page.document.documentElement;
+  // A clock on the root that ticks faster than the look settles, and a switch to the night design meanwhile.
+  let tick = 0;
+  const clock = setInterval(() => root.style.setProperty("--tick", String(tick++)), 50);
+  try {
+    await wait(120);
+    root.classList.add("night");
+    await wait(500);
+    const pages = page.sent.filter((message) => message.t === "look").map((message) => message.look.page);
+    assert.deepEqual(pages, ["rgb(247, 245, 241)", "rgb(26, 25, 24)"]);
+  } finally {
+    clearInterval(clock);
+  }
+});
+
+test("the look is read again as stylesheets load, come, go or change, and as the body's classes or style change", async () => {
+  const sheets = {
+    "/day.css": [200, ":root { --balm-page: #f7f5f1; --balm-surface: #efeae2; --balm-ink: #1f1d1a; }"],
+    "/raised.css": [700, ":root { --balm-raised: #ffffff; }"],
+  };
+  const page = await dashboard(
+    [`<link rel="stylesheet" href="/day.css"><p>Home</p>`, `<style id="own">@import url(/raised.css);</style><p>Lights</p>`],
+    {
+      styles: ":root:has(body.night) { --balm-page: #1a1918; --balm-surface: #252422; --balm-ink: #e4dfd8; }",
+      // What modules load comes in after the page is ready: a stylesheet one links, and one another imports.
+      serve: async (request) => {
+        const [delay, css] = sheets[new URL(request.url).pathname] || [0, null];
+        await wait(delay);
+        return css === null ? new Response("", { status: 404 }) : new Response(css, { headers: { "Content-Type": "text/css" } });
+      },
+    },
+  );
+  const looks = () => page.sent.filter((message) => message.t === "look").map((message) => message.look);
+  const day = { page: "rgb(247, 245, 241)", surface: "rgb(239, 234, 226)", ink: "rgb(31, 29, 26)" };
+  const night = { page: "rgb(26, 25, 24)", surface: "rgb(37, 36, 34)", ink: "rgb(228, 223, 216)" };
+  assert.deepEqual(looks(), [null]);
+  await wait(600);
+  assert.deepEqual(looks().at(-1), day);
+  await wait(650);
+  assert.deepEqual(looks().at(-1), { ...day, raised: "rgb(255, 255, 255)" });
+
+  // A module's stylesheet that a script takes away; it tells no load.
+  page.$("#own").remove();
+  await wait(400);
+  assert.deepEqual(looks().at(-1), day);
+
+  // A class on the body that :root:has() follows.
+  page.document.body.classList.add("night");
+  await wait(400);
+  assert.deepEqual(looks().at(-1), night);
+
+  // The body's style: here it brings in a rule that a script changed in place before, which no observer sees.
+  const head = page.$("head style");
+  head.sheet.cssRules[0].style.setProperty("--balm-raised", "#312e2a");
+  page.document.body.style.setProperty("--mood", "calm");
+  await wait(400);
+  assert.deepEqual(looks().at(-1), { ...night, raised: "rgb(49, 46, 42)" });
+
+  // A stylesheet in the head that a script takes away.
+  head.remove();
+  await wait(400);
+  assert.deepEqual(looks().at(-1), day);
+  assert.equal(looks().length, 7, "each change is told once");
+});
+
+test("a page that declares no look says so, which clears an earlier one", async () => {
+  const page = await dashboard([`<p>Home</p>`]);
+  assert.deepEqual(page.sent.filter((message) => message.t === "look"), [{ t: "look", dark: false, look: null, load: 1 }]);
 });
